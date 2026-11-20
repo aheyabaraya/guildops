@@ -1,0 +1,15 @@
+# 버전
+
+| 이름 | 값 | 파일 |
+| --- | --- | --- |
+| 파운데이션 | `0.1.0` | `VERSION`, `CHANGELOG.md` |
+| 기준선 | GuildOps AX v0.4, 2026-11-20 | `sources/` |
+| 매핑 계약 | `0.1.0-unapproved` | `contracts/mapping-proposal.v0.1.unapproved.json` |
+| 컨텍스트 번들 | `guildops-context-v0.1.0-unapproved` | 같은 계약과 `model-context/MODEL_CONTEXT.md` |
+| 스킬 | `source-to-schema-v0.1.0-unapproved` | `skills/source-to-schema/SKILL.md` |
+| 계약 상태 | `unapproved_foundation` | `VERSION`의 `contract_status` |
+| 다음 작업 기록 | 2026-11-20, 기계 버전은 `0.1.0` 유지 | `NEXT.md`, `CHANGELOG.md` |
+
+검사기는 `VERSION`과 계약 JSON의 이 값들이 같은지 확인한다. 다르면 스위트는 실패한다.
+
+다음 버전을 올릴 때 계약 파일 이름을 유지한 채 숫자만 바꾸지 않는다. 새 버전 파일을 추가하고 이전 초안을 남긴다. 위키의 이 표, `STATUS.md`, `CHANGELOG.md`를 같은 변경에서 고친다.

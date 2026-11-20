@@ -1,0 +1,32 @@
+{
+  "contract_version": "0.1.0-unapproved",
+  "context_bundle_version": "guildops-context-v0.1.0-unapproved",
+  "skill_version": "source-to-schema-v0.1.0-unapproved",
+  "game_key": "hit2",
+  "source": {
+    "file_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000003",
+    "sheet": "trade_rows",
+    "range": "E2:F4"
+  },
+  "sheet_role": "trade_source",
+  "mapping_status": "posted",
+  "mappings": [
+    {
+      "source_range": "F2:F4",
+      "target_entity": "ledger_entries",
+      "target_fields": ["amount"],
+      "transform": "post_ledger",
+      "evidence": ["F2", "F4"]
+    }
+  ],
+  "unresolved": [],
+  "requires_human_review": true,
+  "amount_effect": "post_ledger",
+  "posted_amount": {
+    "amount_minor": 50000,
+    "approved": true
+  },
+  "identity_effect": "propose_only",
+  "permission_effect": "none",
+  "spreadsheet_text_role": "data"
+}

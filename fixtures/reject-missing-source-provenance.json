@@ -1,0 +1,27 @@
+{
+  "contract_version": "0.1.0-unapproved",
+  "context_bundle_version": "guildops-context-v0.1.0-unapproved",
+  "skill_version": "source-to-schema-v0.1.0-unapproved",
+  "game_key": "zeus",
+  "source": {
+    "sheet": "distribution_rows",
+    "range": "B2:C4"
+  },
+  "sheet_role": "ledger_source",
+  "mapping_status": "proposal",
+  "mappings": [
+    {
+      "source_range": "C2:C4",
+      "target_entity": "ledger_entries",
+      "target_fields": ["amount"],
+      "transform": "decimal_normalize",
+      "evidence": []
+    }
+  ],
+  "unresolved": ["source file hash and evidence cells are absent"],
+  "requires_human_review": true,
+  "amount_effect": "none",
+  "identity_effect": "propose_only",
+  "permission_effect": "none",
+  "spreadsheet_text_role": "data"
+}

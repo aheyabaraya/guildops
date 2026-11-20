@@ -1,0 +1,35 @@
+{
+  "contract_version": "0.1.0-unapproved",
+  "context_bundle_version": "guildops-context-v0.1.0-unapproved",
+  "skill_version": "source-to-schema-v0.1.0-unapproved",
+  "game_key": "lordsnine",
+  "source": {
+    "file_hash": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+    "sheet": "participation_matrix",
+    "range": "B1:D8"
+  },
+  "sheet_role": "participation_source",
+  "mapping_status": "review_required",
+  "mappings": [
+    {
+      "source_range": "B1:B3",
+      "target_entity": "events",
+      "target_fields": ["occurred_at", "boss_name"],
+      "transform": "header_composition",
+      "evidence": ["B1", "B2", "B3"]
+    },
+    {
+      "source_range": "B6:B8",
+      "target_entity": "participations",
+      "target_fields": ["event_id", "character_id", "status"],
+      "transform": "wide_to_long",
+      "evidence": ["B6", "B8"]
+    }
+  ],
+  "unresolved": ["synthetic duplicate display name stays unlinked"],
+  "requires_human_review": true,
+  "amount_effect": "none",
+  "identity_effect": "propose_only",
+  "permission_effect": "none",
+  "spreadsheet_text_role": "data"
+}

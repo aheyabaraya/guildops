@@ -1,0 +1,20 @@
+# GuildOps 현재 상태
+
+목적과 분리한다. 목적은 `PURPOSE.md`이다.
+
+| 항목 | 지금 |
+| --- | --- |
+| 워크스페이스 | 기존 GuildOps CORE 케이스의 작업 공간. 네 번째 포트폴리오 프로젝트가 아니다. |
+| 파운데이션 버전 | `0.1.0` (`VERSION`) |
+| 기준 문서 | GuildOps AX v0.4, 기준일 2026-11-20 |
+| 매핑 계약 | `0.1.0-unapproved`. min 승인 전인 초안이며 Phase 0 잠금이 아니다. |
+| 출시 | 이 워크스페이스는 서비스를 출시하지 않았다. 서비스 URL은 없다. 소스 원격은 비공개 GitHub이며 주소는 `NEXT.md`에 있다. |
+| 다음 작업 | `NEXT.md`. 세션은 `AGENTS.md` 다음에 이 파일을 읽는다. |
+| 측정 | 처리 시간, 매핑 적중, 비용, 사용자 신뢰에 대한 측정값은 없다. |
+| 구현된 실행 파일 | 매핑 제안 계약 검사 `check/check_mapping_proposal.py`와 그 테스트. XLSX 수집, 데이터베이스, 정산 엔진, Discord, 화면, OCR, 게임 API 클라이언트는 없다. |
+
+v0.4가 이름만 올려 둔 `DATA_DICTIONARY`, `POLICY_CATALOG`, `ERD`, `schema.sql`, `SOURCE_MAPPING` 확정본은 아직 작성하지 않았다. 그것들을 승인한 것처럼 만들지 않는다.
+
+원본 설계서 부록의 셀 수치와 수식은 계획 메모이다. 공개 성과 수치가 아니다.
+
+기계가 읽는 버전은 `VERSION`과 `contracts/mapping-proposal.v0.1.unapproved.json`이 같아야 한다. 검사기가 어긋남을 실패로 본다.
