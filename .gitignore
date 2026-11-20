@@ -8,3 +8,6 @@ __pycache__/
 *.key
 credentials.json
 mcp_credentials.json
+var/
+*.sqlite
+*.sqlite3

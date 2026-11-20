@@ -2,7 +2,7 @@
 
 이 파일은 다음 세션이 작업을 시작하기 전에 읽는 작업 목록이다. `AGENTS.md` 바로 다음이다. 이 파일은 지침, 계약, 모델 컨텍스트, 스킬을 덮어쓰지 않는다. 여기 있는 항목을 했다고 적기 전에는 구현하지 않는다.
 
-기준일: 2026-11-20. 기계 버전은 그대로 `0.1.0`이다. 매핑 계약은 `0.1.0-unapproved`이고 min 승인이 아니다.
+기준일: 2026-11-20. 기계 버전은 `0.2.0`이다. 매핑 계약은 `0.1.0-unapproved`이고 min 승인이 아니다.
 
 ## 지금 저장소에 있는 것
 
@@ -11,7 +11,9 @@
 - 아이돌 패턴과 공개 제품 비교, 열린 서비스 격차 목록
 - 이 다음 작업 목록
 
-없는 것: 수집기, 데이터베이스, 정산, 로그인, 화면, 배포, 측정값, 서비스 URL.
+로컬에 있는 것: 합성 시트 어댑터, 계약 검사를 거치는 매핑 승인, 균등 분배와 원장, 길드 범위 조회, `127.0.0.1` 화면.
+
+없는 것: min이 승인한 스키마 잠금, 실제 워크북, Discord 로그인, OCR, 공식 게임 API, 공개 배포, 측정값, 서비스 URL.
 
 ## 외부 연결
 
@@ -31,15 +33,15 @@ OAuth가 끝나기 전에는 Supabase 도구가 이 세션에 없다고 적는�
 
 1. 이 파일, `AGENTS.md`, `PURPOSE.md`, `STATUS.md`를 읽는다.
 2. 손댈 계약, 모델 컨텍스트, 스킬을 읽는다. 위키는 그 다음이다.
-3. min이 Phase 0를 승인하기 전에는 `DATA_DICTIONARY`, `POLICY_CATALOG`, `ERD`, `schema.sql`, `SOURCE_MAPPING` 확정본을 작성하지 않는다. 승인 요청 초안이 필요하면 그 사실을 상태 문서에 적고, 승인을 받은 것처럼 버전을 잠그지 않는다.
-4. 승인 뒤에만 공유 canonical 모델과 세 어댑터 경계를 설계한다. 경로 이름은 `adapters/zeus`, `adapters/lordsnine`, `adapters/hit2`이다. 게임마다 데이터베이스를 복제하지 않는다.
-5. 그 다음에 출처를 보존하는 임포트, 검증, 사람 승인, 결정론적 정산과 원장, 구성원이 같은 근거를 보는 읽기 모델을 순서대로 연다. 금액 계산은 결정론적 코드다. AI 제안은 금액을 승인하지 않는다.
-6. `gaps/SERVICE_GAPS.md`의 항목은 그 항목을 구현하는 변경에서만 닫는다. 이름만 있는 격차를 완료로 바꾸지 않는다.
+3. `schema/draft/schema.sql`과 `adapters/`는 로컬 초안이다. min 승인 없이 `DATA_DICTIONARY`, `POLICY_CATALOG`, `ERD`, `SOURCE_MAPPING` 확정본으로 바꾸지 않는다.
+4. 게임별 동작은 `adapters/zeus`, `adapters/lordsnine`, `adapters/hit2`에 둔다. 데이터베이스는 하나다.
+5. 금액 계산은 `service/pipeline.py`의 균등 분배만 새 이벤트에 쓴다. 매핑 제안은 금액을 승인하지 않는다. 과거 게임별 가중 규칙을 소급 적용하지 않는다.
+6. `gaps/SERVICE_GAPS.md`의 항목은 그 항목을 구현하는 변경에서만 닫는다. 로컬 화면과 테스트 세션은 그 격차를 닫지 않는다.
 7. 문서만 바뀌어도 `CHANGELOG.md`, `wiki/status.md`, `wiki/decisions.md`, `wiki/versions.md`를 같은 변경에서 고친다. 계약 값이 바뀌면 `VERSION`과 계약 JSON을 같이 맞춘다.
 
 ## 아직 하지 않는 일
 
-XLSX 임포트, 데이터베이스 생성, 정산 엔진, Discord OAuth, 봇, 대시보드, OCR, 공식 게임 API 클라이언트, Vercel 프로젝트 생성, Supabase 프로젝트 생성, 측정값 발표.
+실제 XLSX 워크북 수집, Discord OAuth, 봇, OCR, 공식 게임 API 클라이언트, Vercel 프로젝트 생성, Supabase 프로젝트 생성, 공개 배포, 측정값 발표. `aheyabaraya_prod`를 GuildOps 데이터베이스로 쓰지 않는다.
 
 셀 수치와 수식은 계획 메모이다. 공개 성과 수치가 아니다.
 

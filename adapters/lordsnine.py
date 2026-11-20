@@ -1,0 +1,101 @@
+"""Lordsnine adapters. FALSE stays unmarked. Stated totals are not overwritten."""
+
+from __future__ import annotations
+
+from adapters.common import cell, empty_payload, mapping, proposal_shell
+
+
+def extract(contract: dict, sheet: str, cells: dict, file_hash: str) -> dict:
+    if sheet == "participation_matrix":
+        return _matrix(contract, sheet, cells, file_hash)
+    if sheet == "point_rows":
+        return _points(contract, sheet, cells, file_hash)
+    return {
+        "proposal": proposal_shell(contract, "lordsnine", file_hash, sheet, [], [f"sheet {sheet} is not recognized"]),
+        "issues": [{"code": "sheet_not_recognized", "detail": sheet}],
+        "payload": empty_payload(),
+    }
+
+
+def _matrix(contract, sheet, cells, file_hash):
+    payload = empty_payload()
+    bosses = []
+    for column in ("B", "C", "D"):
+        boss = cell(cells, f"{column}3")
+        if boss:
+            bosses.append((column, boss))
+    occurred = cell(cells, "B1")
+    for column, boss in bosses:
+        payload["events"].append({
+            "event_key": f"boss:{boss}",
+            "name": boss,
+            "occurred_on": occurred,
+            "boss_name": boss,
+        })
+    evidence = ["B1", "B3"]
+    for row in range(6, 21):
+        name = cell(cells, f"A{row}")
+        if not name:
+            continue
+        for column, boss in bosses:
+            mark = cell(cells, f"{column}{row}").upper()
+            if mark not in {"TRUE", "FALSE"}:
+                continue
+            payload["participations"].append({
+                "event_key": f"boss:{boss}",
+                "display_name": name,
+                "status": "present" if mark == "TRUE" else "unmarked",
+                "cell": f"{column}{row}",
+            })
+            evidence.append(f"{column}{row}")
+    proposal = proposal_shell(
+        contract,
+        "lordsnine",
+        file_hash,
+        sheet,
+        [mapping("A6:D20", "participations", ["event_id", "character_id", "status"], "wide_to_long", evidence[:4] or ["B1"])],
+        [],
+    )
+    return {"proposal": proposal, "issues": [], "payload": payload}
+
+
+def _points(contract, sheet, cells, file_hash):
+    payload = empty_payload()
+    issues = []
+    total = 0
+    evidence = []
+    for row in range(2, 21):
+        label = cell(cells, f"A{row}")
+        raw = cell(cells, f"B{row}")
+        if not label and not raw:
+            continue
+        if not raw.isdigit():
+            issues.append({"code": "amount_not_integer_text", "detail": f"B{row}"})
+            continue
+        total += int(raw)
+        evidence.append(f"B{row}")
+    stated_raw = cell(cells, "C2")
+    unresolved = []
+    if stated_raw.isdigit():
+        stated = int(stated_raw)
+        evidence.append("C2")
+        if stated != total:
+            unresolved.append("stated total differs from summed lines")
+            issues.append({
+                "code": "source_total_mismatch",
+                "detail": f"C2 states {stated}. Sum of integer line cells is {total}. Both values stay unchanged.",
+            })
+    else:
+        unresolved.append("stated total is missing")
+        issues.append({"code": "source_total_mismatch", "detail": "C2 has no integer stated total"})
+    if not evidence:
+        evidence = ["C2"]
+    proposal = proposal_shell(
+        contract,
+        "lordsnine",
+        file_hash,
+        sheet,
+        [mapping("A2:C20", "evidence", ["source_ref"], "observe_only", evidence)],
+        unresolved,
+    )
+    return {"proposal": proposal, "issues": issues, "payload": payload}

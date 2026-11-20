@@ -1,0 +1,18 @@
+#!/bin/sh
+# Local GuildOps slice. Does not deploy a public service.
+set -eu
+ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+export PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}"
+cmd=${1:-walk}
+case "$cmd" in
+  walk)
+    exec python3 -m service.cli
+    ;;
+  serve)
+    exec python3 -m service.web
+    ;;
+  *)
+    echo "usage: bin/guildops walk|serve" >&2
+    exit 2
+    ;;
+esac
