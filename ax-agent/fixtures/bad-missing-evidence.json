@@ -1,0 +1,15 @@
+{
+  "node_id": "frame",
+  "application": "guildops-service",
+  "status": "proposed",
+  "purpose_link": "Members need to see the basis of a split.",
+  "evidence": [],
+  "ai_judgment": {
+    "risk": "A single treasurer can hide the basis.",
+    "efficiency": "One graph serves later AX work.",
+    "maintainability": "Node schemas stay stable.",
+    "extensibility": "A new AX adds an application name.",
+    "recommendation": "Keep the nine-node order."
+  },
+  "unresolved": []
+}
