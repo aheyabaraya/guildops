@@ -47,3 +47,12 @@
 - 모델 입력은 `model-context/features/`의 기능 팩 하나이고, 호출은 `bin/grok-feature`로 Grok CLI medium이다.
 - 검토용 표 설명은 `schema/draft/REVIEW.md`와 `prisma/schema.prisma`이다. 실행 테스트는 SQLite 초안이다.
 - 실제 워크북 3개의 시트 수와 해시는 로컬 `var/`에만 집계한다. 파일은 저장소에 넣지 않는다.
+
+## 0.2.2 — 2026-11-21 — 전용 Supabase 프로젝트 확인
+
+매핑 계약은 `0.1.0-unapproved`이다. 스키마는 잠그지 않았다.
+
+- 사람이 만든 조직 `guildops`의 프로젝트 `ax-guildops`를 CLI로 확인했다. 리전 ap-southeast-1, 상태 ACTIVE_HEALTHY, 생성 2026-11-21T06:09:09Z.
+- 공개 스키마의 표는 0개이고 SQL 스니펫은 0개다. 검토 초안 SQL은 적용하지 않았다.
+- Grok MCP 주소는 로컬 설정에서 이 프로젝트의 읽기 전용으로 고정했다. `mcp_credentials.json`의 Supabase OAuth 항목은 아직 없다.
+- `aheyabaraya_prod`는 GuildOps 데이터베이스가 아니다. 프로젝트 식별자와 토큰은 저장소에 넣지 않았다.

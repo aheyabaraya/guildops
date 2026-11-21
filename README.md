@@ -38,4 +38,4 @@ python3 check/test_check_mapping_proposal.py
 
 - `references/FEATURE_ANALYSIS.md` — 아이돌과 공개 제품의 기능 비교. 비교한 기능은 구현하지 않았다.
 - `gaps/SERVICE_GAPS.md` — 서비스에 필요하지만 아직 열려 있는 항목.
-- `CHANGELOG.md` — `0.1.0` 파운데이션, `0.2.0` 로컬 초안.
+- `CHANGELOG.md` — `0.1.0` 파운데이션, `0.2.0` 로컬 초안, `0.2.2` 전용 데이터베이스 확인.

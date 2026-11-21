@@ -1,6 +1,6 @@
 # 스키마 검토 초안
 
-상태: 검토용. min의 Phase 0 잠금이 아니다. 실행 테스트는 `schema.sql`과 SQLite다. `prisma/schema.prisma`는 새 Supabase 프로젝트가 생긴 뒤 올릴 Postgres 모양이다. 기존 운영 프로젝트에 연결하지 않는다.
+상태: 검토용. min의 Phase 0 잠금이 아니다. 실행 테스트는 `schema.sql`과 SQLite다. `prisma/schema.prisma`는 조직 `guildops`의 프로젝트 `ax-guildops`에 올릴 Postgres 모양이다. 2026-11-21에 그 프로젝트의 공개 스키마 표는 0개였고, 이 초안은 적용하지 않았다. `aheyabaraya_prod`에 연결하지 않는다.
 
 금액은 정수 최소 단위다. 게임마다 데이터베이스를 만들지 않는다.
 
