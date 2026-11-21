@@ -847,6 +847,7 @@ _REVIEW_REASON_CODES = frozenset(
         "tax_unresolved",
         "siege_unresolved",
         "points_unsettled",
+        "source_total_mismatch",
         "formula_unapplied",
         "opening_unresolved",
         "unmarked",
@@ -1085,6 +1086,11 @@ def _dashboard_review(conn, guild_id: str) -> list[dict]:
         elif policy["policy_type"] == "trade_formula":
             add(_review_item(kind="formula", reason_code="formula_unapplied"))
 
+    preferred_cells = {
+        "policy_parameter_mismatch": "A7",
+        "source_total_mismatch": "C2",
+        "formula_unapplied": "G2",
+    }
     for issue in conn.execute(
         """SELECT code, batch_id FROM validation_issues
            WHERE guild_id = ? AND status = 'open' ORDER BY code""",
@@ -1093,13 +1099,18 @@ def _dashboard_review(conn, guild_id: str) -> list[dict]:
         if issue["code"] not in _REVIEW_REASON_CODES:
             continue
         cells = _source_cells(conn, issue["batch_id"])
-        sheet = cells[0]["sheet"] if cells else ""
-        cell = cells[0]["cell"] if cells else ""
+        wanted = preferred_cells.get(issue["code"])
+        chosen = next((item for item in cells if wanted and item["cell"] == wanted), None)
+        if chosen is None and cells:
+            chosen = cells[0]
+        sheet = chosen["sheet"] if chosen else ""
+        cell = chosen["cell"] if chosen else ""
         kind = {
             "policy_parameter_mismatch": "policy",
             "tax_unresolved": "tax",
             "siege_unresolved": "siege",
             "points_unsettled": "points",
+            "source_total_mismatch": "points",
             "formula_unapplied": "formula",
             "opening_unresolved": "opening_balance",
             "unmarked": "unmarked",

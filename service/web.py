@@ -49,6 +49,7 @@ REVIEW_REASON = {
     "tax_unresolved": "캐릭터 지급으로 기록하지 않는다. 금액 없음.",
     "siege_unresolved": "캐릭터 지급으로 기록하지 않는다. 금액 없음.",
     "points_unsettled": "정책이 검토 중이며 그 주 반영이 없다.",
+    "source_total_mismatch": "시트에 적힌 합과 행의 합이 다르다. 그 차이를 개인 지급으로 나누지 않는다.",
     "formula_unapplied": "수식 문구는 보이되 계산해 넣지 않는다.",
     "opening_unresolved": "금액 없음.",
 }

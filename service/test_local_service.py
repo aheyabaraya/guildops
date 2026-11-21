@@ -32,6 +32,28 @@ def _html_table(document: str, table_id: str) -> str:
     return document[start:end]
 
 
+def _table_headers(document: str, table_id: str) -> str:
+    table = _html_table(document, table_id)
+    start = table.find("<thead>")
+    end = table.find("</thead>")
+    if start < 0 or end < 0:
+        return ""
+    return table[start:end]
+
+
+def _assert_review_has_no_amount_column(test, document: str) -> None:
+    headers = _table_headers(document, "review-table")
+    test.assertIn("<th>항목</th>", headers)
+    test.assertIn("<th>상태</th>", headers)
+    test.assertIn("<th>이유</th>", headers)
+    test.assertIn("<th>출처</th>", headers)
+    test.assertNotIn("금액", headers)
+    test.assertNotIn("112,000", document)
+    test.assertNotIn("112000", document)
+    test.assertNotIn("1,674.4", document)
+    test.assertNotIn("1674.4", document)
+
+
 def _xlsx(path: Path, sheet: str, cell: str, label: str) -> None:
     content_types = """<?xml version="1.0" encoding="UTF-8"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
@@ -466,6 +488,119 @@ class LocalServiceTest(unittest.TestCase):
             self.assertEqual(after["amount_minor"], before["amount_minor"])
             self.assertNotIn("synthetic-lordsnine", body)
 
+    def test_zeus_weight_shape_is_review_only(self):
+        from service import web
+
+        member = self.get("/g/g-zeus?actor=u-zeus-mem")
+        review = _html_table(member, "review-table")
+        mine = _html_table(member, "mine-table")
+        _assert_review_has_no_amount_column(self, member)
+        self.assertIn("가중치 문구", review)
+        self.assertIn("문구와 입력 칸이 다르다. 새 분배는 균등 분배다.", review)
+        self.assertIn("synthetic-weight-policy A7", review)
+        self.assertNotIn("0.5", review)
+        self.assertEqual(mine.count("<td>33</td>"), 1)
+        self.assertEqual(mine.count("<td>30</td>"), 1)
+        self.assertNotIn("<td>40</td>", mine)
+        self.assertNotIn("<td>60</td>", mine)
+        self.assertNotIn("synthetic-zeus-bravo", mine)
+        self.assertNotIn("synthetic-zeus-charlie", mine)
+        active = [
+            row["policy_type"]
+            for row in web.CONN.execute(
+                """SELECT policy_type FROM policy_versions
+                   WHERE guild_id = 'g-zeus' AND status = 'active_for_new_events'"""
+            )
+        ]
+        self.assertEqual(active, ["equal_split"])
+        self.assertEqual(
+            web.CONN.execute(
+                "SELECT COUNT(*) FROM validation_issues WHERE code = 'policy_parameter_mismatch'"
+            ).fetchone()[0],
+            1,
+        )
+        posted = self.get("/g/g-zeus/e/e-zeus-w1-mon?actor=u-zeus-mem")
+        ledger = _html_table(posted, "ledger-table")
+        entries = web.CONN.execute(
+            """SELECT amount_minor FROM ledger_entries
+               WHERE run_id = 'run-zeus-w1' AND kind != 'adjustment'"""
+        ).fetchall()
+        self.assertTrue(entries)
+        for row in entries:
+            self.assertIn(f"<td>{row['amount_minor']}</td>", ledger)
+        self.assertNotIn("<td>40</td>", ledger)
+        self.assertNotIn("<td>60</td>", ledger)
+
+    def test_lordsnine_wide_participation_mismatch_is_review_only(self):
+        from service import web
+
+        member = self.get("/g/g-lords?actor=u-lords-mem")
+        review = _html_table(member, "review-table")
+        mine = _html_table(member, "mine-table")
+        month = _html_table(member, "month-table")
+        _assert_review_has_no_amount_column(self, member)
+        self.assertIn("포인트", review)
+        self.assertIn("시트에 적힌 합과 행의 합이 다르다. 그 차이를 개인 지급으로 나누지 않는다.", review)
+        self.assertIn("synthetic-point-rows C2", review)
+        self.assertIn("synthetic-boss-north", month)
+        self.assertIn("synthetic-boss-south", month)
+        self.assertIn("시트", month)
+        self.assertNotIn("<td>100</td>", month)
+        self.assertNotIn("<td>90</td>", month)
+        self.assertNotIn("<td>10</td>", month)
+        self.assertIn("반영된 내 몫이 없습니다.", member)
+        self.assertNotIn("<td>10</td>", mine)
+        self.assertNotIn("<td>90</td>", mine)
+        self.assertNotIn("<td>40</td>", mine)
+        self.assertNotIn("<td>50</td>", mine)
+        self.assertEqual(
+            web.CONN.execute("SELECT COUNT(*) FROM ledger_entries WHERE guild_id = 'g-lords'").fetchone()[0],
+            0,
+        )
+        south = self.get("/g/g-lords/e/e-lords-south?actor=u-lords-mem")
+        participation = _html_table(south, "participation-table")
+        ledger = _html_table(south, "ledger-table")
+        self.assertIn("미체크", participation)
+        self.assertIn("참석", participation)
+        self.assertNotIn("불참", south)
+        self.assertIn("아직 반영되지 않았습니다.", south)
+        self.assertNotIn("<td>10</td>", ledger)
+        self.assertNotIn("<td>90</td>", ledger)
+        self.assertNotIn("<td>100</td>", ledger)
+        north = self.get("/g/g-lords/e/e-lords-north?actor=u-lords-mem")
+        self.assertNotIn("<td>10</td>", _html_table(north, "ledger-table"))
+        self.assertNotIn("불참", north)
+
+    def test_hit2_formula_shape_is_review_only(self):
+        from service import web
+
+        member = self.get("/g/g-hit?actor=u-hit-mem")
+        review = _html_table(member, "review-table")
+        mine = _html_table(member, "mine-table")
+        _assert_review_has_no_amount_column(self, member)
+        self.assertIn("수식", review)
+        self.assertIn("수식 문구는 보이되 계산해 넣지 않는다.", review)
+        self.assertIn("F2=E2*1.6*0.7", review)
+        self.assertIn("synthetic-trade-rows G2", review)
+        self.assertNotIn("<td>11</td>", review)
+        self.assertNotIn("11.2", member)
+        self.assertNotIn("12.32", member)
+        self.assertNotIn("<td>11</td>", mine)
+        self.assertIn("반영된 내 몫이 없습니다.", member)
+        self.assertEqual(
+            web.CONN.execute("SELECT written_amount_text FROM trades WHERE trade_id = 'trade-w3'").fetchone()[
+                "written_amount_text"
+            ],
+            "11",
+        )
+        event = self.get("/g/g-hit/e/e-hit-w3?actor=u-hit-mem")
+        ledger = _html_table(event, "ledger-table")
+        self.assertIn("아직 반영되지 않았습니다.", event)
+        self.assertNotIn("<td>11</td>", ledger)
+        self.assertNotIn("11.2", event)
+        self.assertNotIn("12.32", event)
+        self.assertNotIn("F2=E2*1.6*0.7", ledger)
+
 
 class DashboardViewTest(unittest.TestCase):
     def setUp(self):
@@ -571,6 +706,59 @@ class DashboardViewTest(unittest.TestCase):
             if item["reason_code"] == "formula_unapplied":
                 self.assertIn("1.6*0.7", item["formula_text"])
         self.assertTrue(all(wanted.values()), wanted)
+
+    def test_three_shapes_have_synthetic_source_without_amounts(self):
+        zeus = dashboard_view(self.conn, "u-zeus-mem", "g-zeus")
+        lords = dashboard_view(self.conn, "u-lords-mem", "g-lords")
+        hit = dashboard_view(self.conn, "u-hit-mem", "g-hit")
+        weight = next(item for item in zeus["review"] if item["reason_code"] == "policy_parameter_mismatch")
+        mismatch = next(item for item in lords["review"] if item["reason_code"] == "source_total_mismatch")
+        formula = next(item for item in hit["review"] if item["reason_code"] == "formula_unapplied")
+        for item in (weight, mismatch, formula):
+            self.assertTrue(item["sheet"].startswith("synthetic-"), item)
+            self.assertTrue(item["cell"])
+            self.assertNotIn("amount_minor", item)
+            self.assertNotIn("amount", item)
+            self.assertNotIn("written_amount_text", item)
+            self.assertTrue(all(not key.startswith("amount") or item[key] is None for key in item))
+        self.assertEqual(weight["kind"], "policy")
+        self.assertEqual(weight["sheet"], "synthetic-weight-policy")
+        self.assertEqual(weight["cell"], "A7")
+        self.assertEqual(mismatch["kind"], "points")
+        self.assertEqual(mismatch["sheet"], "synthetic-point-rows")
+        self.assertEqual(mismatch["cell"], "C2")
+        self.assertEqual(formula["kind"], "formula")
+        self.assertEqual(formula["sheet"], "synthetic-trade-rows")
+        self.assertEqual(formula["cell"], "G2")
+        self.assertIn("1.6*0.7", formula["formula_text"])
+        self.assertEqual(sorted(row["amount_minor"] for row in zeus["mine"]), [30, 33])
+        self.assertEqual(lords["mine"], [])
+        self.assertEqual(hit["mine"], [])
+        self.assertEqual(
+            self.conn.execute("SELECT COUNT(*) FROM ledger_entries WHERE guild_id = 'g-lords'").fetchone()[0],
+            0,
+        )
+        self.assertEqual(
+            self.conn.execute("SELECT COUNT(*) FROM ledger_entries WHERE guild_id = 'g-hit'").fetchone()[0],
+            0,
+        )
+        south = [
+            row["status"]
+            for row in self.conn.execute(
+                """SELECT characters.display_name AS display_name, participations.status AS status
+                   FROM participations
+                   JOIN characters ON characters.character_id = participations.character_id
+                   WHERE participations.event_id = 'e-lords-south'
+                   ORDER BY characters.display_name"""
+            )
+        ]
+        self.assertEqual(south, ["unmarked", "present"])
+        self.assertEqual(
+            self.conn.execute(
+                "SELECT COUNT(*) FROM participations WHERE event_id = 'e-lords-south' AND status = 'absent'"
+            ).fetchone()[0],
+            0,
+        )
 
 
 class ReviewCellTest(unittest.TestCase):

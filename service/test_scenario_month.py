@@ -83,5 +83,7 @@ class ScenarioMonthTest(unittest.TestCase):
             "SELECT COUNT(*) FROM ledger_entries WHERE guild_id = 'g-hit'"
         ).fetchone()[0]
         self.assertEqual(hit_ledger, 0)
-        intakes = self.conn.execute("SELECT COUNT(*) FROM import_batches").fetchone()[0]
+        intakes = self.conn.execute(
+            "SELECT COUNT(*) FROM import_batches WHERE sheet = 'intake'"
+        ).fetchone()[0]
         self.assertEqual(intakes, 3)

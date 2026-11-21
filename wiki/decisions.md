@@ -40,3 +40,7 @@
 ## 세션 03 — 일정과 승인
 
 일정 화면은 기존 `add_boss_time`, `record_participation`, `set_item_grade_status`, `create_equal_split`, `approve_settlement`, `post_settlement`에 연결한다. 새 분배 공식은 없다. 작성자와 같은 승인 시도는 `approver_must_differ`이고 화면 문장은 “초안을 만든 사람은 승인할 수 없습니다.” 구성원에게 초안 금액과 `form`을 보여 주지 않는다. 기계 버전은 올리지 않았다.
+
+## 세션 05 — 세 모양
+
+합성 시트만 쓴다. 제우스 가중치 문구와 입력 칸이 다르면 `policy_parameter_mismatch` 검토 행이고 새 분배 금액은 없다. 로드나인 열 방향 참여는 이벤트·참여 행이며 미체크는 불참이 아니다. 적힌 합과 행의 합이 다르면 검토 행만 남긴다. 히트2 수식은 보여도 계산하지 않고 `written_amount_text`는 화면에 쓰지 않는다. 기계 버전은 올리지 않았다.
