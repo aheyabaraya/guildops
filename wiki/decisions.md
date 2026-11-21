@@ -36,3 +36,7 @@
 ## 세션 02 — 길드 홈
 
 길드 홈은 `dashboard_view`의 결과만 그린다. `GET /`는 게임 셋과 구성원 링크만 두고 세 길드 금액을 나열하지 않는다. 구성원 HTML에 `form`이 없고, 다른 길드 세션은 표 없이 거부한다. 기계 버전은 올리지 않았다.
+
+## 세션 03 — 일정과 승인
+
+일정 화면은 기존 `add_boss_time`, `record_participation`, `set_item_grade_status`, `create_equal_split`, `approve_settlement`, `post_settlement`에 연결한다. 새 분배 공식은 없다. 작성자와 같은 승인 시도는 `approver_must_differ`이고 화면 문장은 “초안을 만든 사람은 승인할 수 없습니다.” 구성원에게 초안 금액과 `form`을 보여 주지 않는다. 기계 버전은 올리지 않았다.

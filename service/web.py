@@ -13,6 +13,7 @@ from service.pipeline import (
     approve_settlement,
     create_equal_split,
     dashboard_view,
+    event_view,
     post_settlement,
     record_participation,
     refuse_pool_character_payout,
@@ -24,7 +25,16 @@ ROOT = Path(__file__).resolve().parents[1]
 SCENARIO = ROOT / "schema" / "draft" / "scenario_month.sql"
 ROLE_LABEL = {"operator": "운영자", "approver": "승인자", "member": "구성원"}
 ORIGIN_LABEL = {"import": "시트", "operator_entry": "이후 입력"}
+EVENT_ORIGIN_LABEL = {"import": "시트에서 온 일정", "operator_entry": "이후 입력"}
 STATE_LABEL = {"posted": "게시", "draft": "초안", "approved": "승인", "open": "미해결"}
+LEDGER_KIND_LABEL = {"credit": "몫", "remainder": "길드 잔여"}
+PARTICIPATION_LABEL = {"present": "참석", "unmarked": "미체크"}
+ERROR_LABEL = {
+    "approver_must_differ": "초안을 만든 사람은 승인할 수 없습니다.",
+    "pool_not_character_payout": "세금과 공성 풀은 캐릭터 지급이 아닙니다.",
+    "participation_status_invalid": "참여는 참석 또는 미체크만 기록합니다.",
+}
+EVENT_KINDS = ("boss", "siege", "fortress", "invasion", "other")
 REVIEW_KIND = {
     "tax": "세금",
     "siege": "공성",
@@ -76,6 +86,9 @@ table {{ border-collapse: collapse; margin: 0.5rem 0 0.8rem; }}
 th, td {{ border: 1px solid #444; padding: 0.4rem 0.7rem; }}
 th {{ background: #eee; font-weight: 700; text-align: left; }}
 .denied {{ color: #8a1f1f; }}
+form {{ margin: 0.8rem 0 1.2rem; }}
+form p {{ margin: 0.35rem 0; }}
+label {{ margin-right: 0.8rem; }}
 </style>
 </head>
 <body>
@@ -84,6 +97,20 @@ th {{ background: #eee; font-weight: 700; text-align: left; }}
 </html>
 """
     return document.encode("utf-8")
+
+
+def _hidden(name: str, value: str) -> str:
+    return f'<input type="hidden" name="{html.escape(name)}" value="{html.escape(value)}">'
+
+
+def _notice_text(code: str) -> str:
+    return ERROR_LABEL.get(code, code)
+
+
+def _grade_status_label(status: str) -> str:
+    if status == "kept":
+        return "유지"
+    return "검토"
 
 
 def _amount_text(value) -> str:
@@ -157,7 +184,7 @@ def _home() -> bytes:
     return _page("GuildOps", body)
 
 
-def _mast(view: dict) -> str:
+def _mast(view: dict, event_id: str = "") -> str:
     guild_id = view["guild_id"]
     roles = {
         row["role"]: row["user_id"]
@@ -171,7 +198,13 @@ def _mast(view: dict) -> str:
         user_id = roles.get(role)
         if not user_id:
             continue
-        href = f"/g/{html.escape(guild_id)}?actor={html.escape(user_id)}"
+        if event_id:
+            href = (
+                f"/g/{html.escape(guild_id)}/e/{html.escape(event_id)}"
+                f"?actor={html.escape(user_id)}"
+            )
+        else:
+            href = f"/g/{html.escape(guild_id)}?actor={html.escape(user_id)}"
         role_links.append(f"<a href=\"{href}\">{html.escape(ROLE_LABEL[role])}</a>")
     game_links = []
     for row in _member_guilds():
@@ -239,13 +272,30 @@ def _month_section(view: dict, actor_id: str) -> str:
             f"<td>{html.escape(state)}</td>"
             "</tr>"
         )
+    form = _new_event_form(view, actor_id) if view["role"] == "operator" else ""
     return (
         "<section id=\"month\">"
         "<h2>이번 달</h2>"
         "<table id=\"month-table\">"
         "<thead><tr><th>날짜</th><th>일정</th><th>종류</th><th>들어온 곳</th>"
         "<th>참석</th><th>미체크</th><th>예산</th><th>잔여</th><th>상태</th></tr></thead>"
-        f"<tbody>{''.join(rows)}</tbody></table></section>"
+        f"<tbody>{''.join(rows)}</tbody></table>{form}</section>"
+    )
+
+
+def _new_event_form(view: dict, actor_id: str) -> str:
+    guild_id = view["guild_id"]
+    kinds = "".join(f'<option value="{html.escape(kind)}">{html.escape(kind)}</option>' for kind in EVENT_KINDS)
+    return (
+        f'<form method="post" action="/g/{html.escape(guild_id)}/events">'
+        f'{_hidden("actor", actor_id)}{_hidden("guild_id", guild_id)}'
+        '<p><label>이름 <input name="event_name"></label></p>'
+        '<p><label>날짜 <input name="occurred_on"></label></p>'
+        '<p><label>시각 <input name="starts_at"></label></p>'
+        f'<p><label>종류 <select name="event_kind">{kinds}</select></label></p>'
+        '<p><label>보스 <input name="boss_name"></label></p>'
+        '<p><button type="submit">일정 추가</button></p>'
+        "</form>"
     )
 
 
@@ -281,17 +331,181 @@ def _guild_page(guild_id: str, actor_id: str, notice: str = "") -> bytes:
     return _page(view["guild_name"], body)
 
 
-def _event_page(guild_id: str, event_id: str, actor_id: str) -> bytes:
-    view = dashboard_view(CONN, actor_id, guild_id)
-    if not view["allowed"]:
+def _event_page(guild_id: str, event_id: str, actor_id: str, notice: str = "") -> bytes:
+    home = dashboard_view(CONN, actor_id, guild_id)
+    if not home["allowed"]:
         return _denied(guild_id)
-    name = event_id
-    for item in view["month"]:
-        if item["event_id"] == event_id:
-            name = item["name"]
-            break
-    body = f"<p>{html.escape(name)}</p><p>이 일정 화면은 다음 세션에서 연다</p>"
-    return _page(name, body)
+    view = event_view(CONN, actor_id, guild_id, event_id)
+    notice_html = f"<p>{html.escape(notice)}</p>" if notice else ""
+    if view["event"] is None:
+        body = f"{notice_html}{_mast(home)}<section id=\"event\"><p>없는 일정입니다.</p></section>"
+        return _page(home["guild_name"], body)
+    body = f"{notice_html}{_mast(home, event_id)}{_event_section(view, actor_id)}"
+    return _page(view["event"]["name"], body)
+
+
+def _event_section(view: dict, actor_id: str) -> str:
+    event = view["event"]
+    guild_id = view["guild_id"]
+    event_id = event["event_id"]
+    origin = EVENT_ORIGIN_LABEL.get(event["origin"], "—")
+    home_href = f"/g/{html.escape(guild_id)}?actor={html.escape(actor_id)}"
+    summary = (
+        "<table>"
+        "<thead><tr><th>이름</th><th>날짜</th><th>시각</th><th>보스</th><th>종류</th><th>출처</th></tr></thead>"
+        "<tbody><tr>"
+        f"<td>{html.escape(event['name'])}</td>"
+        f"<td>{html.escape(event['occurred_on'])}</td>"
+        f"<td>{html.escape(event['starts_at'])}</td>"
+        f"<td>{html.escape(event['boss_name'])}</td>"
+        f"<td>{html.escape(event['event_kind'])}</td>"
+        f"<td>{html.escape(origin)}</td>"
+        "</tr></tbody></table>"
+    )
+    part_rows = []
+    present_ids = set()
+    for item in view["participations"]:
+        if item["status"] == "present":
+            present_ids.add(item["character_id"])
+        part_rows.append(
+            "<tr>"
+            f"<td>{html.escape(item['display_name'])}</td>"
+            f"<td>{html.escape(PARTICIPATION_LABEL.get(item['status'], '미체크'))}</td>"
+            "</tr>"
+        )
+    item_rows = []
+    for item in view["items"]:
+        item_rows.append(
+            "<tr>"
+            f"<td>{html.escape(item['item_name'])}</td>"
+            f"<td>{html.escape(item['grade'])}</td>"
+            f"<td>{html.escape(_grade_status_label(item['grade_status']))}</td>"
+            "</tr>"
+        )
+    ledger_rows = []
+    for item in view["ledger"]:
+        name = "—" if item["kind"] == "remainder" else (item["display_name"] or "—")
+        ledger_rows.append(
+            "<tr>"
+            f"<td>{html.escape(name)}</td>"
+            f"<td>{html.escape(_amount_text(item['amount_minor']))}</td>"
+            f"<td>{html.escape(LEDGER_KIND_LABEL.get(item['kind'], '몫'))}</td>"
+            "</tr>"
+        )
+    pending = "" if view["ledger"] else "<p>아직 반영되지 않았습니다.</p>"
+    actions = _settlement_actions(view, actor_id)
+    extras = _event_operator_forms(view, actor_id, present_ids)
+    return (
+        "<section id=\"event\">"
+        f"<p><a href=\"{home_href}\">길드 홈</a></p>"
+        "<h2>일정</h2>"
+        f"{summary}"
+        "<h2>참여</h2>"
+        "<table id=\"participation-table\">"
+        "<thead><tr><th>캐릭터</th><th>상태</th></tr></thead>"
+        f"<tbody>{''.join(part_rows)}</tbody></table>"
+        "<h2>아이템</h2>"
+        "<table id=\"item-table\">"
+        "<thead><tr><th>이름</th><th>등급</th><th>등급 상태</th></tr></thead>"
+        f"<tbody>{''.join(item_rows)}</tbody></table>"
+        "<h2>원장</h2>"
+        f"{actions}"
+        "<table id=\"ledger-table\">"
+        "<thead><tr><th>이름</th><th>금액</th><th>종류</th></tr></thead>"
+        f"<tbody>{''.join(ledger_rows)}</tbody></table>"
+        f"{pending}{extras}</section>"
+    )
+
+
+def _settlement_actions(view: dict, actor_id: str) -> str:
+    settlement = view.get("settlement")
+    if not settlement:
+        return ""
+    guild_id = view["guild_id"]
+    event_id = view["event"]["event_id"]
+    run_id = settlement["run_id"]
+    role = view["role"]
+    if (
+        role == "approver"
+        and settlement["status"] == "draft"
+        and settlement["created_by"] != actor_id
+    ):
+        return (
+            f'<form method="post" action="/runs/{html.escape(run_id)}/approve">'
+            f'{_hidden("actor", actor_id)}{_hidden("guild_id", guild_id)}{_hidden("event_id", event_id)}'
+            '<p><button type="submit">승인</button></p>'
+            "</form>"
+        )
+    if role == "operator" and settlement["status"] == "approved":
+        return (
+            f'<form method="post" action="/runs/{html.escape(run_id)}/post">'
+            f'{_hidden("actor", actor_id)}{_hidden("guild_id", guild_id)}{_hidden("event_id", event_id)}'
+            f'{_hidden("idempotency_key", "post:" + run_id)}'
+            '<p><button type="submit">반영</button></p>'
+            "</form>"
+        )
+    return ""
+
+
+def _event_operator_forms(view: dict, actor_id: str, present_ids: set[str]) -> str:
+    if view["role"] != "operator":
+        return ""
+    guild_id = view["guild_id"]
+    event_id = view["event"]["event_id"]
+    hidden = f'{_hidden("actor", actor_id)}{_hidden("guild_id", guild_id)}{_hidden("event_id", event_id)}'
+    character_options = "".join(
+        f'<option value="{html.escape(row["character_id"])}">{html.escape(row["display_name"])}</option>'
+        for row in view["characters"]
+    )
+    participation = (
+        f'<form method="post" action="/g/{html.escape(guild_id)}/participations">'
+        f"{hidden}"
+        f'<p><label>캐릭터 <select name="character_id">{character_options}</select></label></p>'
+        '<p><label>상태 <select name="participation_status">'
+        '<option value="present">참석</option>'
+        '<option value="unmarked">미체크</option>'
+        "</select></label></p>"
+        '<p><button type="submit">참여 저장</button></p>'
+        "</form>"
+    )
+    grade = ""
+    if view["form_items"]:
+        item_options = "".join(
+            f'<option value="{html.escape(row["item_id"])}">{html.escape(row["item_name"])}</option>'
+            for row in view["form_items"]
+        )
+        grade = (
+            f'<form method="post" action="/g/{html.escape(guild_id)}/grades">'
+            f"{hidden}"
+            f'<p><label>아이템 <select name="item_id">{item_options}</select></label></p>'
+            '<p><label>등급 상태 <select name="grade_status">'
+            '<option value="review_required">검토</option>'
+            '<option value="kept">유지</option>'
+            "</select></label></p>"
+            '<p><button type="submit">등급 상태 저장</button></p>'
+            "</form>"
+        )
+    split = ""
+    if view["equal_split"]:
+        boxes = []
+        for row in view["characters"]:
+            checked = " checked" if row["character_id"] in present_ids else ""
+            boxes.append(
+                "<p><label>"
+                f'<input type="checkbox" name="participant" value="{html.escape(row["character_id"])}"{checked}> '
+                f"{html.escape(row['display_name'])}"
+                "</label></p>"
+            )
+        split = (
+            f'<form method="post" action="/g/{html.escape(guild_id)}/settlements">'
+            f"{hidden}"
+            f"{''.join(boxes)}"
+            '<p><label>예산 <input name="budget_minor"></label></p>'
+            '<p><label>재화 <input name="currency"></label></p>'
+            '<p><button type="submit">균등 분배 초안</button></p>'
+            "</form>"
+        )
+    return participation + grade + split
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -306,6 +520,9 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         if parsed.path == "/health":
             self._send(200, b"ok\n", "text/plain; charset=utf-8")
+            return
+        if parsed.path == "/favicon.ico":
+            self._send(204, b"", "image/x-icon")
             return
         if parsed.path == "/":
             self._send(200, _home(), "text/html; charset=utf-8")
@@ -325,12 +542,28 @@ class Handler(BaseHTTPRequestHandler):
         form = parse_qs(self.rfile.read(length).decode("utf-8"))
         actor = form.get("actor", [""])[0]
         guild_id = form.get("guild_id", [""])[0]
+        event_id = form.get("event_id", [""])[0]
         path = urlparse(self.path).path
         notice = ""
+        if path.startswith("/runs/"):
+            if path.endswith("/approve"):
+                run_id = path.removeprefix("/runs/").removesuffix("/approve").strip("/")
+            elif path.endswith("/post"):
+                run_id = path.removeprefix("/runs/").removesuffix("/post").strip("/")
+            else:
+                run_id = ""
+            if run_id:
+                run = CONN.execute(
+                    "SELECT guild_id, event_id FROM settlement_runs WHERE run_id = ?",
+                    (run_id,),
+                ).fetchone()
+                if run is not None:
+                    guild_id = run["guild_id"]
+                    event_id = run["event_id"]
         try:
             if path.startswith("/g/") and path.endswith("/events"):
                 guild_id = path.removeprefix("/g/").removesuffix("/events").strip("/")
-                created = add_boss_time(
+                add_boss_time(
                     CONN,
                     guild_id=guild_id,
                     actor_id=actor,
@@ -340,7 +573,8 @@ class Handler(BaseHTTPRequestHandler):
                     event_kind=form.get("event_kind", ["boss"])[0],
                     boss_name=form.get("boss_name", [""])[0],
                 )
-                notice = f"일정 {created['event_id']}"
+                notice = "일정을 추가했습니다."
+                event_id = ""
             elif path.startswith("/g/") and path.endswith("/participations"):
                 guild_id = path.removeprefix("/g/").removesuffix("/participations").strip("/")
                 recorded = record_participation(
@@ -351,20 +585,20 @@ class Handler(BaseHTTPRequestHandler):
                     character_id=form.get("character_id", [""])[0],
                     status=form.get("participation_status", [""])[0],
                 )
-                notice = f"참여 {recorded['status']}"
+                event_id = recorded["event_id"]
+                notice = "참여를 기록했습니다."
             elif path.startswith("/g/") and path.endswith("/grades"):
                 guild_id = path.removeprefix("/g/").removesuffix("/grades").strip("/")
-                updated = set_item_grade_status(
+                set_item_grade_status(
                     CONN,
                     guild_id=guild_id,
                     actor_id=actor,
                     item_id=form.get("item_id", [""])[0],
                     grade_status=form.get("grade_status", [""])[0],
                 )
-                notice = f"등급 상태 {updated['grade_status']}"
+                notice = "등급 상태를 저장했습니다."
             elif path.startswith("/g/") and path.endswith("/settlements"):
                 guild_id = path.removeprefix("/g/").removesuffix("/settlements").strip("/")
-                event_id = form.get("event_id", [""])[0] or None
                 created = create_equal_split(
                     CONN,
                     guild_id=guild_id,
@@ -373,17 +607,18 @@ class Handler(BaseHTTPRequestHandler):
                     budget_minor=int(form.get("budget_minor", ["x"])[0]),
                     currency=form.get("currency", [""])[0],
                     actor_id=actor,
-                    event_id=event_id,
+                    event_id=form.get("event_id", [""])[0] or None,
                 )
-                notice = f"초안 {created['run_id']} 잔여 {created['remainder_minor']}"
+                event_id = created["event_id"]
+                notice = f"초안을 만들었습니다. {created['remainder_minor']}"
             elif path.startswith("/runs/") and path.endswith("/approve"):
                 run_id = path.removeprefix("/runs/").removesuffix("/approve").strip("/")
                 approve_settlement(CONN, run_id, actor)
-                notice = "정산 초안을 승인했다."
+                notice = "승인했습니다."
             elif path.startswith("/runs/") and path.endswith("/post"):
                 run_id = path.removeprefix("/runs/").removesuffix("/post").strip("/")
-                posted = post_settlement(CONN, run_id, actor, form.get("idempotency_key", [""])[0])
-                notice = f"원장 항목 {posted['entry_count']}"
+                post_settlement(CONN, run_id, actor, form.get("idempotency_key", [""])[0])
+                notice = "반영했습니다."
             elif path.startswith("/payouts/") and path.endswith("/character"):
                 payout_id = path.removeprefix("/payouts/").removesuffix("/character").strip("/")
                 amount_text = form.get("amount_minor", [""])[0]
@@ -394,15 +629,19 @@ class Handler(BaseHTTPRequestHandler):
                     form.get("character_id", [""])[0] or None,
                     int(amount_text) if amount_text else None,
                 )
+                event_id = ""
             else:
                 self._send(404, b"missing\n", "text/plain; charset=utf-8")
                 return
         except ServiceError as exc:
-            notice = exc.code
+            notice = _notice_text(exc.code)
         except ValueError:
             notice = "amount_not_integer"
         if not guild_id:
             self._send(200, _page("GuildOps", f"<p>{html.escape(notice)}</p>"), "text/html; charset=utf-8")
+            return
+        if event_id:
+            self._send(200, _event_page(guild_id, event_id, actor, notice), "text/html; charset=utf-8")
             return
         self._send(200, _guild_page(guild_id, actor, notice), "text/html; charset=utf-8")
 

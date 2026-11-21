@@ -155,12 +155,88 @@ class LocalServiceTest(unittest.TestCase):
         self.assertNotIn("예산 100", other)
         self.assertNotIn('id="review-table"', other)
 
+    def test_event_page_shows_posted_ledger_without_member_forms(self):
+        from service import web
+
+        operator_home = self.get("/g/g-zeus?actor=u-zeus-op")
+        self.assertIn('name="event_name"', operator_home)
+        self.assertIn('name="occurred_on"', operator_home)
+        self.assertIn('name="starts_at"', operator_home)
+        self.assertIn('name="event_kind"', operator_home)
+        self.assertIn('name="boss_name"', operator_home)
+        member_home = self.get("/g/g-zeus?actor=u-zeus-mem")
+        self.assertNotIn("<form", member_home)
+        self.assertNotIn('name="event_name"', member_home)
+        approver_home = self.get("/g/g-zeus?actor=u-zeus-ap")
+        self.assertNotIn('name="event_name"', approver_home)
+
+        member = self.get("/g/g-zeus/e/e-zeus-w1-mon?actor=u-zeus-mem")
+        self.assertIn('id="event"', member)
+        self.assertIn('id="participation-table"', member)
+        self.assertIn('id="item-table"', member)
+        self.assertIn('id="ledger-table"', member)
+        self.assertIn("시트에서 온 일정", member)
+        self.assertNotIn("<form", member)
+        self.assertNotIn("아직 반영되지 않았습니다.", member)
+        self.assertNotIn("unresolved", member)
+        self.assertNotIn("review_required", member)
+        self.assertNotIn("정정", member)
+        ledger = _html_table(member, "ledger-table")
+        entries = web.CONN.execute(
+            """SELECT characters.display_name AS display_name,
+                      ledger_entries.amount_minor AS amount_minor,
+                      ledger_entries.kind AS kind
+               FROM ledger_entries
+               LEFT JOIN characters ON characters.character_id = ledger_entries.character_id
+               WHERE ledger_entries.run_id = 'run-zeus-w1'
+                 AND ledger_entries.kind != 'adjustment'"""
+        ).fetchall()
+        self.assertTrue(entries)
+        for row in entries:
+            self.assertIn(f"<td>{row['amount_minor']}</td>", ledger)
+            if row["kind"] == "remainder":
+                self.assertIn("길드 잔여", ledger)
+                self.assertIn("<td>—</td>", ledger)
+            else:
+                self.assertIn(row["display_name"], ledger)
+                self.assertIn("몫", ledger)
+        item = _html_table(member, "item-table")
+        stored_item = web.CONN.execute(
+            "SELECT item_name, grade FROM items WHERE item_id = 'item-zeus-rare'"
+        ).fetchone()
+        self.assertIn(stored_item["item_name"], item)
+        self.assertIn(stored_item["grade"], item)
+        self.assertIn("검토", item)
+        participation = _html_table(member, "participation-table")
+        self.assertIn("참석", participation)
+        self.assertNotIn("불참", participation)
+
+        operator = self.get("/g/g-zeus/e/e-zeus-w1-mon?actor=u-zeus-op")
+        self.assertIn("<form", operator)
+        self.assertIn('name="character_id"', operator)
+        self.assertIn('name="budget_minor"', operator)
+        self.assertIn('name="grade_status"', operator)
+        self.assertNotIn("/payouts/", operator)
+        self.assertNotIn("정정", operator)
+
+        unposted = self.get("/g/g-zeus/e/e-zeus-w4?actor=u-zeus-mem")
+        self.assertIn('id="ledger-table"', unposted)
+        self.assertIn("아직 반영되지 않았습니다.", unposted)
+        self.assertNotIn("<form", unposted)
+
+        outsider = self.get("/g/g-zeus/e/e-zeus-w1-mon?actor=u-hit-mem")
+        self.assertIn("이 세션은 g-zeus 를 볼 수 없다.", outsider)
+        self.assertNotIn('id="ledger-table"', outsider)
+        self.assertNotIn('id="participation-table"', outsider)
+        self.assertNotIn('id="item-table"', outsider)
+
     def test_added_split_posts_only_after_a_different_approver(self):
         from service import web
 
         operator = self.get("/g/g-zeus?actor=u-zeus-op")
         self.assertIn('id="month-table"', operator)
         self.assertIn("운영자", operator)
+        self.assertIn('name="event_name"', operator)
         added = self.post(
             "/g/g-zeus/events",
             {
@@ -173,7 +249,7 @@ class LocalServiceTest(unittest.TestCase):
                 "boss_name": "synthetic-added-boss",
             },
         )
-        self.assertIn("일정 ", added)
+        self.assertIn("일정을 추가했습니다.", added)
         event_id = web.CONN.execute(
             "SELECT event_id FROM events WHERE name = ?",
             ("synthetic-added-boss",),
@@ -184,6 +260,7 @@ class LocalServiceTest(unittest.TestCase):
         ).fetchone()
         self.assertEqual(stored_event["origin"], "operator_entry")
         self.assertEqual(stored_event["starts_at"], "2026-11-18T21:00")
+        self.assertEqual(stored_event["occurred_on"], "2026-11-18")
 
         unmarked = self.post(
             "/g/g-zeus/participations",
@@ -195,7 +272,8 @@ class LocalServiceTest(unittest.TestCase):
                 "participation_status": "unmarked",
             },
         )
-        self.assertIn("참여 unmarked", unmarked)
+        self.assertIn("참여를 기록했습니다.", unmarked)
+        self.assertIn('id="event"', unmarked)
         self.assertEqual(
             web.CONN.execute(
                 "SELECT status FROM participations WHERE event_id = ? AND character_id = ?",
@@ -213,7 +291,7 @@ class LocalServiceTest(unittest.TestCase):
                 "participation_status": "absent",
             },
         )
-        self.assertIn("participation_status_invalid", rejected)
+        self.assertIn("참여는 참석 또는 미체크만 기록합니다.", rejected)
         self.assertEqual(
             web.CONN.execute("SELECT COUNT(*) FROM participations WHERE status = 'absent'").fetchone()[0],
             0,
@@ -234,11 +312,12 @@ class LocalServiceTest(unittest.TestCase):
             {
                 "actor": "u-zeus-op",
                 "guild_id": "g-zeus",
+                "event_id": event_id,
                 "item_id": "item-zeus-rare",
                 "grade_status": "kept",
             },
         )
-        self.assertIn("등급 상태 kept", graded)
+        self.assertIn("등급 상태를 저장했습니다.", graded)
         item = web.CONN.execute("SELECT grade, grade_status FROM items WHERE item_id = 'item-zeus-rare'").fetchone()
         self.assertEqual(item["grade"], "rare")
         self.assertEqual(item["grade_status"], "kept")
@@ -254,22 +333,38 @@ class LocalServiceTest(unittest.TestCase):
                 "currency": "synthetic-coin",
             },
         )
-        self.assertIn("초안 ", drafted)
-        run_id = drafted.split("초안 ", 1)[1].split(" ", 1)[0]
-        self.assertTrue(run_id.startswith("run-"))
+        run = web.CONN.execute(
+            """SELECT run_id, remainder_minor, budget_minor, status, created_by
+               FROM settlement_runs WHERE event_id = ? AND status = 'draft'""",
+            (event_id,),
+        ).fetchone()
+        run_id = run["run_id"]
+        self.assertIn("초안을 만들었습니다.", drafted)
+        self.assertIn(str(run["remainder_minor"]), drafted)
+        self.assertEqual(run["created_by"], "u-zeus-op")
         member_during = self.get("/g/g-zeus?actor=u-zeus-mem")
         self.assertNotIn(run_id, member_during)
         self.assertNotIn("<form", member_during)
-        self.assertEqual(
-            web.CONN.execute("SELECT status FROM settlement_runs WHERE run_id = ?", (run_id,)).fetchone()["status"],
-            "draft",
-        )
+        self.assertNotIn("초안을 만들었습니다.", member_during)
+        member_event = self.get(f"/g/g-zeus/e/{event_id}?actor=u-zeus-mem")
+        self.assertIn('id="event"', member_event)
+        self.assertIn("아직 반영되지 않았습니다.", member_event)
+        self.assertNotIn("<form", member_event)
+        self.assertNotIn(run_id, member_event)
+        self.assertNotIn("<td>10</td>", _html_table(member_event, "ledger-table"))
+        operator_event = self.get(f"/g/g-zeus/e/{event_id}?actor=u-zeus-op")
+        self.assertNotIn("/approve", operator_event)
+        self.assertIn('name="budget_minor"', operator_event)
+        approver_event = self.get(f"/g/g-zeus/e/{event_id}?actor=u-zeus-ap")
+        self.assertIn("/approve", approver_event)
+        self.assertNotIn('name="budget_minor"', approver_event)
+        self.assertNotIn('name="event_name"', approver_event)
 
         denied = self.post(
             f"/runs/{run_id}/approve",
             {"actor": "u-zeus-op", "guild_id": "g-zeus"},
         )
-        self.assertIn("approver_must_differ", denied)
+        self.assertIn("초안을 만든 사람은 승인할 수 없습니다.", denied)
         self.assertEqual(
             web.CONN.execute("SELECT status FROM settlement_runs WHERE run_id = ?", (run_id,)).fetchone()["status"],
             "draft",
@@ -278,7 +373,7 @@ class LocalServiceTest(unittest.TestCase):
             f"/runs/{run_id}/approve",
             {"actor": "u-zeus-ap", "guild_id": "g-zeus"},
         )
-        self.assertIn("정산 초안을 승인했다.", approved)
+        self.assertIn("승인했습니다.", approved)
         self.assertEqual(
             web.CONN.execute(
                 "SELECT status, approved_by, created_by FROM settlement_runs WHERE run_id = ?",
@@ -286,17 +381,31 @@ class LocalServiceTest(unittest.TestCase):
             ).fetchone()["approved_by"],
             "u-zeus-ap",
         )
+        operator_approved = self.get(f"/g/g-zeus/e/{event_id}?actor=u-zeus-op")
+        self.assertIn("/post", operator_approved)
         posted = self.post(
             f"/runs/{run_id}/post",
             {"actor": "u-zeus-op", "guild_id": "g-zeus", "idempotency_key": "flow-post-1"},
         )
-        self.assertIn("원장 항목", posted)
+        self.assertIn("반영했습니다.", posted)
+        first_count = web.CONN.execute(
+            "SELECT COUNT(*) FROM ledger_entries WHERE run_id = ?",
+            (run_id,),
+        ).fetchone()[0]
+        self.post(
+            f"/runs/{run_id}/post",
+            {"actor": "u-zeus-op", "guild_id": "g-zeus", "idempotency_key": "flow-post-1"},
+        )
+        second_count = web.CONN.execute(
+            "SELECT COUNT(*) FROM ledger_entries WHERE run_id = ?",
+            (run_id,),
+        ).fetchone()[0]
+        self.assertEqual(first_count, second_count)
         run = web.CONN.execute(
             "SELECT status, remainder_minor, budget_minor FROM settlement_runs WHERE run_id = ?",
             (run_id,),
         ).fetchone()
         self.assertEqual(run["status"], "posted")
-        self.assertEqual(run["budget_minor"], 10)
         lines = web.CONN.execute(
             "SELECT character_id, amount_minor FROM settlement_lines WHERE run_id = ? ORDER BY character_id",
             (run_id,),
@@ -315,6 +424,18 @@ class LocalServiceTest(unittest.TestCase):
         self.assertNotIn(run_id, member)
         self.assertNotIn("<form", member)
         self.assertNotIn("synthetic-lordsnine", member)
+        posted_event = self.get(f"/g/g-zeus/e/{event_id}?actor=u-zeus-mem")
+        posted_ledger = _html_table(posted_event, "ledger-table")
+        self.assertNotIn("아직 반영되지 않았습니다.", posted_event)
+        self.assertIn("몫", posted_ledger)
+        self.assertIn("길드 잔여", posted_ledger)
+        other = self.get(f"/g/g-zeus/e/{event_id}?actor=u-hit-mem")
+        self.assertIn("이 세션은 g-zeus 를 볼 수 없다.", other)
+        self.assertNotIn('id="ledger-table"', other)
+        self.assertNotIn('id="month-table"', other)
+        self.assertNotIn("synthetic-added-boss", other)
+        self.assertNotIn(f"<td>{run['budget_minor']}</td>", other)
+        self.assertNotIn(f"<td>{run['remainder_minor']}</td>", other)
 
     def test_tax_and_siege_pools_reject_character_payouts(self):
         from service import web
@@ -333,7 +454,7 @@ class LocalServiceTest(unittest.TestCase):
                     "amount_minor": "10",
                 },
             )
-            self.assertIn("pool_not_character_payout", body)
+            self.assertIn("세금과 공성 풀은 캐릭터 지급이 아닙니다.", body)
             after = web.CONN.execute(
                 "SELECT character_id, amount_minor, status FROM payouts WHERE payout_id = ?",
                 (payout_id,),

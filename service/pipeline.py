@@ -1118,3 +1118,148 @@ def _dashboard_review(conn, guild_id: str) -> list[dict]:
         add(_review_item(kind="unmarked", reason_code="unmarked", event_id=event["event_id"]))
 
     return items
+
+
+def event_view(conn, actor_id, guild_id, event_id) -> dict:
+    """One guild event: summary, participation, items, and posted ledger only."""
+    membership = _role(conn, guild_id, actor_id)
+    if membership is None:
+        return {"allowed": False, "guild_id": guild_id}
+    role = membership["role"]
+    characters = []
+    form_items = []
+    equal_split = False
+    if role == "operator":
+        characters = [
+            {"character_id": row["character_id"], "display_name": row["display_name"]}
+            for row in conn.execute(
+                "SELECT character_id, display_name FROM characters WHERE guild_id = ? ORDER BY display_name",
+                (guild_id,),
+            )
+        ]
+        form_items = [
+            {"item_id": row["item_id"], "item_name": row["item_name"]}
+            for row in conn.execute(
+                "SELECT item_id, item_name FROM items WHERE guild_id = ? ORDER BY item_name",
+                (guild_id,),
+            )
+        ]
+        equal_split = (
+            conn.execute(
+                """SELECT 1 FROM policy_versions
+                   WHERE guild_id = ? AND policy_type = 'equal_split' AND status = 'active_for_new_events'""",
+                (guild_id,),
+            ).fetchone()
+            is not None
+        )
+    event_row = conn.execute(
+        """SELECT event_id, name, occurred_on, starts_at, boss_name, event_kind, origin
+           FROM events WHERE guild_id = ? AND event_id = ?""",
+        (guild_id, event_id),
+    ).fetchone()
+    empty = {
+        "allowed": True,
+        "guild_id": guild_id,
+        "role": role,
+        "event": None,
+        "participations": [],
+        "items": [],
+        "ledger": [],
+        "settlement": None,
+        "characters": characters,
+        "form_items": form_items,
+        "equal_split": equal_split,
+    }
+    if event_row is None:
+        return empty
+    participations = [
+        {
+            "character_id": row["character_id"],
+            "display_name": row["display_name"],
+            "status": row["status"],
+        }
+        for row in conn.execute(
+            """SELECT characters.character_id AS character_id,
+                      characters.display_name AS display_name,
+                      participations.status AS status
+               FROM participations
+               JOIN characters ON characters.character_id = participations.character_id
+               WHERE participations.event_id = ?
+               ORDER BY characters.display_name""",
+            (event_id,),
+        )
+    ]
+    items = [
+        {
+            "item_id": row["item_id"],
+            "item_name": row["item_name"],
+            "grade": row["grade"],
+            "grade_status": row["grade_status"],
+        }
+        for row in conn.execute(
+            """SELECT items.item_id AS item_id,
+                      items.item_name AS item_name,
+                      items.grade AS grade,
+                      items.grade_status AS grade_status
+               FROM loot_records
+               JOIN items ON items.item_id = loot_records.item_id
+               WHERE loot_records.event_id = ? AND loot_records.guild_id = ?
+               ORDER BY items.item_name""",
+            (event_id, guild_id),
+        )
+    ]
+    chosen = None
+    for run in conn.execute(
+        """SELECT run_id, status, created_by FROM settlement_runs
+           WHERE event_id = ? AND guild_id = ?""",
+        (event_id, guild_id),
+    ):
+        if chosen is None or _RUN_STATE_RANK.get(run["status"], 0) > _RUN_STATE_RANK.get(chosen["status"], 0):
+            chosen = run
+    settlement = None
+    if chosen is not None and role in {"operator", "approver"}:
+        settlement = {
+            "run_id": chosen["run_id"],
+            "status": chosen["status"],
+            "created_by": chosen["created_by"],
+        }
+    ledger = []
+    posted = conn.execute(
+        """SELECT run_id FROM settlement_runs
+           WHERE event_id = ? AND guild_id = ? AND status = 'posted'
+           ORDER BY run_id""",
+        (event_id, guild_id),
+    ).fetchone()
+    if posted is not None:
+        for row in conn.execute(
+            """SELECT characters.display_name AS display_name,
+                      ledger_entries.amount_minor AS amount_minor,
+                      ledger_entries.kind AS kind
+               FROM ledger_entries
+               LEFT JOIN characters ON characters.character_id = ledger_entries.character_id
+               WHERE ledger_entries.run_id = ? AND ledger_entries.kind != 'adjustment'
+               ORDER BY CASE ledger_entries.kind WHEN 'credit' THEN 0 ELSE 1 END,
+                        characters.display_name""",
+            (posted["run_id"],),
+        ):
+            ledger.append(
+                {
+                    "display_name": row["display_name"],
+                    "amount_minor": row["amount_minor"],
+                    "kind": row["kind"],
+                }
+            )
+    empty["event"] = {
+        "event_id": event_row["event_id"],
+        "name": event_row["name"],
+        "occurred_on": event_row["occurred_on"],
+        "starts_at": event_row["starts_at"],
+        "boss_name": event_row["boss_name"],
+        "event_kind": event_row["event_kind"],
+        "origin": event_row["origin"],
+    }
+    empty["participations"] = participations
+    empty["items"] = items
+    empty["ledger"] = ledger
+    empty["settlement"] = settlement
+    return empty
