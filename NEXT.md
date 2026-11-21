@@ -2,7 +2,7 @@
 
 이 파일은 다음 세션이 작업을 시작하기 전에 읽는 작업 목록이다. `AGENTS.md` 바로 다음이다. 이 파일은 지침, 계약, 모델 컨텍스트, 스킬을 덮어쓰지 않는다. 여기 있는 항목을 했다고 적기 전에는 구현하지 않는다.
 
-기준일: 2026-11-20. 기계 버전은 `0.2.0`이다. 매핑 계약은 `0.1.0-unapproved`이고 min 승인이 아니다.
+기준일: 2026-11-21. 기계 버전은 `0.2.1`이다. 매핑 계약은 `0.1.0-unapproved`이고 min 승인이 아니다.
 
 ## 지금 저장소에 있는 것
 
@@ -23,7 +23,7 @@
 | --- | --- | --- |
 | GitHub | `gh`와 GitHub MCP가 계정 `aheyabaraya`로 동작한다. 이 작업 공간의 원격은 비공개 `https://github.com/aheyabaraya/guildops` 이다. | 제품 코드를 올리기 전에 이 파일의 순서를 따른다. |
 | Vercel | 이 세션의 Vercel MCP가 팀 `aheyabaraya`에 연결되어 있다. 로컬 `vercel` CLI 토큰은 유효하지 않다. GuildOps Vercel 프로젝트는 없다. | 화면을 배포하기 전에 `vercel login`으로 CLI 로그인을 다시 한다. 그 전에 프로젝트를 만들지 않는다. |
-| Supabase | 사용자 MCP에 읽기 전용 `https://mcp.supabase.com/mcp?read_only=true` 를 추가했다. CLI는 기존 프로젝트 `aheyabaraya_prod`(서울, ACTIVE_HEALTHY)를 볼 수 있다. 키체인에 있던 CLI 비밀번호는 관리 API에서 거부되었다. | Grok에서 Supabase OAuth를 끝낸다. `aheyabaraya_prod`와 다른 제품에 고정된 Supabase 프로젝트는 GuildOps 데이터베이스가 아니다. GuildOps 프로젝트 생성은 Phase 0 승인 뒤다. |
+| Supabase | 2026-11-21에도 OAuth 자격은 없다. MCP는 읽기 전용 주소로 등록되어 있고, 토큰 파일이 있으면 그 파일만 헤더로 읽는다. | 새 프로젝트용 토큰을 `~/.config/guildops/supabase.token`에 두고 채팅에 붙이지 않는다. 기존 운영 프로젝트는 GuildOps 데이터베이스가 아니다. |
 | Discord | 연결하지 않았다. | 파운데이션 범위 밖이다. 로그인과 봇은 사람 승인 뒤에 별도 항목으로 연다. |
 | Notion, Slack | 사용자 설정에 있으나 꺼져 있다. | GuildOps 다음 작업에 필요하지 않다. |
 

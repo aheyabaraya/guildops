@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 import threading
@@ -116,6 +117,14 @@ class PipelineTest(unittest.TestCase):
             "SELECT policy_type FROM policy_versions WHERE guild_id = 'guild-zeus' AND status = 'active_for_new_events'"
         ).fetchall()
         self.assertEqual([row["policy_type"] for row in active], ["equal_split"])
+        adopted = self.conn.execute(
+            "SELECT params_json, note FROM policy_versions WHERE policy_type = 'weighted_power_attendance'"
+        ).fetchone()
+        params = json.loads(adopted["params_json"])
+        self.assertEqual(params["adopted_from"], "input_cells")
+        self.assertEqual(params["adopted_power"], "0.5")
+        self.assertEqual(params["adopted_attendance"], "0.5")
+        self.assertIn("Input cells", adopted["note"])
         self.assertEqual(
             self.conn.execute(
                 "SELECT COUNT(*) FROM validation_issues WHERE code = 'policy_parameter_mismatch'"

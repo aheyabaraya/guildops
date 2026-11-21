@@ -2,7 +2,7 @@
 
 | 이름 | 값 | 파일 |
 | --- | --- | --- |
-| 파운데이션 | `0.2.0` | `VERSION`, `CHANGELOG.md` |
+| 파운데이션 | `0.2.1` | `VERSION`, `CHANGELOG.md` |
 | 기준선 | GuildOps AX v0.4, 2026-11-20 | `sources/` |
 | 매핑 계약 | `0.1.0-unapproved` | `contracts/mapping-proposal.v0.1.unapproved.json` |
 | 컨텍스트 번들 | `guildops-context-v0.1.0-unapproved` | 같은 계약과 `model-context/MODEL_CONTEXT.md` |

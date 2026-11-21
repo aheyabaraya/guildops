@@ -18,13 +18,21 @@ def extract(contract: dict, sheet: str, cells: dict, file_hash: str) -> dict:
         unresolved.append("policy text and parameter cells disagree")
         issues.append({
             "code": "policy_parameter_mismatch",
-            "detail": "A7 describes 60/40. E4 and H4 are 0.5 and 0.5. Neither value is chosen as the active policy.",
+            "detail": "A7 text says 60/40. Adopted weights are input cells E4 and H4. The prose is kept visible and is not the rule.",
         })
     payload["policy"] = {
         "policy_type": "weighted_power_attendance",
-        "params": {"text_cell": "A7", "text": text, "e4": weight_a, "h4": weight_b},
+        "params": {
+            "text_cell": "A7",
+            "text": text,
+            "e4": weight_a,
+            "h4": weight_b,
+            "adopted_from": "input_cells" if weight_a and weight_b else "missing_input_cells",
+            "adopted_power": weight_a,
+            "adopted_attendance": weight_b,
+        },
         "status": "review_required",
-        "note": "Imported parameter note. New events use equal_split.",
+        "note": "Input cells are the adopted weights. Text mismatch stays visible. New events stay on equal_split.",
     }
     event_key = "zeus-attendance"
     payload["events"].append({
