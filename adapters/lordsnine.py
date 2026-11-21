@@ -99,3 +99,12 @@ def _points(contract, sheet, cells, file_hash):
         unresolved,
     )
     return {"proposal": proposal, "issues": issues, "payload": payload}
+
+
+def locate_review_cells(path):
+    """Sheet name and cell for grade, tax rate, formula, and opening balance. No values."""
+    from pathlib import Path
+
+    from adapters.common import locate_labeled_cells
+
+    return locate_labeled_cells(Path(path))

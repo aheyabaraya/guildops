@@ -210,12 +210,24 @@ def approve_mapping(conn, batch_id: str, actor_id: str) -> dict:
     return {"batch_id": batch_id, "status": "mapping_approved", "idempotent": False, "written": written}
 
 
-def create_equal_split(conn, *, guild_id: str, event_name: str, participant_ids: list[str], budget_minor: int, currency: str, actor_id: str) -> dict:
+def create_equal_split(
+    conn,
+    *,
+    guild_id: str,
+    event_name: str,
+    participant_ids: list[str],
+    budget_minor: int,
+    currency: str,
+    actor_id: str,
+    event_id: str | None = None,
+) -> dict:
     require_role(conn, guild_id, actor_id, {"operator"})
     if not isinstance(currency, str) or not currency.strip():
         raise ServiceError("currency_required")
-    if not isinstance(event_name, str) or not event_name.strip():
+    if event_id is None and (not isinstance(event_name, str) or not event_name.strip()):
         raise ServiceError("event_name_required")
+    if event_id is not None and (not isinstance(event_id, str) or not event_id.strip()):
+        raise ServiceError("event_outside_guild")
     lines, remainder = split_even(budget_minor, participant_ids)
     if sum(amount for _, amount in lines) + remainder != budget_minor:
         raise ServiceError("invariant_broken")
@@ -233,14 +245,19 @@ def create_equal_split(conn, *, guild_id: str, event_name: str, participant_ids:
         ).fetchone()
         if row is None or row["guild_id"] != guild_id:
             raise ServiceError("participant_outside_guild")
-    event_id = new_id("event")
     run_id = new_id("run")
     with conn:
-        conn.execute(
-            """INSERT INTO events (event_id, guild_id, name, occurred_on, boss_name, source_batch_id, origin)
-               VALUES (?, ?, ?, '', '', NULL, 'operator_entry')""",
-            (event_id, guild_id, event_name.strip()),
-        )
+        if event_id is None:
+            event_id = new_id("event")
+            conn.execute(
+                """INSERT INTO events (event_id, guild_id, name, occurred_on, boss_name, source_batch_id, origin)
+                   VALUES (?, ?, ?, '', '', NULL, 'operator_entry')""",
+                (event_id, guild_id, event_name.strip()),
+            )
+        else:
+            event = conn.execute("SELECT guild_id FROM events WHERE event_id = ?", (event_id,)).fetchone()
+            if event is None or event["guild_id"] != guild_id:
+                raise ServiceError("event_outside_guild")
         conn.execute(
             """INSERT INTO settlement_runs
                (run_id, guild_id, event_id, policy_version_id, budget_minor, remainder_minor, currency, status, created_by)
@@ -252,10 +269,14 @@ def create_equal_split(conn, *, guild_id: str, event_name: str, participant_ids:
                 "INSERT INTO settlement_lines (line_id, run_id, character_id, amount_minor) VALUES (?, ?, ?, ?)",
                 (new_id("line"), run_id, character_id, amount),
             )
-            conn.execute(
-                "INSERT INTO participations (participation_id, event_id, character_id, status) VALUES (?, ?, ?, 'present')",
-                (new_id("part"), event_id, character_id),
-            )
+            if conn.execute(
+                "SELECT participation_id FROM participations WHERE event_id = ? AND character_id = ?",
+                (event_id, character_id),
+            ).fetchone() is None:
+                conn.execute(
+                    "INSERT INTO participations (participation_id, event_id, character_id, status) VALUES (?, ?, ?, 'present')",
+                    (new_id("part"), event_id, character_id),
+                )
         _audit(conn, guild_id, actor_id, "create_settlement", run_id, f"remainder_minor:{remainder}")
     return {"run_id": run_id, "event_id": event_id, "remainder_minor": remainder, "line_count": len(lines), "status": "draft"}
 
@@ -264,9 +285,9 @@ def approve_settlement(conn, run_id: str, actor_id: str) -> dict:
     run = conn.execute("SELECT * FROM settlement_runs WHERE run_id = ?", (run_id,)).fetchone()
     if run is None:
         raise ServiceError("run_missing")
-    require_role(conn, run["guild_id"], actor_id, {"approver"})
     if actor_id == run["created_by"]:
         raise ServiceError("approver_must_differ")
+    require_role(conn, run["guild_id"], actor_id, {"approver"})
     if run["status"] == "approved":
         return {"run_id": run_id, "status": "approved", "idempotent": True}
     if run["status"] != "draft":
@@ -369,6 +390,352 @@ def correct_posted(conn, run_id: str, actor_id: str, reason: str) -> dict:
     return {"run_id": run_id, "adjustment_count": len(originals), "idempotent": False, "unchanged": before}
 
 
+_EVENT_KINDS = frozenset({"boss", "siege", "fortress", "invasion", "other"})
+_PARTICIPATION = frozenset({"present", "unmarked"})
+_GRADE_STATUS = frozenset({"review_required", "kept"})
+
+
+def scenario_week(occurred_on: str) -> int | None:
+    if not isinstance(occurred_on, str) or len(occurred_on) < 10 or not occurred_on.startswith("2026-11-"):
+        return None
+    day_text = occurred_on[8:10]
+    if not day_text.isdigit():
+        return None
+    day = int(day_text)
+    if day < 2 or day > 27:
+        return None
+    return ((day - 2) // 7) + 1
+
+
+def add_boss_time(
+    conn,
+    *,
+    guild_id: str,
+    actor_id: str,
+    name: str,
+    occurred_on: str,
+    starts_at: str,
+    event_kind: str,
+    boss_name: str = "",
+) -> dict:
+    require_role(conn, guild_id, actor_id, {"operator"})
+    if event_kind not in _EVENT_KINDS:
+        raise ServiceError("event_kind_invalid")
+    if not isinstance(name, str) or not name.strip():
+        raise ServiceError("schedule_required")
+    if not isinstance(occurred_on, str) or not occurred_on.strip():
+        raise ServiceError("schedule_required")
+    if not isinstance(starts_at, str) or not starts_at.strip():
+        raise ServiceError("schedule_required")
+    event_id = new_id("event")
+    with conn:
+        conn.execute(
+            """INSERT INTO events
+               (event_id, guild_id, name, occurred_on, boss_name, source_batch_id, origin, event_kind, starts_at)
+               VALUES (?, ?, ?, ?, ?, NULL, 'operator_entry', ?, ?)""",
+            (event_id, guild_id, name.strip(), occurred_on.strip(), (boss_name or "").strip(), event_kind, starts_at.strip()),
+        )
+        _audit(conn, guild_id, actor_id, "add_boss_time", event_id, starts_at.strip())
+    return {"event_id": event_id, "status": "recorded"}
+
+
+def record_participation(conn, *, guild_id: str, actor_id: str, event_id: str, character_id: str, status: str) -> dict:
+    require_role(conn, guild_id, actor_id, {"operator"})
+    if status not in _PARTICIPATION:
+        raise ServiceError("participation_status_invalid")
+    event = conn.execute("SELECT guild_id FROM events WHERE event_id = ?", (event_id,)).fetchone()
+    character = conn.execute("SELECT guild_id FROM characters WHERE character_id = ?", (character_id,)).fetchone()
+    if event is None or event["guild_id"] != guild_id or character is None or character["guild_id"] != guild_id:
+        raise ServiceError("participant_outside_guild")
+    with conn:
+        existing = conn.execute(
+            "SELECT participation_id FROM participations WHERE event_id = ? AND character_id = ?",
+            (event_id, character_id),
+        ).fetchone()
+        if existing is None:
+            conn.execute(
+                "INSERT INTO participations (participation_id, event_id, character_id, status) VALUES (?, ?, ?, ?)",
+                (new_id("part"), event_id, character_id, status),
+            )
+        else:
+            conn.execute(
+                "UPDATE participations SET status = ? WHERE participation_id = ?",
+                (status, existing["participation_id"]),
+            )
+        _audit(conn, guild_id, actor_id, "record_participation", event_id, status)
+    return {"event_id": event_id, "character_id": character_id, "status": status}
+
+
+def set_item_grade_status(conn, *, guild_id: str, actor_id: str, item_id: str, grade_status: str) -> dict:
+    require_role(conn, guild_id, actor_id, {"operator"})
+    if grade_status not in _GRADE_STATUS:
+        raise ServiceError("grade_status_invalid")
+    item = conn.execute("SELECT guild_id, grade FROM items WHERE item_id = ?", (item_id,)).fetchone()
+    if item is None or item["guild_id"] != guild_id:
+        raise ServiceError("item_outside_guild")
+    with conn:
+        conn.execute("UPDATE items SET grade_status = ? WHERE item_id = ?", (grade_status, item_id))
+        _audit(conn, guild_id, actor_id, "set_item_grade_status", item_id, grade_status)
+    return {"item_id": item_id, "grade": item["grade"], "grade_status": grade_status}
+
+
+def refuse_pool_character_payout(conn, payout_id: str, actor_id: str, character_id: str | None, amount_minor: int | None) -> dict:
+    row = conn.execute("SELECT * FROM payouts WHERE payout_id = ?", (payout_id,)).fetchone()
+    if row is None:
+        raise ServiceError("payout_missing")
+    require_role(conn, row["guild_id"], actor_id, {"operator"})
+    has_character = isinstance(character_id, str) and bool(character_id.strip())
+    has_amount = amount_minor is not None
+    if row["kind"] in {"tax", "siege_pool"} and (has_character or has_amount):
+        raise ServiceError("pool_not_character_payout")
+    raise ServiceError("pool_stays_unresolved")
+
+
+def _week_rows(rows, number: int, field: str = "occurred_on"):
+    return [row for row in rows if scenario_week(row[field]) == number]
+
+
+def operating_index(conn) -> dict:
+    """Games, roles, and the loaded month. This is the local index, not a member session."""
+    games = []
+    for guild in conn.execute("SELECT guild_id, game_key, display_name FROM guilds ORDER BY game_key"):
+        roles = conn.execute(
+            """SELECT memberships.role AS role, memberships.user_id AS user_id, users.display_name AS display_name
+               FROM memberships JOIN users ON users.user_id = memberships.user_id
+               WHERE memberships.guild_id = ?""",
+            (guild["guild_id"],),
+        ).fetchall()
+        unresolved = []
+        for pool in conn.execute(
+            "SELECT kind, character_id, amount_minor, status FROM payouts WHERE guild_id = ? ORDER BY kind",
+            (guild["guild_id"],),
+        ):
+            unresolved.append({
+                "kind": pool["kind"],
+                "status": pool["status"],
+                "amount_minor": pool["amount_minor"],
+                "character_id": pool["character_id"],
+            })
+        for trade in conn.execute("SELECT status, formula_text FROM trades WHERE guild_id = ?", (guild["guild_id"],)):
+            unresolved.append({
+                "kind": "formula",
+                "status": trade["status"],
+                "formula_text": trade["formula_text"],
+                "amount_minor": None,
+            })
+        for opening in conn.execute(
+            "SELECT amount_minor, status FROM opening_balances WHERE guild_id = ?",
+            (guild["guild_id"],),
+        ):
+            unresolved.append({"kind": "opening_balance", "status": opening["status"], "amount_minor": opening["amount_minor"]})
+        for policy in conn.execute(
+            "SELECT policy_type, status FROM policy_versions WHERE guild_id = ? AND status = 'review_required'",
+            (guild["guild_id"],),
+        ):
+            unresolved.append({"kind": policy["policy_type"], "status": policy["status"], "amount_minor": None})
+        games.append({
+            "game_key": guild["game_key"],
+            "guild_id": guild["guild_id"],
+            "guild_name": guild["display_name"],
+            "roles": [
+                {"role": row["role"], "user_id": row["user_id"], "display_name": row["display_name"]}
+                for row in sorted(roles, key=lambda row: {"operator": 0, "approver": 1, "member": 2}[row["role"]])
+            ],
+            "unresolved": unresolved,
+        })
+    events = conn.execute(
+        """SELECT events.event_id, events.guild_id, events.name, events.occurred_on, events.event_kind,
+                  events.starts_at, events.origin, events.source_batch_id, guilds.game_key
+           FROM events JOIN guilds ON guilds.guild_id = events.guild_id
+           ORDER BY events.occurred_on, events.event_id"""
+    ).fetchall()
+    posted = conn.execute(
+        """SELECT settlement_runs.budget_minor, settlement_runs.remainder_minor, events.occurred_on,
+                  events.guild_id, events.name
+           FROM settlement_runs JOIN events ON events.event_id = settlement_runs.event_id
+           WHERE settlement_runs.status = 'posted'"""
+    ).fetchall()
+    unmarked = conn.execute(
+        """SELECT events.occurred_on, events.guild_id
+           FROM participations JOIN events ON events.event_id = participations.event_id
+           WHERE participations.status = 'unmarked'"""
+    ).fetchall()
+    weeks = []
+    for number in range(1, 5):
+        week_events = _week_rows(events, number)
+        week_posted = _week_rows(posted, number)
+        guild_ids = {row["guild_id"] for row in week_events}
+        unsettled = False
+        formula = False
+        opening = False
+        pools = []
+        for guild_id in sorted(guild_ids):
+            has_posted = any(row["guild_id"] == guild_id for row in week_posted)
+            policies = conn.execute(
+                "SELECT policy_type, status FROM policy_versions WHERE guild_id = ?",
+                (guild_id,),
+            ).fetchall()
+            if any(row["policy_type"] == "boss_points" and row["status"] == "review_required" for row in policies) and not has_posted:
+                unsettled = True
+            linked = any(row["guild_id"] == guild_id and row["source_batch_id"] for row in week_events)
+            if linked and conn.execute(
+                "SELECT 1 FROM trades WHERE guild_id = ? AND status = 'unresolved'",
+                (guild_id,),
+            ).fetchone():
+                formula = True
+            if linked and conn.execute(
+                """SELECT 1 FROM opening_balances
+                   WHERE guild_id = ? AND status = 'unresolved' AND amount_minor IS NULL""",
+                (guild_id,),
+            ).fetchone():
+                opening = True
+            kinds = {row["event_kind"] for row in week_events if row["guild_id"] == guild_id}
+            if kinds & {"siege", "fortress"}:
+                for pool in conn.execute(
+                    """SELECT kind, amount_minor, status FROM payouts
+                       WHERE guild_id = ? AND kind IN ('tax', 'siege_pool') AND status = 'unresolved'
+                       ORDER BY kind""",
+                    (guild_id,),
+                ):
+                    pools.append({"kind": pool["kind"], "amount_minor": pool["amount_minor"], "status": pool["status"], "guild_id": guild_id})
+        weeks.append({
+            "week": number,
+            "events": [
+                {
+                    "name": row["name"],
+                    "game_key": row["game_key"],
+                    "guild_id": row["guild_id"],
+                    "occurred_on": row["occurred_on"],
+                    "starts_at": row["starts_at"],
+                    "event_kind": row["event_kind"],
+                    "origin": row["origin"],
+                }
+                for row in week_events
+            ],
+            "posted": [
+                {
+                    "name": row["name"],
+                    "guild_id": row["guild_id"],
+                    "budget_minor": row["budget_minor"],
+                    "remainder_minor": row["remainder_minor"],
+                }
+                for row in week_posted
+            ],
+            "unmarked": len(_week_rows(unmarked, number)),
+            "unsettled": unsettled,
+            "formula_unapplied": formula,
+            "opening_unresolved": opening,
+            "pools": pools,
+        })
+    return {"games": games, "weeks": weeks}
+
+
+def _guild_operations(conn, guild_id: str) -> dict:
+    guild = conn.execute("SELECT game_key, display_name FROM guilds WHERE guild_id = ?", (guild_id,)).fetchone()
+    members = conn.execute(
+        """SELECT memberships.role AS role, memberships.user_id AS user_id, users.display_name AS display_name
+           FROM memberships JOIN users ON users.user_id = memberships.user_id
+           WHERE memberships.guild_id = ?""",
+        (guild_id,),
+    ).fetchall()
+    characters = conn.execute(
+        "SELECT character_id, display_name FROM characters WHERE guild_id = ? ORDER BY display_name",
+        (guild_id,),
+    ).fetchall()
+    events = conn.execute(
+        """SELECT event_id, name, occurred_on, boss_name, origin, event_kind, starts_at, source_batch_id
+           FROM events WHERE guild_id = ? ORDER BY occurred_on, event_id""",
+        (guild_id,),
+    ).fetchall()
+    participation_rows = conn.execute(
+        """SELECT participations.event_id, participations.status, characters.character_id, characters.display_name
+           FROM participations
+           JOIN characters ON characters.character_id = participations.character_id
+           JOIN events ON events.event_id = participations.event_id
+           WHERE events.guild_id = ?
+           ORDER BY characters.display_name""",
+        (guild_id,),
+    ).fetchall()
+    by_event: dict[str, list] = {}
+    for row in participation_rows:
+        by_event.setdefault(row["event_id"], []).append({
+            "character_id": row["character_id"],
+            "display_name": row["display_name"],
+            "status": row["status"],
+        })
+    items = conn.execute(
+        "SELECT item_id, item_name, grade, grade_status FROM items WHERE guild_id = ? ORDER BY item_name",
+        (guild_id,),
+    ).fetchall()
+    pools = conn.execute(
+        "SELECT payout_id, kind, character_id, amount_minor, status FROM payouts WHERE guild_id = ? ORDER BY kind",
+        (guild_id,),
+    ).fetchall()
+    trades = conn.execute(
+        "SELECT trade_id, item_label, formula_text, status FROM trades WHERE guild_id = ? ORDER BY trade_id",
+        (guild_id,),
+    ).fetchall()
+    opening = conn.execute(
+        "SELECT opening_id, amount_minor, currency, status FROM opening_balances WHERE guild_id = ?",
+        (guild_id,),
+    ).fetchall()
+    policies = conn.execute(
+        "SELECT policy_type, status, note FROM policy_versions WHERE guild_id = ? ORDER BY policy_type",
+        (guild_id,),
+    ).fetchall()
+    evidence = conn.execute(
+        "SELECT note FROM evidence WHERE guild_id = ? ORDER BY evidence_id",
+        (guild_id,),
+    ).fetchall()
+    return {
+        "game_key": guild["game_key"],
+        "guild_name": guild["display_name"],
+        "members": [
+            {"role": row["role"], "user_id": row["user_id"], "display_name": row["display_name"]}
+            for row in sorted(members, key=lambda row: {"operator": 0, "approver": 1, "member": 2}[row["role"]])
+        ],
+        "characters": [{"character_id": row["character_id"], "display_name": row["display_name"]} for row in characters],
+        "schedule": [
+            {
+                "event_id": row["event_id"],
+                "name": row["name"],
+                "occurred_on": row["occurred_on"],
+                "boss_name": row["boss_name"],
+                "origin": row["origin"],
+                "event_kind": row["event_kind"],
+                "starts_at": row["starts_at"],
+                "week": scenario_week(row["occurred_on"]),
+                "participations": by_event.get(row["event_id"], []),
+            }
+            for row in events
+        ],
+        "items": [
+            {"item_id": row["item_id"], "item_name": row["item_name"], "grade": row["grade"], "grade_status": row["grade_status"]}
+            for row in items
+        ],
+        "pools": [
+            {
+                "payout_id": row["payout_id"],
+                "kind": row["kind"],
+                "character_id": row["character_id"],
+                "amount_minor": row["amount_minor"],
+                "status": row["status"],
+            }
+            for row in pools
+        ],
+        "trades": [
+            {"trade_id": row["trade_id"], "item_label": row["item_label"], "formula_text": row["formula_text"], "status": row["status"]}
+            for row in trades
+        ],
+        "opening_balances": [
+            {"opening_id": row["opening_id"], "amount_minor": row["amount_minor"], "currency": row["currency"], "status": row["status"]}
+            for row in opening
+        ],
+        "policies": [{"policy_type": row["policy_type"], "status": row["status"], "note": row["note"]} for row in policies],
+        "evidence": [row["note"] for row in evidence],
+    }
+
+
 def read_guild(conn, actor_id: str, guild_id: str) -> dict:
     row = _role(conn, guild_id, actor_id)
     if row is None:
@@ -380,7 +747,10 @@ def read_guild(conn, actor_id: str, guild_id: str) -> dict:
         (guild_id,),
     ).fetchall()
     for run in runs:
-        event = conn.execute("SELECT name, origin, source_batch_id FROM events WHERE event_id = ?", (run["event_id"],)).fetchone()
+        event = conn.execute(
+            "SELECT name, origin, source_batch_id, occurred_on, event_kind FROM events WHERE event_id = ?",
+            (run["event_id"],),
+        ).fetchone()
         policy = conn.execute(
             """SELECT policy_type FROM policy_versions
                WHERE policy_version_id = (SELECT policy_version_id FROM settlement_runs WHERE run_id = ?)""",
@@ -390,6 +760,14 @@ def read_guild(conn, actor_id: str, guild_id: str) -> dict:
             """SELECT characters.display_name, settlement_lines.amount_minor
                FROM settlement_lines JOIN characters ON characters.character_id = settlement_lines.character_id
                WHERE settlement_lines.run_id = ? ORDER BY characters.display_name""",
+            (run["run_id"],),
+        ).fetchall()
+        ledger = conn.execute(
+            """SELECT characters.display_name AS display_name, ledger_entries.amount_minor, ledger_entries.kind
+               FROM ledger_entries
+               LEFT JOIN characters ON characters.character_id = ledger_entries.character_id
+               WHERE ledger_entries.run_id = ? AND ledger_entries.kind != 'adjustment'
+               ORDER BY ledger_entries.kind, characters.display_name""",
             (run["run_id"],),
         ).fetchall()
         source_cells = []
@@ -411,6 +789,17 @@ def read_guild(conn, actor_id: str, guild_id: str) -> dict:
             "currency": run["currency"],
             "lines": [{"display_name": line["display_name"], "amount_minor": line["amount_minor"]} for line in lines],
             "source_cells": source_cells,
+            "occurred_on": event["occurred_on"],
+            "event_kind": event["event_kind"],
+            "week": scenario_week(event["occurred_on"]),
+            "ledger": [
+                {
+                    "display_name": entry["display_name"],
+                    "amount_minor": entry["amount_minor"],
+                    "kind": entry["kind"],
+                }
+                for entry in ledger
+            ],
         })
     issues = [
         {"code": issue["code"], "detail": issue["detail"]}
@@ -436,7 +825,7 @@ def read_guild(conn, actor_id: str, guild_id: str) -> dict:
                 (guild_id,),
             )
         ]
-    return {
+    view = {
         "allowed": True,
         "guild_id": guild_id,
         "role": row["role"],
@@ -445,3 +834,5 @@ def read_guild(conn, actor_id: str, guild_id: str) -> dict:
         "issues": issues,
         "imports": imports,
     }
+    view.update(_guild_operations(conn, guild_id))
+    return view
