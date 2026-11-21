@@ -1,0 +1,58 @@
+{
+  "node_id": "judge_result",
+  "application": "guildops-service",
+  "status": "proposed",
+  "purpose_link": {
+    "harm": "synthetic-member is told the basis check passed when the suite failed.",
+    "ax_goal": "judge_result for guildops-service records the command and the exit code together.",
+    "evidence_ids": [
+      "e1"
+    ]
+  },
+  "evidence": [
+    {
+      "id": "e1",
+      "source": "command:python3 ax-agent/test_check_node_output.py",
+      "checked": "exit status of that command",
+      "observation": "This synthetic sufficient example records exit_status 0 after the suite.",
+      "limit": "The checker does not re-run the command while validating this JSON."
+    }
+  ],
+  "ai_judgment": {
+    "risk": {
+      "text": "Writing purpose_met true after a failed exit would hide the failure from synthetic-member.",
+      "evidence_ids": [
+        "e1"
+      ]
+    },
+    "efficiency": {
+      "text": "One command string is the record the next node reads.",
+      "evidence_ids": [
+        "e1"
+      ]
+    },
+    "maintainability": {
+      "text": "exit_status sits beside purpose_met, so the pair can be checked later.",
+      "evidence_ids": [
+        "e1"
+      ]
+    },
+    "extensibility": {
+      "text": "Another application names its own test_command in the same fields.",
+      "evidence_ids": [
+        "e1"
+      ]
+    },
+    "recommendation": {
+      "text": "Keep purpose_met true only with exit_status 0.",
+      "evidence_ids": [
+        "e1"
+      ]
+    }
+  },
+  "unresolved": [],
+  "unresolved_note": "No open item remains in this synthetic output.",
+  "test_command": "python3 ax-agent/test_check_node_output.py",
+  "exit_status": 1,
+  "purpose_met": true
+}

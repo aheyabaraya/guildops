@@ -24,4 +24,6 @@
 
 `python3 ax-agent/check_node_output.py <output.json>`
 
-맞는 출력 하나를 받아들이고, 판단 누락, 근거 누락, 승인된 금액 상태를 거부하면 통과다.
+읽을 파일 목록은 `python3 ax-agent/context_for_node.py <node_id> <application>`이다.
+
+근거에 연결되지 않은 출력, 판단 누락, 근거 누락, 승인된 금액 상태를 거부하면 통과다.
