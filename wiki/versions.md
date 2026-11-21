@@ -2,13 +2,13 @@
 
 | 이름 | 값 | 파일 |
 | --- | --- | --- |
-| 파운데이션 | `0.2.5` | `VERSION`, `CHANGELOG.md` |
+| 파운데이션 | `0.2.6` | `VERSION`, `CHANGELOG.md` |
 | 기준선 | GuildOps AX v0.4, 2026-11-20 | `sources/` |
 | 매핑 계약 | `0.1.0-unapproved` | `contracts/mapping-proposal.v0.1.unapproved.json` |
 | 컨텍스트 번들 | `guildops-context-v0.1.0-unapproved` | 같은 계약과 `model-context/MODEL_CONTEXT.md` |
 | 스킬 | `source-to-schema-v0.1.0-unapproved` | `skills/source-to-schema/SKILL.md` |
 | 계약 상태 | `unapproved_foundation` | `VERSION`의 `contract_status` |
-| 다음 작업 기록 | 2026-11-21, 두 세션 목표 | `goals/` |
+| 다음 작업 기록 | 2026-11-21, AX 노드 그래프 | `ax-agent/graph.yaml` |
 
 검사기는 `VERSION`과 계약 JSON의 이 값들이 같은지 확인한다. 다르면 스위트는 실패한다.
 

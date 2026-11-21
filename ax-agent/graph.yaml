@@ -1,0 +1,24 @@
+# Reusable AX graph. Product money rules stay in guildops/AGENTS.md.
+applications:
+  - guildops-service
+order:
+  - frame
+  - evidence
+  - findings
+  - options
+  - structure
+  - human_packet
+  - implement
+  - judge_result
+  - handoff
+phases:
+  frame: analyze
+  evidence: analyze
+  findings: analyze
+  options: design
+  structure: design
+  human_packet: design
+  implement: build
+  judge_result: build
+  handoff: build
+rule: human_packet_before_implement

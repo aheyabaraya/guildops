@@ -83,3 +83,11 @@
 - 로컬 서비스 세션의 목표를 `goals/guildops-service.md`에 적었다. 범위는 로컬 화면과 한 달 시나리오 흐름이다.
 - PR #1과 #2는 이미 `main`에 있다. 두 세션의 PR 접두사는 `ax-agent/`와 `service/`다.
 - 그래프와 화면은 이 변경에서 만들지 않았다.
+
+## 0.2.6 — 2026-11-21 — AX 노드 그래프
+
+매핑 계약은 `0.1.0-unapproved`이다. 서비스 화면과 원격 스키마는 바꾸지 않았다.
+
+- `ax-agent/graph.yaml`에 분석 3, 설계 3, 제작 3 노드를 두었다. 적용 이름은 `guildops-service`다.
+- 노드 출력 스키마 아홉 개와 `ax-agent/check_node_output.py`를 두었다. 판단 누락, 근거 누락, 승인된 금액 상태는 거부한다.
+- `human_packet`이 `implement`보다 앞이다. 금액 규칙은 `AGENTS.md`가 이긴다.

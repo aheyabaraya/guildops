@@ -1,0 +1,27 @@
+# AX 에이전트 그래프
+
+이 디렉터리는 GuildOps 안의 재사용 하네스다. 네 번째 포트폴리오 프로젝트가 아니다.
+
+제품의 금액, 신원, 권한 규칙이 여기와 충돌하면 `guildops/AGENTS.md`와 매핑 계약이 이긴다. 이 파일은 그 규칙을 느슨하게 만들지 않는다.
+
+## 그래프
+
+노드는 `graph.yaml`의 순서다. `frame`, `evidence`, `findings`, `options`, `structure`, `human_packet`, `implement`, `judge_result`, `handoff`.
+
+`human_packet`을 건너뛰고 `implement`로 가지 않는다. 사람이 그 보고를 보기 전에 스키마 잠금, 원격 데이터베이스 적용, 금액 정책 채택을 하지 않는다.
+
+적용 이름은 `guildops-service` 하나다. 다른 AX는 적용 이름을 추가한다. 노드와 출력 스키마는 그대로 쓴다.
+
+## 판단
+
+결정론적 계산은 코드가 한다. AI는 그 결과와, 결정론이 아닌 해석이 목적을 지키는지 판단한다. 판단에는 위험, 효율, 유지보수, 확장이 모두 있다.
+
+출력 상태은 `proposed`, `needs_human`, `rejected`만 된다. `approved`, `posted`, `locked`는 실패다.
+
+사람 최종 검토 전에 운영 정책을 잠그지 않는다.
+
+## 검사
+
+`python3 ax-agent/check_node_output.py <output.json>`
+
+맞는 출력 하나를 받아들이고, 판단 누락, 근거 누락, 승인된 금액 상태를 거부하면 통과다.
