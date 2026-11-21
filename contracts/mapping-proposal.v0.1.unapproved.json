@@ -1,6 +1,6 @@
 {
   "contract_id": "guildops.mapping_proposal",
-  "foundation_version": "0.2.2",
+  "foundation_version": "0.2.3",
   "baseline": "GuildOps_AX_v0.4",
   "contract_version": "0.1.0-unapproved",
   "context_bundle_version": "guildops-context-v0.1.0-unapproved",
