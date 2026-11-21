@@ -277,8 +277,20 @@ class PipelineTest(unittest.TestCase):
         self.assertIn("correction: original_kept", completed.stdout)
 
 
+def _html_table(document: str, table_id: str) -> str:
+    marker = f'id="{table_id}"'
+    start = document.find(marker)
+    if start < 0:
+        return ""
+    end = document.find("</table>", start)
+    if end < 0:
+        return document[start:]
+    return document[start:end]
+
+
 class WebTest(unittest.TestCase):
     def test_local_pages(self):
+        from service import web
         from service.web import Handler, reset_scenario
 
         reset_scenario()
@@ -292,29 +304,38 @@ class WebTest(unittest.TestCase):
             home = urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5).read().decode("utf-8")
             for game in ("zeus", "lordsnine", "hit2"):
                 self.assertIn(game, home)
-            for label in ("운영자", "승인자", "구성원"):
-                self.assertIn(label, home)
+            self.assertNotIn("예산 100", home)
+            self.assertNotIn('id="mine-table"', home)
             member = urllib.request.urlopen(
                 f"http://127.0.0.1:{port}/g/g-zeus?actor=u-zeus-mem",
                 timeout=5,
             ).read().decode("utf-8")
-            self.assertIn("예산 100.", member)
-            self.assertIn("잔여 1.", member)
-            self.assertIn("들어온 시트", member)
+            self.assertIn('id="mine-table"', member)
+            self.assertIn('id="month-table"', member)
+            self.assertIn('id="review-table"', member)
+            posted = web.CONN.execute(
+                """SELECT budget_minor, remainder_minor FROM settlement_runs
+                   WHERE event_id = 'e-zeus-w1-mon' AND status = 'posted'"""
+            ).fetchone()
+            month = _html_table(member, "month-table")
+            self.assertIn(f"<td>{posted['budget_minor']}</td>", month)
+            self.assertIn(f"<td>{posted['remainder_minor']}</td>", month)
             self.assertNotIn("<form", member)
             self.assertNotIn("synthetic-lordsnine", member)
             outsider = urllib.request.urlopen(
                 f"http://127.0.0.1:{port}/g/g-zeus?actor=user-outsider",
                 timeout=5,
             ).read().decode("utf-8")
-            self.assertIn("볼 수 없다", outsider)
-            self.assertNotIn("예산 100.", outsider)
+            self.assertIn("이 세션은 g-zeus 를 볼 수 없다.", outsider)
+            self.assertNotIn("예산 100", outsider)
+            self.assertNotIn('id="mine-table"', outsider)
             other = urllib.request.urlopen(
                 f"http://127.0.0.1:{port}/g/g-zeus?actor=u-lords-mem",
                 timeout=5,
             ).read().decode("utf-8")
-            self.assertIn("볼 수 없다", other)
-            self.assertNotIn("예산 100.", other)
+            self.assertIn("이 세션은 g-zeus 를 볼 수 없다.", other)
+            self.assertNotIn("예산 100", other)
+            self.assertNotIn('id="month-table"', other)
         finally:
             server.shutdown()
             server.server_close()

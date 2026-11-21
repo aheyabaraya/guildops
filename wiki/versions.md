@@ -11,6 +11,7 @@
 | 다음 작업 기록 | 2026-11-21, 두 세션 목표 | `goals/` |
 | 로컬 운영 화면 | 2026-11-21, 기계 버전은 `0.2.5` 유지 | `service/web.py`, `references/LOCAL_OPERATING_FLOW.md` |
 | 대시보드 조회 | 2026-11-22, 기계 버전은 `0.2.5` 유지 | `service/pipeline.py` `dashboard_view` |
+| 대시보드 길드 홈 | 2026-11-22, 기계 버전은 `0.2.5` 유지 | `service/web.py` |
 
 검사기는 `VERSION`과 계약 JSON의 이 값들이 같은지 확인한다. 다르면 스위트는 실패한다.
 

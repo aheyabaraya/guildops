@@ -21,6 +21,17 @@ from service.workbook_index import DEFAULT_FILES
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def _html_table(document: str, table_id: str) -> str:
+    marker = f'id="{table_id}"'
+    start = document.find(marker)
+    if start < 0:
+        return ""
+    end = document.find("</table>", start)
+    if end < 0:
+        return document[start:]
+    return document[start:end]
+
+
 def _xlsx(path: Path, sheet: str, cell: str, label: str) -> None:
     content_types = """<?xml version="1.0" encoding="UTF-8"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
@@ -82,67 +93,74 @@ class LocalServiceTest(unittest.TestCase):
             return response.read().decode("utf-8")
 
     def test_month_pages_keep_each_guild_in_its_own_state(self):
+        from service import web
+
         home = self.get("/")
         for game in ("zeus", "lordsnine", "hit2"):
             self.assertIn(game, home)
-        for label in ("운영자", "승인자", "구성원"):
-            self.assertIn(label, home)
-        self.assertIn("1주", home)
-        self.assertIn("예산 100.", home)
-        self.assertIn("잔여 1.", home)
-        self.assertIn("2주", home)
-        self.assertIn("미체크", home)
-        self.assertIn("미정산", home)
-        self.assertIn("3주", home)
-        self.assertIn("수식 미적용", home)
-        self.assertIn("4주", home)
-        self.assertIn("세금 unresolved", home)
-        self.assertIn("공성 unresolved", home)
-        self.assertIn("기초잔액 unresolved", home)
+        self.assertNotIn("예산 100", home)
+        self.assertNotIn('id="month-table"', home)
 
         zeus = self.get("/g/g-zeus?actor=u-zeus-mem")
-        self.assertIn("예산 100.", zeus)
-        self.assertIn("잔여 1.", zeus)
-        self.assertIn("길드 잔여", zeus)
-        self.assertIn("세금 unresolved", zeus)
-        self.assertIn("공성 unresolved", zeus)
-        self.assertIn("들어온 시트", zeus)
-        self.assertIn("끝난 유입", zeus)
+        self.assertIn('id="mine-table"', zeus)
+        self.assertIn('id="month-table"', zeus)
+        self.assertIn('id="review-table"', zeus)
+        mine = _html_table(zeus, "mine-table")
+        self.assertIn("<td>33</td>", mine)
+        self.assertIn("<td>30</td>", mine)
+        self.assertEqual(mine.count("<td>33</td>"), 1)
+        self.assertEqual(mine.count("<td>30</td>"), 1)
+        posted = web.CONN.execute(
+            """SELECT budget_minor, remainder_minor FROM settlement_runs
+               WHERE event_id = 'e-zeus-w1-mon' AND status = 'posted'"""
+        ).fetchone()
+        month = _html_table(zeus, "month-table")
+        self.assertIn(f"<td>{posted['budget_minor']}</td>", month)
+        self.assertIn(f"<td>{posted['remainder_minor']}</td>", month)
+        self.assertIn("시트", month)
+        self.assertIn("이후 입력", month)
+        self.assertIn("길드 잔여 1", zeus)
         self.assertNotIn("<form", zeus)
-        self.assertNotIn("초안 만들기", zeus)
+        self.assertNotIn("unresolved", zeus)
+        self.assertNotIn("review_required", zeus)
         self.assertNotIn("synthetic-lordsnine", zeus)
         self.assertNotIn("synthetic-hit2", zeus)
         self.assertNotIn("F2=E2", zeus)
 
         lords = self.get("/g/g-lords?actor=u-lords-mem")
+        self.assertIn('id="mine-table"', lords)
         self.assertIn("미체크", lords)
-        self.assertIn("미정산", lords)
-        self.assertNotIn("예산", lords)
+        self.assertNotIn("<td>100</td>", _html_table(lords, "month-table"))
         self.assertNotIn("<form", lords)
         self.assertNotIn("synthetic-zeus", lords)
+        self.assertIn("반영된 내 몫이 없습니다.", lords)
 
         hit = self.get("/g/g-hit?actor=u-hit-mem")
-        self.assertIn("수식 미적용 unresolved", hit)
-        self.assertIn("F2=E2*1.6*0.7", hit)
-        self.assertIn("기초잔액 unresolved", hit)
-        self.assertNotIn("예산", hit)
+        review = _html_table(hit, "review-table")
+        self.assertIn("수식", review)
+        self.assertIn("미해결", review)
+        self.assertIn("F2=E2*1.6*0.7", review)
+        self.assertIn("기초잔액", review)
+        self.assertNotIn("unresolved", hit)
+        self.assertNotIn("<td>100</td>", _html_table(hit, "month-table"))
         self.assertNotIn("12.32", hit)
         self.assertNotIn("<form", hit)
 
         outsider = self.get("/g/g-zeus?actor=user-outsider")
-        self.assertIn("볼 수 없다", outsider)
-        self.assertNotIn("예산 100.", outsider)
+        self.assertIn("이 세션은 g-zeus 를 볼 수 없다.", outsider)
+        self.assertNotIn("예산 100", outsider)
+        self.assertNotIn('id="mine-table"', outsider)
         other = self.get("/g/g-zeus?actor=u-hit-mem")
-        self.assertIn("볼 수 없다", other)
-        self.assertNotIn("예산 100.", other)
+        self.assertIn("이 세션은 g-zeus 를 볼 수 없다.", other)
+        self.assertNotIn("예산 100", other)
+        self.assertNotIn('id="review-table"', other)
 
     def test_added_split_posts_only_after_a_different_approver(self):
         from service import web
 
         operator = self.get("/g/g-zeus?actor=u-zeus-op")
-        self.assertIn("들어온 시트", operator)
-        self.assertIn("이후 일정", operator)
-        self.assertIn("<form", operator)
+        self.assertIn('id="month-table"', operator)
+        self.assertIn("운영자", operator)
         added = self.post(
             "/g/g-zeus/events",
             {
@@ -280,15 +298,20 @@ class LocalServiceTest(unittest.TestCase):
         self.assertEqual(run["status"], "posted")
         self.assertEqual(run["budget_minor"], 10)
         lines = web.CONN.execute(
-            "SELECT amount_minor FROM settlement_lines WHERE run_id = ? ORDER BY character_id",
+            "SELECT character_id, amount_minor FROM settlement_lines WHERE run_id = ? ORDER BY character_id",
             (run_id,),
         ).fetchall()
+        self.assertEqual(len(lines), 3)
         member = self.get("/g/g-zeus?actor=u-zeus-mem")
-        self.assertIn("synthetic-added-boss", member)
-        self.assertIn(f"예산 {run['budget_minor']}.", member)
-        self.assertIn(f"잔여 {run['remainder_minor']}.", member)
-        for line in lines:
-            self.assertIn(f"<td>{line['amount_minor']}</td>", member)
+        month = _html_table(member, "month-table")
+        mine = _html_table(member, "mine-table")
+        self.assertIn("synthetic-added-boss", month)
+        self.assertIn(f"<td>{run['budget_minor']}</td>", month)
+        self.assertIn(f"<td>{run['remainder_minor']}</td>", month)
+        mine_amount = next(row["amount_minor"] for row in lines if row["character_id"] == "c-zeus-a")
+        self.assertIn(f"<td>{mine_amount}</td>", mine)
+        self.assertNotIn("synthetic-zeus-bravo", mine)
+        self.assertNotIn("synthetic-zeus-charlie", mine)
         self.assertNotIn(run_id, member)
         self.assertNotIn("<form", member)
         self.assertNotIn("synthetic-lordsnine", member)

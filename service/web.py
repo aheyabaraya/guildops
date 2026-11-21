@@ -12,9 +12,8 @@ from service.pipeline import (
     add_boss_time,
     approve_settlement,
     create_equal_split,
-    operating_index,
+    dashboard_view,
     post_settlement,
-    read_guild,
     record_participation,
     refuse_pool_character_payout,
     set_item_grade_status,
@@ -24,15 +23,28 @@ from service.store import connect
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIO = ROOT / "schema" / "draft" / "scenario_month.sql"
 ROLE_LABEL = {"operator": "운영자", "approver": "승인자", "member": "구성원"}
-POOL_LABEL = {
+ORIGIN_LABEL = {"import": "시트", "operator_entry": "이후 입력"}
+STATE_LABEL = {"posted": "게시", "draft": "초안", "approved": "승인", "open": "미해결"}
+REVIEW_KIND = {
     "tax": "세금",
-    "siege_pool": "공성",
+    "siege": "공성",
     "formula": "수식",
     "opening_balance": "기초잔액",
-    "boss_points": "포인트",
-    "siege_tax": "세금",
-    "trade_formula": "수식",
+    "points": "포인트",
+    "policy": "가중치 문구",
+    "unmarked": "미체크",
 }
+REVIEW_REASON = {
+    "policy_parameter_mismatch": "문구와 입력 칸이 다르다. 새 분배는 균등 분배다.",
+    "tax_unresolved": "캐릭터 지급으로 기록하지 않는다. 금액 없음.",
+    "siege_unresolved": "캐릭터 지급으로 기록하지 않는다. 금액 없음.",
+    "points_unsettled": "정책이 검토 중이며 그 주 반영이 없다.",
+    "formula_unapplied": "수식 문구는 보이되 계산해 넣지 않는다.",
+    "opening_unresolved": "금액 없음.",
+}
+GAME_ORDER = ("zeus", "lordsnine", "hit2")
+ROLE_ORDER = ("operator", "approver", "member")
+SESSION_NOTE = "테스트 세션이며 Discord 로그인이 아니다."
 
 CONN = None
 
@@ -53,15 +65,20 @@ def _page(title: str, body: str) -> bytes:
 <meta charset="utf-8">
 <title>{html.escape(title)}</title>
 <style>
-body {{ font-family: sans-serif; margin: 2rem; line-height: 1.45; }}
-table {{ border-collapse: collapse; }}
-td, th {{ border: 1px solid #ccc; padding: 0.3rem 0.5rem; }}
+body {{ font-family: sans-serif; margin: 2rem; line-height: 1.45; color: #111; }}
+h1, h2 {{ margin: 0 0 0.6rem; }}
+header#mast {{ margin-bottom: 2rem; }}
+header#mast p {{ margin: 0.25rem 0; }}
+header#mast nav {{ margin: 0.6rem 0 0; }}
+header#mast nav a {{ margin-right: 0.85rem; }}
+section {{ margin-bottom: 2rem; }}
+table {{ border-collapse: collapse; margin: 0.5rem 0 0.8rem; }}
+th, td {{ border: 1px solid #444; padding: 0.4rem 0.7rem; }}
+th {{ background: #eee; font-weight: 700; text-align: left; }}
 .denied {{ color: #8a1f1f; }}
-form {{ margin: 0.4rem 0 1rem; }}
 </style>
 </head>
 <body>
-<p>GuildOps 로컬 운영. 매핑 계약은 승인 전이다. 이 화면은 테스트 세션이며 Discord 로그인이 아니다.</p>
 {body}
 </body>
 </html>
@@ -69,246 +86,212 @@ form {{ margin: 0.4rem 0 1rem; }}
     return document.encode("utf-8")
 
 
-def _money(amount) -> str:
-    if amount is None:
-        return ""
-    return str(amount)
+def _amount_text(value) -> str:
+    if value is None:
+        return "—"
+    return str(value)
 
 
-def _unresolved_items(rows: list[dict]) -> str:
-    items = []
-    for row in rows:
-        label = POOL_LABEL.get(row["kind"], row["kind"])
-        if row.get("amount_minor") is not None or row.get("character_id"):
-            items.append(f"<li>{html.escape(label)} {_money(row.get('amount_minor'))} {html.escape(row['status'])}</li>")
-            continue
-        if row["kind"] == "formula":
-            formula = html.escape(row.get("formula_text") or "")
-            items.append(f"<li>수식 미적용 unresolved <code>{formula}</code></li>")
-            continue
-        if row["kind"] == "boss_points":
-            items.append("<li>미정산 unresolved</li>")
-            continue
-        if row["kind"] == "opening_balance":
-            items.append("<li>기초잔액 unresolved</li>")
-            continue
-        items.append(f"<li>{html.escape(label)} unresolved</li>")
-    return "".join(items)
+def _evidence_text(evidence: list) -> str:
+    parts = []
+    for item in evidence:
+        sheet = item.get("sheet") or ""
+        cell = item.get("cell") or ""
+        if sheet and cell:
+            parts.append(f"{sheet} {cell}")
+    return ", ".join(parts) if parts else "—"
 
 
-def _home() -> bytes:
-    index = operating_index(CONN)
-    games = []
-    for game in index["games"]:
-        roles = "".join(
-            f"<li><a href=\"/g/{html.escape(game['guild_id'])}?actor={html.escape(role['user_id'])}\">"
-            f"{html.escape(ROLE_LABEL[role['role']])}</a> {html.escape(role['display_name'])}</li>"
-            for role in game["roles"]
+def _source_text(sheet: str, cell: str) -> str:
+    if sheet and cell:
+        return f"{sheet} {cell}"
+    return "—"
+
+
+def _kind_label(kind: str) -> str:
+    return REVIEW_KIND.get(kind, "항목")
+
+
+def _reason_text(item: dict, month: list[dict]) -> str:
+    code = item.get("reason_code")
+    if code == "unmarked":
+        event_id = item.get("event_id") or ""
+        for row in month:
+            if row["event_id"] == event_id:
+                return f"{row['name']} {row['unmarked_count']}"
+        return "미체크"
+    text = REVIEW_REASON.get(code, "")
+    formula = item.get("formula_text")
+    if formula:
+        text = f"{text} {formula}".strip()
+    return text or "—"
+
+
+def _member_guilds() -> list[dict]:
+    found = {
+        row["game_key"]: row
+        for row in CONN.execute(
+            """SELECT guilds.game_key AS game_key,
+                      guilds.guild_id AS guild_id,
+                      memberships.user_id AS user_id
+               FROM guilds
+               JOIN memberships
+                 ON memberships.guild_id = guilds.guild_id
+                AND memberships.role = 'member'"""
         )
-        games.append(
-            f"<section><h2>{html.escape(game['game_key'])}</h2>"
-            f"<p>길드 {html.escape(game['guild_name'])}</p><ul>{roles}</ul>"
-            f"<ul>{_unresolved_items(game['unresolved'])}</ul></section>"
-        )
-    weeks = []
-    for week in index["weeks"]:
-        lines = []
-        for event in week["events"]:
-            lines.append(
-                f"<li>{week['week']}주 {html.escape(event['game_key'])} {html.escape(event['name'])} "
-                f"{html.escape(event['occurred_on'])} {html.escape(event['starts_at'])}</li>"
-            )
-        for posted in week["posted"]:
-            lines.append(f"<li>예산 {posted['budget_minor']}. 잔여 {posted['remainder_minor']}.</li>")
-        if week["unmarked"]:
-            lines.append(f"<li>미체크 {week['unmarked']}</li>")
-        if week["unsettled"]:
-            lines.append("<li>미정산</li>")
-        if week["formula_unapplied"]:
-            lines.append("<li>수식 미적용 unresolved</li>")
-        if week["opening_unresolved"]:
-            lines.append("<li>기초잔액 unresolved</li>")
-        for pool in week["pools"]:
-            if pool["amount_minor"] is None:
-                lines.append(f"<li>{html.escape(POOL_LABEL.get(pool['kind'], pool['kind']))} unresolved</li>")
-        weeks.append(f"<section><h2>{week['week']}주</h2><ul>{''.join(lines)}</ul></section>")
-    outsider = "<p><a href=\"/g/g-zeus?actor=user-outsider\">길드 밖 세션</a></p>"
-    body = "<h1>게임</h1>" + "".join(games) + "<h1>이 달</h1>" + "".join(weeks) + outsider
+    }
+    return [found[key] for key in GAME_ORDER if key in found]
+
+
+def _denied(guild_id: str) -> bytes:
+    body = f"<p class=\"denied\">이 세션은 {html.escape(guild_id)} 를 볼 수 없다.</p>"
     return _page("GuildOps", body)
 
 
-def _participation_text(status: str) -> str:
-    if status == "unmarked":
-        return "미체크"
-    if status == "present":
-        return "참석"
-    return status
+def _home() -> bytes:
+    items = []
+    for row in _member_guilds():
+        href = f"/g/{html.escape(row['guild_id'])}?actor={html.escape(row['user_id'])}"
+        items.append(f"<li><a href=\"{href}\">{html.escape(row['game_key'])}</a></li>")
+    body = f"<h1>게임</h1><p>{SESSION_NOTE}</p><ul>{''.join(items)}</ul>"
+    return _page("GuildOps", body)
+
+
+def _mast(view: dict) -> str:
+    guild_id = view["guild_id"]
+    roles = {
+        row["role"]: row["user_id"]
+        for row in CONN.execute(
+            "SELECT role, user_id FROM memberships WHERE guild_id = ?",
+            (guild_id,),
+        )
+    }
+    role_links = []
+    for role in ROLE_ORDER:
+        user_id = roles.get(role)
+        if not user_id:
+            continue
+        href = f"/g/{html.escape(guild_id)}?actor={html.escape(user_id)}"
+        role_links.append(f"<a href=\"{href}\">{html.escape(ROLE_LABEL[role])}</a>")
+    game_links = []
+    for row in _member_guilds():
+        href = f"/g/{html.escape(row['guild_id'])}?actor={html.escape(row['user_id'])}"
+        game_links.append(f"<a href=\"{href}\">{html.escape(row['game_key'])}</a>")
+    return (
+        "<header id=\"mast\">"
+        f"<p>게임 {html.escape(view['game_key'])}</p>"
+        f"<p>길드 {html.escape(view['guild_name'])}</p>"
+        f"<p>기간 {html.escape(view['period'])}</p>"
+        f"<p>역할 {html.escape(ROLE_LABEL[view['role']])}</p>"
+        f"<p>{SESSION_NOTE}</p>"
+        f"<nav>{''.join(role_links)}</nav>"
+        f"<nav>{''.join(game_links)}</nav>"
+        "</header>"
+    )
+
+
+def _mine_section(view: dict) -> str:
+    rows = []
+    for item in view["mine"]:
+        rows.append(
+            "<tr>"
+            f"<td>{html.escape(item['occurred_on'])}</td>"
+            f"<td>{html.escape(item['event_name'])}</td>"
+            f"<td>{html.escape(item['status_label'])}</td>"
+            f"<td>{html.escape(_amount_text(item['amount_minor']))}</td>"
+            f"<td>{html.escape(_evidence_text(item['evidence']))}</td>"
+            "</tr>"
+        )
+    empty = "" if rows else "<p>반영된 내 몫이 없습니다.</p>"
+    remainders = "".join(
+        f"<p>길드 잔여 {html.escape(str(item['amount_minor']))}</p>" for item in view["guild_remainder"]
+    )
+    return (
+        "<section id=\"mine\">"
+        "<h2>내 정산</h2>"
+        "<table id=\"mine-table\">"
+        "<thead><tr><th>날짜</th><th>일정</th><th>내 상태</th><th>내 금액</th><th>근거</th></tr></thead>"
+        f"<tbody>{''.join(rows)}</tbody>"
+        f"</table>{empty}{remainders}</section>"
+    )
+
+
+def _month_section(view: dict, actor_id: str) -> str:
+    guild_id = view["guild_id"]
+    rows = []
+    for item in view["month"]:
+        href = (
+            f"/g/{html.escape(guild_id)}/e/{html.escape(item['event_id'])}"
+            f"?actor={html.escape(actor_id)}"
+        )
+        origin = ORIGIN_LABEL.get(item["origin"], "—")
+        state = STATE_LABEL.get(item["state"], "미해결")
+        rows.append(
+            "<tr>"
+            f"<td>{html.escape(item['occurred_on'])}</td>"
+            f"<td><a href=\"{href}\">{html.escape(item['name'])}</a></td>"
+            f"<td>{html.escape(item['event_kind'])}</td>"
+            f"<td>{html.escape(origin)}</td>"
+            f"<td>{html.escape(str(item['present_count']))}</td>"
+            f"<td>{html.escape(str(item['unmarked_count']))}</td>"
+            f"<td>{html.escape(_amount_text(item['budget_minor']))}</td>"
+            f"<td>{html.escape(_amount_text(item['remainder_minor']))}</td>"
+            f"<td>{html.escape(state)}</td>"
+            "</tr>"
+        )
+    return (
+        "<section id=\"month\">"
+        "<h2>이번 달</h2>"
+        "<table id=\"month-table\">"
+        "<thead><tr><th>날짜</th><th>일정</th><th>종류</th><th>들어온 곳</th>"
+        "<th>참석</th><th>미체크</th><th>예산</th><th>잔여</th><th>상태</th></tr></thead>"
+        f"<tbody>{''.join(rows)}</tbody></table></section>"
+    )
+
+
+def _review_section(view: dict) -> str:
+    rows = []
+    for item in view["review"]:
+        rows.append(
+            "<tr>"
+            f"<td>{html.escape(_kind_label(item['kind']))}</td>"
+            "<td>미해결</td>"
+            f"<td>{html.escape(_reason_text(item, view['month']))}</td>"
+            f"<td>{html.escape(_source_text(item.get('sheet') or '', item.get('cell') or ''))}</td>"
+            "</tr>"
+        )
+    return (
+        "<section id=\"review\">"
+        "<h2>검토</h2>"
+        "<table id=\"review-table\">"
+        "<thead><tr><th>항목</th><th>상태</th><th>이유</th><th>출처</th></tr></thead>"
+        f"<tbody>{''.join(rows)}</tbody></table></section>"
+    )
 
 
 def _guild_page(guild_id: str, actor_id: str, notice: str = "") -> bytes:
-    view = read_guild(CONN, actor_id, guild_id)
+    view = dashboard_view(CONN, actor_id, guild_id)
     if not view["allowed"]:
-        body = f"<p class=\"denied\">이 세션은 {html.escape(guild_id)} 를 볼 수 없다.</p>"
-        return _page("GuildOps", body)
+        return _denied(guild_id)
     notice_html = f"<p>{html.escape(notice)}</p>" if notice else ""
-    roles = "".join(
-        f"<li>{html.escape(ROLE_LABEL[member['role']])} {html.escape(member['display_name'])}</li>"
-        for member in view["members"]
-    )
-    characters = "".join(f"<li>{html.escape(row['display_name'])}</li>" for row in view["characters"])
-    intakes = "".join(
-        f"<li>{html.escape(item['sheet'])} — {html.escape(item['status'])} 끝난 유입</li>" for item in view["imports"]
-    ) or "<li>없음</li>"
-    schedule = []
-    for event in view["schedule"]:
-        people = "".join(
-            f"<li>{html.escape(person['display_name'])} {_participation_text(person['status'])}</li>"
-            for person in event["participations"]
-        ) or "<li>없음</li>"
-        origin = "시트에서 온 일정" if event["origin"] == "import" else "이후 입력"
-        week = f"{event['week']}주" if event["week"] else "주 없음"
-        schedule.append(
-            f"<li><p>{html.escape(week)} {html.escape(event['name'])} {html.escape(event['occurred_on'])} "
-            f"{html.escape(event['starts_at'])} {html.escape(event['event_kind'])} {origin}</p><ul>{people}</ul></li>"
-        )
-    blocks = []
-    for item in view["settlements"]:
-        rows = "".join(
-            f"<tr><td>{html.escape(line['display_name'])}</td><td>{line['amount_minor']}</td></tr>"
-            for line in item["lines"]
-        )
-        ledger_rows = []
-        for entry in item["ledger"]:
-            if entry["kind"] == "remainder":
-                ledger_rows.append(f"<tr><td>길드 잔여</td><td>{entry['amount_minor']}</td></tr>")
-            else:
-                ledger_rows.append(
-                    f"<tr><td>{html.escape(entry['display_name'] or '')}</td><td>{entry['amount_minor']}</td></tr>"
-                )
-        cells = "".join(
-            f"<li>{html.escape(cell['sheet'])} {html.escape(cell['cell'])}</li>" for cell in item["source_cells"]
-        ) or "<li>원본 셀 없음</li>"
-        week = f"{item['week']}주" if item["week"] else ""
-        blocks.append(
-            f"<section><h3>{html.escape(week)} {html.escape(item['event_name'])}</h3>"
-            f"<p>정책 {html.escape(item['policy_type'])}. 예산 {item['budget_minor']}. 잔여 {item['remainder_minor']}.</p>"
-            f"<table><tr><th>이름</th><th>금액</th></tr>{rows}</table>"
-            f"<h4>원장</h4><table><tr><th>이름</th><th>금액</th></tr>{''.join(ledger_rows)}</table>"
-            f"<ul>{cells}</ul></section>"
-        )
-    evidence = "".join(f"<li>{html.escape(note)}</li>" for note in view["evidence"]) or "<li>없음</li>"
-    issues = [
-        f"<li><code>{html.escape(issue['code'])}</code> {html.escape(issue['detail'])}</li>" for issue in view["issues"]
-    ]
-    for pool in view["pools"]:
-        label = POOL_LABEL.get(pool["kind"], pool["kind"])
-        if pool["amount_minor"] is None and not pool["character_id"]:
-            issues.append(f"<li>{html.escape(label)} unresolved</li>")
-        else:
-            issues.append(f"<li>{html.escape(label)} {pool['amount_minor']} {html.escape(pool['status'])}</li>")
-    for trade in view["trades"]:
-        if trade["status"] == "unresolved":
-            issues.append(f"<li>수식 미적용 unresolved <code>{html.escape(trade['formula_text'])}</code></li>")
-    for opening in view["opening_balances"]:
-        if opening["amount_minor"] is None:
-            issues.append(f"<li>기초잔액 unresolved</li>")
-    for policy in view["policies"]:
-        if policy["policy_type"] == "boss_points" and policy["status"] == "review_required":
-            issues.append("<li>미정산 unresolved</li>")
-    for item in view["items"]:
-        if item["grade_status"] == "review_required":
-            issues.append(f"<li>등급 상태 review_required {html.escape(item['item_name'])}</li>")
-    issue_html = "".join(issues) or "<li>열린 이슈 없음</li>"
-    draft_html = ""
-    if view["role"] in {"operator", "approver"}:
-        draft_items = []
-        for draft in view["drafts"]:
-            actions = ""
-            if view["role"] == "approver" and draft["status"] == "draft":
-                actions = (
-                    f"<form method=\"post\" action=\"/runs/{html.escape(draft['run_id'])}/approve\">"
-                    f"<input type=\"hidden\" name=\"actor\" value=\"{html.escape(actor_id)}\">"
-                    f"<input type=\"hidden\" name=\"guild_id\" value=\"{html.escape(guild_id)}\">"
-                    "<button type=\"submit\">승인</button></form>"
-                )
-            if view["role"] == "operator" and draft["status"] == "approved":
-                actions = (
-                    f"<form method=\"post\" action=\"/runs/{html.escape(draft['run_id'])}/post\">"
-                    f"<input type=\"hidden\" name=\"actor\" value=\"{html.escape(actor_id)}\">"
-                    f"<input type=\"hidden\" name=\"guild_id\" value=\"{html.escape(guild_id)}\">"
-                    f"<input type=\"hidden\" name=\"idempotency_key\" value=\"demo-{html.escape(draft['run_id'])}\">"
-                    "<button type=\"submit\">원장 반영</button></form>"
-                )
-            draft_items.append(
-                f"<li>{html.escape(draft['run_id'])} {html.escape(draft['status'])} "
-                f"예산 {draft['budget_minor']} 잔여 {draft['remainder_minor']} {actions}</li>"
-            )
-        draft_html = "<h2>아직 반영되지 않은 정산</h2><ul>" + ("".join(draft_items) or "<li>없음</li>") + "</ul>"
-    forms = _operator_forms(view, guild_id, actor_id) if view["role"] == "operator" else ""
     body = (
-        f"{notice_html}<p>세션 {html.escape(actor_id)} / 역할 {html.escape(ROLE_LABEL[view['role']])} "
-        f"/ 게임 {html.escape(view['game_key'])} / 길드 {html.escape(view['guild_name'])}</p>"
-        f"<h2>역할</h2><ul>{roles}</ul><h2>캐릭터</h2><ul>{characters}</ul>"
-        f"<h2>들어온 시트</h2><ul>{intakes}</ul><h2>이후 일정</h2><ul>{''.join(schedule) or '<li>없음</li>'}</ul>"
-        f"<h2>반영된 원장</h2>{''.join(blocks) or '<p>없음</p>'}"
-        f"<h2>근거</h2><ul>{evidence}</ul><h2>열린 이슈</h2><ul>{issue_html}</ul>"
-        f"{draft_html}{forms}"
+        f"{notice_html}{_mast(view)}{_mine_section(view)}"
+        f"{_month_section(view, actor_id)}{_review_section(view)}"
     )
-    return _page(guild_id, body)
+    return _page(view["guild_name"], body)
 
 
-def _operator_forms(view: dict, guild_id: str, actor_id: str) -> str:
-    hidden = (
-        f"<input type=\"hidden\" name=\"actor\" value=\"{html.escape(actor_id)}\">"
-        f"<input type=\"hidden\" name=\"guild_id\" value=\"{html.escape(guild_id)}\">"
-    )
-    event_options = "".join(
-        f"<option value=\"{html.escape(event['event_id'])}\">{html.escape(event['name'])}</option>"
-        for event in view["schedule"]
-    )
-    character_options = "".join(
-        f"<option value=\"{html.escape(row['character_id'])}\">{html.escape(row['display_name'])}</option>"
-        for row in view["characters"]
-    )
-    character_checks = "".join(
-        f"<label><input type=\"checkbox\" name=\"participant\" value=\"{html.escape(row['character_id'])}\"> "
-        f"{html.escape(row['display_name'])}</label>"
-        for row in view["characters"]
-    )
-    item_options = "".join(
-        f"<option value=\"{html.escape(item['item_id'])}\">{html.escape(item['item_name'])}</option>"
-        for item in view["items"]
-    )
-    kinds = "".join(f"<option>{kind}</option>" for kind in ("boss", "invasion", "fortress", "siege", "other"))
-    return (
-        "<h2>보스 시간</h2>"
-        f"<form method=\"post\" action=\"/g/{html.escape(guild_id)}/events\">{hidden}"
-        "<p><input name=\"event_name\" required placeholder=\"일정 이름\"></p>"
-        "<p><input name=\"occurred_on\" required placeholder=\"2026-11-02\"></p>"
-        "<p><input name=\"starts_at\" required placeholder=\"2026-11-02T21:00\"></p>"
-        f"<p><select name=\"event_kind\">{kinds}</select></p>"
-        "<p><input name=\"boss_name\" placeholder=\"보스\"></p>"
-        "<button type=\"submit\">보스 시간 추가</button></form>"
-        "<h2>참여</h2>"
-        f"<form method=\"post\" action=\"/g/{html.escape(guild_id)}/participations\">{hidden}"
-        f"<p><select name=\"event_id\">{event_options}</select></p>"
-        f"<p><select name=\"character_id\">{character_options}</select></p>"
-        "<p><select name=\"participation_status\"><option value=\"present\">참석</option>"
-        "<option value=\"unmarked\">미체크</option></select></p>"
-        "<button type=\"submit\">참여 기록</button></form>"
-        "<h2>아이템 등급 상태</h2>"
-        f"<form method=\"post\" action=\"/g/{html.escape(guild_id)}/grades\">{hidden}"
-        f"<p><select name=\"item_id\">{item_options}</select></p>"
-        "<p><select name=\"grade_status\"><option value=\"review_required\">review_required</option>"
-        "<option value=\"kept\">kept</option></select></p>"
-        "<button type=\"submit\">등급 상태 기록</button></form>"
-        "<h2>균등 분배 초안</h2>"
-        f"<form method=\"post\" action=\"/g/{html.escape(guild_id)}/settlements\">{hidden}"
-        f"<p><select name=\"event_id\">{event_options}</select></p>"
-        f"<p>{character_checks}</p>"
-        "<p><input name=\"budget_minor\" required> <input name=\"currency\" value=\"synthetic-coin\" required></p>"
-        "<button type=\"submit\">초안 만들기</button></form>"
-    )
+def _event_page(guild_id: str, event_id: str, actor_id: str) -> bytes:
+    view = dashboard_view(CONN, actor_id, guild_id)
+    if not view["allowed"]:
+        return _denied(guild_id)
+    name = event_id
+    for item in view["month"]:
+        if item["event_id"] == event_id:
+            name = item["name"]
+            break
+    body = f"<p>{html.escape(name)}</p><p>이 일정 화면은 다음 세션에서 연다</p>"
+    return _page(name, body)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -327,10 +310,13 @@ class Handler(BaseHTTPRequestHandler):
         if parsed.path == "/":
             self._send(200, _home(), "text/html; charset=utf-8")
             return
-        if parsed.path.startswith("/g/"):
-            guild_id = parsed.path.removeprefix("/g/").strip("/").split("/")[0]
-            actor = parse_qs(parsed.query).get("actor", [""])[0]
-            self._send(200, _guild_page(guild_id, actor), "text/html; charset=utf-8")
+        parts = [part for part in parsed.path.split("/") if part]
+        actor = parse_qs(parsed.query).get("actor", [""])[0]
+        if len(parts) == 2 and parts[0] == "g":
+            self._send(200, _guild_page(parts[1], actor), "text/html; charset=utf-8")
+            return
+        if len(parts) == 4 and parts[0] == "g" and parts[2] == "e":
+            self._send(200, _event_page(parts[1], parts[3], actor), "text/html; charset=utf-8")
             return
         self._send(404, b"missing\n", "text/plain; charset=utf-8")
 
