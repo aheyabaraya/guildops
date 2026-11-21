@@ -14,6 +14,8 @@ from pathlib import Path
 from adapters.hit2 import locate_review_cells as locate_hit2
 from adapters.lordsnine import locate_review_cells as locate_lordsnine
 from adapters.zeus import locate_review_cells as locate_zeus
+from service.pipeline import dashboard_view
+from service.store import connect
 from service.workbook_index import DEFAULT_FILES
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -319,6 +321,112 @@ class LocalServiceTest(unittest.TestCase):
             self.assertEqual(after["character_id"], before["character_id"])
             self.assertEqual(after["amount_minor"], before["amount_minor"])
             self.assertNotIn("synthetic-lordsnine", body)
+
+
+class DashboardViewTest(unittest.TestCase):
+    def setUp(self):
+        self.conn = connect()
+        self.conn.executescript((ROOT / "schema" / "draft" / "scenario_month.sql").read_text(encoding="utf-8"))
+
+    def tearDown(self):
+        self.conn.close()
+
+    def test_zeus_member_month_has_posted_budget_and_kept_character_lines(self):
+        view = dashboard_view(self.conn, "u-zeus-mem", "g-zeus")
+        self.assertTrue(view["allowed"])
+        self.assertEqual(view["guild_id"], "g-zeus")
+        self.assertEqual(view["game_key"], "zeus")
+        self.assertEqual(view["guild_name"], "synthetic-zeus-guild")
+        self.assertEqual(view["role"], "member")
+        self.assertEqual(view["period"], "2026-11-02–2026-11-27")
+        posted = [row for row in view["month"] if row["budget_minor"] == 100]
+        self.assertEqual(len(posted), 1)
+        self.assertEqual(posted[0]["remainder_minor"], 1)
+        self.assertEqual(posted[0]["state"], "posted")
+        stored = self.conn.execute(
+            """SELECT budget_minor, remainder_minor FROM settlement_runs
+               WHERE event_id = ? AND status = 'posted'""",
+            (posted[0]["event_id"],),
+        ).fetchone()
+        self.assertEqual(posted[0]["budget_minor"], stored["budget_minor"])
+        self.assertEqual(posted[0]["remainder_minor"], stored["remainder_minor"])
+        mine_amounts = [row["amount_minor"] for row in view["mine"]]
+        self.assertEqual(sorted(mine_amounts), [30, 33])
+        stored_mine = [
+            row["amount_minor"]
+            for row in self.conn.execute(
+                """SELECT settlement_lines.amount_minor
+                   FROM settlement_lines
+                   JOIN settlement_runs ON settlement_runs.run_id = settlement_lines.run_id
+                   WHERE settlement_lines.character_id = 'c-zeus-a'
+                     AND settlement_runs.status = 'posted'
+                     AND settlement_runs.guild_id = 'g-zeus'
+                   ORDER BY settlement_lines.amount_minor"""
+            )
+        ]
+        self.assertEqual(sorted(mine_amounts), stored_mine)
+        bravo = {
+            row["amount_minor"]
+            for row in self.conn.execute(
+                """SELECT settlement_lines.amount_minor
+                   FROM settlement_lines
+                   JOIN settlement_runs ON settlement_runs.run_id = settlement_lines.run_id
+                   WHERE settlement_lines.character_id = 'c-zeus-b'
+                     AND settlement_runs.status = 'posted'"""
+            )
+        }
+        self.assertTrue(bravo)
+        self.assertEqual(mine_amounts.count(33) + mine_amounts.count(30), 2)
+        for row in view["mine"]:
+            self.assertIn(row["status_label"], {"참석", "미체크", "—"})
+            self.assertNotIn("raw_value", row)
+            for item in row["evidence"]:
+                self.assertEqual(set(item), {"sheet", "cell"})
+                self.assertNotIn("raw_value", item)
+            self.assertNotIn("synthetic-lordsnine", row["event_name"])
+            self.assertNotIn("synthetic-hit2", row["event_name"])
+        for row in view["month"]:
+            self.assertIn(row["origin"], {"import", "operator_entry"})
+            self.assertNotEqual(row["state"], "draft")
+            self.assertNotEqual(row["state"], "approved")
+        self.assertEqual(
+            view["guild_remainder"],
+            [{"event_id": "e-zeus-w1-mon", "amount_minor": 1}],
+        )
+
+    def test_other_guild_member_is_denied_and_lords_has_no_zeus_budget(self):
+        denied = dashboard_view(self.conn, "u-lords-mem", "g-zeus")
+        self.assertEqual(denied, {"allowed": False, "guild_id": "g-zeus"})
+        self.assertNotIn("month", denied)
+        self.assertNotIn("mine", denied)
+        self.assertNotIn("review", denied)
+        self.assertNotIn(100, denied.values())
+        lords = dashboard_view(self.conn, "u-lords-mem", "g-lords")
+        self.assertTrue(lords["allowed"])
+        self.assertNotIn(100, [row["budget_minor"] for row in lords["month"]])
+        self.assertFalse(any(row["state"] == "posted" and row["budget_minor"] == 100 for row in lords["month"]))
+        self.assertEqual(lords["mine"], [])
+
+    def test_review_items_for_tax_siege_formula_and_opening_have_no_amount(self):
+        zeus = dashboard_view(self.conn, "u-zeus-mem", "g-zeus")
+        hit = dashboard_view(self.conn, "u-hit-mem", "g-hit")
+        wanted = {
+            "tax_unresolved": False,
+            "siege_unresolved": False,
+            "formula_unapplied": False,
+            "opening_unresolved": False,
+        }
+        for item in zeus["review"] + hit["review"]:
+            if item["reason_code"] not in wanted:
+                continue
+            wanted[item["reason_code"]] = True
+            self.assertNotIn("amount_minor", item)
+            self.assertNotIn("amount", item)
+            self.assertNotIn("written_amount_text", item)
+            self.assertTrue(all(not key.startswith("amount") or item[key] is None for key in item))
+            if item["reason_code"] == "formula_unapplied":
+                self.assertIn("1.6*0.7", item["formula_text"])
+        self.assertTrue(all(wanted.values()), wanted)
 
 
 class ReviewCellTest(unittest.TestCase):

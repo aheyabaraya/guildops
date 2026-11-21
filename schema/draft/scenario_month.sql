@@ -46,8 +46,10 @@ INSERT INTO characters (character_id, guild_id, display_name) VALUES
 INSERT INTO aliases (alias_id, character_id, display_name, status) VALUES
   ('alias-zeus-a', 'c-zeus-a', 'synthetic-zeus-alpha-old', 'unresolved');
 
+-- Dashboard kept link for u-zeus-mem / c-zeus-a. The unresolved empty-user row is not a connection.
 INSERT INTO character_links (link_id, character_id, user_id, status) VALUES
-  ('link-zeus-a', 'c-zeus-a', NULL, 'unresolved');
+  ('link-zeus-a', 'c-zeus-a', NULL, 'unresolved'),
+  ('link-zeus-mem-a', 'c-zeus-a', 'u-zeus-mem', 'kept');
 
 INSERT INTO policy_versions (policy_version_id, guild_id, policy_type, params_json, status, note) VALUES
   ('p-zeus-equal', 'g-zeus', 'equal_split', '{"adopted_from":"new_events"}', 'active_for_new_events', 'New events use equal split.'),
