@@ -40,7 +40,9 @@ CREATE TABLE events (
   occurred_on TEXT NOT NULL DEFAULT '',
   boss_name TEXT NOT NULL DEFAULT '',
   source_batch_id TEXT,
-  origin TEXT NOT NULL CHECK (origin IN ('import', 'operator_entry'))
+  origin TEXT NOT NULL CHECK (origin IN ('import', 'operator_entry')),
+  event_kind TEXT NOT NULL DEFAULT 'boss' CHECK (event_kind IN ('boss', 'siege', 'fortress', 'invasion', 'other')),
+  starts_at TEXT NOT NULL DEFAULT ''
 );
 
 CREATE TABLE participations (
@@ -141,4 +143,62 @@ CREATE TABLE trades (
   written_amount_text TEXT NOT NULL,
   formula_text TEXT NOT NULL,
   status TEXT NOT NULL CHECK (status IN ('unresolved'))
+);
+
+CREATE TABLE aliases (
+  alias_id TEXT PRIMARY KEY,
+  character_id TEXT NOT NULL REFERENCES characters(character_id),
+  display_name TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('unresolved', 'kept'))
+);
+
+CREATE TABLE character_links (
+  link_id TEXT PRIMARY KEY,
+  character_id TEXT NOT NULL REFERENCES characters(character_id),
+  user_id TEXT REFERENCES users(user_id),
+  status TEXT NOT NULL CHECK (status IN ('unresolved', 'kept'))
+);
+
+CREATE TABLE evidence (
+  evidence_id TEXT PRIMARY KEY,
+  guild_id TEXT NOT NULL REFERENCES guilds(guild_id),
+  batch_id TEXT REFERENCES import_batches(batch_id),
+  note TEXT NOT NULL
+);
+
+CREATE TABLE items (
+  item_id TEXT PRIMARY KEY,
+  guild_id TEXT NOT NULL REFERENCES guilds(guild_id),
+  game_key TEXT NOT NULL,
+  item_name TEXT NOT NULL,
+  grade TEXT NOT NULL CHECK (grade IN ('unknown', 'normal', 'advanced', 'rare', 'hero', 'ancient', 'legendary', 'mythic')),
+  grade_status TEXT NOT NULL CHECK (grade_status IN ('review_required', 'kept'))
+);
+
+CREATE TABLE loot_records (
+  loot_id TEXT PRIMARY KEY,
+  guild_id TEXT NOT NULL REFERENCES guilds(guild_id),
+  event_id TEXT NOT NULL REFERENCES events(event_id),
+  item_id TEXT NOT NULL REFERENCES items(item_id),
+  character_id TEXT REFERENCES characters(character_id),
+  status TEXT NOT NULL CHECK (status IN ('unresolved', 'recorded'))
+);
+
+CREATE TABLE payouts (
+  payout_id TEXT PRIMARY KEY,
+  guild_id TEXT NOT NULL REFERENCES guilds(guild_id),
+  run_id TEXT REFERENCES settlement_runs(run_id),
+  character_id TEXT REFERENCES characters(character_id),
+  amount_minor INTEGER CHECK (amount_minor IS NULL OR amount_minor >= 0),
+  kind TEXT NOT NULL CHECK (kind IN ('member', 'tax', 'siege_pool')),
+  status TEXT NOT NULL CHECK (status IN ('draft', 'posted', 'unresolved'))
+);
+
+CREATE TABLE opening_balances (
+  opening_id TEXT PRIMARY KEY,
+  guild_id TEXT NOT NULL REFERENCES guilds(guild_id),
+  character_id TEXT REFERENCES characters(character_id),
+  amount_minor INTEGER,
+  currency TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('unresolved', 'recorded'))
 );

@@ -16,11 +16,13 @@
 | 거래 | `trades` | 수식 문구와 적힌 금액을 계산하지 않은 채로 둔다. |
 | 감사 | `audit_events` | 누가 무엇을 했는지. |
 
-## 허용 목록에 있으나 이 초안 표에는 아직 없는 것
+## 허용 목록 가운데 이 초안에 들어온 것
 
-`discord_accounts`, `aliases`, `character_links`, `evidence`, `items`, `loot_records`, `payouts`, `opening_balances`.
+`aliases`, `character_links`, `evidence`, `items`, `loot_records`, `payouts`, `opening_balances`.
 
-이 이름들은 매핑 계약의 허용 목록에 있다. 표를 추가하는 것은 다음 잠금 검토다. 없는 대상은 새 표를 만들지 않고 `unresolved`로 남긴다.
+사람 지시에 맞춘 초안이다. 등급, 세금, 공성 분배금, 히트2 수식, 기초잔액은 값이 비어 있거나 `review_required`다. 한 달 가상 시나리오는 `scenario_month.sql`이다. Phase 0 잠금이 아니다.
+
+`discord_accounts`는 아직 없다. 로그인과 길드 소속 확인은 그 표가 생기기 전의 일이다.
 
 ## 운영 규칙이 표에 미치는 영향
 

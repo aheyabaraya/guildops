@@ -44,6 +44,32 @@ enum EventOrigin {
   operator_entry
 }
 
+enum EventKind {
+  boss
+  siege
+  fortress
+  invasion
+  other
+}
+
+enum ItemGrade {
+  unknown
+  normal
+  advanced
+  rare
+  hero
+  ancient
+  legendary
+  mythic
+}
+
+enum ReviewState {
+  review_required
+  kept
+  unresolved
+  recorded
+}
+
 enum SettlementStatus {
   draft
   approved
@@ -100,6 +126,8 @@ model Event {
   bossName      String      @default("") @map("boss_name")
   sourceBatchId String?     @map("source_batch_id")
   origin        EventOrigin
+  eventKind     EventKind   @default(boss) @map("event_kind")
+  startsAt      String      @default("") @map("starts_at")
   @@map("events")
 }
 
@@ -211,4 +239,69 @@ model Trade {
   formulaText        String @map("formula_text")
   status             String
   @@map("trades")
+}
+
+model Alias {
+  aliasId     String @id @map("alias_id")
+  characterId String @map("character_id")
+  displayName String @map("display_name")
+  status      String
+  @@map("aliases")
+}
+
+model CharacterLink {
+  linkId      String  @id @map("link_id")
+  characterId String  @map("character_id")
+  userId      String? @map("user_id")
+  status      String
+  @@map("character_links")
+}
+
+model Evidence {
+  evidenceId String  @id @map("evidence_id")
+  guildId    String  @map("guild_id")
+  batchId    String? @map("batch_id")
+  note       String
+  @@map("evidence")
+}
+
+model Item {
+  itemId      String    @id @map("item_id")
+  guildId     String    @map("guild_id")
+  gameKey     String    @map("game_key")
+  itemName    String    @map("item_name")
+  grade       ItemGrade
+  gradeStatus String    @map("grade_status")
+  @@map("items")
+}
+
+model LootRecord {
+  lootId      String  @id @map("loot_id")
+  guildId     String  @map("guild_id")
+  eventId     String  @map("event_id")
+  itemId      String  @map("item_id")
+  characterId String? @map("character_id")
+  status      String
+  @@map("loot_records")
+}
+
+model Payout {
+  payoutId    String  @id @map("payout_id")
+  guildId     String  @map("guild_id")
+  runId       String? @map("run_id")
+  characterId String? @map("character_id")
+  amountMinor Int?    @map("amount_minor")
+  kind        String
+  status      String
+  @@map("payouts")
+}
+
+model OpeningBalance {
+  openingId   String  @id @map("opening_id")
+  guildId     String  @map("guild_id")
+  characterId String? @map("character_id")
+  amountMinor Int?    @map("amount_minor")
+  currency    String
+  status      String
+  @@map("opening_balances")
 }
