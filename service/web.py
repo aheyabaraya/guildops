@@ -1,19 +1,22 @@
-"""Local operating screen. Reads the month scenario. This is not Discord login."""
+"""Local GuildOps screens: Discord-shaped login, 총무 desk, 승인자 queue, member books."""
 
 from __future__ import annotations
 
 import html
+from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from service.pipeline import (
     ServiceError,
+    actor_for_login,
     add_boss_time,
     approve_settlement,
     create_equal_split,
     dashboard_view,
     event_view,
+    login_identities,
     post_settlement,
     record_participation,
     refuse_pool_character_payout,
@@ -23,7 +26,8 @@ from service.store import connect
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIO = ROOT / "schema" / "draft" / "scenario_month.sql"
-ROLE_LABEL = {"operator": "운영자", "approver": "승인자", "member": "구성원"}
+ROLE_LABEL = {"operator": "총무", "approver": "승인자", "member": "구성원"}
+GAME_LABEL = {"zeus": "제우스", "lordsnine": "로드나인", "hit2": "히트2"}
 ORIGIN_LABEL = {"import": "시트", "operator_entry": "이후 입력"}
 EVENT_ORIGIN_LABEL = {"import": "시트에서 온 일정", "operator_entry": "이후 입력"}
 STATE_LABEL = {"posted": "게시", "draft": "초안", "approved": "승인", "open": "미해결"}
@@ -55,7 +59,8 @@ REVIEW_REASON = {
 }
 GAME_ORDER = ("zeus", "lordsnine", "hit2")
 ROLE_ORDER = ("operator", "approver", "member")
-SESSION_NOTE = "테스트 세션이며 Discord 로그인이 아니다."
+SESSION_NOTE = "Discord 소속 검증 전 테스트 세션이다. 로그인은 소속 증거가 아니다."
+LOGIN_NOTE = "실제 Discord OAuth는 시크릿이 생기면 이 버튼 자리에 붙는다. 지금은 길드 역할 테스트 세션이다."
 
 CONN = None
 
@@ -105,7 +110,15 @@ form {{ margin: 0.8rem 0 1.2rem; }}
 form p {{ margin: 0.35rem 0; }}
 label {{ margin-right: 0.8rem; }}
 button {{ background: var(--shared); color: #fff; border: 0; border-radius: 6px; padding: 0.35rem 0.7rem; }}
-@media (max-width: 800px) {{ #counts {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} }}
+.login-shell {{ max-width: 560px; margin: 4rem auto; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 2rem 1.8rem; }}
+.discord {{ display: inline-block; background: #5865F2; color: #fff; text-decoration: none; border-radius: 8px; padding: 0.7rem 1.1rem; font-weight: 700; }}
+.identity {{ display: flex; justify-content: space-between; gap: 1rem; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 0.7rem 0.9rem; margin: 0.5rem 0; }}
+#desk, #approve-desk {{ }}
+.work-cards {{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7rem; list-style: none; padding: 0; margin: 0 0 1rem; }}
+.work-cards li {{ background: #f3f6fb; border-radius: 10px; padding: 0.75rem 0.9rem; }}
+.work-cards .label {{ display: block; color: var(--muted); font-size: 0.78rem; }}
+.work-cards .value {{ font-size: 1.35rem; font-weight: 700; }}
+@media (max-width: 800px) {{ #counts, .work-cards {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} }}
 </style>
 </head>
 <body>
@@ -195,12 +208,43 @@ def _denied(guild_id: str) -> bytes:
 
 
 def _home() -> bytes:
-    items = []
-    for row in _member_guilds():
-        href = f"/g/{html.escape(row['guild_id'])}?actor={html.escape(row['user_id'])}"
-        items.append(f"<li><a href=\"{href}\">{html.escape(row['game_key'])}</a></li>")
-    body = f"<h1>게임</h1><p>{SESSION_NOTE}</p><ul>{''.join(items)}</ul>"
-    return _page("GuildOps", body)
+    games = " · ".join(GAME_LABEL.get(key, key) for key in GAME_ORDER)
+    body = (
+        '<section id="login" class="login-shell">'
+        "<h1>GuildOps</h1>"
+        "<p>길드 운영을 Discord 계정으로 연다.</p>"
+        f"<p>{html.escape(LOGIN_NOTE)}</p>"
+        '<p><a class="discord" href="/login/discord">Discord로 계속</a></p>'
+        f"<p>연결된 게임 {html.escape(games)}</p>"
+        f"<p>{' '.join(GAME_ORDER)}</p>"
+        "</section>"
+    )
+    return _page("GuildOps 로그인", body)
+
+
+def _discord_login() -> bytes:
+    cards = []
+    for row in login_identities(CONN):
+        role = ROLE_LABEL.get(row["role"], row["role"])
+        game = GAME_LABEL.get(row["game_key"], row["game_key"])
+        cards.append(
+            '<div class="identity">'
+            f"<div><strong>{html.escape(game)}</strong> {html.escape(role)}"
+            f"<div>{html.escape(row['guild_name'])}</div></div>"
+            f'<form method="post" action="/login">'
+            f'{_hidden("guild_id", row["guild_id"])}{_hidden("role", row["role"])}'
+            f'<button type="submit">{html.escape(role)}로 입장</button></form>'
+            "</div>"
+        )
+    body = (
+        '<section id="discord-login" class="login-shell">'
+        "<h1>Discord 연결</h1>"
+        f"<p>{html.escape(LOGIN_NOTE)}</p>"
+        f"{''.join(cards)}"
+        '<p><a href="/">로그인으로</a></p>'
+        "</section>"
+    )
+    return _page("Discord 연결", body)
 
 
 def _mast(view: dict, event_id: str = "") -> str:
@@ -238,6 +282,7 @@ def _mast(view: dict, event_id: str = "") -> str:
         f"<p>{SESSION_NOTE}</p>"
         f"<nav>{''.join(role_links)}</nav>"
         f"<nav>{''.join(game_links)}</nav>"
+        '<p><a href="/logout">나가기</a></p>'
         "</header>"
     )
 
@@ -268,7 +313,7 @@ def _mine_section(view: dict) -> str:
     )
 
 
-def _month_section(view: dict, actor_id: str) -> str:
+def _month_section(view: dict, actor_id: str, include_form: bool = True) -> str:
     guild_id = view["guild_id"]
     rows = []
     for item in view["month"]:
@@ -291,7 +336,7 @@ def _month_section(view: dict, actor_id: str) -> str:
             f"<td>{html.escape(state)}</td>"
             "</tr>"
         )
-    form = _new_event_form(view, actor_id) if view["role"] == "operator" else ""
+    form = _new_event_form(view, actor_id) if include_form and view["role"] == "operator" else ""
     return (
         "<section id=\"month\">"
         "<h2>이번 달</h2>"
@@ -440,8 +485,9 @@ def _personal_bank_table(rows: list[dict]) -> str:
     )
 
 
-def _shared_lane(view: dict, actor_id: str) -> str:
+def _shared_lane(view: dict, actor_id: str, include_month: bool = True) -> str:
     guild_id = view["guild_id"]
+    month = _month_section(view, actor_id, include_form=False) if include_month else ""
     return (
         '<section id="shared" class="lane lane-shared">'
         "<h2>공통 기록</h2>"
@@ -451,7 +497,7 @@ def _shared_lane(view: dict, actor_id: str) -> str:
         f"{_bank_table(view['bank'], 'bank-table')}</section>"
         "<section id=\"raids\"><h3>보탐 기록</h3>"
         f"{_raid_table(view['raids'], 'raid-table', actor_id, guild_id)}</section>"
-        f"{_month_section(view, actor_id)}"
+        f"{month}"
         f"{_review_section(view)}"
         "</section>"
     )
@@ -473,10 +519,108 @@ def _personal_lane(view: dict, actor_id: str) -> str:
     )
 
 
+def _work_cards(view: dict) -> str:
+    drafts = sum(1 for row in view["work_runs"] if row["status"] == "draft")
+    posting = sum(1 for row in view["work_runs"] if row["status"] == "approved")
+    unmarked = sum(1 for row in view["month"] if row["unmarked_count"])
+    return (
+        '<ul class="work-cards">'
+        f'<li><span class="label">미체크 일정</span><span class="value">{unmarked}</span></li>'
+        f'<li><span class="label">분배 초안</span><span class="value">{drafts}</span></li>'
+        f'<li><span class="label">반영 대기</span><span class="value">{posting}</span></li>'
+        "</ul>"
+    )
+
+
+def _draft_table(view: dict, actor_id: str, *, approve: bool) -> str:
+    guild_id = view["guild_id"]
+    rows = []
+    for item in view["work_runs"]:
+        href = (
+            f"/g/{html.escape(guild_id)}/e/{html.escape(item['event_id'])}"
+            f"?actor={html.escape(actor_id)}"
+        )
+        action = ""
+        if approve and item["status"] == "draft" and item["created_by"] != actor_id:
+            action = (
+                f'<form method="post" action="/runs/{html.escape(item["run_id"])}/approve">'
+                f'{_hidden("actor", actor_id)}{_hidden("guild_id", guild_id)}'
+                f'{_hidden("event_id", item["event_id"])}'
+                '<button type="submit">승인</button></form>'
+            )
+        if view["role"] == "operator" and item["status"] == "approved":
+            action = (
+                f'<form method="post" action="/runs/{html.escape(item["run_id"])}/post">'
+                f'{_hidden("actor", actor_id)}{_hidden("guild_id", guild_id)}'
+                f'{_hidden("event_id", item["event_id"])}'
+                f'{_hidden("idempotency_key", "post:" + item["run_id"])}'
+                '<button type="submit">반영</button></form>'
+            )
+        rows.append(
+            "<tr>"
+            f"<td>{html.escape(item['occurred_on'])}</td>"
+            f"<td><a href=\"{href}\">{html.escape(item['event_name'])}</a></td>"
+            f"<td>{html.escape(STATE_LABEL.get(item['status'], item['status']))}</td>"
+            f"<td>{html.escape(str(item['budget_minor']))}</td>"
+            f"<td>{html.escape(str(item['remainder_minor']))}</td>"
+            f"<td>{action}</td>"
+            "</tr>"
+        )
+    empty = "" if rows else '<p class="empty">대기 중인 초안이 없습니다.</p>'
+    table_id = "approve-table" if approve else "draft-table"
+    return (
+        f'<table id="{table_id}">'
+        "<thead><tr><th>날짜</th><th>일정</th><th>상태</th><th>예산</th><th>잔여</th><th></th></tr></thead>"
+        f"<tbody>{''.join(rows)}</tbody></table>{empty}"
+    )
+
+
+def _desk_page(view: dict, actor_id: str, notice: str = "") -> bytes:
+    notice_html = f"<p>{html.escape(notice)}</p>" if notice else ""
+    body = (
+        f'<section id="desk">{notice_html}{_mast(view)}'
+        "<h1>총무 업무</h1>"
+        f"{_count_list(view)}"
+        '<section id="work" class="lane lane-shared">'
+        "<h2>오늘 할 일</h2>"
+        f"{_work_cards(view)}"
+        "<h3>일정 추가</h3>"
+        f"{_new_event_form(view, actor_id)}"
+        "<h3>초안</h3>"
+        f"{_draft_table(view, actor_id, approve=False)}"
+        f"{_month_section(view, actor_id, include_form=False)}"
+        "</section>"
+        f"{_shared_lane(view, actor_id, include_month=False)}"
+        "</section>"
+    )
+    return _page(f"총무 · {view['guild_name']}", body)
+
+
+def _approve_page(view: dict, actor_id: str, notice: str = "") -> bytes:
+    notice_html = f"<p>{html.escape(notice)}</p>" if notice else ""
+    body = (
+        f'<section id="approve-desk">{notice_html}{_mast(view)}'
+        "<h1>승인</h1>"
+        f"{_count_list(view)}"
+        '<section id="work" class="lane lane-shared">'
+        "<h2>승인 대기</h2>"
+        f"{_draft_table(view, actor_id, approve=True)}"
+        f"{_month_section(view, actor_id, include_form=False)}"
+        "</section>"
+        f"{_shared_lane(view, actor_id, include_month=False)}"
+        "</section>"
+    )
+    return _page(f"승인 · {view['guild_name']}", body)
+
+
 def _guild_page(guild_id: str, actor_id: str, notice: str = "") -> bytes:
     view = dashboard_view(CONN, actor_id, guild_id)
     if not view["allowed"]:
         return _denied(guild_id)
+    if view["role"] == "operator":
+        return _desk_page(view, actor_id, notice)
+    if view["role"] == "approver":
+        return _approve_page(view, actor_id, notice)
     notice_html = f"<p>{html.escape(notice)}</p>" if notice else ""
     body = (
         f"{notice_html}{_mast(view)}{_count_list(view)}"
@@ -663,12 +807,40 @@ def _event_operator_forms(view: dict, actor_id: str, present_ids: set[str]) -> s
 
 
 class Handler(BaseHTTPRequestHandler):
-    def _send(self, status: int, payload: bytes, content_type: str) -> None:
+    def _send(self, status: int, payload: bytes, content_type: str, extra_headers: list | None = None) -> None:
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(payload)))
+        for key, value in extra_headers or []:
+            self.send_header(key, value)
         self.end_headers()
         self.wfile.write(payload)
+
+    def _redirect(self, location: str, cookies: list[str] | None = None) -> None:
+        self.send_response(302)
+        self.send_header("Location", location)
+        for cookie in cookies or []:
+            self.send_header("Set-Cookie", cookie)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def _cookie_actor(self) -> str:
+        raw = self.headers.get("Cookie", "")
+        jar = SimpleCookie()
+        try:
+            jar.load(raw)
+        except Exception:
+            return ""
+        morsel = jar.get("guildops_actor")
+        if morsel is None:
+            return ""
+        return morsel.value
+
+    def _actor(self, query: str) -> str:
+        actor = parse_qs(query).get("actor", [""])[0]
+        if actor:
+            return actor
+        return self._cookie_actor()
 
     def do_GET(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
@@ -681,9 +853,24 @@ class Handler(BaseHTTPRequestHandler):
         if parsed.path == "/":
             self._send(200, _home(), "text/html; charset=utf-8")
             return
+        if parsed.path == "/login/discord":
+            self._send(200, _discord_login(), "text/html; charset=utf-8")
+            return
+        if parsed.path == "/logout":
+            self._redirect(
+                "/",
+                [
+                    "guildops_actor=; Path=/; Max-Age=0",
+                    "guildops_guild=; Path=/; Max-Age=0",
+                ],
+            )
+            return
         parts = [part for part in parsed.path.split("/") if part]
-        actor = parse_qs(parsed.query).get("actor", [""])[0]
+        actor = self._actor(parsed.query)
         if len(parts) == 2 and parts[0] == "g":
+            self._send(200, _guild_page(parts[1], actor), "text/html; charset=utf-8")
+            return
+        if len(parts) == 3 and parts[0] == "g" and parts[2] in {"desk", "approve"}:
             self._send(200, _guild_page(parts[1], actor), "text/html; charset=utf-8")
             return
         if len(parts) == 4 and parts[0] == "g" and parts[2] == "e":
@@ -694,11 +881,25 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:  # noqa: N802
         length = int(self.headers.get("Content-Length", "0"))
         form = parse_qs(self.rfile.read(length).decode("utf-8"))
-        actor = form.get("actor", [""])[0]
+        actor = form.get("actor", [""])[0] or self._cookie_actor()
         guild_id = form.get("guild_id", [""])[0]
         event_id = form.get("event_id", [""])[0]
         path = urlparse(self.path).path
         notice = ""
+        if path == "/login":
+            role = form.get("role", [""])[0]
+            user_id = actor_for_login(CONN, guild_id, role)
+            if not user_id:
+                self._send(400, _page("GuildOps", "<p>이 역할로 입장할 수 없다.</p>"), "text/html; charset=utf-8")
+                return
+            self._redirect(
+                f"/g/{guild_id}",
+                [
+                    f"guildops_actor={user_id}; Path=/; HttpOnly; SameSite=Lax",
+                    f"guildops_guild={guild_id}; Path=/; HttpOnly; SameSite=Lax",
+                ],
+            )
+            return
         if path.startswith("/runs/"):
             if path.endswith("/approve"):
                 run_id = path.removeprefix("/runs/").removesuffix("/approve").strip("/")

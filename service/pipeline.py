@@ -884,6 +884,7 @@ def dashboard_view(conn, actor_id, guild_id) -> dict:
         "personal_payouts": _dashboard_personal_payouts(conn, guild_id, kept_ids),
         "personal_bank": _dashboard_personal_bank(conn, guild_id, kept_ids),
         "personal_raids": _dashboard_personal_raids(conn, guild_id, kept_ids),
+        "work_runs": _dashboard_work_runs(conn, guild_id),
     }
 
 
@@ -1137,6 +1138,72 @@ def _dashboard_review(conn, guild_id: str) -> list[dict]:
         add(_review_item(kind="unmarked", reason_code="unmarked", event_id=event["event_id"]))
 
     return items
+
+
+def _dashboard_work_runs(conn, guild_id: str) -> list[dict]:
+    rows = conn.execute(
+        """SELECT settlement_runs.run_id AS run_id,
+                  settlement_runs.status AS status,
+                  settlement_runs.budget_minor AS budget_minor,
+                  settlement_runs.remainder_minor AS remainder_minor,
+                  settlement_runs.created_by AS created_by,
+                  events.event_id AS event_id,
+                  events.name AS event_name,
+                  events.occurred_on AS occurred_on
+           FROM settlement_runs
+           JOIN events ON events.event_id = settlement_runs.event_id
+           WHERE settlement_runs.guild_id = ?
+             AND settlement_runs.status IN ('draft', 'approved')
+           ORDER BY events.occurred_on, settlement_runs.run_id""",
+        (guild_id,),
+    ).fetchall()
+    return [
+        {
+            "run_id": row["run_id"],
+            "status": row["status"],
+            "budget_minor": row["budget_minor"],
+            "remainder_minor": row["remainder_minor"],
+            "created_by": row["created_by"],
+            "event_id": row["event_id"],
+            "event_name": row["event_name"],
+            "occurred_on": row["occurred_on"],
+        }
+        for row in rows
+    ]
+
+
+def login_identities(conn) -> list[dict]:
+    rows = conn.execute(
+        """SELECT guilds.guild_id AS guild_id,
+                  guilds.game_key AS game_key,
+                  guilds.display_name AS guild_name,
+                  memberships.user_id AS user_id,
+                  memberships.role AS role
+           FROM memberships
+           JOIN guilds ON guilds.guild_id = memberships.guild_id
+           ORDER BY guilds.game_key, memberships.role"""
+    ).fetchall()
+    return [
+        {
+            "guild_id": row["guild_id"],
+            "game_key": row["game_key"],
+            "guild_name": row["guild_name"],
+            "user_id": row["user_id"],
+            "role": row["role"],
+        }
+        for row in rows
+    ]
+
+
+def actor_for_login(conn, guild_id: str, role: str) -> str | None:
+    row = conn.execute(
+        """SELECT user_id FROM memberships
+           WHERE guild_id = ? AND role = ?""",
+        (guild_id, role),
+    ).fetchone()
+    if row is None:
+        return None
+    return row["user_id"]
 
 
 def _kept_character_ids(conn, actor_id: str, guild_id: str) -> set[str]:

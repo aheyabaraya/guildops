@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import http.cookiejar
 import tempfile
 import threading
 import unittest
@@ -133,6 +134,8 @@ class LocalServiceTest(unittest.TestCase):
         home = self.get("/")
         for game in ("zeus", "lordsnine", "hit2"):
             self.assertIn(game, home)
+        self.assertIn('id="login"', home)
+        self.assertIn("Discord로 계속", home)
         self.assertNotIn("예산 100", home)
         self.assertNotIn('id="month-table"', home)
 
@@ -319,6 +322,41 @@ class LocalServiceTest(unittest.TestCase):
         self.assertNotIn('id="month-table"', other)
         self.assertNotIn("synthetic-zeus-alpha", other)
 
+    def test_discord_login_opens_role_desks(self):
+        discord = self.get("/login/discord")
+        self.assertIn('id="discord-login"', discord)
+        self.assertIn("총무", discord)
+        self.assertIn("승인자", discord)
+        self.assertIn("구성원", discord)
+        self.assertNotIn("예산 100", discord)
+
+        member = self.get("/g/g-zeus?actor=u-zeus-mem")
+        self.assertNotIn('id="desk"', member)
+        self.assertIn('id="personal"', member)
+        self.assertNotIn("<form", member)
+
+        operator = self.get("/g/g-zeus?actor=u-zeus-op")
+        self.assertIn('id="desk"', operator)
+        self.assertIn("총무 업무", operator)
+        self.assertIn('id="draft-table"', operator)
+        self.assertIn('name="event_name"', operator)
+        self.assertNotIn('id="personal"', operator)
+
+        approver = self.get("/g/g-zeus?actor=u-zeus-ap")
+        self.assertIn('id="approve-desk"', approver)
+        self.assertIn("승인 대기", approver)
+        self.assertNotIn('name="event_name"', approver)
+
+        jar = http.cookiejar.CookieJar()
+        opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+        payload = urllib.parse.urlencode({"guild_id": "g-zeus", "role": "operator"}).encode("utf-8")
+        opener.open(urllib.request.Request(self.base + "/login", data=payload), timeout=5)
+        desk = opener.open(self.base + "/g/g-zeus", timeout=5).read().decode("utf-8")
+        self.assertIn('id="desk"', desk)
+        self.assertIn("총무 업무", desk)
+        names = {cookie.name for cookie in jar}
+        self.assertIn("guildops_actor", names)
+
     def test_event_page_shows_posted_ledger_without_member_forms(self):
         from service import web
 
@@ -399,7 +437,7 @@ class LocalServiceTest(unittest.TestCase):
 
         operator = self.get("/g/g-zeus?actor=u-zeus-op")
         self.assertIn('id="month-table"', operator)
-        self.assertIn("운영자", operator)
+        self.assertIn("총무", operator)
         self.assertIn('name="event_name"', operator)
         added = self.post(
             "/g/g-zeus/events",

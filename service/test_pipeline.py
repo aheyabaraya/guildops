@@ -304,6 +304,8 @@ class WebTest(unittest.TestCase):
             home = urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5).read().decode("utf-8")
             for game in ("zeus", "lordsnine", "hit2"):
                 self.assertIn(game, home)
+            self.assertIn('id="login"', home)
+            self.assertIn("Discord로 계속", home)
             self.assertNotIn("예산 100", home)
             self.assertNotIn('id="mine-table"', home)
             member = urllib.request.urlopen(
