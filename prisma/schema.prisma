@@ -305,3 +305,16 @@ model OpeningBalance {
   status      String
   @@map("opening_balances")
 }
+
+model SheetRecord {
+  recordId    String  @id @map("record_id")
+  guildId     String  @map("guild_id")
+  kind        String
+  occurredOn  String  @default("") @map("occurred_on")
+  label       String
+  amountMinor Int?    @map("amount_minor")
+  sheet       String
+  cell        String
+  note        String  @default("")
+  @@map("sheet_records")
+}

@@ -6,9 +6,9 @@ from adapters.common import cell, empty_payload, mapping, proposal_shell
 
 
 def extract(contract: dict, sheet: str, cells: dict, file_hash: str) -> dict:
-    if sheet == "participation_matrix":
+    if sheet in {"participation_matrix", "synthetic-participation-matrix"}:
         return _matrix(contract, sheet, cells, file_hash)
-    if sheet == "point_rows":
+    if sheet in {"point_rows", "synthetic-point-rows"}:
         return _points(contract, sheet, cells, file_hash)
     return {
         "proposal": proposal_shell(contract, "lordsnine", file_hash, sheet, [], [f"sheet {sheet} is not recognized"]),

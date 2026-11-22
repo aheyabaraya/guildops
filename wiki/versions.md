@@ -10,7 +10,15 @@
 | 계약 상태 | `unapproved_foundation` | `VERSION`의 `contract_status` |
 | 다음 작업 기록 | 2026-11-21, 두 세션 목표 | `goals/` |
 | 로컬 운영 화면 | 2026-11-21, 기계 버전은 `0.2.5` 유지 | `service/web.py`, `references/LOCAL_OPERATING_FLOW.md` |
-| 현재 동작 문서 | 2026-11-22, 기본 가지 `0.2.5`와 로컬 운영 화면 | `docs/FUNCTIONAL_SPEC.md`, `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md` |
+| 대시보드 조회 | 2026-11-22, 기계 버전은 `0.2.5` 유지 | `service/pipeline.py` `dashboard_view` |
+| 대시보드 길드 홈 | 2026-11-22, 기계 버전은 `0.2.5` 유지 | `service/web.py` |
+| 대시보드 일정과 승인 | 2026-11-22, 기계 버전은 `0.2.5` 유지 | `service/web.py`, `service/pipeline.py` `event_view` |
+| 대시보드 세 모양 | 2026-11-22, 기계 버전은 `0.2.5` 유지 | `schema/draft/scenario_month.sql`, `service/samples.py` |
+| 대시보드 운영 기록 | 2026-11-22, 기계 버전은 `0.2.5` 유지 | `service/web.py`, `service/pipeline.py` `dashboard_view` |
+| 로그인과 역할 화면 | 2026-11-22, 기계 버전은 `0.2.5` 유지 | `service/web.py` |
+| 역할 쓰기 권한 | 2026-11-22, 기계 버전은 `0.2.5` 유지 | `service/web.py` |
+| 우선 시트 로컬 적재 | 2026-11-22, 기계 버전은 `0.2.5` 유지 | `service/sheet_records.py` |
+| 현재 동작 문서 | 2026-11-22, `0.2.5` 로컬 화면과 대시보드 | `docs/FUNCTIONAL_SPEC.md`, `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md` |
 
 검사기는 `VERSION`과 계약 JSON의 이 값들이 같은지 확인한다. 다르면 스위트는 실패한다.
 

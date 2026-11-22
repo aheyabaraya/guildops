@@ -17,10 +17,11 @@ flowchart TD
   approveRun["다른 approver의 정산 승인"]
   ledger["ledger_entries credit와 remainder"]
   adjust["approver의 adjustment 행"]
-  read["같은 길드 read_guild"]
+  read["같은 길드 dashboard_view"]
   month["schema/draft/scenario_month.sql"]
-  screen["127.0.0.1:8765 로컬 화면"]
-  operator["운영자의 보스 시간·참여·등급·초안"]
+  sheets["우선 source 시트, 계산 시트는 제외"]
+  screen["127.0.0.1:8765 역할 화면"]
+  operator["총무의 일정·참여·등급·초안"]
   pool["세금·공성 풀은 캐릭터 지급 거부"]
 
   cells --> adapter --> check
@@ -30,7 +31,8 @@ flowchart TD
   ledger --> adjust
   read --> screen
   pending --> screen
-  month --> screen
+  month --> read
+  sheets --> read
   operator --> draft
   pool --> screen
 ```
@@ -47,7 +49,9 @@ flowchart TD
 | `service/pipeline.py` | 적재, 승인, 균등 분배, 반영, 정정, 길드 범위 조회. |
 | `service/store.py` | 메모리 SQLite에 `schema/draft/schema.sql`을 적용한다. |
 | `service/seed.py`, `service/samples.py` | `serve`와 `python3 -m service.cli`가 쓰는 합성 길드와 셀. |
-| `service/web.py` | 표준 라이브러리 HTTP. 호스트는 `127.0.0.1`, 포트는 `8765`. |
+| `service/pipeline.py` `dashboard_view`, `event_view` | 내 정산, 이번 달, 검토, 분배금, 은행, 보탐. 금액은 반영된 행에서만 읽는다. |
+| `service/web.py` | 표준 라이브러리 HTTP. 호스트는 `127.0.0.1`, 포트는 `8765`. `/`는 입장, `/g/{guild}`는 역할 화면, `/g/{guild}/e/{event}`는 일정. |
+| `service/sheet_records.py` | 로컬 워크북의 우선 source 시트만 메모리 DB에 넣는다. 계산 시트는 건너뛴다. |
 | `schema/draft/scenario_month.sql` | 한 달 가상 데이터. `service.test_scenario_month`와 `./bin/guildops serve`가 로컬 SQLite에 넣는다. |
 | `adapters/*.py` `locate_review_cells` | 로컬 워크북에서 등급·세율·수식·기초잔액의 시트와 칸만 찾는다. 값은 반환하지 않는다. |
 | `prisma/schema.prisma` | 원격 Postgres에 올릴 모양의 검토 초안. 이 프로세스가 연결하지 않는다. |
