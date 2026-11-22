@@ -91,3 +91,19 @@
 - `ax-agent/graph.yaml`에 분석 3, 설계 3, 제작 3 노드를 두었다. 적용 이름은 `guildops-service`다.
 - 노드 출력 스키마 아홉 개와 `ax-agent/check_node_output.py`를 두었다. 판단 누락, 근거 누락, 승인된 금액 상태는 거부한다.
 - `human_packet`이 `implement`보다 앞이다. 금액 규칙은 `AGENTS.md`가 이긴다.
+
+## 0.2.7 — 2026-11-22 — 노드 모델 컨텍스트 계획
+
+매핑 계약은 `0.1.0-unapproved`이다. 컨텍스트 본문과 검사기 동작은 이 기록에서 바꾸지 않았다.
+
+- 노드 출력은 칸이 있으면 통과하고, 통과 예시는 한 문장이다. 작성 방법은 `goals/ax-agent-model-context.md`에 적었다.
+- 다음 구현은 공통 절차, 노드 산문 아홉 개, 적용 팩으로 모델 컨텍스트를 나누고, 근거에 연결되지 않은 출력을 거절한다.
+- MCP 서버와 모델 호출 러너는 그 구현에 넣지 않는다. 서비스 화면과 원격 스키마는 바꾸지 않았다.
+
+## 0.2.8 — 2026-11-22 — 노드 모델 컨텍스트
+
+매핑 계약은 `0.1.0-unapproved`이다. 서비스 화면, 어댑터, 초안 SQL, Prisma는 바꾸지 않았다. `ax-guildops`에 SQL을 적용하지 않았다.
+
+- 재사용 절차의 모델 컨텍스트를 `ax-agent/model-context/`에서 공통 절차, 노드 산문 아홉 개, 적용 팩으로 나눴다. 제품 팩 `model-context/features/`와 포트폴리오 문서와는 다른 파일이다.
+- 노드 출력의 목적, 근거, 판단은 근거 id로 연결된다. 한 문장 출력은 거절된다. 검사기는 모델을 호출하지 않는다.
+- `python3 ax-agent/context_for_node.py`는 그 노드가 읽을 경로만 낸다. 스킬 문자열은 `ax-workflow-v0.2.0`이다. 루트 `skill_version`은 `source-to-schema-v0.1.0-unapproved` 그대로다.

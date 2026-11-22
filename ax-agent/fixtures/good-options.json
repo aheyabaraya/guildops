@@ -1,0 +1,73 @@
+{
+  "node_id": "options",
+  "application": "guildops-service",
+  "status": "proposed",
+  "purpose_link": {
+    "harm": "synthetic-member disputes a split when only synthetic-operator's note is available.",
+    "ax_goal": "guildops-service compares treatments before a person reviews one of them.",
+    "evidence_ids": [
+      "e1"
+    ]
+  },
+  "evidence": [
+    {
+      "id": "e1",
+      "source": "prior-node:findings",
+      "checked": "unresolved[0].item",
+      "observation": "Findings left the missing basis open for synthetic-member.",
+      "limit": "The prior node did not choose a treatment."
+    }
+  ],
+  "ai_judgment": {
+    "risk": {
+      "text": "A single desk keeps the dispute on synthetic-operator.",
+      "evidence_ids": [
+        "e1"
+      ]
+    },
+    "efficiency": {
+      "text": "Two written options let the next node reuse the comparison.",
+      "evidence_ids": [
+        "e1"
+      ]
+    },
+    "maintainability": {
+      "text": "Each option carries the four judgments, so the text can be revised without a new node.",
+      "evidence_ids": [
+        "e1"
+      ]
+    },
+    "extensibility": {
+      "text": "A new application can add its own option ids to the same array.",
+      "evidence_ids": [
+        "e1"
+      ]
+    },
+    "recommendation": {
+      "text": "Choose split-basis.",
+      "evidence_ids": [
+        "e1"
+      ]
+    }
+  },
+  "unresolved": [],
+  "unresolved_note": "No open item remains in this synthetic output.",
+  "options": [
+    {
+      "id": "split-basis",
+      "summary": "Record the basis where synthetic-member can read it.",
+      "risk": "The open conflict stays visible until a person reviews it.",
+      "efficiency": "One options array feeds structure.",
+      "maintainability": "The id split-basis stays stable in later nodes.",
+      "extensibility": "Another application adds ids without a new options node."
+    },
+    {
+      "id": "single-desk",
+      "summary": "Leave the note with synthetic-operator.",
+      "risk": "synthetic-member still cannot see the basis.",
+      "efficiency": "Fewer fields are written today.",
+      "maintainability": "The next reader has one person's note to trust.",
+      "extensibility": "The shape does not transfer to a second application."
+    }
+  ]
+}
