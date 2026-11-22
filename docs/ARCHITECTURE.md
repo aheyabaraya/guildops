@@ -73,6 +73,8 @@ flowchart TD
 | `model-context/features/` | `./bin/grok-feature`의 기능 팩. 파이프라인 호출 그래프 밖에 있다. |
 | `ax-agent/graph.yaml` | 재사용 노드 아홉 개. `human_packet` 다음에 `implement`다. 적용 이름은 `guildops-service`. `work_units`에 `sheet_merge`와 `game_essentials`가 있고 노드는 그대로다. |
 | `ax-agent/check_node_output.py` | 노드 출력 검사. 모델을 호출하지 않고 금액을 승인하지 않는다. |
+| `ax-agent/sessions/service-face-v0.5/` | 01~08 근거로 이은 아홉 노드 JSON. `serve`는 읽지 않는다. |
+| `ax-agent/check_session.py` | 묶음 검사. 매핑·대시보드 근거, 금액 확정 상태, serve 그래프 호출을 본다. |
 | `ax-agent/model-context/` | 공통 절차, 노드 산문, 적용 팩. 제품 팩 `model-context/features/`와 다른 파일이다. |
 | `service/workbook_index.py` | 로컬 파일의 시트 수와 해시. 출력은 gitignore된 `var/`. |
 

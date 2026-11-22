@@ -325,3 +325,12 @@
 - 조회 GET은 Sheets를 부르지 않는다. 참석·내판 칸만 쓰고 은행 합계 칸은 거절한다.
 - 검사는 합성 시트다. 실길드 시트와 토큰은 저장소에 없다.
 - 검사 `python3 check/check_sheets_mcp.py`, `python3 -m unittest service.test_sheets`.
+
+## 0.2.8 기록 — 2026-11-23 — 09 세션 묶음
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다.
+
+- 01~08 근거로 아홉 노드 JSON을 `ax-agent/sessions/service-face-v0.5/`에 이었다.
+- `python3 ax-agent/check_session.py`가 매핑 도구와 대시보드 파일 근거, 금액 확정 상태, serve 그래프 호출을 검사한다.
+- 노드 아홉 개와 `work_units`는 유지한다. `serve`는 그래프를 호출하지 않는다.
+- `ax-guildops` SQL은 사람 패킷 뒤에 남긴다.

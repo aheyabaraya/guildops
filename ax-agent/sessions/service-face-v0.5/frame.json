@@ -1,0 +1,50 @@
+{
+  "node_id": "frame",
+  "application": "guildops-service",
+  "status": "proposed",
+  "purpose_link": {
+    "harm": "A treasurer holds input and explanations alone, so members cannot see the basis of a split.",
+    "ax_goal": "guildops-service shows a seven-day dashboard and a chatbot so members can read the basis.",
+    "evidence_ids": ["e1", "e2"]
+  },
+  "evidence": [
+    {
+      "id": "e1",
+      "source": "application:목적",
+      "checked": "heading 목적",
+      "observation": "The pack says input piles onto one person and members cannot see the basis of a split.",
+      "limit": "The heading does not adopt a payout figure."
+    },
+    {
+      "id": "e2",
+      "source": "repo:goals/guildops-service-face.md",
+      "checked": "면 and 완료",
+      "observation": "The face file names a seven-day dashboard plus chatbot, with combat power visible and sheet I/O only on connect and record.",
+      "limit": "The goal file is not a measured live service URL."
+    }
+  ],
+  "ai_judgment": {
+    "risk": {
+      "text": "Leaving the basis on one desk keeps the member dispute in place.",
+      "evidence_ids": ["e1"]
+    },
+    "efficiency": {
+      "text": "One harm sentence lets later nodes reuse the same conflict.",
+      "evidence_ids": ["e1"]
+    },
+    "maintainability": {
+      "text": "e1 and e2 point at files a later reader can open.",
+      "evidence_ids": ["e2"]
+    },
+    "extensibility": {
+      "text": "Another AX adds an application name and keeps this frame node.",
+      "evidence_ids": ["e2"]
+    },
+    "recommendation": {
+      "text": "Keep the harm in this frame and leave amount rules in the application pack.",
+      "evidence_ids": ["e1"]
+    }
+  },
+  "unresolved": [],
+  "unresolved_note": "No extra frame item. Remote schema apply stays for human_packet."
+}

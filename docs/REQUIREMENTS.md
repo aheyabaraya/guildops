@@ -41,6 +41,7 @@
 | R33 | 시트는 처음 연결과 기록 POST에만 연다. 조회 GET은 DB만 읽는다. 구성원은 연결하지 못한다. | `service/ingest.py`, `POST /g/{guild}/connect`, `service.test_connect` |
 | R34 | 원격 표는 조직 `guildops`의 `ax-guildops`만 대상으로 한다. 사람 패킷 없이 적용하지 않는다. `aheyabaraya_prod`는 거절한다. 표 이름은 SQLite·Prisma·적용 SQL이 같다. 보안 격차는 이 패킷이 닫지 않는다. | `schema/review/PACKET.md`, `python3 check/check_remote_schema.py`, `service/store.py` |
 | R35 | 시트 MCP는 연결·읽기·참석·내판만 둔다. 원장 반영 도구와 은행 합계 칸 쓰기는 거절한다. 조회 GET은 Sheets를 부르지 않는다. | `mcp/sheets.json`, `service/sheets.py`, `python3 check/check_sheets_mcp.py`, `service.test_sheets` |
+| R36 | 서비스 면 세션 묶음은 아홉 노드 JSON이다. 매핑 도구와 대시보드 파일이 근거로 연결된다. 금액 확정 상태는 거부된다. `serve`는 그래프를 호출하지 않는다. | `ax-agent/sessions/service-face-v0.5/`, `python3 ax-agent/check_session.py`, `ax-agent.test_check_session` |
 
 계약 버전과 `VERSION`이 다르면 검사 스위트는 실패한다. 이 요구 목록을 고친다고 그 기계 버전이 올라가는 것은 아니다.
 

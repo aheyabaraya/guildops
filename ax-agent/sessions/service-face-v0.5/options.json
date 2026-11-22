@@ -1,0 +1,68 @@
+{
+  "node_id": "options",
+  "application": "guildops-service",
+  "status": "proposed",
+  "purpose_link": {
+    "harm": "A member disputes a split when the home is an Excel grid only the treasurer can read.",
+    "ax_goal": "guildops-service compares the dashboard-plus-chatbot face with a sheet-grid face before a person reviews one of them.",
+    "evidence_ids": ["e1"]
+  },
+  "evidence": [
+    {
+      "id": "e1",
+      "source": "prior-node:findings",
+      "checked": "unresolved[0].item",
+      "observation": "Findings left the remote schema apply open and did not choose a product face.",
+      "limit": "The prior node did not pick a homepage."
+    },
+    {
+      "id": "e2",
+      "source": "repo:goals/guildops-service-face.md",
+      "checked": "면",
+      "observation": "The face file names dashboard and chatbot as the visible completion, not a copy of every source tab.",
+      "limit": "The file does not publish a URL."
+    }
+  ],
+  "ai_judgment": {
+    "risk": {
+      "text": "A sheet-grid home keeps the dispute on the treasurer.",
+      "evidence_ids": ["e2"]
+    },
+    "efficiency": {
+      "text": "Two written options let structure reuse the comparison.",
+      "evidence_ids": ["e1"]
+    },
+    "maintainability": {
+      "text": "Each option carries the four judgments, so the text can be revised without a new node.",
+      "evidence_ids": ["e1"]
+    },
+    "extensibility": {
+      "text": "A new application can add its own option ids to the same array.",
+      "evidence_ids": ["e2"]
+    },
+    "recommendation": {
+      "text": "Choose dashboard-chatbot.",
+      "evidence_ids": ["e2"]
+    }
+  },
+  "unresolved": [],
+  "unresolved_note": "Face choice is recorded here. Remote SQL apply stays for human_packet.",
+  "options": [
+    {
+      "id": "dashboard-chatbot",
+      "summary": "Show a seven-day recap, combat power, week raids, and a chatbot that explains slots.",
+      "risk": "Open reviews stay visible until a different person posts a split.",
+      "efficiency": "One home serves member read and treasurer tonight draft.",
+      "maintainability": "Slot names stay in DASHBOARD_SPEC and SHEET_MERGE.",
+      "extensibility": "Another guild reuses the same slots without a new home node."
+    },
+    {
+      "id": "sheet-grid",
+      "summary": "Render source tabs as a web spreadsheet.",
+      "risk": "Members still cannot see a shared basis without opening the grid.",
+      "efficiency": "Fewer new screens today.",
+      "maintainability": "Every source tab change redraws the home.",
+      "extensibility": "The shape does not transfer to a second application."
+    }
+  ]
+}

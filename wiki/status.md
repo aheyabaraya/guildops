@@ -1,6 +1,6 @@
 # 위키 상태
 
-갱신: 로컬 초안 `0.2.8`. 목적과 분리된 구현 상태는 `STATUS.md`와 같다. 01·02 문서는 잠갔고 03부터 08까지는 이 PR에 있다. 다음 손은 09다. `ax-guildops` 적용은 사람.
+갱신: 로컬 초안 `0.2.8`. 목적과 분리된 구현 상태는 `STATUS.md`와 같다. 01·02 문서는 잠갔고 03부터 09까지는 이 PR에 있다. 다음 손은 사람 `PACKET.md` 적용이다.
 
 ## 있는 것
 
@@ -34,10 +34,11 @@
 - 제품 면. 홈은 7일 Recap·전투력·이번 주·병합 탭·챗봇이다. `/bank` `/raid`는 대시보드 칸이다. Discord 출석 JSON은 자리만.
 - 설계 추가본 v0.5, 칸 규격 `docs/DASHBOARD_SPEC.md`, 병합 표 `docs/SHEET_MERGE.md`. 그래프 `work_units`에 `sheet_merge`와 `game_essentials`. 노드 아홉 개는 그대로다.
 - 채택 D27–D38. 7일 대시보드, 전투력·참여·포인트 필수, 핵심 병합 시트, 시트는 연결과 기록 때만. D26 철회.
-- 단계 플랜 `goals/plans/`. 01·02 문서는 이 PR에서 잠갔다. 03 어댑터, 04 7일 대시보드, 05 챗봇, 06 연결과 기록, 07 `ax-guildops` 검토 패킷, 08 시트 MCP. 다음 손 09 그래프.
+- 단계 플랜 `goals/plans/`. 01·02 문서는 이 PR에서 잠갔다. 03 어댑터, 04 7일 대시보드, 05 챗봇, 06 연결과 기록, 07 `ax-guildops` 검토 패킷, 08 시트 MCP, 09 세션 묶음. 다음 손은 사람 SQL 적용.
 - 시트는 총무 연결 POST와 보탐·반영 POST에만 연다. 조회 GET은 DB다. 구성원은 연결하지 못한다.
 - 원격 표 이름은 SQLite와 같다. 적용 SQL은 `schema/review/apply.sql`이다. 이 코드는 적용하지 않는다. 진실은 로컬 SQLite다.
 - 시트 MCP는 참석·내판 칸만 쓴다. 원장 반영 도구와 은행 합계 칸은 거절한다. 검사는 합성 시트다.
+- 세션 묶음 `ax-agent/sessions/service-face-v0.5/`. 검사 `python3 ax-agent/check_session.py`. `serve`는 그래프를 호출하지 않는다.
 - 로컬 시트를 메모리 명단·일정에 붙인다. 닉네임은 저장소에 없다. 시트 금액은 미승인이다.
 - 설계 정합 검토 보드 `docs/review/alignment-2026-11-22.html`. 합성 HTML 스냅샷은 `docs/review/current/`.
 
@@ -51,4 +52,4 @@
 
 ## 다음으로 미룬 일
 
-순서는 `goals/plans/`다. 01·02 문서는 이 PR에서 잠갔다. 03부터 08까지는 이 PR에 있다. 다음 손은 `goals/plans/09-ax-agent-after.md`다. `ax-agent/` 노드·러너 구현은 09다. 정산 엔진과 한 달 시나리오는 이미 있다. 등급·세율·수식·기초잔액 칸이 없으면 금액을 만들지 않는다. Discord, OCR, 공개 배포, `ax-guildops` SQL 적용은 아직이다. 적용은 사람 패킷 뒤다.
+순서는 `goals/plans/`다. 01부터 09까지는 이 PR에 있다. 세션 묶음은 `ax-agent/sessions/service-face-v0.5/`다. `serve`는 그래프를 호출하지 않는다. 정산 엔진과 한 달 시나리오는 이미 있다. 등급·세율·수식·기초잔액 칸이 없으면 금액을 만들지 않는다. Discord, OCR, 공개 배포, `ax-guildops` SQL 적용은 아직이다. 적용은 사람 패킷 뒤다.
