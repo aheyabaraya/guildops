@@ -24,6 +24,7 @@
 - 게임·역할 입장과 역할별 화면. 구성원 장부, 총무 업무, 승인자 대기. Discord 로그인은 아직 없다.
 - 쓰기 권한. 구성원과 다른 길드의 일정 추가·분배 POST는 거부한다.
 - 로컬 우선 시트 적재. 분배금·은행·보탐 source 시트만 메모리 DB에 들인다. 계산 시트는 건너뛴다.
+- 기본 가지의 기능명세, 요구사항, 아키텍처 흐름. `docs/FUNCTIONAL_SPEC.md`, `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`
 
 ## 없는 것
 

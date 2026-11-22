@@ -1,0 +1,34 @@
+# 요구사항 — 기본 가지 로컬 초안
+
+기준: `main` 파운데이션 `0.2.5`의 코드와 테스트. 각 항목은 그 진입점이 지금 지키는 동작이다. 측정값, 출시, Discord, 공식 게임 API, 스키마 잠금은 요구로 적지 않는다. 다음 세션 목표는 `goals/`와 `NEXT.md`에 있고 이 목록이 아니다.
+
+| ID | 요구 | 지키는 곳 |
+| --- | --- | --- |
+| R1 | 게임 세 개는 어댑터만 다르고 데이터베이스는 하나다. | `adapters/`, `service/store.py`, `schema/draft/schema.sql` |
+| R2 | 매핑 제안은 계약 검사를 통과하기 전에는 승인 대기이거나 거부된다. 거부된 제안은 이벤트를 만들지 않는다. | `service/pipeline.py` `stage_sheet`, `check/check_mapping_proposal.py` |
+| R3 | 허용 목록 밖 대상, 출처 누락, 승인된 금액으로 적힌 제안은 거부된다. | `python3 check/check_mapping_proposal.py` |
+| R4 | 매핑 승인과 정산 승인은 초안 작성자와 다른 approver만 한다. | `approve_mapping`, `approve_settlement` |
+| R5 | member는 시트를 올리거나 자신의 가져오기를 승인하지 못한다. | `require_role`, `service.test_pipeline` |
+| R6 | 새 정산은 정수 최소 단위의 균등 분배다. 나누어 떨어지지 않는 잔여는 캐릭터 지급이 아닌 길드 잔여다. | `split_even`, `create_equal_split`, `post_settlement` |
+| R7 | 승인 전에는 원장에 반영하지 않는다. 같은 반영은 한 번만 행을 만든다. | `post_settlement` |
+| R8 | 정정은 원래 `credit` 행의 금액을 유지하고 `adjustment` 행을 더한다. | `correct_posted` |
+| R9 | 길드 멤버십이 없는 조회는 거절된다. 다른 길드 구성원도 같다. | `read_guild` |
+| R10 | 제우스 문구와 입력 칸이 다르면 입력 칸을 채택 값으로 남기고 문구는 이슈로 남긴다. 그 가중치를 새 이벤트의 정산 정책으로 쓰지 않는다. | `adapters/zeus.py`, 시드의 `equal_split` |
+| R11 | 수식 글은 계산하지 않는다. 적힌 합계와 줄 합이 다르면 둘 다 그대로 두고 이슈로 남긴다. `FALSE` 참여는 `present`가 아니다. | `adapters/hit2.py`, `adapters/lordsnine.py` |
+| R12 | 동명이인은 한 사람으로 합치지 않는다. | `approve_mapping` |
+| R13 | 로컬 화면은 이 컴퓨터의 `127.0.0.1:8765`이고, 테스트가 `GET /health`와 길드 조회를 호출한다. `GET /`는 금액을 나열하지 않는다. | `service/web.py`, `./bin/guildops serve` |
+| R14 | 실제 워크북 셀과 닉네임 원장은 저장소에 두지 않는다. 집계 출력은 `var/`이다. | `service/workbook_index.py`, `.gitignore` |
+| R15 | 검토 초안 SQL은 원격 데이터베이스에 적용하지 않는다. | `service/store.py`는 로컬 SQLite에 `schema/draft/schema.sql`만 읽는다. `serve`는 `scenario_month.sql`을 그 로컬 DB에만 넣는다. |
+| R16 | 로컬 화면은 한 달 시나리오를 `dashboard_view`로 읽고, 구성원 화면에는 입력 폼과 반영 전 초안이 없다. 다른 길드와 길드 밖은 금액 없이 거절된다. | `service/web.py`, `service.test_local_service` |
+| R17 | 작성자가 자기 정산 초안을 승인하면 화면 문장은 “초안을 만든 사람은 승인할 수 없습니다.”이고 상태는 `draft`다. | `POST /runs/{run_id}/approve` |
+| R18 | 참여의 `absent`는 거절된다. `unmarked`는 참석이 아니다. | `record_participation` |
+| R19 | 세금과 공성 풀은 캐릭터 지급이 아니다. 금액과 캐릭터는 비어 있고 unresolved다. | `refuse_pool_character_payout` |
+| R20 | 등급·세율·수식·기초잔액 칸 찾기는 시트와 칸만 돌려주고 값은 돌려주지 않는다. 없는 칸은 unresolved다. | `adapters/common.py` `locate_labeled_cells` |
+| R21 | 총무, 승인자, 구성원은 서로 다른 화면을 본다. `POST /login`은 쿠키로 입장하고, Discord OAuth는 붙지 않는다. | `service/web.py` |
+| R22 | 구성원, 다른 길드, 승인자의 일정 추가와 구성원의 분배 초안 POST는 403이고 금액 표를 돌려주지 않는다. | `require_role` |
+| R23 | 검토 행은 제우스 문구 불일치, 로드나인 합계 차이, 히트2 수식을 보여 주고 그 항목의 계산 금액을 만들지 않는다. | `dashboard_view`, `service/samples.py` |
+| R24 | 우선 source 시트만 메모리 DB에 들인다. 계산 시트는 건너뛰고 xlsx는 저장소에 두지 않는다. | `service/sheet_records.py` |
+
+계약 버전과 `VERSION`이 다르면 검사 스위트는 실패한다. 이 요구 목록을 고친다고 그 기계 버전이 올라가는 것은 아니다.
+
+개발·엔지니어링 변경이 있으면 이 파일과 `docs/FUNCTIONAL_SPEC.md`, `docs/ARCHITECTURE.md`를 같은 PR에서 고친다. 규칙 문장은 `AGENTS.md`에 있다.
