@@ -8,7 +8,7 @@ from adapters.common import cell, empty_payload, mapping, proposal_shell
 def extract(contract: dict, sheet: str, cells: dict, file_hash: str) -> dict:
     payload = empty_payload()
     issues: list[dict] = []
-    if sheet != "distribution_rows":
+    if sheet not in {"distribution_rows", "synthetic-weight-policy"}:
         return _unknown(contract, "zeus", sheet, file_hash, issues)
     text = cell(cells, "A7")
     weight_a = cell(cells, "E4")
@@ -67,6 +67,15 @@ def extract(contract: dict, sheet: str, cells: dict, file_hash: str) -> dict:
         unresolved,
     )
     return {"proposal": proposal, "issues": issues, "payload": payload}
+
+
+def locate_review_cells(path):
+    """Sheet name and cell for grade, tax rate, formula, and opening balance. No values."""
+    from pathlib import Path
+
+    from adapters.common import locate_labeled_cells
+
+    return locate_labeled_cells(Path(path))
 
 
 def _unknown(contract, game_key, sheet, file_hash, issues):

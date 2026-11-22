@@ -44,10 +44,12 @@ class ScenarioMonthTest(unittest.TestCase):
 
     def test_posted_runs_keep_two_person_approval_and_remainder(self):
         runs = self.conn.execute(
-            """SELECT run_id, budget_minor, remainder_minor, created_by, approved_by
+            """SELECT run_id, guild_id, budget_minor, remainder_minor, created_by, approved_by
                FROM settlement_runs WHERE status = 'posted'"""
         ).fetchall()
-        self.assertEqual(len(runs), 2)
+        self.assertGreaterEqual(len(runs), 2)
+        zeus = [run for run in runs if run["guild_id"] == "g-zeus"]
+        self.assertEqual(len(zeus), 2)
         for run in runs:
             self.assertNotEqual(run["created_by"], run["approved_by"])
             line_sum = self.conn.execute(
@@ -56,10 +58,35 @@ class ScenarioMonthTest(unittest.TestCase):
             ).fetchone()[0]
             self.assertEqual(line_sum + run["remainder_minor"], run["budget_minor"])
         remainder = self.conn.execute(
-            "SELECT character_id, amount_minor FROM ledger_entries WHERE kind = 'remainder'"
+            """SELECT character_id, amount_minor FROM ledger_entries
+               WHERE kind = 'remainder' AND run_id = 'run-zeus-w1'"""
         ).fetchone()
         self.assertIsNone(remainder["character_id"])
         self.assertEqual(remainder["amount_minor"], 1)
+
+    def test_three_guilds_disagree_on_record_counts(self):
+        counts = {}
+        for guild_id in ("g-zeus", "g-lords", "g-hit"):
+            counts[guild_id] = {
+                "characters": self.conn.execute(
+                    "SELECT COUNT(*) FROM characters WHERE guild_id = ?", (guild_id,)
+                ).fetchone()[0],
+                "items": self.conn.execute(
+                    "SELECT COUNT(*) FROM items WHERE guild_id = ?", (guild_id,)
+                ).fetchone()[0],
+                "payouts": self.conn.execute(
+                    """SELECT COUNT(*) FROM settlement_lines
+                       JOIN settlement_runs ON settlement_runs.run_id = settlement_lines.run_id
+                       WHERE settlement_runs.guild_id = ? AND settlement_runs.status = 'posted'""",
+                    (guild_id,),
+                ).fetchone()[0],
+                "raids": self.conn.execute(
+                    "SELECT COUNT(*) FROM events WHERE guild_id = ?", (guild_id,)
+                ).fetchone()[0],
+            }
+        for key in ("characters", "items", "payouts", "raids"):
+            values = [counts[guild][key] for guild in counts]
+            self.assertEqual(len(set(values)), 3, (key, values))
 
     def test_tax_siege_formula_and_opening_balance_stay_unresolved(self):
         pools = self.conn.execute(
@@ -74,14 +101,29 @@ class ScenarioMonthTest(unittest.TestCase):
         trade = self.conn.execute("SELECT status, formula_text FROM trades").fetchone()
         self.assertEqual(trade["status"], "unresolved")
         self.assertIn("1.6*0.7", trade["formula_text"])
-        opening = self.conn.execute(
+        openings = self.conn.execute(
             "SELECT amount_minor, status FROM opening_balances"
-        ).fetchone()
-        self.assertIsNone(opening["amount_minor"])
-        self.assertEqual(opening["status"], "unresolved")
-        hit_ledger = self.conn.execute(
-            "SELECT COUNT(*) FROM ledger_entries WHERE guild_id = 'g-hit'"
+        ).fetchall()
+        self.assertTrue(openings)
+        for opening in openings:
+            self.assertIsNone(opening["amount_minor"])
+            self.assertEqual(opening["status"], "unresolved")
+        hit_formula_ledger = self.conn.execute(
+            """SELECT COUNT(*) FROM ledger_entries
+               JOIN settlement_runs ON settlement_runs.run_id = ledger_entries.run_id
+               JOIN trades ON trades.guild_id = ledger_entries.guild_id
+               WHERE ledger_entries.guild_id = 'g-hit'
+                 AND trades.formula_text LIKE '%1.6*0.7%'
+                 AND ledger_entries.amount_minor IN (11, 12)"""
         ).fetchone()[0]
-        self.assertEqual(hit_ledger, 0)
-        intakes = self.conn.execute("SELECT COUNT(*) FROM import_batches").fetchone()[0]
+        self.assertEqual(hit_formula_ledger, 0)
+        hit_posted = self.conn.execute(
+            """SELECT COUNT(*) FROM ledger_entries
+               JOIN settlement_runs ON settlement_runs.run_id = ledger_entries.run_id
+               WHERE ledger_entries.guild_id = 'g-hit' AND settlement_runs.status = 'posted'"""
+        ).fetchone()[0]
+        self.assertGreater(hit_posted, 0)
+        intakes = self.conn.execute(
+            "SELECT COUNT(*) FROM import_batches WHERE sheet = 'intake'"
+        ).fetchone()[0]
         self.assertEqual(intakes, 3)

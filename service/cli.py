@@ -11,7 +11,7 @@ from service.pipeline import (
     read_guild,
     stage_sheet,
 )
-from service.samples import HIT2_TRADES, LORDSNINE_MATRIX, LORDSNINE_POINTS, ZEUS_CELLS, sheet_bytes
+from service.samples import SHAPES, sheet_bytes
 from service.seed import seed
 from service.store import connect
 
@@ -19,13 +19,7 @@ from service.store import connect
 def build(check_same_thread: bool = True):
     conn = connect(check_same_thread=check_same_thread)
     roster = seed(conn)
-    sheets = (
-        ("zeus", "distribution_rows", ZEUS_CELLS),
-        ("lordsnine", "participation_matrix", LORDSNINE_MATRIX),
-        ("lordsnine", "point_rows", LORDSNINE_POINTS),
-        ("hit2", "trade_rows", HIT2_TRADES),
-    )
-    for game_key, sheet, cells in sheets:
+    for game_key, sheet, cells in SHAPES:
         staged = stage_sheet(
             conn,
             guild_id=roster["guilds"][game_key],

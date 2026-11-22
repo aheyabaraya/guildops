@@ -7,7 +7,7 @@ from adapters.common import cell, empty_payload, mapping, proposal_shell
 
 def extract(contract: dict, sheet: str, cells: dict, file_hash: str) -> dict:
     payload = empty_payload()
-    if sheet != "trade_rows":
+    if sheet not in {"trade_rows", "synthetic-trade-rows"}:
         return {
             "proposal": proposal_shell(contract, "hit2", file_hash, sheet, [], [f"sheet {sheet} is not recognized"]),
             "issues": [{"code": "sheet_not_recognized", "detail": sheet}],
@@ -47,3 +47,12 @@ def extract(contract: dict, sheet: str, cells: dict, file_hash: str) -> dict:
         unresolved,
     )
     return {"proposal": proposal, "issues": issues, "payload": payload}
+
+
+def locate_review_cells(path):
+    """Sheet name and cell for grade, tax rate, formula, and opening balance. No values."""
+    from pathlib import Path
+
+    from adapters.common import locate_labeled_cells
+
+    return locate_labeled_cells(Path(path))
