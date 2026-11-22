@@ -1260,14 +1260,19 @@ def _dashboard_counts(conn, guild_id: str) -> dict:
         (guild_id,),
     ).fetchone()[0]
     payouts = conn.execute(
-        """SELECT COUNT(*) FROM settlement_lines
-           JOIN settlement_runs ON settlement_runs.run_id = settlement_lines.run_id
-           WHERE settlement_runs.guild_id = ? AND settlement_runs.status = 'posted'""",
-        (guild_id,),
+        """SELECT
+             (SELECT COUNT(*) FROM settlement_lines
+              JOIN settlement_runs ON settlement_runs.run_id = settlement_lines.run_id
+              WHERE settlement_runs.guild_id = ? AND settlement_runs.status = 'posted')
+           + (SELECT COUNT(*) FROM sheet_records
+              WHERE guild_id = ? AND kind = 'payout')""",
+        (guild_id, guild_id),
     ).fetchone()[0]
     raids = conn.execute(
-        "SELECT COUNT(*) FROM events WHERE guild_id = ?",
-        (guild_id,),
+        """SELECT
+             (SELECT COUNT(*) FROM events WHERE guild_id = ?)
+           + (SELECT COUNT(*) FROM sheet_records WHERE guild_id = ? AND kind = 'raid')""",
+        (guild_id, guild_id),
     ).fetchone()[0]
     return {
         "characters": characters,
@@ -1294,7 +1299,7 @@ def _dashboard_payouts(conn, guild_id: str) -> list[dict]:
            ORDER BY events.occurred_on, events.event_id, characters.display_name""",
         (guild_id,),
     ).fetchall()
-    return [
+    posted = [
         {
             "occurred_on": row["occurred_on"],
             "event_id": row["event_id"],
@@ -1302,9 +1307,32 @@ def _dashboard_payouts(conn, guild_id: str) -> list[dict]:
             "character_id": row["character_id"],
             "display_name": row["display_name"],
             "amount_minor": row["amount_minor"],
+            "sheet": "",
+            "cell": "",
         }
         for row in rows
     ]
+    sheets = conn.execute(
+        """SELECT occurred_on, label, amount_minor, sheet, cell, note
+           FROM sheet_records
+           WHERE guild_id = ? AND kind = 'payout'
+           ORDER BY occurred_on, record_id""",
+        (guild_id,),
+    ).fetchall()
+    posted.extend(
+        {
+            "occurred_on": row["occurred_on"],
+            "event_id": "",
+            "event_name": row["note"] or row["sheet"],
+            "character_id": "",
+            "display_name": row["label"],
+            "amount_minor": row["amount_minor"],
+            "sheet": row["sheet"],
+            "cell": row["cell"],
+        }
+        for row in sheets
+    )
+    return posted
 
 
 def _dashboard_bank(conn, guild_id: str) -> list[dict]:
@@ -1349,6 +1377,23 @@ def _dashboard_bank(conn, guild_id: str) -> list[dict]:
                 "status_label": "미해결" if row["status"] == "unresolved" else "기록",
             }
         )
+    for row in conn.execute(
+        """SELECT label, amount_minor, sheet, cell
+           FROM sheet_records
+           WHERE guild_id = ? AND kind = 'bank'
+           ORDER BY record_id""",
+        (guild_id,),
+    ):
+        items.append(
+            {
+                "kind": "bank",
+                "label": row["label"],
+                "event_id": "",
+                "event_name": f"{row['sheet']} {row['cell']}",
+                "amount_minor": row["amount_minor"],
+                "status_label": "시트",
+            }
+        )
     return items
 
 
@@ -1377,7 +1422,7 @@ def _dashboard_raids(conn, guild_id: str) -> list[dict]:
             (guild_id,),
         )
     }
-    return [
+    rows = [
         {
             "event_id": event["event_id"],
             "occurred_on": event["occurred_on"],
@@ -1390,12 +1435,46 @@ def _dashboard_raids(conn, guild_id: str) -> list[dict]:
         }
         for event in events
     ]
+    for row in conn.execute(
+        """SELECT occurred_on, label, sheet, cell, note
+           FROM sheet_records
+           WHERE guild_id = ? AND kind = 'raid'
+           ORDER BY occurred_on, record_id""",
+        (guild_id,),
+    ):
+        rows.append(
+            {
+                "event_id": "",
+                "occurred_on": row["occurred_on"],
+                "name": row["note"] or row["label"],
+                "boss_name": row["label"],
+                "event_kind": "boss",
+                "origin": "import",
+                "present_count": 0,
+                "loot_count": 0,
+                "sheet": row["sheet"],
+                "cell": row["cell"],
+            }
+        )
+    return rows
 
 
 def _dashboard_personal_payouts(conn, guild_id: str, kept_ids: set[str]) -> list[dict]:
     if not kept_ids:
         return []
-    return [row for row in _dashboard_payouts(conn, guild_id) if row["character_id"] in kept_ids]
+    names = {
+        row["display_name"]
+        for row in conn.execute(
+            f"""SELECT display_name FROM characters
+                WHERE character_id IN ({",".join("?" for _ in kept_ids)})""",
+            tuple(sorted(kept_ids)),
+        )
+    }
+    return [
+        row
+        for row in _dashboard_payouts(conn, guild_id)
+        if row["character_id"] in kept_ids or row["display_name"] in names
+    ]
 
 
 def _dashboard_personal_bank(conn, guild_id: str, kept_ids: set[str]) -> list[dict]:

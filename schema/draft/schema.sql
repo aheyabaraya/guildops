@@ -202,3 +202,15 @@ CREATE TABLE opening_balances (
   currency TEXT NOT NULL,
   status TEXT NOT NULL CHECK (status IN ('unresolved', 'recorded'))
 );
+
+CREATE TABLE sheet_records (
+  record_id TEXT PRIMARY KEY,
+  guild_id TEXT NOT NULL REFERENCES guilds(guild_id),
+  kind TEXT NOT NULL CHECK (kind IN ('payout', 'bank', 'raid', 'loot', 'participation')),
+  occurred_on TEXT NOT NULL DEFAULT '',
+  label TEXT NOT NULL,
+  amount_minor INTEGER,
+  sheet TEXT NOT NULL,
+  cell TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT ''
+);

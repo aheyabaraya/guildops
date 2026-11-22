@@ -103,6 +103,86 @@ def _xlsx(path: Path, sheet: str, cell: str, label: str) -> None:
         book.writestr("xl/worksheets/sheet1.xml", worksheet)
 
 
+def _xlsx_book(path: Path, sheets: dict[str, dict[str, str]]) -> None:
+    names = list(sheets)
+    strings: list[str] = []
+    index: dict[str, int] = {}
+    for cells in sheets.values():
+        for value in cells.values():
+            text = str(value)
+            if text not in index:
+                index[text] = len(strings)
+                strings.append(text)
+    sheet_overrides = "".join(
+        f'<Override PartName="/xl/worksheets/sheet{i}.xml" '
+        'ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+        for i in range(1, len(names) + 1)
+    )
+    content_types = (
+        """<?xml version="1.0" encoding="UTF-8"?>"""
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+        '<Default Extension="xml" ContentType="application/xml"/>'
+        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+        '<Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/>'
+        f"{sheet_overrides}</Types>"
+    )
+    rels = """<?xml version="1.0" encoding="UTF-8"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>"""
+    workbook_sheets = "".join(
+        f'<sheet name="{name}" sheetId="{i}" r:id="rId{i}"/>'
+        for i, name in enumerate(names, start=1)
+    )
+    workbook = (
+        """<?xml version="1.0" encoding="UTF-8"?>"""
+        '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+        f"<sheets>{workbook_sheets}</sheets></workbook>"
+    )
+    workbook_rels = (
+        """<?xml version="1.0" encoding="UTF-8"?>"""
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        + "".join(
+            f'<Relationship Id="rId{i}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet{i}.xml"/>'
+            for i in range(1, len(names) + 1)
+        )
+        + "</Relationships>"
+    )
+    shared = (
+        """<?xml version="1.0" encoding="UTF-8"?>"""
+        '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        + "".join(f"<si><t>{_xml(value)}</t></si>" for value in strings)
+        + "</sst>"
+    )
+    with zipfile.ZipFile(path, "w") as book:
+        book.writestr("[Content_Types].xml", content_types)
+        book.writestr("_rels/.rels", rels)
+        book.writestr("xl/workbook.xml", workbook)
+        book.writestr("xl/_rels/workbook.xml.rels", workbook_rels)
+        book.writestr("xl/sharedStrings.xml", shared)
+        for i, name in enumerate(names, start=1):
+            rows = []
+            for ref, value in sheets[name].items():
+                rows.append(f'<c r="{ref}" t="s"><v>{index[str(value)]}</v></c>')
+            worksheet = (
+                """<?xml version="1.0" encoding="UTF-8"?>"""
+                '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+                f"<sheetData><row>{''.join(rows)}</row></sheetData></worksheet>"
+            )
+            book.writestr(f"xl/worksheets/sheet{i}.xml", worksheet)
+
+
+def _xml(text: str) -> str:
+    return (
+        str(text)
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+    )
+
+
 class LocalServiceTest(unittest.TestCase):
     def setUp(self):
         from service.web import Handler, reset_scenario
@@ -250,13 +330,20 @@ class LocalServiceTest(unittest.TestCase):
                     "SELECT COUNT(*) FROM items WHERE guild_id = ?", (guild_id,)
                 ).fetchone()[0],
                 "payouts": web.CONN.execute(
-                    """SELECT COUNT(*) FROM settlement_lines
-                       JOIN settlement_runs ON settlement_runs.run_id = settlement_lines.run_id
-                       WHERE settlement_runs.guild_id = ? AND settlement_runs.status = 'posted'""",
-                    (guild_id,),
+                    """SELECT
+                         (SELECT COUNT(*) FROM settlement_lines
+                          JOIN settlement_runs ON settlement_runs.run_id = settlement_lines.run_id
+                          WHERE settlement_runs.guild_id = ? AND settlement_runs.status = 'posted')
+                       + (SELECT COUNT(*) FROM sheet_records
+                          WHERE guild_id = ? AND kind = 'payout')""",
+                    (guild_id, guild_id),
                 ).fetchone()[0],
                 "raids": web.CONN.execute(
-                    "SELECT COUNT(*) FROM events WHERE guild_id = ?", (guild_id,)
+                    """SELECT
+                         (SELECT COUNT(*) FROM events WHERE guild_id = ?)
+                       + (SELECT COUNT(*) FROM sheet_records
+                          WHERE guild_id = ? AND kind = 'raid')""",
+                    (guild_id, guild_id),
                 ).fetchone()[0],
             }
             self.assertEqual(_chip_value(document, "count-characters"), counts["characters"])
@@ -448,6 +535,66 @@ class LocalServiceTest(unittest.TestCase):
         self.assertNotIn("초안", month)
         self.assertNotIn('id="desk"', member)
         self.assertNotIn('id="draft-table"', member)
+
+    def test_source_sheets_enter_dashboard_and_derived_sheets_do_not(self):
+        from service import web
+        from service.sheet_records import derived_sheet, load_workbook
+
+        self.assertTrue(derived_sheet("7주차 정산내역"))
+        self.assertTrue(derived_sheet("보탐 포인트 (3월16일~3월 23일)"))
+        self.assertFalse(derived_sheet("분배금 거래내역"))
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "book.xlsx"
+            _xlsx_book(
+                path,
+                {
+                    "분배금 거래내역": {
+                        "B1": "이름",
+                        "C1": "금액",
+                        "H1": "거래일자",
+                        "B2": "synthetic-sheet-alpha",
+                        "C2": "50",
+                        "H2": "2026-11-10",
+                    },
+                    "7주차 정산내역": {
+                        "B2": "synthetic-derived",
+                        "C2": "999",
+                    },
+                    "게릴라쟁 참여 기록": {
+                        "A1": "날짜",
+                        "B1": "게릴라쟁 명",
+                        "C1": "참여자",
+                        "A2": "2026-11-11",
+                        "B2": "synthetic-raid",
+                        "C2": "synthetic-sheet-alpha",
+                    },
+                    "은행 총괄현황판": {
+                        "B5": "캐릭터명",
+                        "C5": "누적다이아",
+                        "B6": "synthetic-sheet-alpha",
+                        "C6": "70",
+                    },
+                },
+            )
+            load_workbook(web.CONN, path, "g-zeus", "zeus")
+        page = self.get("/g/g-zeus?actor=u-zeus-mem")
+        payouts = _html_table(page, "payout-table")
+        self.assertIn("synthetic-sheet-alpha", payouts)
+        self.assertIn("<td>50</td>", payouts)
+        self.assertIn("분배금 거래내역", payouts)
+        self.assertNotIn("synthetic-derived", payouts)
+        self.assertNotIn("<td>999</td>", page)
+        self.assertNotIn("7주차 정산내역", payouts)
+        bank = _html_table(page, "bank-table")
+        self.assertIn("synthetic-sheet-alpha", bank)
+        self.assertIn("<td>70</td>", bank)
+        raids = _html_table(page, "raid-table")
+        self.assertIn("synthetic-raid", raids)
+        stored = web.CONN.execute(
+            """SELECT COUNT(*) FROM sheet_records
+               WHERE guild_id = 'g-zeus' AND kind = 'payout' AND amount_minor = 50"""
+        ).fetchone()[0]
+        self.assertEqual(stored, 1)
 
     def test_event_page_shows_posted_ledger_without_member_forms(self):
         from service import web

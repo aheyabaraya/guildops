@@ -1,4 +1,4 @@
-"""Local GuildOps screens: Discord-shaped login, 총무 desk, 승인자 queue, member books."""
+"""Local GuildOps screens: role entry, 총무 desk, 승인자 queue, member books."""
 
 from __future__ import annotations
 
@@ -390,24 +390,28 @@ def _count_list(view: dict) -> str:
 
 
 def _payout_table(rows: list[dict], table_id: str) -> str:
+    shown = rows[:200]
     body = "".join(
         "<tr>"
         f"<td>{html.escape(row['occurred_on'])}</td>"
         f"<td>{html.escape(row['event_name'])}</td>"
         f"<td>{html.escape(row['display_name'])}</td>"
         f"<td>{html.escape(_amount_text(row['amount_minor']))}</td>"
+        f"<td>{html.escape(_source_text(row.get('sheet') or '', row.get('cell') or ''))}</td>"
         "</tr>"
-        for row in rows
+        for row in shown
     )
     empty = "" if rows else '<p class="empty">분배금 기록이 없습니다.</p>'
+    extra = f'<p class="empty">외 {len(rows) - len(shown)}건</p>' if len(rows) > len(shown) else ""
     return (
         f'<table id="{html.escape(table_id)}">'
-        "<thead><tr><th>날짜</th><th>일정</th><th>캐릭터</th><th>금액</th></tr></thead>"
-        f"<tbody>{body}</tbody></table>{empty}"
+        "<thead><tr><th>날짜</th><th>일정</th><th>캐릭터</th><th>금액</th><th>근거</th></tr></thead>"
+        f"<tbody>{body}</tbody></table>{empty}{extra}"
     )
 
 
 def _bank_table(rows: list[dict], table_id: str) -> str:
+    shown = rows[:200]
     body = "".join(
         "<tr>"
         f"<td>{html.escape(row['label'])}</td>"
@@ -415,9 +419,10 @@ def _bank_table(rows: list[dict], table_id: str) -> str:
         f"<td>{html.escape(_amount_text(row['amount_minor']))}</td>"
         f"<td>{html.escape(row['status_label'])}</td>"
         "</tr>"
-        for row in rows
+        for row in shown
     )
     empty = "" if rows else '<p class="empty">은행잔고 기록이 없습니다.</p>'
+    extra = f'<p class="empty">외 {len(rows) - len(shown)}건</p>' if len(rows) > len(shown) else ""
     notes = "".join(
         f"<p>길드 잔여 {html.escape(str(row['amount_minor']))}</p>"
         for row in rows
@@ -426,22 +431,27 @@ def _bank_table(rows: list[dict], table_id: str) -> str:
     return (
         f'<table id="{html.escape(table_id)}">'
         "<thead><tr><th>구분</th><th>일정</th><th>금액</th><th>상태</th></tr></thead>"
-        f"<tbody>{body}</tbody></table>{empty}{notes}"
+        f"<tbody>{body}</tbody></table>{empty}{extra}{notes}"
     )
 
 
 def _raid_table(rows: list[dict], table_id: str, actor_id: str, guild_id: str) -> str:
+    shown = rows[:200]
     body_rows = []
-    for row in rows:
-        href = (
-            f"/g/{html.escape(guild_id)}/e/{html.escape(row['event_id'])}"
-            f"?actor={html.escape(actor_id)}"
-        )
+    for row in shown:
         origin = ORIGIN_LABEL.get(row["origin"], "—")
+        if row.get("event_id"):
+            href = (
+                f"/g/{html.escape(guild_id)}/e/{html.escape(row['event_id'])}"
+                f"?actor={html.escape(actor_id)}"
+            )
+            name_cell = f'<a href="{href}">{html.escape(row["name"])}</a>'
+        else:
+            name_cell = html.escape(row["name"])
         body_rows.append(
             "<tr>"
             f"<td>{html.escape(row['occurred_on'])}</td>"
-            f"<td><a href=\"{href}\">{html.escape(row['name'])}</a></td>"
+            f"<td>{name_cell}</td>"
             f"<td>{html.escape(row['boss_name'] or '—')}</td>"
             f"<td>{html.escape(origin)}</td>"
             f"<td>{html.escape(str(row['present_count']))}</td>"
@@ -449,11 +459,12 @@ def _raid_table(rows: list[dict], table_id: str, actor_id: str, guild_id: str) -
             "</tr>"
         )
     empty = "" if rows else '<p class="empty">보탐 기록이 없습니다.</p>'
+    extra = f'<p class="empty">외 {len(rows) - len(shown)}건</p>' if len(rows) > len(shown) else ""
     return (
         f'<table id="{html.escape(table_id)}">'
         "<thead><tr><th>날짜</th><th>일정</th><th>보스</th><th>들어온 곳</th>"
         "<th>참석</th><th>아이템</th></tr></thead>"
-        f"<tbody>{''.join(body_rows)}</tbody></table>{empty}"
+        f"<tbody>{''.join(body_rows)}</tbody></table>{empty}{extra}"
     )
 
 
@@ -1039,6 +1050,9 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def serve(host: str = "127.0.0.1", port: int = 8765) -> None:
+    from service.sheet_records import load_local_workbooks
+
+    load_local_workbooks(CONN)
     server = HTTPServer((host, port), Handler)
     print(f"http://{host}:{port}")
     server.serve_forever()
