@@ -1,0 +1,281 @@
+"""The shipped node checker accepts evidence-linked outputs and rejects shallow ones."""
+
+from __future__ import annotations
+
+import copy
+import importlib.util
+import json
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CHECKER = Path(__file__).resolve().parent / "check_node_output.py"
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+NODES = Path(__file__).resolve().parent / "model-context" / "nodes"
+HEADINGS = [
+    "## 이 노드의 목적",
+    "## 읽을 것",
+    "## 읽지 말 것",
+    "## 조사해서 답할 질문",
+    "## 출력 칸에 넣는 내용",
+    "## 충분한 출력",
+    "## 부족한 출력",
+    "## 쓰지 않는 것",
+    "## 다음 노드가 믿어도 되는 것",
+]
+READ_PATHS = [
+    "AGENTS.md",
+    "ax-agent/AGENTS.md",
+    "ax-agent/model-context/SHARED.md",
+    "ax-agent/model-context/applications/guildops-service.md",
+    "ax-agent/model-context/nodes/frame.md",
+    "ax-agent/harness/nodes/frame.schema.json",
+]
+
+
+def load_checker():
+    spec = importlib.util.spec_from_file_location("ax_agent_check_node_output", CHECKER)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def load_fixture(name):
+    return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
+
+
+def sufficient_payload(node_id):
+    text = (NODES / f"{node_id}.md").read_text(encoding="utf-8")
+    block = text.split("## 충분한 출력", 1)[1].split("## 부족한 출력", 1)[0]
+    raw = block.split("```json", 1)[1].split("```", 1)[0]
+    return json.loads(raw)
+
+
+class NodeOutputTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.check = load_checker()
+
+    def test_graph_keeps_human_packet_before_implement(self):
+        reasons = self.check.check_graph()
+        self.assertEqual(reasons, [])
+        graph = self.check.load_graph()
+        self.assertEqual(graph["applications"], ["guildops-service"])
+        self.assertLess(
+            graph["order"].index("human_packet"),
+            graph["order"].index("implement"),
+        )
+
+    def test_cli_accepts_one_good_output(self):
+        result = subprocess.run(
+            [sys.executable, "ax-agent/check_node_output.py", "ax-agent/fixtures/good-frame.json"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("ACCEPT", result.stdout)
+
+    def test_good_frame_has_no_reject_reasons(self):
+        self.assertEqual(self.check.evaluate(load_fixture("good-frame.json")), [])
+
+    def test_shallow_output_is_rejected(self):
+        reasons = self.check.evaluate(load_fixture("bad-shallow.json"))
+        self.assertTrue(set(reasons) & {"shallow_evidence", "purpose_unlinked", "evidence_ref"})
+
+    def test_missing_judgment_is_rejected(self):
+        self.assertIn("missing_judgment", self.check.evaluate(load_fixture("bad-missing-judgment.json")))
+
+    def test_missing_evidence_is_rejected(self):
+        self.assertIn("missing_evidence", self.check.evaluate(load_fixture("bad-missing-evidence.json")))
+
+    def test_approved_amount_status_is_rejected(self):
+        self.assertIn("approved_amount", self.check.evaluate(load_fixture("bad-approved-amount.json")))
+
+    def test_failed_test_marked_met_is_rejected(self):
+        self.assertIn("test_result_mismatch", self.check.evaluate(load_fixture("bad-test-result.json")))
+
+    def test_two_options_pass_and_one_option_is_rejected(self):
+        self.assertEqual(self.check.evaluate(load_fixture("good-options.json")), [])
+        reasons = self.check.evaluate(load_fixture("bad-one-option.json"))
+        self.assertTrue(reasons)
+        self.assertIn("option_choice", reasons)
+
+    def test_missing_heading_is_context_heading(self):
+        text = (NODES / "frame.md").read_text(encoding="utf-8")
+        broken = text.replace("## 읽지 말 것\n", "", 1)
+        self.assertIn("context_heading", self.check.check_prose_headings(broken))
+
+    def test_nine_node_files_have_headings_in_order(self):
+        depth = self.check.load_depth()
+        self.assertEqual(depth["headings"], HEADINGS)
+        self.assertEqual(depth["evidence_minimum"]["frame"], 1)
+        self.assertEqual(depth["evidence_minimum"]["evidence"], 2)
+        for node_id in self.check.ORDER:
+            if node_id not in {"frame", "evidence"}:
+                self.assertEqual(depth["evidence_minimum"][node_id], 1)
+            text = (NODES / f"{node_id}.md").read_text(encoding="utf-8")
+            self.assertEqual(self.check.check_prose_headings(text, depth["headings"]), [])
+            positions = [text.splitlines().index(heading) for heading in HEADINGS]
+            self.assertEqual(positions, sorted(positions))
+
+    def test_second_application_is_accepted_only_on_a_passed_graph(self):
+        payload = load_fixture("good-frame.json")
+        payload["application"] = "synthetic-other"
+        payload["evidence"] = [
+            {
+                "id": "e1",
+                "source": "command:python3 ax-agent/test_check_node_output.py",
+                "checked": "suite entry",
+                "observation": "The command is the node suite for synthetic-other.",
+                "limit": "The checker does not re-run the command.",
+            }
+        ]
+        payload["purpose_link"]["evidence_ids"] = ["e1"]
+        for field in payload["ai_judgment"].values():
+            field["evidence_ids"] = ["e1"]
+        self.assertIn("application_unknown", self.check.evaluate(payload))
+        graph = self.check.load_graph()
+        graph["applications"] = ["guildops-service", "synthetic-other"]
+        self.assertEqual(self.check.check_graph(graph), [])
+        self.assertEqual(self.check.evaluate(payload, graph=graph), [])
+        self.assertEqual(self.check.load_graph()["applications"], ["guildops-service"])
+
+    def test_duplicate_judgment_texts_are_rejected(self):
+        payload = load_fixture("good-frame.json")
+        for field in payload["ai_judgment"].values():
+            field["text"] = "The same sentence in every judgment field."
+        self.assertIn("duplicate_judgment", self.check.evaluate(payload))
+
+    def test_repo_sources_outside_the_allowlist_are_missing(self):
+        base = load_fixture("good-frame.json")
+        for source in (
+            "repo:ax-agent/no-such-file.md",
+            "repo:ax-agent/../AGENTS.md",
+            "repo:/etc/passwd",
+            "repo:~/secret",
+            "repo:wiki/decisions.md",
+        ):
+            payload = copy.deepcopy(base)
+            payload["evidence"][0]["source"] = source
+            self.assertIn("source_missing", self.check.evaluate(payload), source)
+
+    def test_prior_node_must_be_earlier(self):
+        payload = load_fixture("good-frame.json")
+        payload["evidence"][0]["source"] = "prior-node:handoff"
+        self.assertIn("prior_node", self.check.evaluate(payload))
+
+    def test_purpose_and_dangling_evidence_ids(self):
+        payload = load_fixture("good-frame.json")
+        del payload["purpose_link"]["harm"]
+        self.assertIn("purpose_unlinked", self.check.evaluate(payload))
+        payload = load_fixture("good-frame.json")
+        payload["purpose_link"]["evidence_ids"] = ["missing-id"]
+        self.assertIn("evidence_ref", self.check.evaluate(payload))
+
+    def test_amount_effect_lock_and_findings_keys(self):
+        structure = sufficient_payload("structure")
+        structure["amount_effect"] = "ledger"
+        self.assertIn("amount_effect", self.check.evaluate(structure))
+        packet = sufficient_payload("human_packet")
+        packet["status"] = "proposed"
+        self.assertIn("lock_needs_human", self.check.evaluate(packet))
+        for key in ("adopted", "decision", "locked_policy"):
+            findings = sufficient_payload("findings")
+            findings[key] = "synthetic-policy"
+            reasons = self.check.evaluate(findings)
+            self.assertTrue(any(reason == f"additional:{key}" for reason in reasons), key)
+
+    def test_handoff_requires_one_direction(self):
+        payload = sufficient_payload("handoff")
+        self.assertEqual(self.check.evaluate(payload), [])
+        payload["one_direction"] = False
+        reasons = self.check.evaluate(payload)
+        self.assertTrue(reasons)
+        self.assertTrue(any(reason.startswith("const:one_direction") for reason in reasons))
+
+    def test_implement_paths_stay_under_prefixes(self):
+        payload = sufficient_payload("implement")
+        self.assertEqual(self.check.evaluate(payload), [])
+        payload["files_touched"] = ["wiki/decisions.md"]
+        self.assertIn("source_missing", self.check.evaluate(payload))
+
+    def test_schema_ref_is_unresolved_and_types_cover_boolean_and_integer(self):
+        reasons = []
+        self.check._validate(
+            {"a": 1},
+            {"type": "object", "properties": {"a": {"$ref": "#/nowhere"}}, "additionalProperties": False},
+            "",
+            reasons,
+        )
+        self.assertEqual(reasons, [])
+        self.assertTrue(self.check._type_ok(True, {"type": "boolean"}))
+        self.assertFalse(self.check._type_ok(1, {"type": "boolean"}))
+        self.assertTrue(self.check._type_ok(0, {"type": "integer"}))
+        self.assertFalse(self.check._type_ok(True, {"type": "integer"}))
+        self.assertFalse(self.check._type_ok(1.5, {"type": "integer"}))
+
+    def test_min_length_is_not_raised_to_fake_depth(self):
+        for path in (ROOT / "ax-agent" / "harness" / "nodes").glob("*.schema.json"):
+            schema = json.loads(path.read_text(encoding="utf-8"))
+
+            def walk(node):
+                if isinstance(node, dict):
+                    if "minLength" in node:
+                        self.assertEqual(node["minLength"], 1)
+                    for value in node.values():
+                        walk(value)
+                elif isinstance(node, list):
+                    for value in node:
+                        walk(value)
+
+            walk(schema)
+
+    def test_context_for_node_prints_only_the_read_paths(self):
+        first = subprocess.run(
+            [sys.executable, "ax-agent/context_for_node.py", "frame", "guildops-service"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        second = subprocess.run(
+            [sys.executable, "ax-agent/context_for_node.py", "frame", "guildops-service"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertEqual(first.stdout, second.stdout)
+        self.assertEqual(first.stdout.splitlines(), READ_PATHS)
+        for token in ("MODEL_CONTEXT.md", "features/", ".env", ".xlsx"):
+            self.assertNotIn(token, first.stdout)
+        unknown = subprocess.run(
+            [sys.executable, "ax-agent/context_for_node.py", "not-a-node", "guildops-service"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        unknown_application = subprocess.run(
+            [sys.executable, "ax-agent/context_for_node.py", "frame", "not-an-application"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(unknown.returncode, 2)
+        self.assertEqual(unknown_application.returncode, 2)
+
+    def test_sufficient_examples_pass_the_shipped_checker(self):
+        for node_id in self.check.ORDER:
+            reasons = self.check.evaluate(sufficient_payload(node_id))
+            self.assertEqual(reasons, [], node_id)
+
+
+if __name__ == "__main__":
+    unittest.main()

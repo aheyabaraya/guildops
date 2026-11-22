@@ -1,0 +1,47 @@
+{
+  "headings": [
+    "## 이 노드의 목적",
+    "## 읽을 것",
+    "## 읽지 말 것",
+    "## 조사해서 답할 질문",
+    "## 출력 칸에 넣는 내용",
+    "## 충분한 출력",
+    "## 부족한 출력",
+    "## 쓰지 않는 것",
+    "## 다음 노드가 믿어도 되는 것"
+  ],
+  "judgment_keys": [
+    "risk",
+    "efficiency",
+    "maintainability",
+    "extensibility",
+    "recommendation"
+  ],
+  "evidence_minimum": {
+    "frame": 1,
+    "evidence": 2,
+    "findings": 1,
+    "options": 1,
+    "structure": 1,
+    "human_packet": 1,
+    "implement": 1,
+    "judge_result": 1,
+    "handoff": 1
+  },
+  "source_prefixes": [
+    "repo:",
+    "command:",
+    "prior-node:",
+    "application:"
+  ],
+  "forbidden_status": [
+    "approved",
+    "posted",
+    "locked"
+  ],
+  "findings_forbidden_keys": [
+    "adopted",
+    "decision",
+    "locked_policy"
+  ]
+}

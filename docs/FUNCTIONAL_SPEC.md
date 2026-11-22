@@ -1,6 +1,6 @@
 # 기능명세 — 기본 가지 로컬 초안
 
-기준: `main`의 파운데이션 `0.2.5`. 이 문서는 그 코드가 지금 하는 일을 적는다. 목적은 `PURPOSE.md`, 상태 숫자는 `STATUS.md`, 표 설명은 `schema/draft/REVIEW.md`이다. v0.4 설계서의 배포형 플랫폼 문장은 목적과 구축 순서이고, 이 명세의 구현 범위는 아래 진입점이다.
+기준: 파운데이션 `0.2.8`. 이 문서는 그 코드가 지금 하는 일을 적는다. 목적은 `PURPOSE.md`, 상태 숫자는 `STATUS.md`, 표 설명은 `schema/draft/REVIEW.md`이다. v0.4 설계서의 배포형 플랫폼 문장은 목적과 구축 순서이고, 이 명세의 구현 범위는 아래 진입점이다.
 
 매핑 계약은 `0.1.0-unapproved`이다. 이 명세는 min의 스키마 잠금이 아니다.
 
@@ -53,9 +53,12 @@ member는 반영 전에 그 정산을 조회 결과에서 보지 않는다. 반�
 ## 진입점
 
 ```sh
-python3 -m unittest check.test_check_mapping_proposal service.test_pipeline
+python3 -m unittest check.test_check_mapping_proposal service.test_pipeline service.test_scenario_month service.test_local_service
 python3 -m service.cli
 ./bin/guildops serve
+python3 ax-agent/test_check_node_output.py
+python3 ax-agent/check_node_output.py OUTPUT.json
+python3 ax-agent/context_for_node.py NODE guildops-service
 ```
 
 `serve`는 `127.0.0.1:8765`이다. `GET /health`는 `ok`이다. `GET /`는 게임·역할 입장이고 세 길드 금액을 나열하지 않는다. `GET /g/{guild_id}`는 역할에 따라 구성원 장부, 총무 업무, 승인 대기다. `GET /g/{guild_id}/e/{event_id}`가 그 일정이다.
@@ -91,3 +94,11 @@ python3 -m service.cli
 `serve`는 로컬에 워크북 파일이 있을 때만 우선 source 시트를 메모리 DB에 들인다. 분배금, 은행, 보탐 행은 근거 열에 시트와 칸을 붙인다. `정산내역`, `보탐 포인트` 같은 계산 시트는 건너뛴다. xlsx와 닉네임은 저장소에 넣지 않는다.
 
 로컬 워크북에서 등급, 세율, 수식, 기초잔액은 칸 제목이 정확히 같을 때만 시트 이름과 칸을 돌려준다. 칸의 값은 반환하지 않는다. 제목이 없거나 더 긴 문장이면 unresolved다. 이 조회는 금액을 만들지 않는다.
+
+## AX 노드 그래프
+
+`ax-agent/graph.yaml`의 순서는 `frame`, `evidence`, `findings`, `options`, `structure`, `human_packet`, `implement`, `judge_result`, `handoff`다. 분석 3, 설계 3, 제작 3이다. `human_packet`이 `implement`보다 앞이다. 적용 이름은 `guildops-service`다.
+
+`python3 ax-agent/check_node_output.py`는 노드 출력을 검사한다. 모델을 호출하지 않는다. 판단 누락, 근거 누락, 근거에 연결되지 않은 출력, 한 문장 출력, `approved`와 `posted`와 `locked`는 거부한다. 출력 상태는 `proposed`, `needs_human`, `rejected`만 된다.
+
+모델 컨텍스트는 `ax-agent/model-context/`에서 공통 절차, 노드 산문 아홉 개, 적용 팩으로 나뉜다. 제품 팩 `model-context/features/`와 다른 파일이다. `python3 ax-agent/context_for_node.py`는 그 노드가 읽을 경로만 낸다. 금액 규칙과 충돌하면 루트 `AGENTS.md`와 매핑 계약이 이긴다. 이 그래프는 금액을 승인하지 않고, 신원을 합치지 않고, 목록 밖 표를 만들지 않는다.

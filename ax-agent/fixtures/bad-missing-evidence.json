@@ -1,0 +1,48 @@
+{
+  "node_id": "frame",
+  "application": "guildops-service",
+  "status": "proposed",
+  "purpose_link": {
+    "harm": "synthetic-operator holds the input alone, so synthetic-member cannot see the basis of a split.",
+    "ax_goal": "guildops-service exists so members can see the basis of a split.",
+    "evidence_ids": [
+      "e1",
+      "e2"
+    ]
+  },
+  "evidence": [],
+  "ai_judgment": {
+    "risk": {
+      "text": "Leaving the basis with synthetic-operator alone keeps the dispute in place.",
+      "evidence_ids": [
+        "e1"
+      ]
+    },
+    "efficiency": {
+      "text": "One frame output gives the next node a single harm statement to open.",
+      "evidence_ids": [
+        "e1"
+      ]
+    },
+    "maintainability": {
+      "text": "e1 and e2 let a later reader open the graph file and the purpose heading.",
+      "evidence_ids": [
+        "e1"
+      ]
+    },
+    "extensibility": {
+      "text": "Another AX adds an application name and keeps this frame node.",
+      "evidence_ids": [
+        "e1"
+      ]
+    },
+    "recommendation": {
+      "text": "Record the harm and leave amount rules in the application pack.",
+      "evidence_ids": [
+        "e1"
+      ]
+    }
+  },
+  "unresolved": [],
+  "unresolved_note": "No open item remains in this synthetic output."
+}

@@ -1,0 +1,15 @@
+{
+  "id": "guildops-service",
+  "product_rules": "AGENTS.md",
+  "structure_amount_effect": "none",
+  "evidence_repo_prefixes": [
+    "ax-agent/",
+    "goals/",
+    "schema/draft/",
+    "check/",
+    "contracts/",
+    "model-context/",
+    "service/",
+    "adapters/"
+  ]
+}
