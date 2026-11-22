@@ -18,7 +18,12 @@
 | R12 | 동명이인은 한 사람으로 합치지 않는다. | `approve_mapping` |
 | R13 | 로컬 화면은 이 컴퓨터의 `127.0.0.1:8765`이고, 테스트가 `GET /health`와 길드 조회를 호출한다. | `service/web.py`, `./bin/guildops serve` |
 | R14 | 실제 워크북 셀과 닉네임 원장은 저장소에 두지 않는다. 집계 출력은 `var/`이다. | `service/workbook_index.py`, `.gitignore` |
-| R15 | 검토 초안 SQL은 원격 데이터베이스에 적용하지 않는다. | `service/store.py`는 로컬 SQLite에 `schema/draft/schema.sql`만 읽는다. |
+| R15 | 검토 초안 SQL은 원격 데이터베이스에 적용하지 않는다. | `service/store.py`는 로컬 SQLite에 `schema/draft/schema.sql`만 읽는다. `serve`는 `scenario_month.sql`을 그 로컬 DB에만 넣는다. |
+| R16 | 로컬 화면은 한 달 시나리오를 읽고, 구성원 화면에는 입력 폼과 반영 전 초안이 없다. 다른 길드와 길드 밖은 금액 없이 거절된다. | `service/web.py`, `service.test_local_service` |
+| R17 | 작성자가 자기 정산 초안을 승인하면 `approver_must_differ`이고 상태는 `draft`다. | `POST /runs/{run_id}/approve` |
+| R18 | 참여의 `absent`는 거절된다. `unmarked`는 참석이 아니다. | `record_participation` |
+| R19 | 세금과 공성 풀은 캐릭터 지급이 아니다. 금액과 캐릭터는 비어 있고 unresolved다. | `refuse_pool_character_payout` |
+| R20 | 등급·세율·수식·기초잔액 칸 찾기는 시트와 칸만 돌려주고 값은 돌려주지 않는다. 없는 칸은 unresolved다. | `adapters/common.py` `locate_labeled_cells` |
 
 계약 버전과 `VERSION`이 다르면 검사 스위트는 실패한다. 이 요구 목록을 고친다고 그 기계 버전이 올라가는 것은 아니다.
 

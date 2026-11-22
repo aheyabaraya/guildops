@@ -18,7 +18,10 @@ flowchart TD
   ledger["ledger_entries credit와 remainder"]
   adjust["approver의 adjustment 행"]
   read["같은 길드 read_guild"]
+  month["schema/draft/scenario_month.sql"]
   screen["127.0.0.1:8765 로컬 화면"]
+  operator["운영자의 보스 시간·참여·등급·초안"]
+  pool["세금·공성 풀은 캐릭터 지급 거부"]
 
   cells --> adapter --> check
   check -->|거부 이유| rejected
@@ -27,6 +30,9 @@ flowchart TD
   ledger --> adjust
   read --> screen
   pending --> screen
+  month --> screen
+  operator --> draft
+  pool --> screen
 ```
 
 금액이 원장에 들어가는 경로는 초안, 다른 사람의 승인, 반영뿐이다. 매핑 승인과 어댑터는 그 경로에 금액을 넣지 않는다.
@@ -42,7 +48,8 @@ flowchart TD
 | `service/store.py` | 메모리 SQLite에 `schema/draft/schema.sql`을 적용한다. |
 | `service/seed.py`, `service/samples.py` | `serve`와 `python3 -m service.cli`가 쓰는 합성 길드와 셀. |
 | `service/web.py` | 표준 라이브러리 HTTP. 호스트는 `127.0.0.1`, 포트는 `8765`. |
-| `schema/draft/scenario_month.sql` | 한 달 가상 데이터. `service.test_scenario_month`만 적재한다. |
+| `schema/draft/scenario_month.sql` | 한 달 가상 데이터. `service.test_scenario_month`와 `./bin/guildops serve`가 로컬 SQLite에 넣는다. |
+| `adapters/*.py` `locate_review_cells` | 로컬 워크북에서 등급·세율·수식·기초잔액의 시트와 칸만 찾는다. 값은 반환하지 않는다. |
 | `prisma/schema.prisma` | 원격 Postgres에 올릴 모양의 검토 초안. 이 프로세스가 연결하지 않는다. |
 | `model-context/features/` | `./bin/grok-feature`의 기능 팩. 파이프라인 호출 그래프 밖에 있다. |
 | `service/workbook_index.py` | 로컬 파일의 시트 수와 해시. 출력은 gitignore된 `var/`. |
@@ -51,7 +58,7 @@ flowchart TD
 
 실행 중 데이터베이스는 프로세스 안의 SQLite다. 공개 스키마에 표를 만드는 클라이언트는 이 기본 가지에 없다. 조직 `guildops`의 프로젝트 `ax-guildops`는 사람이 만든 전용 데이터베이스로 문서에만 적혀 있고, 이 코드의 연결 대상이 아니다.
 
-초안 스키마에는 별칭, 아이템, 전리품, 지급, 기초잔액 표가 있다. `serve` 시드는 그 표를 채우지 않는다. 한 달 시나리오 테스트가 비어 있는 값과 `review_required`로 넣는다.
+초안 스키마에는 별칭, 아이템, 전리품, 지급, 기초잔액 표가 있다. `serve`는 한 달 시나리오를 그 표에 넣는다. 등급, 세율, 기초잔액 숫자는 비어 있거나 검토 상태다.
 
 ## 이 기본 가지의 실행 경로에 없는 것
 
