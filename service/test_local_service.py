@@ -41,6 +41,19 @@ def _table_headers(document: str, table_id: str) -> str:
     return table[start:end]
 
 
+def _chip_value(document: str, chip_id: str) -> int:
+    marker = f'id="{chip_id}"'
+    start = document.find(marker)
+    if start < 0:
+        raise AssertionError(chip_id)
+    chunk = document[start : document.find("</li>", start)]
+    value_at = chunk.find('class="value">')
+    if value_at < 0:
+        raise AssertionError(chunk)
+    rest = chunk[value_at + len('class="value">') :]
+    return int(rest.split("<", 1)[0])
+
+
 def _assert_review_has_no_amount_column(test, document: str) -> None:
     headers = _table_headers(document, "review-table")
     test.assertIn("<th>항목</th>", headers)
@@ -155,7 +168,19 @@ class LocalServiceTest(unittest.TestCase):
         self.assertNotIn("<td>100</td>", _html_table(lords, "month-table"))
         self.assertNotIn("<form", lords)
         self.assertNotIn("synthetic-zeus", lords)
-        self.assertIn("반영된 내 몫이 없습니다.", lords)
+        lords_mine = [
+            row["amount_minor"]
+            for row in web.CONN.execute(
+                """SELECT settlement_lines.amount_minor
+                   FROM settlement_lines
+                   JOIN settlement_runs ON settlement_runs.run_id = settlement_lines.run_id
+                   WHERE settlement_lines.character_id = 'c-lords-a'
+                     AND settlement_runs.status = 'posted'"""
+            )
+        ]
+        mine = _html_table(lords, "mine-table")
+        for amount in lords_mine:
+            self.assertIn(f"<td>{amount}</td>", mine)
 
         hit = self.get("/g/g-hit?actor=u-hit-mem")
         review = _html_table(hit, "review-table")
@@ -176,6 +201,123 @@ class LocalServiceTest(unittest.TestCase):
         self.assertIn("이 세션은 g-zeus 를 볼 수 없다.", other)
         self.assertNotIn("예산 100", other)
         self.assertNotIn('id="review-table"', other)
+
+    def test_record_lanes_match_loaded_database(self):
+        from service import web
+
+        pages = {
+            "g-zeus": self.get("/g/g-zeus?actor=u-zeus-mem"),
+            "g-lords": self.get("/g/g-lords?actor=u-lords-mem"),
+            "g-hit": self.get("/g/g-hit?actor=u-hit-mem"),
+        }
+        actors = {"g-zeus": "u-zeus-mem", "g-lords": "u-lords-mem", "g-hit": "u-hit-mem"}
+        seen = {"characters": [], "items": [], "payouts": [], "raids": []}
+        for guild_id, document in pages.items():
+            self.assertIn('id="shared"', document)
+            self.assertIn("공통 기록", document)
+            self.assertIn('id="personal"', document)
+            self.assertIn("자신의 내역", document)
+            self.assertIn("<h3>분배금</h3>", document)
+            self.assertIn("<h3>은행잔고</h3>", document)
+            self.assertIn("<h3>보탐 기록</h3>", document)
+            self.assertIn('id="mine-table"', document)
+            self.assertIn('id="month-table"', document)
+            self.assertIn('id="review-table"', document)
+            self.assertNotIn("<form", document)
+            self.assertNotIn("unresolved", document)
+            self.assertNotIn("7주차 정산내역", document)
+            self.assertNotIn("보탐 포인트", document)
+            counts = {
+                "characters": web.CONN.execute(
+                    "SELECT COUNT(*) FROM characters WHERE guild_id = ?", (guild_id,)
+                ).fetchone()[0],
+                "items": web.CONN.execute(
+                    "SELECT COUNT(*) FROM items WHERE guild_id = ?", (guild_id,)
+                ).fetchone()[0],
+                "payouts": web.CONN.execute(
+                    """SELECT COUNT(*) FROM settlement_lines
+                       JOIN settlement_runs ON settlement_runs.run_id = settlement_lines.run_id
+                       WHERE settlement_runs.guild_id = ? AND settlement_runs.status = 'posted'""",
+                    (guild_id,),
+                ).fetchone()[0],
+                "raids": web.CONN.execute(
+                    "SELECT COUNT(*) FROM events WHERE guild_id = ?", (guild_id,)
+                ).fetchone()[0],
+            }
+            self.assertEqual(_chip_value(document, "count-characters"), counts["characters"])
+            self.assertEqual(_chip_value(document, "count-items"), counts["items"])
+            self.assertEqual(_chip_value(document, "count-payouts"), counts["payouts"])
+            self.assertEqual(_chip_value(document, "count-raids"), counts["raids"])
+            for key, value in counts.items():
+                seen[key].append(value)
+            payouts = web.CONN.execute(
+                """SELECT characters.display_name AS display_name, settlement_lines.amount_minor AS amount_minor
+                   FROM settlement_lines
+                   JOIN settlement_runs ON settlement_runs.run_id = settlement_lines.run_id
+                   JOIN characters ON characters.character_id = settlement_lines.character_id
+                   WHERE settlement_runs.guild_id = ? AND settlement_runs.status = 'posted'""",
+                (guild_id,),
+            ).fetchall()
+            shared = _html_table(document, "payout-table")
+            self.assertTrue(payouts)
+            for row in payouts:
+                self.assertIn(row["display_name"], shared)
+                self.assertIn(f"<td>{row['amount_minor']}</td>", shared)
+            personal = _html_table(document, "personal-payout-table")
+            kept = {
+                row["character_id"]
+                for row in web.CONN.execute(
+                    """SELECT character_id FROM character_links
+                       WHERE user_id = ? AND status = 'kept'""",
+                    (actors[guild_id],),
+                )
+            }
+            for row in payouts:
+                character_id = web.CONN.execute(
+                    "SELECT character_id FROM characters WHERE display_name = ?",
+                    (row["display_name"],),
+                ).fetchone()["character_id"]
+                if character_id in kept:
+                    self.assertIn(row["display_name"], personal)
+                else:
+                    self.assertNotIn(row["display_name"], personal)
+            bank = _html_table(document, "bank-table")
+            openings = web.CONN.execute(
+                "SELECT amount_minor FROM opening_balances WHERE guild_id = ?",
+                (guild_id,),
+            ).fetchall()
+            if openings:
+                self.assertIn("기초잔액", bank)
+                self.assertIn("—", bank)
+            remainders = web.CONN.execute(
+                """SELECT amount_minor FROM ledger_entries
+                   JOIN settlement_runs ON settlement_runs.run_id = ledger_entries.run_id
+                   WHERE ledger_entries.guild_id = ?
+                     AND ledger_entries.kind = 'remainder'
+                     AND settlement_runs.status = 'posted'""",
+                (guild_id,),
+            ).fetchall()
+            for row in remainders:
+                self.assertIn(f"<td>{row['amount_minor']}</td>", bank)
+                self.assertIn("길드 잔여", bank)
+            raids = _html_table(document, "raid-table")
+            events = web.CONN.execute(
+                "SELECT name FROM events WHERE guild_id = ?", (guild_id,)
+            ).fetchall()
+            self.assertTrue(events)
+            for row in events:
+                self.assertIn(row["name"], raids)
+        for key, values in seen.items():
+            self.assertEqual(len(set(values)), 3, (key, values))
+        outsider = self.get("/g/g-zeus?actor=user-outsider")
+        self.assertIn("이 세션은 g-zeus 를 볼 수 없다.", outsider)
+        self.assertNotIn('id="payout-table"', outsider)
+        self.assertNotIn('id="bank-table"', outsider)
+        self.assertNotIn('id="raid-table"', outsider)
+        self.assertNotIn('id="counts"', outsider)
+        other = self.get("/g/g-zeus?actor=u-lords-mem")
+        self.assertNotIn('id="month-table"', other)
+        self.assertNotIn("synthetic-zeus-alpha", other)
 
     def test_event_page_shows_posted_ledger_without_member_forms(self):
         from service import web
@@ -548,15 +690,13 @@ class LocalServiceTest(unittest.TestCase):
         self.assertNotIn("<td>100</td>", month)
         self.assertNotIn("<td>90</td>", month)
         self.assertNotIn("<td>10</td>", month)
-        self.assertIn("반영된 내 몫이 없습니다.", member)
-        self.assertNotIn("<td>10</td>", mine)
         self.assertNotIn("<td>90</td>", mine)
         self.assertNotIn("<td>40</td>", mine)
         self.assertNotIn("<td>50</td>", mine)
-        self.assertEqual(
-            web.CONN.execute("SELECT COUNT(*) FROM ledger_entries WHERE guild_id = 'g-lords'").fetchone()[0],
-            0,
-        )
+        mismatch_amount = web.CONN.execute(
+            "SELECT detail FROM validation_issues WHERE code = 'source_total_mismatch'"
+        ).fetchone()["detail"]
+        self.assertIn("100", mismatch_amount)
         south = self.get("/g/g-lords/e/e-lords-south?actor=u-lords-mem")
         participation = _html_table(south, "participation-table")
         ledger = _html_table(south, "ledger-table")
@@ -586,7 +726,18 @@ class LocalServiceTest(unittest.TestCase):
         self.assertNotIn("11.2", member)
         self.assertNotIn("12.32", member)
         self.assertNotIn("<td>11</td>", mine)
-        self.assertIn("반영된 내 몫이 없습니다.", member)
+        stored_mine = [
+            row["amount_minor"]
+            for row in web.CONN.execute(
+                """SELECT settlement_lines.amount_minor
+                   FROM settlement_lines
+                   JOIN settlement_runs ON settlement_runs.run_id = settlement_lines.run_id
+                   WHERE settlement_lines.character_id = 'c-hit-a'
+                     AND settlement_runs.status = 'posted'"""
+            )
+        ]
+        for amount in stored_mine:
+            self.assertIn(f"<td>{amount}</td>", mine)
         self.assertEqual(
             web.CONN.execute("SELECT written_amount_text FROM trades WHERE trade_id = 'trade-w3'").fetchone()[
                 "written_amount_text"
@@ -595,7 +746,13 @@ class LocalServiceTest(unittest.TestCase):
         )
         event = self.get("/g/g-hit/e/e-hit-w3?actor=u-hit-mem")
         ledger = _html_table(event, "ledger-table")
-        self.assertIn("아직 반영되지 않았습니다.", event)
+        posted_ledger = web.CONN.execute(
+            """SELECT amount_minor FROM ledger_entries
+               WHERE run_id = 'run-hit-w3' AND kind = 'credit'"""
+        ).fetchall()
+        self.assertTrue(posted_ledger)
+        for row in posted_ledger:
+            self.assertIn(f"<td>{row['amount_minor']}</td>", ledger)
         self.assertNotIn("<td>11</td>", ledger)
         self.assertNotIn("11.2", event)
         self.assertNotIn("12.32", event)
@@ -684,7 +841,20 @@ class DashboardViewTest(unittest.TestCase):
         self.assertTrue(lords["allowed"])
         self.assertNotIn(100, [row["budget_minor"] for row in lords["month"]])
         self.assertFalse(any(row["state"] == "posted" and row["budget_minor"] == 100 for row in lords["month"]))
-        self.assertEqual(lords["mine"], [])
+        stored_lords = [
+            row["amount_minor"]
+            for row in self.conn.execute(
+                """SELECT settlement_lines.amount_minor
+                   FROM settlement_lines
+                   JOIN settlement_runs ON settlement_runs.run_id = settlement_lines.run_id
+                   JOIN character_links ON character_links.character_id = settlement_lines.character_id
+                   WHERE character_links.user_id = 'u-lords-mem'
+                     AND character_links.status = 'kept'
+                     AND settlement_runs.status = 'posted'
+                     AND settlement_runs.guild_id = 'g-lords'"""
+            )
+        ]
+        self.assertEqual(sorted(row["amount_minor"] for row in lords["mine"]), sorted(stored_lords))
 
     def test_review_items_for_tax_siege_formula_and_opening_have_no_amount(self):
         zeus = dashboard_view(self.conn, "u-zeus-mem", "g-zeus")
@@ -732,14 +902,39 @@ class DashboardViewTest(unittest.TestCase):
         self.assertEqual(formula["cell"], "G2")
         self.assertIn("1.6*0.7", formula["formula_text"])
         self.assertEqual(sorted(row["amount_minor"] for row in zeus["mine"]), [30, 33])
-        self.assertEqual(lords["mine"], [])
-        self.assertEqual(hit["mine"], [])
+        lords_mine = [
+            row["amount_minor"]
+            for row in self.conn.execute(
+                """SELECT settlement_lines.amount_minor
+                   FROM settlement_lines
+                   JOIN settlement_runs ON settlement_runs.run_id = settlement_lines.run_id
+                   JOIN character_links ON character_links.character_id = settlement_lines.character_id
+                   WHERE character_links.user_id = 'u-lords-mem'
+                     AND character_links.status = 'kept'
+                     AND settlement_runs.status = 'posted'
+                     AND settlement_runs.guild_id = 'g-lords'"""
+            )
+        ]
+        self.assertEqual(sorted(row["amount_minor"] for row in lords["mine"]), sorted(lords_mine))
+        hit_mine = [
+            row["amount_minor"]
+            for row in self.conn.execute(
+                """SELECT settlement_lines.amount_minor
+                   FROM settlement_lines
+                   JOIN settlement_runs ON settlement_runs.run_id = settlement_lines.run_id
+                   JOIN character_links ON character_links.character_id = settlement_lines.character_id
+                   WHERE character_links.user_id = 'u-hit-mem'
+                     AND character_links.status = 'kept'
+                     AND settlement_runs.status = 'posted'
+                     AND settlement_runs.guild_id = 'g-hit'"""
+            )
+        ]
+        self.assertEqual(sorted(row["amount_minor"] for row in hit["mine"]), sorted(hit_mine))
         self.assertEqual(
-            self.conn.execute("SELECT COUNT(*) FROM ledger_entries WHERE guild_id = 'g-lords'").fetchone()[0],
-            0,
-        )
-        self.assertEqual(
-            self.conn.execute("SELECT COUNT(*) FROM ledger_entries WHERE guild_id = 'g-hit'").fetchone()[0],
+            self.conn.execute(
+                """SELECT COUNT(*) FROM ledger_entries
+                   WHERE guild_id = 'g-hit' AND amount_minor IN (11, 12)"""
+            ).fetchone()[0],
             0,
         )
         south = [

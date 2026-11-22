@@ -203,3 +203,71 @@ INSERT INTO ledger_entries (entry_id, run_id, guild_id, character_id, amount_min
   ('led-w4-a', 'run-zeus-w4', 'g-zeus', 'c-zeus-a', 30, 'credit', 'post-zeus-w4'),
   ('led-w4-b', 'run-zeus-w4', 'g-zeus', 'c-zeus-b', 30, 'credit', 'post-zeus-w4'),
   ('led-w4-c', 'run-zeus-w4', 'g-zeus', 'c-zeus-c', 30, 'credit', 'post-zeus-w4');
+
+-- Dashboard records: three guilds disagree on character, item, posted-line, and event counts.
+-- New equal_split rows are historical posted samples. They are not active_for_new_events.
+INSERT INTO characters (character_id, guild_id, display_name) VALUES
+  ('c-lords-c', 'g-lords', 'synthetic-lordsnine-charlie'),
+  ('c-lords-d', 'g-lords', 'synthetic-lordsnine-delta'),
+  ('c-lords-e', 'g-lords', 'synthetic-lordsnine-echo');
+
+INSERT INTO character_links (link_id, character_id, user_id, status) VALUES
+  ('link-lords-mem-a', 'c-lords-a', 'u-lords-mem', 'kept'),
+  ('link-hit-mem-a', 'c-hit-a', 'u-hit-mem', 'kept');
+
+INSERT INTO items (item_id, guild_id, game_key, item_name, grade, grade_status) VALUES
+  ('item-zeus-normal', 'g-zeus', 'zeus', 'synthetic-zeus-normal-loot', 'normal', 'kept'),
+  ('item-lords-rare', 'g-lords', 'lordsnine', 'synthetic-lordsnine-rare-loot', 'rare', 'kept'),
+  ('item-lords-normal', 'g-lords', 'lordsnine', 'synthetic-lordsnine-normal-loot', 'normal', 'kept'),
+  ('item-lords-advanced', 'g-lords', 'lordsnine', 'synthetic-lordsnine-advanced-loot', 'advanced', 'review_required');
+
+INSERT INTO policy_versions (policy_version_id, guild_id, policy_type, params_json, status, note) VALUES
+  ('p-lords-posted', 'g-lords', 'equal_split', '{"adopted_from":"posted_sample"}', 'review_required', 'Posted sample only. New events do not use this policy.'),
+  ('p-hit-posted', 'g-hit', 'equal_split', '{"adopted_from":"posted_sample"}', 'review_required', 'Posted sample only. New events do not use this policy.');
+
+INSERT INTO events (
+  event_id, guild_id, name, occurred_on, boss_name, source_batch_id, origin, event_kind, starts_at
+) VALUES
+  ('e-hit-hunt-a', 'g-hit', 'synthetic-boss-hunt-a', '2026-11-17', 'synthetic-hunt-boss-a', 'b-hit', 'import', 'boss', '2026-11-17T20:00'),
+  ('e-hit-hunt-b', 'g-hit', 'synthetic-boss-hunt-b', '2026-11-18', 'synthetic-hunt-boss-b', 'b-hit', 'import', 'boss', '2026-11-18T20:00'),
+  ('e-hit-hunt-c', 'g-hit', 'synthetic-boss-hunt-c', '2026-11-19', 'synthetic-hunt-boss-c', NULL, 'operator_entry', 'boss', '2026-11-19T20:00');
+
+INSERT INTO participations (participation_id, event_id, character_id, status) VALUES
+  ('part-w2-c', 'e-lords-w2', 'c-lords-c', 'present'),
+  ('part-w2-d', 'e-lords-w2', 'c-lords-d', 'present'),
+  ('part-w2-e', 'e-lords-w2', 'c-lords-e', 'present'),
+  ('part-hit-hunt-a', 'e-hit-hunt-a', 'c-hit-a', 'present'),
+  ('part-hit-hunt-b', 'e-hit-hunt-b', 'c-hit-a', 'present'),
+  ('part-hit-hunt-c', 'e-hit-hunt-c', 'c-hit-b', 'unmarked');
+
+INSERT INTO loot_records (loot_id, guild_id, event_id, item_id, character_id, status) VALUES
+  ('loot-zeus-thu', 'g-zeus', 'e-zeus-w1-thu', 'item-zeus-normal', 'c-zeus-a', 'recorded'),
+  ('loot-lords-rare', 'g-lords', 'e-lords-w2', 'item-lords-rare', 'c-lords-a', 'recorded'),
+  ('loot-hit-hunt-a', 'g-hit', 'e-hit-hunt-a', 'item-hit-unknown', 'c-hit-a', 'recorded');
+
+INSERT INTO opening_balances (opening_id, guild_id, character_id, amount_minor, currency, status) VALUES
+  ('open-zeus', 'g-zeus', NULL, NULL, 'synthetic-coin', 'unresolved'),
+  ('open-lords', 'g-lords', NULL, NULL, 'synthetic-coin', 'unresolved');
+
+INSERT INTO settlement_runs (
+  run_id, guild_id, event_id, policy_version_id, budget_minor, remainder_minor, currency, status,
+  idempotency_key, created_by, approved_by
+) VALUES
+  ('run-lords-w2', 'g-lords', 'e-lords-w2', 'p-lords-posted', 40, 0, 'synthetic-coin', 'posted', 'post-lords-w2', 'u-lords-op', 'u-lords-ap'),
+  ('run-hit-w3', 'g-hit', 'e-hit-w3', 'p-hit-posted', 20, 0, 'synthetic-coin', 'posted', 'post-hit-w3', 'u-hit-op', 'u-hit-ap');
+
+INSERT INTO settlement_lines (line_id, run_id, character_id, amount_minor) VALUES
+  ('line-lords-a', 'run-lords-w2', 'c-lords-a', 10),
+  ('line-lords-c', 'run-lords-w2', 'c-lords-c', 10),
+  ('line-lords-d', 'run-lords-w2', 'c-lords-d', 10),
+  ('line-lords-e', 'run-lords-w2', 'c-lords-e', 10),
+  ('line-hit-a', 'run-hit-w3', 'c-hit-a', 10),
+  ('line-hit-b', 'run-hit-w3', 'c-hit-b', 10);
+
+INSERT INTO ledger_entries (entry_id, run_id, guild_id, character_id, amount_minor, kind, idempotency_key) VALUES
+  ('led-lords-a', 'run-lords-w2', 'g-lords', 'c-lords-a', 10, 'credit', 'post-lords-w2'),
+  ('led-lords-c', 'run-lords-w2', 'g-lords', 'c-lords-c', 10, 'credit', 'post-lords-w2'),
+  ('led-lords-d', 'run-lords-w2', 'g-lords', 'c-lords-d', 10, 'credit', 'post-lords-w2'),
+  ('led-lords-e', 'run-lords-w2', 'g-lords', 'c-lords-e', 10, 'credit', 'post-lords-w2'),
+  ('led-hit-a', 'run-hit-w3', 'g-hit', 'c-hit-a', 10, 'credit', 'post-hit-w3'),
+  ('led-hit-b', 'run-hit-w3', 'g-hit', 'c-hit-b', 10, 'credit', 'post-hit-w3');

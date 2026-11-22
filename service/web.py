@@ -76,24 +76,42 @@ def _page(title: str, body: str) -> bytes:
 <meta charset="utf-8">
 <title>{html.escape(title)}</title>
 <style>
-body {{ font-family: sans-serif; margin: 2rem; line-height: 1.45; color: #111; }}
-h1, h2 {{ margin: 0 0 0.6rem; }}
-header#mast {{ margin-bottom: 2rem; }}
-header#mast p {{ margin: 0.25rem 0; }}
-header#mast nav {{ margin: 0.6rem 0 0; }}
-header#mast nav a {{ margin-right: 0.85rem; }}
-section {{ margin-bottom: 2rem; }}
-table {{ border-collapse: collapse; margin: 0.5rem 0 0.8rem; }}
-th, td {{ border: 1px solid #444; padding: 0.4rem 0.7rem; }}
-th {{ background: #eee; font-weight: 700; text-align: left; }}
+:root {{ --ink:#1b2430; --muted:#5b6570; --line:#d5dbe3; --paper:#f6f8fb; --shared:#1f4f7a; --personal:#2d6a4f; }}
+body {{ font-family: "Avenir Next", "Segoe UI", sans-serif; margin: 0; background: var(--paper); color: var(--ink); line-height: 1.45; }}
+main {{ max-width: 1080px; margin: 0 auto; padding: 1.4rem 1.6rem 3rem; }}
+h1, h2, h3 {{ margin: 0 0 0.55rem; letter-spacing: -0.02em; }}
+h2 {{ font-size: 1.15rem; }}
+h3 {{ font-size: 0.95rem; color: var(--muted); }}
+header#mast {{ background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.2rem; margin-bottom: 1.2rem; }}
+header#mast p {{ margin: 0.15rem 0; }}
+header#mast nav {{ margin: 0.55rem 0 0; }}
+header#mast nav a {{ margin-right: 0.75rem; color: var(--shared); }}
+#counts {{ display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.7rem; margin: 0 0 1.2rem; padding: 0; list-style: none; }}
+#counts li {{ background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 0.75rem 0.9rem; }}
+#counts .label {{ display: block; color: var(--muted); font-size: 0.78rem; }}
+#counts .value {{ display: block; font-size: 1.45rem; font-weight: 700; }}
+.lane {{ background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.15rem 0.4rem; margin-bottom: 1.2rem; }}
+.lane-shared {{ border-top: 6px solid var(--shared); }}
+.lane-personal {{ border-top: 6px solid var(--personal); }}
+.lane > h2 {{ margin-bottom: 0.85rem; }}
+section {{ margin-bottom: 1.3rem; }}
+table {{ border-collapse: collapse; width: 100%; margin: 0.4rem 0 0.7rem; background: #fff; }}
+th, td {{ border: 1px solid var(--line); padding: 0.4rem 0.65rem; text-align: left; }}
+th {{ background: #eef3f8; font-weight: 700; }}
+tbody tr:nth-child(even) {{ background: #fbfcfe; }}
 .denied {{ color: #8a1f1f; }}
+.empty {{ color: var(--muted); }}
 form {{ margin: 0.8rem 0 1.2rem; }}
 form p {{ margin: 0.35rem 0; }}
 label {{ margin-right: 0.8rem; }}
+button {{ background: var(--shared); color: #fff; border: 0; border-radius: 6px; padding: 0.35rem 0.7rem; }}
+@media (max-width: 800px) {{ #counts {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} }}
 </style>
 </head>
 <body>
+<main>
 {body}
+</main>
 </body>
 </html>
 """
@@ -320,14 +338,149 @@ def _review_section(view: dict) -> str:
     )
 
 
+def _count_list(view: dict) -> str:
+    counts = view["counts"]
+    chips = [
+        ("count-characters", "캐릭터", counts["characters"]),
+        ("count-items", "아이템", counts["items"]),
+        ("count-payouts", "분배금", counts["payouts"]),
+        ("count-raids", "보탐", counts["raids"]),
+    ]
+    items = "".join(
+        f'<li id="{html.escape(chip_id)}"><span class="label">{html.escape(label)}</span>'
+        f'<span class="value">{html.escape(str(value))}</span></li>'
+        for chip_id, label, value in chips
+    )
+    return f'<ul id="counts">{items}</ul>'
+
+
+def _payout_table(rows: list[dict], table_id: str) -> str:
+    body = "".join(
+        "<tr>"
+        f"<td>{html.escape(row['occurred_on'])}</td>"
+        f"<td>{html.escape(row['event_name'])}</td>"
+        f"<td>{html.escape(row['display_name'])}</td>"
+        f"<td>{html.escape(_amount_text(row['amount_minor']))}</td>"
+        "</tr>"
+        for row in rows
+    )
+    empty = "" if rows else '<p class="empty">분배금 기록이 없습니다.</p>'
+    return (
+        f'<table id="{html.escape(table_id)}">'
+        "<thead><tr><th>날짜</th><th>일정</th><th>캐릭터</th><th>금액</th></tr></thead>"
+        f"<tbody>{body}</tbody></table>{empty}"
+    )
+
+
+def _bank_table(rows: list[dict], table_id: str) -> str:
+    body = "".join(
+        "<tr>"
+        f"<td>{html.escape(row['label'])}</td>"
+        f"<td>{html.escape(row.get('event_name') or '—')}</td>"
+        f"<td>{html.escape(_amount_text(row['amount_minor']))}</td>"
+        f"<td>{html.escape(row['status_label'])}</td>"
+        "</tr>"
+        for row in rows
+    )
+    empty = "" if rows else '<p class="empty">은행잔고 기록이 없습니다.</p>'
+    notes = "".join(
+        f"<p>길드 잔여 {html.escape(str(row['amount_minor']))}</p>"
+        for row in rows
+        if row["kind"] == "remainder"
+    )
+    return (
+        f'<table id="{html.escape(table_id)}">'
+        "<thead><tr><th>구분</th><th>일정</th><th>금액</th><th>상태</th></tr></thead>"
+        f"<tbody>{body}</tbody></table>{empty}{notes}"
+    )
+
+
+def _raid_table(rows: list[dict], table_id: str, actor_id: str, guild_id: str) -> str:
+    body_rows = []
+    for row in rows:
+        href = (
+            f"/g/{html.escape(guild_id)}/e/{html.escape(row['event_id'])}"
+            f"?actor={html.escape(actor_id)}"
+        )
+        origin = ORIGIN_LABEL.get(row["origin"], "—")
+        body_rows.append(
+            "<tr>"
+            f"<td>{html.escape(row['occurred_on'])}</td>"
+            f"<td><a href=\"{href}\">{html.escape(row['name'])}</a></td>"
+            f"<td>{html.escape(row['boss_name'] or '—')}</td>"
+            f"<td>{html.escape(origin)}</td>"
+            f"<td>{html.escape(str(row['present_count']))}</td>"
+            f"<td>{html.escape(str(row['loot_count']))}</td>"
+            "</tr>"
+        )
+    empty = "" if rows else '<p class="empty">보탐 기록이 없습니다.</p>'
+    return (
+        f'<table id="{html.escape(table_id)}">'
+        "<thead><tr><th>날짜</th><th>일정</th><th>보스</th><th>들어온 곳</th>"
+        "<th>참석</th><th>아이템</th></tr></thead>"
+        f"<tbody>{''.join(body_rows)}</tbody></table>{empty}"
+    )
+
+
+def _personal_bank_table(rows: list[dict]) -> str:
+    body = "".join(
+        "<tr>"
+        f"<td>{html.escape(row['occurred_on'])}</td>"
+        f"<td>{html.escape(row['event_name'])}</td>"
+        f"<td>{html.escape(row['display_name'])}</td>"
+        f"<td>{html.escape(_amount_text(row['amount_minor']))}</td>"
+        "</tr>"
+        for row in rows
+    )
+    empty = "" if rows else '<p class="empty">내 은행 적립이 없습니다.</p>'
+    return (
+        '<table id="personal-bank-table">'
+        "<thead><tr><th>날짜</th><th>일정</th><th>캐릭터</th><th>금액</th></tr></thead>"
+        f"<tbody>{body}</tbody></table>{empty}"
+    )
+
+
+def _shared_lane(view: dict, actor_id: str) -> str:
+    guild_id = view["guild_id"]
+    return (
+        '<section id="shared" class="lane lane-shared">'
+        "<h2>공통 기록</h2>"
+        "<section id=\"payouts\"><h3>분배금</h3>"
+        f"{_payout_table(view['payouts'], 'payout-table')}</section>"
+        "<section id=\"bank\"><h3>은행잔고</h3>"
+        f"{_bank_table(view['bank'], 'bank-table')}</section>"
+        "<section id=\"raids\"><h3>보탐 기록</h3>"
+        f"{_raid_table(view['raids'], 'raid-table', actor_id, guild_id)}</section>"
+        f"{_month_section(view, actor_id)}"
+        f"{_review_section(view)}"
+        "</section>"
+    )
+
+
+def _personal_lane(view: dict, actor_id: str) -> str:
+    guild_id = view["guild_id"]
+    return (
+        '<section id="personal" class="lane lane-personal">'
+        "<h2>자신의 내역</h2>"
+        f"{_mine_section(view)}"
+        "<section id=\"personal-payouts\"><h3>내 분배금</h3>"
+        f"{_payout_table(view['personal_payouts'], 'personal-payout-table')}</section>"
+        "<section id=\"personal-bank\"><h3>내 은행 적립</h3>"
+        f"{_personal_bank_table(view['personal_bank'])}</section>"
+        "<section id=\"personal-raids\"><h3>내가 참석한 보탐</h3>"
+        f"{_raid_table(view['personal_raids'], 'personal-raid-table', actor_id, guild_id)}</section>"
+        "</section>"
+    )
+
+
 def _guild_page(guild_id: str, actor_id: str, notice: str = "") -> bytes:
     view = dashboard_view(CONN, actor_id, guild_id)
     if not view["allowed"]:
         return _denied(guild_id)
     notice_html = f"<p>{html.escape(notice)}</p>" if notice else ""
     body = (
-        f"{notice_html}{_mast(view)}{_mine_section(view)}"
-        f"{_month_section(view, actor_id)}{_review_section(view)}"
+        f"{notice_html}{_mast(view)}{_count_list(view)}"
+        f"{_shared_lane(view, actor_id)}{_personal_lane(view, actor_id)}"
     )
     return _page(view["guild_name"], body)
 
