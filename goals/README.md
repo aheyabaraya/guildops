@@ -22,10 +22,14 @@ AX 노드 그래프와 출력 검사는 `ax-agent/`에 있다. 적용 이름은 
 
 | 세션 | 목표 원문 | 브랜치 접두사 | 주로 건드리는 경로 |
 | --- | --- | --- | --- |
-| AX 에이전트 그래프 | `goals/ax-agent-graph.md` | `ax-agent/` | `ax-agent/` |
-| AX 노드 모델 컨텍스트 | `goals/ax-agent-model-context.md` | `ax-agent/` | `ax-agent/model-context/`, 노드 스키마, 검사기 |
-| GuildOps 로컬 서비스 | `goals/guildops-service.md` | `service/` | `service/`, `adapters/`, 로컬 화면 |
+| 단계 플랜 | `goals/plans/` | `service/` | 01 규격부터 09 그래프까지 |
+| 지금 할 일 | `goals/work-now.md` | `service/` | plans 목록의 짧은 판 |
+| 길드 서비스 면 | `goals/guildops-service-face.md` | `service/` | 면의 목적 |
+| GuildOps 로컬 엔진 | `goals/guildops-service.md` | `service/` | 파이프라인, 시나리오. 면은 service-face가 이긴다 |
+| 서비스 이후 제작 그래프 | `goals/ax-agent-after-service.md` | `ax-agent/` | 서비스 면이 보인 뒤에만 |
+| AX 에이전트 그래프 초안 | `goals/ax-agent-graph.md` | `ax-agent/` | 지금 손대지 않는다 |
+| AX 노드 모델 컨텍스트 | `goals/ax-agent-model-context.md` | `ax-agent/` | 지금 손대지 않는다 |
 
-같은 비공개 저장소 `https://github.com/aheyabaraya/guildops` 에서 진행한다. PR은 접두사와 경로로 나눈다. 한 PR에 두 방향을 섞지 않는다. 공용 파일은 `CHANGELOG.md`, `NEXT.md`, `wiki/` 의 자기 절만 고친다.
+같은 비공개 저장소 `https://github.com/aheyabaraya/guildops` 에서 진행한다. PR은 접두사와 경로로 나눈다. 한 PR에 서비스 면과 `ax-agent/`를 섞지 않는다. 지금 손은 서비스 면이다. 공용 파일은 `CHANGELOG.md`, `NEXT.md`, `wiki/` 의 자기 절만 고친다.
 
-서비스 세션은 그래프가 머지되기 전에 `AGENTS.md`의 판단 기준으로 진행한다. 그래프 세션은 화면 구현을 기다리지 않는다.
+서비스 세션은 그래프가 없다고 멈추지 않는다. 그래프 세션은 대시보드+챗봇이 보이기 전에 시작하지 않는다.

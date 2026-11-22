@@ -10,6 +10,29 @@
     "contracts/",
     "model-context/",
     "service/",
-    "adapters/"
+    "adapters/",
+    "docs/",
+    "sources/implementation/"
+  ],
+  "dashboard_views": [
+    "roster",
+    "week",
+    "contribution",
+    "bank",
+    "review"
+  ],
+  "game_essentials": [
+    "roster",
+    "combat_power",
+    "week_attendance",
+    "points",
+    "loot_sale",
+    "posted_share",
+    "bank",
+    "review"
+  ],
+  "sheet_touch": [
+    "connect",
+    "record"
   ]
 }

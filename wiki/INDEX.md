@@ -18,3 +18,5 @@
 개발 변경이 있으면 같은 변경에서 상태, 결정, 버전 페이지를 고친다. 상태 페이지는 `STATUS.md`와 모순되면 안 된다. 측정값이나 출시 사실을 여기에 새로 만들지 않는다.
 
 비교한 제품 기능과 서비스 격차는 `references/FEATURE_ANALYSIS.md`와 `gaps/SERVICE_GAPS.md`에 있다. 위키는 그 문서를 구현 완료로 다시 쓰지 않는다.
+
+서비스 면 설계 추가본은 `sources/implementation/GuildOps_AX_Service_Face_and_Graph_v0.5.md`다. 칸 규격은 `docs/DASHBOARD_SPEC.md`, 병합은 `docs/SHEET_MERGE.md`, 구현 순서는 `goals/plans/`다.

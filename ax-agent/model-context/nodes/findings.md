@@ -23,6 +23,7 @@
 ## 조사해서 답할 질문
 
 - 앞 노드 `frame`과 `evidence`의 어느 근거 id가 아직 열린 충돌인가. `prior-node:`가 그 노드를 가리키고, 그 노드가 그래프에서 현재보다 앞인가.
+- 전투력·포인트 탭이 1차 Import에서 ancillary여도 대시보드 병합에서 빠져 열린 채로 남아 있는가.
 - 출력의 키에 `adopted`, `decision`, `locked_policy`가 들어 있는가.
 
 ## 출력 칸에 넣는 내용

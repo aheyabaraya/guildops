@@ -22,8 +22,9 @@ flowchart TD
   read["같은 길드 dashboard_view"]
   month["schema/draft/scenario_month.sql"]
   sheets["우선 source 시트, 계산 시트는 제외"]
-  screen["127.0.0.1:8765 역할 화면"]
-  operator["총무의 일정·참여·등급·초안"]
+  screen["127.0.0.1 시트·은행"]
+  operator["총무 시트 엔빵 초안"]
+  crowd["service/crowd.py 합성 명단"]
   pool["세금·공성 풀은 캐릭터 지급 거부"]
 
   cells --> adapter --> check
@@ -36,10 +37,11 @@ flowchart TD
   month --> read
   sheets --> read
   operator --> draft
+  crowd --> read
   pool --> screen
 ```
 
-금액이 원장에 들어가는 경로는 초안, 다른 사람의 승인, 반영뿐이다. 매핑 승인과 어댑터는 그 경로에 금액을 넣지 않는다.
+금액이 원장에 들어가는 경로는 초안, 다른 사람의 승인, 반영뿐이다. 매핑 승인과 어댑터는 그 경로에 금액을 넣지 않는다. 가진 시트는 이 흐름으로 재조합되어 대시보드가 읽는다. 전투력은 스펙 필드이고 원장이 아니다. 조회는 DB, 시트는 연결과 기록 때만. 목표 화면은 7일 대시보드와 챗봇이다. 단계 플랜은 `goals/plans/`다.
 
 ## 구성
 
@@ -51,8 +53,12 @@ flowchart TD
 | `service/pipeline.py` | 적재, 승인, 균등 분배, 반영, 정정, 길드 범위 조회. |
 | `service/store.py` | 메모리 SQLite에 `schema/draft/schema.sql`을 적용한다. |
 | `service/seed.py`, `service/samples.py` | `serve`와 `python3 -m service.cli`가 쓰는 합성 길드와 셀. |
-| `service/pipeline.py` `dashboard_view`, `event_view` | 내 정산, 이번 달, 검토, 분배금, 은행, 보탐. 금액은 반영된 행에서만 읽는다. |
-| `service/web.py` | 표준 라이브러리 HTTP. 호스트는 `127.0.0.1`, 포트는 `8765`. `/`는 입장, `/g/{guild}`는 역할 화면, `/g/{guild}/e/{event}`는 일정. |
+| `service/pipeline.py` `dashboard_view`, `event_view` | 내 정산, 이번 달, 검토, 분배금, 은행, 보탐, 구성원 glance. 금액은 반영된 행에서만 읽는다. |
+| `service/pipeline.py` `create_tonight_split` | 참여자·보스·내판가로 균등 분배 초안을 만든다. |
+| `service/crowd.py` | 로컬 화면용 합성 명단과 군중 일정. 닉네임 원문은 넣지 않는다. |
+| `service/web.py`, `service/ui.py` | `/` Discord 입장 자리, `/g/{guild}` 요약+시트, `/bank` 자기 은행, `/raid`는 같은 시트, `/e/{event}` 배분 결과. |
+| `service/chat.py` | 결정론적 안내. 승인 문장 거절. |
+| `service/bridge.py` | `raid.attendance` JSON. 로컬 테스트와 Discord 봇이 같은 POST. |
 | `service/sheet_records.py` | 로컬 워크북의 우선 source 시트만 메모리 DB에 넣는다. 계산 시트는 건너뛴다. |
 | `schema/draft/scenario_month.sql` | 한 달 가상 데이터. `service.test_scenario_month`와 `./bin/guildops serve`가 로컬 SQLite에 넣는다. |
 | `adapters/*.py` `locate_review_cells` | 로컬 워크북에서 등급·세율·수식·기초잔액의 시트와 칸만 찾는다. 값은 반환하지 않는다. |

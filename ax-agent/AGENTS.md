@@ -12,6 +12,8 @@
 
 적용 이름은 `guildops-service` 하나다. 다른 AX는 적용 이름을 추가한다. 노드와 출력 스키마는 그대로 쓴다.
 
+GuildOps 적용의 `work_units`(게임 필수, 시트 병합, 7일 대시보드 등)는 노드를 늘리지 않는다. 모델 한계 때문에 한 입씩 도는 조각이다. 목록은 `graph.yaml`과 `model-context/applications/guildops-service.md`다. 설계 추가본은 `sources/implementation/GuildOps_AX_Service_Face_and_Graph_v0.5.md`다.
+
 ## 판단
 
 결정론적 계산은 코드가 한다. AI는 그 결과와, 결정론이 아닌 해석이 목적을 지키는지 판단한다. 판단에는 위험, 효율, 유지보수, 확장이 모두 있다.

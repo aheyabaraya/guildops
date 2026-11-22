@@ -4,6 +4,9 @@
 | --- | --- | --- |
 | 파운데이션 | `0.2.8` | `VERSION`, `CHANGELOG.md` |
 | 기준선 | GuildOps AX v0.4, 2026-11-20 | `sources/` |
+| 설계 추가본 v0.5 | 2026-11-22, 기계 버전은 `0.2.8` 유지 | `sources/implementation/GuildOps_AX_Service_Face_and_Graph_v0.5.md` |
+| 대시보드 칸 규격 | 2026-11-22 | `docs/DASHBOARD_SPEC.md` |
+| 시트 병합 매핑 | 2026-11-22 | `docs/SHEET_MERGE.md` |
 | 매핑 계약 | `0.1.0-unapproved` | `contracts/mapping-proposal.v0.1.unapproved.json` |
 | 컨텍스트 번들 | `guildops-context-v0.1.0-unapproved` | 같은 계약과 `model-context/MODEL_CONTEXT.md` |
 | 스킬 | `source-to-schema-v0.1.0-unapproved` | `skills/source-to-schema/SKILL.md` |
@@ -22,6 +25,13 @@
 | AX 노드 그래프 | 2026-11-21, 기계 버전 `0.2.6` | `ax-agent/graph.yaml`, `ax-agent/check_node_output.py` |
 | 노드 모델 컨텍스트 계획 | 2026-11-22, 기계 버전 `0.2.7` | `goals/ax-agent-model-context.md` |
 | 노드 모델 컨텍스트 | 2026-11-22, 기계 버전 `0.2.8` | `ax-agent/model-context/` |
+| 로컬 A단계 화면 | 2026-11-22, 기계 버전은 `0.2.8` 유지 | `service/web.py`, `service/crowd.py`, `create_tonight_split` |
+| 제품 면 라우트 | 2026-11-22, 기계 버전은 `0.2.8` 유지 | `service/ui.py`, `service/chat.py`, `service/bridge.py` |
+| 총무·구성원 시트와 은행 | 2026-11-22, 기계 버전은 `0.2.8` 유지 | `service/ui.py`, `service/workbook.py`, `service/web.py` |
+| 설계 정합 검토 보드 | 2026-11-22, 기계 버전은 `0.2.8` 유지 | `docs/review/alignment-2026-11-22.html` |
+| 서비스 우선 · 대시보드+챗봇 | 2026-11-22, 기계 버전은 `0.2.8` 유지 | D27–D29, `goals/guildops-service-face.md`, `goals/ax-agent-after-service.md` |
+| 지금 할 일 순서 | 2026-11-22, 기계 버전은 `0.2.8` 유지 | D30, `goals/work-now.md` |
+| 7일 대시보드·병합·연결 시점 | 2026-11-22, 기계 버전은 `0.2.8` 유지 | D31–D38, `goals/plans/` |
 
 검사기는 `VERSION`과 계약 JSON의 이 값들이 같은지 확인한다. 다르면 스위트는 실패한다.
 
