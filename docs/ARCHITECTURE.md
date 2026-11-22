@@ -2,6 +2,8 @@
 
 기준: 파운데이션 `0.2.8`. v0.4 설계서 10절이 이름만 적어 둔 `ARCHITECTURE.md`(FE, API, worker, Discord, 공식 일정, 배포)는 저장소에 없다. 이 파일이 그 확정본이 아니다. 설계서 원본은 `sources/implementation/GuildOps_AX_Data_Architecture_Implementation_Plan_v0.4.md`에 그대로 둔다.
 
+> **원점 참고**: `docs/ORIGIN_CONVERSATION.md`. 대화에서 강조된 “Discord 봇 코드 또는 스샷 AI로 참여자 리스트업 → 내판가 입력 → 엔빵 → 은행 투명 조회” 흐름 중, 현재 아키텍처는 합성 시트 어댑터 → 매핑 검사 → 엔빵 초안 → 승인 → 원장 부분만 로컬로 닫고 있다. Discord/OCR 출석 경로는 아직 없다.
+
 ## 흐름
 
 ```mermaid
@@ -70,3 +72,5 @@ flowchart TD
 ## 이 기본 가지의 실행 경로에 없는 것
 
 Discord OAuth, 봇, OCR, 공식 게임 API 클라이언트, 공개 URL, 측정 수집. 모델 팩을 붙여 금액을 승인하는 호출도 없다. 노드 검사기는 모델을 호출하지 않는다.
+
+(원점 대화에서 언급된 스샷 AI 닉 인식, Discord 코드 매칭, 다계정/부캐 연결은 위 “없는 것”에 포함되며, 현재 로컬 루프 완료 후 우선 검토 대상이다.)
