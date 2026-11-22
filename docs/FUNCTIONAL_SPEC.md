@@ -58,10 +58,31 @@ python3 -m service.cli
 ./bin/guildops serve
 ```
 
-`serve`는 `127.0.0.1:8765`이다. `GET /health`는 `ok`이다. `GET /`는 길드별 구성원 보기와 운영자 보기다. `GET /g/{guild_id}?actor=`가 조회다. 운영자 화면의 폼이 초안 생성, 매핑 승인, 정산 승인, 원장 반영을 호출한다.
+`serve`는 `127.0.0.1:8765`이다. `GET /health`는 `ok`이다. `GET /`는 한 달 시나리오의 게임 셋과 주차별 상태다. `GET /g/{guild_id}?actor=`가 그 길드 조회다. 운영자 화면의 폼이 보스 시간, 참여, 등급 상태, 균등 분배 초안을 호출하고, 승인자 화면이 정산 승인을, 운영자 화면이 원장 반영을 호출한다.
 
 `./bin/grok-feature`는 기능 팩 하나를 Grok CLI medium으로 연다. 로컬 파이프라인은 그 명령을 호출하지 않는다. 제안이 금액을 승인하지 않는다는 경계는 계약 검사가 지킨다.
 
 `python3 -m service.workbook_index`는 로컬 워크북의 시트 수와 해시만 `var/`에 적는다. 워크북 파일은 저장소에 없다.
 
-`schema/draft/scenario_month.sql`은 `service.test_scenario_month`가 초안 스키마에 넣어 본다. `serve`의 시드는 그 파일을 읽지 않는다. `ax-guildops`에는 이 코드가 SQL을 적용하지 않는다.
+`schema/draft/scenario_month.sql`은 `service.test_scenario_month`와 `./bin/guildops serve`가 읽는다. `ax-guildops`에는 이 코드가 SQL을 적용하지 않는다.
+
+## 한 달 시나리오 화면
+
+`GET /`는 게임 셋 세 개, 각 길드의 운영자·승인자·구성원, 1주부터 4주 상태를 보여 준다. 로그인 없이 주소의 `actor`로 합성 사용자를 고른다.
+
+| 주 | 화면이 보여 주는 상태 |
+| --- | --- |
+| 1주 | 제우스 침공. 반영된 예산 100, 잔여 1. |
+| 2주 | 로드나인. 미체크와 미정산. 예산 문장은 없다. |
+| 3주 | 히트2. 수식 미적용 unresolved. 수식 글은 보이고 곱셈 결과는 계산하지 않는다. |
+| 4주 | 세금과 공성 풀, 기초잔액은 unresolved이고 금액이 없다. |
+
+`GET /g/{guild_id}?actor=`는 그 길드만 그린다. 들어온 시트와 이후 일정을 구분한다. 구성원 HTML에는 `form`이 없고, 반영 전 초안 식별자는 보이지 않는다. 다른 길드 세션과 길드 밖 세션은 금액 없이 거절된다.
+
+운영자만 보스 시간, 참여, 아이템 등급 상태, 균등 분배 초안을 넣는다. 참여 상태는 `present`와 `unmarked`만 받는다. `absent`는 `participation_status_invalid`이고 행을 만들지 않는다. 미체크는 불참이 아니다.
+
+승인 버튼은 승인자 화면에만 있다. 초안을 만든 운영자가 `POST /runs/{run_id}/approve`를 하면 `approver_must_differ`이고 상태는 `draft`로 남는다. 다른 승인자가 승인한 뒤 운영자가 반영하면 구성원 화면에 예산, 잔여, 사람별 금액이 보인다.
+
+세금과 공성 풀을 캐릭터 지급으로 적으면 `pool_not_character_payout`이다. 그 줄의 캐릭터와 금액은 비어 있고 상태는 unresolved다.
+
+로컬 워크북에서 등급, 세율, 수식, 기초잔액은 칸 제목이 정확히 같을 때만 시트 이름과 칸을 돌려준다. 칸의 값은 반환하지 않는다. 제목이 없거나 더 긴 문장이면 unresolved다. 이 조회는 금액을 만들지 않는다.

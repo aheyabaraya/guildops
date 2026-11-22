@@ -69,6 +69,15 @@ def extract(contract: dict, sheet: str, cells: dict, file_hash: str) -> dict:
     return {"proposal": proposal, "issues": issues, "payload": payload}
 
 
+def locate_review_cells(path):
+    """Sheet name and cell for grade, tax rate, formula, and opening balance. No values."""
+    from pathlib import Path
+
+    from adapters.common import locate_labeled_cells
+
+    return locate_labeled_cells(Path(path))
+
+
 def _unknown(contract, game_key, sheet, file_hash, issues):
     issues.append({"code": "sheet_not_recognized", "detail": sheet})
     proposal = proposal_shell(contract, game_key, file_hash, sheet, [], [f"sheet {sheet} is not recognized"])

@@ -1,0 +1,363 @@
+"""The shipped local screen reads the month scenario and rejects the bad settlement cases."""
+
+from __future__ import annotations
+
+import tempfile
+import threading
+import unittest
+import urllib.parse
+import urllib.request
+import zipfile
+from http.server import HTTPServer
+from pathlib import Path
+
+from adapters.hit2 import locate_review_cells as locate_hit2
+from adapters.lordsnine import locate_review_cells as locate_lordsnine
+from adapters.zeus import locate_review_cells as locate_zeus
+from service.workbook_index import DEFAULT_FILES
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _xlsx(path: Path, sheet: str, cell: str, label: str) -> None:
+    content_types = """<?xml version="1.0" encoding="UTF-8"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+<Default Extension="xml" ContentType="application/xml"/>
+<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+<Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/>
+</Types>"""
+    rels = """<?xml version="1.0" encoding="UTF-8"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>"""
+    workbook_rels = """<?xml version="1.0" encoding="UTF-8"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+</Relationships>"""
+    workbook = f"""<?xml version="1.0" encoding="UTF-8"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheets><sheet name="{sheet}" sheetId="1" r:id="rId1"/></sheets></workbook>"""
+    shared = f"""<?xml version="1.0" encoding="UTF-8"?>
+<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si><t>{label}</t></si></sst>"""
+    worksheet = f"""<?xml version="1.0" encoding="UTF-8"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<sheetData><row><c r="{cell}" t="s"><v>0</v></c></row></sheetData></worksheet>"""
+    with zipfile.ZipFile(path, "w") as book:
+        book.writestr("[Content_Types].xml", content_types)
+        book.writestr("_rels/.rels", rels)
+        book.writestr("xl/workbook.xml", workbook)
+        book.writestr("xl/_rels/workbook.xml.rels", workbook_rels)
+        book.writestr("xl/sharedStrings.xml", shared)
+        book.writestr("xl/worksheets/sheet1.xml", worksheet)
+
+
+class LocalServiceTest(unittest.TestCase):
+    def setUp(self):
+        from service.web import Handler, reset_scenario
+
+        reset_scenario()
+        self.server = HTTPServer(("127.0.0.1", 0), Handler)
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+    def get(self, path: str) -> str:
+        with urllib.request.urlopen(self.base + path, timeout=5) as response:
+            self.assertEqual(response.status, 200)
+            return response.read().decode("utf-8")
+
+    def post(self, path: str, form: dict) -> str:
+        payload = urllib.parse.urlencode(form, doseq=True).encode("utf-8")
+        request = urllib.request.Request(self.base + path, data=payload)
+        with urllib.request.urlopen(request, timeout=5) as response:
+            self.assertEqual(response.status, 200)
+            return response.read().decode("utf-8")
+
+    def test_month_pages_keep_each_guild_in_its_own_state(self):
+        home = self.get("/")
+        for game in ("zeus", "lordsnine", "hit2"):
+            self.assertIn(game, home)
+        for label in ("운영자", "승인자", "구성원"):
+            self.assertIn(label, home)
+        self.assertIn("1주", home)
+        self.assertIn("예산 100.", home)
+        self.assertIn("잔여 1.", home)
+        self.assertIn("2주", home)
+        self.assertIn("미체크", home)
+        self.assertIn("미정산", home)
+        self.assertIn("3주", home)
+        self.assertIn("수식 미적용", home)
+        self.assertIn("4주", home)
+        self.assertIn("세금 unresolved", home)
+        self.assertIn("공성 unresolved", home)
+        self.assertIn("기초잔액 unresolved", home)
+
+        zeus = self.get("/g/g-zeus?actor=u-zeus-mem")
+        self.assertIn("예산 100.", zeus)
+        self.assertIn("잔여 1.", zeus)
+        self.assertIn("길드 잔여", zeus)
+        self.assertIn("세금 unresolved", zeus)
+        self.assertIn("공성 unresolved", zeus)
+        self.assertIn("들어온 시트", zeus)
+        self.assertIn("끝난 유입", zeus)
+        self.assertNotIn("<form", zeus)
+        self.assertNotIn("초안 만들기", zeus)
+        self.assertNotIn("synthetic-lordsnine", zeus)
+        self.assertNotIn("synthetic-hit2", zeus)
+        self.assertNotIn("F2=E2", zeus)
+
+        lords = self.get("/g/g-lords?actor=u-lords-mem")
+        self.assertIn("미체크", lords)
+        self.assertIn("미정산", lords)
+        self.assertNotIn("예산", lords)
+        self.assertNotIn("<form", lords)
+        self.assertNotIn("synthetic-zeus", lords)
+
+        hit = self.get("/g/g-hit?actor=u-hit-mem")
+        self.assertIn("수식 미적용 unresolved", hit)
+        self.assertIn("F2=E2*1.6*0.7", hit)
+        self.assertIn("기초잔액 unresolved", hit)
+        self.assertNotIn("예산", hit)
+        self.assertNotIn("12.32", hit)
+        self.assertNotIn("<form", hit)
+
+        outsider = self.get("/g/g-zeus?actor=user-outsider")
+        self.assertIn("볼 수 없다", outsider)
+        self.assertNotIn("예산 100.", outsider)
+        other = self.get("/g/g-zeus?actor=u-hit-mem")
+        self.assertIn("볼 수 없다", other)
+        self.assertNotIn("예산 100.", other)
+
+    def test_added_split_posts_only_after_a_different_approver(self):
+        from service import web
+
+        operator = self.get("/g/g-zeus?actor=u-zeus-op")
+        self.assertIn("들어온 시트", operator)
+        self.assertIn("이후 일정", operator)
+        self.assertIn("<form", operator)
+        added = self.post(
+            "/g/g-zeus/events",
+            {
+                "actor": "u-zeus-op",
+                "guild_id": "g-zeus",
+                "event_name": "synthetic-added-boss",
+                "occurred_on": "2026-11-18",
+                "starts_at": "2026-11-18T21:00",
+                "event_kind": "boss",
+                "boss_name": "synthetic-added-boss",
+            },
+        )
+        self.assertIn("일정 ", added)
+        event_id = web.CONN.execute(
+            "SELECT event_id FROM events WHERE name = ?",
+            ("synthetic-added-boss",),
+        ).fetchone()["event_id"]
+        stored_event = web.CONN.execute(
+            "SELECT origin, starts_at, occurred_on FROM events WHERE event_id = ?",
+            (event_id,),
+        ).fetchone()
+        self.assertEqual(stored_event["origin"], "operator_entry")
+        self.assertEqual(stored_event["starts_at"], "2026-11-18T21:00")
+
+        unmarked = self.post(
+            "/g/g-zeus/participations",
+            {
+                "actor": "u-zeus-op",
+                "guild_id": "g-zeus",
+                "event_id": event_id,
+                "character_id": "c-zeus-c",
+                "participation_status": "unmarked",
+            },
+        )
+        self.assertIn("참여 unmarked", unmarked)
+        self.assertEqual(
+            web.CONN.execute(
+                "SELECT status FROM participations WHERE event_id = ? AND character_id = ?",
+                (event_id, "c-zeus-c"),
+            ).fetchone()["status"],
+            "unmarked",
+        )
+        rejected = self.post(
+            "/g/g-zeus/participations",
+            {
+                "actor": "u-zeus-op",
+                "guild_id": "g-zeus",
+                "event_id": event_id,
+                "character_id": "c-zeus-a",
+                "participation_status": "absent",
+            },
+        )
+        self.assertIn("participation_status_invalid", rejected)
+        self.assertEqual(
+            web.CONN.execute("SELECT COUNT(*) FROM participations WHERE status = 'absent'").fetchone()[0],
+            0,
+        )
+        for character_id in ("c-zeus-a", "c-zeus-b", "c-zeus-c"):
+            self.post(
+                "/g/g-zeus/participations",
+                {
+                    "actor": "u-zeus-op",
+                    "guild_id": "g-zeus",
+                    "event_id": event_id,
+                    "character_id": character_id,
+                    "participation_status": "present",
+                },
+            )
+        graded = self.post(
+            "/g/g-zeus/grades",
+            {
+                "actor": "u-zeus-op",
+                "guild_id": "g-zeus",
+                "item_id": "item-zeus-rare",
+                "grade_status": "kept",
+            },
+        )
+        self.assertIn("등급 상태 kept", graded)
+        item = web.CONN.execute("SELECT grade, grade_status FROM items WHERE item_id = 'item-zeus-rare'").fetchone()
+        self.assertEqual(item["grade"], "rare")
+        self.assertEqual(item["grade_status"], "kept")
+
+        drafted = self.post(
+            "/g/g-zeus/settlements",
+            {
+                "actor": "u-zeus-op",
+                "guild_id": "g-zeus",
+                "event_id": event_id,
+                "participant": ["c-zeus-a", "c-zeus-b", "c-zeus-c"],
+                "budget_minor": "10",
+                "currency": "synthetic-coin",
+            },
+        )
+        self.assertIn("초안 ", drafted)
+        run_id = drafted.split("초안 ", 1)[1].split(" ", 1)[0]
+        self.assertTrue(run_id.startswith("run-"))
+        member_during = self.get("/g/g-zeus?actor=u-zeus-mem")
+        self.assertNotIn(run_id, member_during)
+        self.assertNotIn("<form", member_during)
+        self.assertEqual(
+            web.CONN.execute("SELECT status FROM settlement_runs WHERE run_id = ?", (run_id,)).fetchone()["status"],
+            "draft",
+        )
+
+        denied = self.post(
+            f"/runs/{run_id}/approve",
+            {"actor": "u-zeus-op", "guild_id": "g-zeus"},
+        )
+        self.assertIn("approver_must_differ", denied)
+        self.assertEqual(
+            web.CONN.execute("SELECT status FROM settlement_runs WHERE run_id = ?", (run_id,)).fetchone()["status"],
+            "draft",
+        )
+        approved = self.post(
+            f"/runs/{run_id}/approve",
+            {"actor": "u-zeus-ap", "guild_id": "g-zeus"},
+        )
+        self.assertIn("정산 초안을 승인했다.", approved)
+        self.assertEqual(
+            web.CONN.execute(
+                "SELECT status, approved_by, created_by FROM settlement_runs WHERE run_id = ?",
+                (run_id,),
+            ).fetchone()["approved_by"],
+            "u-zeus-ap",
+        )
+        posted = self.post(
+            f"/runs/{run_id}/post",
+            {"actor": "u-zeus-op", "guild_id": "g-zeus", "idempotency_key": "flow-post-1"},
+        )
+        self.assertIn("원장 항목", posted)
+        run = web.CONN.execute(
+            "SELECT status, remainder_minor, budget_minor FROM settlement_runs WHERE run_id = ?",
+            (run_id,),
+        ).fetchone()
+        self.assertEqual(run["status"], "posted")
+        self.assertEqual(run["budget_minor"], 10)
+        lines = web.CONN.execute(
+            "SELECT amount_minor FROM settlement_lines WHERE run_id = ? ORDER BY character_id",
+            (run_id,),
+        ).fetchall()
+        member = self.get("/g/g-zeus?actor=u-zeus-mem")
+        self.assertIn("synthetic-added-boss", member)
+        self.assertIn(f"예산 {run['budget_minor']}.", member)
+        self.assertIn(f"잔여 {run['remainder_minor']}.", member)
+        for line in lines:
+            self.assertIn(f"<td>{line['amount_minor']}</td>", member)
+        self.assertNotIn(run_id, member)
+        self.assertNotIn("<form", member)
+        self.assertNotIn("synthetic-lordsnine", member)
+
+    def test_tax_and_siege_pools_reject_character_payouts(self):
+        from service import web
+
+        for payout_id in ("pay-zeus-tax", "pay-zeus-siege"):
+            before = web.CONN.execute(
+                "SELECT character_id, amount_minor, status FROM payouts WHERE payout_id = ?",
+                (payout_id,),
+            ).fetchone()
+            body = self.post(
+                f"/payouts/{payout_id}/character",
+                {
+                    "actor": "u-zeus-op",
+                    "guild_id": "g-zeus",
+                    "character_id": "c-zeus-a",
+                    "amount_minor": "10",
+                },
+            )
+            self.assertIn("pool_not_character_payout", body)
+            after = web.CONN.execute(
+                "SELECT character_id, amount_minor, status FROM payouts WHERE payout_id = ?",
+                (payout_id,),
+            ).fetchone()
+            self.assertIsNone(after["character_id"])
+            self.assertIsNone(after["amount_minor"])
+            self.assertEqual(after["status"], "unresolved")
+            self.assertEqual(after["character_id"], before["character_id"])
+            self.assertEqual(after["amount_minor"], before["amount_minor"])
+            self.assertNotIn("synthetic-lordsnine", body)
+
+
+class ReviewCellTest(unittest.TestCase):
+    def test_exact_header_returns_sheet_and_cell_without_a_value(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "headers.xlsx"
+            _xlsx(path, "loot", "B4", "등급")
+            found = locate_zeus(path)
+        self.assertEqual(found["grade"], {"sheet": "loot", "cell": "B4"})
+        self.assertEqual(found["tax_rate"], "unresolved")
+        self.assertEqual(found["formula"], "unresolved")
+        self.assertEqual(found["opening_balance"], "unresolved")
+        self.assertNotIn("value", found["grade"])
+
+    def test_fee_sentence_is_not_a_tax_rate_cell(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "fees.xlsx"
+            _xlsx(path, "ledger", "E2", "수수료 결제")
+            found = locate_lordsnine(path)
+        self.assertEqual(set(found.values()), {"unresolved"})
+
+    def test_missing_workbook_stays_unresolved(self):
+        found = locate_hit2(Path("/no/such/guildops-workbook.xlsx"))
+        self.assertEqual(
+            found,
+            {"grade": "unresolved", "tax_rate": "unresolved", "formula": "unresolved", "opening_balance": "unresolved"},
+        )
+
+    def test_local_workbooks_have_no_labeled_review_cells(self):
+        locate = {"zeus": locate_zeus, "lordsnine": locate_lordsnine, "hit2": locate_hit2}
+        names = ("zeus", "lordsnine", "hit2")
+        for name, path in zip(names, DEFAULT_FILES, strict=True):
+            found = locate[name](path)
+            self.assertEqual(
+                found,
+                {"grade": "unresolved", "tax_rate": "unresolved", "formula": "unresolved", "opening_balance": "unresolved"},
+                name,
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
