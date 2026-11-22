@@ -76,15 +76,34 @@ def add_merge(payload: dict, destination: str, item: dict) -> dict:
     return item
 
 
-def name_value_rows(cells: dict, *, start: int = 2, end: int = 21, name_col: str = "A", value_col: str = "B"):
+def last_row(cells: dict) -> int:
+    last = 1
+    for ref in cells:
+        digits = "".join(ch for ch in ref if ch.isdigit())
+        if digits:
+            last = max(last, int(digits))
+    return last
+
+
+def name_value_rows(cells: dict, *, start: int = 2, end: int | None = None, name_col: str = "A", value_col: str = "B"):
     rows = []
-    for row in range(start, end):
+    stop = end if end is not None else last_row(cells) + 1
+    for row in range(start, stop):
         name = cell(cells, f"{name_col}{row}")
         value = cell(cells, f"{value_col}{row}")
         if not name and not value:
             continue
         rows.append((f"{name_col}{row}", name, f"{value_col}{row}", value))
     return rows
+
+
+def digit_text(value: str) -> bool:
+    text = value.replace(",", "").strip()
+    if not text:
+        return False
+    if text[0] in "+-":
+        text = text[1:]
+    return text.replace(".", "", 1).isdigit()
 
 
 def cell(cells: dict, ref: str) -> str:

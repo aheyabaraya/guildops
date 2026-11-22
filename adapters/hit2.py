@@ -8,6 +8,7 @@ from adapters.common import (
     add_merge,
     cell,
     empty_payload,
+    last_row,
     mapping,
     name_value_rows,
     proposal_shell,
@@ -72,24 +73,44 @@ def _roster(contract, sheet, cells, file_hash):
     payload = empty_payload()
     evidence = []
     forced_unconnected = sheet == "synthetic-roster-unconnected"
-    for row in range(2, 21):
-        name = cell(cells, f"A{row}")
-        if not name:
-            continue
-        power = "" if forced_unconnected else cell(cells, f"C{row}")
-        status = "recorded" if power else "unconnected"
-        item = {
-            "kind": "combat_power",
-            "display_name": name,
-            "written_value": power,
-            "cell": f"C{row}",
-            "status": status,
-        }
-        payload["specs"].append(item)
-        add_merge(payload, "roster", item)
-        evidence.append(f"A{row}")
-        if power:
-            evidence.append(f"C{row}")
+    name_headers = []
+    power_col = ""
+    for ref, raw in cells.items():
+        label = str(raw).strip()
+        letters = "".join(ch for ch in ref if ch.isalpha())
+        row = int("".join(ch for ch in ref if ch.isdigit()) or "0")
+        if label == "길드원":
+            name_headers.append((row, letters))
+        if label == "전투력":
+            power_col = letters
+    if name_headers:
+        header_row = min(row for row, _ in name_headers)
+        start = header_row + 1
+        name_cols = [col for row, col in name_headers if row == header_row]
+    else:
+        start = 2
+        name_cols = ["A"]
+        power_col = power_col or "C"
+    for row in range(start, last_row(cells) + 1):
+        for name_col in name_cols:
+            name = cell(cells, f"{name_col}{row}")
+            if not name or name == "길드원":
+                continue
+            power_ref = f"{power_col}{row}" if power_col else f"{name_col}{row}"
+            power = "" if forced_unconnected or not power_col else cell(cells, power_ref)
+            status = "recorded" if power else "unconnected"
+            item = {
+                "kind": "combat_power",
+                "display_name": name,
+                "written_value": power,
+                "cell": power_ref,
+                "status": status,
+            }
+            payload["specs"].append(item)
+            add_merge(payload, "roster", item)
+            evidence.append(f"{name_col}{row}")
+            if power:
+                evidence.append(power_ref)
     if not evidence:
         evidence = ["A2"]
     proposal = proposal_shell(

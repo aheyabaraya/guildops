@@ -26,15 +26,15 @@
 | R18 | 참여의 `absent`는 거절된다. `unmarked`는 참석이 아니다. | `record_participation` |
 | R19 | 세금과 공성 풀은 캐릭터 지급이 아니다. 금액과 캐릭터는 비어 있고 unresolved다. | `refuse_pool_character_payout` |
 | R20 | 등급·세율·수식·기초잔액 칸 찾기는 시트와 칸만 돌려주고 값은 돌려주지 않는다. 없는 칸은 unresolved다. | `adapters/common.py` `locate_labeled_cells` |
-| R21 | 총무와 구성원은 시트와 은행을 본다. 총무 시트만 입력 칸이 있다. `POST /login`은 쿠키로 입장하고, Discord OAuth는 붙지 않는다. | `service/web.py`, `service/ui.py` |
+| R21 | 총무와 구성원은 7일 대시보드에서 몫·은행·전투력·이번 주를 본다. 총무만 오늘 보탐 초안 칸이 있다. `POST /login`은 쿠키로 입장하고, Discord OAuth는 붙지 않는다. | `service/web.py` `_face_page` |
 | R22 | 구성원, 다른 길드, 승인자의 일정 추가와 구성원의 분배 초안 POST는 403이고 금액 표를 돌려주지 않는다. | `require_role` |
 | R23 | 검토 행은 제우스 문구 불일치, 로드나인 합계 차이, 히트2 수식을 보여 주고 그 항목의 계산 금액을 만들지 않는다. | `dashboard_view`, `service/samples.py` |
 | R24 | 우선 source 시트만 메모리 DB에 들인다. 계산 시트는 건너뛰고 xlsx는 저장소에 두지 않는다. | `service/sheet_records.py` |
 | R25 | AX 노드 순서는 아홉 개이고 `human_packet`이 `implement`보다 앞이다. `work_units`의 `sheet_merge`와 `game_essentials`는 노드가 아니다. | `ax-agent/graph.yaml`, `python3 -m unittest ax-agent.test_check_node_output` |
 | R26 | 노드 출력 검사는 모델을 호출하지 않는다. 판단 누락, 근거 누락, 한 문장, 승인된 금액 상태는 거부한다. | `python3 ax-agent/check_node_output.py` |
 | R27 | 노드 모델 컨텍스트는 공통 절차, 노드 산문, 적용 팩으로 나뉘고 제품 팩과 파일을 섞지 않는다. | `ax-agent/model-context/`, `context_for_node.py` |
-| R28 | 총무 시트는 보탐/공성·참석·내판가로 엔빵 초안을 만들고 같은 시트에 몫을 남긴다. 구성원의 그 POST는 403이다. | `POST /g/{guild}/tonight`, `POST /g/{guild}/bridge/attendance` |
-| R29 | 구성원 홈은 위 요약과 한 시트다. 초안 열이 없다. 은행은 `/bank`의 자기 이력이다. 금액은 반영된 줄만이다. | `service/ui.py` `home_page`, `bank_page` |
+| R28 | 총무만 오늘 보탐 참석·내판가로 엔빵 초안을 만든다. 구성원의 `POST /g/{guild}/tonight`는 403이다. 초안은 원장에 바로 안 넣는다. | `create_tonight_split`, `POST /g/{guild}/tonight` |
+| R29 | 구성원 홈은 7일 대시보드다. 전투력 칸이 있고 엔빵 폼이 없다. `/bank`와 `/raid`는 대시보드 칸으로 보낸다. 금액은 반영된 줄만이다. | `service/web.py` `_face_page` |
 | R30 | 도움 채팅은 배분·은행·시트만 안내하고 승인·병합 문장은 거절한다. | `service/chat.py`, `POST /g/{guild}/chat` |
 | R31 | 출석 JSON은 로컬 버튼과 Discord 봇이 같은 모양이다. 토큰은 저장소에 없다. | `service/bridge.py` |
 | R32 | 전투력과 포인트는 스펙/기여 필드다. 매핑 대상은 허용 목록의 `characters` 또는 `evidence`이고 `amount_effect`는 `none`이다. 원장 승인처럼 적은 제안은 거부된다. 칸이 없으면 `unconnected`이지 0이 아니다. | `adapters/zeus.py`, `adapters/lordsnine.py`, `adapters/hit2.py`, `check/check_mapping_proposal.py`, `adapters.test_essentials` |

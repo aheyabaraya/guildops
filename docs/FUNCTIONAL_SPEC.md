@@ -77,21 +77,21 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 
 ## 대시보드
 
-`dashboard_view`가 한 달 시나리오에서 내 정산, 이번 달, 검토, 분배금, 은행잔고, 보탐 기록을 읽는다. 금액은 반영된 `settlement_lines`와 `ledger_entries`에서 읽고 다시 나누지 않는다. 멤버십이 없으면 금액 표 없이 거절한다. 내 정산은 `kept` 연결의 반영 줄만 읽고, 길드 잔여는 개인 줄과 섞지 않는다.
+`dashboard_view`가 7일 창과 반영된 몫·은행·전투력·이번 주 보탐·병합 탭을 읽는다. 금액은 반영된 `settlement_lines`와 `ledger_entries`에서 읽고 다시 나누지 않는다. 전투력은 `character_specs`이며 원장이 아니다. 칸이 없으면 “아직 연결 전”이다. 멤버십이 없으면 금액 표 없이 거절한다.
 
 역할 화면:
 
 | 역할 | 화면 |
 | --- | --- |
-| 입장 `/` | Discord 버튼이 위에 있다. 연결 전이라 테스트 역할로 들어간다. 로그인 뒤 홈은 요약+시트다. |
-| member 홈 `/g/{guild}` | 위 요약 + 한 시트. 내 행, 이번 분배, 은행. 초안 열과 폼 없음. |
-| member 은행 `/g/{guild}/bank` | 잔액 큰 숫자, 상위 3카드, 자기 이력 표. 전체 명단을 다시 그리지 않는다. |
-| 총무 시트 `/g/{guild}` · `/raid` | 같은 시트. 보탐/공성 종류, 참석 체크, 내판가, 엔빵 초안. Discord 봇과 같은 JSON 자리. 토큰 없음. |
-| 배분 결과 `/g/{guild}/e/{event}` | Recap 숫자 + 상위 카드 + 명단. 승인자는 승인 버튼. |
-| 도움 | 오른쪽 탭. 열면 화면의 1/4. Grok 채팅 면. 승인·병합은 거절. |
-| 로컬 시트 | `serve`가 우선 source 시트를 메모리에 넣고 명단·일정을 붙인다. 닉네임은 저장소에 두지 않는다. 시트 금액은 총무 시트의 미승인 열이다. |
+| 입장 `/` | 테스트 역할로 들어간다. Discord OAuth는 없다. |
+| member 홈 `/g/{guild}` | 7일 대시보드. Recap 큰 숫자, 내 전투력, 이번 주 보탐, 명단/이번 주/기여/은행 탭, 검토, 챗봇 자리. 엔빵 폼 없음. |
+| `/g/{guild}/bank` · `/raid` | 대시보드 은행·이번 주 칸으로 보낸다. |
+| 총무 홈 | 구성원과 같고, 오늘 보탐 초안(참석·내판가)이 있다. |
+| 승인자 홈 | 구성원과 같고, 초안 승인 버튼이 있다. 엔빵 폼 없음. |
+| 배분 결과 `/g/{guild}/e/{event}` | 참여·아이템·원장. 구성원에게 폼 없음. |
+| 로컬 시트 | `serve`가 시작 때 워크북을 한 번 읽고 03 어댑터로 스펙을 올린다. 원장에 넣지 않는다. 닉네임은 저장소에 두지 않는다. |
 
-`POST /g/{guild}/tonight`은 운영자가 참여자와 내판가를 한 번에 넣는다. 성공하면 같은 시트에 초안 몫과 길드 잔여가 보인다. 반영 전에는 구성원 시트에 그 일정이 없다. 구성원의 같은 POST는 403이다.
+`POST /g/{guild}/tonight`은 운영자가 참여자와 내판가로 엔빵 초안을 만든다. 반영 전에는 구성원 Recap이 그 금액을 쓰지 않는다. 구성원의 같은 POST는 403이다.
 
 구성원 `#glance`는 반영된 내 몫의 마지막 일정, 그 합, 정책 문구와 근거만 읽는다. 초안은 넣지 않는다.
 
@@ -117,4 +117,4 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 
 `python3 ax-agent/check_node_output.py`는 노드 출력을 검사한다. 모델을 호출하지 않는다. 판단 누락, 근거 누락, 근거에 연결되지 않은 출력, 한 문장 출력, `approved`와 `posted`와 `locked`는 거부한다. 출력 상태는 `proposed`, `needs_human`, `rejected`만 된다.
 
-모델 컨텍스트는 `ax-agent/model-context/`에서 공통 절차, 노드 산문 아홉 개, 적용 팩으로 나뉜다. 제품 팩 `model-context/features/`와 다른 파일이다. `python3 ax-agent/context_for_node.py`는 그 노드가 읽을 경로만 낸다. 금액 규칙과 충돌하면 루트 `AGENTS.md`와 매핑 계약이 이긴다. 이 그래프는 금액을 승인하지 않고, 신원을 합치지 않고, 목록 밖 표를 만들지 않는다. 시트를 받아 명단과 은행을 채우는 실행기가 아니다. `serve`는 이 그래프를 호출하지 않는다. 이 문서 PR은 그래프 설계 맥락(`work_units`, 적용 팩, 노드 질문)만 고친다. 노드·러너 구현은 `goals/plans/09-ax-agent-after.md`다. 다음 코드는 `goals/plans/03-adapters-essentials.md`다.
+모델 컨텍스트는 `ax-agent/model-context/`에서 공통 절차, 노드 산문 아홉 개, 적용 팩으로 나뉜다. 제품 팩 `model-context/features/`와 다른 파일이다. `python3 ax-agent/context_for_node.py`는 그 노드가 읽을 경로만 낸다. 금액 규칙과 충돌하면 루트 `AGENTS.md`와 매핑 계약이 이긴다. 이 그래프는 금액을 승인하지 않고, 신원을 합치지 않고, 목록 밖 표를 만들지 않는다. 시트를 받아 명단과 은행을 채우는 실행기가 아니다. `serve`는 이 그래프를 호출하지 않는다. 이 문서 PR은 그래프 설계 맥락(`work_units`, 적용 팩, 노드 질문)만 고친다. 노드·러너 구현은 `goals/plans/09-ax-agent-after.md`다. 다음 코드는 `goals/plans/05-chatbot-grok.md`다.

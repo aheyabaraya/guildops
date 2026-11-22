@@ -278,3 +278,13 @@
 - 히트2 길드원 정보에 스펙 열이 없으면 상태는 `unconnected`이고 값은 0이 아니다.
 - 초안 표 `character_specs`에 스펙을 남긴다. 매핑 승인이 원장 행을 만들지 않는다.
 - 진입점 검사 `python3 -m unittest adapters.test_essentials`.
+
+## 0.2.8 기록 — 2026-11-23 — 04 로컬 7일 대시보드
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다.
+
+- `/g/{guild}`가 Recap 큰 숫자, 전투력, 이번 주 보탐, 명단/이번 주/기여/은행 탭, 검토, 챗봇 자리를 그린다.
+- 구성원 HTML에 `tonight` 폼이 없다. 칸이 없으면 “아직 연결 전”이다. 원본 탭을 메뉴에 나열하지 않는다.
+- 총무만 `POST /g/{guild}/tonight`으로 엔빵 초안을 만든다. `/bank` `/raid`는 대시보드로 보낸다.
+- `serve` 시작 때 `service/ingest.py`가 로컬 워크북을 한 번 읽고 스펙을 올린다. 원장 행을 만들지 않는다.
+- 검사 `python3 -m unittest service.test_local_service.DashboardFaceTest`.

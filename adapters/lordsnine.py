@@ -134,10 +134,24 @@ def _points(contract, sheet, cells, file_hash):
     return {"proposal": proposal, "issues": issues, "payload": payload}
 
 
+def _combat_rows(cells: dict):
+    power_col = ""
+    header_row = 0
+    for ref, raw in cells.items():
+        if str(raw).strip() != "이주 전투력":
+            continue
+        power_col = "".join(ch for ch in ref if ch.isalpha())
+        header_row = int("".join(ch for ch in ref if ch.isdigit()) or "0")
+        break
+    if power_col and header_row:
+        return name_value_rows(cells, start=header_row + 1, name_col="B", value_col=power_col)
+    return name_value_rows(cells)
+
+
 def _combat(contract, sheet, cells, file_hash):
     payload = empty_payload()
     evidence = []
-    for name_cell, name, value_cell, value in name_value_rows(cells):
+    for name_cell, name, value_cell, value in _combat_rows(cells):
         if not name:
             continue
         item = {

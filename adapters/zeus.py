@@ -7,7 +7,9 @@ from adapters.common import (
     POWER_SHEETS,
     add_merge,
     cell,
+    digit_text,
     empty_payload,
+    last_row,
     mapping,
     name_value_rows,
     proposal_shell,
@@ -89,10 +91,34 @@ def _policy(contract, sheet, cells, file_hash, issues):
     return {"proposal": proposal, "issues": issues, "payload": payload}
 
 
+def _combat_pairs(cells: dict):
+    rows = list(name_value_rows(cells))
+    if any(name for _, name, _, value in rows if name and value):
+        return rows
+    found = []
+    skip = {"클래스별 전투력 현황", "이름", "전투력", "클래스"}
+    last = last_row(cells)
+    columns = []
+    for ref in cells:
+        letters = "".join(ch for ch in ref if ch.isalpha())
+        if letters and letters not in columns:
+            columns.append(letters)
+    columns.sort(key=lambda col: (len(col), col))
+    for row in range(1, last + 1):
+        for index, name_col in enumerate(columns[:-1]):
+            value_col = columns[index + 1]
+            name = cell(cells, f"{name_col}{row}")
+            value = cell(cells, f"{value_col}{row}")
+            if not name or name in skip or not digit_text(value):
+                continue
+            found.append((f"{name_col}{row}", name, f"{value_col}{row}", value))
+    return found
+
+
 def _combat(contract, sheet, cells, file_hash):
     payload = empty_payload()
     evidence = []
-    for name_cell, name, value_cell, value in name_value_rows(cells):
+    for name_cell, name, value_cell, value in _combat_pairs(cells):
         if not name:
             continue
         status = "recorded" if value else "unconnected"

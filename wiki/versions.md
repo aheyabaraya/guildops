@@ -34,6 +34,7 @@
 | 7일 대시보드·병합·연결 시점 | 2026-11-22, 기계 버전은 `0.2.8` 유지 | D31–D38, `goals/plans/` |
 | 01·02 문서 잠금, 다음 코드 03 | 2026-11-23, 기계 버전은 `0.2.8` 유지 | `docs/DASHBOARD_SPEC.md`, `docs/SHEET_MERGE.md`, `goals/plans/03-adapters-essentials.md` |
 | 03 어댑터 필수 추출 | 2026-11-23, 기계 버전은 `0.2.8` 유지 | `adapters/`, `schema/draft/schema.sql` `character_specs`, `adapters.test_essentials` |
+| 04 로컬 7일 대시보드 | 2026-11-23, 기계 버전은 `0.2.8` 유지 | `service/web.py`, `service/ingest.py`, `service.test_local_service` |
 
 검사기는 `VERSION`과 계약 JSON의 이 값들이 같은지 확인한다. 다르면 스위트는 실패한다.
 

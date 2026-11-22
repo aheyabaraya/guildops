@@ -313,8 +313,12 @@ class WebTest(unittest.TestCase):
                 timeout=5,
             ).read().decode("utf-8")
             self.assertIn('id="mine-table"', member)
+            self.assertIn('id="week-table"', member)
             self.assertIn('id="month-table"', member)
             self.assertIn('id="review-table"', member)
+            self.assertIn('id="combat"', member)
+            self.assertNotIn('id="tonight"', member)
+            self.assertNotIn("sheet-grid", member)
             posted = web.CONN.execute(
                 """SELECT budget_minor, remainder_minor FROM settlement_runs
                    WHERE event_id = 'e-zeus-w1-mon' AND status = 'posted'"""

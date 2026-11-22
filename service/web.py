@@ -14,6 +14,7 @@ from service.pipeline import (
     add_boss_time,
     approve_settlement,
     create_equal_split,
+    create_tonight_split,
     dashboard_view,
     event_view,
     login_identities,
@@ -93,10 +94,15 @@ header#mast {{ background: #fff; border: 1px solid var(--line); border-radius: 1
 header#mast p {{ margin: 0.15rem 0; }}
 header#mast nav {{ margin: 0.55rem 0 0; }}
 header#mast nav a {{ margin-right: 0.75rem; color: var(--shared); }}
-#counts {{ display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.7rem; margin: 0 0 1.2rem; padding: 0; list-style: none; }}
-#counts li {{ background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 0.75rem 0.9rem; }}
-#counts .label {{ display: block; color: var(--muted); font-size: 0.78rem; }}
-#counts .value {{ display: block; font-size: 1.45rem; font-weight: 700; }}
+#counts, #recap {{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7rem; margin: 0 0 1.2rem; padding: 0; list-style: none; }}
+#counts li, #recap li {{ background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 0.75rem 0.9rem; }}
+#counts .label, #recap .label {{ display: block; color: var(--muted); font-size: 0.78rem; }}
+#counts .value, #recap .value {{ display: block; font-size: 1.45rem; font-weight: 700; }}
+#tabs {{ display: flex; gap: 0.6rem; margin: 0 0 1rem; flex-wrap: wrap; }}
+#tabs a {{ color: var(--shared); }}
+#combat {{ background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.15rem; margin-bottom: 1.2rem; }}
+#chatbot {{ background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.15rem; margin-bottom: 1.2rem; }}
+#tonight {{ background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.15rem; margin-bottom: 1.2rem; }}
 .lane {{ background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.15rem 0.4rem; margin-bottom: 1.2rem; }}
 .lane-shared {{ border-top: 6px solid var(--shared); }}
 .lane-personal {{ border-top: 6px solid var(--personal); }}
@@ -268,6 +274,7 @@ def _mast(view: dict, event_id: str = "") -> str:
         f"<p>게임 {html.escape(view['game_key'])}</p>"
         f"<p>길드 {html.escape(view['guild_name'])}</p>"
         f"<p>기간 {html.escape(view['period'])}</p>"
+        f"<p>이번 주 {html.escape(view['week_label'])}</p>"
         f"<p>역할 {html.escape(ROLE_LABEL[view['role']])}</p>"
         f"<p>{SESSION_NOTE}</p>"
         f"<nav>{''.join(role_links)}</nav>"
@@ -654,14 +661,196 @@ def _guild_page(guild_id: str, actor_id: str, notice: str = "") -> bytes:
     view = dashboard_view(CONN, actor_id, guild_id)
     if not view["allowed"]:
         return _denied(guild_id)
-    if view["role"] == "operator":
-        return _desk_page(view, actor_id, notice)
-    if view["role"] == "approver":
-        return _approve_page(view, actor_id, notice)
+    return _face_page(view, actor_id, notice)
+
+
+def _recap_list(view: dict) -> str:
+    recap = view["recap"]
+    items = [
+        ("recap-share", "내 몫", recap["share"]),
+        ("recap-bank", "내 은행", recap["bank"]),
+        ("recap-attendance", "이번 주 참여", recap["attendance"]),
+    ]
+    chips = "".join(
+        f'<li id="{html.escape(chip_id)}"><span class="label">{html.escape(label)}</span>'
+        f'<span class="value">{html.escape(_amount_text(value))}</span></li>'
+        for chip_id, label, value in items
+    )
+    return f'<ul id="recap">{chips}</ul>'
+
+
+def _combat_section(view: dict) -> str:
+    return (
+        '<section id="combat">'
+        "<h2>내 전투력</h2>"
+        f'<p id="combat-value">{html.escape(view["combat"]["label"])}</p>'
+        "</section>"
+    )
+
+
+def _week_raid_section(view: dict, actor_id: str) -> str:
+    guild_id = view["guild_id"]
+    rows = []
+    for item in view["week_raids"]:
+        href = (
+            f"/g/{html.escape(guild_id)}/e/{html.escape(item['event_id'])}"
+            f"?actor={html.escape(actor_id)}"
+        )
+        attended = "왔어요" if item["attended"] else "아직 기록 전"
+        rows.append(
+            "<tr>"
+            f"<td>{html.escape(item['occurred_on'])}</td>"
+            f"<td><a href=\"{href}\">{html.escape(item['name'])}</a></td>"
+            f"<td>{html.escape(item['boss_name'] or '—')}</td>"
+            f"<td>{html.escape(attended)}</td>"
+            "</tr>"
+        )
+    empty = "" if rows else '<p class="empty">이번 주 보탐이 없어요.</p>'
+    return (
+        '<section id="week-raids">'
+        "<h2>이번 주 보탐</h2>"
+        '<table id="week-table">'
+        "<thead><tr><th>날짜</th><th>일정</th><th>보스</th><th>나</th></tr></thead>"
+        f"<tbody>{''.join(rows)}</tbody></table>{empty}</section>"
+    )
+
+
+def _roster_table(view: dict) -> str:
+    body = "".join(
+        "<tr>"
+        f"<td>{html.escape(row['display_name'])}</td>"
+        f"<td>{html.escape(row['combat_label'])}</td>"
+        "</tr>"
+        for row in view["roster"]
+    )
+    empty = "" if view["roster"] else '<p class="empty">명단이 없어요.</p>'
+    return (
+        '<table id="roster-table" class="character-table">'
+        "<thead><tr><th>이름</th><th>전투력</th></tr></thead>"
+        f"<tbody>{body}</tbody></table>{empty}"
+    )
+
+
+def _contribution_table(view: dict) -> str:
+    body = "".join(
+        "<tr>"
+        f"<td>{html.escape(row['display_name'])}</td>"
+        f"<td>{html.escape(row['written_value'])}</td>"
+        "</tr>"
+        for row in view["contribution"]
+    )
+    empty = "" if view["contribution"] else '<p class="empty">기여 칸이 아직 연결 전이에요.</p>'
+    return (
+        '<table id="contribution-table">'
+        "<thead><tr><th>이름</th><th>포인트</th></tr></thead>"
+        f"<tbody>{body}</tbody></table>{empty}"
+    )
+
+
+def _bank_tab_table(view: dict) -> str:
+    spec_body = "".join(
+        "<tr>"
+        f"<td>{html.escape(row['label'])}</td>"
+        f"<td>{html.escape(row['written_value'])}</td>"
+        "</tr>"
+        for row in view["bank_tab"]
+    )
+    return (
+        '<table id="bank-tab-table">'
+        "<thead><tr><th>항목</th><th>적힌 값</th></tr></thead>"
+        f"<tbody>{spec_body}</tbody></table>"
+        f"{_personal_bank_table(view['personal_bank'])}"
+        f"{_bank_table(view['bank'], 'bank-table')}"
+    )
+
+
+def _tonight_section(view: dict, actor_id: str) -> str:
+    if view["role"] != "operator":
+        return ""
+    guild_id = view["guild_id"]
+    if not view["sheet_connected"]:
+        connect = "<p>플레이시트를 연결해요</p>"
+    else:
+        connect = ""
+    boxes = "".join(
+        "<p><label>"
+        f'<input type="checkbox" name="participant" value="{html.escape(row["character_id"])}"> '
+        f"{html.escape(row['display_name'])}"
+        "</label></p>"
+        for row in view["characters"]
+    )
+    return (
+        f'<section id="tonight" class="desk">'
+        f"{connect}"
+        "<h2>오늘 보탐</h2>"
+        f'<form method="post" action="/g/{html.escape(guild_id)}/tonight">'
+        f'{_hidden("actor", actor_id)}{_hidden("guild_id", guild_id)}'
+        f"{boxes}"
+        '<p><label>보스 <input name="boss_name"></label></p>'
+        f'<p><label>날짜 <input name="occurred_on" value="{html.escape(view["week_end"])}"></label></p>'
+        '<p><label>내판가 <input name="sale_minor"></label></p>'
+        '<p><button type="submit">오늘 보탐 초안 만들어요</button></p>'
+        "</form></section>"
+    )
+
+
+def _approver_section(view: dict, actor_id: str) -> str:
+    if view["role"] != "approver":
+        return ""
+    return (
+        '<section id="approvals" class="approve-desk">'
+        '<div id="approve-desk"></div>'
+        "<h2>승인 대기</h2>"
+        f"{_draft_table(view, actor_id, approve=True)}"
+        "</section>"
+    )
+
+
+def _operator_drafts(view: dict, actor_id: str) -> str:
+    if view["role"] != "operator":
+        return ""
+    return (
+        '<section id="desk">'
+        "<h2>총무 업무</h2>"
+        "<h3>초안</h3>"
+        f"{_draft_table(view, actor_id, approve=False)}"
+        "</section>"
+    )
+
+
+def _face_page(view: dict, actor_id: str, notice: str = "") -> bytes:
     notice_html = f"<p>{html.escape(notice)}</p>" if notice else ""
+    member = view["role"] == "member"
+    extras = "" if member else _tonight_section(view, actor_id) + _operator_drafts(view, actor_id) + _approver_section(view, actor_id)
     body = (
-        f"{notice_html}{_mast(view)}{_count_list(view)}"
-        f"{_shared_lane(view, actor_id)}{_personal_lane(view, actor_id)}"
+        f"{notice_html}{_mast(view)}"
+        f'<p>이번 주 {html.escape(view["week_start"])}부터 {html.escape(view["week_end"])}까지예요.</p>'
+        f"{_recap_list(view)}"
+        f"{_combat_section(view)}"
+        f"{_week_raid_section(view, actor_id)}"
+        f"{extras}"
+        '<nav id="tabs">'
+        '<a href="#tab-roster">명단</a>'
+        '<a href="#tab-week">이번 주</a>'
+        '<a href="#tab-contribution">기여</a>'
+        '<a href="#tab-bank">은행</a>'
+        "</nav>"
+        '<section id="tab-roster"><h2>명단</h2>'
+        f"{_roster_table(view)}</section>"
+        '<section id="tab-week"><h2>이번 주</h2>'
+        f"{_mine_section(view)}"
+        f"{_month_section(view, actor_id, include_form=False)}"
+        f"{_payout_table(view['payouts'], 'payout-table')}"
+        f"{_payout_table(view['personal_payouts'], 'personal-payout-table')}"
+        f"{_raid_table(view['raids'], 'raid-table', actor_id, view['guild_id'])}"
+        "</section>"
+        '<section id="tab-contribution"><h2>기여</h2>'
+        f"{_contribution_table(view)}</section>"
+        '<section id="tab-bank"><h2>은행</h2>'
+        f"{_bank_tab_table(view)}</section>"
+        f"{_review_section(view)}"
+        '<section id="chatbot"><h2>챗봇</h2>'
+        "<p>왜 이 숫자예요? 칸에 있는 말로 답해요.</p></section>"
     )
     return _page(view["guild_name"], body)
 
@@ -907,7 +1096,12 @@ class Handler(BaseHTTPRequestHandler):
         if len(parts) == 2 and parts[0] == "g":
             self._send(200, _guild_page(parts[1], actor), "text/html; charset=utf-8")
             return
-        if len(parts) == 3 and parts[0] == "g" and parts[2] in {"desk", "approve"}:
+        if len(parts) == 3 and parts[0] == "g" and parts[2] in {"desk", "approve", "bank", "raid"}:
+            if parts[2] in {"bank", "raid"}:
+                anchor = "tab-bank" if parts[2] == "bank" else "week-raids"
+                query = f"?actor={actor}" if actor else ""
+                self._redirect(f"/g/{parts[1]}{query}#{anchor}")
+                return
             self._send(200, _guild_page(parts[1], actor), "text/html; charset=utf-8")
             return
         if len(parts) == 4 and parts[0] == "g" and parts[2] == "e":
@@ -992,6 +1186,20 @@ class Handler(BaseHTTPRequestHandler):
                     grade_status=form.get("grade_status", [""])[0],
                 )
                 notice = "등급 상태를 저장했습니다."
+            elif path.startswith("/g/") and path.endswith("/tonight"):
+                guild_id = path.removeprefix("/g/").removesuffix("/tonight").strip("/")
+                require_role(CONN, guild_id, actor, {"operator"})
+                created = create_tonight_split(
+                    CONN,
+                    guild_id=guild_id,
+                    actor_id=actor,
+                    participant_ids=form.get("participant", []),
+                    boss_name=form.get("boss_name", [""])[0],
+                    sale_minor=int(form.get("sale_minor", ["x"])[0]),
+                    occurred_on=form.get("occurred_on", [""])[0],
+                )
+                event_id = created["event_id"]
+                notice = f"초안을 만들었습니다. {created['remainder_minor']}"
             elif path.startswith("/g/") and path.endswith("/settlements"):
                 guild_id = path.removeprefix("/g/").removesuffix("/settlements").strip("/")
                 require_role(CONN, guild_id, actor, {"operator"})
@@ -1050,9 +1258,9 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def serve(host: str = "127.0.0.1", port: int = 8765) -> None:
-    from service.sheet_records import load_local_workbooks
+    from service.ingest import connect_local_workbooks
 
-    load_local_workbooks(CONN)
+    connect_local_workbooks(CONN)
     server = HTTPServer((host, port), Handler)
     print(f"http://{host}:{port}")
     server.serve_forever()
