@@ -83,3 +83,11 @@
 - 로컬 서비스 세션의 목표를 `goals/guildops-service.md`에 적었다. 범위는 로컬 화면과 한 달 시나리오 흐름이다.
 - PR #1과 #2는 이미 `main`에 있다. 두 세션의 PR 접두사는 `ax-agent/`와 `service/`다.
 - 그래프와 화면은 이 변경에서 만들지 않았다.
+
+## 0.2.5 기록 — 2026-11-22 — 기능 문서
+
+기계가 비교하는 `VERSION`과 매핑 계약은 바꾸지 않았다. 계약은 계속 `0.1.0-unapproved`이다.
+
+- 2026-11-22 min 규칙. 개발·엔지니어링 변경이 있으면 기능명세/요구사항/아키텍처 문서도 항상 같은 PR에서 함께 갱신한다. 문장은 `AGENTS.md`에 있다.
+- 기본 가지에 그 세 문서가 없어 `docs/FUNCTIONAL_SPEC.md`, `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`를 현재 코드 기준으로 두었다.
+- v0.4 설계서는 덮어쓰지 않았다. 설계서 10절의 `PRD.md`와 루트 `ARCHITECTURE.md`는 계속 없다.

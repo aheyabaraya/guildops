@@ -9,6 +9,7 @@
 | 스킬 | `source-to-schema-v0.1.0-unapproved` | `skills/source-to-schema/SKILL.md` |
 | 계약 상태 | `unapproved_foundation` | `VERSION`의 `contract_status` |
 | 다음 작업 기록 | 2026-11-21, 두 세션 목표 | `goals/` |
+| 현재 동작 문서 | 2026-11-22, 기본 가지 `0.2.5` 설명 | `docs/FUNCTIONAL_SPEC.md`, `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md` |
 
 검사기는 `VERSION`과 계약 JSON의 이 값들이 같은지 확인한다. 다르면 스위트는 실패한다.
 

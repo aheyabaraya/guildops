@@ -40,3 +40,4 @@ python3 check/test_check_mapping_proposal.py
 - `gaps/SERVICE_GAPS.md` — 서비스에 필요하지만 아직 열려 있는 항목.
 - `CHANGELOG.md` — `0.1.0` 파운데이션, `0.2.0` 로컬 초안, `0.2.5` 두 세션 목표.
 - `goals/` — 다음 두 세션의 목표 원문.
+- `docs/FUNCTIONAL_SPEC.md`, `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md` — 기본 가지가 지금 하는 일. 개발 변경과 같은 PR에서 고친다.
