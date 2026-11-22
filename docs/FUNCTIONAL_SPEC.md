@@ -89,9 +89,11 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 | 총무 홈 | 구성원과 같다. 연결 전에는 시트 연결, 연결 뒤에는 오늘 보탐 초안(참석·내판가)이 있다. |
 | 승인자 홈 | 구성원과 같고, 초안 승인 버튼이 있다. 엔빵 폼 없음. |
 | 배분 결과 `/g/{guild}/e/{event}` | 참여·아이템·원장. 구성원에게 폼 없음. |
-| 로컬 시트 | 총무가 xlsx 경로를 한 번 연결한다. `serve`는 연결이 있으면 시작 때 한 번 읽는다. 조회 GET은 파일을 다시 열지 않는다. 오늘 보탐·반영 POST만 파일을 연다. 닉네임은 저장소에 두지 않는다. |
+| 로컬 시트 | 총무가 xlsx 경로 또는 시트 id를 한 번 연결한다. `serve`는 연결이 있으면 시작 때 한 번 읽는다. 조회 GET은 시트를 다시 열지 않는다. 오늘 보탐·반영 POST만 연다. 닉네임은 저장소에 두지 않는다. |
 
-`POST /g/{guild}/connect`는 총무만 로컬 xlsx를 연결한다. 구성원은 403이다.
+`POST /g/{guild}/connect`는 총무만 로컬 xlsx 또는 시트 id를 연결한다. 구성원은 403이다.
+
+시트 MCP 도구는 `connect_sheet`, `pull_sheet`, `record_participation`, `record_sale`이다. 원장 반영 도구는 없다. 은행 합계 칸 쓰기는 거절한다. 조회 GET은 이 도구를 부르지 않는다. 검사는 합성 시트다.
 
 `POST /g/{guild}/tonight`은 운영자가 참여자와 내판가로 엔빵 초안을 만든다. 연결이 있으면 원본 시트를 연다. 반영 전에는 구성원 Recap이 그 금액을 쓰지 않는다. 구성원의 같은 POST는 403이다.
 
@@ -121,4 +123,4 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 
 `python3 ax-agent/check_node_output.py`는 노드 출력을 검사한다. 모델을 호출하지 않는다. 판단 누락, 근거 누락, 근거에 연결되지 않은 출력, 한 문장 출력, `approved`와 `posted`와 `locked`는 거부한다. 출력 상태는 `proposed`, `needs_human`, `rejected`만 된다.
 
-모델 컨텍스트는 `ax-agent/model-context/`에서 공통 절차, 노드 산문 아홉 개, 적용 팩으로 나뉜다. 제품 팩 `model-context/features/`와 다른 파일이다. `python3 ax-agent/context_for_node.py`는 그 노드가 읽을 경로만 낸다. 금액 규칙과 충돌하면 루트 `AGENTS.md`와 매핑 계약이 이긴다. 이 그래프는 금액을 승인하지 않고, 신원을 합치지 않고, 목록 밖 표를 만들지 않는다. 시트를 받아 명단과 은행을 채우는 실행기가 아니다. `serve`는 이 그래프를 호출하지 않는다. 이 문서 PR은 그래프 설계 맥락(`work_units`, 적용 팩, 노드 질문)만 고친다. 노드·러너 구현은 `goals/plans/09-ax-agent-after.md`다. 다음 코드는 `goals/plans/08-sheets-mcp.md`다.
+모델 컨텍스트는 `ax-agent/model-context/`에서 공통 절차, 노드 산문 아홉 개, 적용 팩으로 나뉜다. 제품 팩 `model-context/features/`와 다른 파일이다. `python3 ax-agent/context_for_node.py`는 그 노드가 읽을 경로만 낸다. 금액 규칙과 충돌하면 루트 `AGENTS.md`와 매핑 계약이 이긴다. 이 그래프는 금액을 승인하지 않고, 신원을 합치지 않고, 목록 밖 표를 만들지 않는다. 시트를 받아 명단과 은행을 채우는 실행기가 아니다. `serve`는 이 그래프를 호출하지 않는다. 이 문서 PR은 그래프 설계 맥락(`work_units`, 적용 팩, 노드 질문)만 고친다. 노드·러너 구현과 다음 코드는 `goals/plans/09-ax-agent-after.md`다.

@@ -1,6 +1,6 @@
 # 플랜 07 — 확정 기록은 Supabase `ax-guildops`
 
-**상태: 이 PR에 코드.** 다음 코드는 `goals/plans/08-sheets-mcp.md`다. 화면이 로컬에서 돈 뒤, 같은 스키마를 전용 프로젝트에 둔다. 다른 제품 DB를 쓰지 않는다. 작업 단위 `supabase`. SQL 적용은 사람 `human_packet` 뒤다. 이 슬라이스는 적용하지 않는다.
+**상태: 이 PR에 코드.** 다음 코드는 `goals/plans/09-ax-agent-after.md`다. 화면이 로컬에서 돈 뒤, 같은 스키마를 전용 프로젝트에 둔다. 다른 제품 DB를 쓰지 않는다. 작업 단위 `supabase`. SQL 적용은 사람 `human_packet` 뒤다. 이 슬라이스는 적용하지 않는다.
 
 ## 이 세션에서 꼭 고려할 것
 

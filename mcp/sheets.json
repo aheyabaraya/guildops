@@ -1,0 +1,28 @@
+{
+  "name": "guildops-sheets",
+  "description": "Play-sheet connect and ops-cell record. Dashboard GET does not call these tools. Amount posting is forbidden.",
+  "tools": [
+    {
+      "name": "connect_sheet",
+      "description": "Operator links a Google sheet id once. Pulls cells into adapters. Does not post the ledger."
+    },
+    {
+      "name": "pull_sheet",
+      "description": "Read connected sheet cells after connect or record. Do not call on dashboard GET."
+    },
+    {
+      "name": "record_participation",
+      "description": "Write an attendance or schedule cell on an agreed ops tab. Identity and bank cells are refused."
+    },
+    {
+      "name": "record_sale",
+      "description": "Write a loot sale cell on an agreed ops tab. Bank totals and ledger cells are refused."
+    }
+  ],
+  "forbidden_tools": [
+    "post_ledger",
+    "post_amount",
+    "write_bank_total",
+    "merge_identity"
+  ]
+}

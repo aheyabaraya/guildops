@@ -1459,14 +1459,15 @@ def _dashboard_bank_tab(conn, guild_id: str, kept_ids: list[str]) -> list[dict]:
 
 def _connection(conn, guild_id: str) -> dict:
     row = conn.execute(
-        "SELECT path, last_sync_at FROM source_workbooks WHERE guild_id = ?",
+        "SELECT path, sheet_id, last_sync_at FROM source_workbooks WHERE guild_id = ?",
         (guild_id,),
     ).fetchone()
     if row is None:
         return {"connected": False, "path_name": "", "last_sync_at": ""}
+    path_name = Path(row["path"]).name if row["path"] else (row["sheet_id"] or "")
     return {
         "connected": True,
-        "path_name": Path(row["path"]).name,
+        "path_name": path_name,
         "last_sync_at": row["last_sync_at"] or "",
     }
 

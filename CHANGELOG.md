@@ -316,3 +316,12 @@
 - 사람 패킷 `schema/review/PACKET.md`. 대상은 `ax-guildops`만. `aheyabaraya_prod`는 거절.
 - `python3 check/check_remote_schema.py`가 사람 없는 적용, INSERT, 토큰 파일, 보안 격차 닫힘을 거부한다.
 - `serve`의 진실은 로컬 SQLite다. 보안 격차 G1–G4는 열린 채로 둔다.
+
+## 0.2.8 기록 — 2026-11-23 — 08 시트 MCP
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다.
+
+- 우리 MCP 도구는 `connect_sheet`, `pull_sheet`, `record_participation`, `record_sale`이다. 원장 반영 도구는 없다.
+- 조회 GET은 Sheets를 부르지 않는다. 참석·내판 칸만 쓰고 은행 합계 칸은 거절한다.
+- 검사는 합성 시트다. 실길드 시트와 토큰은 저장소에 없다.
+- 검사 `python3 check/check_sheets_mcp.py`, `python3 -m unittest service.test_sheets`.

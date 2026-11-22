@@ -24,4 +24,4 @@
 
 ## 하지 않는 일
 
-`ax-agent/` 노드 추가·`serve` 연결, Discord OAuth, OCR, 공개 배포, 사람 확인 전 `ax-guildops` SQL, 닉네임 커밋, 토스 자산 복제, 조회마다 구글 시트 호출. 다음 코드는 `goals/plans/08-sheets-mcp.md`.
+`ax-agent/` 노드 추가·`serve` 연결, Discord OAuth, OCR, 공개 배포, 사람 확인 전 `ax-guildops` SQL, 닉네임 커밋, 토스 자산 복제, 조회마다 구글 시트 호출. 다음 코드는 `goals/plans/09-ax-agent-after.md`.

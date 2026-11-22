@@ -38,6 +38,7 @@
 | 05 대시보드 챗봇 | 2026-11-23, 기계 버전은 `0.2.8` 유지 | `service/chat.py`, `model-context/features/dashboard-ask.md`, `POST /g/{guild}/chat` |
 | 06 연결과 기록 | 2026-11-23, 기계 버전은 `0.2.8` 유지 | `source_workbooks`, `POST /g/{guild}/connect`, `service.test_connect` |
 | 07 `ax-guildops` 검토 패킷 | 2026-11-23, 기계 버전은 `0.2.8` 유지 | `schema/review/PACKET.md`, `schema/review/apply.sql`, `check/check_remote_schema.py` |
+| 08 시트 MCP | 2026-11-23, 기계 버전은 `0.2.8` 유지 | `mcp/sheets.json`, `service/sheets.py`, `POST /g/{guild}/connect` 시트 id |
 
 검사기는 `VERSION`과 계약 JSON의 이 값들이 같은지 확인한다. 다르면 스위트는 실패한다.
 

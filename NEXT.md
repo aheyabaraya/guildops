@@ -6,7 +6,7 @@
 
 AX 그래프는 `ax-agent/`에 있다. 노드를 쓰는 모델 컨텍스트는 `ax-agent/model-context/`다. 작성 계획 원문은 `goals/ax-agent-model-context.md`다. 로컬 서비스 화면은 한 달 시나리오 대시보드까지 동작하고, 목표 원문은 `goals/guildops-service.md`다.
 
-지금 손대는 순서는 `goals/plans/`다. 면의 목적은 `goals/guildops-service-face.md`다. 01·02 문서는 이 PR에서 잠갔다. 03부터 07까지는 이 PR에 있다. 다음 코드는 `goals/plans/08-sheets-mcp.md`다. `ax-guildops` 적용 SQL은 사람 패킷이다. 이 코드는 적용하지 않는다. 챗봇은 Grok CLI 4.6 medium이다. 실 워크북으로 로컬 화면을 시험한다. 구글 시트는 연결과 기록 때만. `ax-agent/` 노드·러너 구현은 09다. 이 문서 PR의 `work_units`·적용 팩은 설계 맥락이다.
+지금 손대는 순서는 `goals/plans/`다. 면의 목적은 `goals/guildops-service-face.md`다. 01·02 문서는 이 PR에서 잠갔다. 03부터 08까지는 이 PR에 있다. 다음 코드는 `goals/plans/09-ax-agent-after.md`다. `ax-guildops` 적용 SQL은 사람 패킷이다. 이 코드는 적용하지 않는다. 챗봇은 Grok CLI 4.6 medium이다. 실 워크북으로 로컬 화면을 시험한다. 구글 시트는 연결과 기록 때만. `ax-agent/` 노드·러너 구현은 09다. 이 문서 PR의 `work_units`·적용 팩은 설계 맥락이다.
 
 ## 지금 저장소에 있는 것
 
@@ -17,7 +17,7 @@ AX 그래프는 `ax-agent/`에 있다. 노드를 쓰는 모델 컨텍스트는 `
 
 로컬에 있는 것: 합성 시트 어댑터, 계약 검사를 거치는 매핑 승인, 균등 분배와 원장, 길드 범위 조회, 7일 대시보드, 칸 요약 챗봇, 총무 시트 연결과 기록.
 
-없는 것: min이 승인한 스키마 잠금, Discord 로그인, OCR, 공개 배포, 서비스 URL. `ax-agent/` 구현은 지금 하지 않는다. 구글 시트 OAuth는 08이다. `ax-guildops` SQL 적용은 사람 패킷(`schema/review/PACKET.md`) 뒤다.
+없는 것: min이 승인한 스키마 잠금, Discord 로그인, OCR, 공개 배포, 서비스 URL. `ax-agent/` 구현은 지금 하지 않는다. `ax-guildops` SQL 적용은 사람 패킷(`schema/review/PACKET.md`) 뒤다.
 
 채택: D27 대시보드+챗봇, D28 서비스 먼저·그래프는 나중, D29 시트 재조합은 도구. D26 한 시트 UI는 철회.
 
@@ -51,7 +51,7 @@ CLI로 프로젝트 이름을 본 것과 Grok MCP 도구를 쓰는 것은 별개
 
 사람이 쓸 구조는 게임, 그 아래 길드, 그 아래 구성원이다. 사용자와 캐릭터, 운영자와 승인자의 예시 데이터는 가상 값만 쓴다. 실제 닉네임은 넣지 않는다.
 
-시트는 유입의 첫 입력이다. 그 다음부터 참여, 보스 시간, 아이템, 분배는 사람이 이 데이터베이스에서 관리한다. 매번 시트를 다시 넣지 않는다. 처음 연결과 보탐 기록할 때만 시트에 붙는다. 조회는 DB다. 로컬은 실 xlsx가 연결의 대타다. `ax-guildops` 적용은 사람 패킷 뒤다. Google Sheets MCP는 `goals/plans/08`이다.
+시트는 유입의 첫 입력이다. 그 다음부터 참여, 보스 시간, 아이템, 분배는 사람이 이 데이터베이스에서 관리한다. 매번 시트를 다시 넣지 않는다. 처음 연결과 보탐 기록할 때만 시트에 붙는다. 조회는 DB다. 로컬은 실 xlsx가 연결의 대타다. `ax-guildops` 적용은 사람 패킷 뒤다. 구글 시트는 연결과 기록 때만 우리 MCP가 연다.
 
 첫 시트는 공통 구조로 맞춘 뒤에 들어온다. 챗봇은 그 구조에 맞게 정리하는 방법을 안내하고, 들어온 기록이 그 구조를 따르게 한다. 챗봇은 금액을 승인하지 못하고, 신원을 합치지 못하고, 목록 밖 표를 만들지 못한다. 호출은 기능 팩 하나와 Grok CLI medium이다.
 
@@ -76,8 +76,8 @@ CLI로 프로젝트 이름을 본 것과 Grok MCP 도구를 쓰는 것은 별개
 5. Grok 4.6 medium 챗봇. `05-chatbot-grok.md` — **이 PR에 코드.**
 6. 처음 연결과 기록할 때만 시트. `06-connect-and-record.md` — **이 PR에 코드.**
 7. Supabase `ax-guildops`. `07-supabase.md` — **이 PR에 코드.** 적용은 사람.
-8. 구글 시트 MCP. `08-sheets-mcp.md` — **다음 코드.**
-9. 그다음 제작 그래프. `09-ax-agent-after.md`
+8. 구글 시트 MCP. `08-sheets-mcp.md` — **이 PR에 코드.**
+9. 그다음 제작 그래프. `09-ax-agent-after.md` — **다음 코드.**
 
 `ax-guildops`에 SQL을 이 코드가 적용하지 않는다. Phase 0 잠금 문서를 승인된 것처럼 만들지 않는다.
 

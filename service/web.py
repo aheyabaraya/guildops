@@ -779,6 +779,7 @@ def _connect_section(view: dict, actor_id: str) -> str:
         f'<form method="post" action="/g/{html.escape(guild_id)}/connect">'
         f'{_hidden("actor", actor_id)}{_hidden("guild_id", guild_id)}'
         '<p><label>xlsx 경로 <input name="workbook_path"></label></p>'
+        '<p><label>시트 id <input name="sheet_id"></label></p>'
         '<p><button type="submit">시트를 연결해요</button></p>'
         "</form></section>"
     )
@@ -1222,7 +1223,13 @@ class Handler(BaseHTTPRequestHandler):
             elif path.startswith("/g/") and path.endswith("/connect"):
                 guild_id = path.removeprefix("/g/").removesuffix("/connect").strip("/")
                 require_role(CONN, guild_id, actor, {"operator"})
-                connect_source(CONN, guild_id, actor, form.get("workbook_path", [""])[0])
+                connect_source(
+                    CONN,
+                    guild_id,
+                    actor,
+                    form.get("workbook_path", [""])[0],
+                    form.get("sheet_id", [""])[0],
+                )
                 notice = "시트를 연결했어요."
                 event_id = ""
             elif path.startswith("/g/") and path.endswith("/chat"):

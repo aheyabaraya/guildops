@@ -12,6 +12,7 @@
     "model-context/",
     "service/",
     "adapters/",
+    "mcp/",
     "docs/",
     "sources/implementation/"
   ],

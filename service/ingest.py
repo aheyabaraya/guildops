@@ -1,4 +1,4 @@
-"""Connect local workbooks once. Adapters fill spec fields. Ledger stays empty."""
+"""Connect a local workbook or sheet id once. Adapters fill spec fields. Ledger stays empty."""
 
 from __future__ import annotations
 
@@ -22,22 +22,26 @@ def essential_sheet(game_key: str, name: str) -> bool:
     return False
 
 
-def ingest_workbook_essentials(conn, path: Path, guild_id: str, game_key: str) -> int:
+def ingest_sheet_cells(conn, guild_id: str, game_key: str, sheet: str, cells: dict[str, str], digest: str) -> int:
     extract = EXTRACTORS.get(game_key)
-    if extract is None or not path.is_file():
+    if extract is None or not essential_sheet(game_key, sheet):
         return 0
     contract = load_contract()
+    extracted = extract(contract, sheet, cells, digest)
+    if not extracted["proposal"].get("mappings"):
+        return 0
+    persist_extracted_specs(conn, guild_id, sheet, extracted["payload"])
+    return 1
+
+
+def ingest_workbook_essentials(conn, path: Path, guild_id: str, game_key: str) -> int:
+    if not path.is_file():
+        return 0
     digest = file_hash(path.read_bytes())
     loaded = 0
     with conn:
         for name in sheet_names(path):
-            if not essential_sheet(game_key, name):
-                continue
-            extracted = extract(contract, name, sheet_cells(path, name), digest)
-            if not extracted["proposal"].get("mappings"):
-                continue
-            persist_extracted_specs(conn, guild_id, name, extracted["payload"])
-            loaded += 1
+            loaded += ingest_sheet_cells(conn, guild_id, game_key, name, sheet_cells(path, name), digest)
     return loaded
 
 
@@ -86,8 +90,13 @@ def pull_source(conn, guild_id: str) -> dict:
     return {"pulled": True, "path_name": path.name}
 
 
-def connect_source(conn, guild_id: str, actor_id: str, path_text: str) -> dict:
+def connect_source(conn, guild_id: str, actor_id: str, path_text: str, sheet_id: str = "") -> dict:
     require_role(conn, guild_id, actor_id, {"operator"})
+    sheet_id = (sheet_id or "").strip()
+    if sheet_id:
+        from service.sheets import connect_sheet
+
+        return connect_sheet(conn, guild_id, actor_id, sheet_id)
     path = Path((path_text or "").strip()).expanduser()
     lowered = path.name.lower()
     if path.suffix.lower() not in {".xlsx", ".xlsm"} or not path.is_file():
@@ -115,6 +124,10 @@ def record_source(conn, guild_id: str, kind: str) -> dict:
     row = source_row(conn, guild_id)
     if row is None:
         return {"touched": False, "reason": "not_connected"}
+    if row["sheet_id"]:
+        from service.sheets import record_connected
+
+        return record_connected(conn, guild_id, kind)
     path = Path(row["path"])
     if not path.is_file():
         return {"touched": False, "reason": "missing_file"}
