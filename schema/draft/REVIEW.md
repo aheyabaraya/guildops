@@ -9,6 +9,7 @@
 | 묶음 | 표 | 역할 |
 | --- | --- | --- |
 | 범위 | `games`, `guilds`, `users`, `memberships`, `characters` | 게임 하나, 길드 하나, 사람, 역할, 캐릭터. 역할은 `operator`, `approver`, `member`만이다. |
+| 연결 | `source_workbooks` | 총무가 지정한 로컬 xlsx 경로와 마지막 동기화. 비밀 아님. GET은 이 표를 보고 파일을 다시 열지 않는다. |
 | 스펙 | `character_specs` | 전투력·포인트·은행 후보. `amount_effect`는 `none`. 원장이 아니다. 칸이 없으면 `unconnected`. |
 | 기록 | `events`, `participations` | 가져온 일정과 운영자가 만든 새 일정. 참여는 `present` 또는 `unmarked`이다. |
 | 정책 | `policy_versions` | 새 이벤트용 `equal_split`과, 문구 불일치를 남긴 과거 가중치. |

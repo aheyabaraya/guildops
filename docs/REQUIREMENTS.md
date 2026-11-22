@@ -38,6 +38,7 @@
 | R30 | 챗봇은 대시보드 칸만 말하고 승인·원장·병합 문장은 거절한다. CLI가 없으면 칸 안내로 내려간다. | `service/chat.py`, `POST /g/{guild}/chat`, `model-context/features/dashboard-ask.md` |
 | R31 | 출석 JSON은 로컬 버튼과 Discord 봇이 같은 모양이다. 토큰은 저장소에 없다. | `service/bridge.py` |
 | R32 | 전투력과 포인트는 스펙/기여 필드다. 매핑 대상은 허용 목록의 `characters` 또는 `evidence`이고 `amount_effect`는 `none`이다. 원장 승인처럼 적은 제안은 거부된다. 칸이 없으면 `unconnected`이지 0이 아니다. | `adapters/zeus.py`, `adapters/lordsnine.py`, `adapters/hit2.py`, `check/check_mapping_proposal.py`, `adapters.test_essentials` |
+| R33 | 시트는 처음 연결과 기록 POST에만 연다. 조회 GET은 DB만 읽는다. 구성원은 연결하지 못한다. | `service/ingest.py`, `POST /g/{guild}/connect`, `service.test_connect` |
 
 계약 버전과 `VERSION`이 다르면 검사 스위트는 실패한다. 이 요구 목록을 고친다고 그 기계 버전이 올라가는 것은 아니다.
 

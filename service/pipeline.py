@@ -980,6 +980,7 @@ def dashboard_view(conn, actor_id, guild_id) -> dict:
         "contribution": _dashboard_contribution(conn, guild_id),
         "bank_tab": _dashboard_bank_tab(conn, guild_id, list(kept_ids)),
         "sheet_connected": _sheet_connected(conn, guild_id),
+        "connection": _connection(conn, guild_id),
     }
 
 
@@ -1456,16 +1457,22 @@ def _dashboard_bank_tab(conn, guild_id: str, kept_ids: list[str]) -> list[dict]:
     return rows
 
 
+def _connection(conn, guild_id: str) -> dict:
+    row = conn.execute(
+        "SELECT path, last_sync_at FROM source_workbooks WHERE guild_id = ?",
+        (guild_id,),
+    ).fetchone()
+    if row is None:
+        return {"connected": False, "path_name": "", "last_sync_at": ""}
+    return {
+        "connected": True,
+        "path_name": Path(row["path"]).name,
+        "last_sync_at": row["last_sync_at"] or "",
+    }
+
+
 def _sheet_connected(conn, guild_id: str) -> bool:
-    specs = conn.execute(
-        "SELECT COUNT(*) FROM character_specs WHERE guild_id = ?",
-        (guild_id,),
-    ).fetchone()[0]
-    sheets = conn.execute(
-        "SELECT COUNT(*) FROM sheet_records WHERE guild_id = ?",
-        (guild_id,),
-    ).fetchone()[0]
-    return bool(specs or sheets)
+    return _connection(conn, guild_id)["connected"]
 
 
 def _dashboard_work_runs(conn, guild_id: str) -> list[dict]:

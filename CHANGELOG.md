@@ -297,3 +297,13 @@
 - `service/chat.py`가 Grok CLI `grok-4.6` medium을 한 번 부른다. 실패하면 칸 안내로 내려간다.
 - `POST /g/{guild}/chat`. 승인 문장은 거절. 은행 질문은 반영 합. 합성 픽스처만.
 - 검사 `python3 -m unittest service.test_chat`.
+
+## 0.2.8 기록 — 2026-11-23 — 06 연결과 기록
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다.
+
+- 초안 표 `source_workbooks`에 길드별 로컬 xlsx 경로와 마지막 동기화를 둔다. 경로 값은 저장소에 넣지 않는다.
+- `POST /g/{guild}/connect`는 총무만 한다. 구성원은 403이다. token·credential·`.env` 파일 이름은 거절한다.
+- 조회 GET은 DB만 읽고 워크북을 다시 열지 않는다. 오늘 보탐·반영 POST만 파일을 연다. 금액·신원 칸은 쓰지 않는다.
+- 연결 전에는 시트 연결이 본문이고, 연결 뒤에는 오늘 보탐 추가가 본문이다.
+- 검사 `python3 -m unittest service.test_connect`.

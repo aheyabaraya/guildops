@@ -6,7 +6,7 @@
 
 AX 그래프는 `ax-agent/`에 있다. 노드를 쓰는 모델 컨텍스트는 `ax-agent/model-context/`다. 작성 계획 원문은 `goals/ax-agent-model-context.md`다. 로컬 서비스 화면은 한 달 시나리오 대시보드까지 동작하고, 목표 원문은 `goals/guildops-service.md`다.
 
-지금 손대는 순서는 `goals/plans/`다. 면의 목적은 `goals/guildops-service-face.md`다. 01·02 문서는 이 PR에서 잠갔다. 03·04·05는 이 PR에 있다. 다음 코드는 `goals/plans/06-connect-and-record.md`다. 챗봇은 Grok CLI 4.6 medium이다. 실 워크북으로 로컬 화면을 시험한다. 구글 시트는 연결과 기록 때만. `ax-agent/` 노드·러너 구현은 09다. 이 문서 PR의 `work_units`·적용 팩은 설계 맥락이다.
+지금 손대는 순서는 `goals/plans/`다. 면의 목적은 `goals/guildops-service-face.md`다. 01·02 문서는 이 PR에서 잠갔다. 03부터 06까지는 이 PR에 있다. 다음 코드는 `goals/plans/07-supabase.md`다. 챗봇은 Grok CLI 4.6 medium이다. 실 워크북으로 로컬 화면을 시험한다. 구글 시트는 연결과 기록 때만. `ax-agent/` 노드·러너 구현은 09다. 이 문서 PR의 `work_units`·적용 팩은 설계 맥락이다.
 
 ## 지금 저장소에 있는 것
 
@@ -15,9 +15,9 @@ AX 그래프는 `ax-agent/`에 있다. 노드를 쓰는 모델 컨텍스트는 `
 - 아이돌 패턴과 공개 제품 비교, 열린 서비스 격차 목록
 - 이 다음 작업 목록
 
-로컬에 있는 것: 합성 시트 어댑터, 계약 검사를 거치는 매핑 승인, 균등 분배와 원장, 길드 범위 조회, `127.0.0.1` 화면, glance·챗봇·tonight 엔진. 지금 HTML은 시트 그리드가 남아 있다. 그건 목표 면이 아니다.
+로컬에 있는 것: 합성 시트 어댑터, 계약 검사를 거치는 매핑 승인, 균등 분배와 원장, 길드 범위 조회, 7일 대시보드, 칸 요약 챗봇, 총무 시트 연결과 기록.
 
-없는 것: 대시보드+챗봇 목표 면, min이 승인한 스키마 잠금, Discord 로그인, OCR, 공개 배포, 서비스 URL. `ax-agent/` 구현은 지금 하지 않는다. 가진 시트를 대시보드가 쓰는 공통 기록으로 재조합하는 유입 칸은 아직 제품 면이 아니다.
+없는 것: min이 승인한 스키마 잠금, Discord 로그인, OCR, 공개 배포, 서비스 URL. `ax-agent/` 구현은 지금 하지 않는다. 구글 시트 OAuth와 `ax-guildops` SQL 적용은 07·08이다.
 
 채택: D27 대시보드+챗봇, D28 서비스 먼저·그래프는 나중, D29 시트 재조합은 도구. D26 한 시트 UI는 철회.
 
@@ -74,8 +74,8 @@ CLI로 프로젝트 이름을 본 것과 Grok MCP 도구를 쓰는 것은 별개
 3. 어댑터가 전투력·참여·포인트를 뽑게. `03-adapters-essentials.md` — **이 PR에 코드.**
 4. 실파일로 로컬 대시보드. `04-local-dashboard.md` — **이 PR에 코드.**
 5. Grok 4.6 medium 챗봇. `05-chatbot-grok.md` — **이 PR에 코드.**
-6. 처음 연결과 기록할 때만 시트. `06-connect-and-record.md` — **다음 코드.**
-7. Supabase `ax-guildops`. `07-supabase.md`
+6. 처음 연결과 기록할 때만 시트. `06-connect-and-record.md` — **이 PR에 코드.**
+7. Supabase `ax-guildops`. `07-supabase.md` — **다음 코드.**
 8. 구글 시트 MCP. `08-sheets-mcp.md`
 9. 그다음 제작 그래프. `09-ax-agent-after.md`
 

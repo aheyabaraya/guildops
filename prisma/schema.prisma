@@ -96,6 +96,17 @@ model Guild {
   @@map("guilds")
 }
 
+// Local play-sheet connection. Not applied remotely in this slice.
+model SourceWorkbook {
+  guildId      String @id @map("guild_id")
+  path         String
+  sheetId      String @default("") @map("sheet_id")
+  lastSyncAt   String @default("") @map("last_sync_at")
+  lastFileHash String @default("") @map("last_file_hash")
+  connectedBy  String @map("connected_by")
+  @@map("source_workbooks")
+}
+
 model User {
   userId      String @id @map("user_id")
   displayName String @map("display_name")

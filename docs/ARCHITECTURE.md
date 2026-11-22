@@ -55,7 +55,8 @@ flowchart TD
 | `service/seed.py`, `service/samples.py` | `serve`와 `python3 -m service.cli`가 쓰는 합성 길드와 셀. |
 | `service/pipeline.py` `dashboard_view`, `event_view` | 7일 Recap, 전투력, 병합 탭, 검토. 금액은 반영된 행에서만 읽는다. |
 | `service/pipeline.py` `create_tonight_split` | 참여자·보스·내판가로 균등 분배 초안을 만든다. |
-| `service/ingest.py` | 시작 때 로컬 워크북을 한 번 읽고 어댑터 스펙을 올린다. 원장에 넣지 않는다. |
+| `service/ingest.py` | 총무가 연결한 로컬 워크북만 읽는다. GET은 다시 열지 않는다. 기록 POST만 파일을 다시 연다. |
+| `source_workbooks` | 길드별 xlsx 경로와 마지막 동기화. 저장소에 경로 값을 커밋하지 않는다. |
 | `service/web.py` | `/` 역할 입장, `/g/{guild}` 7일 대시보드, `/bank` `/raid`는 대시보드 칸, `/e/{event}` 배분 결과. |
 | `service/chat.py` | 칸 요약 + Grok CLI 4.6 medium. 실패하면 결정론 안내. 승인·원장·병합 거절. |
 | `service/bridge.py` | `raid.attendance` JSON. 로컬 테스트와 Discord 봇이 같은 POST. |

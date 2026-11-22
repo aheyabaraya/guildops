@@ -1,6 +1,6 @@
 # 플랜 05 — 챗봇 (Grok CLI 4.6 medium)
 
-**상태: 이 PR에 코드.** 다음 코드는 `goals/plans/06-connect-and-record.md`다. 구성원이 직접 분석하지 않는다. 대시보드 칸을 보고 챗봇이 말한다. 로컬은 CLI다. 작업 단위 `chatbot`.
+**상태: 이 PR에 코드.** 다음 코드는 `goals/plans/07-supabase.md`다. 구성원이 직접 분석하지 않는다. 대시보드 칸을 보고 챗봇이 말한다. 로컬은 CLI다. 작업 단위 `chatbot`.
 
 ## 이 세션에서 꼭 고려할 것
 

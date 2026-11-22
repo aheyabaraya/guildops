@@ -14,6 +14,16 @@ CREATE TABLE guilds (
   display_name TEXT NOT NULL
 );
 
+-- Local play-sheet connection. Path stays on this machine. Not a secret store.
+CREATE TABLE source_workbooks (
+  guild_id TEXT PRIMARY KEY REFERENCES guilds(guild_id),
+  path TEXT NOT NULL,
+  sheet_id TEXT NOT NULL DEFAULT '',
+  last_sync_at TEXT NOT NULL DEFAULT '',
+  last_file_hash TEXT NOT NULL DEFAULT '',
+  connected_by TEXT NOT NULL
+);
+
 CREATE TABLE users (
   user_id TEXT PRIMARY KEY,
   display_name TEXT NOT NULL

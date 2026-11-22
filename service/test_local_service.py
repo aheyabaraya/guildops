@@ -592,11 +592,11 @@ class LocalServiceTest(unittest.TestCase):
 
         operator = self.get("/g/g-zeus?actor=u-zeus-op")
         self.assertIn('id="desk"', operator)
-        self.assertIn('id="tonight"', operator)
+        self.assertIn('id="connect"', operator)
+        self.assertIn("플레이시트를 연결해요", operator)
+        self.assertNotIn('id="tonight"', operator)
         self.assertIn("총무 업무", operator)
         self.assertIn('id="draft-table"', operator)
-        self.assertIn("오늘 보탐 초안 만들어요", operator)
-        self.assertIn('name="sale_minor"', operator)
 
         approver = self.get("/g/g-zeus?actor=u-zeus-ap")
         self.assertIn('id="approve-desk"', approver)
@@ -748,10 +748,9 @@ class LocalServiceTest(unittest.TestCase):
         from service import web
 
         operator_home = self.get("/g/g-zeus?actor=u-zeus-op")
-        self.assertIn('id="tonight"', operator_home)
-        self.assertIn('name="occurred_on"', operator_home)
-        self.assertIn('name="sale_minor"', operator_home)
-        self.assertIn('name="boss_name"', operator_home)
+        self.assertIn('id="connect"', operator_home)
+        self.assertIn("시트를 연결해요", operator_home)
+        self.assertNotIn('id="tonight"', operator_home)
         member_home = self.get("/g/g-zeus?actor=u-zeus-mem")
         _assert_member_home_ops_closed(self, member_home)
         self.assertNotIn('name="event_name"', member_home)
@@ -824,8 +823,7 @@ class LocalServiceTest(unittest.TestCase):
         operator = self.get("/g/g-zeus?actor=u-zeus-op")
         self.assertIn('id="month-table"', operator)
         self.assertIn("총무", operator)
-        self.assertIn('id="tonight"', operator)
-        self.assertIn('name="sale_minor"', operator)
+        self.assertIn('id="connect"', operator)
         added = self.post(
             "/g/g-zeus/events",
             {

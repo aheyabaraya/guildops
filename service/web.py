@@ -9,6 +9,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from service.chat import answer as chat_answer
+from service.ingest import connect_source, record_source
 from service.pipeline import (
     ServiceError,
     actor_for_login,
@@ -41,6 +42,7 @@ ERROR_LABEL = {
     "pool_not_character_payout": "세금과 공성 풀은 캐릭터 지급이 아닙니다.",
     "participation_status_invalid": "참여는 참석 또는 미체크만 기록합니다.",
     "forbidden": "이 세션은 이 작업을 할 수 없다.",
+    "workbook_missing": "플레이시트를 연결할 수 없어요. xlsx 경로를 확인해요.",
 }
 EVENT_KINDS = ("boss", "siege", "fortress", "invasion", "other")
 REVIEW_KIND = {
@@ -765,14 +767,29 @@ def _bank_tab_table(view: dict) -> str:
     )
 
 
-def _tonight_section(view: dict, actor_id: str) -> str:
+def _connect_section(view: dict, actor_id: str) -> str:
     if view["role"] != "operator":
         return ""
     guild_id = view["guild_id"]
-    if not view["sheet_connected"]:
-        connect = "<p>플레이시트를 연결해요</p>"
-    else:
-        connect = ""
+    if view["connection"]["connected"]:
+        return ""
+    return (
+        f'<section id="connect">'
+        "<h2>플레이시트를 연결해요</h2>"
+        f'<form method="post" action="/g/{html.escape(guild_id)}/connect">'
+        f'{_hidden("actor", actor_id)}{_hidden("guild_id", guild_id)}'
+        '<p><label>xlsx 경로 <input name="workbook_path"></label></p>'
+        '<p><button type="submit">시트를 연결해요</button></p>'
+        "</form></section>"
+    )
+
+
+def _tonight_section(view: dict, actor_id: str) -> str:
+    if view["role"] != "operator":
+        return ""
+    if not view["connection"]["connected"]:
+        return ""
+    guild_id = view["guild_id"]
     boxes = "".join(
         "<p><label>"
         f'<input type="checkbox" name="participant" value="{html.escape(row["character_id"])}"> '
@@ -780,10 +797,11 @@ def _tonight_section(view: dict, actor_id: str) -> str:
         "</label></p>"
         for row in view["characters"]
     )
+    linked = view["connection"]["path_name"]
     return (
         f'<section id="tonight" class="desk">'
-        f"{connect}"
-        "<h2>오늘 보탐</h2>"
+        f'<p id="connected">연결됨 · {html.escape(linked)}</p>'
+        "<h2>오늘 보탐 추가</h2>"
         f'<form method="post" action="/g/{html.escape(guild_id)}/tonight">'
         f'{_hidden("actor", actor_id)}{_hidden("guild_id", guild_id)}'
         f"{boxes}"
@@ -837,7 +855,7 @@ def _chatbot_section(view: dict, actor_id: str, reply: str = "") -> str:
 def _face_page(view: dict, actor_id: str, notice: str = "", reply: str = "") -> bytes:
     notice_html = f"<p>{html.escape(notice)}</p>" if notice else ""
     member = view["role"] == "member"
-    extras = "" if member else _tonight_section(view, actor_id) + _operator_drafts(view, actor_id) + _approver_section(view, actor_id)
+    extras = "" if member else _connect_section(view, actor_id) + _tonight_section(view, actor_id) + _operator_drafts(view, actor_id) + _approver_section(view, actor_id)
     body = (
         f"{notice_html}{_mast(view)}"
         f'<p>이번 주 {html.escape(view["week_start"])}부터 {html.escape(view["week_end"])}까지예요.</p>'
@@ -1201,6 +1219,12 @@ class Handler(BaseHTTPRequestHandler):
                     grade_status=form.get("grade_status", [""])[0],
                 )
                 notice = "등급 상태를 저장했습니다."
+            elif path.startswith("/g/") and path.endswith("/connect"):
+                guild_id = path.removeprefix("/g/").removesuffix("/connect").strip("/")
+                require_role(CONN, guild_id, actor, {"operator"})
+                connect_source(CONN, guild_id, actor, form.get("workbook_path", [""])[0])
+                notice = "시트를 연결했어요."
+                event_id = ""
             elif path.startswith("/g/") and path.endswith("/chat"):
                 guild_id = path.removeprefix("/g/").removesuffix("/chat").strip("/")
                 require_role(CONN, guild_id, actor, {"operator", "approver", "member"})
@@ -1224,6 +1248,9 @@ class Handler(BaseHTTPRequestHandler):
                 )
                 event_id = created["event_id"]
                 notice = f"초안을 만들었습니다. {created['remainder_minor']}"
+                recorded = record_source(CONN, guild_id, "attendance")
+                if not recorded.get("touched"):
+                    notice += " 시트에 못 적었어요. DB에는 초안이 있어요."
             elif path.startswith("/g/") and path.endswith("/settlements"):
                 guild_id = path.removeprefix("/g/").removesuffix("/settlements").strip("/")
                 require_role(CONN, guild_id, actor, {"operator"})
@@ -1248,6 +1275,9 @@ class Handler(BaseHTTPRequestHandler):
                 require_role(CONN, guild_id, actor, {"operator"})
                 post_settlement(CONN, run_id, actor, form.get("idempotency_key", [""])[0])
                 notice = "반영했습니다."
+                recorded = record_source(CONN, guild_id, "posted_share")
+                if not recorded.get("touched"):
+                    notice += " 시트에 못 적었어요. DB에는 반영이 있어요."
             elif path.startswith("/payouts/") and path.endswith("/character"):
                 payout_id = path.removeprefix("/payouts/").removesuffix("/character").strip("/")
                 amount_text = form.get("amount_minor", [""])[0]
@@ -1282,9 +1312,9 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def serve(host: str = "127.0.0.1", port: int = 8765) -> None:
-    from service.ingest import connect_local_workbooks
+    from service.ingest import load_connected_sources
 
-    connect_local_workbooks(CONN)
+    load_connected_sources(CONN)
     server = HTTPServer((host, port), Handler)
     print(f"http://{host}:{port}")
     server.serve_forever()
