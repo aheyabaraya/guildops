@@ -15,6 +15,7 @@
 - 비공개 소스 원격 `https://github.com/aheyabaraya/guildops`
 - 합성 시트 어댑터, 매핑 승인, 균등 분배 원장, 길드 범위 조회, 로컬 화면
 - 한 달 시나리오를 읽는 로컬 운영 화면. 시트 유입 한 건과 이후 일정, 다른 승인자의 반영, 구성원의 자기 길드 조회
+- 기본 가지의 기능명세, 요구사항, 아키텍처 흐름. `docs/FUNCTIONAL_SPEC.md`, `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`
 
 ## 없는 것
 
