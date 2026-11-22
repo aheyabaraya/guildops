@@ -57,7 +57,7 @@ flowchart TD
 | `service/pipeline.py` `create_tonight_split` | 참여자·보스·내판가로 균등 분배 초안을 만든다. |
 | `service/ingest.py` | 시작 때 로컬 워크북을 한 번 읽고 어댑터 스펙을 올린다. 원장에 넣지 않는다. |
 | `service/web.py` | `/` 역할 입장, `/g/{guild}` 7일 대시보드, `/bank` `/raid`는 대시보드 칸, `/e/{event}` 배분 결과. |
-| `service/chat.py` | 결정론적 안내. 승인 문장 거절. |
+| `service/chat.py` | 칸 요약 + Grok CLI 4.6 medium. 실패하면 결정론 안내. 승인·원장·병합 거절. |
 | `service/bridge.py` | `raid.attendance` JSON. 로컬 테스트와 Discord 봇이 같은 POST. |
 | `service/sheet_records.py` | 로컬 워크북의 우선 source 시트만 메모리 DB에 넣는다. 계산 시트는 건너뛴다. |
 | `schema/draft/scenario_month.sql` | 한 달 가상 데이터. `service.test_scenario_month`와 `./bin/guildops serve`가 로컬 SQLite에 넣는다. |

@@ -2,7 +2,7 @@
 
 이 폴더가 다음 구현의 순서다. 한 플랜이 끝나기 전에 다음 플랜의 코드를 치지 않는다. 모델 한계 때문에 일을 노드처럼 한 입씩 한다. 노드 아홉 개는 유지하고, 작업 단위는 `ax-agent/graph.yaml`의 `work_units`와 적용 팩에 있다. `sheet_merge`와 `game_essentials`가 그 목록에 있다. 설계 추가본은 `sources/implementation/GuildOps_AX_Service_Face_and_Graph_v0.5.md`다. 칸 규격은 `docs/DASHBOARD_SPEC.md`, 병합은 `docs/SHEET_MERGE.md`.
 
-**01·02는 이 PR에서 문서로 잠갔다.** 03 어댑터와 04 로컬 대시보드는 이 PR에 있다. 다음 코드는 05다.
+**01·02는 이 PR에서 문서로 잠갔다.** 03·04·05는 이 PR에 있다. 다음 코드는 06다.
 
 문제와 해결은 PURPOSE, 기원 대화, D14–D20, D27–D38에 있다. 같은 문제 정의를 다시 묻지 않는다.
 

@@ -326,7 +326,8 @@ class WebTest(unittest.TestCase):
             month = _html_table(member, "month-table")
             self.assertIn(f"<td>{posted['budget_minor']}</td>", month)
             self.assertIn(f"<td>{posted['remainder_minor']}</td>", month)
-            self.assertNotIn("<form", member)
+            self.assertNotIn('id="tonight"', member)
+            self.assertIn('id="chat-form"', member)
             self.assertNotIn("synthetic-lordsnine", member)
             outsider = urllib.request.urlopen(
                 f"http://127.0.0.1:{port}/g/g-zeus?actor=user-outsider",

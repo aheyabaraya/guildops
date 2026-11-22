@@ -1,13 +1,13 @@
 # 지금 할 일
 
-세부 단계는 `goals/plans/`가 이 파일보다 이긴다. 01·02는 이 PR에서 문서로 잠갔다. 03·04 코드는 이 PR에 있다. 다음 코드는 05다.
+세부 단계는 `goals/plans/`가 이 파일보다 이긴다. 01·02는 이 PR에서 문서로 잠갔다. 03·04·05 코드는 이 PR에 있다. 다음 코드는 06다.
 
 1. `01-dashboard-spec.md` — 칸 규격. 7일, 전투력, 토스 UX 원칙. **잠금.**
 2. `02-sheet-merge.md` — 핵심 병합 시트. **잠금.**
 3. `03-adapters-essentials.md` — 전투력·참여·포인트 추출. **이 PR에 코드.**
 4. `04-local-dashboard.md` — 실파일 로컬 화면. **이 PR에 코드.**
-5. `05-chatbot-grok.md` — Grok 4.6 medium. **다음 코드.**
-6. `06-connect-and-record.md` — 연결과 기록 때만 시트.
+5. `05-chatbot-grok.md` — Grok 4.6 medium. **이 PR에 코드.**
+6. `06-connect-and-record.md` — 연결과 기록 때만 시트. **다음 코드.**
 7. `07-supabase.md` — `ax-guildops`.
 8. `08-sheets-mcp.md` — 구글 시트 MCP.
 9. `09-ax-agent-after.md` — 그다음 그래프.

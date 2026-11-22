@@ -288,3 +288,12 @@
 - 총무만 `POST /g/{guild}/tonight`으로 엔빵 초안을 만든다. `/bank` `/raid`는 대시보드로 보낸다.
 - `serve` 시작 때 `service/ingest.py`가 로컬 워크북을 한 번 읽고 스펙을 올린다. 원장 행을 만들지 않는다.
 - 검사 `python3 -m unittest service.test_local_service.DashboardFaceTest`.
+
+## 0.2.8 기록 — 2026-11-23 — 05 대시보드 챗봇
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다.
+
+- 팩 `model-context/features/dashboard-ask.md`. 칸 이름과 거절 규칙을 적는다.
+- `service/chat.py`가 Grok CLI `grok-4.6` medium을 한 번 부른다. 실패하면 칸 안내로 내려간다.
+- `POST /g/{guild}/chat`. 승인 문장은 거절. 은행 질문은 반영 합. 합성 픽스처만.
+- 검사 `python3 -m unittest service.test_chat`.

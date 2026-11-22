@@ -84,7 +84,7 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 | 역할 | 화면 |
 | --- | --- |
 | 입장 `/` | 테스트 역할로 들어간다. Discord OAuth는 없다. |
-| member 홈 `/g/{guild}` | 7일 대시보드. Recap 큰 숫자, 내 전투력, 이번 주 보탐, 명단/이번 주/기여/은행 탭, 검토, 챗봇 자리. 엔빵 폼 없음. |
+| member 홈 `/g/{guild}` | 7일 대시보드. Recap 큰 숫자, 내 전투력, 이번 주 보탐, 명단/이번 주/기여/은행 탭, 검토, 챗봇. 엔빵 폼 없음. |
 | `/g/{guild}/bank` · `/raid` | 대시보드 은행·이번 주 칸으로 보낸다. |
 | 총무 홈 | 구성원과 같고, 오늘 보탐 초안(참석·내판가)이 있다. |
 | 승인자 홈 | 구성원과 같고, 초안 승인 버튼이 있다. 엔빵 폼 없음. |
@@ -92,6 +92,8 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 | 로컬 시트 | `serve`가 시작 때 워크북을 한 번 읽고 03 어댑터로 스펙을 올린다. 원장에 넣지 않는다. 닉네임은 저장소에 두지 않는다. |
 
 `POST /g/{guild}/tonight`은 운영자가 참여자와 내판가로 엔빵 초안을 만든다. 반영 전에는 구성원 Recap이 그 금액을 쓰지 않는다. 구성원의 같은 POST는 403이다.
+
+`POST /g/{guild}/chat`은 구성원·총무·승인자가 칸 요약을 묻는다. 팩은 `dashboard-ask`다. 모델은 Grok CLI `grok-4.6` medium이다. 승인·원장·병합 질문은 거절한다. CLI가 없으면 칸에 있는 말로 답한다. 다른 길드 세션은 403이다.
 
 구성원 `#glance`는 반영된 내 몫의 마지막 일정, 그 합, 정책 문구와 근거만 읽는다. 초안은 넣지 않는다.
 
@@ -117,4 +119,4 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 
 `python3 ax-agent/check_node_output.py`는 노드 출력을 검사한다. 모델을 호출하지 않는다. 판단 누락, 근거 누락, 근거에 연결되지 않은 출력, 한 문장 출력, `approved`와 `posted`와 `locked`는 거부한다. 출력 상태는 `proposed`, `needs_human`, `rejected`만 된다.
 
-모델 컨텍스트는 `ax-agent/model-context/`에서 공통 절차, 노드 산문 아홉 개, 적용 팩으로 나뉜다. 제품 팩 `model-context/features/`와 다른 파일이다. `python3 ax-agent/context_for_node.py`는 그 노드가 읽을 경로만 낸다. 금액 규칙과 충돌하면 루트 `AGENTS.md`와 매핑 계약이 이긴다. 이 그래프는 금액을 승인하지 않고, 신원을 합치지 않고, 목록 밖 표를 만들지 않는다. 시트를 받아 명단과 은행을 채우는 실행기가 아니다. `serve`는 이 그래프를 호출하지 않는다. 이 문서 PR은 그래프 설계 맥락(`work_units`, 적용 팩, 노드 질문)만 고친다. 노드·러너 구현은 `goals/plans/09-ax-agent-after.md`다. 다음 코드는 `goals/plans/05-chatbot-grok.md`다.
+모델 컨텍스트는 `ax-agent/model-context/`에서 공통 절차, 노드 산문 아홉 개, 적용 팩으로 나뉜다. 제품 팩 `model-context/features/`와 다른 파일이다. `python3 ax-agent/context_for_node.py`는 그 노드가 읽을 경로만 낸다. 금액 규칙과 충돌하면 루트 `AGENTS.md`와 매핑 계약이 이긴다. 이 그래프는 금액을 승인하지 않고, 신원을 합치지 않고, 목록 밖 표를 만들지 않는다. 시트를 받아 명단과 은행을 채우는 실행기가 아니다. `serve`는 이 그래프를 호출하지 않는다. 이 문서 PR은 그래프 설계 맥락(`work_units`, 적용 팩, 노드 질문)만 고친다. 노드·러너 구현은 `goals/plans/09-ax-agent-after.md`다. 다음 코드는 `goals/plans/06-connect-and-record.md`다.

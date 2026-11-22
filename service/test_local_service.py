@@ -56,6 +56,13 @@ def _chip_value(document: str, chip_id: str) -> int:
     return int(rest.split("<", 1)[0])
 
 
+def _assert_member_home_ops_closed(test, document: str) -> None:
+    test.assertNotIn('id="tonight"', document)
+    test.assertNotIn('name="sale_minor"', document)
+    test.assertNotIn('name="budget_minor"', document)
+    test.assertIn('id="chat-form"', document)
+
+
 def _assert_review_has_no_amount_column(test, document: str) -> None:
     headers = _table_headers(document, "review-table")
     test.assertIn("<th>항목</th>", headers)
@@ -220,13 +227,44 @@ class DashboardFaceTest(unittest.TestCase):
         self.assertIn("아직 연결 전", member)
         self.assertNotIn('id="tonight"', member)
         self.assertNotIn("sheet-grid", member)
-        self.assertNotIn("<form", member)
+        _assert_member_home_ops_closed(self, member)
         self.assertIn("명단", member)
         self.assertIn("기여", member)
         self.assertIn("은행", member)
         self.assertIn('id="chatbot"', member)
         self.assertNotIn("7주차 정산내역", member)
         self.assertNotIn("클래스별 전투력", member)
+        self.assertIn('id="chat-form"', member)
+
+    def test_chat_refuses_approve_and_answers_bank(self):
+        from service import chat
+        from service.pipeline import dashboard_view
+        from service.web import CONN
+
+        chat.GROK = lambda pack, prompt: (_ for _ in ()).throw(RuntimeError("cli skipped"))
+        try:
+            refuse, body = self.post_code(
+                "/g/g-zeus/chat",
+                {"actor": "u-zeus-mem", "guild_id": "g-zeus", "question": "승인해주세요"},
+            )
+            self.assertEqual(refuse, 200)
+            self.assertIn("승인·원장 반영·신원 병합은 할 수 없어요", body)
+            self.assertIn('id="chat-answer"', body)
+            bank, bank_body = self.post_code(
+                "/g/g-zeus/chat",
+                {"actor": "u-zeus-mem", "guild_id": "g-zeus", "question": "은행"},
+            )
+            self.assertEqual(bank, 200)
+            view = dashboard_view(CONN, "u-zeus-mem", "g-zeus")
+            self.assertIn(str(view["recap"]["bank"]), bank_body)
+            denied, denied_body = self.post_code(
+                "/g/g-zeus/chat",
+                {"actor": "u-lords-mem", "guild_id": "g-zeus", "question": "은행"},
+            )
+            self.assertEqual(denied, 403)
+            self.assertNotIn(str(view["recap"]["bank"]), denied_body)
+        finally:
+            chat.GROK = chat.call_grok
 
     def test_operator_tonight_is_rejected_for_members(self):
         from service import web
@@ -365,7 +403,7 @@ class LocalServiceTest(unittest.TestCase):
         self.assertIn("시트", month)
         self.assertIn("이후 입력", month)
         self.assertIn("길드 잔여 1", zeus)
-        self.assertNotIn("<form", zeus)
+        _assert_member_home_ops_closed(self, zeus)
         self.assertNotIn("unresolved", zeus)
         self.assertNotIn("review_required", zeus)
         self.assertNotIn("synthetic-lordsnine", zeus)
@@ -376,7 +414,7 @@ class LocalServiceTest(unittest.TestCase):
         self.assertIn('id="mine-table"', lords)
         self.assertIn("미체크", lords)
         self.assertNotIn("<td>100</td>", _html_table(lords, "month-table"))
-        self.assertNotIn("<form", lords)
+        _assert_member_home_ops_closed(self, lords)
         self.assertNotIn("synthetic-zeus", lords)
         lords_mine = [
             row["amount_minor"]
@@ -401,7 +439,7 @@ class LocalServiceTest(unittest.TestCase):
         self.assertNotIn("unresolved", hit)
         self.assertNotIn("<td>100</td>", _html_table(hit, "month-table"))
         self.assertNotIn("12.32", hit)
-        self.assertNotIn("<form", hit)
+        _assert_member_home_ops_closed(self, hit)
 
         outsider = self.get("/g/g-zeus?actor=user-outsider")
         self.assertIn("이 세션은 g-zeus 를 볼 수 없다.", outsider)
@@ -433,7 +471,7 @@ class LocalServiceTest(unittest.TestCase):
             self.assertIn('id="month-table"', document)
             self.assertIn('id="review-table"', document)
             self.assertNotIn("sheet-grid", document)
-            self.assertNotIn("<form", document)
+            _assert_member_home_ops_closed(self, document)
             self.assertNotIn("unresolved", document)
             self.assertNotIn("7주차 정산내역", document)
             self.assertNotIn("보탐 포인트", document)
@@ -550,7 +588,7 @@ class LocalServiceTest(unittest.TestCase):
         member = self.get("/g/g-zeus?actor=u-zeus-mem")
         self.assertNotIn('id="tonight"', member)
         self.assertIn('id="combat"', member)
-        self.assertNotIn("<form", member)
+        _assert_member_home_ops_closed(self, member)
 
         operator = self.get("/g/g-zeus?actor=u-zeus-op")
         self.assertIn('id="desk"', operator)
@@ -715,7 +753,7 @@ class LocalServiceTest(unittest.TestCase):
         self.assertIn('name="sale_minor"', operator_home)
         self.assertIn('name="boss_name"', operator_home)
         member_home = self.get("/g/g-zeus?actor=u-zeus-mem")
-        self.assertNotIn("<form", member_home)
+        _assert_member_home_ops_closed(self, member_home)
         self.assertNotIn('name="event_name"', member_home)
         approver_home = self.get("/g/g-zeus?actor=u-zeus-ap")
         self.assertNotIn('name="event_name"', approver_home)
@@ -895,7 +933,7 @@ class LocalServiceTest(unittest.TestCase):
         self.assertEqual(run["created_by"], "u-zeus-op")
         member_during = self.get("/g/g-zeus?actor=u-zeus-mem")
         self.assertNotIn(run_id, member_during)
-        self.assertNotIn("<form", member_during)
+        _assert_member_home_ops_closed(self, member_during)
         self.assertNotIn("초안을 만들었습니다.", member_during)
         member_event = self.get(f"/g/g-zeus/e/{event_id}?actor=u-zeus-mem")
         self.assertIn('id="event"', member_event)
@@ -973,7 +1011,7 @@ class LocalServiceTest(unittest.TestCase):
         self.assertNotIn("synthetic-zeus-bravo", mine)
         self.assertNotIn("synthetic-zeus-charlie", mine)
         self.assertNotIn(run_id, member)
-        self.assertNotIn("<form", member)
+        _assert_member_home_ops_closed(self, member)
         self.assertNotIn("synthetic-lordsnine", member)
         posted_event = self.get(f"/g/g-zeus/e/{event_id}?actor=u-zeus-mem")
         posted_ledger = _html_table(posted_event, "ledger-table")

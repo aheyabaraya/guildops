@@ -35,7 +35,7 @@
 | R27 | 노드 모델 컨텍스트는 공통 절차, 노드 산문, 적용 팩으로 나뉘고 제품 팩과 파일을 섞지 않는다. | `ax-agent/model-context/`, `context_for_node.py` |
 | R28 | 총무만 오늘 보탐 참석·내판가로 엔빵 초안을 만든다. 구성원의 `POST /g/{guild}/tonight`는 403이다. 초안은 원장에 바로 안 넣는다. | `create_tonight_split`, `POST /g/{guild}/tonight` |
 | R29 | 구성원 홈은 7일 대시보드다. 전투력 칸이 있고 엔빵 폼이 없다. `/bank`와 `/raid`는 대시보드 칸으로 보낸다. 금액은 반영된 줄만이다. | `service/web.py` `_face_page` |
-| R30 | 도움 채팅은 배분·은행·시트만 안내하고 승인·병합 문장은 거절한다. | `service/chat.py`, `POST /g/{guild}/chat` |
+| R30 | 챗봇은 대시보드 칸만 말하고 승인·원장·병합 문장은 거절한다. CLI가 없으면 칸 안내로 내려간다. | `service/chat.py`, `POST /g/{guild}/chat`, `model-context/features/dashboard-ask.md` |
 | R31 | 출석 JSON은 로컬 버튼과 Discord 봇이 같은 모양이다. 토큰은 저장소에 없다. | `service/bridge.py` |
 | R32 | 전투력과 포인트는 스펙/기여 필드다. 매핑 대상은 허용 목록의 `characters` 또는 `evidence`이고 `amount_effect`는 `none`이다. 원장 승인처럼 적은 제안은 거부된다. 칸이 없으면 `unconnected`이지 0이 아니다. | `adapters/zeus.py`, `adapters/lordsnine.py`, `adapters/hit2.py`, `check/check_mapping_proposal.py`, `adapters.test_essentials` |
 

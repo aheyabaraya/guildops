@@ -8,6 +8,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from service.chat import answer as chat_answer
 from service.pipeline import (
     ServiceError,
     actor_for_login,
@@ -657,11 +658,11 @@ def _approve_page(view: dict, actor_id: str, notice: str = "") -> bytes:
     return _page(f"승인 · {view['guild_name']}", body)
 
 
-def _guild_page(guild_id: str, actor_id: str, notice: str = "") -> bytes:
+def _guild_page(guild_id: str, actor_id: str, notice: str = "", reply: str = "") -> bytes:
     view = dashboard_view(CONN, actor_id, guild_id)
     if not view["allowed"]:
         return _denied(guild_id)
-    return _face_page(view, actor_id, notice)
+    return _face_page(view, actor_id, notice, reply)
 
 
 def _recap_list(view: dict) -> str:
@@ -818,7 +819,22 @@ def _operator_drafts(view: dict, actor_id: str) -> str:
     )
 
 
-def _face_page(view: dict, actor_id: str, notice: str = "") -> bytes:
+def _chatbot_section(view: dict, actor_id: str, reply: str = "") -> str:
+    guild_id = view["guild_id"]
+    shown = f'<p id="chat-answer">{html.escape(reply)}</p>' if reply else '<p id="chat-answer"></p>'
+    return (
+        '<section id="chatbot">'
+        "<h2>챗봇</h2>"
+        "<p>왜 이 숫자예요? 칸에 있는 말로 답해요.</p>"
+        f'<form method="post" action="/g/{html.escape(guild_id)}/chat" id="chat-form">'
+        f'{_hidden("actor", actor_id)}{_hidden("guild_id", guild_id)}'
+        '<p><label>질문 <input name="question" id="chat-question"></label></p>'
+        '<p><button type="submit">칸으로 물어봐요</button></p>'
+        f"</form>{shown}</section>"
+    )
+
+
+def _face_page(view: dict, actor_id: str, notice: str = "", reply: str = "") -> bytes:
     notice_html = f"<p>{html.escape(notice)}</p>" if notice else ""
     member = view["role"] == "member"
     extras = "" if member else _tonight_section(view, actor_id) + _operator_drafts(view, actor_id) + _approver_section(view, actor_id)
@@ -849,8 +865,7 @@ def _face_page(view: dict, actor_id: str, notice: str = "") -> bytes:
         '<section id="tab-bank"><h2>은행</h2>'
         f"{_bank_tab_table(view)}</section>"
         f"{_review_section(view)}"
-        '<section id="chatbot"><h2>챗봇</h2>'
-        "<p>왜 이 숫자예요? 칸에 있는 말로 답해요.</p></section>"
+        f"{_chatbot_section(view, actor_id, reply)}"
     )
     return _page(view["guild_name"], body)
 
@@ -1186,6 +1201,15 @@ class Handler(BaseHTTPRequestHandler):
                     grade_status=form.get("grade_status", [""])[0],
                 )
                 notice = "등급 상태를 저장했습니다."
+            elif path.startswith("/g/") and path.endswith("/chat"):
+                guild_id = path.removeprefix("/g/").removesuffix("/chat").strip("/")
+                require_role(CONN, guild_id, actor, {"operator", "approver", "member"})
+                view = dashboard_view(CONN, actor, guild_id)
+                if not view["allowed"]:
+                    raise ServiceError("forbidden")
+                reply = chat_answer(view, form.get("question", [""])[0])
+                self._send(200, _guild_page(guild_id, actor, reply=reply), "text/html; charset=utf-8")
+                return
             elif path.startswith("/g/") and path.endswith("/tonight"):
                 guild_id = path.removeprefix("/g/").removesuffix("/tonight").strip("/")
                 require_role(CONN, guild_id, actor, {"operator"})
