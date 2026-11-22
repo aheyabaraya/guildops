@@ -9,11 +9,14 @@
 1. `AGENTS.md` (이 파일)
 2. `NEXT.md`
 3. `PURPOSE.md`와 `STATUS.md`
-4. `contracts/mapping-proposal.v0.1.unapproved.json`과 `model-context/MODEL_CONTEXT.md`
-5. 손댈 스킬의 `SKILL.md`
-6. 해당 작업의 위키 페이지
+4. **기원 대화 문서** (첫 세션부터 항상 같이 읽는다):
+   - `docs/ORIGIN_CONVERSATION.md` (주제별 상세 정리)
+   - `sources/origin/2026-11-22-KimByeongseong-Minseok-GuildOps-Origin-Chat.md` (기원 대화 상세)
+5. `contracts/mapping-proposal.v0.1.unapproved.json`과 `model-context/MODEL_CONTEXT.md`
+6. 손댐 스킬의 `SKILL.md`
+7. 해당 작업의 위키 페이지
 
-충돌하면 위 순서를 따른다. `NEXT.md`와 위키는 지침, 스키마, 모델 컨텍스트, 스킬을 덮어쓰지 않는다. 작업을 시작하기 전에 `NEXT.md`의 순서와 연결 상태를 읽는다.
+충돌하면 위 순서를 따른다. `NEXT.md`와 위키는 지침, 스키마, 모델 컨텍스트, 스킬을 덮어쓰지 않는다. 작업을 시작하기 전에 `NEXT.md`의 순서와 연결 상태를 읽는다. 기원 대화는 소비자(총무) 관점의 최저 마찰 우선순위와 "일단 엔빵으로 완성" 원칙을 잠고 있다.
 
 ## 모델 컨텍스트 경계
 
@@ -92,6 +95,7 @@ v0.4 설계서와 목적 원고는 기준선이다. 수정본을 만들면 새 �
 - 기능명세: `docs/FUNCTIONAL_SPEC.md`
 - 요구사항: `docs/REQUIREMENTS.md`
 - 아키텍처 흐름: `docs/ARCHITECTURE.md`
+- 기원 대화: `docs/ORIGIN_CONVERSATION.md`, `sources/origin/2026-11-22-KimByeongseong-Minseok-GuildOps-Origin-Chat.md`
 
 코드를 바꾸면 같은 PR에서 해당하는 절을 고친다. 새 동작은 그 문서에 절을 추가한다. v0.4 설계서 `sources/implementation/`은 기준선이라 덮어쓰지 않는다. 설계서 10절이 이름만 적어 둔 `PRD.md`와 루트 `ARCHITECTURE.md`는 아직 없고, 위 세 파일이 그 확정본을 대신하지 않는다.
 
