@@ -20,6 +20,7 @@ from service.pipeline import (
     post_settlement,
     record_participation,
     refuse_pool_character_payout,
+    require_role,
     set_item_grade_status,
 )
 from service.store import connect
@@ -37,6 +38,7 @@ ERROR_LABEL = {
     "approver_must_differ": "초안을 만든 사람은 승인할 수 없습니다.",
     "pool_not_character_payout": "세금과 공성 풀은 캐릭터 지급이 아닙니다.",
     "participation_status_invalid": "참여는 참석 또는 미체크만 기록합니다.",
+    "forbidden": "이 세션은 이 작업을 할 수 없다.",
 }
 EVENT_KINDS = ("boss", "siege", "fortress", "invasion", "other")
 REVIEW_KIND = {
@@ -59,8 +61,8 @@ REVIEW_REASON = {
 }
 GAME_ORDER = ("zeus", "lordsnine", "hit2")
 ROLE_ORDER = ("operator", "approver", "member")
-SESSION_NOTE = "Discord 소속 검증 전 테스트 세션이다. 로그인은 소속 증거가 아니다."
-LOGIN_NOTE = "실제 Discord OAuth는 시크릿이 생기면 이 버튼 자리에 붙는다. 지금은 길드 역할 테스트 세션이다."
+SESSION_NOTE = "테스트 세션이다. Discord 로그인은 아직 붙이지 않았다."
+ENTRY_NOTE = "게임과 역할을 고른다. Discord 로그인은 나중에 붙인다."
 
 CONN = None
 
@@ -111,7 +113,6 @@ form p {{ margin: 0.35rem 0; }}
 label {{ margin-right: 0.8rem; }}
 button {{ background: var(--shared); color: #fff; border: 0; border-radius: 6px; padding: 0.35rem 0.7rem; }}
 .login-shell {{ max-width: 560px; margin: 4rem auto; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 2rem 1.8rem; }}
-.discord {{ display: inline-block; background: #5865F2; color: #fff; text-decoration: none; border-radius: 8px; padding: 0.7rem 1.1rem; font-weight: 700; }}
 .identity {{ display: flex; justify-content: space-between; gap: 1rem; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 0.7rem 0.9rem; margin: 0.5rem 0; }}
 #desk, #approve-desk {{ }}
 .work-cards {{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7rem; list-style: none; padding: 0; margin: 0 0 1rem; }}
@@ -207,29 +208,19 @@ def _denied(guild_id: str) -> bytes:
     return _page("GuildOps", body)
 
 
+def _forbidden_page() -> bytes:
+    body = '<p class="denied">이 세션은 이 작업을 할 수 없다.</p>'
+    return _page("GuildOps", body)
+
+
 def _home() -> bytes:
-    games = " · ".join(GAME_LABEL.get(key, key) for key in GAME_ORDER)
-    body = (
-        '<section id="login" class="login-shell">'
-        "<h1>GuildOps</h1>"
-        "<p>길드 운영을 Discord 계정으로 연다.</p>"
-        f"<p>{html.escape(LOGIN_NOTE)}</p>"
-        '<p><a class="discord" href="/login/discord">Discord로 계속</a></p>'
-        f"<p>연결된 게임 {html.escape(games)}</p>"
-        f"<p>{' '.join(GAME_ORDER)}</p>"
-        "</section>"
-    )
-    return _page("GuildOps 로그인", body)
-
-
-def _discord_login() -> bytes:
     cards = []
     for row in login_identities(CONN):
         role = ROLE_LABEL.get(row["role"], row["role"])
         game = GAME_LABEL.get(row["game_key"], row["game_key"])
         cards.append(
             '<div class="identity">'
-            f"<div><strong>{html.escape(game)}</strong> {html.escape(role)}"
+            f"<div><strong>{html.escape(row['game_key'])} {html.escape(game)}</strong> {html.escape(role)}"
             f"<div>{html.escape(row['guild_name'])}</div></div>"
             f'<form method="post" action="/login">'
             f'{_hidden("guild_id", row["guild_id"])}{_hidden("role", row["role"])}'
@@ -237,14 +228,13 @@ def _discord_login() -> bytes:
             "</div>"
         )
     body = (
-        '<section id="discord-login" class="login-shell">'
-        "<h1>Discord 연결</h1>"
-        f"<p>{html.escape(LOGIN_NOTE)}</p>"
+        '<section id="entry" class="login-shell">'
+        "<h1>GuildOps</h1>"
+        f"<p>{html.escape(ENTRY_NOTE)}</p>"
         f"{''.join(cards)}"
-        '<p><a href="/">로그인으로</a></p>'
         "</section>"
     )
-    return _page("Discord 연결", body)
+    return _page("GuildOps", body)
 
 
 def _mast(view: dict, event_id: str = "") -> str:
@@ -467,6 +457,38 @@ def _raid_table(rows: list[dict], table_id: str, actor_id: str, guild_id: str) -
     )
 
 
+def _character_table(rows: list[dict]) -> str:
+    body = "".join(
+        "<tr>"
+        f"<td>{html.escape(row['display_name'])}</td>"
+        "</tr>"
+        for row in rows
+    )
+    empty = "" if rows else '<p class="empty">캐릭터가 없습니다.</p>'
+    return (
+        '<table id="character-table">'
+        "<thead><tr><th>이름</th></tr></thead>"
+        f"<tbody>{body}</tbody></table>{empty}"
+    )
+
+
+def _inventory_table(rows: list[dict]) -> str:
+    body = "".join(
+        "<tr>"
+        f"<td>{html.escape(row['item_name'])}</td>"
+        f"<td>{html.escape(row['grade'])}</td>"
+        f"<td>{html.escape(_grade_status_label(row['grade_status']))}</td>"
+        "</tr>"
+        for row in rows
+    )
+    empty = "" if rows else '<p class="empty">아이템이 없습니다.</p>'
+    return (
+        '<table id="inventory-table">'
+        "<thead><tr><th>이름</th><th>등급</th><th>등급 상태</th></tr></thead>"
+        f"<tbody>{body}</tbody></table>{empty}"
+    )
+
+
 def _personal_bank_table(rows: list[dict]) -> str:
     body = "".join(
         "<tr>"
@@ -497,6 +519,10 @@ def _shared_lane(view: dict, actor_id: str, include_month: bool = True) -> str:
         f"{_bank_table(view['bank'], 'bank-table')}</section>"
         "<section id=\"raids\"><h3>보탐 기록</h3>"
         f"{_raid_table(view['raids'], 'raid-table', actor_id, guild_id)}</section>"
+        "<section id=\"roster\"><h3>캐릭터</h3>"
+        f"{_character_table(view['characters'])}</section>"
+        "<section id=\"inventory\"><h3>아이템</h3>"
+        f"{_inventory_table(view['inventory'])}</section>"
         f"{month}"
         f"{_review_section(view)}"
         "</section>"
@@ -854,7 +880,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, _home(), "text/html; charset=utf-8")
             return
         if parsed.path == "/login/discord":
-            self._send(200, _discord_login(), "text/html; charset=utf-8")
+            self._redirect("/")
             return
         if parsed.path == "/logout":
             self._redirect(
@@ -918,6 +944,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path.startswith("/g/") and path.endswith("/events"):
                 guild_id = path.removeprefix("/g/").removesuffix("/events").strip("/")
+                require_role(CONN, guild_id, actor, {"operator"})
                 add_boss_time(
                     CONN,
                     guild_id=guild_id,
@@ -932,6 +959,7 @@ class Handler(BaseHTTPRequestHandler):
                 event_id = ""
             elif path.startswith("/g/") and path.endswith("/participations"):
                 guild_id = path.removeprefix("/g/").removesuffix("/participations").strip("/")
+                require_role(CONN, guild_id, actor, {"operator"})
                 recorded = record_participation(
                     CONN,
                     guild_id=guild_id,
@@ -944,6 +972,7 @@ class Handler(BaseHTTPRequestHandler):
                 notice = "참여를 기록했습니다."
             elif path.startswith("/g/") and path.endswith("/grades"):
                 guild_id = path.removeprefix("/g/").removesuffix("/grades").strip("/")
+                require_role(CONN, guild_id, actor, {"operator"})
                 set_item_grade_status(
                     CONN,
                     guild_id=guild_id,
@@ -954,6 +983,7 @@ class Handler(BaseHTTPRequestHandler):
                 notice = "등급 상태를 저장했습니다."
             elif path.startswith("/g/") and path.endswith("/settlements"):
                 guild_id = path.removeprefix("/g/").removesuffix("/settlements").strip("/")
+                require_role(CONN, guild_id, actor, {"operator"})
                 created = create_equal_split(
                     CONN,
                     guild_id=guild_id,
@@ -972,6 +1002,7 @@ class Handler(BaseHTTPRequestHandler):
                 notice = "승인했습니다."
             elif path.startswith("/runs/") and path.endswith("/post"):
                 run_id = path.removeprefix("/runs/").removesuffix("/post").strip("/")
+                require_role(CONN, guild_id, actor, {"operator"})
                 post_settlement(CONN, run_id, actor, form.get("idempotency_key", [""])[0])
                 notice = "반영했습니다."
             elif path.startswith("/payouts/") and path.endswith("/character"):
@@ -989,6 +1020,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(404, b"missing\n", "text/plain; charset=utf-8")
                 return
         except ServiceError as exc:
+            if exc.code == "forbidden":
+                self._send(403, _forbidden_page(), "text/html; charset=utf-8")
+                return
             notice = _notice_text(exc.code)
         except ValueError:
             notice = "amount_not_integer"

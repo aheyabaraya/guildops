@@ -6,6 +6,7 @@ import http.cookiejar
 import tempfile
 import threading
 import unittest
+import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
@@ -128,14 +129,25 @@ class LocalServiceTest(unittest.TestCase):
             self.assertEqual(response.status, 200)
             return response.read().decode("utf-8")
 
+    def post_code(self, path: str, form: dict) -> tuple[int, str]:
+        payload = urllib.parse.urlencode(form, doseq=True).encode("utf-8")
+        request = urllib.request.Request(self.base + path, data=payload)
+        try:
+            with urllib.request.urlopen(request, timeout=5) as response:
+                return response.status, response.read().decode("utf-8")
+        except urllib.error.HTTPError as exc:
+            body = exc.read().decode("utf-8")
+            exc.close()
+            return exc.code, body
+
     def test_month_pages_keep_each_guild_in_its_own_state(self):
         from service import web
 
         home = self.get("/")
         for game in ("zeus", "lordsnine", "hit2"):
             self.assertIn(game, home)
-        self.assertIn('id="login"', home)
-        self.assertIn("Discord로 계속", home)
+        self.assertIn('id="entry"', home)
+        self.assertIn("총무", home)
         self.assertNotIn("예산 100", home)
         self.assertNotIn('id="month-table"', home)
 
@@ -310,6 +322,16 @@ class LocalServiceTest(unittest.TestCase):
             self.assertTrue(events)
             for row in events:
                 self.assertIn(row["name"], raids)
+            roster = _html_table(document, "character-table")
+            for row in web.CONN.execute(
+                "SELECT display_name FROM characters WHERE guild_id = ?", (guild_id,)
+            ):
+                self.assertIn(row["display_name"], roster)
+            inventory = _html_table(document, "inventory-table")
+            for row in web.CONN.execute(
+                "SELECT item_name FROM items WHERE guild_id = ?", (guild_id,)
+            ):
+                self.assertIn(row["item_name"], inventory)
         for key, values in seen.items():
             self.assertEqual(len(set(values)), 3, (key, values))
         outsider = self.get("/g/g-zeus?actor=user-outsider")
@@ -322,13 +344,13 @@ class LocalServiceTest(unittest.TestCase):
         self.assertNotIn('id="month-table"', other)
         self.assertNotIn("synthetic-zeus-alpha", other)
 
-    def test_discord_login_opens_role_desks(self):
-        discord = self.get("/login/discord")
-        self.assertIn('id="discord-login"', discord)
-        self.assertIn("총무", discord)
-        self.assertIn("승인자", discord)
-        self.assertIn("구성원", discord)
-        self.assertNotIn("예산 100", discord)
+    def test_role_entry_opens_desks(self):
+        home = self.get("/")
+        self.assertIn('id="entry"', home)
+        self.assertIn("총무", home)
+        self.assertIn("승인자", home)
+        self.assertIn("구성원", home)
+        self.assertNotIn("예산 100", home)
 
         member = self.get("/g/g-zeus?actor=u-zeus-mem")
         self.assertNotIn('id="desk"', member)
@@ -356,6 +378,76 @@ class LocalServiceTest(unittest.TestCase):
         self.assertIn("총무 업무", desk)
         names = {cookie.name for cookie in jar}
         self.assertIn("guildops_actor", names)
+
+    def test_writes_are_denied_by_role(self):
+        from service import web
+
+        member_add, member_body = self.post_code(
+            "/g/g-zeus/events",
+            {
+                "actor": "u-zeus-mem",
+                "guild_id": "g-zeus",
+                "event_name": "synthetic-member-should-fail",
+                "occurred_on": "2026-11-18",
+                "starts_at": "2026-11-18T21:00",
+                "event_kind": "boss",
+                "boss_name": "synthetic-member-should-fail",
+            },
+        )
+        self.assertEqual(member_add, 403)
+        self.assertIn("이 세션은 이 작업을 할 수 없다.", member_body)
+        self.assertNotIn('id="month-table"', member_body)
+        self.assertEqual(
+            web.CONN.execute(
+                "SELECT COUNT(*) FROM events WHERE name = ?",
+                ("synthetic-member-should-fail",),
+            ).fetchone()[0],
+            0,
+        )
+        other_add, other_body = self.post_code(
+            "/g/g-zeus/events",
+            {
+                "actor": "u-lords-op",
+                "guild_id": "g-zeus",
+                "event_name": "synthetic-other-guild-should-fail",
+                "occurred_on": "2026-11-18",
+                "starts_at": "2026-11-18T21:00",
+                "event_kind": "boss",
+                "boss_name": "synthetic-other-guild-should-fail",
+            },
+        )
+        self.assertEqual(other_add, 403)
+        self.assertNotIn("synthetic-zeus-alpha", other_body)
+        approver_add, _ = self.post_code(
+            "/g/g-zeus/events",
+            {
+                "actor": "u-zeus-ap",
+                "guild_id": "g-zeus",
+                "event_name": "synthetic-approver-should-fail",
+                "occurred_on": "2026-11-18",
+                "starts_at": "2026-11-18T21:00",
+                "event_kind": "boss",
+                "boss_name": "synthetic-approver-should-fail",
+            },
+        )
+        self.assertEqual(approver_add, 403)
+        member_split, _ = self.post_code(
+            "/g/g-zeus/settlements",
+            {
+                "actor": "u-zeus-mem",
+                "guild_id": "g-zeus",
+                "event_id": "e-zeus-w4",
+                "participant": ["c-zeus-a"],
+                "budget_minor": "10",
+                "currency": "synthetic-coin",
+            },
+        )
+        self.assertEqual(member_split, 403)
+        member = self.get("/g/g-zeus?actor=u-zeus-mem")
+        month = _html_table(member, "month-table")
+        self.assertNotIn("초안", month)
+        self.assertNotIn('id="desk"', member)
+        self.assertNotIn('id="draft-table"', member)
 
     def test_event_page_shows_posted_ledger_without_member_forms(self):
         from service import web

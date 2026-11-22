@@ -16,6 +16,7 @@
 | 대시보드 세 모양 | 2026-11-22, 기계 버전은 `0.2.5` 유지 | `schema/draft/scenario_month.sql`, `service/samples.py` |
 | 대시보드 운영 기록 | 2026-11-22, 기계 버전은 `0.2.5` 유지 | `service/web.py`, `service/pipeline.py` `dashboard_view` |
 | 로그인과 역할 화면 | 2026-11-22, 기계 버전은 `0.2.5` 유지 | `service/web.py` |
+| 역할 쓰기 권한 | 2026-11-22, 기계 버전은 `0.2.5` 유지 | `service/web.py` |
 
 검사기는 `VERSION`과 계약 JSON의 이 값들이 같은지 확인한다. 다르면 스위트는 실패한다.
 

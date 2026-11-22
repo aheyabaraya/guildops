@@ -885,6 +885,8 @@ def dashboard_view(conn, actor_id, guild_id) -> dict:
         "personal_bank": _dashboard_personal_bank(conn, guild_id, kept_ids),
         "personal_raids": _dashboard_personal_raids(conn, guild_id, kept_ids),
         "work_runs": _dashboard_work_runs(conn, guild_id),
+        "characters": _dashboard_characters(conn, guild_id),
+        "inventory": _dashboard_inventory(conn, guild_id),
     }
 
 
@@ -1138,6 +1140,35 @@ def _dashboard_review(conn, guild_id: str) -> list[dict]:
         add(_review_item(kind="unmarked", reason_code="unmarked", event_id=event["event_id"]))
 
     return items
+
+
+def _dashboard_characters(conn, guild_id: str) -> list[dict]:
+    rows = conn.execute(
+        """SELECT character_id, display_name
+           FROM characters WHERE guild_id = ? ORDER BY display_name""",
+        (guild_id,),
+    ).fetchall()
+    return [
+        {"character_id": row["character_id"], "display_name": row["display_name"]}
+        for row in rows
+    ]
+
+
+def _dashboard_inventory(conn, guild_id: str) -> list[dict]:
+    rows = conn.execute(
+        """SELECT item_id, item_name, grade, grade_status
+           FROM items WHERE guild_id = ? ORDER BY item_name""",
+        (guild_id,),
+    ).fetchall()
+    return [
+        {
+            "item_id": row["item_id"],
+            "item_name": row["item_name"],
+            "grade": row["grade"],
+            "grade_status": row["grade_status"],
+        }
+        for row in rows
+    ]
 
 
 def _dashboard_work_runs(conn, guild_id: str) -> list[dict]:
