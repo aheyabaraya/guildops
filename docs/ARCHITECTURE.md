@@ -64,7 +64,7 @@ flowchart TD
 | `adapters/*.py` `locate_review_cells` | 로컬 워크북에서 등급·세율·수식·기초잔액의 시트와 칸만 찾는다. 값은 반환하지 않는다. |
 | `prisma/schema.prisma` | 원격 Postgres에 올릴 모양의 검토 초안. 이 프로세스가 연결하지 않는다. |
 | `model-context/features/` | `./bin/grok-feature`의 기능 팩. 파이프라인 호출 그래프 밖에 있다. |
-| `ax-agent/graph.yaml` | 재사용 노드 아홉 개. `human_packet` 다음에 `implement`다. 적용 이름은 `guildops-service`. |
+| `ax-agent/graph.yaml` | 재사용 노드 아홉 개. `human_packet` 다음에 `implement`다. 적용 이름은 `guildops-service`. `work_units`에 `sheet_merge`와 `game_essentials`가 있고 노드는 그대로다. |
 | `ax-agent/check_node_output.py` | 노드 출력 검사. 모델을 호출하지 않고 금액을 승인하지 않는다. |
 | `ax-agent/model-context/` | 공통 절차, 노드 산문, 적용 팩. 제품 팩 `model-context/features/`와 다른 파일이다. |
 | `service/workbook_index.py` | 로컬 파일의 시트 수와 해시. 출력은 gitignore된 `var/`. |

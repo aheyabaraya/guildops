@@ -32,6 +32,7 @@
 | 서비스 우선 · 대시보드+챗봇 | 2026-11-22, 기계 버전은 `0.2.8` 유지 | D27–D29, `goals/guildops-service-face.md`, `goals/ax-agent-after-service.md` |
 | 지금 할 일 순서 | 2026-11-22, 기계 버전은 `0.2.8` 유지 | D30, `goals/work-now.md` |
 | 7일 대시보드·병합·연결 시점 | 2026-11-22, 기계 버전은 `0.2.8` 유지 | D31–D38, `goals/plans/` |
+| 01·02 문서 잠금, 다음 코드 03 | 2026-11-23, 기계 버전은 `0.2.8` 유지 | `docs/DASHBOARD_SPEC.md`, `docs/SHEET_MERGE.md`, `goals/plans/03-adapters-essentials.md` |
 
 검사기는 `VERSION`과 계약 JSON의 이 값들이 같은지 확인한다. 다르면 스위트는 실패한다.
 

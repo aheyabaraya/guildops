@@ -9,7 +9,7 @@
 | 기준 문서 | GuildOps AX v0.4, 기준일 2026-11-20 |
 | 매핑 계약 | `0.1.0-unapproved`. min 승인 전인 초안이며 Phase 0 잠금이 아니다. |
 | 출시 | 이 워크스페이스는 서비스를 출시하지 않았다. 서비스 URL은 없다. 소스 원격은 비공개 GitHub이며 주소는 `NEXT.md`에 있다. |
-| 다음 작업 | 이 문서 PR 위에서 `goals/plans/03-adapters-essentials.md`부터 코드를 친다. 규격은 `docs/DASHBOARD_SPEC.md`. |
+| 다음 작업 | 01·02 문서는 이 PR에서 잠갔다. 이 문서 PR 위에서 `goals/plans/03-adapters-essentials.md`부터 코드를 친다. 규격은 `docs/DASHBOARD_SPEC.md`. 병합은 `docs/SHEET_MERGE.md`. |
 | 측정 | 처리 시간, 매핑 적중, 비용, 사용자 신뢰에 대한 측정값은 없다. |
 | 구현된 실행 파일 | 매핑 제안 계약 검사. 합성 시트 3종을 검사 뒤에 승인하는 로컬 파이프라인. 균등 분배, 잔여금, 원장, 정정, 길드 범위 조회. `bin/guildops serve`는 로컬 화면이다. 목표 면은 대시보드+챗봇이며 그 HTML은 아직이다. 공개 URL은 없다. |
 | 전용 데이터베이스 | 조직 `guildops`의 프로젝트 `ax-guildops`. 2026-11-21 CLI 확인. 리전 ap-southeast-1, 상태 ACTIVE_HEALTHY. 공개 스키마 표 0개. 검토 초안은 적용하지 않았다. Grok MCP OAuth 항목은 없다. |

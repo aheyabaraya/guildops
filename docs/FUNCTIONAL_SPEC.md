@@ -109,8 +109,8 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 
 ## AX 노드 그래프
 
-`ax-agent/graph.yaml`의 순서는 `frame`, `evidence`, `findings`, `options`, `structure`, `human_packet`, `implement`, `judge_result`, `handoff`다. 분석 3, 설계 3, 제작 3이다. `human_packet`이 `implement`보다 앞이다. 적용 이름은 `guildops-service`다.
+`ax-agent/graph.yaml`의 순서는 `frame`, `evidence`, `findings`, `options`, `structure`, `human_packet`, `implement`, `judge_result`, `handoff`다. 분석 3, 설계 3, 제작 3이다. `human_packet`이 `implement`보다 앞이다. 적용 이름은 `guildops-service`다. `work_units`에 `sheet_merge`와 `game_essentials`가 있다. 작업 단위는 노드가 아니다.
 
 `python3 ax-agent/check_node_output.py`는 노드 출력을 검사한다. 모델을 호출하지 않는다. 판단 누락, 근거 누락, 근거에 연결되지 않은 출력, 한 문장 출력, `approved`와 `posted`와 `locked`는 거부한다. 출력 상태는 `proposed`, `needs_human`, `rejected`만 된다.
 
-모델 컨텍스트는 `ax-agent/model-context/`에서 공통 절차, 노드 산문 아홉 개, 적용 팩으로 나뉜다. 제품 팩 `model-context/features/`와 다른 파일이다. `python3 ax-agent/context_for_node.py`는 그 노드가 읽을 경로만 낸다. 금액 규칙과 충돌하면 루트 `AGENTS.md`와 매핑 계약이 이긴다. 이 그래프는 금액을 승인하지 않고, 신원을 합치지 않고, 목록 밖 표를 만들지 않는다. 시트를 받아 명단과 은행을 채우는 실행기가 아니다. `serve`는 이 그래프를 호출하지 않는다. 지금 세션은 `ax-agent/`를 수정하지 않는다. 서비스 면이 보인 뒤의 연결 계획은 `goals/ax-agent-after-service.md`다.
+모델 컨텍스트는 `ax-agent/model-context/`에서 공통 절차, 노드 산문 아홉 개, 적용 팩으로 나뉜다. 제품 팩 `model-context/features/`와 다른 파일이다. `python3 ax-agent/context_for_node.py`는 그 노드가 읽을 경로만 낸다. 금액 규칙과 충돌하면 루트 `AGENTS.md`와 매핑 계약이 이긴다. 이 그래프는 금액을 승인하지 않고, 신원을 합치지 않고, 목록 밖 표를 만들지 않는다. 시트를 받아 명단과 은행을 채우는 실행기가 아니다. `serve`는 이 그래프를 호출하지 않는다. 이 문서 PR은 그래프 설계 맥락(`work_units`, 적용 팩, 노드 질문)만 고친다. 노드·러너 구현은 `goals/plans/09-ax-agent-after.md`다. 다음 코드는 `goals/plans/03-adapters-essentials.md`다.

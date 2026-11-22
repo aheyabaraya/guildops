@@ -12,7 +12,7 @@ GuildOps의 현업은 길드 운영이다. 입력과 설명이 한 사람에게 
 
 ## 게임 필수
 
-대시보드에 없으면 findings가 열린 채로 남는다.
+필수 칸이 대시보드에 없으면 findings가 열린 채로 남는다.
 
 - 명단
 - 전투력/스펙
@@ -25,7 +25,7 @@ GuildOps의 현업은 길드 운영이다. 입력과 설명이 한 사람에게 
 
 ## 시트 병합
 
-원본 탭을 화면에 나열하지 않는다. structure는 다섯 목적지만 허용한다. 명단, 이번 주, 기여, 은행, 검토. 상세 매핑은 `docs/SHEET_MERGE.md`. 전투력·포인트 탭은 1차 Import ancillary여도 병합 대상이다.
+원본 탭을 화면에 나열하지 않는다. structure는 다섯 목적지만 허용한다. 명단, 이번 주, 기여, 은행, 검토. 상세 매핑은 `docs/SHEET_MERGE.md`. 전투력·포인트 탭은 1차 Import ancillary여도 병합 대상이다. 작업 단위 `sheet_merge`, `game_essentials`.
 
 ## 시트 접촉
 

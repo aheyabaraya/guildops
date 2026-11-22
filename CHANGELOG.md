@@ -259,3 +259,12 @@
 - v0.4를 덮어쓰지 않고 `GuildOps_AX_Service_Face_and_Graph_v0.5.md`에 7일 면, 게임 필수, 시트 병합, 연결 시점, 그래프 작업 단위를 적었다.
 - `ax-agent/graph.yaml`에 `work_units`를 달았다. 노드 아홉 개와 순서는 그대로다.
 - 적용 팩에 필수 칸과 다섯 병합 시트를 넣었다. `docs/DASHBOARD_SPEC.md`, `docs/SHEET_MERGE.md`.
+
+## 0.2.8 기록 — 2026-11-23 — 01·02 문서 잠금, 다음 코드 03
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다. `adapters/`와 `service/` 런타임은 바꾸지 않았다.
+
+- 잠금 문장 넷: 7일 대시보드 + 챗봇. 게임 필수 명단·전투력·참여·포인트·내판·몫·은행·검토. 병합 시트 다섯 장. 시트는 처음 연결과 기록할 때만.
+- `docs/DASHBOARD_SPEC.md`와 `docs/SHEET_MERGE.md`에 제우스·로드나인·히트2 원본 탭 → 다섯 목적지 맵을 적었다. 전투력과 포인트는 병합 대상이다.
+- `goals/plans/01`·`02`는 이 PR에서 문서로 잠갔다. 다음 코드는 `goals/plans/03-adapters-essentials.md`.
+- 기존 그래프 검사가 출시 `graph.yaml`을 읽고 `work_units`에 `sheet_merge`와 `game_essentials`가 있는지 본다. 노드 검사는 23개 그대로다.

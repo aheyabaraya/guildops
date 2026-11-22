@@ -63,10 +63,15 @@ class NodeOutputTest(unittest.TestCase):
         self.assertEqual(reasons, [])
         graph = self.check.load_graph()
         self.assertEqual(graph["applications"], ["guildops-service"])
+        self.assertEqual(graph["order"], list(self.check.ORDER))
+        self.assertEqual(len(graph["order"]), 9)
         self.assertLess(
             graph["order"].index("human_packet"),
             graph["order"].index("implement"),
         )
+        self.assertIn("sheet_merge", graph["work_units"])
+        self.assertIn("game_essentials", graph["work_units"])
+        self.assertTrue(set(graph["work_units"]).isdisjoint(graph["order"]))
 
     def test_cli_accepts_one_good_output(self):
         result = subprocess.run(

@@ -30,7 +30,7 @@
 | R22 | 구성원, 다른 길드, 승인자의 일정 추가와 구성원의 분배 초안 POST는 403이고 금액 표를 돌려주지 않는다. | `require_role` |
 | R23 | 검토 행은 제우스 문구 불일치, 로드나인 합계 차이, 히트2 수식을 보여 주고 그 항목의 계산 금액을 만들지 않는다. | `dashboard_view`, `service/samples.py` |
 | R24 | 우선 source 시트만 메모리 DB에 들인다. 계산 시트는 건너뛰고 xlsx는 저장소에 두지 않는다. | `service/sheet_records.py` |
-| R25 | AX 노드 순서는 아홉 개이고 `human_packet`이 `implement`보다 앞이다. | `ax-agent/graph.yaml` |
+| R25 | AX 노드 순서는 아홉 개이고 `human_packet`이 `implement`보다 앞이다. `work_units`의 `sheet_merge`와 `game_essentials`는 노드가 아니다. | `ax-agent/graph.yaml`, `python3 -m unittest ax-agent.test_check_node_output` |
 | R26 | 노드 출력 검사는 모델을 호출하지 않는다. 판단 누락, 근거 누락, 한 문장, 승인된 금액 상태는 거부한다. | `python3 ax-agent/check_node_output.py` |
 | R27 | 노드 모델 컨텍스트는 공통 절차, 노드 산문, 적용 팩으로 나뉘고 제품 팩과 파일을 섞지 않는다. | `ax-agent/model-context/`, `context_for_node.py` |
 | R28 | 총무 시트는 보탐/공성·참석·내판가로 엔빵 초안을 만들고 같은 시트에 몫을 남긴다. 구성원의 그 POST는 403이다. | `POST /g/{guild}/tonight`, `POST /g/{guild}/bridge/attendance` |

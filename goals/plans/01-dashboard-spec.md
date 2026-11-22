@@ -1,6 +1,6 @@
 # 플랜 01 — 대시보드 칸 규격과 디자인 규칙
 
-칸 규격은 `docs/DASHBOARD_SPEC.md`에 잠갔다. 이 플랜의 문서 산출은 이 PR에 있다. 다음 코드는 03·04다.
+**상태: 이 PR에서 문서 잠금.** 칸 규격은 `docs/DASHBOARD_SPEC.md`에 잠갔다. 이 플랜의 문서 산출은 이 PR에 있다. 이 플랜에서 코드를 치지 않는다. 다음 코드는 `goals/plans/03-adapters-essentials.md`와 04다.
 
 ## 이 세션에서 꼭 고려할 것
 
