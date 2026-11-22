@@ -7,8 +7,12 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+GUILD = ROOT.parent
 GRAPH = ROOT / "graph.yaml"
 SCHEMAS = ROOT / "harness" / "nodes"
+DEPTH = ROOT / "model-context" / "depth.json"
+PACKS = ROOT / "model-context" / "applications"
+NODES = ROOT / "model-context" / "nodes"
 ORDER = (
     "frame",
     "evidence",
@@ -20,8 +24,6 @@ ORDER = (
     "judge_result",
     "handoff",
 )
-JUDGMENT = ("risk", "efficiency", "maintainability", "extensibility", "recommendation")
-FORBIDDEN = {"approved", "posted", "locked"}
 
 
 def load_graph(path: Path = GRAPH) -> dict:
@@ -57,10 +59,15 @@ def load_graph(path: Path = GRAPH) -> dict:
     return {"applications": applications, "order": order, "phases": phases, "rule": rule}
 
 
+def load_depth(path: Path = DEPTH) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 def check_graph(graph: dict | None = None) -> list[str]:
     graph = graph if graph is not None else load_graph()
     reasons = []
-    if graph.get("applications") != ["guildops-service"]:
+    applications = graph.get("applications")
+    if not isinstance(applications, list) or not applications:
         reasons.append("application_missing")
     if tuple(graph.get("order") or ()) != ORDER:
         reasons.append("graph_order")
@@ -69,7 +76,7 @@ def check_graph(graph: dict | None = None) -> list[str]:
     try:
         if graph["order"].index("implement") < graph["order"].index("human_packet"):
             reasons.append("human_packet_required")
-    except (ValueError, KeyError):
+    except (ValueError, KeyError, AttributeError):
         reasons.append("human_packet_required")
     phases = graph.get("phases") or {}
     expected = {
@@ -88,6 +95,26 @@ def check_graph(graph: dict | None = None) -> list[str]:
     return list(dict.fromkeys(reasons))
 
 
+def check_prose_headings(text: str, headings: list[str] | None = None) -> list[str]:
+    if headings is None:
+        headings = list(load_depth().get("headings") or [])
+    lines = text.splitlines()
+    positions = []
+    for heading in headings:
+        found = None
+        for index, line in enumerate(lines):
+            if line.strip() == heading:
+                found = index
+                break
+        if found is None:
+            return ["context_heading"]
+        positions.append(found)
+    for index in range(len(positions) - 1):
+        if positions[index] >= positions[index + 1]:
+            return ["context_heading"]
+    return []
+
+
 def _walk_strings(value):
     if isinstance(value, str):
         yield value
@@ -99,6 +126,16 @@ def _walk_strings(value):
             yield from _walk_strings(item)
 
 
+def _walk_keys(value):
+    if isinstance(value, dict):
+        for key, item in value.items():
+            yield key
+            yield from _walk_keys(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _walk_keys(item)
+
+
 def _type_ok(value, schema: dict) -> bool:
     kind = schema.get("type")
     if kind == "object":
@@ -107,6 +144,10 @@ def _type_ok(value, schema: dict) -> bool:
         return isinstance(value, str)
     if kind == "array":
         return isinstance(value, list)
+    if kind == "boolean":
+        return isinstance(value, bool)
+    if kind == "integer":
+        return isinstance(value, int) and not isinstance(value, bool)
     return True
 
 
@@ -142,24 +183,263 @@ def _validate(value, schema: dict, path: str, reasons: list[str]) -> None:
                 _validate(item, props[key], key, reasons)
 
 
+def _load_pack(application: str) -> dict | None:
+    path = PACKS / f"{application}.json"
+    if not path.is_file():
+        return None
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return data if isinstance(data, dict) else None
+
+
+def _load_pack_prose(application: str) -> str:
+    path = PACKS / f"{application}.md"
+    if not path.is_file():
+        return ""
+    return path.read_text(encoding="utf-8")
+
+
+def _heading_exists(markdown: str, title: str) -> bool:
+    target = title.strip()
+    if not target:
+        return False
+    for line in markdown.splitlines():
+        stripped = line.strip()
+        if not stripped.startswith("#"):
+            continue
+        if stripped.lstrip("#").strip() == target:
+            return True
+    return False
+
+
+def _repo_reason(path: str, prefixes: list[str], *, must_exist: bool) -> str | None:
+    if not isinstance(path, str) or not path.strip():
+        return "source_missing"
+    if path.startswith("/") or path.startswith("~") or path.startswith("\\"):
+        return "source_missing"
+    parts = path.replace("\\", "/").split("/")
+    if any(part == ".." for part in parts):
+        return "source_missing"
+    if not any(path.startswith(prefix) for prefix in prefixes):
+        return "source_missing"
+    guild = GUILD.resolve()
+    candidate = (guild / path).resolve()
+    try:
+        candidate.relative_to(guild)
+    except ValueError:
+        return "source_missing"
+    if must_exist and not candidate.is_file():
+        return "source_missing"
+    return None
+
+
+def _prior_ok(prior: str, node_id: str, order: list[str]) -> bool:
+    if node_id not in order or prior not in order:
+        return False
+    return order.index(prior) < order.index(node_id)
+
+
+def _judgment_keys(depth: dict) -> tuple[str, ...]:
+    keys = depth.get("judgment_keys") or []
+    return tuple(keys)
+
+
+def _field_text(value) -> str | None:
+    if not isinstance(value, dict):
+        return None
+    text = value.get("text")
+    if not isinstance(text, str) or not text.strip():
+        return None
+    return text
+
+
+def _evidence_ids(value) -> list[str] | None:
+    if not isinstance(value, dict):
+        return None
+    ids = value.get("evidence_ids")
+    if not isinstance(ids, list) or not ids:
+        return None
+    if any(not isinstance(item, str) or not item for item in ids):
+        return None
+    return ids
+
+
 def evaluate(payload: dict, schema: dict | None = None, graph: dict | None = None) -> list[str]:
+    graph = graph if graph is not None else load_graph()
+    depth = load_depth()
     reasons = check_graph(graph)
     if not isinstance(payload, dict):
         return reasons + ["missing_judgment"]
     node_id = payload.get("node_id")
+    order = list(graph.get("order") or ORDER)
+    if node_id not in ORDER:
+        return reasons + ["missing_judgment"]
+    prose_path = NODES / f"{node_id}.md"
+    if prose_path.is_file():
+        reasons.extend(check_prose_headings(prose_path.read_text(encoding="utf-8"), list(depth.get("headings") or [])))
+    else:
+        reasons.append("context_heading")
     if schema is None:
-        if node_id not in ORDER:
-            return reasons + ["missing_judgment"]
         schema = json.loads((SCHEMAS / f"{node_id}.schema.json").read_text(encoding="utf-8"))
     _validate(payload, schema, "", reasons)
+    applications = graph.get("applications") or []
+    application = payload.get("application")
+    if application not in applications:
+        reasons.append("application_unknown")
+    pack = _load_pack(application) if isinstance(application, str) else None
+    if pack is not None and pack.get("id") != application:
+        reasons.append("application_unknown")
+    prefixes = list(pack.get("evidence_repo_prefixes") or []) if pack else []
+    pack_prose = _load_pack_prose(application) if isinstance(application, str) else ""
+
+    link = payload.get("purpose_link")
+    if not isinstance(link, dict) or any(key not in link for key in ("harm", "ax_goal", "evidence_ids")):
+        reasons.append("purpose_unlinked")
+    elif not isinstance(link.get("harm"), str) or not link.get("harm").strip():
+        reasons.append("purpose_unlinked")
+    elif not isinstance(link.get("ax_goal"), str) or not link.get("ax_goal").strip():
+        reasons.append("purpose_unlinked")
+    elif not isinstance(link.get("evidence_ids"), list) or not link.get("evidence_ids"):
+        reasons.append("purpose_unlinked")
+
+    judgment_keys = _judgment_keys(depth)
     judgment = payload.get("ai_judgment")
-    if not isinstance(judgment, dict) or any(not judgment.get(key) for key in JUDGMENT):
+    judgment_ok = isinstance(judgment, dict)
+    texts = []
+    if judgment_ok:
+        for key in judgment_keys:
+            value = judgment.get(key)
+            text = _field_text(value)
+            ids = _evidence_ids(value)
+            if text is None or ids is None:
+                judgment_ok = False
+            else:
+                texts.append(text)
+    if not judgment_ok:
         reasons.append("missing_judgment")
+    elif len(texts) == len(judgment_keys) and len(set(texts)) == 1:
+        reasons.append("duplicate_judgment")
+
+    minimum = int((depth.get("evidence_minimum") or {}).get(node_id, 1))
     evidence = payload.get("evidence")
-    if not isinstance(evidence, list) or not evidence or any(not item for item in evidence):
+    if (
+        not isinstance(evidence, list)
+        or len(evidence) < minimum
+        or any(not item for item in evidence)
+    ):
         reasons.append("missing_evidence")
-    if payload.get("status") in FORBIDDEN or any(item in FORBIDDEN for item in _walk_strings(payload)):
+    if isinstance(evidence, str) or (
+        isinstance(evidence, list) and any(isinstance(item, str) for item in evidence)
+    ):
+        reasons.append("shallow_evidence")
+    known_ids = set()
+    sources = []
+    if isinstance(evidence, list):
+        for item in evidence:
+            if isinstance(item, str):
+                continue
+            if not isinstance(item, dict):
+                reasons.append("shallow_evidence")
+                continue
+            item_id = item.get("id")
+            if isinstance(item_id, str) and item_id:
+                known_ids.add(item_id)
+            source = item.get("source")
+            if not isinstance(source, str):
+                reasons.append("shallow_evidence")
+                continue
+            sources.append(source)
+            matched = next(
+                (prefix for prefix in depth.get("source_prefixes") or [] if source.startswith(prefix)),
+                "",
+            )
+            if matched == "repo:":
+                reason = _repo_reason(source[len("repo:") :], prefixes, must_exist=True)
+                if reason:
+                    reasons.append(reason)
+            elif matched == "command:":
+                if not source[len("command:") :].strip():
+                    reasons.append("shallow_evidence")
+            elif matched == "prior-node:":
+                prior = source[len("prior-node:") :]
+                if not _prior_ok(prior, node_id, order):
+                    reasons.append("prior_node")
+            elif matched == "application:":
+                title = source[len("application:") :]
+                if not _heading_exists(pack_prose, title):
+                    reasons.append("source_missing")
+            else:
+                reasons.append("shallow_evidence")
+    if node_id == "evidence":
+        if len(set(sources)) < 2:
+            reasons.append("shallow_evidence")
+
+    def _refs(ids) -> None:
+        if not isinstance(ids, list):
+            return
+        for item in ids:
+            if not isinstance(item, str) or item not in known_ids:
+                reasons.append("evidence_ref")
+                return
+
+    if isinstance(link, dict):
+        _refs(link.get("evidence_ids"))
+    if isinstance(judgment, dict):
+        for key in judgment_keys:
+            value = judgment.get(key)
+            if isinstance(value, dict):
+                _refs(value.get("evidence_ids"))
+
+    unresolved = payload.get("unresolved")
+    if isinstance(unresolved, list) and len(unresolved) == 0:
+        note = payload.get("unresolved_note")
+        if not isinstance(note, str) or not note.strip():
+            reasons.append("missing:unresolved_note")
+
+    forbidden = set(depth.get("forbidden_status") or [])
+    if payload.get("status") in forbidden or any(item in forbidden for item in _walk_strings(payload)):
         reasons.append("approved_amount")
+
+    if node_id == "findings":
+        banned = set(depth.get("findings_forbidden_keys") or [])
+        for key in _walk_keys(payload):
+            if key in banned:
+                reasons.append(f"additional:{key}")
+
+    if node_id == "options":
+        options = payload.get("options")
+        ids = []
+        if isinstance(options, list):
+            for item in options:
+                if isinstance(item, dict) and isinstance(item.get("id"), str) and item.get("id"):
+                    ids.append(item["id"])
+        recommendation = judgment.get("recommendation") if isinstance(judgment, dict) else None
+        text = recommendation.get("text") if isinstance(recommendation, dict) else ""
+        if not isinstance(text, str) or not any(item and item in text for item in ids):
+            reasons.append("option_choice")
+
+    if node_id == "structure":
+        allowed = pack.get("structure_amount_effect") if pack else None
+        if payload.get("amount_effect") != allowed:
+            reasons.append("amount_effect")
+
+    if node_id == "human_packet":
+        if payload.get("asks_human_to_lock") is True and payload.get("status") != "needs_human":
+            reasons.append("lock_needs_human")
+
+    if node_id == "implement":
+        touched = payload.get("files_touched")
+        if isinstance(touched, list):
+            for item in touched:
+                if _repo_reason(item, prefixes, must_exist=False):
+                    reasons.append("source_missing")
+                    break
+
+    if node_id == "judge_result":
+        exit_status = payload.get("exit_status")
+        if isinstance(exit_status, int) and not isinstance(exit_status, bool) and exit_status != 0:
+            if payload.get("purpose_met") is not False or payload.get("status") != "rejected":
+                reasons.append("test_result_mismatch")
+
     return list(dict.fromkeys(reasons))
 
 

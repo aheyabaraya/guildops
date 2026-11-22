@@ -2,9 +2,9 @@
 
 이 파일은 다음 세션이 작업을 시작하기 전에 읽는 작업 목록이다. `AGENTS.md` 바로 다음이다. 이 파일은 지침, 계약, 모델 컨텍스트, 스킬을 덮어쓰지 않는다. 여기 있는 항목을 했다고 적기 전에는 구현하지 않는다.
 
-기준일: 2026-11-22. 기계 버전은 `0.2.7`이다. 매핑 계약은 `0.1.0-unapproved`이고 min 승인이 아니다.
+기준일: 2026-11-22. 기계 버전은 `0.2.8`이다. 매핑 계약은 `0.1.0-unapproved`이고 min 승인이 아니다.
 
-AX 그래프는 `ax-agent/`에 있다. 노드에 무엇을 어떻게 쓸지는 `goals/ax-agent-model-context.md`다. 그 파일의 컨텍스트 본문은 아직 없다. 로컬 서비스 제작은 `goals/guildops-service.md`다.
+AX 그래프는 `ax-agent/`에 있다. 노드를 쓰는 모델 컨텍스트는 `ax-agent/model-context/`다. 작성 계획 원문은 `goals/ax-agent-model-context.md`다. 로컬 서비스 제작은 `goals/guildops-service.md`다.
 
 다음 두 세션의 목표 원문은 `goals/ax-agent-graph.md`와 `goals/guildops-service.md`다. 연 방법과 PR 구분은 `goals/README.md`다. 이 목표 파일들은 지침과 계약을 덮어쓰지 않는다.
 

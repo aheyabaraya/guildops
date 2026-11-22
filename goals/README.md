@@ -16,7 +16,7 @@
 - 유입 이후를 로컬 화면에서 관리하는 서비스. 분배, 보스 시간, 아이템 등급, 구성원 조회.
 - 시트의 등급, 세율, 수식, 기초잔액 숫자. 시트 이름에는 공성과 세금이 없고, 시나리오 금액은 비어 있다.
 
-AX 노드 그래프와 출력 검사는 `ax-agent/`에 있다. 적용 이름은 `guildops-service`다. 다른 AX는 적용 이름을 추가한다. 노드 산문이 어떻게 조사해서 쓰는지는 `goals/ax-agent-model-context.md`에 있고, 그 본문은 아직 없다.
+AX 노드 그래프와 출력 검사는 `ax-agent/`에 있다. 적용 이름은 `guildops-service`다. 다른 AX는 적용 이름을 추가한다. 노드 산문은 `ax-agent/model-context/`에 있다. 작성 계획 원문은 `goals/ax-agent-model-context.md`다.
 
 ## 세션
 
