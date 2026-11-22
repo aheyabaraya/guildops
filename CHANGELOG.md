@@ -307,3 +307,12 @@
 - 조회 GET은 DB만 읽고 워크북을 다시 열지 않는다. 오늘 보탐·반영 POST만 파일을 연다. 금액·신원 칸은 쓰지 않는다.
 - 연결 전에는 시트 연결이 본문이고, 연결 뒤에는 오늘 보탐 추가가 본문이다.
 - 검사 `python3 -m unittest service.test_connect`.
+
+## 0.2.8 기록 — 2026-11-23 — 07 `ax-guildops` 검토 패킷
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다. SQL은 적용하지 않았다.
+
+- SQLite·Prisma·`schema/review/apply.sql`의 표 이름을 맞춘다. `source_workbooks`와 `character_specs`가 들어 있다.
+- 사람 패킷 `schema/review/PACKET.md`. 대상은 `ax-guildops`만. `aheyabaraya_prod`는 거절.
+- `python3 check/check_remote_schema.py`가 사람 없는 적용, INSERT, 토큰 파일, 보안 격차 닫힘을 거부한다.
+- `serve`의 진실은 로컬 SQLite다. 보안 격차 G1–G4는 열린 채로 둔다.

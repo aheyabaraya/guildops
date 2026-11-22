@@ -1,7 +1,8 @@
 // Review draft for the local GuildOps slice. Not a Phase 0 lock.
 // The running tests use schema/draft/schema.sql on SQLite.
-// This file is the Postgres shape for a new Supabase project, after one exists.
-// Do not point it at an existing production project.
+// @@map table names match schema/draft/schema.sql and schema/review/apply.sql.
+// Target project is ax-guildops only. Do not point this at aheyabaraya_prod.
+// A person applies schema/review/apply.sql. This file does not apply SQL.
 
 generator client {
   provider = "prisma-client-js"

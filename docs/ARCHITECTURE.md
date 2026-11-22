@@ -51,7 +51,7 @@ flowchart TD
 | `contracts/mapping-proposal.v0.1.unapproved.json` | 허용 엔터티와 버전. 검사기가 `VERSION`과 비교한다. |
 | `check/` | 제안을 받아들이거나 거부한다. 파이프라인이 같은 모듈을 불러 쓴다. |
 | `service/pipeline.py` | 적재, 승인, 균등 분배, 반영, 정정, 길드 범위 조회. |
-| `service/store.py` | 메모리 SQLite에 `schema/draft/schema.sql`을 적용한다. |
+| `service/store.py` | 메모리 SQLite에 `schema/draft/schema.sql`을 적용한다. 원격 전환 전 진실은 SQLite다. `aheyabaraya_prod`는 거절한다. |
 | `service/seed.py`, `service/samples.py` | `serve`와 `python3 -m service.cli`가 쓰는 합성 길드와 셀. |
 | `service/pipeline.py` `dashboard_view`, `event_view` | 7일 Recap, 전투력, 병합 탭, 검토. 금액은 반영된 행에서만 읽는다. |
 | `service/pipeline.py` `create_tonight_split` | 참여자·보스·내판가로 균등 분배 초안을 만든다. |
@@ -63,7 +63,10 @@ flowchart TD
 | `service/sheet_records.py` | 로컬 워크북의 우선 source 시트만 메모리 DB에 넣는다. 계산 시트는 건너뛴다. |
 | `schema/draft/scenario_month.sql` | 한 달 가상 데이터. `service.test_scenario_month`와 `./bin/guildops serve`가 로컬 SQLite에 넣는다. |
 | `adapters/*.py` `locate_review_cells` | 로컬 워크북에서 등급·세율·수식·기초잔액의 시트와 칸만 찾는다. 값은 반환하지 않는다. 제목 완전 일치만 본다. 전투력 탭은 시트 이름으로 고른다. |
-| `schema/draft/character_specs` | 전투력·포인트·은행 후보. `amount_effect`는 `none`. 원장 행이 아니다. 원격 적용 없음. |
+| `schema/draft/character_specs` | 전투력·포인트·은행 후보. `amount_effect`는 `none`. 원장 행이 아니다. |
+| `schema/review/apply.sql` | `ax-guildops`용 검토 DDL. INSERT 없음. 사람이 적용한다. |
+| `schema/review/PACKET.md` | 사람 검토 패킷. 스키마 잠금이 아니다. |
+| `check/check_remote_schema.py` | 표 이름 정렬, 잘못된 프로젝트, 사람 없는 적용, 토큰 파일을 거부한다. SQL을 실행하지 않는다. |
 | `prisma/schema.prisma` | 원격 Postgres에 올릴 모양의 검토 초안. 이 프로세스가 연결하지 않는다. |
 | `model-context/features/` | `./bin/grok-feature`의 기능 팩. 파이프라인 호출 그래프 밖에 있다. |
 | `ax-agent/graph.yaml` | 재사용 노드 아홉 개. `human_packet` 다음에 `implement`다. 적용 이름은 `guildops-service`. `work_units`에 `sheet_merge`와 `game_essentials`가 있고 노드는 그대로다. |
@@ -73,7 +76,7 @@ flowchart TD
 
 ## 저장
 
-실행 중 데이터베이스는 프로세스 안의 SQLite다. 공개 스키마에 표를 만드는 클라이언트는 이 기본 가지에 없다. 조직 `guildops`의 프로젝트 `ax-guildops`는 사람이 만든 전용 데이터베이스로 문서에만 적혀 있고, 이 코드의 연결 대상이 아니다.
+실행 중 데이터베이스는 프로세스 안의 SQLite다. 공개 스키마에 표를 만드는 클라이언트는 이 기본 가지에 없다. 조직 `guildops`의 프로젝트 `ax-guildops`는 사람이 만든 전용 데이터베이스다. 적용 SQL은 검토 패킷에 있고, 이 코드가 실행하지 않는다. `aheyabaraya_prod`는 대상이 아니다.
 
 초안 스키마에는 별칭, 아이템, 전리품, 지급, 기초잔액 표가 있다. `serve`는 한 달 시나리오를 그 표에 넣는다. 등급, 세율, 기초잔액 숫자는 비어 있거나 검토 상태다.
 

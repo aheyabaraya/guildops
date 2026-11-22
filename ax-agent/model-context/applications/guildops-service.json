@@ -6,6 +6,7 @@
     "ax-agent/",
     "goals/",
     "schema/draft/",
+    "schema/review/",
     "check/",
     "contracts/",
     "model-context/",

@@ -73,7 +73,7 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 
 `python3 -m service.workbook_index`는 로컬 워크북의 시트 수와 해시만 `var/`에 적는다. 워크북 파일은 저장소에 없다.
 
-`schema/draft/scenario_month.sql`은 `service.test_scenario_month`와 `./bin/guildops serve`가 읽는다. `ax-guildops`에는 이 코드가 SQL을 적용하지 않는다.
+`schema/draft/scenario_month.sql`은 `service.test_scenario_month`와 `./bin/guildops serve`가 읽는다. `ax-guildops`에는 이 코드가 SQL을 적용하지 않는다. 사람 검토 패킷은 `schema/review/PACKET.md`이고 적용 SQL은 `schema/review/apply.sql`이다. 표 이름은 SQLite·Prisma와 같다. `python3 check/check_remote_schema.py`가 이름 불일치, 다른 프로젝트, 사람 없는 적용, 저장소 토큰 파일을 거부한다. `serve`의 진실은 메모리 SQLite다.
 
 ## 대시보드
 
@@ -121,4 +121,4 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 
 `python3 ax-agent/check_node_output.py`는 노드 출력을 검사한다. 모델을 호출하지 않는다. 판단 누락, 근거 누락, 근거에 연결되지 않은 출력, 한 문장 출력, `approved`와 `posted`와 `locked`는 거부한다. 출력 상태는 `proposed`, `needs_human`, `rejected`만 된다.
 
-모델 컨텍스트는 `ax-agent/model-context/`에서 공통 절차, 노드 산문 아홉 개, 적용 팩으로 나뉜다. 제품 팩 `model-context/features/`와 다른 파일이다. `python3 ax-agent/context_for_node.py`는 그 노드가 읽을 경로만 낸다. 금액 규칙과 충돌하면 루트 `AGENTS.md`와 매핑 계약이 이긴다. 이 그래프는 금액을 승인하지 않고, 신원을 합치지 않고, 목록 밖 표를 만들지 않는다. 시트를 받아 명단과 은행을 채우는 실행기가 아니다. `serve`는 이 그래프를 호출하지 않는다. 이 문서 PR은 그래프 설계 맥락(`work_units`, 적용 팩, 노드 질문)만 고친다. 노드·러너 구현은 `goals/plans/09-ax-agent-after.md`다. 다음 코드는 `goals/plans/07-supabase.md`다.
+모델 컨텍스트는 `ax-agent/model-context/`에서 공통 절차, 노드 산문 아홉 개, 적용 팩으로 나뉜다. 제품 팩 `model-context/features/`와 다른 파일이다. `python3 ax-agent/context_for_node.py`는 그 노드가 읽을 경로만 낸다. 금액 규칙과 충돌하면 루트 `AGENTS.md`와 매핑 계약이 이긴다. 이 그래프는 금액을 승인하지 않고, 신원을 합치지 않고, 목록 밖 표를 만들지 않는다. 시트를 받아 명단과 은행을 채우는 실행기가 아니다. `serve`는 이 그래프를 호출하지 않는다. 이 문서 PR은 그래프 설계 맥락(`work_units`, 적용 팩, 노드 질문)만 고친다. 노드·러너 구현은 `goals/plans/09-ax-agent-after.md`다. 다음 코드는 `goals/plans/08-sheets-mcp.md`다.

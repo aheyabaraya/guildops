@@ -49,7 +49,7 @@ GuildOps의 현업은 길드 운영이다. 입력과 설명이 한 사람에게 
 
 ## 근거 범위
 
-저장소 근거의 상대 경로는 `guildops-service.json`의 `evidence_repo_prefixes` 안에 있는 파일만 가리킨다. 접두사는 `ax-agent/`, `goals/`, `schema/draft/`, `check/`, `contracts/`, `model-context/`, `service/`, `adapters/`, `docs/`, `sources/implementation/`다.
+저장소 근거의 상대 경로는 `guildops-service.json`의 `evidence_repo_prefixes` 안에 있는 파일만 가리킨다. 접두사는 `ax-agent/`, `goals/`, `schema/draft/`, `schema/review/`, `check/`, `contracts/`, `model-context/`, `service/`, `adapters/`, `docs/`, `sources/implementation/`다.
 
 ## 사람 검토
 
