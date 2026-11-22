@@ -14,6 +14,7 @@
 - `NEXT.md`. 다음 세션이 작업을 시작하기 전에 읽는 목록이다.
 - 비공개 소스 원격 `https://github.com/aheyabaraya/guildops`
 - 합성 시트 어댑터, 매핑 승인, 균등 분배 원장, 길드 범위 조회, 로컬 화면
+- 기본 가지의 기능명세, 요구사항, 아키텍처 흐름. `docs/FUNCTIONAL_SPEC.md`, `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`
 
 ## 없는 것
 
