@@ -268,3 +268,13 @@
 - `docs/DASHBOARD_SPEC.md`와 `docs/SHEET_MERGE.md`에 제우스·로드나인·히트2 원본 탭 → 다섯 목적지 맵을 적었다. 전투력과 포인트는 병합 대상이다.
 - `goals/plans/01`·`02`는 이 PR에서 문서로 잠갔다. 다음 코드는 `goals/plans/03-adapters-essentials.md`.
 - 기존 그래프 검사가 출시 `graph.yaml`을 읽고 `work_units`에 `sheet_merge`와 `game_essentials`가 있는지 본다. 노드 검사는 23개 그대로다.
+
+## 0.2.8 기록 — 2026-11-23 — 03 어댑터 게임 필수
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다. `ax-guildops`에 SQL을 적용하지 않았다.
+
+- 제우스·로드나인·히트2 어댑터가 전투력·포인트·은행 후보를 뽑고 병합 키 `roster`/`week`/`contribution`/`bank`/`review`를 단다.
+- 전투력 매핑 대상은 `characters`다. `amount_effect`는 `none`이다. 원장처럼 적은 제안은 `check_mapping_proposal.py`가 거부한다.
+- 히트2 길드원 정보에 스펙 열이 없으면 상태는 `unconnected`이고 값은 0이 아니다.
+- 초안 표 `character_specs`에 스펙을 남긴다. 매핑 승인이 원장 행을 만들지 않는다.
+- 진입점 검사 `python3 -m unittest adapters.test_essentials`.

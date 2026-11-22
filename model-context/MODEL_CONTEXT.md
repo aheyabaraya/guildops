@@ -39,7 +39,7 @@ v0.4 03절 엔터티 이름을 그대로 초안으로 둔다. 04절 예시의 `l
 - `validation_issues`
 - `audit_events`
 
-`discord_accounts`에 대한 매핑 제안은 연결 후보이다. 권한을 바꾸지 않는다. `ledger_entries`에 대한 매핑 제안은 원장에 올릴 금액의 승인이 아니다.
+`discord_accounts`에 대한 매핑 제안은 연결 후보이다. 권한을 바꾸지 않는다. `ledger_entries`에 대한 매핑 제안은 원장에 올릴 금액의 승인이 아니다. 전투력은 `characters`의 스펙 필드이고 `amount_effect`는 `none`이다. 포인트는 `evidence`로 관찰만 한다.
 
 게임 키는 `zeus`, `lordsnine`, `hit2`만 받는다. 히트2는 멸공 자료의 게임명이다.
 

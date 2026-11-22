@@ -32,10 +32,14 @@ operator가 게임 키와 맞는 길드에 합성 셀을 올린다. 어댑터는
 
 | 게임 | 시트 | 코드가 남기는 것 |
 | --- | --- | --- |
-| zeus | `distribution_rows` | `A7`의 60/40 문구와 `E4`/`H4`의 0.5/0.5를 `policy_parameter_mismatch`로 보여 준다. 채택 값은 입력 칸이다. 새 정산 정책으로 쓰지 않는다. |
+| zeus | `distribution_rows` | `A7`의 60/40 문구와 `E4`/`H4`의 0.5/0.5를 `policy_parameter_mismatch`로 보여 준다. 채택 값은 입력 칸이다. 새 정산 정책으로 쓰지 않는다. 참여는 병합 `week`. |
+| zeus | `synthetic-class-combat`, `클래스별 전투력` | 전투력을 명단 스펙으로 뽑는다. 대상은 `characters`. `amount_effect`는 `none`. 원장이 아니다. |
+| zeus | `synthetic-bank-board`, `은행 총괄현황판` | 은행 후보. 대상은 `evidence`. 원장 posting이 아니다. |
 | lordsnine | `participation_matrix` | `TRUE`만 `present`이다. `FALSE`는 `unmarked`로 남는다. |
-| lordsnine | `point_rows` | 정수 줄의 합과 `C2`가 다르면 `source_total_mismatch`이다. 어느 쪽도 덮어쓰지 않는다. |
+| lordsnine | `point_rows`, `synthetic-point-week` | 정수 줄의 합과 `C2`가 다르면 `source_total_mismatch`이다. 어느 쪽도 덮어쓰지 않는다. 포인트는 기여 필드다. |
+| lordsnine | `synthetic-combat-check`, `군단장 전투력 체크` | 전투력을 명단 스펙으로 뽑는다. |
 | hit2 | `trade_rows` | 수식 칸은 글자로 저장한다. `formula_not_applied`. 곱셈 결과를 계산하지 않는다. |
+| hit2 | `synthetic-roster`, `길드원 정보` | 전투력 열이 있으면 명단 스펙. 없으면 상태는 `unconnected`이고 값은 0이 아니다. |
 
 ## 균등 분배
 

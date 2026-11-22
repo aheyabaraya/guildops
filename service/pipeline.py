@@ -91,6 +91,13 @@ def _issue(conn, guild_id: str, batch_id: str | None, code: str, detail: str) ->
     )
 
 
+def _spec_rows(payload: dict) -> list[dict]:
+    rows = []
+    for key in ("specs", "points", "bank_candidates"):
+        rows.extend(payload.get(key) or [])
+    return [row for row in rows if row.get("kind") in {"combat_power", "points", "bank"}]
+
+
 def stage_sheet(conn, *, guild_id: str, game_key: str, sheet: str, cells: dict, actor_id: str, file_bytes: bytes) -> dict:
     require_role(conn, guild_id, actor_id, {"operator"})
     guild = conn.execute("SELECT game_key FROM guilds WHERE guild_id = ?", (guild_id,)).fetchone()
@@ -155,7 +162,7 @@ def approve_mapping(conn, batch_id: str, actor_id: str) -> dict:
     if batch["status"] != "review_required":
         raise ServiceError("mapping_not_pending")
     payload = json.loads(batch["payload_json"])
-    written = {"events": 0, "participations": 0, "trades": 0}
+    written = {"events": 0, "participations": 0, "trades": 0, "specs": 0}
     with conn:
         event_ids = {}
         for event in payload["events"]:
@@ -205,6 +212,37 @@ def approve_mapping(conn, batch_id: str, actor_id: str) -> dict:
                 (new_id("trade"), batch["guild_id"], batch_id, trade["item_label"], trade["written_amount_text"], trade["formula_text"]),
             )
             written["trades"] += 1
+        for spec in _spec_rows(payload):
+            matches = conn.execute(
+                "SELECT character_id FROM characters WHERE guild_id = ? AND display_name = ?",
+                (batch["guild_id"], spec["display_name"]),
+            ).fetchall()
+            character_id = matches[0]["character_id"] if len(matches) == 1 else None
+            if len(matches) != 1:
+                code = "ambiguous_name" if len(matches) > 1 else "unresolved_character"
+                _issue(conn, batch["guild_id"], batch_id, code, spec["display_name"])
+            written_value = spec.get("written_value") or ""
+            status = spec.get("status") or ("recorded" if written_value else "unconnected")
+            conn.execute(
+                """INSERT INTO character_specs
+                   (spec_id, guild_id, batch_id, display_name, character_id, kind, written_value,
+                    merge_destination, source_sheet, source_cell, status, amount_effect)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'none')""",
+                (
+                    new_id("spec"),
+                    batch["guild_id"],
+                    batch_id,
+                    spec["display_name"],
+                    character_id,
+                    spec["kind"],
+                    written_value,
+                    spec["merge_destination"],
+                    batch["sheet"],
+                    spec.get("cell") or "",
+                    status,
+                ),
+            )
+            written["specs"] += 1
         conn.execute("UPDATE import_batches SET status = 'mapping_approved' WHERE batch_id = ?", (batch_id,))
         _audit(conn, batch["guild_id"], actor_id, "approve_mapping", batch_id, json.dumps(written))
     return {"batch_id": batch_id, "status": "mapping_approved", "idempotent": False, "written": written}

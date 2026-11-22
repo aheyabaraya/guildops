@@ -37,6 +37,7 @@
 | R29 | 구성원 홈은 위 요약과 한 시트다. 초안 열이 없다. 은행은 `/bank`의 자기 이력이다. 금액은 반영된 줄만이다. | `service/ui.py` `home_page`, `bank_page` |
 | R30 | 도움 채팅은 배분·은행·시트만 안내하고 승인·병합 문장은 거절한다. | `service/chat.py`, `POST /g/{guild}/chat` |
 | R31 | 출석 JSON은 로컬 버튼과 Discord 봇이 같은 모양이다. 토큰은 저장소에 없다. | `service/bridge.py` |
+| R32 | 전투력과 포인트는 스펙/기여 필드다. 매핑 대상은 허용 목록의 `characters` 또는 `evidence`이고 `amount_effect`는 `none`이다. 원장 승인처럼 적은 제안은 거부된다. 칸이 없으면 `unconnected`이지 0이 아니다. | `adapters/zeus.py`, `adapters/lordsnine.py`, `adapters/hit2.py`, `check/check_mapping_proposal.py`, `adapters.test_essentials` |
 
 계약 버전과 `VERSION`이 다르면 검사 스위트는 실패한다. 이 요구 목록을 고친다고 그 기계 버전이 올라가는 것은 아니다.
 

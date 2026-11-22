@@ -41,8 +41,50 @@ def mapping(source_range: str, target_entity: str, target_fields: list[str], tra
     }
 
 
+MERGE_DESTINATIONS = ("roster", "week", "contribution", "bank", "review")
+
+# Combat and bank tabs are found by sheet name. locate_labeled_cells only matches
+# exact header strings in REVIEW_LABELS and does not classify these sheets.
+POWER_SHEETS = {
+    "zeus": frozenset({"클래스별 전투력", "synthetic-class-combat"}),
+    "lordsnine": frozenset({"군단장 전투력 체크", "synthetic-combat-check"}),
+    "hit2": frozenset({"길드원 정보", "synthetic-roster", "synthetic-roster-unconnected"}),
+}
+BANK_SHEETS = {
+    "zeus": frozenset({"은행 총괄현황판", "synthetic-bank-board"}),
+    "lordsnine": frozenset({"은행 총괄현황판", "synthetic-bank-board"}),
+    "hit2": frozenset({"은행 상황판의 사본", "synthetic-bank-copy"}),
+}
+
+
 def empty_payload() -> dict:
-    return {"events": [], "participations": [], "policy": None, "trades": []}
+    return {
+        "events": [],
+        "participations": [],
+        "policy": None,
+        "trades": [],
+        "specs": [],
+        "points": [],
+        "bank_candidates": [],
+        "merge": {key: [] for key in MERGE_DESTINATIONS},
+    }
+
+
+def add_merge(payload: dict, destination: str, item: dict) -> dict:
+    item["merge_destination"] = destination
+    payload["merge"][destination].append(item)
+    return item
+
+
+def name_value_rows(cells: dict, *, start: int = 2, end: int = 21, name_col: str = "A", value_col: str = "B"):
+    rows = []
+    for row in range(start, end):
+        name = cell(cells, f"{name_col}{row}")
+        value = cell(cells, f"{value_col}{row}")
+        if not name and not value:
+            continue
+        rows.append((f"{name_col}{row}", name, f"{value_col}{row}", value))
+    return rows
 
 
 def cell(cells: dict, ref: str) -> str:
@@ -64,7 +106,12 @@ _REL_NS = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}
 
 
 def locate_labeled_cells(path: Path) -> dict:
-    """Return the sheet and cell of an exact header label. Never return the cell's value."""
+    """Return the sheet and cell of an exact header label. Never return the cell's value.
+
+    Only exact strings in REVIEW_LABELS match. A longer sentence that contains
+    those words does not match. Combat-power and weekly-point tabs are not
+    found here; adapters select them by sheet name in POWER_SHEETS.
+    """
     found = {key: "unresolved" for key in REVIEW_LABELS}
     if not path.is_file():
         return found

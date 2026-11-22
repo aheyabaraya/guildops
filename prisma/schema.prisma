@@ -118,6 +118,23 @@ model Character {
   @@map("characters")
 }
 
+// Spec fields. Combat power and points are not ledger credits. Not applied remotely.
+model CharacterSpec {
+  specId            String  @id @map("spec_id")
+  guildId           String  @map("guild_id")
+  batchId           String? @map("batch_id")
+  displayName       String  @map("display_name")
+  characterId       String? @map("character_id")
+  kind              String
+  writtenValue      String  @map("written_value")
+  mergeDestination  String  @map("merge_destination")
+  sourceSheet       String  @map("source_sheet")
+  sourceCell        String  @map("source_cell")
+  status            String
+  amountEffect      String  @map("amount_effect")
+  @@map("character_specs")
+}
+
 model Event {
   eventId       String      @id @map("event_id")
   guildId       String      @map("guild_id")

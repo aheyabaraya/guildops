@@ -2,14 +2,31 @@
 
 from __future__ import annotations
 
-from adapters.common import cell, empty_payload, mapping, proposal_shell
+from adapters.common import (
+    BANK_SHEETS,
+    POWER_SHEETS,
+    add_merge,
+    cell,
+    empty_payload,
+    mapping,
+    name_value_rows,
+    proposal_shell,
+)
 
 
 def extract(contract: dict, sheet: str, cells: dict, file_hash: str) -> dict:
-    payload = empty_payload()
     issues: list[dict] = []
-    if sheet not in {"distribution_rows", "synthetic-weight-policy"}:
-        return _unknown(contract, "zeus", sheet, file_hash, issues)
+    if sheet in {"distribution_rows", "synthetic-weight-policy"}:
+        return _policy(contract, sheet, cells, file_hash, issues)
+    if sheet in POWER_SHEETS["zeus"]:
+        return _combat(contract, sheet, cells, file_hash)
+    if sheet in BANK_SHEETS["zeus"]:
+        return _bank(contract, sheet, cells, file_hash)
+    return _unknown(contract, "zeus", sheet, file_hash, issues)
+
+
+def _policy(contract, sheet, cells, file_hash, issues):
+    payload = empty_payload()
     text = cell(cells, "A7")
     weight_a = cell(cells, "E4")
     weight_b = cell(cells, "H4")
@@ -20,6 +37,7 @@ def extract(contract: dict, sheet: str, cells: dict, file_hash: str) -> dict:
             "code": "policy_parameter_mismatch",
             "detail": "A7 text says 60/40. Adopted weights are input cells E4 and H4. The prose is kept visible and is not the rule.",
         })
+        add_merge(payload, "review", {"code": "policy_parameter_mismatch", "cell": "A7"})
     payload["policy"] = {
         "policy_type": "weighted_power_attendance",
         "params": {
@@ -48,12 +66,14 @@ def extract(contract: dict, sheet: str, cells: dict, file_hash: str) -> dict:
         if not name:
             continue
         status = "present" if mark == "present" else "unmarked"
-        payload["participations"].append({
+        item = {
             "event_key": event_key,
             "display_name": name,
             "status": status,
             "cell": f"A{row}",
-        })
+        }
+        payload["participations"].append(item)
+        add_merge(payload, "week", item)
         evidence.append(f"A{row}")
     proposal = proposal_shell(
         contract,
@@ -67,6 +87,67 @@ def extract(contract: dict, sheet: str, cells: dict, file_hash: str) -> dict:
         unresolved,
     )
     return {"proposal": proposal, "issues": issues, "payload": payload}
+
+
+def _combat(contract, sheet, cells, file_hash):
+    payload = empty_payload()
+    evidence = []
+    for name_cell, name, value_cell, value in name_value_rows(cells):
+        if not name:
+            continue
+        status = "recorded" if value else "unconnected"
+        item = {
+            "kind": "combat_power",
+            "display_name": name,
+            "written_value": value,
+            "cell": value_cell,
+            "status": status,
+        }
+        payload["specs"].append(item)
+        add_merge(payload, "roster", item)
+        evidence.append(name_cell)
+        evidence.append(value_cell)
+    if not evidence:
+        evidence = ["A2"]
+    proposal = proposal_shell(
+        contract,
+        "zeus",
+        file_hash,
+        sheet,
+        [mapping("A2:B20", "characters", ["display_name", "combat_power"], "observe_only", evidence[:4])],
+        [],
+    )
+    return {"proposal": proposal, "issues": [], "payload": payload}
+
+
+def _bank(contract, sheet, cells, file_hash):
+    payload = empty_payload()
+    evidence = []
+    for name_cell, name, value_cell, value in name_value_rows(cells):
+        if not name:
+            continue
+        item = {
+            "kind": "bank",
+            "display_name": name,
+            "written_value": value,
+            "cell": value_cell,
+            "status": "recorded" if value else "unconnected",
+        }
+        payload["bank_candidates"].append(item)
+        add_merge(payload, "bank", item)
+        evidence.append(name_cell)
+        evidence.append(value_cell)
+    if not evidence:
+        evidence = ["A2"]
+    proposal = proposal_shell(
+        contract,
+        "zeus",
+        file_hash,
+        sheet,
+        [mapping("A2:B20", "evidence", ["source_ref"], "observe_only", evidence[:4])],
+        [],
+    )
+    return {"proposal": proposal, "issues": [], "payload": payload}
 
 
 def locate_review_cells(path):

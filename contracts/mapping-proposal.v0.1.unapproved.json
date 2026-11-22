@@ -10,7 +10,8 @@
   "notes": [
     "Draft allowlist taken from v0.4 section 03 entity names. It is not a locked production schema.",
     "Section 04 examples say ledger_entry. This allowlist uses the section 03 name ledger_entries. A singular ledger_entry target is outside the allowlist until a later approved rename.",
-    "A mapping onto ledger_entries is still only a proposal. amount_effect must stay none until a human posts through deterministic code."
+    "A mapping onto ledger_entries is still only a proposal. amount_effect must stay none until a human posts through deterministic code.",
+    "Combat power maps onto characters as a spec field. Weekly points map onto evidence. Neither is a ledger credit. amount_effect stays none."
   ],
   "allowlisted_target_entities": [
     "games",

@@ -76,6 +76,23 @@ CREATE TABLE import_batches (
   UNIQUE (guild_id, file_hash, sheet)
 );
 
+-- Spec fields. Combat power and weekly points are not ledger credits.
+-- amount_effect stays none. Remote ax-guildops is not applied from this file.
+CREATE TABLE character_specs (
+  spec_id TEXT PRIMARY KEY,
+  guild_id TEXT NOT NULL REFERENCES guilds(guild_id),
+  batch_id TEXT REFERENCES import_batches(batch_id),
+  display_name TEXT NOT NULL,
+  character_id TEXT REFERENCES characters(character_id),
+  kind TEXT NOT NULL CHECK (kind IN ('combat_power', 'points', 'bank')),
+  written_value TEXT NOT NULL,
+  merge_destination TEXT NOT NULL CHECK (merge_destination IN ('roster', 'contribution', 'bank')),
+  source_sheet TEXT NOT NULL,
+  source_cell TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('unconnected', 'recorded')),
+  amount_effect TEXT NOT NULL CHECK (amount_effect = 'none')
+);
+
 CREATE TABLE source_refs (
   source_ref_id TEXT PRIMARY KEY,
   batch_id TEXT NOT NULL REFERENCES import_batches(batch_id),

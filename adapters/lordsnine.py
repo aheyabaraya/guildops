@@ -2,14 +2,34 @@
 
 from __future__ import annotations
 
-from adapters.common import cell, empty_payload, mapping, proposal_shell
+from adapters.common import (
+    BANK_SHEETS,
+    POWER_SHEETS,
+    add_merge,
+    cell,
+    empty_payload,
+    mapping,
+    name_value_rows,
+    proposal_shell,
+)
+
+POINT_SHEETS = frozenset({
+    "point_rows",
+    "synthetic-point-rows",
+    "synthetic-point-week",
+    "보탐 포인트",
+})
 
 
 def extract(contract: dict, sheet: str, cells: dict, file_hash: str) -> dict:
     if sheet in {"participation_matrix", "synthetic-participation-matrix"}:
         return _matrix(contract, sheet, cells, file_hash)
-    if sheet in {"point_rows", "synthetic-point-rows"}:
+    if sheet in POINT_SHEETS or sheet.startswith("보탐 포인트"):
         return _points(contract, sheet, cells, file_hash)
+    if sheet in POWER_SHEETS["lordsnine"]:
+        return _combat(contract, sheet, cells, file_hash)
+    if sheet in BANK_SHEETS["lordsnine"]:
+        return _bank(contract, sheet, cells, file_hash)
     return {
         "proposal": proposal_shell(contract, "lordsnine", file_hash, sheet, [], [f"sheet {sheet} is not recognized"]),
         "issues": [{"code": "sheet_not_recognized", "detail": sheet}],
@@ -41,12 +61,14 @@ def _matrix(contract, sheet, cells, file_hash):
             mark = cell(cells, f"{column}{row}").upper()
             if mark not in {"TRUE", "FALSE"}:
                 continue
-            payload["participations"].append({
+            item = {
                 "event_key": f"boss:{boss}",
                 "display_name": name,
                 "status": "present" if mark == "TRUE" else "unmarked",
                 "cell": f"{column}{row}",
-            })
+            }
+            payload["participations"].append(item)
+            add_merge(payload, "week", item)
             evidence.append(f"{column}{row}")
     proposal = proposal_shell(
         contract,
@@ -74,6 +96,15 @@ def _points(contract, sheet, cells, file_hash):
             continue
         total += int(raw)
         evidence.append(f"B{row}")
+        item = {
+            "kind": "points",
+            "display_name": label,
+            "written_value": raw,
+            "cell": f"B{row}",
+            "status": "recorded",
+        }
+        payload["points"].append(item)
+        add_merge(payload, "contribution", item)
     stated_raw = cell(cells, "C2")
     unresolved = []
     if stated_raw.isdigit():
@@ -85,9 +116,11 @@ def _points(contract, sheet, cells, file_hash):
                 "code": "source_total_mismatch",
                 "detail": f"C2 states {stated}. Sum of integer line cells is {total}. Both values stay unchanged.",
             })
+            add_merge(payload, "review", {"code": "source_total_mismatch", "cell": "C2"})
     else:
         unresolved.append("stated total is missing")
         issues.append({"code": "source_total_mismatch", "detail": "C2 has no integer stated total"})
+        add_merge(payload, "review", {"code": "source_total_mismatch", "cell": "C2"})
     if not evidence:
         evidence = ["C2"]
     proposal = proposal_shell(
@@ -99,6 +132,66 @@ def _points(contract, sheet, cells, file_hash):
         unresolved,
     )
     return {"proposal": proposal, "issues": issues, "payload": payload}
+
+
+def _combat(contract, sheet, cells, file_hash):
+    payload = empty_payload()
+    evidence = []
+    for name_cell, name, value_cell, value in name_value_rows(cells):
+        if not name:
+            continue
+        item = {
+            "kind": "combat_power",
+            "display_name": name,
+            "written_value": value,
+            "cell": value_cell,
+            "status": "recorded" if value else "unconnected",
+        }
+        payload["specs"].append(item)
+        add_merge(payload, "roster", item)
+        evidence.append(name_cell)
+        evidence.append(value_cell)
+    if not evidence:
+        evidence = ["A2"]
+    proposal = proposal_shell(
+        contract,
+        "lordsnine",
+        file_hash,
+        sheet,
+        [mapping("A2:B20", "characters", ["display_name", "combat_power"], "observe_only", evidence[:4])],
+        [],
+    )
+    return {"proposal": proposal, "issues": [], "payload": payload}
+
+
+def _bank(contract, sheet, cells, file_hash):
+    payload = empty_payload()
+    evidence = []
+    for name_cell, name, value_cell, value in name_value_rows(cells):
+        if not name:
+            continue
+        item = {
+            "kind": "bank",
+            "display_name": name,
+            "written_value": value,
+            "cell": value_cell,
+            "status": "recorded" if value else "unconnected",
+        }
+        payload["bank_candidates"].append(item)
+        add_merge(payload, "bank", item)
+        evidence.append(name_cell)
+        evidence.append(value_cell)
+    if not evidence:
+        evidence = ["A2"]
+    proposal = proposal_shell(
+        contract,
+        "lordsnine",
+        file_hash,
+        sheet,
+        [mapping("A2:B20", "evidence", ["source_ref"], "observe_only", evidence[:4])],
+        [],
+    )
+    return {"proposal": proposal, "issues": [], "payload": payload}
 
 
 def locate_review_cells(path):
