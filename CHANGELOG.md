@@ -342,3 +342,11 @@
 - `schema/review/PACKET.md`에 묻는 결정, 표 26개, 생기는 것/안 생기는 것, 위험, 적용 방법을 적는다.
 - 빈 표를 `ax-guildops`에 만들 것인지가 질문이다. 대시보드 원격 전환이 아니다.
 - 검사기가 결정·표 절이 빠지면 `packet_too_thin`으로 거부한다.
+
+## 0.2.8 기록 — 2026-11-23 — `ax-guildops` 빈 표
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다. Phase 0 잠금이 아니다.
+
+- 사람이 빈 표 적용을 채택했다. CLI가 `ax-guildops`에 `apply.sql`을 실행했다.
+- 공개 스키마 표 26개, 확인한 행 0개. `aheyabaraya_prod`는 쓰지 않았다.
+- `serve`는 SQLite다. RLS와 보안 격차 G1–G4는 열린다.

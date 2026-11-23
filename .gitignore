@@ -11,3 +11,5 @@ mcp_credentials.json
 var/
 *.sqlite
 *.sqlite3
+supabase/config.toml
+supabase/.temp/

@@ -73,7 +73,7 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 
 `python3 -m service.workbook_index`는 로컬 워크북의 시트 수와 해시만 `var/`에 적는다. 워크북 파일은 저장소에 없다.
 
-`schema/draft/scenario_month.sql`은 `service.test_scenario_month`와 `./bin/guildops serve`가 읽는다. `ax-guildops`에는 이 코드가 SQL을 적용하지 않는다. 사람 검토 패킷은 `schema/review/PACKET.md`이고 적용 SQL은 `schema/review/apply.sql`이다. 표 이름은 SQLite·Prisma와 같다. `python3 check/check_remote_schema.py`가 이름 불일치, 다른 프로젝트, 사람 없는 적용, 저장소 토큰 파일을 거부한다. `serve`의 진실은 메모리 SQLite다.
+`schema/draft/scenario_month.sql`은 `service.test_scenario_month`와 `./bin/guildops serve`가 읽는다. 2026-11-23에 `ax-guildops` 공개 스키마에 빈 표 26개를 올렸다. 행은 넣지 않았다. `serve`의 진실은 메모리 SQLite다. 표 이름은 SQLite·Prisma·적용 SQL이 같다.
 
 ## 대시보드
 

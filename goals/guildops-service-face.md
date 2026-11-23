@@ -24,4 +24,4 @@
 
 ## 하지 않는 일
 
-`ax-agent/`로 서비스 대체, Discord OAuth, OCR, 공개 배포, 사람 확인 전 `ax-guildops` SQL, 닉네임 커밋, 토스 자산 복제, 조회마다 구글 시트 호출. `serve`는 그래프를 호출하지 않는다. 다음 손은 사람 `schema/review/PACKET.md` 적용이다.
+`ax-agent/`로 서비스 대체, Discord OAuth, OCR, 공개 배포, 닉네임 커밋, 토스 자산 복제, 조회마다 구글 시트 호출. `serve`는 그래프를 호출하지 않는다. `ax-guildops`에 빈 표가 있고 `serve`는 SQLite다. 다음 손은 원격 전환과 RLS다.
