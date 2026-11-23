@@ -1,6 +1,6 @@
 # 요구사항 — 기본 가지 로컬 초안
 
-기준: 파운데이션 `0.2.8`의 코드와 테스트. 각 항목은 그 진입점이 지금 지키는 동작이다. 측정값, 출시, Discord, 공식 게임 API, 스키마 잠금은 요구로 적지 않는다. 다음 세션 목표는 `goals/plans/`다. R21·R28·R29의 시트 그리드 문장은 지금 HTML이다. 채택된 목표 면은 7일 대시보드(전투력 포함)와 챗봇이다.
+기준: 파운데이션 `0.2.8`의 코드와 테스트. 각 항목은 그 진입점이 지금 지키는 동작이다. 측정값, 출시, Discord, 공식 게임 API, 스키마 잠금은 요구로 적지 않는다. 다음 손은 `NEXT.md`다. 끝난 플랜은 `goals/archive/plans/`다. R21·R28·R29의 시트 그리드 문장은 지금 HTML이다. 채택된 목표 면은 7일 대시보드(전투력 포함)와 챗봇이다.
 
 > **원점 참고**: 아이디어의 출발은 `docs/ORIGIN_CONVERSATION.md`에 정리된 민석·김병성 대화다. 핵심 우선순위는 “참여자 체크(코드 or 스샷 AI)를 소비자 입장에서 간단하게” + “엔빵으로 먼저 완성 후 은행·투명 조회”. 현재 요구사항은 그 중 로컬·결정론적 정산 루프를 먼저 닫는 부분이다. Discord/OCR 출석, 다계정 연결은 이후 갭.
 
@@ -20,7 +20,7 @@
 | R12 | 동명이인은 한 사람으로 합치지 않는다. | `approve_mapping` |
 | R13 | 로컬 화면은 이 컴퓨터의 `127.0.0.1:8765`이고, 테스트가 `GET /health`와 길드 조회를 호출한다. `GET /`는 금액을 나열하지 않는다. | `service/web.py`, `./bin/guildops serve` |
 | R14 | 실제 워크북 셀과 닉네임 원장은 저장소에 두지 않는다. 집계 출력은 `var/`이다. | `service/workbook_index.py`, `.gitignore` |
-| R15 | 검토 초안 SQL은 원격 데이터베이스에 적용하지 않는다. | `service/store.py`는 로컬 SQLite에 `schema/draft/schema.sql`만 읽는다. `serve`는 `scenario_month.sql`을 그 로컬 DB에만 넣는다. |
+| R15 | 기본 `serve`는 로컬 SQLite에 `schema/draft/schema.sql`과 `scenario_month.sql`만 넣는다. 원격 적용은 사람 패킷 뒤이며 `serve --remote`만 DualConn이다. | `service/store.py`, `bin/guildops serve` |
 | R16 | 로컬 화면은 한 달 시나리오를 `dashboard_view`로 읽고, 구성원 화면에는 입력 폼과 반영 전 초안이 없다. 다른 길드와 길드 밖은 금액 없이 거절된다. | `service/web.py`, `service.test_local_service` |
 | R17 | 작성자가 자기 정산 초안을 승인하면 화면 문장은 “초안을 만든 사람은 승인할 수 없습니다.”이고 상태는 `draft`다. | `POST /runs/{run_id}/approve` |
 | R18 | 참여의 `absent`는 거절된다. `unmarked`는 참석이 아니다. | `record_participation` |

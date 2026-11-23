@@ -2,7 +2,7 @@
 
 확인일: 2026-11-22. 로컬 파일 세 개를 `service.workbook_index.sheet_names`로 열었다. 셀 값, 닉네임, 수식 결과, 금액은 읽지 않았고 이 문서에 적지 않는다. 없는 시트를 만들지 않았다.
 
-역할은 `source`, `policy`, `derived`, `dashboard`, `ancillary` 중 하나다. 설계서 01절의 1차 Import 우선 시트만 그 절의 분류에 맞춘다. 아래 표에서 ancillary인 전투력·포인트 탭은 **대시보드 병합 대상**이다(D32·D33). 원본 탭을 메뉴에 나열하지 않고 명단·기여 시트로 합친다. 상세는 `goals/plans/02-sheet-merge.md`.
+역할은 `source`, `policy`, `derived`, `dashboard`, `ancillary` 중 하나다. 설계서 01절의 1차 Import 우선 시트만 그 절의 분류에 맞춘다. 아래 표에서 ancillary인 전투력·포인트 탭은 **대시보드 병합 대상**이다(D32·D33). 원본 탭을 메뉴에 나열하지 않고 명단·기여 시트로 합친다. 상세는 `docs/SHEET_MERGE.md`. 끝난 플랜은 `goals/archive/plans/02-sheet-merge.md`.
 
 | 설계서 01절 | 이 문서 역할 |
 | --- | --- |
@@ -13,7 +13,7 @@
 | 기초 엔터티 | source. 우선 시트일 때만. |
 | 기타 운영 자산, 1차 Import가 아닌 시트 | ancillary |
 
-공통 표 목적지는 `goals/dashboard/PLAN.md` 8절만 적는다. 새 업무 규칙을 제안하지 않는다.
+공통 표 목적지는 `docs/SHEET_MERGE.md`의 다섯 장이다. 당시 커맨더 원문은 `goals/archive/dashboard/PLAN.md` 8절에 있다. 새 업무 규칙을 제안하지 않는다.
 
 등급, 세율, 수식, 기초잔액은 `references/WORKBOOK_CELL_CHECK.md`와 같이 세 게임 모두 unresolved다. 이 결과를 숫자로 덮지 않는다.
 

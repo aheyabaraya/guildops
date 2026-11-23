@@ -112,4 +112,4 @@
 - 원본 탭을 지우지 않아요.
 - 병합 결과가 원장 credit이 되지 않아요. 전투력·포인트는 스펙/기여 필드예요.
 - 칸이 없으면 “아직 연결 전”이지 0이 아니에요.
-- 구현은 `goals/plans/02-sheet-merge.md`와 `03-adapters-essentials.md`. 02 문서는 이 PR에 잠갔어요. 다음 코드는 03이에요.
+- 구현 원문은 `goals/archive/plans/02-sheet-merge.md`와 `03-adapters-essentials.md`예요. 02 문서는 잠겼고 03 코드는 이 PR에 있어요.

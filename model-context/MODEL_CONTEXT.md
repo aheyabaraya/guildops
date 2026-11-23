@@ -4,7 +4,7 @@
 
 상태: min 승인 전. Phase 0에서 잠글 스키마가 아니다.
 
-기능 단위 팩은 `features/`에 있다. 모델 호출은 그 중 하나만 넣고, Grok CLI `--reasoning-effort medium`으로 한다.
+기능 단위 팩은 `features/`에 있다. 모델 호출은 그 중 하나만 넣고, Grok CLI `--reasoning-effort medium`으로 한다. 이 나무는 길드 매핑·칸 설명용이다. 그래프 노드가 글을 쓰는 팩은 `ax-agent/model-context/`다. 두 나무를 합치지 않는다.
 
 ## AI가 받는 입력
 

@@ -17,7 +17,7 @@
     },
     {
       "id": "e2",
-      "source": "repo:goals/guildops-service-face.md",
+      "source": "repo:goals/archive/guildops-service-face.md",
       "checked": "면",
       "observation": "The face file names dashboard and chatbot as the visible completion, not a copy of every source tab.",
       "limit": "The file does not publish a URL."

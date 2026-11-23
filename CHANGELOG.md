@@ -375,3 +375,14 @@
 - `goals/plans/` 01부터 09는 PR #11 `docs/service-face-v0.5`에 모였다. 그 슬라이스는 끝났다.
 - 인계 노트는 포트폴리오 `control/session-notes/2026-11-23-guildops-service-face.md`다.
 - 다음 손은 문서·버전·기획 근거를 협업용 지도로 정리하는 일이다. Discord 로그인과 PR 머지는 이 기록이 아니다.
+
+## 0.2.8 기록 — 2026-11-23 — 문서 지도와 PR 확인
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다. 버전 원본은 `VERSION` 하나다.
+
+- `wiki/INDEX.md`가 문서 종류, 근거 사슬, 모델 컨텍스트 두 나무를 안내한다.
+- `AGENTS.md`는 작업 방법이다. PR마다 `NEXT.md`와 `STATUS.md`를 고치고, 마무리 때 `wiki/decisions.md`와 계약 버전을 확인한다.
+- 끝난 목표 플랜은 `goals/archive/`로 옮겼다. 면의 목적은 `PURPOSE.md`에 모았다.
+- `python3 check/check_pr_docs.py`가 `VERSION`과 계약 JSON, STATUS·versions 지금 표, NEXT의 지난 현재 문장을 검사한다.
+- 최종 설계 목적지 `sources/implementation/` v0.4는 그대로다. 포트폴리오 `docs/09_CHANGELOG.md`는 별도다. GuildOps는 이 저장소만으로 돈다.
+- 채택 D42.

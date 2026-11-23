@@ -4,6 +4,8 @@
 
 제품의 금액, 신원, 권한 규칙이 여기와 충돌하면 `guildops/AGENTS.md`와 매핑 계약이 이긴다. 이 파일은 그 규칙을 느슨하게 만들지 않는다.
 
+노드 모델 컨텍스트는 `ax-agent/model-context/`다. 제품 팩 `model-context/features/`와 합치지 않는다.
+
 ## 그래프
 
 노드는 `graph.yaml`의 순서다. `frame`, `evidence`, `findings`, `options`, `structure`, `human_packet`, `implement`, `judge_result`, `handoff`.

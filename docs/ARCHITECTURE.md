@@ -24,7 +24,7 @@ flowchart TD
   sheets["우선 source 시트, 계산 시트는 제외"]
   screen["127.0.0.1 시트·은행"]
   operator["총무 시트 엔빵 초안"]
-  crowd["service/crowd.py 합성 명단"]
+  samples["service/samples.py 합성 셀"]
   pool["세금·공성 풀은 캐릭터 지급 거부"]
 
   cells --> adapter --> check
@@ -37,11 +37,11 @@ flowchart TD
   month --> read
   sheets --> read
   operator --> draft
-  crowd --> read
+  samples --> read
   pool --> screen
 ```
 
-금액이 원장에 들어가는 경로는 초안, 다른 사람의 승인, 반영뿐이다. 매핑 승인과 어댑터는 그 경로에 금액을 넣지 않는다. 가진 시트는 이 흐름으로 재조합되어 대시보드가 읽는다. 전투력은 스펙 필드이고 원장이 아니다. 조회는 DB, 시트는 연결과 기록 때만. 목표 화면은 7일 대시보드와 챗봇이다. 단계 플랜은 `goals/plans/`다.
+금액이 원장에 들어가는 경로는 초안, 다른 사람의 승인, 반영뿐이다. 매핑 승인과 어댑터는 그 경로에 금액을 넣지 않는다. 가진 시트는 이 흐름으로 재조합되어 대시보드가 읽는다. 전투력은 스펙 필드이고 원장이 아니다. 조회는 DB, 시트는 연결과 기록 때만. 목표 화면은 7일 대시보드와 챗봇이다. 끝난 플랜은 `goals/archive/plans/`다. 다음 손은 `NEXT.md`다. 최종 설계 목적지는 `sources/implementation/` v0.4다.
 
 ## 구성
 

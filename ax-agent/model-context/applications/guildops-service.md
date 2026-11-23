@@ -45,7 +45,7 @@ GuildOps의 현업은 길드 운영이다. 입력과 설명이 한 사람에게 
 | sheets_mcp | implement |
 | graph_handoff | handoff |
 
-한 세션이 여러 단위를 한 implement 출력에 몰아 넣지 않는다. 플랜은 `goals/plans/`.
+한 세션이 여러 단위를 한 implement 출력에 몰아 넣지 않는다. 열린 플랜은 `goals/`에 두고, 끝나면 `goals/archive/`로 옮긴다. 01–09는 `goals/archive/plans/`다.
 
 ## 근거 범위
 
