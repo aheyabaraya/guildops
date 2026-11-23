@@ -1,12 +1,14 @@
 # 플랜 10 — 로컬 Next 면
 
-**상태: 열림. 이 플랜에서 코드를 치지 않는다.** 사람이 시각을 고른 뒤에 연다. 작업 단위 `next_face`. 선행 잠금은 v0.5 칸과 D44 스택이다.
+**상태: 열림.** 정보 놓는 순서는 D45. 색·글꼴은 사람이 고른 뒤에 입힌다. 작업 단위 `next_face`. 선행은 v0.5 칸, D44 스택, D45 축.
 
 ## 이 세션에서 꼭 고려할 것
 
 - 제품 면은 Next.js다. 로컬이 먼저다. `service/web.py` HTML은 아직 살아 있다. 이 플랜이 그 파일을 지우지 않는다. 폐기는 12 뒤다.
 - CSS는 CSS modules 또는 일반 CSS다. 에이전트가 디자인 시스템을 고르지 않는다. 색·글꼴·간격은 사람이 고른 값을 쓴다.
-- 칸은 `sources/docs/DASHBOARD_SPEC.md`다. 7일, Recap 큰 숫자, 전투력, 이번 주, 탭 넷, 검토, 챗봇 자리.
+- 칸은 `sources/docs/DASHBOARD_SPEC.md`다. 면은 **데스크톱 웹**이다. 모바일 앱 레이아웃을 쓰지 않는다.
+- D45: 구성원 홈 = 큰 숫자 + 챗봇. 총무 보탐 = 명단이 본문. 왜 = 이력 표가 본문, 챗봇은 보조.
+- 데스크톱 와이는 `sources/references/UX_FLOW_RESEARCH.md`와 `ux-select.html`다. Stripe 웹, Splitwise 웹, TMB, WowAudit, Raid-Helper 대시보드.
 - 구성원에게 `tonight` 폼이 있으면 실패다.
 - `/bank` `/raid`는 별도 홈이 아니다. 탭으로 그 칸을 가린다. 한 화면에 표를 쌓지 않는다.
 - 해요체. 진입 바텀시트·강제 CTA 없음. 토스 자산·SDK 없음.

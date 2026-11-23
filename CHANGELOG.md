@@ -413,3 +413,11 @@
 - 열린 플랜 `goals/next-sql-face.md`, `goals/plans/10`–`12`. 흐름 조사 `sources/references/UX_FLOW_RESEARCH.md`.
 - R39·R40은 다음 손이며 아직 진입점이 없다. 지금 화면은 `service/web.py`다.
 - 채택 D44.
+
+## 0.2.8 기록 — 2026-11-23 — 면 축 D45와 데스크톱 와이
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다.
+
+- D45: 구성원 홈은 큰 숫자+챗봇, 총무 보탐은 명단 본문, 왜는 이력 표·챗봇 보조. 데스크톱 웹.
+- 데스크톱 레퍼런스: Stripe Dashboard, Splitwise 웹, TMB 이력, WowAudit/WowUtils 로스터, Raid-Helper 대시보드.
+- 보드 `sources/references/ux-select.html`. 토스·카카오 앱 화면은 흐름만.

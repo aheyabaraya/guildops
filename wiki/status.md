@@ -18,7 +18,7 @@
 - 칸 규격 `sources/docs/DASHBOARD_SPEC.md`, 병합 `sources/docs/SHEET_MERGE.md`
 - 지금 동작 `sources/docs/FUNCTIONAL_SPEC.md`, `sources/docs/REQUIREMENTS.md`, `sources/docs/ARCHITECTURE.md`. 로컬 확인 주소와 DualConn·표 묶음 다이어그램이 있다
 - 문서 원본은 `sources/`. 매핑 계약은 `model-context/contracts/`. 어댑터는 게임 패키지와 그 `test/`
-- 채택 D14–D44. D26 한 시트 UI는 철회. D44는 Next 면·SQL 정산·Python 어댑터. 시각은 사람이 고른다
+- 채택 D14–D45. D26 한 시트 UI는 철회. D44는 Next 면·SQL 정산·Python 어댑터. D45는 큰 숫자+챗봇 / 명단 본문 / 이력 표, 데스크톱 웹
 - 비공개 소스 원격 `https://github.com/aheyabaraya/guildops`
 
 ## 없는 것

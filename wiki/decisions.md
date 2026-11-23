@@ -48,8 +48,13 @@
 | D42 | PR마다 `NEXT.md`와 `STATUS.md`를 고치고, 마무리 때 `wiki/decisions.md`와 계약 버전을 확인한다. 버전 원본은 `VERSION` 하나다. 끝난 목표 플랜은 `goals/archive/`로 옮긴다. 제품 팩과 노드 팩은 따로 둔다. 포트폴리오 계획 문서는 별도다. | 2026-11-23 사람 지시. 문서 지도와 같이 검증한다. |
 | D43 | 문서 원본은 `sources/` 아래다. 목적은 `sources/vision/`. 지금 동작·격차는 `sources/docs/`. 레퍼런스는 `sources/references/`. 매핑 계약은 `model-context/contracts/`. 제품 팩 `model-context/features/`와 노드 팩 `ax-agent/model-context/`는 합치지 않는다. 어댑터는 `adapters/zeus`·`lordsnine`·`hit2` 패키지와 그 `test/`다. | 2026-11-23 사람 지시. 파일 집을 문서 종류에 맞춘다. v0.4 본문은 옮기기만 한다. |
 | D44 | 제품 면은 Next.js(로컬 먼저). 금액 계산·승인 분리·원장 반영·`dashboard_view` 조회는 Postgres(`ax-guildops`). Python은 xlsx 어댑터·매핑 계약 검사·Grok 챗봇 팩. `service/web.py` HTML 문자열은 제품 면에서 뺀다. 시각(색·글꼴·목업)은 사람이 고른다. Vercel 프로젝트는 로컬 Next가 칸 규격을 지킨 뒤에만. | 2026-11-23 사람 판단. 면과 돈과 시트 파서를 한 Python HTML에 두지 않는다. 칸 잠금은 v0.5. 토스 자산·SDK는 D35. |
+| D45 | 구성원 홈은 큰 숫자와 챗봇이 먼저다. 총무 오늘 보탐은 명단이 본문이다. “왜”는 이력 표가 본문이고 챗봇은 보조다. 면은 데스크톱 웹이다. 모바일 앱이 아니다. | 2026-11-23 사람 선택. 토스·카카오 앱 화면은 흐름만. 와이어는 Stripe 웹, Splitwise 웹, TMB, WowAudit, Raid-Helper 대시보드를 본다. |
 
 셀 단위 길드 수치는 결정의 근거 수치로 승격하지 않는다.
+
+## 세션 면 축 채택 2026-11-23
+
+구성원 홈 = Splitwise/토스형 큰 숫자 + 챗봇. 총무 보탐 = Raid-Helper형 명단 본문. 왜 = TMB형 이력 표, 챗봇은 보조. 데스크톱 웹. D45. 보드 `sources/references/ux-select.html`.
 
 ## 세션 Next 면과 SQL 정산 플랜 2026-11-23
 

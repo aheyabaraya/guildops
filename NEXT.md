@@ -12,7 +12,7 @@
 
 ## 다음 손
 
-1. 사람이 시각(색·글꼴·목업)을 고른다. 에이전트는 고르지 않는다. 고른 뒤 플랜 10 `goals/plans/10-next-face.md`를 연다. 스택은 `sources/implementation/GuildOps_AX_Service_Face_Next_and_SQL_v0.6.md`다. Next 앱과 SQL 함수는 이 손이 코드를 치지 않는다.
+1. 면 축은 D45다. 데스크톱 웹. 색·글꼴은 아직 사람이 고른다. 와이는 `sources/references/ux-select.html`. 그다음 플랜 10.
 2. PR #11 머지는 사람 검토 뒤에 정한다. 이 파일이 머지를 대신하지 않는다.
 3. Discord 로그인과 멤버십 단위 RLS는 사람 승인 뒤에 별도 항목으로 연다. 새 플랜은 `goals/`에 두고, 끝나면 `goals/archive/`로 옮긴다.
 4. 등급, 세율, 수식, 기초잔액 칸은 로컬 워크북에서 unresolved다. 시트에 없는 숫자를 만들지 않는다.

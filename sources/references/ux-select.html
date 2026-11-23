@@ -3,363 +3,176 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GuildOps 면 고르기 — 레퍼런스와 흐름</title>
+<title>GuildOps 데스크톱 와이 — D45</title>
 <style>
   :root {
-    --ink: #111827;
-    --muted: #6b7280;
-    --line: #e5e7eb;
-    --paper: #f8fafc;
-    --card: #fff;
-    --accent: #1d4ed8;
-    --ok: #047857;
-    --no: #b45309;
+    --ink: #111827; --muted: #6b7280; --line: #e5e7eb;
+    --paper: #eef1f6; --card: #fff; --accent: #1d4ed8;
+    --ok: #047857; --rail: #f8fafc;
   }
   * { box-sizing: border-box; }
   body {
     margin: 0;
     font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
-    color: var(--ink);
-    background: var(--paper);
-    line-height: 1.55;
+    color: var(--ink); background: var(--paper); line-height: 1.5;
   }
   header.top {
-    position: sticky; top: 0; z-index: 20;
-    background: rgba(255,255,255,.92);
-    backdrop-filter: blur(8px);
-    border-bottom: 1px solid var(--line);
-    padding: .85rem 1.4rem;
-    display: flex; gap: 1rem; align-items: baseline; flex-wrap: wrap;
+    position: sticky; top: 0; z-index: 10;
+    background: #111827; color: #fff; padding: .85rem 1.5rem;
   }
-  header.top h1 { font-size: 1.05rem; margin: 0; }
-  header.top nav a { color: var(--accent); margin-right: .9rem; font-size: .9rem; }
-  main { max-width: 1080px; margin: 0 auto; padding: 1.4rem 1.4rem 5rem; }
-  h2 { font-size: 1.25rem; margin: 2rem 0 .6rem; }
-  h3 { font-size: 1.05rem; margin: 0 0 .4rem; }
-  p.lead { color: var(--muted); max-width: 42rem; }
-  .note {
-    background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px;
-    padding: .85rem 1rem; font-size: .92rem;
+  header.top h1 { font-size: 1rem; margin: 0 0 .25rem; }
+  header.top p { margin: 0; font-size: .85rem; color: #cbd5e1; }
+  header.top nav a { color: #93c5fd; margin-right: 1rem; font-size: .85rem; }
+  main { max-width: 1200px; margin: 0 auto; padding: 1.4rem 1.4rem 4rem; }
+  h2 { font-size: 1.2rem; margin: 2rem 0 .5rem; }
+  h3 { font-size: 1rem; margin: 0 0 .4rem; }
+  .note { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px; padding: .8rem 1rem; }
+  .picked { background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: .8rem 1rem; }
+  .picked li { margin: .2rem 0; }
+  table.refs { width: 100%; border-collapse: collapse; background: #fff; font-size: .88rem; }
+  table.refs th, table.refs td { border: 1px solid var(--line); padding: .45rem .6rem; text-align: left; vertical-align: top; }
+  table.refs th { background: #f8fafc; }
+  .desk {
+    background: #cbd5e1; border-radius: 12px; padding: 10px 10px 6px;
+    margin: 1rem 0 1.4rem;
   }
-  .grid { display: grid; gap: 1rem; }
-  .cols-2 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
-  .cols-3 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-  .card {
-    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
-    padding: 1rem 1.1rem;
+  .desk .bar { height: 22px; background: #334155; border-radius: 8px 8px 0 0; color: #e2e8f0; font-size: .72rem; padding: 4px 10px; }
+  .frame {
+    display: grid; gap: 10px; background: #e2e8f0; min-height: 420px;
+    padding: 10px; border-radius: 0 0 8px 8px;
   }
-  .card h3 { display: flex; justify-content: space-between; gap: .5rem; align-items: baseline; }
-  .tag { font-size: .72rem; font-weight: 700; color: var(--accent); letter-spacing: .04em; }
-  .flow { margin: .4rem 0 0; padding-left: 1.1rem; }
-  .flow li { margin: .2rem 0; }
-  .take { color: var(--ok); font-size: .88rem; }
-  .skip { color: var(--no); font-size: .88rem; }
-  figure { margin: .7rem 0 0; }
-  figure img {
-    width: 100%; max-width: 280px; border-radius: 12px;
-    border: 1px solid var(--line); background: #fff;
+  .member { grid-template-columns: 1fr 240px; grid-template-rows: auto auto 1fr; }
+  .kpi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; grid-column: 1 / -1; }
+  .kpi .box, .pane, .chat {
+    background: #fff; border-radius: 8px; padding: 10px 12px; font-size: .82rem;
   }
-  figure figcaption { font-size: .78rem; color: var(--muted); margin-top: .3rem; }
-  .shots { display: flex; gap: .6rem; flex-wrap: wrap; }
-  .wire {
-    border: 1px dashed #cbd5e1; border-radius: 10px; padding: .7rem;
-    background: #f1f5f9; font-size: .82rem;
-  }
-  .wire .big { font-size: 1.4rem; font-weight: 800; }
-  .wire .row { display: flex; gap: .4rem; margin-top: .4rem; }
-  .wire .box { flex: 1; background: #fff; border-radius: 8px; padding: .45rem; text-align: center; }
-  .choice {
-    border: 2px solid var(--line); border-radius: 14px; padding: .9rem 1rem;
-    cursor: pointer; display: block; background: #fff;
-  }
-  .choice:has(input:checked) { border-color: var(--accent); box-shadow: 0 0 0 3px #dbeafe; }
-  .choice input { margin-right: .45rem; }
-  .sticky-pick {
-    position: sticky; bottom: 0; z-index: 20;
-    background: #111827; color: #fff; padding: 1rem 1.4rem;
-  }
-  .sticky-pick inner, .sticky-pick .wrap { max-width: 1080px; margin: 0 auto; }
-  .sticky-pick strong { display: block; margin-bottom: .35rem; }
-  #summary { font-size: .92rem; color: #e5e7eb; white-space: pre-wrap; }
-  button.copy {
-    margin-top: .5rem; background: #fff; color: #111; border: 0;
-    border-radius: 8px; padding: .4rem .8rem; font-weight: 700; cursor: pointer;
-  }
-  a.ext { font-size: .85rem; }
-  ol.steps { padding-left: 1.2rem; }
+  .kpi .n { font-size: 1.6rem; font-weight: 800; letter-spacing: -.03em; }
+  .kpi .l { color: var(--muted); font-size: .75rem; }
+  .pane { grid-row: 2 / 4; }
+  .chat { grid-column: 2; grid-row: 2 / 4; }
+  .op { grid-template-columns: 220px 1fr; }
+  .op .side, .op .body { background: #fff; border-radius: 8px; padding: 10px 12px; font-size: .82rem; }
+  .name { display: flex; justify-content: space-between; padding: .28rem .2rem; border-bottom: 1px solid var(--line); }
+  .why { grid-template-columns: 1fr 240px; }
+  .why table { width: 100%; border-collapse: collapse; font-size: .78rem; }
+  .why th, .why td { border-bottom: 1px solid var(--line); padding: .35rem .4rem; text-align: left; }
+  .muted { color: var(--muted); font-size: .8rem; }
+  a { color: var(--accent); }
 </style>
 </head>
 <body>
 <header class="top">
-  <h1>GuildOps 면 고르기</h1>
+  <h1>GuildOps 면 — 데스크톱 와이</h1>
+  <p>모바일 앱이 아닙니다. 색·글꼴은 아직 고르지 않았습니다. 정보 놓는 순서만 D45로 잠갔습니다.</p>
   <nav>
-    <a href="#ours">우리 칸</a>
-    <a href="#refs">레퍼런스</a>
-    <a href="#pick">고르기</a>
+    <a href="#pick">채택</a>
+    <a href="#member">구성원 홈</a>
+    <a href="#op">총무 보탐</a>
+    <a href="#why">왜 · 이력</a>
   </nav>
 </header>
 <main>
-  <p class="lead">시각(색, 폰트, 스킨)은 당신이 고릅니다. 이 페이지는 <strong>사용자 흐름</strong>을 보고 축을 찍기 위한 보드입니다. 토스·카카오·CoGM 자산은 제품에 넣지 않습니다.</p>
-  <p class="note">잠금은 그대로입니다. 7일 대시보드 + 챗봇. 구성원에게 엔빵 폼 없음. 총무는 참석·내판가. 다른 사람이 승인. 잔여는 길드. 칸 규격: <code>sources/docs/DASHBOARD_SPEC.md</code></p>
-
-  <h2 id="ours">우리가 지켜야 하는 칸</h2>
-  <div class="grid cols-3">
-    <article class="card">
-      <h3>구성원</h3>
-      <ol class="flow">
-        <li>이번 주 날짜</li>
-        <li>큰 숫자 셋 — 내 몫, 내 은행, 이번 주 참여</li>
-        <li>내 전투력 (없으면 “아직 연결 전”)</li>
-        <li>이번 주 보탐 — 내가 왔는지</li>
-        <li>탭: 명단 / 이번 주 / 기여 / 은행</li>
-        <li>챗봇 — “왜 이 숫자예요?”</li>
-      </ol>
-    </article>
-    <article class="card">
-      <h3>총무</h3>
-      <ol class="flow">
-        <li>시트 없으면 연결이 먼저</li>
-        <li>오늘 보탐 — 참석, 내판가</li>
-        <li>엔빵 초안은 총무만</li>
-        <li>은행에 바로 안 넣음</li>
-      </ol>
-    </article>
-    <article class="card">
-      <h3>승인자</h3>
-      <ol class="flow">
-        <li>초안 숫자</li>
-        <li>승인 버튼</li>
-        <li>작성자와 같으면 거절</li>
-        <li>엔빵 폼 없음</li>
-      </ol>
-    </article>
+  <div class="picked" id="pick">
+    <strong>사람이 고른 축 (D45)</strong>
+    <ul>
+      <li>구성원 홈 = Splitwise/토스형 <b>큰 숫자 + 챗봇</b></li>
+      <li>총무 보탐 = Raid-Helper형 <b>명단이 본문</b></li>
+      <li>왜 = TMB형 <b>이력 표가 본문</b>, 챗봇은 보조</li>
+      <li>면 = <b>데스크톱 웹</b></li>
+    </ul>
   </div>
+  <p class="note">토스·카카오 캡처는 앱입니다. 아래 와이는 Stripe 웹, Splitwise 웹, TMB, WowAudit, Raid-Helper 대시보드처럼 <b>넓은 화면</b>입니다. 로고·색은 복사하지 않습니다.</p>
 
-  <h2 id="refs">레퍼런스 — 규모 큰 쪽, 기능이 겹치는 쪽</h2>
-
-  <article class="card" id="ref-split">
-    <h3>1. 정산 한눈 <span class="tag">Splitwise · 토스 · 카카오</span></h3>
-    <p>규모: Splitwise 등록 수천만(시장 자료 ~5천만). 카카오 정산하기는 한국 메신저 기본 기능. 토스 더치페이는 국내 금융 앱.</p>
-    <div class="grid cols-2">
-      <div>
-        <p><strong>구성원</strong></p>
-        <ol class="flow">
-          <li>홈에 큰 숫자 (받을 돈 / 보낼 돈)</li>
-          <li>Activity에서 “이 금액이 생긴 이유”</li>
-          <li>완료 / 미완료 상태</li>
-        </ol>
-        <p><strong>총무</strong></p>
-        <ol class="flow">
-          <li>금액 입력</li>
-          <li>나눌 사람 고르기</li>
-          <li>1/N이 기본 → 알림</li>
-        </ol>
-        <p class="take">가져와요: Recap 세 숫자, 챗봇 = Activity, 승인·반영 = 완료/미완료.</p>
-        <p class="skip">안 가져와요: 실계좌 송금, 빚 단순화, 토스/카카오 스킨.</p>
+  <h2 id="member">1. 구성원 홈</h2>
+  <p class="muted">데스크톱 레퍼런스: <a href="https://docs.stripe.com/dashboard/basics">Stripe Dashboard Home</a> (메트릭 카드 한 줄), <a href="https://www.splitwise.com/">Splitwise 웹</a> (사이드바 + 잔액 + Recent activity), Linear/Notion (본문 + 오른쪽 보조 패널). 앱 더치페이는 흐름만.</p>
+  <div class="desk">
+    <div class="bar">제우스 · 구성원 · 이번 주 11/17–11/23</div>
+    <div class="frame member">
+      <div class="kpi">
+        <div class="box"><div class="l">내 몫</div><div class="n">33</div></div>
+        <div class="box"><div class="l">내 은행</div><div class="n">120</div></div>
+        <div class="box"><div class="l">이번 주 참여</div><div class="n">2</div></div>
       </div>
-      <div>
-        <div class="wire">
-          <div class="row">
-            <div class="box"><span class="big">33</span><br>내 몫</div>
-            <div class="box"><span class="big">120</span><br>내 은행</div>
-            <div class="box"><span class="big">2</span><br>이번 주</div>
-          </div>
-          <p style="margin:.6rem 0 0">왜 이 숫자예요? (챗봇)</p>
-        </div>
-        <div class="shots">
-          <figure>
-            <img src="https://static.toss.im/ipd-tcs/toss_core/live/d74bf30d-6afc-45d6-bbb2-a22c2d5b965e/inner-dutchpay-1.png" alt="토스 더치페이 검색">
-            <figcaption>1. 더치페이 찾기</figcaption>
-          </figure>
-          <figure>
-            <img src="https://static.toss.im/ipd-tcs/toss_core/live/8b3c3153-f5b7-4473-aa8f-8c74423e95db/inner-dutchpay-2.png" alt="토스 금액 입력">
-            <figcaption>2. 나눌 금액</figcaption>
-          </figure>
-          <figure>
-            <img src="https://static.toss.im/ipd-tcs/toss_core/live/2810249c-003f-4def-8f3b-8f5962b64f2d/inner-dutchpay-3.png" alt="토스 인원">
-            <figcaption>3. 나눌 사람</figcaption>
-          </figure>
-          <figure>
-            <img src="https://static.toss.im/ipd-tcs/toss_core/live/2741ccd8-ec06-4d76-a4e1-528fa47d351a/inner-dutchpay-4.png" alt="토스 공유">
-            <figcaption>4. 알림·공유</figcaption>
-          </figure>
-        </div>
-        <p class="ext">출처: <a href="https://toss.im/tossfeed/article/toss-split-the-bill">토스피드 더치페이</a>, <a href="https://kb.splitwise.com/getting-started/how-do-i-use-splitwise">Splitwise 사용법</a></p>
+      <div class="pane">
+        <strong>전투력</strong> <span class="muted">아직 연결 전이면 0이 아님</span>
+        <p class="muted">이번 주 보탐 · 내가 왔는지</p>
+        <p class="muted">탭: 명단 / 이번 주 / 기여 / 은행 — 한 탭만 본문</p>
+        <p><strong>이력 (왜의 본문)</strong></p>
+        <p class="muted">반영된 줄만. 초안 금액 없음.</p>
+      </div>
+      <aside class="chat">
+        <strong>챗봇 · 보조</strong>
+        <p class="muted">왜 이 숫자예요? 칸에 있는 말로만.</p>
+        <p class="muted">표를 가리지 않는 오른쪽 레일.</p>
+      </aside>
+    </div>
+  </div>
+  <table class="refs">
+    <thead><tr><th>가져오는 배치</th><th>안 가져오는 것</th></tr></thead>
+    <tbody>
+      <tr><td>위 카드 셋이 가장 큼. 챗봇은 홈에 있으나 좁다.</td><td>토스 바텀시트, 모바일 탭바, Stripe 차트 위젯 상점</td></tr>
+      <tr><td>이력 표가 카드 아래 본문.</td><td>구성원 엔빵 폼, 초안 금액</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="op">2. 총무 오늘 보탐</h2>
+  <p class="muted">데스크톱 레퍼런스: <a href="https://raid-helper.dev/">Raid-Helper 웹 대시보드</a>, <a href="https://wowaudit.com/">WowAudit 로스터</a>, <a href="https://wowutils.com/roster-audit">WowUtils Roster Report</a> (한 행=한 캐릭터), <a href="https://raidsignup.com/">RaidSignup</a> 임원 웹, TMB 레이드 상세 출석 표.</p>
+  <div class="desk">
+    <div class="bar">제우스 · 총무 · 오늘 보탐 추가</div>
+    <div class="frame op">
+      <div class="side">
+        <p><strong>연결됨</strong> · 시트 이름</p>
+        <p>보스 <span class="muted">입력</span></p>
+        <p>날짜 <span class="muted">이번 주 끝</span></p>
+        <p>내판가 <span class="muted">한 칸</span></p>
+        <p><button type="button" disabled>오늘 보탐 초안 만들어요</button></p>
+        <p class="muted">초안 숫자 · 은행 아님</p>
+      </div>
+      <div class="body">
+        <strong>참석 명단이 본문</strong>
+        <div class="name"><span>☐ synthetic-alpha</span><span class="muted">전투력 —</span></div>
+        <div class="name"><span>☑ synthetic-bravo</span><span class="muted">연결됨</span></div>
+        <div class="name"><span>☑ synthetic-charlie</span><span class="muted">연결됨</span></div>
+        <div class="name"><span>☐ synthetic-delta</span><span class="muted">미체크</span></div>
+        <p class="muted">WowAudit형 표. 체크가 일. 내판가는 옆 한 줄.</p>
       </div>
     </div>
-  </article>
+  </div>
+  <table class="refs">
+    <thead><tr><th>가져오는 배치</th><th>안 가져오는 것</th></tr></thead>
+    <tbody>
+      <tr><td>명단이 화면의 대부분. 내판가·보스는 좁은 칸.</td><td>토스형 2스텝 풀스크린, Discord 이모지, 보이스 자동 출석</td></tr>
+    </tbody>
+  </table>
 
-  <article class="card" id="ref-tmb">
-    <h3>2. 일정 → 참여 → 이력 <span class="tag">That's My BIS</span></h3>
-    <p>WoW 길드 루트·출석 웹의 사실상 표준. 우리 <code>LOCAL_OPERATING_FLOW.md</code>가 이미 이 흐름을 가져왔습니다.</p>
-    <div class="grid cols-2">
-      <div>
-        <p><strong>구성원</strong></p>
-        <ol class="flow">
-          <li>레이드 목록에서 일정 고르기</li>
-          <li>상세에서 출석·받은 아이템</li>
-          <li>프로필에 받은 것 + 레이드 이력</li>
-        </ol>
-        <p><strong>총무</strong></p>
-        <ol class="flow">
-          <li>CSV/손 입력</li>
-          <li>검토</li>
-          <li>Submit — 불러오기만으로는 저장 아님</li>
-        </ol>
-        <p class="take">가져와요: 시트 연결 ≠ 원장. 빈 참여 ≠ 불참. 배분 결과 페이지 = 레이드 상세.</p>
-        <p class="skip">안 가져와요: 위시리스트, prio 자동 지급, 그 사이트 메뉴 이름.</p>
+  <h2 id="why">3. 왜 — 이력 표 + 챗봇 보조</h2>
+  <p class="muted">데스크톱 레퍼런스: <a href="https://thatsmybis.com/wiki/assigned-loot">TMB Assigned Loot History</a>, <a href="https://docs.stripe.com/dashboard/basics">Stripe Transactions / All activity</a>, Splitwise 웹 All expenses.</p>
+  <div class="desk">
+    <div class="bar">제우스 · 구성원 · 반영된 이력</div>
+    <div class="frame why">
+      <div class="pane">
+        <strong>반영된 줄</strong>
+        <table>
+          <thead><tr><th>일정</th><th>내 몫</th><th>참석</th><th>상태</th></tr></thead>
+          <tbody>
+            <tr><td>월 침공</td><td>33</td><td>참석</td><td>게시</td></tr>
+            <tr><td>목 침공</td><td>—</td><td>미체크</td><td>초안 아님 · 미반영</td></tr>
+          </tbody>
+        </table>
+        <p class="muted">행을 누르면 근거 칸. 불러오기만으로는 이 표에 안 올라감.</p>
       </div>
-      <div class="wire">
-        <div class="box">이번 주 보탐 목록</div>
-        <div class="row">
-          <div class="box">월 침공 · 참석</div>
-          <div class="box">목 침공 · 미체크</div>
-        </div>
-        <p style="margin:.6rem 0 0">눌러서 → 참여 표 · 원장 · 근거</p>
-      </div>
+      <aside class="chat">
+        <strong>챗봇 · 보조</strong>
+        <p class="muted">표에서 고른 줄만 설명. 승인 거절.</p>
+      </aside>
     </div>
-    <p class="ext"><a href="https://thatsmybis.com/wiki/getting-started">TMB 시작</a> · <a href="https://thatsmybis.com/wiki/keep-loot-history">루트 이력</a> · <a href="https://thatsmybis.com/wiki/character-profile">캐릭터 프로필</a></p>
-  </article>
-
-  <article class="card" id="ref-rh">
-    <h3>3. 구성원은 버튼, 임원은 보드 <span class="tag">Raid-Helper ~28만 서버</span></h3>
-    <p>MMO 길드 출석의 기본 도구. 구성원은 웹에 안 들어갑니다.</p>
-    <div class="grid cols-2">
-      <div>
-        <p><strong>구성원</strong> — 카드에서 역할 버튼 하나. Tentative / Late / Bench / Absent.</p>
-        <p><strong>총무</strong> — 일정만 만듦. 명단은 봇이 모음.</p>
-        <p class="take">가져와요: 오늘 보탐의 참석 체크가 이 최소 마찰. 구성원 홈에 엔빵 폼 없음.</p>
-        <p class="skip">안 가져와요: Discord 봇 구현(아직). 이모지 리액션.</p>
-      </div>
-      <div class="wire">
-        <p><strong>오늘 보탐</strong></p>
-        <div class="row">
-          <div class="box">✓ 알파</div>
-          <div class="box">✓ 브라보</div>
-          <div class="box">찰리</div>
-        </div>
-        <p style="margin:.6rem 0 0">내판가 한 칸 → 초안</p>
-      </div>
-    </div>
-    <p class="ext"><a href="https://raid-helper.dev/">raid-helper.dev</a> · top.gg 약 280K 서버</p>
-  </article>
-
-  <article class="card" id="ref-gm">
-    <h3>4. 임원 데스크 vs 내 한눈 <span class="tag">GuildManager · CoGM</span></h3>
-    <p>사용자 수는 위 셋보다 적고, <strong>역할이 나뉜 대시보드</strong>가 우리와 가장 비슷합니다.</p>
-    <p><strong>구성원</strong> GuildManager <code>/me</code> — 다음 일정, 잔액, 처리할 루트, 위시가 한곳.</p>
-    <p><strong>임원</strong> 웹에서 규칙·이력. Discord에서는 출석 스냅샷.</p>
-    <p class="take">가져와요: 입장 후 역할이 갈라짐. 구성원 홈 = /me. 총무 화면을 구성원에게 안 보여 줌.</p>
-    <p class="skip">안 가져와요: DKP 경매, 보이스 자동 출석, 기어 OCR — FEATURE_ANALYSIS reject.</p>
-    <p class="ext"><a href="https://guildmanager.app/blog/discord-command-guide">GuildManager 명령 가이드</a> · <a href="https://cogm.app/features/attendance-tracker">CoGM 출석</a></p>
-  </article>
-
-  <h2 id="pick">축을 고르세요</h2>
-  <p class="lead">색과 스킨이 아닙니다. 정보 놓는 순서입니다. 고르면 아래 검은 바에 문장이 모입니다. 그 문장을 채팅에 붙여 주시면 됩니다.</p>
-
-  <h3>구성원 홈</h3>
-  <div class="grid cols-2">
-    <label class="choice">
-      <input type="radio" name="home" value="A">
-      <strong>A. Splitwise / 토스형</strong>
-      <p>큰 숫자 셋 + 챗봇이 바로 보임. 일정 목록은 그 아래 또는 탭.</p>
-      <div class="wire">
-        <div class="row">
-          <div class="box"><span class="big">33</span><br>몫</div>
-          <div class="box"><span class="big">120</span><br>은행</div>
-          <div class="box"><span class="big">2</span><br>참여</div>
-        </div>
-        <p>전투력 · 챗봇 · 그다음 보탐</p>
-      </div>
-    </label>
-    <label class="choice">
-      <input type="radio" name="home" value="B">
-      <strong>B. TMB형</strong>
-      <p>이번 주 보탐 목록이 먼저. 숫자는 목록 위 한 줄.</p>
-      <div class="wire">
-        <p>11/17–11/23 · 몫 33</p>
-        <div class="box">월 침공</div>
-        <div class="box">목 침공</div>
-      </div>
-    </label>
   </div>
-
-  <h3>총무 오늘 보탐</h3>
-  <div class="grid cols-2">
-    <label class="choice">
-      <input type="radio" name="tonight" value="A">
-      <strong>A. 토스 더치페이형 2스텝</strong>
-      <p>1) 내판가 2) 참석자 고르기 → 초안.</p>
-    </label>
-    <label class="choice">
-      <input type="radio" name="tonight" value="B">
-      <strong>B. Raid-Helper형</strong>
-      <p>참석 명단이 본문. 내판가는 한 칸. 초안은 같은 카드 아래.</p>
-    </label>
-  </div>
-
-  <h3>“왜 저보다 적나”</h3>
-  <div class="grid cols-2">
-    <label class="choice">
-      <input type="radio" name="why" value="A">
-      <strong>A. 챗봇 + 상태</strong>
-      <p>칸 요약 챗봇이 본문. 카카오처럼 초안/승인/반영 상태를 옆에 둠.</p>
-    </label>
-    <label class="choice">
-      <input type="radio" name="why" value="B">
-      <strong>B. 이력 테이블</strong>
-      <p>TMB 프로필처럼 반영된 줄만 표로. 챗봇은 아래 보조.</p>
-    </label>
-  </div>
-
-  <h3>메모</h3>
-  <p><textarea id="memo" rows="3" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:.6rem" placeholder="색,  denseness, 모바일 우선 등"></textarea></p>
+  <table class="refs">
+    <thead><tr><th>가져오는 배치</th><th>안 가져오는 것</th></tr></thead>
+    <tbody>
+      <tr><td>표가 본문. 챗봇은 옆 레일.</td><td>챗봇이 홈 전체를 차지, 초안 금액을 구성원에게 보여 줌</td></tr>
+    </tbody>
+  </table>
 </main>
-
-<div class="sticky-pick">
-  <div class="wrap">
-    <strong>고른 축</strong>
-    <div id="summary">아직 고르지 않았어요.</div>
-    <button class="copy" type="button" id="copy">이 문장 복사</button>
-  </div>
-</div>
-<script>
-const labels = {
-  home: { A: "구성원 홈 = Splitwise/토스형 큰 숫자 + 챗봇", B: "구성원 홈 = TMB형 이번 주 목록 먼저" },
-  tonight: { A: "총무 보탐 = 토스형 금액→인원 2스텝", B: "총무 보탐 = Raid-Helper형 명단 본문" },
-  why: { A: "왜 = 챗봇 + 초안/승인/반영 상태", B: "왜 = TMB형 이력 표, 챗봇은 보조" }
-};
-function render() {
-  const home = document.querySelector('input[name=home]:checked');
-  const tonight = document.querySelector('input[name=tonight]:checked');
-  const why = document.querySelector('input[name=why]:checked');
-  const memo = document.getElementById('memo').value.trim();
-  const lines = [];
-  if (home) lines.push(labels.home[home.value]);
-  if (tonight) lines.push(labels.tonight[tonight.value]);
-  if (why) lines.push(labels.why[why.value]);
-  if (memo) lines.push("메모: " + memo);
-  const text = lines.length ? lines.join("\n") : "아직 고르지 않았어요.";
-  document.getElementById('summary').textContent = text;
-  localStorage.setItem('guildops-ux-pick', JSON.stringify({
-    home: home && home.value, tonight: tonight && tonight.value, why: why && why.value, memo
-  }));
-}
-function restore() {
-  try {
-    const s = JSON.parse(localStorage.getItem('guildops-ux-pick') || "{}");
-    if (s.home) document.querySelector('input[name=home][value="'+s.home+'"]').checked = true;
-    if (s.tonight) document.querySelector('input[name=tonight][value="'+s.tonight+'"]').checked = true;
-    if (s.why) document.querySelector('input[name=why][value="'+s.why+'"]').checked = true;
-    if (s.memo) document.getElementById('memo').value = s.memo;
-  } catch (e) {}
-  render();
-}
-document.querySelectorAll('input, textarea').forEach((el) => el.addEventListener('input', render));
-document.getElementById('copy').addEventListener('click', () => {
-  navigator.clipboard.writeText(document.getElementById('summary').textContent);
-});
-restore();
-</script>
 </body>
 </html>
