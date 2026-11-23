@@ -422,3 +422,4 @@
 - 데스크톱 레퍼런스: Stripe Dashboard, Splitwise 웹, TMB 이력, WowAudit/WowUtils 로스터, Raid-Helper 대시보드.
 - 보드 `sources/references/ux-select.html`. 토스·카카오 앱 화면은 흐름만.
 - 원본 화면은 `sources/references/ui-captures/`. 챗봇은 Intercom/Crisp형 우측 패널. 제품 자산으로 쓰지 않는다.
+- 대시보드 미감은 Linear, Vercel, Attio, Mercury. 흐름용 Splitwise와 나눈다.
