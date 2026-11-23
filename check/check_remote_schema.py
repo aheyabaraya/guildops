@@ -110,6 +110,10 @@ def alignment_reasons(
         reasons.append("forbidden_project_unspecified")
     if "Phase 0" not in packet_text:
         reasons.append("packet_claims_lock")
+    for heading in ("이 패킷이 묻는 결정", "적용하면 생기는 것", "표"):
+        if heading not in packet_text:
+            reasons.append("packet_too_thin")
+            break
     return _unique(reasons)
 
 

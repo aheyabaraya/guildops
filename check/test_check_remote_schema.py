@@ -110,6 +110,14 @@ class RemoteSchemaCheckTest(unittest.TestCase):
         reasons = self.mod.alignment_reasons(sqlite_sql, prisma_text, drifted, packet)
         self.assertIn("table_names_disagree", reasons)
 
+    def test_thin_packet_is_rejected(self):
+        sqlite_sql = (ROOT / "schema" / "draft" / "schema.sql").read_text(encoding="utf-8")
+        prisma_text = (ROOT / "prisma" / "schema.prisma").read_text(encoding="utf-8")
+        apply_sql = (ROOT / "schema" / "review" / "apply.sql").read_text(encoding="utf-8")
+        thin = "Phase 0. ax-guildops. aheyabaraya_prod.\n"
+        reasons = self.mod.alignment_reasons(sqlite_sql, prisma_text, apply_sql, thin)
+        self.assertIn("packet_too_thin", reasons)
+
     def test_store_stays_sqlite(self):
         from service.store import active_backend, connect, remote_project, source_of_truth
 
