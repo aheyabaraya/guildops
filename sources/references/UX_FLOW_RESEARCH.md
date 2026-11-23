@@ -102,7 +102,7 @@ Linear, Vercel, Attio, Raycast, Dub는 **넣지 않는다.** 하는 일이 다�
 | 이력 | TMB Assigned Loot, Splitwise All expenses, Stripe Transactions |
 | 챗봇 패널 | Intercom, Crisp |
 
-길드 도구 중에 미감이 뛰어난 제품은 적다. 없는 일을 하는 예쁜 앱으로 메우지 않는다.
+길드 도구 중에 미감이 뛰어난 제품은 적다. 없는 일을 하는 예쁜 앱으로 메우지 않는다. D46: 칸이 보이면 색·여백만 다듬는다. 초안은 `ux-select.html` 위쪽 따뜻한 종이색 면.
 
 ### 총무 오늘 보탐 — 명단이 본문
 
