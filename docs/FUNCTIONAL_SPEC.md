@@ -2,9 +2,26 @@
 
 기준: 파운데이션 `0.2.8`. 이 문서는 그 코드가 지금 하는 일을 적는다. 목적은 `PURPOSE.md`, 상태 숫자는 `STATUS.md`, 표 설명은 `schema/draft/REVIEW.md`이다. v0.4 설계서의 배포형 플랫폼 문장은 목적이다. 보이는 완료의 목표 면은 7일 대시보드와 챗봇이다. 전투력·참여·포인트가 보인다. 핵심 병합 시트만 둔다. 시트는 연결과 기록 때만 연다. 끝난 플랜은 `goals/archive/plans/`다. 다음 손은 `NEXT.md`다.
 
-매핑 계약은 `0.1.0-unapproved`이다. 이 명세는 min의 스키마 잠금이 아니다.
+매핑 계약은 `0.1.0-unapproved`이다. 이 명세는 min의 스키마 잠금이 아니다. 요구 목록은 `docs/REQUIREMENTS.md`, 흐름과 DB는 `docs/ARCHITECTURE.md`, 칸 잠금은 `docs/DASHBOARD_SPEC.md`다.
 
 > **원점 참고**: `docs/ORIGIN_CONVERSATION.md`의 대화에서 김병성은 “일단 싹다 참여자한해서만 엔빵분배로 다만들고 그거 기준으로 완성부터”라고 했다. 현재 명세의 equal_split + 승인 후 원장 흐름이 그 1단계를 로컬로 구현한 것이다. 스샷 AI 출석·Discord 코드 매칭·다계정 연결은 아직 구현 범위 밖이며 gaps에 해당한다.
+
+## 같이 확인하는 화면
+
+로컬: `./bin/guildops serve` → `http://127.0.0.1:8765`. 기본은 SQLite 한 달 시나리오다. 닉네임·실금액은 합성 값이다.
+
+| 확인 | 주소 | 기대 |
+| --- | --- | --- |
+| 입장 | `http://127.0.0.1:8765/` | 게임 셋 × 총무·승인자·구성원. 금액 나열 없음 |
+| 건강 | `http://127.0.0.1:8765/health` | `ok` |
+| 구성원 제우스 | `/`에서 제우스 구성원 입장, 또는 `/g/g-zeus?actor=u-zeus-mem` | 7일 Recap, 전투력, 이번 주, 탭 넷, 검토, 챗봇. 엔빵 폼 없음 |
+| 총무 제우스 | `/g/g-zeus?actor=u-zeus-op` | 연결 또는 오늘 보탐 초안. 구성원과 같은 Recap |
+| 승인자 제우스 | `/g/g-zeus?actor=u-zeus-ap` | 초안 승인. 엔빵 폼 없음 |
+| 은행·보탐 칸 | `/g/g-zeus/bank`, `/g/g-zeus/raid` | 대시보드 `#tab-bank` `#week-raids`로 보냄 |
+| 다른 길드 | `/g/g-zeus?actor=u-lords-mem` | 금액 없이 거절 |
+| Discord | `/login/discord` | `/`로 보냄 |
+
+로드나인·히트2도 같은 세 역할이 입장 카드에 있다.
 
 ## 사람
 
@@ -86,7 +103,7 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 | --- | --- |
 | 입장 `/` | 테스트 역할로 들어간다. Discord OAuth는 없다. |
 | member 홈 `/g/{guild}` | 7일 대시보드. Recap 큰 숫자, 내 전투력, 이번 주 보탐, 명단/이번 주/기여/은행 탭, 검토, 챗봇. 엔빵 폼 없음. |
-| `/g/{guild}/bank` · `/raid` | 대시보드 은행·이번 주 칸으로 보낸다. |
+| `/g/{guild}/bank` · `/raid` | `#tab-bank` · `#week-raids`로 보낸다. |
 | 총무 홈 | 구성원과 같다. 연결 전에는 시트 연결, 연결 뒤에는 오늘 보탐 초안(참석·내판가)이 있다. |
 | 승인자 홈 | 구성원과 같고, 초안 승인 버튼이 있다. 엔빵 폼 없음. |
 | 배분 결과 `/g/{guild}/e/{event}` | 참여·아이템·원장. 구성원에게 폼 없음. |

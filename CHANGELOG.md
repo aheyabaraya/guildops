@@ -386,3 +386,11 @@
 - `python3 check/check_pr_docs.py`가 `VERSION`과 계약 JSON, STATUS·versions 지금 표, NEXT의 지난 현재 문장을 검사한다.
 - 최종 설계 목적지 `sources/implementation/` v0.4는 그대로다. 포트폴리오 `docs/09_CHANGELOG.md`는 별도다. GuildOps는 이 저장소만으로 돈다.
 - 채택 D42.
+
+## 0.2.8 기록 — 2026-11-23 — 기능명세·요구·아키텍처를 같이 보게
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다.
+
+- `docs/FUNCTIONAL_SPEC.md`에 로컬 확인 주소와 역할별 기대를 적는다.
+- `docs/REQUIREMENTS.md`에 R38 PR 문서 검사를 더하고, R31을 지금 Discord 미연동에 맞춘다.
+- `docs/ARCHITECTURE.md`에 화면, 시트→표, DualConn, 표 묶음, GET/POST 순서를 다이어그램으로 적는다. v0.4 최종 목적지는 그대로다.

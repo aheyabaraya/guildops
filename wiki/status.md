@@ -15,7 +15,7 @@
 - 제품 팩 `model-context/features/`, 노드 팩 `ax-agent/model-context/`
 - `ax-guildops` 공개 스키마 표 26개, RLS, 합성 시드. DualConn
 - 칸 규격 `docs/DASHBOARD_SPEC.md`, 병합 `docs/SHEET_MERGE.md`
-- 지금 동작 `docs/FUNCTIONAL_SPEC.md`, `REQUIREMENTS.md`, `ARCHITECTURE.md`
+- 지금 동작 `docs/FUNCTIONAL_SPEC.md`, `REQUIREMENTS.md`, `ARCHITECTURE.md`. 로컬 확인 주소와 DualConn·표 묶음 다이어그램이 있다
 - 채택 D14–D42. D26 한 시트 UI는 철회
 - 비공개 소스 원격 `https://github.com/aheyabaraya/guildops`
 

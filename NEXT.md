@@ -6,7 +6,7 @@
 
 ## 지금
 
-문서 지도와 PR 확인 규칙이 이 PR에 있다. 플랜 01–09는 `goals/archive/plans/`에 있다. `serve --remote`는 `ax-guildops`에 연결한다. 조회는 캐시, 쓰기는 원격이다. 기본 `serve`는 SQLite다. `serve`는 그래프를 호출하지 않는다. Discord 로그인은 없다.
+문서 지도와 PR 확인 규칙이 이 PR에 있다. 지금 동작은 `docs/FUNCTIONAL_SPEC.md`, `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`로 로컬 `serve`와 같이 본다. 플랜 01–09는 `goals/archive/plans/`에 있다. `serve --remote`는 `ax-guildops`에 연결한다. 조회는 캐시, 쓰기는 원격이다. 기본 `serve`는 SQLite다. `serve`는 그래프를 호출하지 않는다. Discord 로그인은 없다.
 
 면의 목적은 `PURPOSE.md`다. 지금 숫자는 `STATUS.md`다. 최종 설계 목적지는 `sources/implementation/` v0.4다.
 
