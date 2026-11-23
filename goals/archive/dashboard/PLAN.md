@@ -53,8 +53,8 @@
 원문:
 
 - `sources/implementation/GuildOps_AX_Data_Architecture_Implementation_Plan_v0.4.md`
-- `sources/purpose/GuildOps_AX_Portfolio_Case_Copy_v0.4.md`
-- `PURPOSE.md`
+- `sources/vision/GuildOps_AX_Portfolio_Case_Copy_v0.4.md`
+- `sources/vision/PURPOSE.md`
 
 설계서 00절의 제품 정의, 05절의 원장 흐름, 08절의 5분 동선이 이번 화면의 기준이다.
 
@@ -91,7 +91,7 @@
 - 로컬 SQLite 초안 `schema/draft/schema.sql`. 표는 games, guilds, users, memberships, characters, events, participations, policy_versions, import_batches, source_refs, validation_issues, audit_events, settlement_runs, settlement_lines, ledger_entries, trades, aliases, character_links, evidence, items, loot_records, payouts, opening_balances.
 - 가상 한 달 `schema/draft/scenario_month.sql`. 기간 2026-11-02부터 2026-11-27. 이름과 아이템은 `synthetic-`으로 시작한다. 게시된 정산은 두 건이고, 작성자와 승인자가 다르며, 잔여 1은 캐릭터가 비어 있다. 세금·공성 지급 3건은 캐릭터와 금액이 비어 있고 상태가 unresolved다. 히트2 거래 수식과 기초잔액도 미해결이다.
 - `service/pipeline.py`의 `create_equal_split`, `approve_settlement`(`approver_must_differ`), `post_settlement`, `correct_posted`, `add_boss_time`, `record_participation`, `set_item_grade_status`, `refuse_pool_character_payout`, `read_guild`, `operating_index`.
-- 어댑터 `adapters/zeus.py`, `adapters/lordsnine.py`, `adapters/hit2.py`. 합성 칸 묶음을 매핑 제안으로 바꾸고, 계약 검사 뒤에만 승인한다. 제우스 가중치 불일치는 `policy_parameter_mismatch`다. 히트2 수식은 평가하지 않는다. 동명이인은 합치지 않는다.
+- 어댑터 `adapters/zeus/__init__.py`, `adapters/lordsnine/__init__.py`, `adapters/hit2/__init__.py`. 합성 칸 묶음을 매핑 제안으로 바꾸고, 계약 검사 뒤에만 승인한다. 제우스 가중치 불일치는 `policy_parameter_mismatch`다. 히트2 수식은 평가하지 않는다. 동명이인은 합치지 않는다.
 - 진입점 `python3 -m service.cli`, `python3 -m service.web`, `./bin/guildops serve`. 웹은 `127.0.0.1:8765`만 연다. 포트 플래그는 없다.
 - 검사 `python3 -m unittest service.test_pipeline service.test_scenario_month service.test_local_service`. 2026-11-22에 20개 통과.
 
@@ -108,7 +108,7 @@
 - min이 승인한 Phase 0 잠금. 매핑 계약은 `0.1.0-unapproved`. `DATA_DICTIONARY`, `POLICY_CATALOG`, `ERD`, `SOURCE_MAPPING` 확정본은 없다.
 - `ax-guildops` 공개 스키마의 표. 2026-11-21 확인 당시 0개. 이 웨이브에서 SQL을 적용하지 않는다.
 
-`gaps/SERVICE_GAPS.md`는 2026-11-20 목록이다. 그 뒤 길드 격리, 멱등 반영, 정정 원장, 로컬 화면이 생겨도 파일은 열림으로 남아 있다. 이번 웨이브에서 그 파일을 닫았다고 고치지 않는다. 한 세션이 실제로 구현한 항목만, 그 세션의 보고에 ID를 적는다. 파일의 상태 열은 커맨더가 게이트를 본 뒤에만 바꾼다.
+`sources/docs/SERVICE_GAPS.md`는 2026-11-20 목록이다. 그 뒤 길드 격리, 멱등 반영, 정정 원장, 로컬 화면이 생겨도 파일은 열림으로 남아 있다. 이번 웨이브에서 그 파일을 닫았다고 고치지 않는다. 한 세션이 실제로 구현한 항목만, 그 세션의 보고에 ID를 적는다. 파일의 상태 열은 커맨더가 게이트를 본 뒤에만 바꾼다.
 
 ## 6. 화면을 다시 망가뜨리는 완료 조건
 

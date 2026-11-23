@@ -15,12 +15,12 @@
 | 파운데이션 | `0.2.8` | `VERSION` |
 | 기준선 | GuildOps AX v0.4, 2026-11-20 | `sources/` |
 | 설계 추가본 | GuildOps AX v0.5 서비스 면 | `sources/implementation/GuildOps_AX_Service_Face_and_Graph_v0.5.md` |
-| 매핑 계약 | `0.1.0-unapproved` | `contracts/mapping-proposal.v0.1.unapproved.json` |
+| 매핑 계약 | `0.1.0-unapproved` | `model-context/contracts/mapping-proposal.v0.1.unapproved.json` |
 | 컨텍스트 번들 | `guildops-context-v0.1.0-unapproved` | 같은 계약과 `model-context/MODEL_CONTEXT.md` |
 | 스킬 | `source-to-schema-v0.1.0-unapproved` | `skills/source-to-schema/SKILL.md` |
 | 계약 상태 | `unapproved_foundation` | `VERSION`의 `contract_status` |
 
-잠긴 제품 문서(기계 버전과 별개 이름): `docs/DASHBOARD_SPEC.md`, `docs/SHEET_MERGE.md`. 지금 동작 문서: `docs/FUNCTIONAL_SPEC.md`, `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`.
+잠긴 제품 문서(기계 버전과 별개 이름): `sources/docs/DASHBOARD_SPEC.md`, `sources/docs/SHEET_MERGE.md`. 지금 동작 문서: `sources/docs/FUNCTIONAL_SPEC.md`, `sources/docs/REQUIREMENTS.md`, `sources/docs/ARCHITECTURE.md`.
 
 ## 이력
 

@@ -17,7 +17,7 @@
     },
     {
       "id": "e2",
-      "source": "repo:contracts/mapping-proposal.v0.1.unapproved.json",
+      "source": "repo:model-context/contracts/mapping-proposal.v0.1.unapproved.json",
       "checked": "status field",
       "observation": "The mapping contract remains 0.1.0-unapproved.",
       "limit": "The contract file is not a Phase 0 lock."

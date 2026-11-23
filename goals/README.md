@@ -2,7 +2,7 @@
 
 이 폴더는 **아직 개발 중인** 플랜만 둔다. `AGENTS.md`, 계약, 스키마를 덮어쓰지 않는다.
 
-면의 목적은 `PURPOSE.md`다. 지금 숫자는 `STATUS.md`다. 다음 손은 `NEXT.md`다. 최종 설계 목적지는 `sources/implementation/` v0.4다.
+면의 목적은 `sources/vision/PURPOSE.md`다. 지금 숫자는 `STATUS.md`다. 다음 손은 `NEXT.md`다. 최종 설계 목적지는 `sources/implementation/` v0.4다.
 
 ## 아카이브 규칙
 

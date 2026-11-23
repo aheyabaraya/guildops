@@ -13,13 +13,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MAPPING_CHECK = ROOT / "check" / "check_mapping_proposal.py"
-CONTRACT_PATH = ROOT / "contracts" / "mapping-proposal.v0.1.unapproved.json"
+CONTRACT_RELATIVE = Path("model-context") / "contracts" / "mapping-proposal.v0.1.unapproved.json"
+CONTRACT_PATH = ROOT / CONTRACT_RELATIVE
 VERSION_PATH = ROOT / "VERSION"
 
 REQUIRED_FILES = (
     "AGENTS.md",
     "NEXT.md",
-    "PURPOSE.md",
     "STATUS.md",
     "VERSION",
     "CHANGELOG.md",
@@ -27,17 +27,19 @@ REQUIRED_FILES = (
     "wiki/decisions.md",
     "wiki/status.md",
     "wiki/versions.md",
-    "docs/FUNCTIONAL_SPEC.md",
-    "docs/REQUIREMENTS.md",
-    "docs/ARCHITECTURE.md",
-    "docs/DASHBOARD_SPEC.md",
-    "docs/SHEET_MERGE.md",
+    "sources/vision/PURPOSE.md",
+    "sources/docs/FUNCTIONAL_SPEC.md",
+    "sources/docs/REQUIREMENTS.md",
+    "sources/docs/ARCHITECTURE.md",
+    "sources/docs/DASHBOARD_SPEC.md",
+    "sources/docs/SHEET_MERGE.md",
+    "sources/docs/SERVICE_GAPS.md",
     "model-context/MODEL_CONTEXT.md",
+    "model-context/contracts/mapping-proposal.v0.1.unapproved.json",
     "ax-agent/model-context/SHARED.md",
     "sources/implementation/GuildOps_AX_Data_Architecture_Implementation_Plan_v0.4.md",
     "sources/implementation/GuildOps_AX_Service_Face_and_Graph_v0.5.md",
     "goals/archive/README.md",
-    "contracts/mapping-proposal.v0.1.unapproved.json",
 )
 
 REQUIRED_DIRS = (
@@ -65,7 +67,7 @@ def evaluate(root: Path = ROOT) -> list[str]:
     reasons: list[str] = []
     mapping = load_mapping_checker()
     try:
-        contract = mapping.load_json(root / "contracts" / CONTRACT_PATH.name)
+        contract = mapping.load_json(root / CONTRACT_RELATIVE)
     except (OSError, ValueError):
         return ["contract_unreadable"]
     try:

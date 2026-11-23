@@ -59,4 +59,4 @@ python3 -m unittest -v service.test_pipeline service.test_scenario_month service
 
 ## 하지 않는 일
 
-화면, 스타일, 새 웹 프레임워크, 스키마 변경, 원격 SQL, 워크북 커밋, 카톡에서 규칙을 추정하는 것, `VERSION` 변경, `gaps/SERVICE_GAPS.md`를 닫는 것.
+화면, 스타일, 새 웹 프레임워크, 스키마 변경, 원격 SQL, 워크북 커밋, 카톡에서 규칙을 추정하는 것, `VERSION` 변경, `sources/docs/SERVICE_GAPS.md`를 닫는 것.

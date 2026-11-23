@@ -7,13 +7,13 @@
 1. `goals/dashboard/PLAN.md` 4절과 8절.
 2. `sources/implementation/GuildOps_AX_Data_Architecture_Implementation_Plan_v0.4.md` 01절.
 3. `service/workbook_index.py`의 `DEFAULT_FILES`와 `sheet_names`.
-4. `references/WORKBOOK_CELL_CHECK.md`. 칸 검색 결과를 숫자로 덮지 않는다.
+4. `sources/references/WORKBOOK_CELL_CHECK.md`. 칸 검색 결과를 숫자로 덮지 않는다.
 
 브랜치를 만든다면 `service/dashboard-04`다. 코드 브랜치에 이 문서를 섞지 않아도 된다. 커맨더가 문서 브랜치를 지정하면 그 브랜치에만 커밋한다. `ax-agent/`는 수정하지 않는다.
 
 ## 만들 것
 
-`references/SHEET_ROLES.md`.
+`sources/references/SHEET_ROLES.md`.
 
 로컬 파일 세 개를 연다. 각 시트 이름에 역할 하나를 붙인다.
 
@@ -28,7 +28,7 @@
 ## 검증
 
 - 세 파일의 시트 이름 수가 25, 31, 17이거나, 파일이 없으면 “없음”이다. 둘 중 하나가 보고서에 있다.
-- `references/SHEET_ROLES.md`에 금액 패턴으로 보이는 연속 숫자가 없다.
+- `sources/references/SHEET_ROLES.md`에 금액 패턴으로 보이는 연속 숫자가 없다.
 - `git diff --name-only`가 이 문서와, 필요하면 세션 절의 CHANGELOG·위키뿐이고, `service/`, `adapters/`, `ax-agent/`가 없다.
 - xlsx가 커밋되지 않는다.
 

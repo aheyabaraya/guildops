@@ -6,9 +6,9 @@
 
 ## 지금
 
-문서 지도와 PR 확인 규칙이 이 PR에 있다. 지금 동작은 `docs/FUNCTIONAL_SPEC.md`, `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`로 로컬 `serve`와 같이 본다. 플랜 01–09는 `goals/archive/plans/`에 있다. `serve --remote`는 `ax-guildops`에 연결한다. 조회는 캐시, 쓰기는 원격이다. 기본 `serve`는 SQLite다. `serve`는 그래프를 호출하지 않는다. Discord 로그인은 없다.
+문서 원본은 `sources/` 아래다. 목적은 `sources/vision/PURPOSE.md`다. 지금 동작은 `sources/docs/FUNCTIONAL_SPEC.md`, `sources/docs/REQUIREMENTS.md`, `sources/docs/ARCHITECTURE.md`로 로컬 `serve`와 같이 본다. 매핑 계약은 `model-context/contracts/`다. 어댑터는 `adapters/zeus`·`lordsnine`·`hit2` 패키지와 그 `test/`다. 제품 팩과 노드 팩은 합치지 않는다. 플랜 01–09는 `goals/archive/plans/`에 있다. `serve --remote`는 `ax-guildops`에 연결한다. 조회는 캐시, 쓰기는 원격이다. 기본 `serve`는 SQLite다. `serve`는 그래프를 호출하지 않는다. Discord 로그인은 없다.
 
-면의 목적은 `PURPOSE.md`다. 지금 숫자는 `STATUS.md`다. 최종 설계 목적지는 `sources/implementation/` v0.4다.
+면의 목적은 `sources/vision/PURPOSE.md`다. 지금 숫자는 `STATUS.md`다. 최종 설계 목적지는 `sources/implementation/` v0.4다.
 
 ## 다음 손
 
@@ -30,12 +30,12 @@ python3 check/check_mapping_proposal.py
 
 ## 작업 순서
 
-1. 이 파일, `AGENTS.md`, `wiki/INDEX.md`, `PURPOSE.md`, `STATUS.md`를 읽는다.
+1. 이 파일, `AGENTS.md`, `wiki/INDEX.md`, `sources/vision/PURPOSE.md`, `STATUS.md`를 읽는다.
 2. 손댈 계약, 모델 컨텍스트, 스킬을 읽는다.
 3. `schema/draft/schema.sql`과 `adapters/`는 로컬 초안이다. min 승인 없이 확정본으로 바꾸지 않는다.
 4. 게임별 동작은 `adapters/zeus`, `adapters/lordsnine`, `adapters/hit2`에 둔다. 데이터베이스는 하나다.
 5. 금액 계산은 `service/pipeline.py`의 균등 분배만 새 이벤트에 쓴다. 매핑 제안은 금액을 승인하지 않는다.
-6. `gaps/SERVICE_GAPS.md`의 항목은 그 항목을 구현하는 변경에서만 닫는다. 로컬 화면과 테스트 세션은 그 격차를 닫지 않는다.
+6. `sources/docs/SERVICE_GAPS.md`의 항목은 그 항목을 구현하는 변경에서만 닫는다. 로컬 화면과 테스트 세션은 그 격차를 닫지 않는다.
 7. 문서만 바뀌어도 `CHANGELOG.md`, `wiki/status.md`, `wiki/decisions.md`, `wiki/versions.md`를 같은 변경에서 고친다.
 
 ## 외부 연결

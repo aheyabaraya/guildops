@@ -21,7 +21,7 @@
 순서:
 
 1. `sessions/01-read-model.md`만 연다. 통과 전에는 다음을 열지 않는다.
-2. 통과 후 `sessions/02-home.md`와 `sessions/04-sheet-inventory.md`는 함께 열어도 된다. 서로 다른 경로다. 02는 `service/web.py`와 조회 테스트, 04는 `references/` 문서만이다.
+2. 통과 후 `sessions/02-home.md`와 `sessions/04-sheet-inventory.md`는 함께 열어도 된다. 서로 다른 경로다. 02는 `service/web.py`와 조회 테스트, 04는 `sources/references/` 문서만이다.
 3. 02가 통과한 뒤에만 `sessions/03-event-flow.md`를 연다.
 4. 03과 04가 통과한 뒤에만 `sessions/05-shapes.md`를 연다.
 5. 다섯 보고가 통과하면 `PLAN.md` 12.1의 일곱 단계를 이 커맨더가 직접 실행한다. 출력을 보고에 남긴다.
@@ -49,5 +49,5 @@
 - Discord, OCR, 공식 API, Vercel, 공개 URL, 측정값, `ax-guildops` SQL, 부모 `ax-portfolio/docs/09_CHANGELOG.md`.
 - PR 머지. 브랜치를 올리는 것까지는 하위 세션이 해도 된다. 머지는 min이 한다.
 - 카톡 대화를 추정해 등급·세율·공성 금액을 만드는 것.
-- `gaps/SERVICE_GAPS.md`를 한꺼번에 닫는 것.
+- `sources/docs/SERVICE_GAPS.md`를 한꺼번에 닫는 것.
 - 설계서 부록의 112,000 같은 수치를 데모 잔액으로 넣는 것.

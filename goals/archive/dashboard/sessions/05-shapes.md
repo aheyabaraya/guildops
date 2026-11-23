@@ -5,8 +5,8 @@
 ## 읽을 것
 
 1. `goals/dashboard/PLAN.md` 3, 8, 9, 10절.
-2. `references/SHEET_ROLES.md`.
-3. `adapters/zeus.py`, `adapters/lordsnine.py`, `adapters/hit2.py`와 `service/test_pipeline.py`의 기존 합성 시트.
+2. `sources/references/SHEET_ROLES.md`.
+3. `adapters/zeus/__init__.py`, `adapters/lordsnine/__init__.py`, `adapters/hit2/__init__.py`와 `service/test_pipeline.py`의 기존 합성 시트.
 4. 설계서 02절과 06.6절. 부록의 금액은 데모 잔액으로 복사하지 않는다.
 
 브랜치 이름은 `service/dashboard-05`다. 세션 03 브랜치 위에서 시작한다. `ax-agent/`는 수정하지 않는다.

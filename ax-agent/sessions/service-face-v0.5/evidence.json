@@ -24,7 +24,7 @@
     },
     {
       "id": "e3",
-      "source": "repo:adapters/zeus.py",
+      "source": "repo:adapters/zeus/__init__.py",
       "checked": "combat power mapping target",
       "observation": "The Zeus adapter extracts combat power as a spec field with amount_effect none.",
       "limit": "An adapter proposal is not a ledger credit."

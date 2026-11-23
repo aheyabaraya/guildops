@@ -2,7 +2,7 @@
 
 기준: 파운데이션 `0.2.8`. 이 파일은 **지금 코드가 도는 흐름**이다. v0.4 설계서 10절이 이름만 적어 둔 배포형 `ARCHITECTURE.md`(FE, API, worker, Discord, 공식 일정, 배포)는 저장소에 없다. 최종 설계 목적지는 `sources/implementation/GuildOps_AX_Data_Architecture_Implementation_Plan_v0.4.md`다. 그 파일을 덮어쓰지 않는다.
 
-같이 보는 짝: 기능명세 `docs/FUNCTIONAL_SPEC.md`, 요구사항 `docs/REQUIREMENTS.md`, 칸 규격 `docs/DASHBOARD_SPEC.md`. 표 설명은 `schema/draft/REVIEW.md`.
+같이 보는 짝: 기능명세 `sources/docs/FUNCTIONAL_SPEC.md`, 요구사항 `sources/docs/REQUIREMENTS.md`, 칸 규격 `sources/docs/DASHBOARD_SPEC.md`. 표 설명은 `schema/draft/REVIEW.md`.
 
 로컬 확인: `./bin/guildops serve` → `http://127.0.0.1:8765`. 기본은 프로세스 안 SQLite다. Discord 로그인은 없다.
 

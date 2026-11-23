@@ -20,7 +20,7 @@ SQLITE_SCHEMA = ROOT / "schema" / "draft" / "schema.sql"
 PRISMA_SCHEMA = ROOT / "prisma" / "schema.prisma"
 APPLY_SQL = ROOT / "schema" / "review" / "apply.sql"
 PACKET = ROOT / "schema" / "review" / "PACKET.md"
-GAPS = ROOT / "gaps" / "SERVICE_GAPS.md"
+GAPS = ROOT / "sources" / "docs" / "SERVICE_GAPS.md"
 HUMAN_APPROVED = ROOT / "schema" / "review" / "HUMAN_APPROVED"
 
 ALLOWED_PROJECT = "ax-guildops"
@@ -200,7 +200,7 @@ def evaluate(root: Path = ROOT) -> list[str]:
         prisma_text = (root / "prisma" / "schema.prisma").read_text(encoding="utf-8")
         apply_sql = (root / "schema" / "review" / "apply.sql").read_text(encoding="utf-8")
         packet_text = (root / "schema" / "review" / "PACKET.md").read_text(encoding="utf-8")
-        gaps_text = (root / "gaps" / "SERVICE_GAPS.md").read_text(encoding="utf-8")
+        gaps_text = (root / "sources" / "docs" / "SERVICE_GAPS.md").read_text(encoding="utf-8")
     except OSError:
         return ["packet_unreadable"]
     reasons.extend(alignment_reasons(sqlite_sql, prisma_text, apply_sql, packet_text))

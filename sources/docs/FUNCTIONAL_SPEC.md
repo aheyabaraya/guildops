@@ -1,10 +1,10 @@
 # 기능명세 — 기본 가지 로컬 초안
 
-기준: 파운데이션 `0.2.8`. 이 문서는 그 코드가 지금 하는 일을 적는다. 목적은 `PURPOSE.md`, 상태 숫자는 `STATUS.md`, 표 설명은 `schema/draft/REVIEW.md`이다. v0.4 설계서의 배포형 플랫폼 문장은 목적이다. 보이는 완료의 목표 면은 7일 대시보드와 챗봇이다. 전투력·참여·포인트가 보인다. 핵심 병합 시트만 둔다. 시트는 연결과 기록 때만 연다. 끝난 플랜은 `goals/archive/plans/`다. 다음 손은 `NEXT.md`다.
+기준: 파운데이션 `0.2.8`. 이 문서는 그 코드가 지금 하는 일을 적는다. 목적은 `sources/vision/PURPOSE.md`, 상태 숫자는 `STATUS.md`, 표 설명은 `schema/draft/REVIEW.md`이다. v0.4 설계서의 배포형 플랫폼 문장은 목적이다. 보이는 완료의 목표 면은 7일 대시보드와 챗봇이다. 전투력·참여·포인트가 보인다. 핵심 병합 시트만 둔다. 시트는 연결과 기록 때만 연다. 끝난 플랜은 `goals/archive/plans/`다. 다음 손은 `NEXT.md`다.
 
-매핑 계약은 `0.1.0-unapproved`이다. 이 명세는 min의 스키마 잠금이 아니다. 요구 목록은 `docs/REQUIREMENTS.md`, 흐름과 DB는 `docs/ARCHITECTURE.md`, 칸 잠금은 `docs/DASHBOARD_SPEC.md`다.
+매핑 계약은 `0.1.0-unapproved`이다. 이 명세는 min의 스키마 잠금이 아니다. 요구 목록은 `sources/docs/REQUIREMENTS.md`, 흐름과 DB는 `sources/docs/ARCHITECTURE.md`, 칸 잠금은 `sources/docs/DASHBOARD_SPEC.md`다.
 
-> **원점 참고**: `docs/ORIGIN_CONVERSATION.md`의 대화에서 김병성은 “일단 싹다 참여자한해서만 엔빵분배로 다만들고 그거 기준으로 완성부터”라고 했다. 현재 명세의 equal_split + 승인 후 원장 흐름이 그 1단계를 로컬로 구현한 것이다. 스샷 AI 출석·Discord 코드 매칭·다계정 연결은 아직 구현 범위 밖이며 gaps에 해당한다.
+> **원점 참고**: `sources/origin/ORIGIN_CONVERSATION.md`의 대화에서 김병성은 “일단 싹다 참여자한해서만 엔빵분배로 다만들고 그거 기준으로 완성부터”라고 했다. 현재 명세의 equal_split + 승인 후 원장 흐름이 그 1단계를 로컬로 구현한 것이다. 스샷 AI 출석·Discord 코드 매칭·다계정 연결은 아직 구현 범위 밖이며 gaps에 해당한다.
 
 ## 같이 확인하는 화면
 

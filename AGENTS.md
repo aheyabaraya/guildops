@@ -2,7 +2,7 @@
 
 이 디렉터리는 포트폴리오의 GuildOps CORE 케이스이다. 네 번째 프로젝트가 아니다. 담당 정체성은 AX 기획·구축과 운영 업무의 실행 증거이다.
 
-문서 지도는 `wiki/INDEX.md`다. 목적은 `PURPOSE.md`, 지금 숫자는 `STATUS.md`, 다음 손은 `NEXT.md`다. 최종 설계 목적지는 `sources/implementation/`의 v0.4다. 지금 코드가 하는 일은 `docs/FUNCTIONAL_SPEC.md`다. 목적과 지금 상태를 한 문장으로 합치지 않는다.
+문서 지도는 `wiki/INDEX.md`다. 목적은 `sources/vision/PURPOSE.md`, 지금 숫자는 `STATUS.md`, 다음 손은 `NEXT.md`다. 최종 설계 목적지는 `sources/implementation/`의 v0.4다. 지금 코드가 하는 일은 `sources/docs/FUNCTIONAL_SPEC.md`다. 목적과 지금 상태를 한 문장으로 합치지 않는다.
 
 현재 범위는 파운데이션과 로컬 초안 슬라이스다. 매핑 계약은 min 승인이 아니다. 기계 버전의 원본은 루트 `VERSION` 하나다.
 
@@ -11,9 +11,9 @@
 1. `AGENTS.md` (이 파일)
 2. `wiki/INDEX.md`
 3. `NEXT.md`
-4. `PURPOSE.md`와 `STATUS.md`
-5. 기원: `docs/ORIGIN_CONVERSATION.md`, `sources/origin/2026-11-22-KimByeongseong-Minseok-GuildOps-Origin-Chat.md`
-6. `contracts/mapping-proposal.v0.1.unapproved.json`과 `model-context/MODEL_CONTEXT.md`
+4. `sources/vision/PURPOSE.md`와 `STATUS.md`
+5. 기원: `sources/origin/ORIGIN_CONVERSATION.md`, `sources/origin/2026-11-22-KimByeongseong-Minseok-GuildOps-Origin-Chat.md`
+6. `model-context/contracts/mapping-proposal.v0.1.unapproved.json`과 `model-context/MODEL_CONTEXT.md`
 7. 손댈 스킬의 `SKILL.md`
 8. 해당 작업의 위키 페이지
 
@@ -110,10 +110,10 @@ v0.4 설계서와 목적 원고는 기준선이다. 수정본을 만들면 새 �
 
 개발·엔지니어링 변경이 있으면 기능명세/요구사항/아키텍처 문서도 항상 같은 PR에서 함께 갱신한다.
 
-- 기능명세: `docs/FUNCTIONAL_SPEC.md` — 지금 코드가 하는 일
-- 요구사항: `docs/REQUIREMENTS.md` — 지금 진입점이 지키는 동작
-- 아키텍처 흐름: `docs/ARCHITECTURE.md` — 지금 로컬 초안의 흐름
-- 기원 대화: `docs/ORIGIN_CONVERSATION.md`, `sources/origin/2026-11-22-KimByeongseong-Minseok-GuildOps-Origin-Chat.md`
+- 기능명세: `sources/docs/FUNCTIONAL_SPEC.md` — 지금 코드가 하는 일
+- 요구사항: `sources/docs/REQUIREMENTS.md` — 지금 진입점이 지키는 동작
+- 아키텍처 흐름: `sources/docs/ARCHITECTURE.md` — 지금 로컬 초안의 흐름
+- 기원 대화: `sources/origin/ORIGIN_CONVERSATION.md`, `sources/origin/2026-11-22-KimByeongseong-Minseok-GuildOps-Origin-Chat.md`
 
 코드를 바꾸면 같은 PR에서 해당하는 절을 고친다. v0.4 설계서 `sources/implementation/`은 최종 목적지라 덮어쓰지 않는다. 설계서 10절이 이름만 적어 둔 `PRD.md`와 루트 `ARCHITECTURE.md`는 아직 없고, 위 세 파일이 그 확정본을 대신하지 않는다.
 

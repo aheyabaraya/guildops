@@ -10,7 +10,7 @@
   "evidence": [
     {
       "id": "e1",
-      "source": "command:python3 -m unittest service.test_pipeline service.test_local_service service.test_chat service.test_connect service.test_sheets adapters.test_essentials",
+      "source": "command:python3 -m unittest service.test_pipeline service.test_local_service service.test_chat service.test_connect service.test_sheets adapters.zeus.test.test_essentials adapters.lordsnine.test.test_essentials adapters.hit2.test.test_essentials",
       "checked": "exit status of that command in the service-face session",
       "observation": "This session records exit_status 0 for the local dashboard, mapping, connect, chat, and sheets suites.",
       "limit": "The node checker does not re-run the command while validating this JSON."
@@ -47,7 +47,7 @@
   },
   "unresolved": [],
   "unresolved_note": "Remote SQL apply is still a person action.",
-  "test_command": "python3 -m unittest service.test_pipeline service.test_local_service service.test_chat service.test_connect service.test_sheets adapters.test_essentials",
+  "test_command": "python3 -m unittest service.test_pipeline service.test_local_service service.test_chat service.test_connect service.test_sheets adapters.zeus.test.test_essentials adapters.lordsnine.test.test_essentials adapters.hit2.test.test_essentials",
   "exit_status": 0,
   "purpose_met": true
 }

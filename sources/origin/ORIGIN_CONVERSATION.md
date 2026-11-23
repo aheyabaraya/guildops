@@ -94,7 +94,7 @@
 1. 참여자 리스트업·유지보수 (코드 or 스샷 AI).
 2. 그 다음 템+가격 입력 → 엔빵 → 은행 누적 + 투명한 조회.
 
-현재 `docs/REQUIREMENTS.md` 이하 로컬 초안은:
+현재 `sources/docs/REQUIREMENTS.md` 이하 로컬 초안은:
 
 - 합성 시트 어댑터 + 매핑 제안 검사.
 - 역할(operator/approver/member) + 로컬 대시보드.

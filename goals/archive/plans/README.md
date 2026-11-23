@@ -2,7 +2,7 @@
 
 이 폴더는 끝난 01–09 원문이다. 다음 손은 `NEXT.md`다. 새 플랜은 `goals/`에 둔다.
 
-이 폴더가 당시 다음 구현의 순서였다. 한 플랜이 끝나기 전에 다음 플랜의 코드를 치지 않는다. 모델 한계 때문에 일을 노드처럼 한 입씩 한다. 노드 아홉 개는 유지하고, 작업 단위는 `ax-agent/graph.yaml`의 `work_units`와 적용 팩에 있다. `sheet_merge`와 `game_essentials`가 그 목록에 있다. 설계 추가본은 `sources/implementation/GuildOps_AX_Service_Face_and_Graph_v0.5.md`다. 칸 규격은 `docs/DASHBOARD_SPEC.md`, 병합은 `docs/SHEET_MERGE.md`.
+이 폴더가 당시 다음 구현의 순서였다. 한 플랜이 끝나기 전에 다음 플랜의 코드를 치지 않는다. 모델 한계 때문에 일을 노드처럼 한 입씩 한다. 노드 아홉 개는 유지하고, 작업 단위는 `ax-agent/graph.yaml`의 `work_units`와 적용 팩에 있다. `sheet_merge`와 `game_essentials`가 그 목록에 있다. 설계 추가본은 `sources/implementation/GuildOps_AX_Service_Face_and_Graph_v0.5.md`다. 칸 규격은 `sources/docs/DASHBOARD_SPEC.md`, 병합은 `sources/docs/SHEET_MERGE.md`.
 
 **01부터 09는 PR #11에 모였고 그 슬라이스는 끝났다.** Discord 로그인은 아직이다.
 

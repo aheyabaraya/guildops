@@ -1,6 +1,6 @@
 # 플랜 01 — 대시보드 칸 규격과 디자인 규칙
 
-**상태: 이 PR에서 문서 잠금.** 칸 규격은 `docs/DASHBOARD_SPEC.md`에 잠갔다. 이 플랜의 문서 산출은 이 PR에 있다. 이 플랜에서 코드를 치지 않는다. 다음 코드는 `goals/plans/03-adapters-essentials.md`와 04다.
+**상태: 이 PR에서 문서 잠금.** 칸 규격은 `sources/docs/DASHBOARD_SPEC.md`에 잠갔다. 이 플랜의 문서 산출은 이 PR에 있다. 이 플랜에서 코드를 치지 않는다. 다음 코드는 `goals/plans/03-adapters-essentials.md`와 04다.
 
 ## 이 세션에서 꼭 고려할 것
 
@@ -49,7 +49,7 @@
 
 ## 이 플랜에서 할 일
 
-1. `docs/DASHBOARD_SPEC.md`에 위 칸·역할·7일 창·해요체 규칙을 적는다.
+1. `sources/docs/DASHBOARD_SPEC.md`에 위 칸·역할·7일 창·해요체 규칙을 적는다.
 2. 비게임 레퍼런스(Stripe 큰 숫자, Gusto 내 명세서, Ramp 예외 큐)에서 가져온 패턴 세 줄만 적는다. 게임 길드 툴 스크린샷을 잠금으로 쓰지 않는다.
 3. 토스 가이드의 금지(진입 바텀시트, 나갈 수 없음, 모호한 CTA)를 우리 검수 목록으로 옮긴다.
 4. 이 규격과 지금 `service/ui.py` 시트 그리드가 다르다는 한 줄을 적는다.

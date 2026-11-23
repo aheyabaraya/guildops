@@ -394,3 +394,12 @@
 - `docs/FUNCTIONAL_SPEC.md`에 로컬 확인 주소와 역할별 기대를 적는다.
 - `docs/REQUIREMENTS.md`에 R38 PR 문서 검사를 더하고, R31을 지금 Discord 미연동에 맞춘다.
 - `docs/ARCHITECTURE.md`에 화면, 시트→표, DualConn, 표 묶음, GET/POST 순서를 다이어그램으로 적는다. v0.4 최종 목적지는 그대로다.
+
+## 0.2.8 기록 — 2026-11-23 — 문서 원본을 sources 아래로 모은다
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다.
+
+- 목적은 `sources/vision/`. 지금 동작·격차는 `sources/docs/`. 레퍼런스는 `sources/references/`. 기원 대화는 `sources/origin/`.
+- 매핑 계약은 `model-context/contracts/`. 제품 팩 `model-context/features/`와 노드 팩 `ax-agent/model-context/`는 합치지 않는다.
+- 어댑터는 `adapters/zeus`·`lordsnine`·`hit2` 패키지다. 게임별 검사는 그 `test/`에 둔다.
+- 채택 D43. v0.4 본문은 옮기기만 했다.

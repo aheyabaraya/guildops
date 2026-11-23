@@ -4,7 +4,7 @@
 
 잠금 문장: 게임 필수 **명단, 전투력, 참여, 포인트, 내판, 몫, 은행, 검토**. 목적지 **명단, 이번 주, 기여, 은행, 검토**. 전투력과 포인트는 병합 대상이에요.
 
-1차 Import에서 ancillary로 둔 전투력·포인트 탭도 여기 대상이에요. `references/SHEET_ROLES.md`의 우선 열은 1차 Import용이에요. 대시보드 병합과 달라요.
+1차 Import에서 ancillary로 둔 전투력·포인트 탭도 여기 대상이에요. `sources/references/SHEET_ROLES.md`의 우선 열은 1차 Import용이에요. 대시보드 병합과 달라요.
 
 ## 다섯 장
 

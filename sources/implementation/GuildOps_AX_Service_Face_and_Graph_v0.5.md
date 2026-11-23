@@ -17,7 +17,7 @@
 3. 원본 탭이 아니라 **병합 시트 다섯 장**(명단, 이번 주, 기여, 은행, 검토).
 4. 시트는 **처음 연결과 기록할 때만** 연다. 조회는 DB다.
 
-칸 규격은 `docs/DASHBOARD_SPEC.md`. 병합 표는 `docs/SHEET_MERGE.md`. 그래프 `work_units`는 `ax-agent/graph.yaml`에 `sheet_merge`와 `game_essentials`를 포함한다. 노드를 늘리지 않는다.
+칸 규격은 `sources/docs/DASHBOARD_SPEC.md`. 병합 표는 `sources/docs/SHEET_MERGE.md`. 그래프 `work_units`는 `ax-agent/graph.yaml`에 `sheet_merge`와 `game_essentials`를 포함한다. 노드를 늘리지 않는다.
 
 ---
 
@@ -48,7 +48,7 @@ v0.4 08절은 계약 → 매핑 Import → 근거 데모 → 원장 → Discord 
 
 `/bank` `/raid`는 별도 제품 홈이 아니다. 지금 시트 그리드 HTML과 `docs/wireframes/` 고르기는 목표 면이 아니다.
 
-화면 문구는 해요체. 진입 바텀시트·강제 CTA·모호한 버튼은 금지다. 토스 앱인토스 **원칙**만 가져오고 토스 자산·SDK는 복제하지 않는다. 상세는 `docs/DASHBOARD_SPEC.md`.
+화면 문구는 해요체. 진입 바텀시트·강제 CTA·모호한 버튼은 금지다. 토스 앱인토스 **원칙**만 가져오고 토스 자산·SDK는 복제하지 않는다. 상세는 `sources/docs/DASHBOARD_SPEC.md`.
 
 ---
 
@@ -89,7 +89,7 @@ v0.4 08절은 계약 → 매핑 Import → 근거 데모 → 원장 → Discord 
 | 은행 | 현황판 + 입출금 |
 | 검토 | 수식, 문구 불일치, `#REF!`, 칸 없음 |
 
-원본은 지우지 않는다. 1차 Import에서 ancillary였던 전투력·포인트 탭은 여기 병합 대상이다. 상세 매핑은 `docs/SHEET_MERGE.md`.
+원본은 지우지 않는다. 1차 Import에서 ancillary였던 전투력·포인트 탭은 여기 병합 대상이다. 상세 매핑은 `sources/docs/SHEET_MERGE.md`.
 
 ---
 

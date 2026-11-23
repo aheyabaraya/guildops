@@ -13,7 +13,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CONTRACT_PATH = ROOT / "contracts" / "mapping-proposal.v0.1.unapproved.json"
+CONTRACT_RELATIVE = Path("model-context") / "contracts" / "mapping-proposal.v0.1.unapproved.json"
+CONTRACT_PATH = ROOT / CONTRACT_RELATIVE
 VERSION_PATH = ROOT / "VERSION"
 
 REASON_ORDER = (
@@ -285,7 +286,7 @@ def render_suite(contract: dict, rows: list[tuple[str, str, list[str]]]) -> str:
 
 
 def run_suite(root: Path = ROOT) -> tuple[str, int]:
-    contract_path = root / "contracts" / "mapping-proposal.v0.1.unapproved.json"
+    contract_path = root / CONTRACT_RELATIVE
     version_path = root / "VERSION"
     try:
         contract = load_json(contract_path)

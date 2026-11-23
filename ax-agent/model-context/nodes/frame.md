@@ -6,7 +6,7 @@
 
 ## 읽을 것
 
-- `PURPOSE.md`
+- `sources/vision/PURPOSE.md`
 - `AGENTS.md`
 - `ax-agent/model-context/SHARED.md`
 - `ax-agent/model-context/applications/guildops-service.md`
@@ -24,7 +24,7 @@
 
 ## 조사해서 답할 질문
 
-- `PURPOSE.md`와 `AGENTS.md`의 판단 순서, 그리고 `ax-agent/model-context/applications/guildops-service.md`의 목적 제목을 열었을 때, 근거를 보지 못하는 쪽과 입력을 혼자 맡는 쪽은 누구인가.
+- `sources/vision/PURPOSE.md`와 `AGENTS.md`의 판단 순서, 그리고 `ax-agent/model-context/applications/guildops-service.md`의 목적 제목을 열었을 때, 근거를 보지 못하는 쪽과 입력을 혼자 맡는 쪽은 누구인가.
 - 구성원이 전투력·이번 주 참여·포인트를 못 보면 손해가 커지는가. 7일 창이 오늘 한 줄만 있는 화면보다 그 손해를 줄이는가. 원본 탭을 나열하지 않고 병합 시트 다섯 장으로 그 칸을 채우는가.
 - 그 문장이 정책 채택, 금액 확정, 스키마 잠금까지 이미 정하고 있으면, 이 노드의 상태에 그 사실을 어떻게 남기는가.
 

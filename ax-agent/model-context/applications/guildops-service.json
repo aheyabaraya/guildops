@@ -8,13 +8,11 @@
     "schema/draft/",
     "schema/review/",
     "check/",
-    "contracts/",
     "model-context/",
     "service/",
     "adapters/",
     "mcp/",
-    "docs/",
-    "sources/implementation/"
+    "sources/"
   ],
   "dashboard_views": [
     "roster",

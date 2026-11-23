@@ -87,7 +87,7 @@ class RemoteSchemaCheckTest(unittest.TestCase):
         self.assertIn("aheyabaraya_prod", sql)
 
     def test_security_gaps_stay_open(self):
-        text = (ROOT / "gaps" / "SERVICE_GAPS.md").read_text(encoding="utf-8")
+        text = (ROOT / "sources" / "docs" / "SERVICE_GAPS.md").read_text(encoding="utf-8")
         self.assertEqual(self.mod.gap_reasons(text), [])
         for gap_id in ("G1", "G2", "G3", "G4"):
             self.assertRegex(text, rf"\| {gap_id} \|.*\| 열림")

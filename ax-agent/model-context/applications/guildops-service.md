@@ -4,7 +4,7 @@
 
 ## 목적
 
-GuildOps의 현업은 길드 운영이다. 입력과 설명이 한 사람에게 몰리는 일과, 구성원이 분배 근거를 보지 못하는 일을 줄인다. 보이는 면은 약 7일 대시보드와 챗봇이다. 전투력·참여·포인트가 돈과 같이 보인다. 적용 목적 문장은 `PURPOSE.md`, `AGENTS.md`, `sources/implementation/GuildOps_AX_Service_Face_and_Graph_v0.5.md`에 있다. 이 팩은 그 문장을 금액 규칙으로 다시 풀지 않는다.
+GuildOps의 현업은 길드 운영이다. 입력과 설명이 한 사람에게 몰리는 일과, 구성원이 분배 근거를 보지 못하는 일을 줄인다. 보이는 면은 약 7일 대시보드와 챗봇이다. 전투력·참여·포인트가 돈과 같이 보인다. 적용 목적 문장은 `sources/vision/PURPOSE.md`, `AGENTS.md`, `sources/implementation/GuildOps_AX_Service_Face_and_Graph_v0.5.md`에 있다. 이 팩은 그 문장을 금액 규칙으로 다시 풀지 않는다.
 
 ## 제품 규칙
 
@@ -25,7 +25,7 @@ GuildOps의 현업은 길드 운영이다. 입력과 설명이 한 사람에게 
 
 ## 시트 병합
 
-원본 탭을 화면에 나열하지 않는다. structure는 다섯 목적지만 허용한다. 명단, 이번 주, 기여, 은행, 검토. 상세 매핑은 `docs/SHEET_MERGE.md`. 전투력·포인트 탭은 1차 Import ancillary여도 병합 대상이다. 작업 단위 `sheet_merge`, `game_essentials`.
+원본 탭을 화면에 나열하지 않는다. structure는 다섯 목적지만 허용한다. 명단, 이번 주, 기여, 은행, 검토. 상세 매핑은 `sources/docs/SHEET_MERGE.md`. 전투력·포인트 탭은 1차 Import ancillary여도 병합 대상이다. 작업 단위 `sheet_merge`, `game_essentials`.
 
 ## 시트 접촉
 
@@ -49,7 +49,7 @@ GuildOps의 현업은 길드 운영이다. 입력과 설명이 한 사람에게 
 
 ## 근거 범위
 
-저장소 근거의 상대 경로는 `guildops-service.json`의 `evidence_repo_prefixes` 안에 있는 파일만 가리킨다. 접두사는 `ax-agent/`, `goals/`, `schema/draft/`, `schema/review/`, `check/`, `contracts/`, `model-context/`, `service/`, `adapters/`, `mcp/`, `docs/`, `sources/implementation/`다.
+저장소 근거의 상대 경로는 `guildops-service.json`의 `evidence_repo_prefixes` 안에 있는 파일만 가리킨다. 접두사는 `ax-agent/`, `goals/`, `schema/draft/`, `schema/review/`, `check/`, `model-context/`, `service/`, `adapters/`, `mcp/`, `sources/`다.
 
 ## 사람 검토
 

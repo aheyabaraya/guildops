@@ -52,7 +52,7 @@
     "service/pipeline.py",
     "service/chat.py",
     "service/sheets.py",
-    "adapters/zeus.py",
+    "adapters/zeus/__init__.py",
     "check/check_mapping_proposal.py",
     "mcp/sheets.json"
   ],

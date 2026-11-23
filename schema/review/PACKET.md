@@ -79,7 +79,7 @@
 1. Supabase 대시보드에서 조직 `guildops`, 프로젝트 `ax-guildops`를 연다. 리전 ap-southeast-1.
 2. SQL 편집기에 `schema/review/apply.sql` 전체를 붙여 실행한다. 또는 같은 파일을 에이전트에게 그 프로젝트에만 적용하라고 한다.
 3. 공개 스키마에 표 26개가 생기는지 본다. 행 수는 0이다.
-4. `gaps/SERVICE_GAPS.md`의 G1–G4, G18을 닫혔다고 고치지 않는다.
+4. `sources/docs/SERVICE_GAPS.md`의 G1–G4, G18을 닫혔다고 고치지 않는다.
 5. 대시보드가 원격을 읽게 바꾸는 코드는 이 패킷 다음 손이다.
 
 ## 거절

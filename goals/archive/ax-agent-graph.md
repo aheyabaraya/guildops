@@ -16,7 +16,7 @@ AX의 목적은 현업의 문제를 찾아 업무 흐름을 설계하고, AI와 
 
 저장소는 비공개 `https://github.com/aheyabaraya/guildops` 다. `main`에는 PR #1, #2가 머지되어 있다.
 
-읽을 순서: `AGENTS.md`, `NEXT.md`, `PURPOSE.md`, `STATUS.md`, 매핑 계약, `model-context/MODEL_CONTEXT.md`, `skills/source-to-schema/SKILL.md`, `goals/README.md`. 위키와 이 목표 파일은 지침과 계약을 덮어쓰지 않는다.
+읽을 순서: `AGENTS.md`, `NEXT.md`, `sources/vision/PURPOSE.md`, `STATUS.md`, 매핑 계약, `model-context/MODEL_CONTEXT.md`, `skills/source-to-schema/SKILL.md`, `goals/README.md`. 위키와 이 목표 파일은 지침과 계약을 덮어쓰지 않는다.
 
 이미 채택된 운영 판단은 `wiki/decisions.md`의 D14부터 D20이다. 입력 칸 우선, 길드 잔여, 작성자와 다른 승인자, 기능 단위 모델 팩, 로컬 워크북, `ax-guildops`만 전용 데이터베이스, 시트는 첫 유입.
 

@@ -5,10 +5,10 @@
 문서 지도: `wiki/INDEX.md`  
 작업 방법: `AGENTS.md`  
 다음 작업: `NEXT.md`  
-목적: `PURPOSE.md`  
+목적: `sources/vision/PURPOSE.md`  
 지금 상태: `STATUS.md`
 
-최종 설계 목적지는 `sources/implementation/`의 v0.4다. 지금 코드가 하는 일은 `docs/FUNCTIONAL_SPEC.md`다. 기계 버전은 루트 `VERSION` 하나다.
+최종 설계 목적지는 `sources/implementation/`의 v0.4다. 지금 코드가 하는 일은 `sources/docs/FUNCTIONAL_SPEC.md`다. 기계 버전은 루트 `VERSION` 하나다.
 
 채용 패키지 문서(`ax-portfolio/docs/`, `control/BACKLOG.yaml`)는 별도다. 이 저장소는 그 목록 없이 돈다.
 
@@ -28,8 +28,8 @@ python3 -m unittest check.test_check_mapping_proposal service.test_pipeline
 
 ## 같이 읽을 문서
 
-- `docs/DASHBOARD_SPEC.md`, `docs/SHEET_MERGE.md` — 면 규격
-- `docs/FUNCTIONAL_SPEC.md`, `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md` — 지금 동작
-- `gaps/SERVICE_GAPS.md` — 열린 서비스 격차. 로컬 슬라이스가 닫지 않는다
+- `sources/docs/DASHBOARD_SPEC.md`, `sources/docs/SHEET_MERGE.md` — 면 규격
+- `sources/docs/FUNCTIONAL_SPEC.md`, `sources/docs/REQUIREMENTS.md`, `sources/docs/ARCHITECTURE.md` — 지금 동작
+- `sources/docs/SERVICE_GAPS.md` — 열린 서비스 격차. 로컬 슬라이스가 닫지 않는다
 - `CHANGELOG.md` — 변경 서사
 - `goals/archive/` — 끝난 플랜 원문

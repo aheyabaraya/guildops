@@ -1,8 +1,8 @@
 # 요구사항 — 기본 가지 로컬 초안
 
-기준: 파운데이션 `0.2.8`의 코드와 테스트. 각 항목은 그 진입점이 지금 지키는 동작이다. 측정값, 출시, Discord, 공식 게임 API, 스키마 잠금은 요구로 적지 않는다. 다음 손은 `NEXT.md`다. 끝난 플랜은 `goals/archive/plans/`다. 채택된 목표 면은 7일 대시보드(전투력 포함)와 챗봇이다. 기능 설명은 `docs/FUNCTIONAL_SPEC.md`, 흐름과 DB는 `docs/ARCHITECTURE.md`다.
+기준: 파운데이션 `0.2.8`의 코드와 테스트. 각 항목은 그 진입점이 지금 지키는 동작이다. 측정값, 출시, Discord, 공식 게임 API, 스키마 잠금은 요구로 적지 않는다. 다음 손은 `NEXT.md`다. 끝난 플랜은 `goals/archive/plans/`다. 채택된 목표 면은 7일 대시보드(전투력 포함)와 챗봇이다. 기능 설명은 `sources/docs/FUNCTIONAL_SPEC.md`, 흐름과 DB는 `sources/docs/ARCHITECTURE.md`다.
 
-> **원점 참고**: 아이디어의 출발은 `docs/ORIGIN_CONVERSATION.md`에 정리된 민석·김병성 대화다. 핵심 우선순위는 “참여자 체크(코드 or 스샷 AI)를 소비자 입장에서 간단하게” + “엔빵으로 먼저 완성 후 은행·투명 조회”. 현재 요구사항은 그 중 로컬·결정론적 정산 루프를 먼저 닫는 부분이다. Discord/OCR 출석, 다계정 연결은 이후 갭.
+> **원점 참고**: 아이디어의 출발은 `sources/origin/ORIGIN_CONVERSATION.md`에 정리된 민석·김병성 대화다. 핵심 우선순위는 “참여자 체크(코드 or 스샷 AI)를 소비자 입장에서 간단하게” + “엔빵으로 먼저 완성 후 은행·투명 조회”. 현재 요구사항은 그 중 로컬·결정론적 정산 루프를 먼저 닫는 부분이다. Discord/OCR 출석, 다계정 연결은 이후 갭.
 
 | ID | 요구 | 지키는 곳 |
 | --- | --- | --- |
@@ -15,8 +15,8 @@
 | R7 | 승인 전에는 원장에 반영하지 않는다. 같은 반영은 한 번만 행을 만든다. | `post_settlement` |
 | R8 | 정정은 원래 `credit` 행의 금액을 유지하고 `adjustment` 행을 더한다. | `correct_posted` |
 | R9 | 길드 멤버십이 없는 조회는 거절된다. 다른 길드 구성원도 같다. | `read_guild` |
-| R10 | 제우스 문구와 입력 칸이 다르면 입력 칸을 채택 값으로 남기고 문구는 이슈로 남긴다. 그 가중치를 새 이벤트의 정산 정책으로 쓰지 않는다. | `adapters/zeus.py`, 시드의 `equal_split` |
-| R11 | 수식 글은 계산하지 않는다. 적힌 합계와 줄 합이 다르면 둘 다 그대로 두고 이슈로 남긴다. `FALSE` 참여는 `present`가 아니다. | `adapters/hit2.py`, `adapters/lordsnine.py` |
+| R10 | 제우스 문구와 입력 칸이 다르면 입력 칸을 채택 값으로 남기고 문구는 이슈로 남긴다. 그 가중치를 새 이벤트의 정산 정책으로 쓰지 않는다. | `adapters/zeus`, 시드의 `equal_split` |
+| R11 | 수식 글은 계산하지 않는다. 적힌 합계와 줄 합이 다르면 둘 다 그대로 두고 이슈로 남긴다. `FALSE` 참여는 `present`가 아니다. | `adapters/hit2`, `adapters/lordsnine` |
 | R12 | 동명이인은 한 사람으로 합치지 않는다. | `approve_mapping` |
 | R13 | 로컬 화면은 이 컴퓨터의 `127.0.0.1:8765`이고, 테스트가 `GET /health`와 길드 조회를 호출한다. `GET /`는 금액을 나열하지 않는다. | `service/web.py`, `./bin/guildops serve` |
 | R14 | 실제 워크북 셀과 닉네임 원장은 저장소에 두지 않는다. 집계 출력은 `var/`이다. | `service/workbook_index.py`, `.gitignore` |
@@ -37,7 +37,7 @@
 | R29 | 구성원 홈은 7일 대시보드다. 전투력 칸이 있고 엔빵 폼이 없다. `/bank`와 `/raid`는 대시보드 칸으로 보낸다. 금액은 반영된 줄만이다. | `service/web.py` `_face_page` |
 | R30 | 챗봇은 대시보드 칸만 말하고 승인·원장·병합 문장은 거절한다. CLI가 없으면 칸 안내로 내려간다. | `service/chat.py`, `POST /g/{guild}/chat`, `model-context/features/dashboard-ask.md` |
 | R31 | Discord OAuth는 붙지 않는다. `GET /login/discord`는 `/`로 보낸다. 토큰은 저장소에 없다. | `service/web.py` |
-| R32 | 전투력과 포인트는 스펙/기여 필드다. 매핑 대상은 허용 목록의 `characters` 또는 `evidence`이고 `amount_effect`는 `none`이다. 원장 승인처럼 적은 제안은 거부된다. 칸이 없으면 `unconnected`이지 0이 아니다. | `adapters/zeus.py`, `adapters/lordsnine.py`, `adapters/hit2.py`, `check/check_mapping_proposal.py`, `adapters.test_essentials` |
+| R32 | 전투력과 포인트는 스펙/기여 필드다. 매핑 대상은 허용 목록의 `characters` 또는 `evidence`이고 `amount_effect`는 `none`이다. 원장 승인처럼 적은 제안은 거부된다. 칸이 없으면 `unconnected`이지 0이 아니다. | `adapters/zeus`, `adapters/lordsnine`, `adapters/hit2`, `check/check_mapping_proposal.py`, `adapters.zeus.test.test_essentials` |
 | R33 | 시트는 처음 연결과 기록 POST에만 연다. 조회 GET은 DB만 읽는다. 구성원은 연결하지 못한다. | `service/ingest.py`, `POST /g/{guild}/connect`, `service.test_connect` |
 | R34 | 원격 표는 조직 `guildops`의 `ax-guildops`만 대상으로 한다. 사람 패킷 없이 적용하지 않는다. `aheyabaraya_prod`는 거절한다. 표 이름은 SQLite·Prisma·적용 SQL이 같다. 보안 격차는 이 패킷이 닫지 않는다. | `schema/review/PACKET.md`, `python3 check/check_remote_schema.py`, `service/store.py` |
 | R35 | 시트 MCP는 연결·읽기·참석·내판만 둔다. 원장 반영 도구와 은행 합계 칸 쓰기는 거절한다. 조회 GET은 Sheets를 부르지 않는다. | `mcp/sheets.json`, `service/sheets.py`, `python3 check/check_sheets_mcp.py`, `service.test_sheets` |
@@ -47,4 +47,4 @@
 
 계약 버전과 `VERSION`이 다르면 검사 스위트는 실패한다. 이 요구 목록을 고친다고 그 기계 버전이 올라가는 것은 아니다.
 
-개발·엔지니어링 변경이 있으면 이 파일과 `docs/FUNCTIONAL_SPEC.md`, `docs/ARCHITECTURE.md`를 같은 PR에서 고친다. 규칙 문장은 `AGENTS.md`에 있다.
+개발·엔지니어링 변경이 있으면 이 파일과 `sources/docs/FUNCTIONAL_SPEC.md`, `sources/docs/ARCHITECTURE.md`를 같은 PR에서 고친다. 규칙 문장은 `AGENTS.md`에 있다.

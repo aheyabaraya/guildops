@@ -5,7 +5,7 @@
 ## 있는 것
 
 - v0.4 설계서와 목적 원고, v0.5 면 추가본. 덮어 쓰지 않음
-- 목적 `PURPOSE.md`, 지금 숫자 `STATUS.md`, 다음 손 `NEXT.md`, 작업 방법 `AGENTS.md`
+- 목적 `sources/vision/PURPOSE.md`, 지금 숫자 `STATUS.md`, 다음 손 `NEXT.md`, 작업 방법 `AGENTS.md`
 - 매핑 제안 계약 `0.1.0-unapproved`와 `python3 check/check_mapping_proposal.py`
 - PR 문서·버전 검사 `python3 check/check_pr_docs.py`
 - 합성 시트 어댑터, 매핑 승인, 균등 분배 원장, 길드 범위 조회
@@ -14,9 +14,10 @@
 - 세션 묶음 `ax-agent/sessions/service-face-v0.5/`. `serve`는 그래프를 호출하지 않음
 - 제품 팩 `model-context/features/`, 노드 팩 `ax-agent/model-context/`
 - `ax-guildops` 공개 스키마 표 26개, RLS, 합성 시드. DualConn
-- 칸 규격 `docs/DASHBOARD_SPEC.md`, 병합 `docs/SHEET_MERGE.md`
-- 지금 동작 `docs/FUNCTIONAL_SPEC.md`, `REQUIREMENTS.md`, `ARCHITECTURE.md`. 로컬 확인 주소와 DualConn·표 묶음 다이어그램이 있다
-- 채택 D14–D42. D26 한 시트 UI는 철회
+- 칸 규격 `sources/docs/DASHBOARD_SPEC.md`, 병합 `sources/docs/SHEET_MERGE.md`
+- 지금 동작 `sources/docs/FUNCTIONAL_SPEC.md`, `sources/docs/REQUIREMENTS.md`, `sources/docs/ARCHITECTURE.md`. 로컬 확인 주소와 DualConn·표 묶음 다이어그램이 있다
+- 문서 원본은 `sources/`. 매핑 계약은 `model-context/contracts/`. 어댑터는 게임 패키지와 그 `test/`
+- 채택 D14–D43. D26 한 시트 UI는 철회
 - 비공개 소스 원격 `https://github.com/aheyabaraya/guildops`
 
 ## 없는 것

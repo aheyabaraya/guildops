@@ -56,7 +56,7 @@
 | 은행 | 현황 + 입출금 |
 | 검토 | 수식, 불일치, `#REF!`, 칸 없음 |
 
-상세 원본 탭 매핑은 `docs/SHEET_MERGE.md`예요. 전투력과 포인트는 1차 Import ancillary여도 여기 병합 대상이에요.
+상세 원본 탭 매핑은 `sources/docs/SHEET_MERGE.md`예요. 전투력과 포인트는 1차 Import ancillary여도 여기 병합 대상이에요.
 
 ## 게임별 칸 출처 (시트 이름만, 값 없음)
 

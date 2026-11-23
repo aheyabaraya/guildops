@@ -80,7 +80,7 @@ GuildOps를 만드는 목적은 AX다. AX는 현업의 문제를 찾아 업무 �
 | `judge_result` | 제작 | 테스트 명령과 종료 코드. 실패를 통과로 쓰지 않음 | 종료 코드가 0이 아닌데 목적 충족이라고 적기 |
 | `handoff` | 제작 | 같은 PR 안의 버전 파일, PR이 한 방향인지 | 머지. 머지는 사람 |
 
-GuildOps 적용에서 `frame`이 읽는 목적 문장은 `PURPOSE.md`와 `AGENTS.md`의 판단 순서다. `evidence`가 워크북 셀을 열어야 하면 상태는 `needs_human`이고 셀 값은 출력에 넣지 않는다. 예시 이름은 `synthetic-`으로 시작한다.
+GuildOps 적용에서 `frame`이 읽는 목적 문장은 `sources/vision/PURPOSE.md`와 `AGENTS.md`의 판단 순서다. `evidence`가 워크북 셀을 열어야 하면 상태는 `needs_human`이고 셀 값은 출력에 넣지 않는다. 예시 이름은 `synthetic-`으로 시작한다.
 
 ## 출력 모양
 
@@ -138,7 +138,7 @@ GuildOps 적용에서 `frame`이 읽는 목적 문장은 `PURPOSE.md`와 `AGENTS
 
 지금 스키마는 `application`을 `guildops-service` 상수로 고정한다. 검사기의 `check_graph`도 목록이 그 이름 하나일 때만 통과한다. 구현은 상수를 빼고, 출력의 `application`이 `graph.yaml` 목록에 있는지로 바꾼다. 저장소에 커밋하는 `graph.yaml`의 목록은 계속 `guildops-service` 하나다. 두 번째 이름이 통과하는 테스트는 검사 함수에 그래프 객체를 넘겨 확인한다. 테스트용 이름을 `graph.yaml`에 남기지 않는다.
 
-`guildops-service.json`의 `structure_amount_effect`는 `none`이다. `evidence_repo_prefixes`는 이 저장소 안의 `ax-agent/`, `goals/`, `schema/draft/`, `check/`, `contracts/`, `model-context/`, `service/`, `adapters/`로 한정한다. 다운로드 폴더와 비밀 경로는 넣지 않는다. `product_rules`는 `AGENTS.md`다.
+`guildops-service.json`의 `structure_amount_effect`는 `none`이다. `evidence_repo_prefixes`는 이 저장소 안의 `ax-agent/`, `goals/`, `schema/draft/`, `check/`, `model-context/contracts/`, `model-context/`, `service/`, `adapters/`로 한정한다. 다운로드 폴더와 비밀 경로는 넣지 않는다. `product_rules`는 `AGENTS.md`다.
 
 ## 검사기가 더할 거절
 

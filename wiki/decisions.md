@@ -46,6 +46,7 @@
 | D40 | `ax-guildops`에 RLS를 켜고 anon 권한을 회수한다. `serve --remote`는 그 프로젝트 스냅샷을 읽는다. 기본 `serve`는 SQLite다. | 2026-11-23 사람 진행. Discord 멤버십 정책과 원격 쓰기는 다음이다. |
 | D41 | `serve --remote`에서 `ax-guildops`가 진실이다. 조회는 캐시, 쓰기는 커밋 때 원격이다. Discord 로그인은 이 손이 아니다. | 2026-11-23 사람 지시. 설계 방향의 원격 연결을 마친다. |
 | D42 | PR마다 `NEXT.md`와 `STATUS.md`를 고치고, 마무리 때 `wiki/decisions.md`와 계약 버전을 확인한다. 버전 원본은 `VERSION` 하나다. 끝난 목표 플랜은 `goals/archive/`로 옮긴다. 제품 팩과 노드 팩은 따로 둔다. 포트폴리오 계획 문서는 별도다. | 2026-11-23 사람 지시. 문서 지도와 같이 검증한다. |
+| D43 | 문서 원본은 `sources/` 아래다. 목적은 `sources/vision/`. 지금 동작·격차는 `sources/docs/`. 레퍼런스는 `sources/references/`. 매핑 계약은 `model-context/contracts/`. 제품 팩 `model-context/features/`와 노드 팩 `ax-agent/model-context/`는 합치지 않는다. 어댑터는 `adapters/zeus`·`lordsnine`·`hit2` 패키지와 그 `test/`다. | 2026-11-23 사람 지시. 파일 집을 문서 종류에 맞춘다. v0.4 본문은 옮기기만 한다. |
 
 셀 단위 길드 수치는 결정의 근거 수치로 승격하지 않는다.
 

@@ -17,7 +17,7 @@
     },
     {
       "id": "e2",
-      "source": "repo:docs/SHEET_MERGE.md",
+      "source": "repo:sources/docs/SHEET_MERGE.md",
       "checked": "다섯 장",
       "observation": "The merge table names five destinations and keeps combat power as a merge target.",
       "limit": "The mapping table is not a ledger."
