@@ -85,24 +85,24 @@
 | --- | --- | --- | --- |
 | [Stripe Dashboard Home](https://docs.stripe.com/dashboard/basics) | 웹 어드민의 표준. 홈에 숫자 카드가 한 줄 | 위쪽 3–5개 메트릭 카드, 아래는 할 일·알림 | 차트 위젯 커스터마이즈, 결제 도메인 |
 | [Splitwise 웹](https://www.splitwise.com/) | 같은 제품의 **웹**. 왼쪽 그룹, 가운데 잔액 | 사이드바 + 대시보드 순잔액 + 왼쪽 위 Recent activity | Simplify Debts, 송금 |
-| Linear / Notion 데스크톱 | 본문 표 + 오른쪽 보조 패널이 흔함 | 챗봇을 오른쪽 레일. 본문을 가리지 않음 | 이슈 트래커·문서 앱 메뉴 |
+
 
 구성원 홈 스케치: 넓은 캔버스. 위는 큰 타이포 숫자. 가운데 이번 주·이력. 챗봇은 우측 하단 패널.
 
-### 미감 (2026-11-23)
+### 미감 범위 (2026-11-23 정정)
 
-흐름용 Splitwise/Stripe와 **생긴 것**을 나눈다. 미감은 디자인에 공을 들이는 제품을 본다.
+Linear, Vercel, Attio, Raycast, Dub는 **넣지 않는다.** 하는 일이 다르다. 예쁜 SaaS를 길드 화면에 붙인 것이었다.
 
-| 제품 | 보는 이유 | 우리 화면에 |
-| --- | --- | --- |
-| [Linear](https://linear.app/) | 데스크톱 SaaS 미감의 기준. 여백, Inter, 테두리 최소, 목록이 본문 | 명단·이력 밀도, 숫자 타이포 |
-| [Vercel Dashboard](https://vercel.com/try/new-dashboard) | 프로젝트 홈, 사이드바, 탭이 같음 | 길드 홈 크롬 |
-| [Attio](https://attio.com/) | 예쁜 표·레코드. Linear에 가까운 CRM | 이력 표, 총무 명단 |
-| [Mercury](https://mercury.com/) | 금융인데 예쁨. 잔액이 타이포 | 구성원 Recap 숫자 |
-| [Resend](https://resend.com/) · [Dub](https://dub.co/) · [Cal.com](https://cal.com/) · [Raycast](https://www.raycast.com/) | 작은 팀,  denseness 낮음 | 여백·타이포 |
-| [Mobbin](https://www.mobbin.com/) · [Refero](https://refero.design/) · [Nicelydone](https://nicelydone.club/apps/attio) | 실제 화면을 모아 둔 라이브러리 | 캡처를 더 모을 때 |
+미감도 **같은 일**만 본다. 몫·은행 한눈, 참석 명단, 지급 이력, 우측 챗봇.
 
-토스 앱·Splitwise 2012 웹은 미감 잠금이 아니다. 로고·색 토큰을 제품에 심지 않는다.
+| 화면 | 보는 제품 |
+| --- | --- |
+| 구성원 한눈 | Splitwise 웹. 토스/카카오 더치페이는 앱이라 흐름만 |
+| 총무 명단 | Raid-Helper 대시보드, WowAudit, RaidSignup, TMB 출석, GuildManager, CoGM |
+| 이력 | TMB Assigned Loot, Splitwise All expenses, Stripe Transactions |
+| 챗봇 패널 | Intercom, Crisp |
+
+길드 도구 중에 미감이 뛰어난 제품은 적다. 없는 일을 하는 예쁜 앱으로 메우지 않는다.
 
 ### 총무 오늘 보탐 — 명단이 본문
 
