@@ -1,6 +1,6 @@
 # 위키 상태
 
-갱신: 로컬 초안 `0.2.8`. 목적과 분리된 구현 상태는 `STATUS.md`와 같다. 01부터 09까지는 이 PR에 있다. 2026-11-23 `ax-guildops`에 빈 표 26개. `serve`는 SQLite다. 다음 손은 원격 전환과 RLS다.
+갱신: 로컬 초안 `0.2.8`. 목적과 분리된 구현 상태는 `STATUS.md`와 같다. 01부터 09까지는 이 PR에 있다. `ax-guildops`에 표·합성 시드·RLS가 있다. 기본 `serve`는 SQLite다. `serve --remote`는 원격 스냅샷이다.
 
 ## 있는 것
 
@@ -39,7 +39,7 @@
 - 원격 표 이름은 SQLite와 같다. 적용 SQL은 `schema/review/apply.sql`이다. 이 코드는 적용하지 않는다. 진실은 로컬 SQLite다.
 - 시트 MCP는 참석·내판 칸만 쓴다. 원장 반영 도구와 은행 합계 칸은 거절한다. 검사는 합성 시트다.
 - 세션 묶음 `ax-agent/sessions/service-face-v0.5/`. 검사 `python3 ax-agent/check_session.py`. `serve`는 그래프를 호출하지 않는다.
-- `ax-guildops` 공개 스키마 표 26개, 행 0개. 2026-11-23 적용. `serve`는 SQLite다.
+- `ax-guildops` 공개 스키마 표 26개, RLS, 합성 시드. `serve --remote`가 스냅샷을 읽는다. 기본 `serve`는 SQLite다.
 - 로컬 시트를 메모리 명단·일정에 붙인다. 닉네임은 저장소에 없다. 시트 금액은 미승인이다.
 - 설계 정합 검토 보드 `docs/review/alignment-2026-11-22.html`. 합성 HTML 스냅샷은 `docs/review/current/`.
 
@@ -49,9 +49,9 @@
 - 실제 워크북 셀의 적재, Discord 로그인, OCR, 공식 게임 API
 - 측정된 처리 시간, 매핑 적중, 운영 비용
 - 출시된 서비스와 공개 URL
-- min이 승인한 Phase 0 스키마 잠금. 빈 표는 올렸고 잠금은 아니다.
-- 대시보드가 `ax-guildops`를 읽기. `serve`는 SQLite다.
+- min이 승인한 Phase 0 스키마 잠금. 표는 올렸고 잠금은 아니다.
+- Discord 멤버십 단위 RLS, 보탐 쓰기의 원격 반영.
 
 ## 다음으로 미룬 일
 
-순서는 `goals/plans/`다. 01부터 09까지는 이 PR에 있다. 세션 묶음은 `ax-agent/sessions/service-face-v0.5/`다. `serve`는 그래프를 호출하지 않는다. 정산 엔진과 한 달 시나리오는 이미 있다. 등급·세율·수식·기초잔액 칸이 없으면 금액을 만들지 않는다. Discord, OCR, 공개 배포는 아직이다. `ax-guildops`에 빈 표는 있고 행은 없다. 대시보드 원격 전환과 RLS는 다음이다.
+순서는 `goals/plans/`다. 01부터 09까지는 이 PR에 있다. 세션 묶음은 `ax-agent/sessions/service-face-v0.5/`다. `serve`는 그래프를 호출하지 않는다. Discord, OCR, 공개 배포는 아직이다. `serve --remote`는 시작 때 원격 스냅샷을 읽는다. 보탐 POST의 원격 반영과 Discord RLS는 다음이다.

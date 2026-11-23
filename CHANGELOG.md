@@ -350,3 +350,12 @@
 - 사람이 빈 표 적용을 채택했다. CLI가 `ax-guildops`에 `apply.sql`을 실행했다.
 - 공개 스키마 표 26개, 확인한 행 0개. `aheyabaraya_prod`는 쓰지 않았다.
 - `serve`는 SQLite다. RLS와 보안 격차 G1–G4는 열린다.
+
+## 0.2.8 기록 — 2026-11-23 — RLS와 원격 스냅샷
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다.
+
+- `schema/review/rls.sql`이 공개 표 26개에 RLS를 켜고 anon·authenticated 권한을 회수한다.
+- 합성 시드 `schema/review/synthetic.sql`만 넣었다. 실닉은 없다.
+- `bin/guildops serve --remote`는 링크된 `ax-guildops`를 시작 때 스냅샷으로 읽는다. 기본 `serve`는 SQLite다.
+- 검사 `python3 check/check_rls.py`, `python3 -m unittest service.test_remote`. G1–G4는 열린다.

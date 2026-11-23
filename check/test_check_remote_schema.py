@@ -121,8 +121,9 @@ class RemoteSchemaCheckTest(unittest.TestCase):
     def test_store_stays_sqlite(self):
         from service.store import active_backend, connect, remote_project, source_of_truth
 
-        self.assertEqual(active_backend({"GUILDOPS_STORE": "remote"}), "sqlite")
-        self.assertEqual(source_of_truth(), "sqlite")
+        self.assertEqual(active_backend({}), "sqlite")
+        self.assertEqual(source_of_truth({}), "sqlite")
+        self.assertEqual(active_backend({"GUILDOPS_STORE": "remote"}), "remote")
         self.assertEqual(remote_project("ax-guildops"), "ax-guildops")
         with self.assertRaises(ValueError):
             remote_project("aheyabaraya_prod")

@@ -32,7 +32,7 @@ UI 레퍼런스는 같은 문제를 푸는 비게임 서비스와 토스 UX 원�
 
 가진 시트를 넣으면 어댑터가 전투력·참여·포인트까지 뽑아 병합 시트에 올린다. 매핑은 원장 금액을 만들지 못한다. 새 분배는 균등 분배와 다른 사람 승인 뒤에만 반영한다.
 
-`ax-agent/` 세션 묶음은 `ax-agent/sessions/service-face-v0.5/`다. 노드 아홉 개는 유지한다. `serve`는 그래프를 호출하지 않는다. 2026-11-23에 `ax-guildops`에 빈 표 26개를 올렸다. `serve`는 SQLite다. 손은 `service/`, `docs/`, 위키, `ax-agent/sessions/`다.
+`ax-agent/` 세션 묶음은 `ax-agent/sessions/service-face-v0.5/`다. 노드 아홉 개는 유지한다. `serve`는 그래프를 호출하지 않는다. `ax-guildops`에 표와 합성 시드가 있고 RLS가 켜져 있다. 기본 `serve`는 SQLite다. `serve --remote`는 원격 스냅샷을 읽는다.
 
 ## 모델 컨텍스트 경계
 
@@ -123,4 +123,4 @@ v0.4 설계서와 목적 원고는 기준선이다. 수정본을 만들면 새 �
 
 ## 하지 않는 일
 
-이 슬라이스의 01부터 09까지는 이 PR에 있다. `ax-guildops`에 빈 표가 있다. 다음 손은 대시보드 원격 전환과 RLS다. Discord OAuth, 봇, OCR, 공식 게임 API 클라이언트, 공개 배포, 측정값 발표는 하지 않는다. 공식 API 주소가 확인되기 전에 endpoint를 가정하지 않는다. GuildOps 데이터베이스는 `ax-guildops`만 쓴다. `aheyabaraya_prod`에 붙이지 않는다. 격차 목록의 보안 항목을 이 초안이 닫았다고 적지 않는다. `serve`는 제작 그래프를 호출하지 않는다.
+이 슬라이스의 01부터 09까지는 이 PR에 있다. `ax-guildops`에 표와 합성 시드가 있다. 다음 손은 원격 쓰기 반영과 Discord 멤버십 RLS다. Discord OAuth, 봇, OCR, 공식 게임 API 클라이언트, 공개 배포, 측정값 발표는 하지 않는다. GuildOps 데이터베이스는 `ax-guildops`만 쓴다. `aheyabaraya_prod`에 붙이지 않는다. 격차 목록의 보안 항목을 이 초안이 닫았다고 적지 않는다. `serve`는 제작 그래프를 호출하지 않는다.

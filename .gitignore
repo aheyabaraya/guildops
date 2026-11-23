@@ -13,3 +13,4 @@ var/
 *.sqlite3
 supabase/config.toml
 supabase/.temp/
+.venv/

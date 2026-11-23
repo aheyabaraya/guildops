@@ -4,4 +4,4 @@
 
 `supabase init`과 `supabase link`가 만든 `config.toml`과 `.temp/`는 저장소에 넣지 않는다. 토큰과 DB 비밀번호도 넣지 않는다.
 
-2026-11-23에 `schema/review/apply.sql`을 그 프로젝트에 실행했다. 공개 스키마 표 26개, 행 0개. `bin/guildops serve`는 이 프로젝트를 읽지 않고 메모리 SQLite를 쓴다.
+2026-11-23에 `apply.sql`과 `rls.sql`과 합성 시드를 실행했다. `bin/guildops serve`는 메모리 SQLite다. `bin/guildops serve --remote`는 링크된 `ax-guildops`를 시작 때 스냅샷으로 읽는다.

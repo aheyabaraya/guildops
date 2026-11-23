@@ -1,6 +1,6 @@
 # 사람 검토 패킷 — `ax-guildops` 표 적용
 
-상태: 2026-11-23 사람이 빈 표 적용을 채택했다. CLI로 조직 `guildops`의 `ax-guildops`에 `schema/review/apply.sql`을 실행했다. 공개 스키마 표 26개, 행 0개. min의 Phase 0 잠금이 아니다. 대시보드는 계속 로컬 SQLite다. RLS는 열지 않았고 보안 격차는 닫지 않는다.
+상태: 2026-11-23 사람이 빈 표 적용을 채택했다. 같은 날 RLS를 켰고 anon·authenticated 권한을 회수했다. 합성 시나리오만 넣었다. `bin/guildops serve --remote`가 그 스냅샷을 읽는다. 기본 `serve`는 메모리 SQLite다. min의 Phase 0 잠금이 아니다. Discord 멤버십 RLS는 아직이다.
 
 대상 프로젝트는 조직 `guildops`의 `ax-guildops`만이다. `aheyabaraya_prod`는 GuildOps 데이터베이스가 아니다.
 
@@ -18,7 +18,7 @@
 
 채팅에서 “채택, 적용해”라고 하면 그다음 손이 실행한다. 파일만 읽은 것은 채택이 아니다.
 
-2026-11-23 채택: 빈 표 적용. `aheyabaraya_prod`는 쓰지 않았다. 대시보드 원격 전환은 아직이다.
+2026-11-23 채택: 빈 표 적용. 이어서 RLS와 합성 시드, `serve --remote` 읽기를 진행했다. `aheyabaraya_prod`는 쓰지 않았다.
 
 ## 왜 사람 손인가
 

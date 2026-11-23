@@ -26,7 +26,7 @@ from service.pipeline import (
     require_role,
     set_item_grade_status,
 )
-from service.store import connect
+from service.store import active_backend, connect, connect_remote
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIO = ROOT / "schema" / "draft" / "scenario_month.sql"
@@ -74,8 +74,11 @@ CONN = None
 def reset_scenario() -> None:
     global CONN
     previous = CONN
-    CONN = connect(check_same_thread=False)
-    CONN.executescript(SCENARIO.read_text(encoding="utf-8"))
+    if active_backend() == "remote":
+        CONN = connect_remote()
+    else:
+        CONN = connect(check_same_thread=False)
+        CONN.executescript(SCENARIO.read_text(encoding="utf-8"))
     if previous is not None:
         previous.close()
 
@@ -1321,6 +1324,8 @@ class Handler(BaseHTTPRequestHandler):
 def serve(host: str = "127.0.0.1", port: int = 8765) -> None:
     from service.ingest import load_connected_sources
 
+    if active_backend() == "remote":
+        reset_scenario()
     load_connected_sources(CONN)
     server = HTTPServer((host, port), Handler)
     print(f"http://{host}:{port}")
