@@ -424,3 +424,11 @@
 - 원본 화면은 `sources/references/ui-captures/`. 챗봇은 Intercom/Crisp형 우측 패널. 제품 자산으로 쓰지 않는다.
 - 미감 참고는 같은 일(몫·명단·이력·챗봇)을 하는 화면만. Linear·Vercel·Attio는 범위 밖이라 보드에서 뺀다.
 - D46: 기능 배치는 D45. 색·여백만 다듬는다. 보드 위쪽에 종이색 초안.
+
+## 0.2.8 기록 — 2026-11-23 — open plans and v0.6 in English
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다.
+
+- `goals/next-sql-face.md`, `goals/plans/10`–`12`, `sources/implementation/` v0.6 addendum are English so models keep the stack split.
+- Product UI copy stays Korean 해요체. v0.4 and v0.5 bodies are not overwritten.
+- Plan 10: do not design from empty HTML; start from the polished mock and in-scope captures.

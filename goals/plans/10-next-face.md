@@ -1,29 +1,30 @@
-# 플랜 10 — 로컬 Next 면
+# Plan 10 — local Next face
 
-**상태: 열림.** 정보 놓는 순서는 D45. 색·글꼴은 사람이 고른 뒤에 입힌다. 작업 단위 `next_face`. 선행은 v0.5 칸, D44 스택, D45 축.
+**Status: open.** Layout order is D45. Color and type: polish the existing layout (D46), do not import another product’s UI. Work unit `next_face`. Prerequisites: v0.5 slots, D44 stack, D45 axes, D46 polish.
 
-## 이 세션에서 꼭 고려할 것
+## Constraints for this session
 
-- 제품 면은 Next.js다. 로컬이 먼저다. `service/web.py` HTML은 아직 살아 있다. 이 플랜이 그 파일을 지우지 않는다. 폐기는 12 뒤다.
-- CSS는 CSS modules 또는 일반 CSS다. 에이전트가 디자인 시스템을 고르지 않는다. 색·글꼴·간격은 사람이 고른 값을 쓴다.
-- 칸은 `sources/docs/DASHBOARD_SPEC.md`다. 면은 **데스크톱 웹**이다. 모바일 앱 레이아웃을 쓰지 않는다.
-- D45: 구성원 홈 = 큰 숫자 + 챗봇. 총무 보탐 = 명단이 본문. 왜 = 이력 표가 본문, 챗봇은 보조.
-- 데스크톱 와이는 `sources/references/UX_FLOW_RESEARCH.md`와 `ux-select.html`다. Stripe 웹, Splitwise 웹, TMB, WowAudit, Raid-Helper 대시보드.
-- 구성원에게 `tonight` 폼이 있으면 실패다.
-- `/bank` `/raid`는 별도 홈이 아니다. 탭으로 그 칸을 가린다. 한 화면에 표를 쌓지 않는다.
-- 해요체. 진입 바텀시트·강제 CTA 없음. 토스 자산·SDK 없음.
-- Discord OAuth 없음. 테스트 역할 입장.
-- 닉네임·xlsx는 저장소에 넣지 않는다. 합성 이름만.
-- Vercel 프로젝트를 만들지 않는다.
+- Product face is Next.js. Local first. `service/web.py` HTML still exists. This plan does not delete it. Retirement is after 12.
+- CSS is CSS modules or plain CSS with custom properties. Do not invent a new design system. Start from the paper-tone mock in `sources/references/ux-select.html` (large type, thin rules, no gray card stack).
+- Do not hand an empty HTML file to a model and ask it to “make it pretty.” That yield is stiff gray cards. Design input is: D45 layout, D46 tokens in `ux-select.html`, in-scope captures (Splitwise, Stripe numbers, Crisp panel), and CSS custom properties. Optional later: Figma/Penpot for look; HTML/Next for structure and motion. HTML alone is not the design system.
+- Slots: `sources/docs/DASHBOARD_SPEC.md`. Desktop web. Not a mobile-app layout.
+- D45: member home = large numbers + chatbot launcher. Treasurer tonight = roster as the body. “Why” = history table as body; chatbot is auxiliary overlay.
+- Chatbot is an Intercom/Crisp-style bottom-right launcher and floating panel. It does not push the table.
+- Member `tonight` form = fail.
+- `/bank` and `/raid` are not separate homes. Tabs hide those slots. Do not stack every table on one page.
+- On-screen copy is Korean 해요체. No entry bottom sheet, no forced extra CTA. No Toss assets or SDK.
+- No Discord OAuth. Test-role login.
+- No nicknames or xlsx in the repo. Synthetic names only.
+- Do not create a Vercel project.
 
-## 이 플랜에서 할 일
+## Work
 
-1. 로컬 Next 앱을 이 저장소에 둔다. 개발 서버는 이 컴퓨터에서만 연다.
-2. 칸 목차를 DASHBOARD_SPEC 순서로 만든다. 빈 칸은 “아직 연결 전”이지 0이 아니다.
-3. 구성원 / 총무 / 승인자 흐름을 v0.6 03절대로 나눈다. 픽셀이 아니라 칸과 역할이다.
-4. 사람이 고른 시각을 CSS modules 또는 일반 CSS에 입힌다. 고르기 전에는 이 항목을 열지 않는다.
-5. 테스트: 구성원 면에 오늘 보탐 폼 없음, 전투력 칸 있음, 은행·보탐은 탭. 합성 픽스처만. 출시 진입점을 호출한다.
+1. Put a local Next app in this repo. Dev server binds this machine only.
+2. Slot outline follows DASHBOARD_SPEC order. Empty combat is “아직 연결 전”, not 0.
+3. Split member / operator / approver flows per v0.6 section 03.
+4. Apply D46 polish (paper background, large number type, thin dividers, green-ink launcher). Human can still retune tokens.
+5. Tests: member has no tonight form, combat slot present, bank and raids are tabs. Synthetic fixtures. Call shipped entry points.
 
-## 완료
+## Done
 
-로컬에서 총무/구성원/승인자로 들어갔을 때 7일·전투력·큰 숫자가 보이고, 구성원에게 엔빵 폼이 없고, 원본 탭이 메뉴에 없고, 은행·보탐이 탭으로 가려지면 완료다. 공개 URL은 아니다. JSON API는 11이다.
+Local operator / member / approver can enter; 7-day window, combat, and large numbers show; member has no equal-split form; original sheet tabs are not the menu; bank and raids are tabs. Not a public URL. JSON is plan 11.

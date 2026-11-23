@@ -1,137 +1,132 @@
-# GuildOps AX | Next 면과 SQL 정산 v0.6
+# GuildOps AX | Next face and SQL settlement v0.6
 
-**기준일:** 2026-11-23 | **상태:** 설계 추가본 (v0.4·v0.5 본문을 덮어쓰지 않음) | **의사결정:** D44, D45  
-**담당:** 시각은 사람이 고른다. 고른 뒤 구현은 `goals/next-sql-face.md`  
-**선행:** `sources/implementation/GuildOps_AX_Service_Face_and_Graph_v0.5.md`  
-**기계 버전:** 파운데이션 `0.2.8` 유지. 매핑 계약 `0.1.0-unapproved`.
+**Date:** 2026-11-23 | **Status:** design addendum (does not overwrite v0.4 or v0.5 bodies) | **Decisions:** D44, D45, D46  
+**Owner of look:** human (D46 = polish color/type on the locked layout)  
+**Build order:** `goals/next-sql-face.md`  
+**Prior:** `sources/implementation/GuildOps_AX_Service_Face_and_Graph_v0.5.md`  
+**Machine version:** foundation `0.2.8`. Mapping contract `0.1.0-unapproved`.
 
-이 문서는 **구현 스택을 나눈다.** v0.5가 잠근 7일 칸·게임 필수·병합 시트·연결 시점은 그대로다. 색·글꼴·목업 시각 시스템은 잠그지 않는다. 사람이 고른 뒤에 플랜 10이 그 선택을 입힌다.
+This addendum is written in **English** so implementers and models keep the stack split sharp. On-screen product copy stays Korean 해요체 (`DASHBOARD_SPEC.md`).
 
-이 파일이 있다고 Next 앱이나 Postgres 함수가 있는 것이 아니다. 공개 URL은 없다. Vercel 프로젝트는 만들지 않는다.
-
----
-
-## 00. 이 추가본이 하는 일
-
-v0.5까지 제품 홈은 `service/web.py` HTML 문자열이다. 금액 계산·승인 분리·원장 반영·대시보드 조회도 같은 Python 프로세스의 SQLite(또는 DualConn 캐시)에 있다.
-
-한 파일에 면과 돈과 시트 파서를 두면, 칸 규격을 지키면서 면을 바꾸기 어렵고, 금액 규칙을 데이터베이스에서 검사하기도 어렵다.
-
-이 추가본이 잠그는 스택 문장 셋이다. 구현이 이 셋을 어기면 실패다.
-
-1. **면은 Next.js**다. 로컬이 먼저다. `service/web.py` HTML 문자열은 제품 면에서 뺀다.
-2. **금액 계산, 승인 분리, 원장 반영, `dashboard_view` 읽기는 Postgres**다. 대상은 `ax-guildops`다.
-3. **Python은 xlsx/시트 어댑터, 매핑 계약 검사, Grok 챗봇 팩**이다. HTML을 그리지 않는다.
-
-SQLite와 DualConn CLI는 로컬만 남긴다. 기본 `serve`가 지금도 SQLite인 것은 지금 코드다. 목표 진실은 `ax-guildops`다.
-
-열린 항목: **색·글꼴은 사람이 고른다.** 정보 놓는 순서는 D45다. 면은 데스크톱 웹이다.
+This file **splits the implementation stack.** The 7-day slots, game essentials, merged sheets, and connect-only sheet I/O from v0.5 stay locked. This file does not mean a Next app or Postgres functions already exist. No public URL. Do not create a Vercel project here.
 
 ---
 
-## 01. v0.5에서 유지하는 잠금
+## 00. What this addendum locks
 
-v0.5 잠금 문장 넷과 D31–D37은 그대로다. 이 추가본이 칸을 바꾸지 않는다.
+Through v0.5 the product home is HTML strings in `service/web.py`. Amount math, approve split, ledger post, and dashboard read live in the same Python process on SQLite (or DualConn cache).
 
-1. **7일 대시보드 + 챗봇**이 제품 홈이다.
-2. 게임 필수: **명단, 전투력, 참여, 포인트, 내판, 몫, 은행, 검토**.
-3. 원본 탭이 아니라 **병합 시트 다섯 장**(명단, 이번 주, 기여, 은행, 검토).
-4. 시트는 **처음 연결과 기록할 때만** 연다. 조회는 DB다.
+If face, money, and sheet parsing share one file, slot rules are hard to keep while changing the face, and money rules are hard to enforce in the database.
 
-채택된 운영 잠금도 그대로다.
+Three stack sentences. Implementation that breaks them fails.
 
-- D14 입력 칸. D15 길드 잔여. D16 운영자 초안 / 다른 승인자 / 구성원 읽기.
-- D27 대시보드+챗봇. D35 해요체, 토스 자산·SDK 복제 금지.
-- D41 DualConn은 로컬 CLI. D42 PR 문서. D43 `sources/` 집.
+1. **Face is Next.js.** Local first. `service/web.py` HTML strings leave the product face.
+2. **Amount math, approver-must-differ, ledger post, and `dashboard_view` reads are Postgres** on `ax-guildops`.
+3. **Python is xlsx/sheet adapters, mapping contract check, and the Grok chatbot pack.** It does not paint the product HTML.
 
-칸 규격은 `sources/docs/DASHBOARD_SPEC.md`. 탭은 한 화면에 표를 쌓지 않고 칸을 가린다. 구성원에게 오늘 보탐 폼과 초안 금액은 없다.
+SQLite and DualConn CLI stay local-only. Default `serve` is still SQLite today. Target truth is `ax-guildops`.
+
+Open: **color and type** (D46 polish on D45 layout). Desktop web.
 
 ---
 
-## 02. 스택 분리
+## 01. Locks kept from v0.5
+
+The four v0.5 lock sentences and D31–D37 stay. This addendum does not change slots.
+
+1. Product home is the **7-day dashboard + chatbot**.
+2. Game essentials: **roster, combat power, attendance, points, sale price, share, bank, review**.
+3. Destination sheets are the **five merged tabs** (roster, this week, contribution, bank, review), not original workbook tabs.
+4. The sheet opens **only on first connect and on record**. Reads hit the DB.
+
+Adopted ops locks stay: D14 input cells, D15 guild remainder, D16 operator drafts / other approver / member read, D27 dashboard+chatbot, D35 해요체 and no Toss assets/SDK, D41 DualConn local CLI, D42 PR docs, D43 `sources/` homes.
+
+Slot spec: `sources/docs/DASHBOARD_SPEC.md`. Tabs hide slots; do not stack every table. Members have no tonight form and no draft amounts.
+
+---
+
+## 02. Stack split
 
 ```mermaid
 flowchart LR
-  face["Next 면 로컬"]
+  face["Next face local"]
   json["dashboard_view JSON"]
   money["Postgres ax-guildops"]
-  py["Python 어댑터·계약·챗봇"]
+  py["Python adapters contract chat"]
 
   face --> json --> money
-  py -->|"시트 제안"| money
-  py -->|"칸 요약"| face
+  py -->|"sheet proposal"| money
+  py -->|"slot summary"| face
 ```
 
-| 층 | 하는 일 | 하지 않는 일 |
+| Layer | Does | Does not |
 | --- | --- | --- |
-| Next 면 | 7일 칸을 그린다. 역할별 흐름. 해요체. 탭으로 칸을 가린다 | 금액을 나누지 않는다. 시트를 파싱하지 않는다. 공개 배포하지 않는다 |
-| Postgres | `equal_split`, 길드 잔여, `approver_must_differ`, 원장 반영, `dashboard_view` 읽기 | HTML을 그리지 않는다. 매핑 제안을 승인된 금액으로 쓰지 않는다 |
-| Python | `adapters/zeus`·`lordsnine`·`hit2`, `check/check_mapping_proposal.py`, Grok 팩 | 제품 HTML 문자열을 쌓지 않는다. 금액을 승인하지 않는다 |
+| Next face | Paint 7-day slots. Role flows. Korean 해요체. Tabs hide slots. Chat launcher overlay | Divide money. Parse sheets. Public deploy |
+| Postgres | `equal_split`, guild remainder, `approver_must_differ`, ledger post, `dashboard_view` read | Paint HTML. Treat mapping proposals as posted amounts |
+| Python | `adapters/zeus` · `lordsnine` · `hit2`, `check/check_mapping_proposal.py`, Grok packs | Stack product HTML strings. Approve amounts |
 
-지금 코드(`service/web.py`, 메모리 SQLite, DualConn)는 이 목표를 이미 만들었다고 적지 않는다. 옮기는 순서는 `goals/next-sql-face.md`다.
+Do not claim current `web.py` / memory SQLite / DualConn already is this target. Move order: `goals/next-sql-face.md`.
 
-Vercel 프로젝트는 로컬 Next가 `DASHBOARD_SPEC.md` 칸을 지킨 뒤에만 사람이 만든다. 이 추가본과 플랜 10–12는 프로젝트를 만들지 않는다.
-
----
-
-## 03. 역할별 흐름 (픽셀이 아니다)
-
-흐름만 적는다. 레이아웃·색·컴포넌트는 사람이 고른 시각에 맡긴다. 근거 흐름은 `sources/references/UX_FLOW_RESEARCH.md`.
-
-면은 **데스크톱 웹**이다. 토스·카카오 앱 화면은 흐름만 보고 레이아웃을 복사하지 않는다. 와이는 D45다.
-
-### 구성원
-
-1. 들어와서 **큰 숫자**를 먼저 본다. 내 몫, 내 은행, 이번 주 참여. 반영된 숫자만이다. (Splitwise 웹 대시보드, Stripe Home 카드)
-2. 챗봇은 홈을 밀어내는 기둥이 아니다. **우측 하단 런처 → 떠 있는 패널**(Intercom Messenger, Crisp Widget). “왜”의 본문은 이력 표다.
-3. 이번 주 보탐에서 내가 왔는지만 본다. 엔빵 폼은 없다.
-4. 명단 / 이번 주 / 기여 / 은행은 **탭**이다. 한 화면에 표를 쌓지 않는다.
-5. 불러오기만으로는 내 이력이 아니다. 빈 참여는 불참이 아니다.
-6. 임원 작업 화면을 구성원 홈으로 쓰지 않는다.
-
-### 총무
-
-1. 시트가 없으면 **연결 한 번**. 불러온 것만으로는 저장이 아니다.
-2. 오늘 보탐의 **본문은 참석 명단**이다. 내판가는 한 칸. 초안은 그 카드 아래. (Raid-Helper 웹 대시보드, WowAudit/WowUtils 로스터 표)
-3. 엔빵이 기본이다. 초안은 은행에 바로 안 넣는다.
-4. 다른 사람이 승인한 뒤에만 구성원 큰 숫자와 이력이 바뀐다.
-
-### 승인자
-
-1. 초안 숫자와 근거를 본다. 엔빵 폼은 없다.
-2. 작성자와 같은 사람이면 거절된다. 문장은 “초안을 만든 사람은 승인할 수 없습니다.”
-3. 승인 뒤에 반영하면 원장에 몫과 길드 잔여가 생긴다.
-
-화면 문구는 해요체다. 들어오자마자 바텀시트·강제 CTA는 없다. 토스 로고·아이콘·SDK는 쓰지 않는다.
+A Vercel project is created only after local Next keeps `DASHBOARD_SPEC.md`. Plans 10–12 do not create it.
 
 ---
 
-## 04. 열린 항목
+## 03. Role flows (not pixels)
 
-| 항목 | 상태 |
+Flows only. Layout axes are D45. Color/type polish is D46. Evidence: `sources/references/UX_FLOW_RESEARCH.md`. Desktop web. Toss/Kakao app screens are flow-only.
+
+### Member
+
+1. Large numbers first: my share, my bank, this-week attendance count. Posted amounts only. (Splitwise web glance)
+2. Chatbot is not a layout column. **Bottom-right launcher → floating panel** (Intercom Messenger, Crisp Widget). Body of “why” is the history table.
+3. This-week raids show whether I attended. No equal-split form.
+4. Roster / this week / contribution / bank are **tabs**. Do not stack tables.
+5. Import alone is not history. Empty attendance is not absence.
+6. Officer work UI is not the member home.
+
+### Treasurer
+
+1. If no sheet, **connect once**. Load is not save.
+2. Tonight’s **body is the attendance roster**. Sale price is one field. Draft sits under that card. (Raid-Helper web, WowAudit roster)
+3. Default split is equal. Draft does not hit the bank.
+4. Member large numbers and history change only after a different person approves and post.
+
+### Approver
+
+1. Sees draft numbers and evidence. No equal-split form.
+2. Same person as creator is rejected. Copy: “초안을 만든 사람은 승인할 수 없습니다.”
+3. After approve and post, ledger gets share credits and guild remainder.
+
+No entry bottom sheet, no forced extra CTA. No Toss logo, icons, or SDK.
+
+---
+
+## 04. Open items
+
+| Item | Status |
 | --- | --- |
-| 정보 놓는 순서 | D45. 큰 숫자+챗봇 / 명단 본문 / 이력 표가 왜 |
-| 색·글꼴 | 사람이 고른다 |
-| 로컬 Next 앱 | 플랜 10. 아직 코드 없음 |
-| `dashboard_view` JSON | 플랜 11. 아직 진입점 없음 |
-| Postgres `equal_split` 등 | 플랜 12. 아직 함수 없음 |
-| `web.py` HTML 폐기 | 10–12 뒤에 제품 면에서 뺀다. 지금 로컬 `serve`는 그대로다 |
-| Vercel 프로젝트 | 로컬 Next가 칸 규격을 지킨 뒤. 지금은 만들지 않는다 |
-| 공개 URL | 없다 |
-| Discord 로그인 | 사람 승인 뒤 별도 항목 |
+| Information order | D45. Large numbers + chat launcher / roster body / history table as why |
+| Color and type | D46. Polish the locked layout. Do not paste Linear/Vercel/Attio |
+| Local Next app | Plan 10. No code yet |
+| `dashboard_view` JSON | Plan 11. No entry point yet |
+| Postgres `equal_split` | Plan 12. No functions yet |
+| Retire `web.py` HTML | After 10–12. Local `serve` still runs today |
+| Vercel project | After local Next keeps slots. Do not create now |
+| Public URL | None |
+| Discord login | Separate item after human approval |
 
 ---
 
-## 05. 구현 게이트
+## 05. Implementation gates
 
-- 닉네임·xlsx·토큰은 저장소에 넣지 않는다.
-- 구성원 면에 엔빵 폼·초안 금액이 있으면 실패다.
-- 은행·보탐을 한 화면에 표로 쌓으면 실패다. 탭으로 칸을 가린다.
-- 전투력 칸이 없으면 실패다.
-- 조회마다 시트를 열면 실패다.
-- 금액 나눗셈을 Next나 모델이 하면 실패다.
-- 테스트는 출시 진입점을 호출한다. 기대한 값을 테스트 안에 다시 구현하지 않는다.
-- 시각을 에이전트가 고르면 실패다.
-- 공개 URL·Vercel 프로젝트·측정값을 이 추가본이 만들었다고 적으면 실패다.
+- No nicknames, xlsx, or tokens in the repo.
+- Member face with tonight form or draft amounts = fail.
+- Bank and raids stacked as tables on one page = fail. Use tabs.
+- Missing combat slot = fail.
+- Opening the sheet on every GET = fail.
+- Next or the model dividing money = fail.
+- Tests call shipped entry points. Do not reimplement expected values in the test.
+- Agent picking a new visual system or cloning an off-job product UI = fail.
+- Claiming this addendum created a public URL, Vercel project, or measured metrics = fail.
 
-끝난 01–09 원문: `goals/archive/plans/README.md`. 열린 플랜: `goals/next-sql-face.md`. 다음 손: `NEXT.md`.
+Finished 01–09: `goals/archive/plans/README.md`. Open plans: `goals/next-sql-face.md`. Next hand: `NEXT.md`.

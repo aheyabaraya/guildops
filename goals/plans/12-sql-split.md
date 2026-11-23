@@ -1,25 +1,25 @@
-# 플랜 12 — Postgres 균등 분배
+# Plan 12 — Postgres equal split
 
-**상태: 열림. 플랜 11이 끝나기 전에 코드를 치지 않는다.** 작업 단위 `sql_split`. 대상은 `ax-guildops`다. `aheyabaraya_prod`는 거절한다.
+**Status: open. Do not write code before plan 11 is done.** Work unit `sql_split`. Target is `ax-guildops`. Refuse `aheyabaraya_prod`.
 
-## 이 세션에서 꼭 고려할 것
+## Constraints for this session
 
-- 금액 나눗셈은 결정론적이다. Next와 모델이 나누지 않는다.
-- 함수로 옮기는 규칙 셋: `equal_split`(정수 몫), 길드 `remainder`(한 구성원에게 몰지 않음), `approver_must_differ`.
-- 승인 전에는 원장에 반영하지 않는다. 같은 반영은 한 번만 행을 만든다.
-- 테스트는 출시 진입점을 호출한다. 기대한 몫을 테스트 안에 다시 구현하지 않는다.
-- SQLite/DualConn CLI는 로컬에 남을 수 있다. 제품 읽기·쓰기의 진실은 Postgres다.
-- Phase 0 스키마 잠금이 아니다. 빈 표 26개는 이미 있다. 함수를 추가해도 min 승인으로 적지 않는다.
-- 사람 패킷 없이 원격 DDL을 적용하지 않는다.
+- Amount math is deterministic. Next and the model do not divide.
+- Move three rules into functions: `equal_split` (integer shares), guild `remainder` (not dumped on one member), `approver_must_differ`.
+- Do not post to the ledger before approve. The same post creates rows once.
+- Tests call the shipped entry point. Do not reimplement expected shares in the test.
+- SQLite / DualConn CLI may remain local. Product read/write truth is Postgres.
+- This is not a Phase 0 schema lock. Empty 26 tables already exist. Adding functions is not min approval.
+- Do not apply remote DDL without a human packet.
 
-## 이 플랜에서 할 일
+## Work
 
-1. Postgres 함수로 정수 엔빵과 잔여를 계산한다. 예산 100, 세 명이면 33·33·33과 잔여 1.
-2. 작성자와 같은 승인 시도는 `approver_must_differ`로 거절한다.
-3. 반영은 몫 `credit`와 길드 `remainder` 행을 만든다. 멱등 키가 같으면 행을 더하지 않는다.
-4. `dashboard_view` 읽기가 그 원장을 본다. 구성원 Recap은 반영된 줄만.
-5. 검사: `python3 -m unittest`가 출시 진입점을 호출해 나쁜 경우를 실패시킨다.
+1. Postgres function: integer equal split and remainder. Budget 100, three people → 33, 33, 33, remainder 1.
+2. Same-person approve is rejected with `approver_must_differ`.
+3. Post writes share `credit` rows and a guild `remainder` row. Same idempotency key does not add rows.
+4. `dashboard_view` reads that ledger. Member Recap is posted lines only.
+5. `python3 -m unittest` calls the shipped entry point and fails the bad cases.
 
-## 완료
+## Done
 
-나눗셈·잔여·작성자 승인 거절이 Postgres 함수를 통과하고, 구성원 큰 숫자가 반영 뒤에만 바뀌면 완료다. 그 다음 제품 면에서 `service/web.py` HTML을 뺀다. 공개 배포는 아니다.
+Split, remainder, and same-person approve go through Postgres functions; member large numbers change only after post. Then drop `service/web.py` HTML from the product face. Not a public deploy.
