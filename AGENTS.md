@@ -2,7 +2,7 @@
 
 이 디렉터리는 포트폴리오의 GuildOps CORE 케이스이다. 네 번째 프로젝트가 아니다. 담당 정체성은 AX 기획·구축과 운영 업무의 실행 증거이다.
 
-문서 지도는 `wiki/INDEX.md`다. 목적은 `sources/vision/PURPOSE.md`, 지금 숫자는 `STATUS.md`, 다음 손은 `NEXT.md`다. 최종 설계 목적지는 `sources/implementation/`의 v0.4다. 지금 코드가 하는 일은 `sources/docs/FUNCTIONAL_SPEC.md`다. 목적과 지금 상태를 한 문장으로 합치지 않는다.
+문서 지도는 `wiki/INDEX.md`다. 목적은 `sources/vision/PURPOSE.md`, 지금 숫자는 `STATUS.md`, 다음 손은 `NEXT.md`다. 최종 설계 목적지는 `sources/implementation/`의 v0.4다. 면 잠금은 v0.5, 스택 분리는 v0.6 추가본이다. 지금 코드가 하는 일은 `sources/docs/FUNCTIONAL_SPEC.md`다. 목적과 지금 상태를 한 문장으로 합치지 않는다.
 
 현재 범위는 파운데이션과 로컬 초안 슬라이스다. 매핑 계약은 min 승인이 아니다. 기계 버전의 원본은 루트 `VERSION` 하나다.
 

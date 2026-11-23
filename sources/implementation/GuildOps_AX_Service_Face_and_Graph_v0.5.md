@@ -137,3 +137,5 @@ AI가 돈 칸·신원 칸을 혼자 쓰지 않는다. 쓰기는 참석·일정�
 - 테스트는 출시 진입점을 호출한다.
 
 끝난 할 일 원문: `goals/archive/plans/README.md`. 다음 손은 `NEXT.md`다.
+
+스택 분리(Next 면 / SQL 정산·조회 / Python 어댑터)는 `sources/implementation/GuildOps_AX_Service_Face_Next_and_SQL_v0.6.md`다. 이 파일의 잠금 문장 넷과 7일 칸은 그대로다. 시각 시스템은 이 파일도 v0.6도 고르지 않는다.

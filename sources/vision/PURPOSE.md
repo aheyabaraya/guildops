@@ -30,6 +30,6 @@ AI는 사람이 먼저 정한 스키마 안에서 매핑을 제안할 수만 있
 
 포트폴리오 원고의 “구현·배포하는 프로젝트”는 목표 문장이다. 이 워크스페이스가 그 서비스를 이미 만들었다는 뜻이 아니다. 다른 산업에 같은 구조가 있다는 비교는 가설이며, 재사용을 실증한 결과가 아니다.
 
-목적의 자세한 문장은 `sources/vision/`의 v0.4 원고를 따른다. 설계서 원본은 `sources/implementation/`의 v0.4다. 덮어 지우지 않는다. 서비스 면·게임 필수·시트 병합·그래프 작업 단위는 `sources/implementation/GuildOps_AX_Service_Face_and_Graph_v0.5.md`다.
+목적의 자세한 문장은 `sources/vision/`의 v0.4 원고를 따른다. 설계서 원본은 `sources/implementation/`의 v0.4다. 덮어 지우지 않는다. 서비스 면·게임 필수·시트 병합·그래프 작업 단위는 `sources/implementation/GuildOps_AX_Service_Face_and_Graph_v0.5.md`다. 스택 분리(Next 면 / SQL 정산·조회 / Python 어댑터)는 `sources/implementation/GuildOps_AX_Service_Face_Next_and_SQL_v0.6.md`다. 시각은 사람이 고른다.
 
 보이는 완료는 로컬 길드 서비스다. 면은 대시보드와 챗봇이다. 대시보드는 약 7일과 전투력·참여·포인트·은행을 보이고, 원본 탭이 아니라 병합된 핵심 시트만 둔다. 시트는 처음 연결과 기록할 때만 붙는다. 설계서 08절의 계약→매핑→데모→원장 순서는 서비스 이후에 제작 그래프에 넣는 파이프라인이다. 수집·매핑·시트 병합은 도구다.

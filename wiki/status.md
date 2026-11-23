@@ -4,7 +4,8 @@
 
 ## 있는 것
 
-- v0.4 설계서와 목적 원고, v0.5 면 추가본. 덮어 쓰지 않음
+- v0.4 설계서와 목적 원고, v0.5 면 추가본, v0.6 스택 추가본. 덮어 쓰지 않음
+- 열린 플랜 `goals/next-sql-face.md`, `goals/plans/10`–`12`. Next 앱과 SQL 함수는 아직 없음
 - 목적 `sources/vision/PURPOSE.md`, 지금 숫자 `STATUS.md`, 다음 손 `NEXT.md`, 작업 방법 `AGENTS.md`
 - 매핑 제안 계약 `0.1.0-unapproved`와 `python3 check/check_mapping_proposal.py`
 - PR 문서·버전 검사 `python3 check/check_pr_docs.py`
@@ -17,7 +18,7 @@
 - 칸 규격 `sources/docs/DASHBOARD_SPEC.md`, 병합 `sources/docs/SHEET_MERGE.md`
 - 지금 동작 `sources/docs/FUNCTIONAL_SPEC.md`, `sources/docs/REQUIREMENTS.md`, `sources/docs/ARCHITECTURE.md`. 로컬 확인 주소와 DualConn·표 묶음 다이어그램이 있다
 - 문서 원본은 `sources/`. 매핑 계약은 `model-context/contracts/`. 어댑터는 게임 패키지와 그 `test/`
-- 채택 D14–D43. D26 한 시트 UI는 철회
+- 채택 D14–D44. D26 한 시트 UI는 철회. D44는 Next 면·SQL 정산·Python 어댑터. 시각은 사람이 고른다
 - 비공개 소스 원격 `https://github.com/aheyabaraya/guildops`
 
 ## 없는 것
@@ -27,8 +28,10 @@
 - 측정된 처리 시간, 매핑 적중, 운영 비용
 - 출시된 서비스와 공개 URL
 - Discord 멤버십 단위 RLS
+- Next.js 앱, `dashboard_view` JSON 진입점, Postgres `equal_split` 함수
+- 사람이 고른 시각 시스템
 - `docs/review/` 보드, `service/ui.py` — 현재 트리에 없음
 
 ## 다음으로 미룬 일
 
-다음 손은 `NEXT.md`다. Discord, OCR, 공개 배포, Phase 0 잠금은 아직이다. 포트폴리오 BACKLOG 측정 DoD는 이 저장소 완료가 아니다.
+다음 손은 `NEXT.md`다. 사람이 시각을 고른 뒤 플랜 10이다. Discord, OCR, 공개 배포, Phase 0 잠금은 아직이다. 포트폴리오 BACKLOG 측정 DoD는 이 저장소 완료가 아니다.

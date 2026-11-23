@@ -11,7 +11,7 @@ Markdown이 고칠 수 있는 원본이다. `.docx`와 내용이 다르면 한�
 | 집 | 하는 일 |
 | --- | --- |
 | `vision/` | 목적. 누구의 문제와 만들려는 면. 지금 숫자(`STATUS.md`)가 아니다 |
-| `implementation/` | 최종 설계 목적지. v0.4와 v0.5 추가본. 덮어 쓰지 않는다 |
+| `implementation/` | 최종 설계 목적지. v0.4, v0.5 면 추가본, v0.6 스택 추가본. 덮어 쓰지 않는다 |
 | `origin/` | 기원 대화 정리와 원본 채팅 |
 | `docs/` | 지금 코드가 하는 일. 기능명세·요구·아키텍처·칸·병합·격차 |
 | `references/` | 비교·시트 역할·운영 흐름. 구현 완료가 아니다 |
@@ -34,6 +34,7 @@ Markdown이 고칠 수 있는 원본이다. `.docx`와 내용이 다르면 한�
 - `implementation/GuildOps_AX_Data_Architecture_Implementation_Plan_v0.4.md`
 - `implementation/GuildOps_AX_Data_Architecture_Implementation_Plan_v0.4.docx`
 - `implementation/GuildOps_AX_Service_Face_and_Graph_v0.5.md` — 면·그래프 추가본. v0.4 본문을 덮지 않는다
+- `implementation/GuildOps_AX_Service_Face_Next_and_SQL_v0.6.md` — Next 면·SQL 정산 추가본. v0.4·v0.5 본문을 덮지 않는다. 시각은 사람이 고른다
 - SHA-256 md `2e5430b6890891e7ad05e020afdc95bdbb3735a122f989f6d9a643f3f0e96582`
 - SHA-256 docx `f53588adb63f454f355cb180b4ebdecb4b2c1855252435361b6ad026989a885b`
 
@@ -50,6 +51,17 @@ Markdown이 고칠 수 있는 원본이다. `.docx`와 내용이 다르면 한�
 - `docs/SHEET_MERGE.md`
 - `docs/SERVICE_GAPS.md`
 - `docs/wireframes/` — 보관용 고르기. 지금 면 잠금이 아니다
+
+## 비교 (`references/`)
+
+역할: 비교·시트 역할·운영 흐름. 구현 완료가 아니다. 시각 잠금이 아니다.
+
+- `references/FEATURE_ANALYSIS.md`
+- `references/LOCAL_OPERATING_FLOW.md`
+- `references/EXTERNAL_REFERENCES.md`
+- `references/UX_FLOW_RESEARCH.md` — 2026-11-23 흐름 조사. 레이아웃을 복사하지 않는다
+- `references/SHEET_ROLES.md`
+- `references/WORKBOOK_CELL_CHECK.md`
 
 ## 기원 (`origin/`)
 

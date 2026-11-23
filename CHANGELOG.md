@@ -403,3 +403,13 @@
 - 매핑 계약은 `model-context/contracts/`. 제품 팩 `model-context/features/`와 노드 팩 `ax-agent/model-context/`는 합치지 않는다.
 - 어댑터는 `adapters/zeus`·`lordsnine`·`hit2` 패키지다. 게임별 검사는 그 `test/`에 둔다.
 - 채택 D43. v0.4 본문은 옮기기만 했다.
+
+## 0.2.8 기록 — 2026-11-23 — Next 면과 SQL 정산 플랜
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다. Next 앱과 SQL 함수는 이 기록이 아니다.
+
+- v0.6 추가본: 면은 Next, 돈·조회는 Postgres, 시트·계약·챗봇은 Python. v0.4·v0.5 본문은 덮지 않는다.
+- 칸 잠금은 v0.5. 탭은 한 화면에 표를 쌓지 않고 칸을 가린다. 시각은 사람이 고른다. 공개 URL은 없다.
+- 열린 플랜 `goals/next-sql-face.md`, `goals/plans/10`–`12`. 흐름 조사 `sources/references/UX_FLOW_RESEARCH.md`.
+- R39·R40은 다음 손이며 아직 진입점이 없다. 지금 화면은 `service/web.py`다.
+- 채택 D44.

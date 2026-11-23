@@ -24,7 +24,7 @@
 | 다음 손 | `NEXT.md` | 매 PR마다 고친다. 지금 할 일만 |
 | 목적 | `sources/vision/PURPOSE.md` | 누구의 어떤 문제, 만들려는 면. 출시 사실이 아님 |
 | 지금 숫자 | `STATUS.md` | 매 PR마다 고친다. 버전·계약·있는 것 |
-| 최종 설계 목적지 | `sources/implementation/` v0.4, v0.5 추가본 | 덮어 쓰지 않는다. 지금 코드가 이 전체를 만들었다고 적지 않는다 |
+| 최종 설계 목적지 | `sources/implementation/` v0.4, v0.5 면 추가본, v0.6 스택 추가본 | 덮어 쓰지 않는다. 지금 코드가 이 전체를 만들었다고 적지 않는다 |
 | 목적 원고 원본 | `sources/vision/` v0.4 | PURPOSE의 자세한 문장 |
 | 기원 | `sources/origin/` | 총무 최저 마찰, 엔빵 우선 |
 | 채택 | `wiki/decisions.md` | PR 마무리 때 확인. 채팅 한 줄은 결정이 아님 |
@@ -32,11 +32,11 @@
 | 칸·병합 잠금 | `sources/docs/DASHBOARD_SPEC.md`, `sources/docs/SHEET_MERGE.md` | 제품 면 규격 |
 | 지금 동작 | `sources/docs/FUNCTIONAL_SPEC.md`, `sources/docs/REQUIREMENTS.md`, `sources/docs/ARCHITECTURE.md` | 지금 코드. 개발과 같은 PR |
 | 열린 격차 | `sources/docs/SERVICE_GAPS.md` | 로컬 슬라이스가 닫지 않은 항목 |
-| 비교·시트 역할 | `sources/references/` | 구현 완료가 아니다 |
+| 비교·시트 역할 | `sources/references/` | 구현 완료가 아니다. 흐름 조사는 `UX_FLOW_RESEARCH.md`. 시각 잠금이 아님 |
 | 기계 계약 | `VERSION` + `model-context/contracts/mapping-proposal.v0.1.unapproved.json` | 검사기가 비교. 버전의 원본은 `VERSION` |
 | 제품 모델 팩 | `model-context/features/` | `./bin/grok-feature`. 길드 매핑·칸 설명 |
 | 그래프 노드 팩 | `ax-agent/model-context/` | `context_for_node.py`. 제작 세션 노드 |
-| 열린 목표 | `goals/` | 아직 개발 중인 플랜. 끝나면 `goals/archive/` |
+| 열린 목표 | `goals/` | 지금 `goals/next-sql-face.md`. 끝나면 `goals/archive/` |
 | 끝난 목표 | `goals/archive/` | 플랜을 짜고 개발이 끝난 원문 |
 | 개발 | `service/`, `adapters/`, `check/`, `schema/`, `mcp/`, `ax-agent/` | 런타임과 검사 |
 
@@ -44,7 +44,7 @@
 
 ## 근거 사슬
 
-기원 대화 → `sources/vision/PURPOSE.md` → v0.4 설계서 → v0.5 면 추가본 → `wiki/decisions.md` D## → 칸·병합 규격 → 코드와 테스트 → `STATUS.md`.
+기원 대화 → `sources/vision/PURPOSE.md` → v0.4 설계서 → v0.5 면 추가본 → v0.6 스택 추가본 → `wiki/decisions.md` D## → 칸·병합 규격 → 코드와 테스트 → `STATUS.md`.
 
 금액·승인·allowlist 규칙은 계약 JSON과 `AGENTS.md`가 이긴다.
 

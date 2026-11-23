@@ -1,6 +1,6 @@
 # 아키텍처 흐름 — 기본 가지 로컬 초안
 
-기준: 파운데이션 `0.2.8`. 이 파일은 **지금 코드가 도는 흐름**이다. v0.4 설계서 10절이 이름만 적어 둔 배포형 `ARCHITECTURE.md`(FE, API, worker, Discord, 공식 일정, 배포)는 저장소에 없다. 최종 설계 목적지는 `sources/implementation/GuildOps_AX_Data_Architecture_Implementation_Plan_v0.4.md`다. 그 파일을 덮어쓰지 않는다.
+기준: 파운데이션 `0.2.8`. 이 파일은 **지금 코드가 도는 흐름**이다. v0.4 설계서 10절이 이름만 적어 둔 배포형 `ARCHITECTURE.md`(FE, API, worker, Discord, 공식 일정, 배포)는 저장소에 없다. 최종 설계 목적지는 `sources/implementation/GuildOps_AX_Data_Architecture_Implementation_Plan_v0.4.md`다. 면 잠금은 v0.5, 스택 분리는 v0.6 추가본이다. 그 파일들을 덮어쓰지 않는다.
 
 같이 보는 짝: 기능명세 `sources/docs/FUNCTIONAL_SPEC.md`, 요구사항 `sources/docs/REQUIREMENTS.md`, 칸 규격 `sources/docs/DASHBOARD_SPEC.md`. 표 설명은 `schema/draft/REVIEW.md`.
 
@@ -189,4 +189,28 @@ sequenceDiagram
 
 ## 이 기본 가지의 실행 경로에 없는 것
 
-Discord OAuth, 봇, OCR, 공식 게임 API 클라이언트, 공개 URL, 측정 수집. 모델 팩을 붙여 금액을 승인하는 호출도 없다. 노드 검사기는 모델을 호출하지 않는다.
+Discord OAuth, 봇, OCR, 공식 게임 API 클라이언트, 공개 URL, 측정 수집. 모델 팩을 붙여 금액을 승인하는 호출도 없다. 노드 검사기는 모델을 호출하지 않는다. Next 앱과 Postgres `equal_split` 함수도 이 기본 가지에 없다.
+
+## 다음 면 (아직 이 코드가 아니다)
+
+목표 스택은 `sources/implementation/GuildOps_AX_Service_Face_Next_and_SQL_v0.6.md`다. 지금 `service/web.py` HTML과 SQLite/DualConn은 그대로다. 열린 플랜은 `goals/next-sql-face.md`.
+
+```mermaid
+flowchart LR
+  nextFace["Next 면 로컬"]
+  jsonView["dashboard_view JSON"]
+  pg["Postgres ax-guildops"]
+  adapters["Python 어댑터·계약·챗봇"]
+
+  nextFace --> jsonView --> pg
+  adapters -->|"xlsx 제안"| pg
+  adapters -->|"칸 요약"| nextFace
+```
+
+| 층 | 목표 | 지금 |
+| --- | --- | --- |
+| 면 | Next.js. CSS modules 또는 일반 CSS. 칸은 `DASHBOARD_SPEC.md`. 탭으로 칸을 가린다 | `service/web.py` HTML 문자열 |
+| 돈·조회 | Postgres `equal_split`, 길드 잔여, `approver_must_differ`, 원장 반영, `dashboard_view` 읽기 | `service/pipeline.py` + SQLite. DualConn은 로컬 CLI |
+| 시트·AI | `adapters/`, `check/check_mapping_proposal.py`, Grok 팩 | 같음. HTML을 그리는 일은 목표에서 뺀다 |
+
+시각(색·글꼴·목업)은 사람이 고른다. 공개 URL은 없다. Vercel 프로젝트는 로컬 Next가 칸 규격을 지킨 뒤에만 만든다.

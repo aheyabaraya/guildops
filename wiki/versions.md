@@ -15,6 +15,7 @@
 | 파운데이션 | `0.2.8` | `VERSION` |
 | 기준선 | GuildOps AX v0.4, 2026-11-20 | `sources/` |
 | 설계 추가본 | GuildOps AX v0.5 서비스 면 | `sources/implementation/GuildOps_AX_Service_Face_and_Graph_v0.5.md` |
+| 스택 추가본 | GuildOps AX v0.6 Next 면과 SQL | `sources/implementation/GuildOps_AX_Service_Face_Next_and_SQL_v0.6.md` |
 | 매핑 계약 | `0.1.0-unapproved` | `model-context/contracts/mapping-proposal.v0.1.unapproved.json` |
 | 컨텍스트 번들 | `guildops-context-v0.1.0-unapproved` | 같은 계약과 `model-context/MODEL_CONTEXT.md` |
 | 스킬 | `source-to-schema-v0.1.0-unapproved` | `skills/source-to-schema/SKILL.md` |

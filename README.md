@@ -8,7 +8,7 @@
 목적: `sources/vision/PURPOSE.md`  
 지금 상태: `STATUS.md`
 
-최종 설계 목적지는 `sources/implementation/`의 v0.4다. 지금 코드가 하는 일은 `sources/docs/FUNCTIONAL_SPEC.md`다. 기계 버전은 루트 `VERSION` 하나다.
+최종 설계 목적지는 `sources/implementation/`의 v0.4다. 면 잠금은 v0.5, 스택 분리는 v0.6 추가본이다. 지금 코드가 하는 일은 `sources/docs/FUNCTIONAL_SPEC.md`다. 기계 버전은 루트 `VERSION` 하나다.
 
 채용 패키지 문서(`ax-portfolio/docs/`, `control/BACKLOG.yaml`)는 별도다. 이 저장소는 그 목록 없이 돈다.
 
@@ -30,6 +30,7 @@ python3 -m unittest check.test_check_mapping_proposal service.test_pipeline
 
 - `sources/docs/DASHBOARD_SPEC.md`, `sources/docs/SHEET_MERGE.md` — 면 규격
 - `sources/docs/FUNCTIONAL_SPEC.md`, `sources/docs/REQUIREMENTS.md`, `sources/docs/ARCHITECTURE.md` — 지금 동작
+- `sources/implementation/GuildOps_AX_Service_Face_Next_and_SQL_v0.6.md` — Next 면·SQL 정산 목표. 지금 코드가 아니다
 - `sources/docs/SERVICE_GAPS.md` — 열린 서비스 격차. 로컬 슬라이스가 닫지 않는다
 - `CHANGELOG.md` — 변경 서사
-- `goals/archive/` — 끝난 플랜 원문
+- `goals/next-sql-face.md` — 열린 플랜. `goals/archive/`는 끝난 원문

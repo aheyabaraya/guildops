@@ -1,6 +1,6 @@
 # 요구사항 — 기본 가지 로컬 초안
 
-기준: 파운데이션 `0.2.8`의 코드와 테스트. 각 항목은 그 진입점이 지금 지키는 동작이다. 측정값, 출시, Discord, 공식 게임 API, 스키마 잠금은 요구로 적지 않는다. 다음 손은 `NEXT.md`다. 끝난 플랜은 `goals/archive/plans/`다. 채택된 목표 면은 7일 대시보드(전투력 포함)와 챗봇이다. 기능 설명은 `sources/docs/FUNCTIONAL_SPEC.md`, 흐름과 DB는 `sources/docs/ARCHITECTURE.md`다.
+기준: 파운데이션 `0.2.8`의 코드와 테스트. 각 항목은 그 진입점이 지금 지키는 동작이다. R39·R40만 다음 손이며 아직 진입점이 없다. 측정값, 출시, Discord, 공식 게임 API, 스키마 잠금은 요구로 적지 않는다. 다음 손은 `NEXT.md`다. 끝난 플랜은 `goals/archive/plans/`다. 열린 플랜은 `goals/next-sql-face.md`다. 채택된 목표 면은 7일 대시보드(전투력 포함)와 챗봇이다. 기능 설명은 `sources/docs/FUNCTIONAL_SPEC.md`, 흐름과 DB는 `sources/docs/ARCHITECTURE.md`다.
 
 > **원점 참고**: 아이디어의 출발은 `sources/origin/ORIGIN_CONVERSATION.md`에 정리된 민석·김병성 대화다. 핵심 우선순위는 “참여자 체크(코드 or 스샷 AI)를 소비자 입장에서 간단하게” + “엔빵으로 먼저 완성 후 은행·투명 조회”. 현재 요구사항은 그 중 로컬·결정론적 정산 루프를 먼저 닫는 부분이다. Discord/OCR 출석, 다계정 연결은 이후 갭.
 
@@ -44,7 +44,9 @@
 | R36 | 서비스 면 세션 묶음은 아홉 노드 JSON이다. 매핑 도구와 대시보드 파일이 근거로 연결된다. 금액 확정 상태는 거부된다. `serve`는 그래프를 호출하지 않는다. | `ax-agent/sessions/service-face-v0.5/`, `python3 ax-agent/check_session.py`, `ax-agent.test_check_session` |
 | R37 | `ax-guildops` 공개 표는 RLS가 켜지고 anon은 권한이 없다. 기본 `serve`는 SQLite다. `serve --remote`는 링크된 `ax-guildops`가 진실이다. 조회는 캐시, 쓰기는 커밋 때 원격이다. `aheyabaraya_prod`는 거절한다. | `schema/review/rls.sql`, `python3 check/check_rls.py`, `service/store.py` `DualConn`, `bin/guildops serve --remote` |
 | R38 | PR 문서·버전 검사는 `VERSION`과 계약 JSON이 같고, `STATUS.md`와 `wiki/versions.md` 지금 표가 그 값을 가지며, `NEXT.md`에 지난 현재 문장이 없어야 통과한다. | `python3 check/check_pr_docs.py` |
+| R39 | **다음 손. 아직 진입점 없음.** 제품 면은 로컬 Next.js다. 칸은 `DASHBOARD_SPEC.md`다. 구성원에게 오늘 보탐 폼이 없고, 은행·보탐은 탭으로 칸을 가린다. 지금 화면은 R13·R29다. | `sources/implementation/GuildOps_AX_Service_Face_Next_and_SQL_v0.6.md`, `goals/plans/10-next-face.md` |
+| R40 | **다음 손. 아직 진입점 없음.** `equal_split`·길드 잔여·`approver_must_differ`는 Postgres 함수로 두고, `dashboard_view`는 JSON으로 Next가 읽는다. 테스트는 출시 진입점을 호출한다. 지금 계산은 R4·R6다. | `goals/plans/11-json-api.md`, `goals/plans/12-sql-split.md` |
 
-계약 버전과 `VERSION`이 다르면 검사 스위트는 실패한다. 이 요구 목록을 고친다고 그 기계 버전이 올라가는 것은 아니다.
+계약 버전과 `VERSION`이 다르면 검사 스위트는 실패한다. 이 요구 목록을 고친다고 그 기계 버전이 올라가는 것은 아니다. R39·R40은 목표이지 지금 코드가 아니다.
 
 개발·엔지니어링 변경이 있으면 이 파일과 `sources/docs/FUNCTIONAL_SPEC.md`, `sources/docs/ARCHITECTURE.md`를 같은 PR에서 고친다. 규칙 문장은 `AGENTS.md`에 있다.
