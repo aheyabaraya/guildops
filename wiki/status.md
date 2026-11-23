@@ -54,4 +54,4 @@
 
 ## 다음으로 미룬 일
 
-순서는 `goals/plans/`다. 01부터 09까지는 이 PR에 있다. 세션 묶음은 `ax-agent/sessions/service-face-v0.5/`다. `serve`는 그래프를 호출하지 않는다. Discord, OCR, 공개 배포는 아직이다. `serve --remote`는 DualConn이다. Discord 로그인과 멤버십 RLS는 다음이다.
+01부터 09는 PR #11에 모였고 그 슬라이스는 끝났다. 인계는 포트폴리오 `control/session-notes/2026-11-23-guildops-service-face.md`다. 다음 손은 문서·버전·기획 근거를 협업용 지도로 정리하는 일이다. Discord, OCR, 공개 배포는 아직이다. `serve --remote`는 DualConn이다.

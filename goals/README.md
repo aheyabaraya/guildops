@@ -22,7 +22,7 @@ AX 노드 그래프와 출력 검사는 `ax-agent/`에 있다. 적용 이름은 
 
 | 세션 | 목표 원문 | 브랜치 접두사 | 주로 건드리는 경로 |
 | --- | --- | --- | --- |
-| 단계 플랜 | `goals/plans/` | `service/` | 01·02 문서 잠금. 03 코드 있음. 다음 코드 04부터 09 그래프까지 |
+| 단계 플랜 | `goals/plans/` | `service/` | 01부터 09는 PR #11에서 끝. 다음 손은 문서 지도 |
 | 지금 할 일 | `goals/work-now.md` | `service/` | plans 목록의 짧은 판 |
 | 길드 서비스 면 | `goals/guildops-service-face.md` | `service/` | 면의 목적 |
 | GuildOps 로컬 엔진 | `goals/guildops-service.md` | `service/` | 파이프라인, 시나리오. 면은 service-face가 이긴다 |

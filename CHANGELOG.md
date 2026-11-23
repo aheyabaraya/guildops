@@ -367,3 +367,11 @@
 - `DualConn`은 조회를 로컬 캐시에 두고, INSERT·UPDATE·DELETE를 커밋 때 `ax-guildops`에 보낸다.
 - GET은 원격을 다시 치지 않는다. 시작 때 로컬 xlsx를 원격에 올리지 않는다. Discord 로그인은 없다.
 - 검사 `python3 -m unittest service.test_remote`.
+
+## 0.2.8 기록 — 2026-11-23 — 플랜 01–09 인계
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다.
+
+- `goals/plans/` 01부터 09는 PR #11 `docs/service-face-v0.5`에 모였다. 그 슬라이스는 끝났다.
+- 인계 노트는 포트폴리오 `control/session-notes/2026-11-23-guildops-service-face.md`다.
+- 다음 손은 문서·버전·기획 근거를 협업용 지도로 정리하는 일이다. Discord 로그인과 PR 머지는 이 기록이 아니다.

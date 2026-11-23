@@ -19,4 +19,4 @@
 
 비교한 제품 기능과 서비스 격차는 `references/FEATURE_ANALYSIS.md`와 `gaps/SERVICE_GAPS.md`에 있다. 위키는 그 문서를 구현 완료로 다시 쓰지 않는다.
 
-서비스 면 설계 추가본은 `sources/implementation/GuildOps_AX_Service_Face_and_Graph_v0.5.md`다. 칸 규격은 `docs/DASHBOARD_SPEC.md`, 병합은 `docs/SHEET_MERGE.md`, 구현 순서는 `goals/plans/`다.
+서비스 면 설계 추가본은 `sources/implementation/GuildOps_AX_Service_Face_and_Graph_v0.5.md`다. 칸 규격은 `docs/DASHBOARD_SPEC.md`, 병합은 `docs/SHEET_MERGE.md`, 구현 순서는 `goals/plans/`다. 01–09 인계는 포트폴리오 `control/session-notes/2026-11-23-guildops-service-face.md`다.

@@ -44,6 +44,7 @@
 | `ax-guildops` 빈 표 적용 | 2026-11-23, 기계 버전은 `0.2.8` 유지 | `schema/review/apply.sql`, 공개 스키마 표 26개 |
 | RLS와 `serve --remote` | 2026-11-23, 기계 버전은 `0.2.8` 유지 | `schema/review/rls.sql`, `bin/guildops serve --remote` |
 | DualConn 원격 읽기·쓰기 | 2026-11-23, 기계 버전은 `0.2.8` 유지 | `service/store.py` `DualConn`, `bin/guildops serve --remote` |
+| 플랜 01–09 PR #11 인계 | 2026-11-23, 기계 버전은 `0.2.8` 유지 | `control/session-notes/2026-11-23-guildops-service-face.md`, PR #11 |
 
 검사기는 `VERSION`과 계약 JSON의 이 값들이 같은지 확인한다. 다르면 스위트는 실패한다.
 

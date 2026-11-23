@@ -6,7 +6,7 @@
 
 AX 그래프는 `ax-agent/`에 있다. 노드를 쓰는 모델 컨텍스트는 `ax-agent/model-context/`다. 작성 계획 원문은 `goals/ax-agent-model-context.md`다. 로컬 서비스 화면은 한 달 시나리오 대시보드까지 동작하고, 목표 원문은 `goals/guildops-service.md`다.
 
-지금 손대는 순서는 `goals/plans/`다. 면의 목적은 `goals/guildops-service-face.md`다. 01·02 문서는 이 PR에서 잠갔다. 03부터 09까지는 이 PR에 있다. `serve --remote`는 `ax-guildops`에 연결한다. 조회는 캐시, 쓰기는 원격이다. Discord 로그인은 없다. 기본 `serve`는 SQLite다. `serve`는 그래프를 호출하지 않는다.
+지금 손대는 순서는 `goals/plans/`다. 면의 목적은 `goals/guildops-service-face.md`다. 01부터 09까지는 PR #11 `docs/service-face-v0.5`에 모였다. 그 플랜 슬라이스는 끝났다. `serve --remote`는 `ax-guildops`에 연결한다. 조회는 캐시, 쓰기는 원격이다. Discord 로그인은 없다. 기본 `serve`는 SQLite다. `serve`는 그래프를 호출하지 않는다. 다음 손은 문서·버전·기획 근거를 협업용 지도로 정리하는 일이다.
 
 ## 지금 저장소에 있는 것
 
@@ -67,17 +67,13 @@ CLI로 프로젝트 이름을 본 것과 Grok MCP 도구를 쓰는 것은 별개
 
 서비스 세션은 한 달 시나리오 위의 로컬 화면에서 유입 이후 입력, 다른 사람의 승인, 원장, 구성원 조회를 동작시킨다. 등급, 세율, 수식, 기초잔액 칸은 로컬 워크북에 없어서 unresolved다. 에이전트 그래프와 노드 모델 컨텍스트는 `ax-agent/`에 있다. 챗봇 안내는 아직 없다.
 
-다음 세션의 순서 (`goals/plans/README.md`):
+다음 세션의 순서:
 
-1. 대시보드 규격. 7일, 전투력 포함, 토스 UX 원칙. `01-dashboard-spec.md` — **이 PR에서 문서 잠금.**
-2. 시트 병합. 핵심 시트 다섯 장. `02-sheet-merge.md` — **이 PR에서 문서 잠금.**
-3. 어댑터가 전투력·참여·포인트를 뽑게. `03-adapters-essentials.md` — **이 PR에 코드.**
-4. 실파일로 로컬 대시보드. `04-local-dashboard.md` — **이 PR에 코드.**
-5. Grok 4.6 medium 챗봇. `05-chatbot-grok.md` — **이 PR에 코드.**
-6. 처음 연결과 기록할 때만 시트. `06-connect-and-record.md` — **이 PR에 코드.**
-7. Supabase `ax-guildops`. `07-supabase.md` — **이 PR에 코드.** 표·시드·RLS·DualConn. 기본 `serve`는 SQLite.
-8. 구글 시트 MCP. `08-sheets-mcp.md` — **이 PR에 코드.**
-9. 그다음 제작 그래프. `09-ax-agent-after.md` — **이 PR에 코드.** 세션 묶음. `serve`는 호출하지 않는다.
+01부터 09는 PR #11에 있다. 그 슬라이스는 끝났다. 상세 인계는 포트폴리오 `control/session-notes/2026-11-23-guildops-service-face.md`다.
+
+다음 손: 관리 문서, 개발사항, 버전, 기획문서, 기획 근거를 처음 읽는 사람이 따라갈 수 있게 정리한다. 원본 지침은 `AGENTS.md`의 버전·위키·기능 문서 절과 포트폴리오 `docs/00_START_HERE.md`, `docs/08_AGENTS_AND_PRODUCTION_INSTRUCTIONS.md`, `docs/09_CHANGELOG.md`다. 계약과 잠금 문장은 위키에서 느슨하게 만들지 않는다.
+
+참고로 끝난 플랜 (`goals/plans/README.md`): 01 칸 규격, 02 시트 병합, 03 어댑터, 04 로컬 대시보드, 05 챗봇, 06 연결·기록, 07 DualConn, 08 시트 MCP, 09 세션 묶음.
 
 Phase 0 잠금 문서를 승인된 것처럼 만들지 않는다. 빈 표 적용은 잠금이 아니다.
 
