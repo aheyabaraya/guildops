@@ -359,3 +359,11 @@
 - 합성 시드 `schema/review/synthetic.sql`만 넣었다. 실닉은 없다.
 - `bin/guildops serve --remote`는 링크된 `ax-guildops`를 시작 때 스냅샷으로 읽는다. 기본 `serve`는 SQLite다.
 - 검사 `python3 check/check_rls.py`, `python3 -m unittest service.test_remote`. G1–G4는 열린다.
+
+## 0.2.8 기록 — 2026-11-23 — 원격 읽기·쓰기 연결
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다.
+
+- `DualConn`은 조회를 로컬 캐시에 두고, INSERT·UPDATE·DELETE를 커밋 때 `ax-guildops`에 보낸다.
+- GET은 원격을 다시 치지 않는다. 시작 때 로컬 xlsx를 원격에 올리지 않는다. Discord 로그인은 없다.
+- 검사 `python3 -m unittest service.test_remote`.

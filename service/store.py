@@ -1,7 +1,7 @@
-"""SQLite by default. Remote ax-guildops snapshot when GUILDOPS_STORE=remote.
+"""SQLite by default. Remote ax-guildops is source of truth when GUILDOPS_STORE=remote.
 
-The snapshot is pulled with the linked Supabase CLI. aheyabaraya_prod is
-not a GuildOps database. Secrets stay out of the repository.
+Reads use a local cache. Writes flush to the linked project on commit.
+aheyabaraya_prod is not a GuildOps database. Secrets stay out of the repository.
 """
 
 from __future__ import annotations
@@ -11,6 +11,7 @@ import os
 import re
 import sqlite3
 import subprocess
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,6 +23,7 @@ ALLOWED_REMOTE_REF = "hexctebqzssokukdgirt"
 FORBIDDEN_REMOTE_PROJECTS = frozenset({"aheyabaraya_prod"})
 FORBIDDEN_REMOTE_REFS = frozenset({"mwcauaqvuqoyamoeahso"})
 CREATE_TABLE = re.compile(r"CREATE TABLE\s+([A-Za-z_][A-Za-z0-9_]*)", re.IGNORECASE)
+WRITE_SQL = re.compile(r"^\s*(INSERT|UPDATE|DELETE|REPLACE)\b", re.IGNORECASE)
 
 
 def active_backend(environ: dict | None = None) -> str:
@@ -69,6 +71,65 @@ def apply_tables() -> list[str]:
     return CREATE_TABLE.findall(APPLY_SQL.read_text(encoding="utf-8"))
 
 
+def is_write_sql(sql: str) -> bool:
+    return WRITE_SQL.match(sql or "") is not None
+
+
+def bind_sql(sql: str, params: tuple | list = ()) -> str:
+    values = list(params or ())
+    parts = sql.split("?")
+    if len(parts) != len(values) + 1:
+        raise ValueError("remote_bind_mismatch")
+    out = [parts[0]]
+    for value, part in zip(values, parts[1:]):
+        out.append(_sql_literal(value))
+        out.append(part)
+    return "".join(out)
+
+
+def _sql_literal(value) -> str:
+    if value is None:
+        return "NULL"
+    if isinstance(value, bool):
+        return "TRUE" if value else "FALSE"
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return str(value)
+    if isinstance(value, (dict, list)):
+        value = json.dumps(value, ensure_ascii=False)
+    text = str(value)
+    return "'" + text.replace("'", "''") + "'"
+
+
+def run_linked_sql(sql: str) -> dict:
+    linked_project_ref()
+    handle, name = tempfile.mkstemp(prefix="guildops-remote-", suffix=".sql")
+    path = Path(name)
+    os.close(handle)
+    try:
+        path.write_text(sql if sql.endswith(";") or not sql.strip() else sql + "\n", encoding="utf-8")
+        result = subprocess.run(
+            ["supabase", "db", "query", "--linked", "--agent=yes", "--file", str(path)],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if result.returncode != 0:
+            raise ValueError("remote_sql_failed")
+        if not result.stdout.strip():
+            return {"rows": []}
+        return json.loads(result.stdout)
+    finally:
+        path.unlink(missing_ok=True)
+
+
+def push_linked_statements(statements: list[str]) -> None:
+    if not statements:
+        return
+    body = "\n".join(stmt if stmt.rstrip().endswith(";") else stmt + ";" for stmt in statements)
+    run_linked_sql(body)
+
+
 def _dump_sql(names: list[str]) -> str:
     fields = []
     for name in names:
@@ -79,18 +140,7 @@ def _dump_sql(names: list[str]) -> str:
 
 
 def pull_linked_dump() -> dict:
-    linked_project_ref()
-    sql = _dump_sql(apply_tables())
-    result = subprocess.run(
-        ["supabase", "db", "query", "--linked", "--agent=yes", sql],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if result.returncode != 0:
-        raise ValueError("remote_pull_failed")
-    payload = json.loads(result.stdout)
+    payload = run_linked_sql(_dump_sql(apply_tables()))
     rows = payload.get("rows") if isinstance(payload, dict) else None
     if not rows or not isinstance(rows[0], dict) or "dump" not in rows[0]:
         raise ValueError("remote_pull_failed")
@@ -123,6 +173,71 @@ def load_dump(conn: sqlite3.Connection, dump: dict) -> None:
     conn.commit()
 
 
+class DualConn:
+    """Local sqlite cache. Writes flush to ax-guildops on commit."""
+
+    def __init__(self, local: sqlite3.Connection, pusher=push_linked_statements):
+        self._local = local
+        self._pusher = pusher
+        self._pending: list[str] = []
+        self._depth = 0
+
+    def execute(self, sql: str, params: tuple | list = ()):
+        cursor = self._local.execute(sql, params)
+        if is_write_sql(sql):
+            self._pending.append(bind_sql(sql, params))
+            if self._depth == 0:
+                self.flush()
+        return cursor
+
+    def executescript(self, script: str) -> None:
+        raise ValueError("remote_executescript_unsupported")
+
+    def flush(self) -> None:
+        if not self._pending:
+            return
+        statements = list(self._pending)
+        self._pusher(statements)
+        self._pending.clear()
+
+    def __getattr__(self, name):
+        return getattr(self._local, name)
+
+    def commit(self) -> None:
+        self.flush()
+        self._local.commit()
+
+    def rollback(self) -> None:
+        self._pending.clear()
+        self._local.rollback()
+
+    def close(self) -> None:
+        try:
+            if self._pending:
+                self.flush()
+                self._local.commit()
+        finally:
+            self._local.close()
+
+    def __enter__(self):
+        self._depth += 1
+        if self._depth == 1 and not self._local.in_transaction:
+            self._local.execute("BEGIN")
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        self._depth -= 1
+        if self._depth:
+            return False
+        if exc_type is None:
+            self.flush()
+            self._local.commit()
+        else:
+            self._pending.clear()
+            self._local.rollback()
+        return False
+
+
 def connect(path: str | Path = ":memory:", check_same_thread: bool = True) -> sqlite3.Connection:
     conn = sqlite3.connect(path, check_same_thread=check_same_thread)
     conn.row_factory = sqlite3.Row
@@ -131,14 +246,14 @@ def connect(path: str | Path = ":memory:", check_same_thread: bool = True) -> sq
     return conn
 
 
-def connect_remote(environ: dict | None = None) -> sqlite3.Connection:
+def connect_remote(environ: dict | None = None) -> DualConn:
     remote_project(ALLOWED_REMOTE_PROJECT)
-    conn = connect(check_same_thread=False)
-    load_dump(conn, pull_linked_dump())
-    return conn
+    local = connect(check_same_thread=False)
+    load_dump(local, pull_linked_dump())
+    return DualConn(local)
 
 
-def column(conn: sqlite3.Connection, sql: str, params: tuple = ()) -> object:
+def column(conn, sql: str, params: tuple = ()) -> object:
     row = conn.execute(sql, params).fetchone()
     if row is None:
         return None

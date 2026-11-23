@@ -14,7 +14,7 @@
 | 04 | `04-local-dashboard.md` | 실파일로 로컬 대시보드 화면 |
 | 05 | `05-chatbot-grok.md` | Grok 4.6 medium이 칸을 설명 |
 | 06 | `06-connect-and-record.md` | 처음 연결과 기록할 때만 시트에 붙음 |
-| 07 | `07-supabase.md` | 확정 기록은 `ax-guildops` |
+| 07 | `07-supabase.md` | 확정 기록은 `ax-guildops`. DualConn 읽기·쓰기 |
 | 08 | `08-sheets-mcp.md` | Drive/Sheets + 우리 MCP |
 | 09 | `09-ax-agent-after.md` | 서비스가 보인 뒤 제작 그래프 |
 

@@ -6,7 +6,7 @@
 
 AX 그래프는 `ax-agent/`에 있다. 노드를 쓰는 모델 컨텍스트는 `ax-agent/model-context/`다. 작성 계획 원문은 `goals/ax-agent-model-context.md`다. 로컬 서비스 화면은 한 달 시나리오 대시보드까지 동작하고, 목표 원문은 `goals/guildops-service.md`다.
 
-지금 손대는 순서는 `goals/plans/`다. 면의 목적은 `goals/guildops-service-face.md`다. 01·02 문서는 이 PR에서 잠갔다. 03부터 09까지는 이 PR에 있다. 세션 묶음은 `ax-agent/sessions/service-face-v0.5/`다. `serve`는 그래프를 호출하지 않는다. `ax-guildops`에 표 26개와 합성 시드가 있다. RLS가 켜져 있다. 기본 `serve`는 SQLite다. `bin/guildops serve --remote`는 원격 스냅샷을 읽는다. 챗봇은 Grok CLI 4.6 medium이다. 구글 시트는 연결과 기록 때만.
+지금 손대는 순서는 `goals/plans/`다. 면의 목적은 `goals/guildops-service-face.md`다. 01·02 문서는 이 PR에서 잠갔다. 03부터 09까지는 이 PR에 있다. `serve --remote`는 `ax-guildops`에 연결한다. 조회는 캐시, 쓰기는 원격이다. Discord 로그인은 없다. 기본 `serve`는 SQLite다. `serve`는 그래프를 호출하지 않는다.
 
 ## 지금 저장소에 있는 것
 
@@ -17,7 +17,7 @@ AX 그래프는 `ax-agent/`에 있다. 노드를 쓰는 모델 컨텍스트는 `
 
 로컬에 있는 것: 합성 시트 어댑터, 계약 검사를 거치는 매핑 승인, 균등 분배와 원장, 길드 범위 조회, 7일 대시보드, 칸 요약 챗봇, 총무 시트 연결과 기록, 세션 묶음 아홉 노드 JSON.
 
-없는 것: min이 승인한 스키마 잠금, Discord 로그인, OCR, 공개 배포, 서비스 URL. Discord 멤버십 단위 RLS, 원격에 대한 보탐 쓰기 반영.
+없는 것: min이 승인한 스키마 잠금, Discord 로그인, OCR, 공개 배포, 서비스 URL. Discord 멤버십 단위 RLS.
 
 채택: D27 대시보드+챗봇, D28 서비스 먼저·그래프는 나중, D29 시트 재조합은 도구. D26 한 시트 UI는 철회.
 
@@ -29,7 +29,7 @@ AX 그래프는 `ax-agent/`에 있다. 노드를 쓰는 모델 컨텍스트는 `
 | --- | --- | --- |
 | GitHub | `gh`와 GitHub MCP가 계정 `aheyabaraya`로 동작한다. 이 작업 공간의 원격은 비공개 `https://github.com/aheyabaraya/guildops` 이다. | 제품 코드를 올리기 전에 이 파일의 순서를 따른다. |
 | Vercel | 이 세션의 Vercel MCP가 팀 `aheyabaraya`에 연결되어 있다. 로컬 `vercel` CLI 토큰은 유효하지 않다. GuildOps Vercel 프로젝트는 없다. | 화면을 배포하기 전에 `vercel login`으로 CLI 로그인을 다시 한다. 그 전에 프로젝트를 만들지 않는다. |
-| Supabase | 조직 `guildops`, 프로젝트 `ax-guildops`. 표 26개, RLS, anon 권한 없음, 합성 시드. `aheyabaraya_prod`는 GuildOps 데이터베이스가 아니다. | `bin/guildops serve --remote`가 스냅샷을 읽는다. 보탐 쓰기의 원격 반영과 Discord RLS는 다음 손. 토큰은 저장소와 채팅에 붙이지 않는다. |
+| Supabase | 조직 `guildops`, 프로젝트 `ax-guildops`. 표 26개, RLS, anon 권한 없음, 합성 시드. `serve --remote`가 읽고 쓴다. `aheyabaraya_prod`는 GuildOps 데이터베이스가 아니다. | Discord 멤버십 RLS는 다음 손. 토큰은 저장소와 채팅에 붙이지 않는다. |
 | Discord | 연결하지 않았다. | 로그인과 봇은 사람 승인 뒤에 별도 항목으로 연다. |
 | Notion, Slack | 사용자 설정에 있으나 꺼져 있다. | GuildOps 다음 작업에 필요하지 않다. |
 
@@ -75,7 +75,7 @@ CLI로 프로젝트 이름을 본 것과 Grok MCP 도구를 쓰는 것은 별개
 4. 실파일로 로컬 대시보드. `04-local-dashboard.md` — **이 PR에 코드.**
 5. Grok 4.6 medium 챗봇. `05-chatbot-grok.md` — **이 PR에 코드.**
 6. 처음 연결과 기록할 때만 시트. `06-connect-and-record.md` — **이 PR에 코드.**
-7. Supabase `ax-guildops`. `07-supabase.md` — **이 PR에 코드.** 2026-11-23 빈 표 적용. `serve`는 SQLite.
+7. Supabase `ax-guildops`. `07-supabase.md` — **이 PR에 코드.** 표·시드·RLS·DualConn. 기본 `serve`는 SQLite.
 8. 구글 시트 MCP. `08-sheets-mcp.md` — **이 PR에 코드.**
 9. 그다음 제작 그래프. `09-ax-agent-after.md` — **이 PR에 코드.** 세션 묶음. `serve`는 호출하지 않는다.
 
@@ -83,7 +83,7 @@ Phase 0 잠금 문서를 승인된 것처럼 만들지 않는다. 빈 표 적용
 
 ## 아직 하지 않는 일
 
-실제 XLSX 셀의 저장소 적재, Discord OAuth, 봇, OCR, 공식 게임 API 클라이언트, Vercel 프로젝트 생성, 다른 Supabase 프로젝트 생성, 공개 배포, 측정값 발표. `aheyabaraya_prod`를 GuildOps 데이터베이스로 쓰지 않는다. 보탐 쓰기의 원격 반영과 Discord 멤버십 RLS는 아직이다.
+실제 XLSX 셀의 저장소 적재, Discord OAuth, 봇, OCR, 공식 게임 API 클라이언트, Vercel 프로젝트 생성, 다른 Supabase 프로젝트 생성, 공개 배포, 측정값 발표. `aheyabaraya_prod`를 GuildOps 데이터베이스로 쓰지 않는다. Discord 멤버십 RLS는 아직이다.
 
 셀 수치와 수식은 계획 메모이다. 공개 성과 수치가 아니다.
 

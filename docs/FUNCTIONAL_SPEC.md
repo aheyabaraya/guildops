@@ -62,6 +62,7 @@ member는 반영 전에 그 정산을 조회 결과에서 보지 않는다. 반�
 python3 -m unittest check.test_check_mapping_proposal service.test_pipeline service.test_scenario_month service.test_local_service
 python3 -m service.cli
 ./bin/guildops serve
+./bin/guildops serve --remote
 python3 ax-agent/test_check_node_output.py
 python3 ax-agent/check_node_output.py OUTPUT.json
 python3 ax-agent/context_for_node.py NODE guildops-service
@@ -73,7 +74,7 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 
 `python3 -m service.workbook_index`는 로컬 워크북의 시트 수와 해시만 `var/`에 적는다. 워크북 파일은 저장소에 없다.
 
-`schema/draft/scenario_month.sql`은 `service.test_scenario_month`와 기본 `./bin/guildops serve`가 읽는다. `ax-guildops`에는 같은 합성 시드가 있다. `./bin/guildops serve --remote`는 시작 때 그 원격 표를 스냅샷으로 읽는다. 표 이름은 SQLite·Prisma·적용 SQL이 같다. RLS가 켜져 있고 anon은 표를 못 읽는다.
+`schema/draft/scenario_month.sql`은 `service.test_scenario_month`와 기본 `./bin/guildops serve`가 읽는다. `./bin/guildops serve --remote`는 `ax-guildops`를 읽기 캐시로 들고, 보탐·반영 POST는 원격에 남긴다. Discord 로그인은 없다. 표 이름은 SQLite·Prisma·적용 SQL이 같다. RLS가 켜져 있고 anon은 표를 못 읽는다.
 
 ## 대시보드
 

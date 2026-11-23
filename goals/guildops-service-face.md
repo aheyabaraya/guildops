@@ -24,4 +24,4 @@
 
 ## 하지 않는 일
 
-`ax-agent/`로 서비스 대체, Discord OAuth, OCR, 공개 배포, 닉네임 커밋, 토스 자산 복제, 조회마다 구글 시트 호출. `serve`는 그래프를 호출하지 않는다. `serve --remote`는 `ax-guildops` 스냅샷을 읽는다. 다음 손은 원격 쓰기와 Discord RLS다.
+`ax-agent/`로 서비스 대체, Discord OAuth, OCR, 공개 배포, 닉네임 커밋, 토스 자산 복제, 조회마다 구글 시트 호출. `serve`는 그래프를 호출하지 않는다. `serve --remote`는 DualConn으로 `ax-guildops`에 읽고 쓴다. 다음 손은 Discord 로그인과 멤버십 RLS다.

@@ -19,4 +19,4 @@
 
 ## 완료
 
-사람 승인 후 `ax-guildops`에 표와 합성 시드가 있다. 기본 `serve`는 SQLite다. `serve --remote`는 원격 스냅샷을 읽는다.
+사람 승인 후 `ax-guildops`에 표와 합성 시드가 있다. 기본 `serve`는 SQLite다. `serve --remote`는 DualConn이다. 조회는 캐시, 쓰기는 커밋 때 `ax-guildops`다. Discord 로그인은 이 플랜이 아니다.

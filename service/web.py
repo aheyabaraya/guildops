@@ -26,7 +26,7 @@ from service.pipeline import (
     require_role,
     set_item_grade_status,
 )
-from service.store import active_backend, connect, connect_remote
+from service.store import DualConn, active_backend, connect, connect_remote
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIO = ROOT / "schema" / "draft" / "scenario_month.sql"
@@ -1325,8 +1325,10 @@ def serve(host: str = "127.0.0.1", port: int = 8765) -> None:
     from service.ingest import load_connected_sources
 
     if active_backend() == "remote":
-        reset_scenario()
-    load_connected_sources(CONN)
+        if CONN is None or not isinstance(CONN, DualConn):
+            reset_scenario()
+    else:
+        load_connected_sources(CONN)
     server = HTTPServer((host, port), Handler)
     print(f"http://{host}:{port}")
     server.serve_forever()
