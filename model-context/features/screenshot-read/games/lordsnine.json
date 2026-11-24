@@ -113,6 +113,12 @@
       "url": "https://vortexgaming.io/postdetail/639452",
       "title": "Vortex Gaming — 신화 아이템과 전설 아이템, 연금술",
       "accessed": "2026-11-24"
+    },
+    {
+      "url": "https://namu.wiki/w/%EB%A1%9C%EB%93%9C%EB%82%98%EC%9D%B8",
+      "title": "로드나인 - 나무위키",
+      "accessed": "2026-11-24",
+      "id": "s19"
     }
   ],
   "item_grades": [
@@ -123,7 +129,10 @@
       "source": "s12",
       "check": {
         "status": "confirmed",
-        "sources": ["s12", "s15"],
+        "sources": [
+          "s12",
+          "s15"
+        ],
         "note": "커뮤니티 영상이 초반 고급 장비를 적는다. 공식 아바타 확률 표에도 고급이 일반 다음이다. 장비 사다리 한 장의 공식 표는 본문을 열지 못했다."
       }
     },
@@ -134,7 +143,11 @@
       "source": "s4",
       "check": {
         "status": "confirmed",
-        "sources": ["s4", "s8", "s15"],
+        "sources": [
+          "s4",
+          "s8",
+          "s15"
+        ],
         "note": "게임플 길드 보스 보상이 희귀 혹은 영웅 장비. 커뮤니티는 희귀(파템). 공식 아바타 표에도 희귀."
       }
     },
@@ -145,7 +158,11 @@
       "source": "s4",
       "check": {
         "status": "confirmed",
-        "sources": ["s4", "s14", "s15"],
+        "sources": [
+          "s4",
+          "s14",
+          "s15"
+        ],
         "note": "게임플 길드 보스 영웅 장비. 공식 가이드는 영웅 장비 각성 최대 5단계. 아바타 표에도 영웅."
       }
     },
@@ -156,7 +173,11 @@
       "source": "s8",
       "check": {
         "status": "confirmed",
-        "sources": ["s8", "s14", "s15"],
+        "sources": [
+          "s8",
+          "s14",
+          "s15"
+        ],
         "note": "커뮤니티 전설 장비. 공식 가이드는 전설 장비 각성 최대 10단계. 아바타 표에도 전설. 게임톡의 전설은 어빌리티 등급이기도 하다."
       }
     },
@@ -167,7 +188,12 @@
       "source": "s6",
       "check": {
         "status": "confirmed",
-        "sources": ["s6", "s13", "s14", "s18"],
+        "sources": [
+          "s6",
+          "s13",
+          "s14",
+          "s18"
+        ],
         "note": "게임톡·엑스포츠뉴스가 월드 레이드 보상을 최대 신화 등급 장비로 적는다. 공식 가이드는 신화 장비 각성 최대 15단계이고 그 위 단계는 없다. Vortex도 신화 아이템을 전설과 비교한다. 신화보다 위 장비 등급은 열지 못했다."
       }
     }
@@ -179,7 +205,10 @@
       "source": "s3",
       "check": {
         "status": "confirmed",
-        "sources": ["s3", "s2"],
+        "sources": [
+          "s3",
+          "s2"
+        ],
         "note": "게임뷰·게임와이 아홉 무기."
       }
     },
@@ -189,7 +218,10 @@
       "source": "s4",
       "check": {
         "status": "confirmed",
-        "sources": ["s4", "s14"],
+        "sources": [
+          "s4",
+          "s14"
+        ],
         "note": "게임플이 장비와 장신구를 나눈다. 공식 각성 가이드에 방어구 각성이 있다."
       }
     },
@@ -199,7 +231,10 @@
       "source": "s4",
       "check": {
         "status": "confirmed",
-        "sources": ["s4", "s10"],
+        "sources": [
+          "s4",
+          "s10"
+        ],
         "note": "게임플과 게임톡 길드 보스 기사가 장신구를 장비와 따로 적는다."
       }
     },
@@ -209,7 +244,10 @@
       "source": "s11",
       "check": {
         "status": "confirmed",
-        "sources": ["s11", "s9"],
+        "sources": [
+          "s11",
+          "s9"
+        ],
         "note": "커뮤니티와 게임와이 무기 스킬북."
       }
     },
@@ -219,7 +257,11 @@
       "source": "s7",
       "check": {
         "status": "confirmed",
-        "sources": ["s7", "s4", "s15"],
+        "sources": [
+          "s7",
+          "s4",
+          "s15"
+        ],
         "note": "게임톡 아바타 등급, 게임플 신규 아바타, 공식 확률 표."
       }
     },
@@ -229,7 +271,9 @@
       "source": "s4",
       "check": {
         "status": "single_source",
-        "sources": ["s4"],
+        "sources": [
+          "s4"
+        ],
         "note": "게임플이 탈것 에우튀프론을 적는다. 두 번째 독립 본문은 이번 조사에서 약하다."
       }
     },
@@ -239,7 +283,10 @@
       "source": "s5",
       "check": {
         "status": "confirmed",
-        "sources": ["s5", "s3"],
+        "sources": [
+          "s5",
+          "s3"
+        ],
         "note": "게임톡이 어빌리티 조합으로 직업이 정해진다고 적는다. 게임뷰도 무기와 어빌리티 조합을 적는다."
       }
     }
@@ -251,7 +298,10 @@
       "source": "s3",
       "check": {
         "status": "confirmed",
-        "sources": ["s3", "s2"],
+        "sources": [
+          "s3",
+          "s2"
+        ],
         "note": "게임뷰·게임와이. 고정 직업이 아니라 무기 마스터리."
       }
     },
@@ -261,7 +311,10 @@
       "source": "s3",
       "check": {
         "status": "confirmed",
-        "sources": ["s3", "s2"],
+        "sources": [
+          "s3",
+          "s2"
+        ],
         "note": "게임뷰·게임와이."
       }
     },
@@ -271,7 +324,10 @@
       "source": "s3",
       "check": {
         "status": "confirmed",
-        "sources": ["s3", "s2"],
+        "sources": [
+          "s3",
+          "s2"
+        ],
         "note": "게임뷰는 탱커와 딜러 양쪽. 역할은 tank."
       }
     },
@@ -281,7 +337,10 @@
       "source": "s3",
       "check": {
         "status": "confirmed",
-        "sources": ["s3", "s2"],
+        "sources": [
+          "s3",
+          "s2"
+        ],
         "note": "게임뷰가 아군 보호 탱커로 적는다."
       }
     },
@@ -291,7 +350,10 @@
       "source": "s3",
       "check": {
         "status": "confirmed",
-        "sources": ["s3", "s2"],
+        "sources": [
+          "s3",
+          "s2"
+        ],
         "note": "게임뷰·게임와이 원거리 마법."
       }
     },
@@ -301,7 +363,10 @@
       "source": "s3",
       "check": {
         "status": "confirmed",
-        "sources": ["s3", "s2"],
+        "sources": [
+          "s3",
+          "s2"
+        ],
         "note": "게임뷰·게임와이."
       }
     },
@@ -311,7 +376,10 @@
       "source": "s3",
       "check": {
         "status": "confirmed",
-        "sources": ["s3", "s2"],
+        "sources": [
+          "s3",
+          "s2"
+        ],
         "note": "게임뷰·게임와이."
       }
     },
@@ -321,7 +389,10 @@
       "source": "s3",
       "check": {
         "status": "confirmed",
-        "sources": ["s3", "s2"],
+        "sources": [
+          "s3",
+          "s2"
+        ],
         "note": "게임뷰·게임와이. 근접이지만 마법 기반."
       }
     },
@@ -331,7 +402,10 @@
       "source": "s9",
       "check": {
         "status": "confirmed",
-        "sources": ["s9", "s3"],
+        "sources": [
+          "s9",
+          "s3"
+        ],
         "note": "게임와이는 회복. 게임뷰는 대규모 전투 변수. 역할은 healer."
       }
     },
@@ -341,7 +415,10 @@
       "source": "s5",
       "check": {
         "status": "confirmed",
-        "sources": ["s5", "s17"],
+        "sources": [
+          "s5",
+          "s17"
+        ],
         "note": "게임톡이 최초 히든 직업으로 적는다. 공식 채널에 히든 직업 스킬 영상이 있다. 시작 무기가 아니다."
       }
     }
@@ -352,7 +429,11 @@
     "source": "s6",
     "check": {
       "status": "confirmed",
-      "sources": ["s6", "s13", "s8"],
+      "sources": [
+        "s6",
+        "s13",
+        "s8"
+      ],
       "note": "게임톡·엑스포츠뉴스가 길드 대련장에서 전투력을 측정한다고 적는다. 커뮤니티는 투력(전투력)이라고도 부른다. 화면 표기는 전투력. 단위는 공식에 없어 unit은 빈 문자열."
     }
   },
@@ -362,7 +443,9 @@
     "source": "s4",
     "check": {
       "status": "single_source",
-      "sources": ["s4"],
+      "sources": [
+        "s4"
+      ],
       "note": "길드 직위 전체 목록은 열지 못했다. ranks는 빈 배열. 집결 지휘관은 길드 직위가 아니다. 길드 연합 공식 문은 열지 못해 alliance는 false."
     }
   },
@@ -373,7 +456,10 @@
       "source": "s4",
       "check": {
         "status": "confirmed",
-        "sources": ["s4", "s10"],
+        "sources": [
+          "s4",
+          "s10"
+        ],
         "note": "게임플·게임톡 길드 보스 레이드 1단계(60레벨, 길드 10레벨)."
       }
     },
@@ -383,7 +469,10 @@
       "source": "s4",
       "check": {
         "status": "confirmed",
-        "sources": ["s4", "s10"],
+        "sources": [
+          "s4",
+          "s10"
+        ],
         "note": "게임플 5단계(80레벨, 길드 14레벨). 중간 3단계 이름은 이 기사에 없다."
       }
     },
@@ -393,7 +482,9 @@
       "source": "s5",
       "check": {
         "status": "single_source",
-        "sources": ["s5"],
+        "sources": [
+          "s5"
+        ],
         "note": "게임톡만 어빌리티 드랍 보스로 적는다. 필드 보스 공식 라벨은 없다. kind는 field."
       }
     },
@@ -403,7 +494,11 @@
       "source": "s6",
       "check": {
         "status": "confirmed",
-        "sources": ["s6", "s13", "s16"],
+        "sources": [
+          "s6",
+          "s13",
+          "s16"
+        ],
         "note": "게임톡·엑스포츠뉴스와 공식 채널 가이드. 월드 레이드 잊혀진 사원 보스. 운명의 해골이라는 이름은 열지 못했다."
       }
     }
@@ -454,6 +549,7 @@
     "로데릭은 필드 보스로 단정하는 공식 라벨은 없고, 어빌리티 드랍 보스(s5)다. kind는 field.",
     "운명의 해골이라는 이름은 이 조사에서 열지 못했다. 월드 레이드 보스 표기는 '운명의 유해, 야마'(s6·s13·s16).",
     "게임톡 92769와 엑스포츠뉴스 2006505는 같은 업데이트 보도 문장을 나눠 실었다. 야마·신화 확인의 두 번째 독립 축은 공식 채널 가이드(s16)와 공식 각성 가이드(s14)다.",
-    "화면 위치는 인게임 스크린샷을 저장소에서 읽지 않았다. 집결·대련장 위치는 보도 문장이다."
+    "화면 위치는 인게임 스크린샷을 저장소에서 읽지 않았다. 집결·대련장 위치는 보도 문장이다.",
+    "2026-11-24 나무위키(s19): 본문에 장비 등급 사다리가 없다('전설 아바타' 언급만). 하위 문서 링크도 없다."
   ]
 }

@@ -113,6 +113,12 @@
       "url": "https://www.youtube.com/watch?v=j8i2RFDHsQc",
       "title": "커뮤니티 영상 — 에픽 126 고트시스 보스 패턴",
       "accessed": "2026-11-24"
+    },
+    {
+      "url": "https://namu.wiki/w/%EC%A0%9C%EC%9A%B0%EC%8A%A4:%20%EC%98%A4%EB%A7%8C%EC%9D%98%20%EC%8B%A0",
+      "title": "제우스: 오만의 신 - 나무위키",
+      "accessed": "2026-11-24",
+      "id": "s19"
     }
   ],
   "item_grades": [
@@ -123,7 +129,10 @@
       "source": "s8",
       "check": {
         "status": "confirmed",
-        "sources": ["s8", "s12"],
+        "sources": [
+          "s8",
+          "s12"
+        ],
         "note": "공식 사전예약 영상이 고급 공중 탈것을 적는다. 커뮤니티 초보 가이드는 초반 녹색 아이템을 강화 대상으로 부른다."
       }
     },
@@ -134,7 +143,10 @@
       "source": "s8",
       "check": {
         "status": "confirmed",
-        "sources": ["s8", "s17"],
+        "sources": [
+          "s8",
+          "s17"
+        ],
         "note": "공식 사전예약이 희귀 의상·탈것, 100일 전야제도 희귀 의상·탈것을 적는다."
       }
     },
@@ -145,7 +157,10 @@
       "source": "s6",
       "check": {
         "status": "confirmed",
-        "sources": ["s6", "s2"],
+        "sources": [
+          "s6",
+          "s2"
+        ],
         "note": "브이게임라이프 영웅 패키지. 나무위키 검색 색인이 영웅 장비 제작·비법서를 적는다. 나무위키 직접 페치는 Loading 셸이었다."
       }
     },
@@ -156,7 +171,10 @@
       "source": "s11",
       "check": {
         "status": "single_source",
-        "sources": ["s11", "s12"],
+        "sources": [
+          "s11",
+          "s12"
+        ],
         "note": "커뮤니티 방송·초보 가이드에 전설이 나온다. 공식 홈이 전설 장비 사다리를 한 장으로 잠그지는 않았다."
       }
     },
@@ -167,7 +185,9 @@
       "source": "s7",
       "check": {
         "status": "single_source",
-        "sources": ["s7"],
+        "sources": [
+          "s7"
+        ],
         "note": "DIGWOW 장비 문장. 이번 세션에서 본문을 다시 열지 못했다. 공식 홈이 신화 장비 사다리를 잠그지는 않았다."
       }
     }
@@ -179,7 +199,10 @@
       "source": "s8",
       "check": {
         "status": "confirmed",
-        "sources": ["s8", "s16"],
+        "sources": [
+          "s8",
+          "s16"
+        ],
         "note": "공식 사전예약이 무기 강화서를 적는다. 데일리안은 대검·단검·활·지팡이·철퇴를 클래스 무기로 적는다."
       }
     },
@@ -189,7 +212,9 @@
       "source": "s8",
       "check": {
         "status": "single_source",
-        "sources": ["s8"],
+        "sources": [
+          "s8"
+        ],
         "note": "공식 사전예약 방어구 강화서. 두 번째 독립 본문은 약하다."
       }
     },
@@ -199,7 +224,9 @@
       "source": "s8",
       "check": {
         "status": "single_source",
-        "sources": ["s8"],
+        "sources": [
+          "s8"
+        ],
         "note": "공식 사전예약 장신구 강화서. 커뮤니티에 장신구 분해 영상이 있으나 칸 이름 확인은 이 공식 영상이 중심이다."
       }
     },
@@ -209,7 +236,10 @@
       "source": "s8",
       "check": {
         "status": "confirmed",
-        "sources": ["s8", "s17"],
+        "sources": [
+          "s8",
+          "s17"
+        ],
         "note": "공식 사전예약과 100일 전야제가 지상·공중 탈것을 적는다."
       }
     },
@@ -219,7 +249,10 @@
       "source": "s8",
       "check": {
         "status": "confirmed",
-        "sources": ["s8", "s17"],
+        "sources": [
+          "s8",
+          "s17"
+        ],
         "note": "공식 사전예약 희귀 의상, 100일 전야제 희귀 의상."
       }
     },
@@ -229,7 +262,9 @@
       "source": "s2",
       "check": {
         "status": "single_source",
-        "sources": ["s2"],
+        "sources": [
+          "s2"
+        ],
         "note": "나무위키. 직접 페치는 Loading 셸. 공식 홈에서 칸 이름을 다시 열지 못했다."
       }
     },
@@ -239,7 +274,9 @@
       "source": "s2",
       "check": {
         "status": "single_source",
-        "sources": ["s2"],
+        "sources": [
+          "s2"
+        ],
         "note": "나무위키. 직접 페치는 Loading 셸."
       }
     }
@@ -251,7 +288,11 @@
       "source": "s16",
       "check": {
         "status": "confirmed",
-        "sources": ["s16", "s3", "s1"],
+        "sources": [
+          "s16",
+          "s3",
+          "s1"
+        ],
         "note": "데일리안: 워리어 전직, 방패로 아군 보호. 공식 숏츠·공식 홈."
       }
     },
@@ -261,7 +302,11 @@
       "source": "s16",
       "check": {
         "status": "confirmed",
-        "sources": ["s16", "s4", "s1"],
+        "sources": [
+          "s16",
+          "s4",
+          "s1"
+        ],
         "note": "데일리안: 대검 광전사. 공식 숏츠·공식 홈."
       }
     },
@@ -271,7 +316,10 @@
       "source": "s16",
       "check": {
         "status": "confirmed",
-        "sources": ["s16", "s1"],
+        "sources": [
+          "s16",
+          "s1"
+        ],
         "note": "데일리안: 로그 전직, 단검. 공식 홈 전직 클래스."
       }
     },
@@ -281,7 +329,10 @@
       "source": "s16",
       "check": {
         "status": "confirmed",
-        "sources": ["s16", "s1"],
+        "sources": [
+          "s16",
+          "s1"
+        ],
         "note": "데일리안: 로그 전직, 활. 공식 홈."
       }
     },
@@ -291,7 +342,10 @@
       "source": "s16",
       "check": {
         "status": "confirmed",
-        "sources": ["s16", "s1"],
+        "sources": [
+          "s16",
+          "s1"
+        ],
         "note": "데일리안: 메이지 전직, 원소 마법. 공식 홈."
       }
     },
@@ -301,7 +355,10 @@
       "source": "s16",
       "check": {
         "status": "confirmed",
-        "sources": ["s16", "s1"],
+        "sources": [
+          "s16",
+          "s1"
+        ],
         "note": "데일리안: 회복·보호. 공식 홈 정화의 구원자. 역할은 healer."
       }
     },
@@ -311,7 +368,10 @@
       "source": "s16",
       "check": {
         "status": "confirmed",
-        "sources": ["s16", "s1"],
+        "sources": [
+          "s16",
+          "s1"
+        ],
         "note": "데일리안: 파라곤 전직, 철퇴와 방패 성기사. 딜러로 둔다."
       }
     },
@@ -321,7 +381,10 @@
       "source": "s16",
       "check": {
         "status": "confirmed",
-        "sources": ["s16", "s1"],
+        "sources": [
+          "s16",
+          "s1"
+        ],
         "note": "데일리안: 경제·제작 특화 버퍼. 공식 홈. 역할은 support."
       }
     }
@@ -332,7 +395,10 @@
     "source": "s16",
     "check": {
       "status": "confirmed",
-      "sources": ["s16", "s7"],
+      "sources": [
+        "s16",
+        "s7"
+      ],
       "note": "데일리안이 페르소나에 외형과 전투력을 반영한다고 적는다. DIGWOW도 전투력을 적는다. 성장도가 같이 쓰인다. 프로필 name은 전투력. 단위는 공식에 없어 unit은 빈 문자열."
     }
   },
@@ -342,7 +408,10 @@
     "source": "s16",
     "check": {
       "status": "single_source",
-      "sources": ["s16", "s2"],
+      "sources": [
+        "s16",
+        "s2"
+      ],
       "note": "데일리안이 길드 레이드·길드원을 적는다. 길드장 등 직위 목록은 공식 가이드에서 열지 못했다. ranks는 빈 배열. 길드 연합 시스템 공식 문은 열지 못해 alliance는 false."
     }
   },
@@ -353,7 +422,10 @@
       "source": "s9",
       "check": {
         "status": "confirmed",
-        "sources": ["s9", "s14"],
+        "sources": [
+          "s9",
+          "s14"
+        ],
         "note": "커뮤니티 영상 두 개가 길드 레이드 시즌3 보스와 필드 금요일 일정으로 적는다. 길드 레이드 보스는 시즌마다 바뀐다."
       }
     },
@@ -363,7 +435,9 @@
       "source": "s10",
       "check": {
         "status": "single_source",
-        "sources": ["s10"],
+        "sources": [
+          "s10"
+        ],
         "note": "시즌2 길드 레이드 영상. 카에오스/게오스 표기는 영상에 혼용된다."
       }
     },
@@ -373,7 +447,10 @@
       "source": "s9",
       "check": {
         "status": "confirmed",
-        "sources": ["s9", "s14"],
+        "sources": [
+          "s9",
+          "s14"
+        ],
         "note": "필드 보스 일정 영상 두 개."
       }
     },
@@ -383,7 +460,9 @@
       "source": "s14",
       "check": {
         "status": "single_source",
-        "sources": ["s14"],
+        "sources": [
+          "s14"
+        ],
         "note": "필드 보스 일정 영상. 두 번째 독립 본문은 약하다."
       }
     },
@@ -393,7 +472,9 @@
       "source": "s14",
       "check": {
         "status": "single_source",
-        "sources": ["s14"],
+        "sources": [
+          "s14"
+        ],
         "note": "필드 보스 일정 영상. 두 번째 독립 본문은 약하다."
       }
     },
@@ -403,7 +484,10 @@
       "source": "s11",
       "check": {
         "status": "conflict",
-        "sources": ["s11", "s18"],
+        "sources": [
+          "s11",
+          "s18"
+        ],
         "note": "커뮤니티 방송 챕터는 고티스. 다른 공략 영상 제목은 에픽 126 고트시스. 같은 대상의 다른 표기로 보이지만 공식 표기를 열지 못했다. 목록 이름은 고티스로 남긴다."
       }
     },
@@ -413,24 +497,37 @@
       "source": "s17",
       "check": {
         "status": "confirmed",
-        "sources": ["s17", "s2"],
+        "sources": [
+          "s17",
+          "s2"
+        ],
         "note": "공식 100일 영상이 에픽60 황금 들판의 탐식자를 적는다. 나무위키 검색 색인도 에픽60 대상으로 적는다. 에픽은 퀘스트 번호이지 아이템 등급이 아니다."
       }
     }
   ],
   "screens": {
     "participation": {
-      "read": ["캐릭터 이름"],
+      "read": [
+        "캐릭터 이름"
+      ],
       "where": "공대창/파티창 이름 열, 채팅의 닉네임",
       "source": null
     },
     "loot": {
-      "read": ["아이템 이름", "등급(색·표기)", "수량", "보스 이름"],
+      "read": [
+        "아이템 이름",
+        "등급(색·표기)",
+        "수량",
+        "보스 이름"
+      ],
       "where": "획득 로그/드랍 창, 길드 레이드·필드 보스 보상",
       "source": "s7"
     },
     "combat_power": {
-      "read": ["캐릭터 이름", "전투력 숫자"],
+      "read": [
+        "캐릭터 이름",
+        "전투력 숫자"
+      ],
       "where": "캐릭터 정보창, 길드원 목록, 성장도 비교 화면",
       "source": "s16"
     }
@@ -454,6 +551,7 @@
     "하피여왕, 침공 테살리아를 보스 이름으로 잠글 공식 문을 이 조사에서 다시 열지 못했다.",
     "성물 방어전(s15)은 마지막 단계 보스가 있으나 고유 이름을 이 페이지에서 읽지 못했다.",
     "공식 가이드 /guide/game/1850(s13)은 신탁 공통 안내라 등급·보스 표가 아니다.",
-    "화면 위치는 인게임 스크린샷을 저장소에서 읽지 않았다. participation source는 null."
+    "화면 위치는 인게임 스크린샷을 저장소에서 읽지 않았다. participation source는 null.",
+    "2026-11-24 나무위키(s19): '고급~영웅 등급의 텔레스마'로 고급<희귀<영웅 구간만 확인된다. 전설·신화의 순서와 전체 사다리는 이 문서에 없다."
   ]
 }
