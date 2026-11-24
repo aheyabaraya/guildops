@@ -607,3 +607,12 @@
 - 760px 아래는 `.usage-card-row`로 접힌다. V20은 R47이다. 다음은 플랜 15 웹 배포다.
 
 - 2026-11-24 검증자 수정: `model_usage_logs`는 관리자만 읽는다(`006_usage_admin_only.sql`, 길드원은 0행). 입장 화면의 역할 선택 링크는 로컬 합성 모드에서만 보인다. 첫 배포 https://guildops-gray.vercel.app (합성 데모).
+
+## 0.2.8 기록 — 2026-11-24 — 플랜 16 게임 프로필과 분배 함수
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다. 새 D##는 없다.
+
+- 세 게임 JSON의 등급·분류·클래스를 `guildops_v07` 프로필 표에 넣는 멱등 시드는 `python3 -m service.profile_seed`가 `008_seed_profiles.sql`로 만든다.
+- 분배 함수는 `split_equal`·`split_by_power`·`split_custom_pct`·`split_sheet_formula`다. 초안·승인·반영은 `create_split_draft`·`approve_settlement`·`post_settlement`다. 모두 `security invoker`. 잔여는 길드 잔여. 작성자 승인은 거절. 같은 반영 키는 한 번만 원장.
+- 보탐 기록에서 총무가 엔빵·전투력·시트 공식·기타 %를 고른다. 초안은 “계산됨 · 승인 전”. 구성원은 반영된 줄만 본다.
+- `007_profiles_and_splits.sql`과 `008_seed_profiles.sql`은 저장소에 있고 이 변경에서 원격 적용하지 않았다. 다음은 플랜 17이다. 플랜 15 웹 배포는 열려 있다.

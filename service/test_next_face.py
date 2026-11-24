@@ -31,8 +31,10 @@ MEMBER_FORBIDDEN = (
     'id="tonight"',
     'id="connect"',
     'id="approve-desk"',
+    'id="split-preview"',
     'name="sale_minor"',
     'name="participant"',
+    'name="split_method"',
     "내판가",
 )
 
@@ -380,7 +382,7 @@ class NextFaceTest(unittest.TestCase):
         self._assert_member_safe(d7)
         self._assert_member_safe(d30)
 
-    def test_operator_raid_records_attendance_without_splitting(self):
+    def test_operator_raid_records_attendance_and_shows_draft_preview(self):
         operator = self.get("/g/g-zeus?role=operator&area=raid")
         self._assert_chrome(operator)
         self.assertIn('id="tonight"', operator)
@@ -389,6 +391,11 @@ class NextFaceTest(unittest.TestCase):
         self.assertIn("참석 명단이 본문", operator)
         self.assertIn("synthetic-bravo", operator)
         self.assertIn('name="sale_minor"', operator)
+        self.assertIn('name="split_method"', operator)
+        self.assertIn("엔빵", operator)
+        self.assertIn("전투력", operator)
+        self.assertIn("시트 공식", operator)
+        self.assertIn("기타 %", operator)
         self.assertIn("이 시스템에 참석을 적어요", operator)
         self.assertNotIn('id="my-raids"', operator)
         self.assertNotIn('id="bank-table"', operator)
@@ -398,12 +405,14 @@ class NextFaceTest(unittest.TestCase):
                 "role": "operator",
                 "actor": "u-zeus-op",
                 "sale_minor": "100",
+                "split_method": "equal_split",
                 "participant": ["c-bravo", "c-charlie"],
             },
         )
         tonight = _chunk(body, "tonight")
         self.assertTrue(tonight)
-        self.assertNotIn("50", tonight)
+        self.assertIn("계산됨 · 승인 전", body)
+        self.assertIn("50", tonight)
         self.assertIn("은행에 넣지 않아요", body)
 
     def test_member_tonight_post_is_refused_without_amounts(self):
@@ -529,9 +538,8 @@ class NextFaceTest(unittest.TestCase):
         same = self.post("/g/g-zeus/approve", {"role": "operator", "actor": "u-zeus-op"})
         self.assertIn("초안을 만든 사람은 승인할 수 없어요", same)
         self.assertIn("상태는 초안이에요", same)
-        held = self.post("/g/g-zeus/approve", {"role": "approver", "actor": "u-zeus-ap"})
-        self.assertIn("원장에는 넣지 않아요", held)
-        self.assertIn("상태 초안", held)
+        posted = self.post("/g/g-zeus/approve", {"role": "approver", "actor": "u-zeus-ap"})
+        self.assertIn("은행에 반영했어요", posted)
         code, member = self.post_status("/g/g-zeus/approve", {"role": "member", "actor": "u-zeus-mem"})
         self.assertEqual(code, 403)
         self.assertNotIn('id="my-chips"', member)

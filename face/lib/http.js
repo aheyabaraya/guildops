@@ -101,6 +101,9 @@ export async function readForm(request) {
     invite_role: get("invite_role"),
     boss_name: get("boss_name"),
     sale_minor: get("sale_minor"),
+    split_method: get("split_method"),
+    split_pcts: get("split_pcts"),
+    run_id: get("run_id"),
     participant: form.getAll("participant").map((value) => String(value)),
   };
 }

@@ -167,12 +167,43 @@ as $$ select null::uuid $$;
         seed = (ROOT / "schema" / "v07" / "003_seed_synthetic.sql").read_text(encoding="utf-8")
         extra = (ROOT / "schema" / "v07" / "004_demo_and_invites.sql").read_text(encoding="utf-8")
         app_role = (ROOT / "schema" / "v07" / "005_app_role.sql").read_text(encoding="utf-8")
+        profiles = (ROOT / "schema" / "v07" / "007_profiles_and_splits.sql").read_text(encoding="utf-8")
+        seed_profiles = (ROOT / "schema" / "v07" / "008_seed_profiles.sql").read_text(encoding="utf-8")
         reasons = self.mod.evaluate(tenancy, rls, complete=True)
         reasons += self.mod.seed_reasons(seed)
         reasons += self.mod.extra_reasons(extra)
         reasons += self.mod.extra_reasons(app_role)
         reasons += self.mod.app_role_reasons(app_role)
+        reasons += self.mod.extra_reasons(profiles)
+        reasons += self.mod.extra_reasons(seed_profiles)
+        reasons += self.mod.split_function_reasons(profiles)
         self.assertEqual(reasons, [])
+
+    def test_unqualified_split_function_is_rejected(self):
+        sql = HEADER + """
+create function split_equal(p_budget bigint, p_n int)
+returns table (each_minor bigint, remainder_minor bigint)
+language plpgsql
+security invoker
+set search_path = guildops_v07, pg_temp
+as $$ select 1::bigint, 0::bigint $$;
+"""
+        reasons = self.mod.split_function_reasons(sql)
+        self.assertIn("function_schema_not_allowed", reasons)
+        self.assertIn("split_function_missing", reasons)
+
+    def test_definer_split_function_is_rejected(self):
+        sql = HEADER + """
+create function guildops_v07.split_equal(p_budget bigint, p_n int)
+returns table (each_minor bigint, remainder_minor bigint)
+language plpgsql
+security definer
+set search_path = guildops_v07, pg_temp
+as $$ select 1::bigint, 0::bigint $$;
+"""
+        reasons = self.mod.split_function_reasons(sql)
+        self.assertIn("split_function_not_invoker", reasons)
+        self.assertIn("split_function_missing", reasons)
 
 
 if __name__ == "__main__":

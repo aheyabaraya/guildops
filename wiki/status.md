@@ -7,7 +7,7 @@
 - 2026-11-24 v0.7 방향 추가본과 D50–D62. 열린 목표 `goals/v0.7-direction.md`(플랜 13–19). 화면 설계 `sources/docs/SCREEN_DESIGN.md`(채택)와 목업 `sources/references/screen-design-v0.7.html`(합성). 플랜 14가 `face/`를 그 화면에 맞췄다. DB 테넌트 설계 `sources/docs/DB_TENANCY_v0.7.md`. 구현 위임 진입점 `./bin/grok-implement`(D60). 새 레퍼런스 `sources/references/UX_REFERENCES_v0.7.md`.
 
 - v0.4 설계서와 목적 원고, v0.5 면 추가본, v0.6 스택 추가본. 덮어 쓰지 않음
-- 열린 플랜 `goals/v0.7-direction.md`. 플랜 10 로컬 Next 면은 `face/`. 11 JSON과 12 SQL 함수는 아직 없음
+- 열린 플랜 `goals/v0.7-direction.md`. 플랜 10 로컬 Next 면은 `face/`. 11 JSON은 들어왔다. 12 SQL 함수는 플랜 16에 합쳤다
 - 목적 `sources/vision/PURPOSE.md`, 지금 숫자 `STATUS.md`, 다음 손 `NEXT.md`, 작업 방법 `AGENTS.md`
 - 매핑 제안 계약 `0.1.0-unapproved`와 `python3 check/check_mapping_proposal.py`
 - PR 문서·버전 검사 `python3 check/check_pr_docs.py`
@@ -20,23 +20,23 @@
 - 칸 규격 `sources/docs/DASHBOARD_SPEC.md`, 병합 `sources/docs/SHEET_MERGE.md`
 - 지금 동작 `sources/docs/FUNCTIONAL_SPEC.md`, `sources/docs/REQUIREMENTS.md`, `sources/docs/ARCHITECTURE.md`. 로컬 확인 주소와 DualConn·표 묶음 다이어그램이 있다
 - 문서 원본은 `sources/`. 매핑 계약은 `model-context/contracts/`. 어댑터는 게임 패키지와 그 `test/`
-- 로컬 Next 면은 내 현황 메인과 길드관리·은행관리·기타메모다. 기간은 1일·7일·1달이다. 분류와 화면 JSON 진입점이 있다. 라이브 면은 `var/`를 읽는다. 테스트 면은 합성이다. 세션 쿠키 `go_session`과 초대 링크, 데모 길드 읽기는 플랜 15a. postgres 트랜잭션은 `guildops_app` 역할로 RLS를 탄다(15a2, `005_app_role.sql`은 저장소에만). 데이터 층은 `face/lib/data/`. 서비스 관리자만 `/admin/usage`를 본다(15b). SQL 분배는 아직 없다. 새 D##는 없다.
+- 로컬 Next 면은 내 현황 메인과 길드관리·은행관리·기타메모다. 기간은 1일·7일·1달이다. 분류와 화면 JSON 진입점이 있다. 라이브 면은 `var/`를 읽는다. 테스트 면은 합성이다. 세션 쿠키 `go_session`과 초대 링크, 데모 길드 읽기는 플랜 15a. postgres 트랜잭션은 `guildops_app` 역할로 RLS를 탄다(15a2, `005_app_role.sql`은 저장소에만). 데이터 층은 `face/lib/data/`. 서비스 관리자만 `/admin/usage`를 본다(15b). SQL 분배와 게임 프로필 시드는 플랜 16(`007`/`008`은 이 변경에서 원격 적용하지 않았다). 새 D##는 없다.
 - 채택 D14–D62. D26 한 시트 UI는 철회. D46 종이색은 철회. D47 캡처 구역은 철회(D57). D48은 Next 서버 경로와 입장. D49는 총무가 초안을 만들지 않고, 시트가 없으면 이 시스템에 참석을 적고, 시트가 있으면 로컬 워크북을 이 시스템으로 옮긴다. D44는 Next 면·SQL 정산·Python 어댑터. D45는 몫·은행·챗봇 / 명단 본문 / 줄 목록, 데스크톱 웹.
 - 비공개 소스 원격 `https://github.com/aheyabaraya/guildops`
 
 ## 없는 것
 
-- v0.7 기능 코드: 스크린샷 인식, 게임 프로필, 시트 공식 분배 함수, 사전 입찰·추첨, 웹 배포
+- v0.7 기능 코드: 스크린샷 인식, 사전 입찰·추첨, 웹 배포. `007`/`008` 원격 적용
 
 - min이 승인한 canonical 필드 사전, 정책 카탈로그, ERD, SQL 잠금
 - 실제 워크북 셀의 저장소 적재. 로컬 변환은 `var/`만 쓴다. Discord 로그인, OCR, 공식 게임 API
 - 측정된 처리 시간, 매핑 적중, 운영 비용
 - 출시된 서비스와 공개 URL
 - Discord 멤버십 단위 RLS
-- `dashboard_view` JSON 진입점, Postgres `equal_split` 함수
+- `dashboard_view` JSON 진입점
 - 로고와 토스 SDK는 가져오지 않는다
 - `docs/review/` 보드, `service/ui.py` — 현재 트리에 없음
 
 ## 다음으로 미룬 일
 
-다음 손은 `NEXT.md`다. 플랜 15a 세션 권한과 15a2 앱 역할 SQL과 15b 사용량 화면은 들어왔다. 다음은 15 웹 배포다. Discord, OCR, 공개 배포, Phase 0 잠금은 아직이다. 포트폴리오 BACKLOG 측정 DoD는 이 저장소 완료가 아니다.
+다음 손은 `NEXT.md`다. 플랜 16 게임 프로필·분배 함수는 저장소에 들어왔다. 다음 구현은 17 스크린샷 입력이다. 플랜 15 웹 배포는 열려 있다. Discord, OCR, 공개 배포, Phase 0 잠금은 아직이다. 포트폴리오 BACKLOG 측정 DoD는 이 저장소 완료가 아니다.

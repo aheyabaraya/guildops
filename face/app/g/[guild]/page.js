@@ -25,5 +25,21 @@ export default async function GuildPage({ params, searchParams }) {
   const forced = one(query.frame) === "1";
   const enabled = process.env.GUILDOPS_FACE_LIVE !== "0";
   const frame = forced || enabled ? loadFrame(guild) : null;
-  return <GuildFace guild={guild} query={{ ...query, role: access.role }} frame={frame} signedIn={Boolean(access.session)} />;
+  const extras =
+    typeof access.store.getFaceState === "function"
+      ? await access.store.getFaceState({
+          guildId: guild,
+          userId: access.session?.userId,
+          role: access.role,
+        })
+      : { splitMethod: "equal_split", splitPreview: null, pendingRuns: [], userId: access.session?.userId || "" };
+  return (
+    <GuildFace
+      guild={guild}
+      query={{ ...query, role: access.role }}
+      frame={frame}
+      signedIn={Boolean(access.session)}
+      extras={extras}
+    />
+  );
 }

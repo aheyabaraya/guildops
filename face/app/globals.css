@@ -338,12 +338,20 @@ th {
 
 .combat { margin: 0 0 12px; color: var(--muted); }
 
-.actionbar {
+.actionbar,
+.split-methods {
   display: flex;
   gap: 12px;
   align-items: flex-end;
   flex-wrap: wrap;
   padding: 10px 14px;
+  min-width: 0;
+  width: 100%;
+}
+
+.actionbar label {
+  flex: 1 1 140px;
+  min-width: 0;
 }
 
 label {
@@ -353,7 +361,8 @@ label {
 }
 
 input[type="text"],
-input[type="search"] {
+input[type="search"],
+select {
   display: block;
   margin-top: 4px;
   border: 1px solid var(--line);
@@ -362,7 +371,17 @@ input[type="search"] {
   color: var(--text);
   padding: 7px 8px;
   font: inherit;
-  min-width: 140px;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+}
+
+.split-preview {
+  padding: 8px 14px 0;
+}
+
+.split-preview .num {
+  font-variant-numeric: tabular-nums;
 }
 
 .people { padding: 8px 14px 14px; }
@@ -682,4 +701,20 @@ input[type="search"] {
   .usage-table-wrap { display: none; }
   .usage-cards { display: flex; flex-direction: column; }
   .usage-card-row { display: flex; flex-direction: column; }
+}
+
+@media (max-width: 375px) {
+  .actionbar,
+  .split-methods {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+  .actionbar label,
+  input[type="text"],
+  select {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+  }
 }

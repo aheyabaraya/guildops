@@ -116,6 +116,8 @@ export const NOTICES = {
   "unknown-workbook": "이 파일은 세 길드 시트 이름이 아니에요. 경로는 다시 보여 주지 않아요.",
   "convert-failed": "시트를 옮기지 못했어요. 경로와 이름은 화면에 남기지 않아요. 원장에는 넣지 않아요.",
   "draft-held": "참석은 시스템에 남아요. 총무는 초안을 만들지 않아요. 은행에 넣지 않아요.",
+  "draft-preview": "계산됨 · 승인 전. 은행에 넣지 않아요.",
+  posted: "은행에 반영했어요.",
 };
 
 export function noticeText(code, loaded, records) {

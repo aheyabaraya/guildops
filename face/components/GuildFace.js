@@ -124,15 +124,15 @@ function EmptyGuild() {
   );
 }
 
-function WorkBody({ guild, role, view, state, model, frame }) {
+function WorkBody({ guild, role, view, state, model, frame, extras }) {
   if (view.area === "guild") return <GuildArea guild={guild} state={state} model={model} tab={view.tab} />;
   if (view.area === "bank") return <BankArea guild={guild} state={state} model={model} tab={view.tab} frame={frame} />;
   if (view.area === "memo") return <MemoArea model={model} />;
-  if (view.area === "raid") return <RaidArea guild={guild} role={role} model={model} />;
+  if (view.area === "raid") return <RaidArea guild={guild} role={role} model={model} extras={extras} />;
   if (view.area === "intake") return <IntakeArea guild={guild} role={role} />;
   if (view.area === "rules") return <PlaceholderArea title="길드 규칙" />;
   if (view.area === "power") return <PlaceholderArea title="전투력 올리기" />;
-  if (view.area === "approve") return <ApproveArea guild={guild} />;
+  if (view.area === "approve") return <ApproveArea guild={guild} extras={extras} />;
   return <HomeArea model={model} />;
 }
 
@@ -155,7 +155,7 @@ function InviteForm({ guild, role }) {
   );
 }
 
-export function GuildFace({ guild, query, frame, signedIn }) {
+export function GuildFace({ guild, query, frame, signedIn, extras }) {
   const role = one(query.role);
   const notice = noticeText(one(query.notice), one(query.loaded), one(query.records));
   const reply = replyText(one(query.reply), one(query.event));
@@ -183,7 +183,7 @@ export function GuildFace({ guild, query, frame, signedIn }) {
               {item}
             </p>
           ))}
-          <WorkBody guild={guild} role={role} view={view} state={state} model={model} frame={live ? frame : null} />
+          <WorkBody guild={guild} role={role} view={view} state={state} model={model} frame={live ? frame : null} extras={extras || {}} />
           {role === "operator" ? <InviteForm guild={guild} role={role} /> : null}
         </main>
       </div>

@@ -17,8 +17,21 @@ RLS_SQL = ROOT / "schema" / "v07" / "002_rls.sql"
 SEED_SQL = ROOT / "schema" / "v07" / "003_seed_synthetic.sql"
 EXTRA_SQL = ROOT / "schema" / "v07" / "004_demo_and_invites.sql"
 APP_ROLE_SQL = ROOT / "schema" / "v07" / "005_app_role.sql"
+PROFILES_SQL = ROOT / "schema" / "v07" / "007_profiles_and_splits.sql"
+SEED_PROFILES_SQL = ROOT / "schema" / "v07" / "008_seed_profiles.sql"
 ALLOWED_SCHEMA = "guildops_v07"
 ALLOWED_PROJECT = "ax-guildops"
+SPLIT_FUNS = frozenset(
+    {
+        "split_equal",
+        "split_by_power",
+        "split_custom_pct",
+        "split_sheet_formula",
+        "create_split_draft",
+        "approve_settlement",
+        "post_settlement",
+    }
+)
 
 CONTAINER_TABLES = frozenset(
     {
@@ -508,6 +521,35 @@ def extra_reasons(sql: str) -> list[str]:
     return _unique(reasons)
 
 
+CREATE_FN_NAME_RE = re.compile(
+    r"create\s+(?:or\s+replace\s+)?function\s+"
+    r"(?:([A-Za-z_][A-Za-z0-9_]*)\s*\.\s*)?([A-Za-z_][A-Za-z0-9_]*)\s*\(",
+    re.IGNORECASE,
+)
+
+
+def split_function_reasons(sql: str) -> list[str]:
+    reasons: list[str] = []
+    found: set[str] = set()
+    for header in _function_headers(sql):
+        match = CREATE_FN_NAME_RE.search(header)
+        if not match:
+            continue
+        schema = (match.group(1) or "").lower()
+        name = match.group(2).lower()
+        if schema != ALLOWED_SCHEMA:
+            reasons.append("function_schema_not_allowed")
+        if name in SPLIT_FUNS:
+            found.add(name)
+            if re.search(r"security\s+definer", header, re.IGNORECASE):
+                reasons.append("split_function_not_invoker")
+            if not re.search(r"security\s+invoker", header, re.IGNORECASE):
+                reasons.append("split_function_not_invoker")
+    if found != SPLIT_FUNS:
+        reasons.append("split_function_missing")
+    return _unique(reasons)
+
+
 def evaluate(tenancy_sql: str, rls_sql: str, *, complete: bool = False) -> list[str]:
     reasons: list[str] = []
     if ALLOWED_PROJECT not in tenancy_sql or ALLOWED_PROJECT not in rls_sql:
@@ -550,6 +592,8 @@ def main() -> int:
         seed_sql = SEED_SQL.read_text(encoding="utf-8")
         extra_sql = EXTRA_SQL.read_text(encoding="utf-8")
         app_sql = APP_ROLE_SQL.read_text(encoding="utf-8")
+        profiles_sql = PROFILES_SQL.read_text(encoding="utf-8")
+        seed_profiles_sql = SEED_PROFILES_SQL.read_text(encoding="utf-8")
     except OSError:
         sys.stdout.write("guildops-v07-schema-check\nsuite: FAIL\nreasons: packet_unreadable\n")
         return 1
@@ -558,6 +602,9 @@ def main() -> int:
     reasons += extra_reasons(extra_sql)
     reasons += extra_reasons(app_sql)
     reasons += app_role_reasons(app_sql)
+    reasons += extra_reasons(profiles_sql)
+    reasons += extra_reasons(seed_profiles_sql)
+    reasons += split_function_reasons(profiles_sql)
     reasons = _unique(reasons)
     sys.stdout.write(render(reasons))
     return 0 if not reasons else 1

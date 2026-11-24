@@ -8,7 +8,7 @@
 
 2026-11-24 min이 방향을 바꾸고 v0.7 문서와 화면 설계를 채택했다(D50–D60). 방향 원문은 `sources/implementation/GuildOps_AX_Direction_v0.7.md`, 열린 목표는 `goals/v0.7-direction.md`(플랜 13–19)다. 요약: AI는 스크린샷을 읽어 입력하고 금액은 코드가 계산한다. 분배는 그 길드 시트 공식, 없으면 균등. 총무는 등급과 내판가만 적는다. 판매는 봉인 범위 입찰과 동률 공개 추첨. 메인은 내 현황, 영역은 길드관리·은행관리·기타메모. 웹 배포가 Discord보다 먼저. 화면은 둥근·컴팩트·저채도로 새로 그린다.
 
-`face/`는 채택된 화면 설계(내 현황·세 영역·1일/7일/1달)다. 정산은 `service/pipeline.py`의 균등 분배다. `serve --remote`는 `ax-guildops`에 연결한다. 기본 `serve`는 SQLite다. Discord 로그인은 없다. 플랜 16a SQL·검사·적용 스크립트는 `schema/v07/`와 `./bin/guildops-v07-apply`다. 플랜 15a 세션·초대·데모 길드는 `face/lib/data/`다. 플랜 15b 사용량 화면은 `/admin/usage`다.
+`face/`는 채택된 화면 설계(내 현황·세 영역·1일/7일/1달)다. 로컬 `serve` 정산은 `service/pipeline.py`의 균등 분배다. Next 면 정산은 `guildops_v07` 분배 함수다. `serve --remote`는 `ax-guildops`에 연결한다. 기본 `serve`는 SQLite다. Discord 로그인은 없다. 플랜 16a SQL·검사·적용 스크립트는 `schema/v07/`와 `./bin/guildops-v07-apply`다. 플랜 16 프로필 시드와 분배 함수는 `007`/`008`이다. 플랜 15a 세션·초대·데모 길드는 `face/lib/data/`다. 플랜 15b 사용량 화면은 `/admin/usage`다.
 
 ## 다음 손
 
@@ -19,10 +19,11 @@
 2. **플랜 15a·15a2 완료.** `go_session` 쿠키, 해시 세션, `requireGuildRole`, 총무 초대 링크, 데모 길드 읽기. 데이터 층은 fixture와 postgres다. postgres 트랜잭션은 `set local role guildops_app` 뒤에 `app.user_id`를 싣는다. `004_demo_and_invites.sql`과 `005_app_role.sql`은 저장소에 있고 이 변경에서 원격 적용하지 않았다.
 3. **플랜 15b 완료.** 서비스 관리자만 `/admin/usage`를 본다. `model_usage_logs` 합계. 길드 역할로는 못 본다(D64).
 4. **플랜 15 웹 배포.** Vercel GuildOps 프로젝트와 `ax-guildops`. 세션 없으면 데모만, 실제 길드는 세션으로.
-5. 그다음 16 게임 프로필·분배 방식, 17 스크린샷 입력(참여·아이템·전투력, 저장 안 함, 로컬 `claude -p` Haiku — 사용자가 `claude auth login`을 해야 돈다), 18 입찰·추첨·우선 룰, 19 시트 넣기 세 영역.
-6. PR #11 머지는 사람 검토 뒤에 정한다. 이 파일이 머지를 대신하지 않는다.
-7. Discord 로그인과 멤버십 RLS는 백로그다. 사람 승인 뒤에 별도 플랜으로 연다.
-8. Phase 0 스키마 잠금(`DATA_DICTIONARY`, `POLICY_CATALOG`, `ERD`, `SOURCE_MAPPING` 확정본)은 min 승인 전이다. D58 DB 설계가 그 ERD의 바탕이 된다.
+5. **플랜 16 완료(저장소).** 게임 프로필 시드와 분배·승인·반영 함수, 보탐 방식 선택. `007_profiles_and_splits.sql`과 `008_seed_profiles.sql`은 저장소에 있고 이 변경에서 원격 적용하지 않았다. 검증자가 `./bin/guildops-v07-apply`로 적용한다.
+6. 그다음 17 스크린샷 입력(참여·아이템·전투력, 저장 안 함, 로컬 `claude -p` Haiku — 사용자가 `claude auth login`을 해야 돈다), 18 입찰·추첨·우선 룰, 19 시트 넣기 세 영역.
+7. PR #11 머지는 사람 검토 뒤에 정한다. 이 파일이 머지를 대신하지 않는다.
+8. Discord 로그인과 멤버십 RLS는 백로그다. 사람 승인 뒤에 별도 플랜으로 연다.
+9. Phase 0 스키마 잠금(`DATA_DICTIONARY`, `POLICY_CATALOG`, `ERD`, `SOURCE_MAPPING` 확정본)은 min 승인 전이다. D58 DB 설계가 그 ERD의 바탕이 된다.
 
 ## PR 확인
 
@@ -52,7 +53,7 @@ python3 check/check_mapping_proposal.py
 | 서비스 | 확인 | 다음 사람이 할 일 |
 | --- | --- | --- |
 | GitHub | 원격은 비공개 `https://github.com/aheyabaraya/guildops` | 제품 코드를 올리기 전에 이 파일의 순서를 따른다. |
-| Supabase | 조직 `guildops`, 프로젝트 `ax-guildops`. `public` 표 26개. v0.7 스키마 `guildops_v07` 적용됨(2026-11-24). `serve --remote`가 `public`을 읽고 쓴다. | Discord 멤버십 RLS는 백로그. `004_demo_and_invites.sql`·`005_app_role.sql` 원격 적용은 사람 확인 뒤. 토큰은 저장소와 채팅에 붙이지 않는다. |
+| Supabase | 조직 `guildops`, 프로젝트 `ax-guildops`. `public` 표 26개. v0.7 스키마 `guildops_v07` 적용됨(2026-11-24). `serve --remote`가 `public`을 읽고 쓴다. | Discord 멤버십 RLS는 백로그. `007`·`008` 원격 적용은 검증자. 토큰은 저장소와 채팅에 붙이지 않는다. |
 | Discord | 연결하지 않았다. | 백로그. 로그인과 봇은 사람 승인 뒤에 별도 플랜으로 연다. |
 | Vercel | GuildOps 프로젝트는 없다. | v0.7 플랜 15에서 만든다(D56). 그 전에는 만들지 않는다. |
 

@@ -13,6 +13,9 @@
 | `003_seed_synthetic.sql` | 게임 3, 길드 1씩, 합성 캐릭터 3씩, 일정과 참여. 이름은 `synthetic-*` |
 | `004_demo_and_invites.sql` | `guilds.is_demo`, 초대 `character_id`, 데모 SELECT 정책, 합성 데모 길드 |
 | `005_app_role.sql` | `guildops_app` 역할, `TO guildops_app` RLS, 세션·초대 디파이너 함수. 표 주인은 RLS를 건너뛰므로 앱이 `SET LOCAL ROLE`로 이 역할을 쓴다 |
+| `006_usage_admin_only.sql` | `model_usage_logs`는 서비스 관리자만 읽는다 |
+| `007_profiles_and_splits.sql` | 게임 프로필 칸, 분배·승인·반영 함수(`security invoker`). 잔여는 길드 잔여. 작성자 승인은 거절 |
+| `008_seed_profiles.sql` | `python3 -m service.profile_seed`가 게임 JSON에서 만드는 멱등 시드. 등급·분류·클래스·전투력 이름. 실제 길드 기록이 아니다 |
 
 시드는 실제 길드 기록이 아니다. 이미지·프롬프트·토큰 원문 칸은 없다.
 

@@ -23,8 +23,21 @@ async function asUser(userId, fn) {
       await tx`select set_config('app.user_id', ${userId ?? ""}, true)`;
       return fn(tx);
     });
-  } catch {
-    throw new Error("v07_query_failed");
+  } catch (err) {
+    const text = String(err?.message || "");
+    const wrapped = new Error("v07_query_failed");
+    wrapped.cause = err;
+    for (const code of [
+      "approver_must_differ",
+      "settlement_not_approved",
+      "missing_power",
+      "pct_not_100",
+      "formula_unresolved",
+      "participants_required",
+    ]) {
+      if (text.includes(code)) wrapped.code = code;
+    }
+    throw wrapped;
   }
 }
 
@@ -86,10 +99,15 @@ function mapHome(txRows, guild) {
     status: "반영됨",
     posted: false,
   }));
+  const statusLabel = {
+    draft: "계산됨",
+    approved: "승인 대기",
+    posted: "반영됨",
+  };
   model.splits = lines.map((row) => ({
     event: "분배",
     date: "",
-    status: "반영됨",
+    status: statusLabel[row.status] || "반영됨",
     amount: String(row.amount_minor ?? "—"),
   }));
   model.emptyFrame = model.roster.length === 0;
@@ -188,8 +206,11 @@ export function createPostgresStore() {
             order by happened_at desc
           `;
           const lines = await tx`
-            select amount_minor from guildops_v07.settlement_lines
-            where guild_id = ${guildId}::uuid
+            select sl.amount_minor, sr.status
+            from guildops_v07.settlement_lines sl
+            join guildops_v07.settlement_runs sr on sr.id = sl.run_id
+            where sl.guild_id = ${guildId}::uuid
+              and sl.kind = 'credit'
           `;
           return mapHome({ characters, events, lines }, guild);
         });
@@ -208,8 +229,130 @@ export function createPostgresStore() {
     async getMemoArea(guildId, userId) {
       return this.getHome(guildId, null, "7d", userId);
     },
-    async recordAttendance() {
-      return { ok: true };
+    async recordAttendance({ guildId, actorId, boss, participants, saleMinor, splitMethod, splitPcts }) {
+      return asUser(actorId, async (tx) => {
+        const eventRows = await tx`
+          insert into guildops_v07.events (guild_id, boss, happened_at)
+          values (${guildId}::uuid, ${boss || "침공"}, now())
+          returning id
+        `;
+        const eventId = eventRows[0].id;
+        const ids = Array.isArray(participants) ? participants : [];
+        for (const characterId of ids) {
+          await tx`
+            insert into guildops_v07.participations (guild_id, event_id, character_id, status)
+            values (${guildId}::uuid, ${eventId}::uuid, ${characterId}::uuid, 'present')
+          `;
+        }
+        const method = splitMethod || "equal_split";
+        const extra =
+          method === "custom"
+            ? {
+                pcts: String(splitPcts || "")
+                  .split(",")
+                  .map((part) => part.trim())
+                  .filter(Boolean)
+                  .map((part) => Number(part)),
+              }
+            : {};
+        await tx`
+          select guildops_v07.create_split_draft(
+            ${eventId}::uuid,
+            ${method},
+            ${Number(saleMinor) || 0}::bigint,
+            ${actorId}::uuid,
+            ${tx.json(extra)}::jsonb
+          )
+        `;
+        return { ok: true };
+      });
+    },
+    async getFaceState({ guildId, userId, role }) {
+      try {
+        return await asUser(userId || "", async (tx) => {
+          const policies = await tx`
+            select split_method, params
+            from guildops_v07.guild_policies
+            where guild_id = ${guildId}::uuid
+            limit 1
+          `;
+          const runs = await tx`
+            select id, status, method, remainder_minor, created_by
+            from guildops_v07.settlement_runs
+            where guild_id = ${guildId}::uuid
+            order by id
+          `;
+          const pending = runs.filter((row) => row.status !== "posted");
+          const latest = [...pending].at(-1);
+          let lines = [];
+          if (latest) {
+            lines = await tx`
+              select character_id, amount_minor, kind
+              from guildops_v07.settlement_lines
+              where run_id = ${latest.id}::uuid
+            `;
+          }
+          const staff = role === "operator" || role === "approver";
+          return {
+            splitMethod: policies[0]?.split_method || "equal_split",
+            splitPreview:
+              staff && latest
+                ? {
+                    runId: String(latest.id),
+                    status: latest.status,
+                    method: latest.method,
+                    remainder: Number(latest.remainder_minor),
+                    lines: lines.map((row) => ({
+                      characterId: row.character_id ? String(row.character_id) : null,
+                      amount: Number(row.amount_minor),
+                      kind: row.kind,
+                    })),
+                    label: "계산됨 · 승인 전",
+                  }
+                : null,
+            pendingRuns: staff
+              ? pending.map((row) => ({
+                  id: String(row.id),
+                  status: row.status,
+                  method: row.method,
+                  createdBy: String(row.created_by),
+                }))
+              : [],
+            userId: userId || "",
+          };
+        });
+      } catch {
+        return {
+          splitMethod: "equal_split",
+          splitPreview: null,
+          pendingRuns: [],
+          userId: userId || "",
+        };
+      }
+    },
+    async approveAndPost({ guildId, actorId, runId, idemKey }) {
+      return asUser(actorId, async (tx) => {
+        let id = runId;
+        if (!id) {
+          const rows = await tx`
+            select id from guildops_v07.settlement_runs
+            where guild_id = ${guildId}::uuid and status = 'draft'
+            order by id desc
+            limit 1
+          `;
+          id = rows[0]?.id ? String(rows[0].id) : "";
+        }
+        if (!id) {
+          const err = new Error("run_missing");
+          err.code = "run_missing";
+          throw err;
+        }
+        await tx`select guildops_v07.approve_settlement(${id}::uuid, ${actorId}::uuid)`;
+        const posted = await tx`
+          select guildops_v07.post_settlement(${id}::uuid, ${idemKey || id}) as n
+        `;
+        return { ok: true, count: Number(posted[0]?.n || 0) };
+      });
     },
     async createInvite({ guildId, createdBy, role, characterId, expiresAt }) {
       const token = newToken();

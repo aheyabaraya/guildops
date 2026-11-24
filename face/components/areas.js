@@ -1,5 +1,6 @@
 import { AskRow } from "./AskRow";
 import { ACTOR, DRAFT_SALE, REVIEWS, badgeClass } from "../lib/fixture";
+import { SPLIT_METHODS } from "../lib/data/splits";
 import { GUILD_TABS, PERIODS, bankTabsFor, faceHref } from "../lib/query";
 
 function TabNav({ guild, state, tabs, current }) {
@@ -329,11 +330,13 @@ export function MemoArea({ model }) {
   );
 }
 
-export function RaidArea({ guild, role, model }) {
+export function RaidArea({ guild, role, model, extras }) {
+  const splitMethod = extras?.splitMethod || "equal_split";
+  const preview = extras?.splitPreview;
   return (
     <section>
       <h1>보탐 기록</h1>
-      <p className="sub">총무는 초안을 만들지 않아요. 시트가 없으면 이 시스템에 참석을 적어요.</p>
+      <p className="sub">총무는 분배 방식을 고르고 참석을 적어요. 몫은 시스템이 계산하고 은행에는 넣지 않아요.</p>
       <div id="screenshot-drop" className="drop" aria-disabled="true">
         스샷 읽기는 다음 단계에서 열려요
       </div>
@@ -350,6 +353,20 @@ export function RaidArea({ guild, role, model }) {
             <label>
               내판가
               <input type="text" name="sale_minor" defaultValue={DRAFT_SALE} />
+            </label>
+            <label>
+              분배 방식
+              <select name="split_method" defaultValue={splitMethod}>
+                {SPLIT_METHODS.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              비율
+              <input type="text" name="split_pcts" placeholder="40,40,20" />
             </label>
             <button className="btn" type="submit">
               이 시스템에 참석을 적어요
@@ -370,8 +387,22 @@ export function RaidArea({ guild, role, model }) {
             )}
           </div>
         </form>
+        {preview ? (
+          <div id="split-preview" className="split-preview">
+            <p>계산됨 · 승인 전</p>
+            {preview.lines
+              .filter((line) => line.kind === "credit")
+              .map((line, index) => (
+                <div className="row" key={`${line.characterId || "row"}-${index}`}>
+                  <span className="main">몫</span>
+                  <span className="num">{line.amount}</span>
+                </div>
+              ))}
+            <p className="dim">{`길드 잔여 ${preview.remainder}`}</p>
+          </div>
+        ) : null}
         <p id="draft-note" className="draft-note">
-          참석은 시스템에 남아요. 총무는 초안을 만들지 않아요. 은행에 넣지 않아요.
+          계산됨 · 승인 전. 은행에 넣지 않아요.
         </p>
       </section>
     </section>
@@ -410,23 +441,30 @@ export function PlaceholderArea({ title }) {
   );
 }
 
-export function ApproveArea({ guild }) {
+export function ApproveArea({ guild, extras }) {
+  const pending = extras?.pendingRuns || [];
+  const current = pending[pending.length - 1];
   return (
     <section id="approve-desk" className="card">
       <h1>반영 대기</h1>
-      <div className="row">
-        <div className="main">
-          <strong>침공</strong>
-          <div className="dim">상태 초안 · 승인해도 은행 숫자는 바뀌지 않아요. 게시는 은행 반영이 아니에요.</div>
+      {current ? (
+        <div className="row">
+          <div className="main">
+            <strong>침공</strong>
+            <div className="dim">{`상태 초안 · ${current.status === "approved" ? "승인됨" : "승인 전"}`}</div>
+          </div>
+          <form method="post" action={`/g/${guild}/approve`}>
+            <input type="hidden" name="role" value="approver" />
+            <input type="hidden" name="actor" value={ACTOR.approver} />
+            <input type="hidden" name="run_id" value={current.id || current.runId || ""} />
+            <button className="btn" type="submit">
+              은행에 반영해요
+            </button>
+          </form>
         </div>
-        <form method="post" action={`/g/${guild}/approve`}>
-          <input type="hidden" name="role" value="approver" />
-          <input type="hidden" name="actor" value={ACTOR.approver} />
-          <button className="btn" type="submit">
-            은행에 반영해요
-          </button>
-        </form>
-      </div>
+      ) : (
+        <p className="sub">대기 중인 초안이 없어요.</p>
+      )}
       <div className="row">
         <span className="main">작성 나</span>
         <span className="dim">초안을 만든 사람은 승인할 수 없어요</span>

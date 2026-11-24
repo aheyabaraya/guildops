@@ -21,6 +21,12 @@ test("postgres store exposes admin usage methods", () => {
   assert.match(SRC, /insertUsageLog/);
 });
 
+test("postgres store calls invoker split functions", () => {
+  assert.match(SRC, /guildops_v07\.create_split_draft/);
+  assert.match(SRC, /guildops_v07\.approve_settlement/);
+  assert.match(SRC, /guildops_v07\.post_settlement/);
+});
+
 test("session and invite steps call definer functions and skip table grants", () => {
   assert.match(SRC, /guildops_v07\.find_session/);
   assert.match(SRC, /guildops_v07\.insert_session/);

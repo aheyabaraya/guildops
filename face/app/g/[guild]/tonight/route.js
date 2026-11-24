@@ -11,11 +11,13 @@ export async function POST(request, context) {
     boss: fields.boss_name,
     participants: fields.participant,
     saleMinor: fields.sale_minor,
+    splitMethod: fields.split_method,
+    splitPcts: fields.split_pcts,
   });
   return redirectFace(request, guild, {
     role: access.role,
     area: "raid",
     period: fields.period,
-    notice: "draft-held",
+    notice: "draft-preview",
   });
 }

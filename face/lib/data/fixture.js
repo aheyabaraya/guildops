@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { ACTOR, MEMBER, ZEUS } from "../fixture.js";
 import { fixtureModel } from "../model.js";
 import { hash, newToken } from "./session.js";
+import { parsePcts, splitByPower, splitCustomPct, splitEqual, splitSheetFormula } from "./splits.js";
 import { usageRowsFromRows, usageTotalsFromRows } from "./usage-query.js";
 import USAGE_FIXTURE from "./usage-fixture.json" with { type: "json" };
 
@@ -83,6 +84,38 @@ function seedState() {
     invites: [],
     attendance: [],
     usageLogs: USAGE_FIXTURE.map((row, index) => ({ id: index + 1, ...clone(row) })),
+    policies: {
+      "g-zeus": { splitMethod: "equal_split", params: { w_participation: 0.5, w_power: 0.5 } },
+      "g-lords": { splitMethod: "equal_split", params: {} },
+      "g-hit": { splitMethod: "equal_split", params: {} },
+      [DEMO]: { splitMethod: "equal_split", params: { w_participation: 0.5, w_power: 0.5 } },
+    },
+    powers: {
+      "c-alpha": 100,
+      "c-bravo": 200,
+      "c-charlie": 300,
+    },
+    runs: [
+      {
+        id: "run-seed-draft",
+        guildId: "g-zeus",
+        event: "침공",
+        status: "draft",
+        method: "equal_split",
+        budget: 100,
+        remainder: 0,
+        createdBy: ACTOR.operator,
+        approvedBy: null,
+        postedIdemKey: null,
+        ledgerCount: 0,
+        lines: [
+          { characterId: "c-bravo", amount: 50, kind: "credit" },
+          { characterId: "c-charlie", amount: 50, kind: "credit" },
+          { characterId: null, amount: 0, kind: "remainder" },
+        ],
+      },
+    ],
+    ledger: [],
   };
 }
 
@@ -115,17 +148,128 @@ export function createFixtureStore() {
     async getMemoArea(guildId) {
       return modelFor(guildId, "7d");
     },
-    async recordAttendance({ guildId, actorId, boss, participants, saleMinor }) {
+    async recordAttendance({ guildId, actorId, boss, participants, saleMinor, splitMethod, splitPcts }) {
+      const ids = Array.isArray(participants) ? participants.slice() : [];
       state.attendance.push({
         id: randomUUID(),
         guildId,
         actorId,
         boss: boss || "",
-        participants: Array.isArray(participants) ? participants.slice() : [],
+        participants: ids,
         saleMinor: saleMinor || "",
         at: new Date().toISOString(),
       });
-      return { ok: true };
+      if (!ids.length) return { ok: true };
+      const method = splitMethod || state.policies[guildId]?.splitMethod || "equal_split";
+      const budget = BigInt(String(saleMinor || "0") || "0");
+      let result;
+      if (method === "combat_power") {
+        result = splitByPower(
+          budget,
+          ids.map((id) => state.powers[id]),
+        );
+      } else if (method === "custom") {
+        result = splitCustomPct(budget, parsePcts(splitPcts));
+      } else if (method === "sheet_formula") {
+        const params = state.policies[guildId]?.params || { w_participation: 0.5, w_power: 0.5 };
+        result = splitSheetFormula(
+          budget,
+          params,
+          ids.map((id) => ({
+            character_id: id,
+            participation: 1,
+            power: state.powers[id] ?? 0,
+          })),
+        );
+      } else {
+        result = splitEqual(budget, ids.length);
+      }
+      const run = {
+        id: randomUUID(),
+        guildId,
+        event: boss || "침공",
+        status: "draft",
+        method,
+        budget: Number(budget),
+        remainder: Number(result.remainder),
+        createdBy: actorId,
+        approvedBy: null,
+        postedIdemKey: null,
+        ledgerCount: 0,
+        lines: [
+          ...ids.map((id, index) => ({
+            characterId: id,
+            amount: Number(result.shares[index]),
+            kind: "credit",
+          })),
+          { characterId: null, amount: Number(result.remainder), kind: "remainder" },
+        ],
+      };
+      state.runs.push(run);
+      return { ok: true, runId: run.id };
+    },
+    async getFaceState({ guildId, userId, role }) {
+      const policy = state.policies[guildId] || { splitMethod: "equal_split", params: {} };
+      const pending = state.runs.filter((row) => row.guildId === guildId && row.status !== "posted");
+      const latest = [...state.runs].reverse().find((row) => row.guildId === guildId && row.status !== "posted");
+      const staff = role === "operator" || role === "approver";
+      return {
+        splitMethod: policy.splitMethod,
+        splitPreview:
+          staff && latest
+            ? {
+                runId: latest.id,
+                status: latest.status,
+                method: latest.method,
+                remainder: latest.remainder,
+                lines: latest.lines,
+                label: "계산됨 · 승인 전",
+              }
+            : null,
+        pendingRuns: staff ? pending : [],
+        userId: userId || "",
+      };
+    },
+    async approveAndPost({ guildId, actorId, runId, idemKey }) {
+      const run =
+        state.runs.find((row) => row.id === runId) ||
+        [...state.runs].reverse().find((row) => row.guildId === guildId && row.status === "draft");
+      if (!run) {
+        const err = new Error("run_missing");
+        err.code = "run_missing";
+        throw err;
+      }
+      if (run.createdBy === actorId) {
+        const err = new Error("approver_must_differ");
+        err.code = "approver_must_differ";
+        throw err;
+      }
+      if (run.status === "draft") {
+        run.status = "approved";
+        run.approvedBy = actorId;
+      }
+      if (run.status === "posted") {
+        return { ok: true, count: run.ledgerCount };
+      }
+      if (run.status !== "approved") {
+        const err = new Error("settlement_not_approved");
+        err.code = "settlement_not_approved";
+        throw err;
+      }
+      const posted = run.lines.filter((line) => line.kind === "credit" || Number(line.amount) > 0);
+      run.status = "posted";
+      run.postedIdemKey = idemKey || run.id;
+      run.ledgerCount = posted.length;
+      for (const line of posted) {
+        state.ledger.push({
+          runId: run.id,
+          guildId: run.guildId,
+          characterId: line.characterId,
+          amount: line.amount,
+          kind: line.kind,
+        });
+      }
+      return { ok: true, count: run.ledgerCount };
     },
     async createInvite({ guildId, createdBy, role, characterId, expiresAt }) {
       const token = newToken();
@@ -267,6 +411,7 @@ export function createFixtureStore() {
         })),
         attendance: clone(state.attendance),
         usageLogs: clone(state.usageLogs),
+        runs: clone(state.runs),
       };
     },
   };

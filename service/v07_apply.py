@@ -21,6 +21,8 @@ APPLY_FILES = (
     V07_DIR / "004_demo_and_invites.sql",
     V07_DIR / "005_app_role.sql",
     V07_DIR / "006_usage_admin_only.sql",
+    V07_DIR / "007_profiles_and_splits.sql",
+    V07_DIR / "008_seed_profiles.sql",
 )
 
 
