@@ -3,35 +3,37 @@
   "display_name": "히트2",
   "status": "unverified",
   "verified_by": null,
+  "checked_at": "2026-11-24",
+  "order_basis": "inferred",
   "sources": [
     {
       "id": "s1",
       "url": "https://hit2.nexon.com/news/patch/2476852",
-      "title": "히트2 1/24(수) 패치노트 — 모르타나·아르사딤 전리품 등급 색상",
+      "title": "히트2 1/24(수) 패치노트 — 모르타나·아르사딤 전리품 등급 색상(JS 셸, 본문 없음)",
       "accessed": "2026-11-24"
     },
     {
       "id": "s2",
       "url": "https://hit2.nexon.com/customer/faq/2446330",
-      "title": "히트2 FAQ — 클래스 각성·불멸 승급",
+      "title": "히트2 FAQ — 클래스 각성·불멸 승급(JS 셸, 본문 없음)",
       "accessed": "2026-11-24"
     },
     {
       "id": "s3",
       "url": "https://hit2.nexon.com/news/notice/2589837",
-      "title": "히트2 공지 — 클래스 변경(희귀~불멸), 스킬 변경(고급~전설)",
+      "title": "히트2 공지 — 클래스 변경(희귀~불멸), 스킬 변경(고급~전설)(JS 셸, 본문 없음)",
       "accessed": "2026-11-24"
     },
     {
       "id": "s4",
       "url": "https://hit2.nexon.com/news/patch/3148656",
-      "title": "히트2 패치노트 — 클래식 서버 장비·클래스·펫·스킬북·협동의 전장 길드 보스",
+      "title": "히트2 패치노트 — 클래식 서버 장비·클래스·펫·스킬북·협동의 전장 길드 보스(JS 셸, 본문 없음)",
       "accessed": "2026-11-24"
     },
     {
       "id": "s5",
       "url": "https://hit2.nexon.com/news/patch/3100779",
-      "title": "히트2 패치노트 — 탈것 등급(일반~고대) 승격",
+      "title": "히트2 패치노트 — 탈것 등급(일반~고대) 승격(JS 셸, 본문 없음)",
       "accessed": "2026-11-24"
     },
     {
@@ -43,13 +45,13 @@
     {
       "id": "s7",
       "url": "https://hit2.nexon.com/main",
-      "title": "히트2 공식 홈 — 클래스 정보",
+      "title": "히트2 공식 홈 — 클래스 정보(검색 색인에 11종, 직접 페치는 셸)",
       "accessed": "2026-11-24"
     },
     {
       "id": "s8",
       "url": "https://hit2.nexon.com/guide/charactergrowth/1819358",
-      "title": "히트2 가이드 — 장비공방 마법 부여(일반~전설)",
+      "title": "히트2 가이드 — 장비공방 마법 부여(일반~전설)(JS 셸, 본문 없음)",
       "accessed": "2026-11-24"
     },
     {
@@ -61,13 +63,13 @@
     {
       "id": "s10",
       "url": "https://www.breaknews.com/1223586",
-      "title": "브레이크뉴스 — 히트2 성물 점령전 길드전, 보스 베누카달",
+      "title": "브레이크뉴스 — 히트2 성물 점령전 길드전, 보스 베누카달, 고대 등급 장비",
       "accessed": "2026-11-24"
     },
     {
       "id": "s11",
       "url": "https://hit2.nexon.com/news/patch/2589779",
-      "title": "히트2 패치노트 — 길드 토너먼트(전투력), 로드 아라운",
+      "title": "히트2 패치노트 — 길드 토너먼트(전투력), 로드 아라운(JS 셸, 본문 없음)",
       "accessed": "2026-11-24"
     },
     {
@@ -85,70 +87,492 @@
     {
       "id": "s14",
       "url": "https://hit2.nexon.com/news/patch/2697184",
-      "title": "히트2 패치노트 — 길드 서버 이전, 길드장",
+      "title": "히트2 패치노트 — 길드 서버 이전, 길드장(JS 셸, 본문 없음)",
       "accessed": "2026-11-24"
     },
     {
       "id": "s15",
       "url": "https://hit2.nexon.com/news/patch/3190467?boardId=1342",
-      "title": "히트2 패치노트 — 탈것 소환 등급 범위·장착 수식어",
+      "title": "히트2 패치노트 — 탈것 소환 등급 범위·장착 수식어(JS 셸, 본문 없음)",
+      "accessed": "2026-11-24"
+    },
+    {
+      "id": "s16",
+      "url": "https://www.ddaily.co.kr/page/view/2022082808400131094",
+      "title": "디지털데일리 — 출시 클래스 6종, 클래스 등급 전설→고대→영웅→희귀→고급→일반, 펫 동일 등급, 장비 고급·희귀",
+      "accessed": "2026-11-24"
+    },
+    {
+      "id": "s17",
+      "url": "https://www.gameple.co.kr/news/articleView.html?idxno=203422",
+      "title": "게임플 — 출시 클래스 6종, 희귀 등급 이상 클래스 지정 뽑기",
+      "accessed": "2026-11-24"
+    },
+    {
+      "id": "s18",
+      "url": "https://www.sportschosun.com/entertainment/2025-11-26/202511260100167350027230",
+      "title": "스포츠조선 — 공허의 격전지 보스 로드 아라운, 불멸 투혼 재료, 협동의 전장",
+      "accessed": "2026-11-24"
+    },
+    {
+      "id": "s19",
+      "url": "https://www.breaknews.com/1187421",
+      "title": "브레이크뉴스 — 광폭한 망령 군주, 고대~전설 장비, 전투력 유사 길드 매칭, 낫·쌍권총·어검, 탈것",
+      "accessed": "2026-11-24"
+    },
+    {
+      "id": "s21",
+      "url": "https://www.gamemeca.com/view.php?gid=1756494",
+      "title": "게임메카 — 신규 클래스 권갑, 영웅 클래스, 고대 장신구",
+      "accessed": "2026-11-24"
+    },
+    {
+      "id": "s22",
+      "url": "https://www.gamemeca.com/view.php?gid=1769299",
+      "title": "게임메카 — 신규 클래스 석궁",
+      "accessed": "2026-11-24"
+    },
+    {
+      "id": "s23",
+      "url": "https://www.gameple.co.kr/news/articleView.html?idxno=205158",
+      "title": "게임플 — 신규 클래스 낫(스위퍼)",
       "accessed": "2026-11-24"
     }
   ],
   "item_grades": [
-    {"name": "일반", "rank": 1, "color_hint": "white", "source": "s1"},
-    {"name": "고급", "rank": 2, "color_hint": "green", "source": "s1"},
-    {"name": "모험가의 행적", "rank": 3, "color_hint": "unspecified", "source": "s1"},
-    {"name": "희귀", "rank": 4, "color_hint": "unspecified", "source": "s1"},
-    {"name": "영웅", "rank": 5, "color_hint": "unspecified", "source": "s1"},
-    {"name": "고대", "rank": 6, "color_hint": "unspecified", "source": "s1"},
-    {"name": "전설", "rank": 7, "color_hint": "unspecified", "source": "s1"},
-    {"name": "불멸", "rank": 8, "color_hint": "unspecified", "source": "s2"}
+    {
+      "name": "일반",
+      "rank": 1,
+      "color_hint": "white",
+      "source": "s16",
+      "check": {
+        "status": "single_source",
+        "sources": ["s16"],
+        "note": "디지털데일리가 출시 클래스 사다리를 전설→고대→영웅→희귀→고급→일반 순으로 적는다. 장비 일반을 같은 기사에서 따로 잠그지는 않았다. 공식 탈것·마법부여 페이지는 본문이 비었다."
+      }
+    },
+    {
+      "name": "고급",
+      "rank": 2,
+      "color_hint": "green",
+      "source": "s16",
+      "check": {
+        "status": "confirmed",
+        "sources": ["s16", "s9"],
+        "note": "디지털데일리: 장비는 고급까지 필드에서 쉽게 얻고, 클래스는 고급이 사다리에 있다. 공식 커뮤니티는 녹색 무기를 고급으로 가리킨다."
+      }
+    },
+    {
+      "name": "희귀",
+      "rank": 3,
+      "color_hint": "unspecified",
+      "source": "s16",
+      "check": {
+        "status": "confirmed",
+        "sources": ["s16", "s17", "s19"],
+        "note": "디지털데일리·게임플이 희귀 클래스, 브레이크뉴스가 희귀 장비를 적는다."
+      }
+    },
+    {
+      "name": "영웅",
+      "rank": 4,
+      "color_hint": "unspecified",
+      "source": "s16",
+      "check": {
+        "status": "confirmed",
+        "sources": ["s16", "s19", "s21"],
+        "note": "디지털데일리 클래스 사다리, 브레이크뉴스 영웅 방어구, 게임메카 영웅 클래스."
+      }
+    },
+    {
+      "name": "고대",
+      "rank": 5,
+      "color_hint": "unspecified",
+      "source": "s16",
+      "check": {
+        "status": "confirmed",
+        "sources": ["s16", "s10", "s21"],
+        "note": "디지털데일리 클래스 사다리, 브레이크뉴스 고대 등급 장비·고대 펫, 게임메카 고대 장신구."
+      }
+    },
+    {
+      "name": "전설",
+      "rank": 6,
+      "color_hint": "unspecified",
+      "source": "s16",
+      "check": {
+        "status": "confirmed",
+        "sources": ["s16", "s19"],
+        "note": "디지털데일리는 출시 당시 클래스 맨 위를 전설로 적는다. 브레이크뉴스는 길드 전장 보상을 고대부터 최대 전설 장비로 적는다."
+      }
+    },
+    {
+      "name": "불멸",
+      "rank": 7,
+      "color_hint": "unspecified",
+      "source": "s2",
+      "check": {
+        "status": "single_source",
+        "sources": ["s2", "s18"],
+        "note": "공식 FAQ 본문은 비었다. 스포츠조선의 불멸 투혼은 성장 재료 이름이다. 출시 기사 사다리에는 없다. 나중에 생긴 클래스 전용 등급으로 보고 목록에 남긴다."
+      }
+    }
   ],
   "item_categories": [
-    {"name": "무기", "priority_rule_default": "none", "source": "s4"},
-    {"name": "방어구", "priority_rule_default": "none", "source": "s9"},
-    {"name": "장신구", "priority_rule_default": "none", "source": "s4"},
-    {"name": "스킬북", "priority_rule_default": "combat_power", "source": "s4"},
-    {"name": "클래스", "priority_rule_default": "none", "source": "s3"},
-    {"name": "펫", "priority_rule_default": "none", "source": "s4"},
-    {"name": "탈것", "priority_rule_default": "none", "source": "s5"}
+    {
+      "name": "무기",
+      "priority_rule_default": "none",
+      "source": "s9",
+      "check": {
+        "status": "confirmed",
+        "sources": ["s9", "s16", "s6"],
+        "note": "공식 커뮤니티가 무기·방어구·장신구를 함께 적는다. 클래스 이름도 무기군이다."
+      }
+    },
+    {
+      "name": "방어구",
+      "priority_rule_default": "none",
+      "source": "s9",
+      "check": {
+        "status": "confirmed",
+        "sources": ["s9", "s19"],
+        "note": "공식 커뮤니티와 브레이크뉴스 영웅 등급 방어구."
+      }
+    },
+    {
+      "name": "장신구",
+      "priority_rule_default": "none",
+      "source": "s9",
+      "check": {
+        "status": "confirmed",
+        "sources": ["s9", "s21"],
+        "note": "공식 커뮤니티와 게임메카 고대 장신구 선택 상자."
+      }
+    },
+    {
+      "name": "스킬북",
+      "priority_rule_default": "combat_power",
+      "source": "s4",
+      "check": {
+        "status": "single_source",
+        "sources": ["s4"],
+        "note": "클래식 패치 본문을 다시 열지 못했다. 열린 뉴스 본문에서는 스킬북이라는 칸 이름을 확인하지 못했다."
+      }
+    },
+    {
+      "name": "클래스",
+      "priority_rule_default": "none",
+      "source": "s6",
+      "check": {
+        "status": "confirmed",
+        "sources": ["s6", "s16", "s17"],
+        "note": "넥슨게임즈 소개, 디지털데일리, 게임플이 클래스를 뽑기·성장 대상으로 적는다."
+      }
+    },
+    {
+      "name": "펫",
+      "priority_rule_default": "none",
+      "source": "s16",
+      "check": {
+        "status": "confirmed",
+        "sources": ["s16", "s10"],
+        "note": "디지털데일리: 클래스 등급이 펫에도 같다. 브레이크뉴스: 고대 펫·영웅 펫 소환권."
+      }
+    },
+    {
+      "name": "탈것",
+      "priority_rule_default": "none",
+      "source": "s19",
+      "check": {
+        "status": "single_source",
+        "sources": ["s19", "s5"],
+        "note": "브레이크뉴스가 신규 탈것 용·골렘을 적는다. 공식 탈것 패치 본문은 비었다."
+      }
+    }
   ],
   "classes": [
-    {"name": "대검", "role": "tank", "source": "s6"},
-    {"name": "둔기", "role": "tank", "source": "s6"},
-    {"name": "쌍검", "role": "dealer", "source": "s6"},
-    {"name": "지팡이", "role": "dealer", "source": "s6"},
-    {"name": "보주", "role": "support", "source": "s6"},
-    {"name": "활", "role": "dealer", "source": "s6"},
-    {"name": "낫", "role": "dealer", "source": "s6"},
-    {"name": "쌍권총", "role": "dealer", "source": "s6"},
-    {"name": "어검", "role": "dealer", "source": "s6"},
-    {"name": "권갑", "role": "dealer", "source": "s6"},
-    {"name": "석궁", "role": "dealer", "source": "s6"}
+    {
+      "name": "대검",
+      "role": "tank",
+      "source": "s6",
+      "check": {
+        "status": "confirmed",
+        "sources": ["s6", "s16", "s17"],
+        "note": "넥슨게임즈 선봉. 디지털데일리는 탱커로 적는다."
+      }
+    },
+    {
+      "name": "둔기",
+      "role": "tank",
+      "source": "s6",
+      "check": {
+        "status": "confirmed",
+        "sources": ["s6", "s16", "s17"],
+        "note": "넥슨게임즈·디지털데일리·게임플이 탱커형 서포터로 적는다. 전담 힐러는 아니다."
+      }
+    },
+    {
+      "name": "쌍검",
+      "role": "dealer",
+      "source": "s6",
+      "check": {
+        "status": "confirmed",
+        "sources": ["s6", "s16", "s17"],
+        "note": "세 출처가 기동·대인 딜러로 적는다."
+      }
+    },
+    {
+      "name": "지팡이",
+      "role": "dealer",
+      "source": "s6",
+      "check": {
+        "status": "confirmed",
+        "sources": ["s6", "s16", "s17"],
+        "note": "광역 마법 딜러."
+      }
+    },
+    {
+      "name": "보주",
+      "role": "support",
+      "source": "s6",
+      "check": {
+        "status": "confirmed",
+        "sources": ["s6", "s16", "s17"],
+        "note": "넥슨게임즈는 조율자. 디지털데일리·게임플은 힐러·지원. 역할은 support로 둔다."
+      }
+    },
+    {
+      "name": "활",
+      "role": "dealer",
+      "source": "s6",
+      "check": {
+        "status": "confirmed",
+        "sources": ["s6", "s16", "s17"],
+        "note": "원거리 딜러."
+      }
+    },
+    {
+      "name": "낫",
+      "role": "dealer",
+      "source": "s6",
+      "check": {
+        "status": "confirmed",
+        "sources": ["s6", "s19", "s23"],
+        "note": "넥슨게임즈와 브레이크뉴스·게임플 신규 클래스 기사."
+      }
+    },
+    {
+      "name": "쌍권총",
+      "role": "dealer",
+      "source": "s6",
+      "check": {
+        "status": "confirmed",
+        "sources": ["s6", "s19"],
+        "note": "넥슨게임즈와 브레이크뉴스 신규 고대 스킬 대상 클래스."
+      }
+    },
+    {
+      "name": "어검",
+      "role": "dealer",
+      "source": "s6",
+      "check": {
+        "status": "confirmed",
+        "sources": ["s6", "s19"],
+        "note": "넥슨게임즈와 브레이크뉴스."
+      }
+    },
+    {
+      "name": "권갑",
+      "role": "dealer",
+      "source": "s6",
+      "check": {
+        "status": "confirmed",
+        "sources": ["s6", "s21"],
+        "note": "넥슨게임즈와 게임메카 권갑 업데이트."
+      }
+    },
+    {
+      "name": "석궁",
+      "role": "dealer",
+      "source": "s6",
+      "check": {
+        "status": "confirmed",
+        "sources": ["s6", "s22"],
+        "note": "넥슨게임즈 소개와 게임메카 석궁 업데이트. 게임메카 한글 본문은 검색 색인·영문 페이지로 확인했다."
+      }
+    }
   ],
-  "combat_power": {"name": "전투력", "unit": "", "source": "s11"},
+  "combat_power": {
+    "name": "전투력",
+    "unit": "",
+    "source": "s19",
+    "check": {
+      "status": "single_source",
+      "sources": ["s19", "s11"],
+      "note": "브레이크뉴스가 전투력이 비슷한 길드 8개를 매칭한다고 적는다. 공식 길드 토너먼트 패치 본문은 비었다. 단위는 열린 페이지에 없다."
+    }
+  },
   "guild_structure": {
     "ranks": ["길드장", "길드원"],
     "alliance": false,
-    "source": "s14"
+    "source": "s14",
+    "check": {
+      "status": "single_source",
+      "sources": ["s14", "s16", "s19"],
+      "note": "길드장 공식 패치 본문은 비었다. 디지털데일리는 길드 가입만, 브레이크뉴스는 길드명만 적는다. 부길드장은 열린 페이지에 없다. 길드 연합 공식 문은 열지 못해 alliance는 false."
+    }
   },
   "bosses": [
-    {"name": "아르사딤", "kind": "field", "source": "s1"},
-    {"name": "모르타나", "kind": "field", "source": "s1"},
-    {"name": "광폭한 망령 군주", "kind": "field", "source": "s1"},
-    {"name": "베누카달", "kind": "field", "source": "s10"},
-    {"name": "로드 아라운", "kind": "world", "source": "s11"},
-    {"name": "엔트리온", "kind": "guild", "source": "s4"},
-    {"name": "오더워커", "kind": "guild", "source": "s4"},
-    {"name": "발킨", "kind": "guild", "source": "s4"},
-    {"name": "타우록스", "kind": "guild", "source": "s4"},
-    {"name": "카이론", "kind": "guild", "source": "s4"},
-    {"name": "그림데이모스", "kind": "guild", "source": "s4"},
-    {"name": "라미아", "kind": "guild", "source": "s4"},
-    {"name": "레미아", "kind": "guild", "source": "s4"},
-    {"name": "쿠르카", "kind": "guild", "source": "s4"},
-    {"name": "슬라임 퀸", "kind": "guild", "source": "s4"}
+    {
+      "name": "아르사딤",
+      "kind": "field",
+      "source": "s1",
+      "check": {
+        "status": "single_source",
+        "sources": ["s1"],
+        "note": "원 패치 본문이 비었다. 독립 뉴스 본문에서 이름을 다시 열지 못했다."
+      }
+    },
+    {
+      "name": "모르타나",
+      "kind": "field",
+      "source": "s1",
+      "check": {
+        "status": "single_source",
+        "sources": ["s1"],
+        "note": "원 패치 본문이 비었다. 커뮤니티 영상 제목에만 다시 나왔다."
+      }
+    },
+    {
+      "name": "광폭한 망령 군주",
+      "kind": "field",
+      "source": "s19",
+      "check": {
+        "status": "single_source",
+        "sources": ["s19"],
+        "note": "브레이크뉴스가 영지 보스로 적는다. 공식 패치 본문은 비었다."
+      }
+    },
+    {
+      "name": "베누카달",
+      "kind": "field",
+      "source": "s10",
+      "check": {
+        "status": "single_source",
+        "sources": ["s10"],
+        "note": "브레이크뉴스 한 기사만 본문을 열었다. 고대 승급 재료를 주는 보스로 적는다."
+      }
+    },
+    {
+      "name": "로드 아라운",
+      "kind": "world",
+      "source": "s18",
+      "check": {
+        "status": "single_source",
+        "sources": ["s18", "s11"],
+        "note": "스포츠조선이 공허의 격전지 보스로 적는다. 공식 패치 본문은 비었다. world 라벨은 공식 문이 아니라 묶음이다."
+      }
+    },
+    {
+      "name": "엔트리온",
+      "kind": "guild",
+      "source": "s4",
+      "check": {
+        "status": "single_source",
+        "sources": ["s4"],
+        "note": "협동의 전장 하급. 패치 본문을 다시 열지 못했다."
+      }
+    },
+    {
+      "name": "오더워커",
+      "kind": "guild",
+      "source": "s4",
+      "check": {
+        "status": "single_source",
+        "sources": ["s4"],
+        "note": "협동의 전장 하급. 패치 본문을 다시 열지 못했다."
+      }
+    },
+    {
+      "name": "발킨",
+      "kind": "guild",
+      "source": "s4",
+      "check": {
+        "status": "single_source",
+        "sources": ["s4"],
+        "note": "협동의 전장 하급. 패치 본문을 다시 열지 못했다."
+      }
+    },
+    {
+      "name": "타우록스",
+      "kind": "guild",
+      "source": "s4",
+      "check": {
+        "status": "single_source",
+        "sources": ["s4"],
+        "note": "협동의 전장 하급. 패치 본문을 다시 열지 못했다."
+      }
+    },
+    {
+      "name": "카이론",
+      "kind": "guild",
+      "source": "s4",
+      "check": {
+        "status": "single_source",
+        "sources": ["s4"],
+        "note": "협동의 전장 하급. 패치 본문을 다시 열지 못했다."
+      }
+    },
+    {
+      "name": "그림데이모스",
+      "kind": "guild",
+      "source": "s4",
+      "check": {
+        "status": "single_source",
+        "sources": ["s4"],
+        "note": "협동의 전장 중급. 패치 본문을 다시 열지 못했다."
+      }
+    },
+    {
+      "name": "라미아",
+      "kind": "guild",
+      "source": "s4",
+      "check": {
+        "status": "single_source",
+        "sources": ["s4"],
+        "note": "협동의 전장 중급. 패치 본문을 다시 열지 못했다."
+      }
+    },
+    {
+      "name": "레미아",
+      "kind": "guild",
+      "source": "s4",
+      "check": {
+        "status": "single_source",
+        "sources": ["s4"],
+        "note": "협동의 전장 중급. 패치 본문을 다시 열지 못했다."
+      }
+    },
+    {
+      "name": "쿠르카",
+      "kind": "guild",
+      "source": "s4",
+      "check": {
+        "status": "single_source",
+        "sources": ["s4"],
+        "note": "협동의 전장 중급. 패치 본문을 다시 열지 못했다."
+      }
+    },
+    {
+      "name": "슬라임 퀸",
+      "kind": "guild",
+      "source": "s4",
+      "check": {
+        "status": "single_source",
+        "sources": ["s4"],
+        "note": "협동의 전장 중급. 패치 본문을 다시 열지 못했다."
+      }
+    }
   ],
   "screens": {
     "participation": {
@@ -164,27 +588,26 @@
     "combat_power": {
       "read": ["캐릭터 이름", "전투력 숫자"],
       "where": "캐릭터 정보창, 길드원 목록, 길드 토너먼트 선별 조건의 전투력",
-      "source": "s11"
+      "source": "s19"
     }
   },
   "notes": [
-    "status는 unverified. 공식 패치·FAQ 본문은 검색 스니펫으로 표를 확인했고, hit2.nexon.com 일부 페이지는 JS 렌더 없이 본문이 비었다.",
-    "등급 사다리는 종류마다 다르다. 목록은 공식에 나온 등급 이름을 낮은 것부터 한 줄로 모은 것이다.",
-    "전리품 색 표(s1): 아르사딤 쪽은 일반|고급|모험가의 행적|희귀|영웅|고대. 모르타나 쪽은 희귀|영웅|고대|전설. 모험가의 행적은 이 색 표에만 나오고, 장비 승급 사다리 이름은 아니다.",
-    "장비(오리진 마법부여 s8): 일반~희귀 부여 1칸, 영웅 2, 고대 3, 전설 4. 클래식 오픈 장비(s4)는 일반·고급·희귀·영웅만.",
-    "클래스(s2·s3·s4): 일반·고급·희귀·영웅·고대·전설·불멸. 불멸은 클래스 승급 전용. 클래식 오픈은 고대까지.",
-    "스킬/스킬북(s3·s4): 고급·희귀·영웅·고대·전설. 클래식은 전설 스킬북 획득 불가. 스킬에 일반·불멸은 공식 표에 없다.",
-    "탈것(s5·s15): 일반(서투른)·고급(단련된)·희귀(능숙한)·영웅(노련한)·고대(원숙한). 전설·불멸 탈것 사다리는 이 패치에 없다.",
-    "펫(s4): 일반·고급·희귀·영웅·고대. 전설 펫 소환권은 보상 문구에 나오나 펫 사다리 전체로 잠그지 않았다.",
-    "훈장 중 '스페셜' 등급(봉인된 마력의 훈장)은 장신구 계열로 바뀐다고 s4가 적는다. 일반 아이템 사다리에 넣지 않았다.",
-    "색 힌트: s1에 [등급 색상 정보] 표가 있으나 본문 페치에서 칸 색·hex가 비었다. 고급만 공식 커뮤니티(s9)가 '녹색 무기'로 고급을 가리킨다. 희귀=파랑, 영웅=보라 같은 커뮤니티 관례는 공식 hex가 없어 unspecified로 두었다.",
-    "역할: 공식(s6)은 tank/healer/dealer 단어를 쓰지 않고 선봉·조율자·무법자 같은 맛글이다. 대검=tank(선봉, 커뮤니티 s12는 탱커/딜러), 둔기=tank(강인함). 둔기는 블로그(s13)가 탱커형 서포터·버프, s12는 탱커로 적는다. 전담 힐러 클래스는 공식에 없다. 보주=support(조율자, s12는 지원/딜러).",
-    "전투력 단위(점)는 공식 페이지에 표기된 것을 열지 못했다. unit은 빈 문자열.",
-    "길드 직위: 길드장(s14), 길드원(s11 길드원 수)만 공식에서 확인. 부길드장은 출처 없음.",
-    "alliance=false. 성물 점령전 길드전(s10)·길드 토너먼트(s11)는 길드 대 길드 콘텐츠다. 길드 연합/적대 관계 UI 공식 문은 이 조사에서 열지 못했다.",
-    "협동의 전장 길드 보스(s4) 하급: 엔트리온, 오더워커, 발킨, 타우록스, 카이론. 중급: 그림데이모스, 라미아, 레미아, 쿠르카, 슬라임 퀸. 클래식 서버 기준.",
-    "아르사딤은 레시티 연구실 2층, 모르타나는 4층 1채널(수·토 밤 10시, 24시간) — s1.",
-    "로드 아라운은 공허의 격전지 보스(s11). world로 묶었고, 필드/월드 구분 공식 라벨은 확인하지 못했다.",
+    "status는 unverified. checked_at은 2026-11-24. 사람(min)만 verified로 올린다.",
+    "order_basis는 inferred. 한 페이지가 장비·클래스·탈것·스킬을 한 줄로 잠근 표는 열지 못했다. 디지털데일리(s16)만 출시 클래스 사다리를 전설→고대→영웅→희귀→고급→일반 순(높은 것부터)으로 적는다. 불멸은 그 기사에 없다.",
+    "등급 사다리는 종류마다 다르다. 목록은 공식·보도에 나온 등급 이름을 낮은 것부터 한 줄로 모은 것이다.",
+    "모험가의 행적: 원래 s1 전리품 색 표(아르사딤 쪽 일반|고급|모험가의 행적|희귀|영웅|고대)에만 있다고 적혀 있었다. 2026-11-24에 s1 본문은 JS 셸이라 비었고, 같은 사이트 검색과 독립 뉴스에서 전리품 색 등급으로 다시 나오지 않았다. 색 등급으로 보여 주는 출처를 다시 열지 못해 item_grades에서 빼고 여기만 남긴다.",
+    "장비: 디지털데일리는 고급까지 필드, 희귀부터 득템. 브레이크뉴스는 고대~전설 장비(금단의 균열), 고대 승급 재료(베누카달). 공식 마법부여 가이드 본문은 비었다.",
+    "클래스: 출시 6종은 일반~전설(s16). 이후 낫·쌍권총·어검·권갑·석궁이 더해졌다. 불멸은 클래스 승급 전용으로 보고 장비 사다리 맨 위로 잠그지 않는다.",
+    "스킬/스킬북: 공식 공지 본문은 비었다. 칸 이름 스킬북은 열린 뉴스에 없어 목록은 유지하고 single_source.",
+    "탈것: 공식 패치 본문은 비었다. 브레이크뉴스가 탈것 용·골렘을 적는다. 일반~고대 수식어 사다리는 공식 본문을 다시 열지 못했다.",
+    "펫: 디지털데일리가 클래스와 같은 등급이라고 적는다. 전설 펫은 브레이크뉴스 이벤트 문구에 나온다.",
+    "색 힌트: 고급만 공식 커뮤니티가 녹색 무기. 희귀=파랑, 영웅=보라 관례는 공식 hex가 없어 unspecified.",
+    "역할: 공식(s6)은 tank/healer/dealer 단어를 쓰지 않고 선봉·조율자 같은 맛글이다. 전담 힐러 클래스는 공식에 없다. 보주=support.",
+    "전투력 단위는 열린 페이지에 없어 unit은 빈 문자열.",
+    "길드 직위: 길드장·길드원만 원 출처에 있고, 이번 조사에서 공식 본문을 다시 열지 못했다. 부길드장은 출처 없음.",
+    "alliance=false. 성물 점령전 길드전·금단의 균열은 길드 대 길드 콘텐츠다. 길드 연합 UI 공식 문은 열지 못했다.",
+    "협동의 전장 길드 보스 열 이름은 원 패치 s4에만 있고 본문을 다시 열지 못했다. 스포츠조선은 협동의 전장 보스전만 적고 보스 이름은 없다.",
+    "아르사딤·모르타나는 원 패치 본문을 다시 열지 못했다. 로드 아라운은 스포츠조선, 베누카달·광폭한 망령 군주는 브레이크뉴스.",
     "화면 위치는 인게임 스크린샷을 저장소에서 읽지 않았다. participation source는 null."
   ]
 }
