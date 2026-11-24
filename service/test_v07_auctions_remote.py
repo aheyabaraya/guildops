@@ -302,6 +302,9 @@ class V07AuctionsRemoteTest(unittest.TestCase):
                 + "select guildops_v07.place_bid("
                 + f"(select id from ids), {_sql_str(CHAR['A'])}::uuid, "
                 + f"{int(place['min'])}::bigint, {int(place['max'])}::bigint, {_sql_str(OPERATOR)}::uuid);\n"
+                # Before close RLS hides other members' bids from the operator (by design);
+                # read back what place_bid stored with the owner role.
+                + "reset role;\n"
                 + "select min_minor as min, max_minor as max from guildops_v07.bids "
                 + "where auction_id = (select id from ids) and character_id = "
                 + f"{_sql_str(CHAR['A'])}::uuid;\nrollback;"
@@ -309,8 +312,9 @@ class V07AuctionsRemoteTest(unittest.TestCase):
             rows = _rows(_run(body))
             self.assertTrue(rows)
             expect = vector.get("expectPlace") or {}
-            self.assertEqual(int(rows[0]["min"]), int(expect["min"]))
-            self.assertEqual(int(rows[0]["max"]), int(expect["max"]))
+            bid = next(row for row in rows if "min" in row and "max" in row)
+            self.assertEqual(int(bid["min"]), int(expect["min"]))
+            self.assertEqual(int(bid["max"]), int(expect["max"]))
             return
 
         body = (
