@@ -1,0 +1,87 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.card {
+  background: var(--surface);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow);
+  padding: 12px;
+  min-width: 0;
+}
+
+.fold375 {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.fold375 label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.fold375 input,
+.fold375 select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  padding: 6px 8px;
+  background: var(--surface2);
+  color: var(--text);
+}
+
+.rule {
+  color: var(--muted);
+  margin: 4px 0;
+}
+
+.badge {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 2px 8px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.draw {
+  background: var(--surface2);
+  border-radius: var(--r-ctl);
+  padding: 8px;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+@media (max-width: 760px) {
+  .fold375 {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 375px) {
+  .fold375 {
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+  .wrap,
+  .card {
+    overflow-x: hidden;
+  }
+}

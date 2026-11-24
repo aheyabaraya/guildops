@@ -1,6 +1,6 @@
 # Plan 18 — Range bids, public draw, priority rules (parallel run)
 
-**Status: open.** Implementer: Grok 4.6, **implementation only**. Structure, names, and rules below are fixed by the verifier; do not redesign them. Decisions: D54. Rules source: `sources/implementation/GuildOps_AX_Direction_v0.7.md` §05.2 (B1–B15) and §05.3 — read both fully before writing SQL.
+**Status: done.** Implementer: Grok 4.6, **implementation only**. Structure, names, and rules below are fixed by the verifier; do not redesign them. Decisions: D54. Rules source: `sources/implementation/GuildOps_AX_Direction_v0.7.md` §05.2 (B1–B15) and §05.3 — read both fully before writing SQL.
 
 ## Parallel-run contract (read first)
 
@@ -16,7 +16,7 @@ This plan runs **at the same time** as plan 17 (screenshot read, main checkout) 
 
 | File | Content |
 | --- | --- |
-| `schema/v07/009_auctions.sql` | all SQL below, idempotent, `guildops_v07` only |
+| `schema/v07/010_auctions.sql` | all SQL below, idempotent, `guildops_v07` only |
 | `face/lib/data/bids-fixture.js` | `export function bidsFixtureMethods(state)` → object of store methods (fixture) |
 | `face/lib/data/bids-postgres.js` | `export function bidsPostgresMethods(asUser)` → same methods via SQL functions |
 | `face/lib/bids/rules.js` | pure JS mirror of `close_auction` decision (for fixture + tests): `decideAuction({startMinor, unit, qty, rule, ruleClasses, bids, powers, classes, links, balances, seedHex})` |

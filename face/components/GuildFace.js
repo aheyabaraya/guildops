@@ -1,4 +1,5 @@
 import { ChatLauncher } from "./ChatLauncher";
+import { BidArea } from "./BidArea";
 import {
   ApproveArea,
   BankArea,
@@ -134,6 +135,7 @@ function WorkBody({ guild, role, view, state, model, frame, extras }) {
   if (view.area === "rules") return <PlaceholderArea title="길드 규칙" />;
   if (view.area === "power") return <PowerArea guild={guild} role={role} extras={{ ...extras, period: state.period }} />;
   if (view.area === "approve") return <ApproveArea guild={guild} extras={extras} />;
+  if (view.area === "bid") return <BidArea guild={guild} role={role} state={state} />;
   return <HomeArea model={model} />;
 }
 

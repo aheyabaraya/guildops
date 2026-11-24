@@ -7,6 +7,7 @@ import { parsePcts, splitByPower, splitCustomPct, splitEqual, splitSheetFormula 
 import { usageRowsFromRows, usageTotalsFromRows } from "./usage-query.js";
 import USAGE_FIXTURE from "./usage-fixture.json" with { type: "json" };
 import { intakeFixtureMethods } from "./intake-fixture.js";
+import { bidsFixtureMethods } from "./bids-fixture.js";
 
 export const DEMO = "g-demo";
 export const ADMIN_USER = "u-admin";
@@ -485,6 +486,7 @@ export function createFixtureStore() {
       };
     },
     ...intakeFixtureMethods(state),
+    ...bidsFixtureMethods(state),
   };
   return store;
 }
