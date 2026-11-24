@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "screenshot-read output v0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "game", "rows"],
+  "properties": {
+    "kind": {"enum": ["participation", "loot", "combat_power", "unknown"]},
+    "game": {"type": "string"},
+    "boss_guess": {"type": ["string", "null"]},
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text", "name_guess", "confidence"],
+        "properties": {
+          "text": {"type": "string", "description": "읽은 글자 그대로"},
+          "name_guess": {"type": ["string", "null"], "description": "명단 캐릭터 이름 또는 아이템 이름"},
+          "item_grade": {"type": ["string", "null"], "description": "게임 프로필 item_grades의 name만"},
+          "item_category": {"type": ["string", "null"], "description": "게임 프로필 item_categories의 name만"},
+          "quantity": {"type": ["integer", "null"], "minimum": 1},
+          "combat_power": {"type": ["integer", "null"], "minimum": 0},
+          "confidence": {"enum": ["sure", "unsure"]}
+        }
+      }
+    }
+  }
+}
