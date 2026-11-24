@@ -16,3 +16,8 @@ supabase/.temp/
 .venv/
 face/node_modules/
 face/.next/
+
+# Real guild workbooks and link state never enter git.
+*.xlsx
+*.xls
+.vercel/

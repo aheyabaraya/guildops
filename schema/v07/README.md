@@ -41,3 +41,25 @@ GUILDOPS_V07_LIVE=1 python3 -m unittest service.test_v07_remote
 ```sql
 drop schema guildops_v07 cascade;
 ```
+
+
+## 파일 전체 (적용 순서, `service/v07_apply.py`와 같다)
+
+- `001_tenancy.sql`
+- `002_rls.sql`
+- `003_seed_synthetic.sql`
+- `004_demo_and_invites.sql`
+- `005_app_role.sql`
+- `006_usage_admin_only.sql`
+- `007_profiles_and_splits.sql`
+- `008_seed_profiles.sql`
+- `009_screenshot_writes.sql`
+- `010_auctions.sql`
+- `011_sheet_tabs.sql`
+- `012_app_crypto_grants.sql`
+- `013_auction_fixes.sql`
+- `014_sheet_tab_calc_role.sql`
+- `015_guild_slugs.sql`
+- `016_read_models.sql`
+- `017_face_read.sql`
+- `018_login_role_default.sql`

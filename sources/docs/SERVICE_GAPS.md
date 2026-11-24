@@ -6,8 +6,8 @@
 | --- | --- | --- | --- |
 | G1 | 시크릿을 프롬프트와 공개 저장소에 넣지 않는다 | specified-in-v0.4 부록 B-1 | 열림. 저장 위치, 회전, 유출 검사는 없다. |
 | G2 | 시크릿 관리자, 회전, 권한 최소 봇 토큰, git 시크릿 검사 | added-here | 열림. 구현하지 않음. |
-| G3 | 길드 단위 격리와 다른 길드 조회 차단 | specified-in-v0.4 03절, 08절 테스트 | 진행. 로컬 `read_guild`가 다른 길드 조회를 거절한다. Next 면은 세션 멤버십으로 다른 길드를 403한다. Discord 멤버십 RLS는 없다. |
-| G4 | 행 단위 권한, 쿼리마다 테넌트 조건, 오류 메시지에 다른 길드 데이터가 나오지 않음 | added-here | 진행. 스키마 테넌트(복합 외래키)는 `guildops_v07`에 있다. postgres 트랜잭션은 `guildops_app`으로 바꿔 `app.user_id` RLS를 탄다. `005_app_role.sql`은 저장소에 있고 이 변경에서 원격 적용하지 않았다. Discord 멤버십 RLS는 없다. |
+| G3 | 길드 단위 격리와 다른 길드 조회 차단 | specified-in-v0.4 03절, 08절 테스트 | 열림(진행 중). 로컬 `read_guild`가 다른 길드 조회를 거절한다. Next 면은 세션 멤버십으로 다른 길드를 403한다. Discord 멤버십 RLS는 없다. |
+| G4 | 행 단위 권한, 쿼리마다 테넌트 조건, 오류 메시지에 다른 길드 데이터가 나오지 않음 | added-here | 열림(진행 중). 스키마 테넌트(복합 외래키)는 `guildops_v07`에 있다. postgres 트랜잭션은 `guildops_app`으로 바꿔 `app.user_id` RLS를 탄다. `005_app_role.sql`은 저장소에 있고 이 변경에서 원격 적용하지 않았다. Discord 멤버십 RLS는 없다. |
 | G5 | OAuth redirect, CSRF, 세션을 테스트한다 | specified-in-v0.4 08절 | 열림. 테스트 이름만 있다. |
 | G6 | 세션 쿠키 속성, OAuth state 저장, 토큰 저장 위치, 갱신 토큰 | added-here | 열림. 구현하지 않음. |
 | G7 | 실제 길드 자료는 비공개이고, 실사용 전 사용 권한을 확인하며, 공개 데모는 합성 자료이다 | specified-in-v0.4 11.3, 06.7 | 열림. 절차는 없다. |

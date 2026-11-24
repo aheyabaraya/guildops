@@ -12,15 +12,15 @@
 
 ## 다음 손
 
-v0.7 플랜 13–19는 2026-11-24 끝났다. 플랜 20b는 이 변경에서 면 코드를 넣었다(한 번 읽기, `next/link`, `sin1`, 캐시 무효화). 플랜 20a(`face_read` SQL)는 다른 worktree에서 병렬이다. 배포 https://guildops-gray.vercel.app 는 아직 합성 데모다.
+파운데이션 0.3.0. v0.7 플랜 13–20은 2026-11-24 끝났다. Vercel 프로젝트 `guildops`(root `face`, 지역 `sin1`). 운영 공개 주소는 2026-11-24 min 지시로 내렸고 미리보기만 있다(Vercel 로그인 필요). 공개 서비스 URL은 없다. `guildops_v07` 001–018 적용(2026-11-24). `public` 표는 그대로.
 
-1. **검증자:** 플랜 20a SQL을 `guildops_v07`에 적용하고 산 제약을 돌린다. 20b 면은 그 함수 모양을 이미 부른다.
-2. **min:** `./bin/guildops-wire-db`로 `GUILDOPS_DATABASE_URL`을, `vercel env add ANTHROPIC_API_KEY production`으로 API 키를 넣는다. 그 뒤 다시 배포하면 `guildops_v07`을 읽는다.
-3. **min:** 실제 길드 시트를 배포본의 시트 넣기로 올리고, 총무 초대 링크로 길드원을 들인다.
-4. **min:** 게임 프로필 세 개(`unverified`)를 실제 게임과 대조한다.
-5. 배포본 스샷 읽기는 API 크레딧이 들어올 때까지 꺼 둔다(`GUILDOPS_SCREENSHOT_BACKEND=off`). 크레딧 뒤 그 값을 지우고 재배포해 Anthropic API 경로를 실제로 한 번 돌린다. 그 전까지는 로컬 `claude -p`로 테스트한다.
-6. Discord 로그인·멤버십 RLS는 백로그다. 세션 표에 provider `discord`로 붙인다.
-7. `wiki/decisions.md`는 D68까지다. D68 줄을 이 변경에서 다시 만들지 않는다.
+1. **min:** Anthropic API 크레딧이 들어오면 Vercel의 `GUILDOPS_SCREENSHOT_BACKEND`(=off)를 지우고 미리보기를 다시 올려, 배포본 스샷 읽기(API 경로)를 한 번 실제로 돌린다. 그 전까지는 로컬 `claude -p`.
+2. **min:** 게임 프로필 세 개(`unverified`)를 실제 게임과 대조한다.
+3. **min:** 미리보기에서 실제 길드 시트를 시트 넣기로 올리고 초대 링크로 길드원을 들인다. `./bin/guildops-wire-db`는 실행할 때마다 비밀번호를 바꾸므로 그 뒤 다시 배포한다.
+4. R04 최적화·보안 점검 보고(`goals/reports/R04-optimization-security-audit.md`)의 상위 항목을 플랜으로 만든다.
+5. 남은 작은 일: 세션 없는 시트 넣기 POST가 401이 아니라 400, 미리보기 로그에서 `[face_read]` 줄 확인.
+6. Discord 로그인·멤버십은 백로그다(세션 표 provider `discord`).
+7. `wiki/decisions.md`는 D68까지다.
 
 ## PR 확인
 
@@ -52,7 +52,7 @@ python3 check/check_mapping_proposal.py
 | GitHub | 원격은 비공개 `https://github.com/aheyabaraya/guildops` | 제품 코드를 올리기 전에 이 파일의 순서를 따른다. |
 | Supabase | 조직 `guildops`, 프로젝트 `ax-guildops`. `public` 표 26개. v0.7 스키마 `guildops_v07` 적용됨(2026-11-24). `serve --remote`가 `public`을 읽고 쓴다. | Discord 멤버십 RLS는 백로그. `007`·`008` 원격 적용은 검증자. 토큰은 저장소와 채팅에 붙이지 않는다. |
 | Discord | 연결하지 않았다. | 백로그. 로그인과 봇은 사람 승인 뒤에 별도 플랜으로 연다. |
-| Vercel | GuildOps 프로젝트는 없다. | v0.7 플랜 15에서 만든다(D56). 그 전에는 만들지 않는다. |
+| Vercel | 프로젝트 `guildops`(root `face`, `sin1`). 운영 주소는 내렸고 미리보기만. | 환경변수 `GUILDOPS_DATABASE_URL`(wire 스크립트), `GUILDOPS_SCREENSHOT_BACKEND=off`, `GUILDOPS_FACE_LIVE=0`. |
 
 ## 아직 하지 않는 일
 
