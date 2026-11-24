@@ -27,10 +27,41 @@ unknown.getCell("A1").value = "keep-me";
 writeFileSync(process.argv[1], Buffer.from(await workbook.xlsx.writeBuffer()));
 """
 
+_XLSX_VECTOR_SCRIPT = """
+import ExcelJS from "exceljs";
+import { readFileSync, writeFileSync } from "node:fs";
+const vectors = JSON.parse(readFileSync("../ax-agent/calc_vectors.json", "utf8"));
+const book = vectors[process.argv[2]];
+const workbook = new ExcelJS.Workbook();
+for (const tab of book.tabs) {
+  const sheet = workbook.addWorksheet(tab.name);
+  (tab.rows || []).forEach((row, rowIndex) => {
+    (row || []).forEach((cell, colIndex) => {
+      const target = sheet.getCell(rowIndex + 1, colIndex + 1);
+      const formula = cell?.f ? String(cell.f).replace(/^=/, "") : "";
+      if (formula) {
+        target.value = { formula, result: cell?.v == null ? undefined : cell.v };
+      } else if (cell?.v != null && cell.v !== "") {
+        const numeric = /^-?\\d+(\\.\\d+)?$/.test(String(cell.v));
+        target.value = numeric ? Number(cell.v) : cell.v;
+      }
+    });
+  });
+}
+writeFileSync(process.argv[1], Buffer.from(await workbook.xlsx.writeBuffer()));
+"""
+
 
 def _xlsx_intake(path: Path) -> None:
     subprocess.check_call(
         ["node", "--input-type=module", "-e", _XLSX_SCRIPT, str(path)],
+        cwd=str(FACE),
+    )
+
+
+def _xlsx_vector(path: Path, key: str) -> None:
+    subprocess.check_call(
+        ["node", "--input-type=module", "-e", _XLSX_VECTOR_SCRIPT, str(path), key],
         cwd=str(FACE),
     )
 
@@ -89,6 +120,13 @@ class FaceIntakeTest(NextFaceTest):
         self.assertIn("기본 틀로 시작해요", page)
         self.assertIn("넣어요", page)
         self.assertIn('id="unplaced-count"', page)
+        self.assertIn("계산에 쓰는 시트", page)
+        self.assertIn("계산 결과 시트 (검산)", page)
+        self.assertIn("계산과 무관한 시트", page)
+        self.assertIn('id="calc-used"', page)
+        self.assertIn('id="calc-result"', page)
+        self.assertIn('id="calc-unused"', page)
+        self.assertRegex(page, r'id="intake-commit"[^>]*disabled')
 
     def test_upload_keeps_formula_text_and_commit_with_unplaced_fails(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -115,15 +153,9 @@ class FaceIntakeTest(NextFaceTest):
         self.assertNotEqual(formula_cell["f"], "20")
         self.assertEqual(formula_cell["v"], "20")
         self.assertEqual(guild_tab["cells"][0][0]["v"], "synthetic-delta")
-        self.assertGreater(preview["unplacedCount"], 0)
+        self.assertEqual(guild_tab["area"], "guild")
         roster = preview["roster"]
         self.assertTrue(any(row["name"] == "synthetic-delta" and row["characterId"] is None for row in roster))
-        code, commit = self.post_json_form(
-            "/g/g-zeus/intake",
-            {"role": "operator", "action": "commit", "intake_id": preview["id"]},
-        )
-        self.assertEqual(code, 409, commit)
-        self.assertEqual(commit["code"], "intake_unplaced_tabs")
         code, decided = self.post_json_form(
             "/g/g-zeus/intake",
             {
@@ -135,12 +167,29 @@ class FaceIntakeTest(NextFaceTest):
         )
         self.assertEqual(code, 200, decided)
         self.assertTrue(decided["characterId"])
-        code, again = self.post_json_form(
+        with tempfile.TemporaryDirectory() as folder:
+            missing = Path(folder) / "no-formula.xlsx"
+            _xlsx_vector(missing, "no_formulas")
+            code, body = self.post_multipart_status(
+                "/g/g-zeus/intake",
+                {"role": "operator"},
+                {
+                    "file": (
+                        "synthetic-no-formula.xlsx",
+                        missing.read_bytes(),
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    )
+                },
+            )
+        self.assertEqual(code, 200, body)
+        empty_preview = json.loads(body)["preview"]
+        self.assertGreater(empty_preview["unplacedCount"], 0)
+        code, commit = self.post_json_form(
             "/g/g-zeus/intake",
-            {"role": "operator", "action": "commit", "intake_id": preview["id"]},
+            {"role": "operator", "action": "commit", "intake_id": empty_preview["id"]},
         )
-        self.assertEqual(again["code"], "intake_unplaced_tabs")
-        self.assertEqual(code, 409)
+        self.assertEqual(code, 409, commit)
+        self.assertEqual(commit["code"], "intake_unplaced_tabs")
 
     def test_csv_xls_and_oversize_never_reach_parser(self):
         code, csv_body = self.post_multipart_status(
@@ -176,3 +225,84 @@ class FaceIntakeTest(NextFaceTest):
         code, body = self.post_status("/g/g-zeus/intake", {"role": "member", "action": "commit"})
         self.assertEqual(code, 403)
         self.assertNotIn("synthetic-delta", body)
+
+    def test_synthetic_guild_preview_groups_and_never_posts_amount(self):
+        page = self.get("/g/g-zeus?role=operator&area=intake")
+        self.assertIn("계산에 쓰는 시트", page)
+        self.assertIn("계산 결과 시트 (검산)", page)
+        self.assertIn("계산과 무관한 시트", page)
+        self.assertRegex(page, r'id="intake-commit"[^>]*disabled')
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "synthetic-guild.xlsx"
+            _xlsx_vector(path, "synthetic_guild")
+            code, body = self.post_multipart_status(
+                "/g/g-zeus/intake",
+                {"role": "operator"},
+                {
+                    "file": (
+                        "synthetic-guild.xlsx",
+                        path.read_bytes(),
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    )
+                },
+            )
+        self.assertEqual(code, 200, body)
+        payload = json.loads(body)
+        preview = payload["preview"]
+        by_name = {tab["tabName"]: tab for tab in preview["tabs"]}
+        self.assertEqual(by_name["보스 참여 기록"]["calcRole"], "input")
+        self.assertEqual(by_name["보스 참여 기록"]["area"], "guild")
+        self.assertEqual(by_name["내판가표"]["calcRole"], "input")
+        self.assertEqual(by_name["내판가표"]["area"], "bank")
+        self.assertEqual(by_name["내판가표"]["bankTab"], "split")
+        self.assertEqual(by_name["3주차 정산내역"]["calcRole"], "result")
+        self.assertEqual(by_name["3주차 정산내역"]["area"], "bank")
+        self.assertEqual(by_name["3주차 정산내역"]["bankTab"], "checks")
+        self.assertNotEqual(by_name["3주차 정산내역"]["bankTab"], "ledger")
+        self.assertEqual(by_name["입출금 내역"]["calcRole"], "ledger")
+        self.assertEqual(by_name["연합 규칙"]["calcRole"], "none")
+        self.assertEqual(by_name["연합 규칙"]["area"], "memo")
+        self.assertEqual(by_name["작업시트2"]["calcRole"], "none")
+        self.assertEqual(by_name["작업시트2"]["area"], "source")
+        self.assertEqual(by_name["메모장"]["calcRole"], "input")
+        self.assertIn("name_conflict", by_name["메모장"]["flags"])
+        self.assertIn("external_ref", by_name["외부참조"]["flags"])
+        self.assertEqual(preview["unplacedCount"], 0)
+        for tab in preview["tabs"]:
+            self.assertEqual(tab["amountEffect"], "none")
+            if tab["feeds"]:
+                self.assertNotEqual(tab["calcRole"], "none", tab["tabName"])
+        roles = {tab["calcRole"] for tab in preview["tabs"]}
+        self.assertTrue({"input", "ledger"} & roles)
+        self.assertIn("result", roles)
+        self.assertIn("none", roles)
+
+    def test_unplaced_tabs_keep_commit_disabled(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "no-formula.xlsx"
+            _xlsx_vector(path, "no_formulas")
+            code, body = self.post_multipart_status(
+                "/g/g-zeus/intake",
+                {"role": "operator"},
+                {
+                    "file": (
+                        "synthetic-no-formula.xlsx",
+                        path.read_bytes(),
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    )
+                },
+            )
+        self.assertEqual(code, 200, body)
+        preview = json.loads(body)["preview"]
+        self.assertGreater(preview["unplacedCount"], 0)
+        self.assertTrue(all(tab["area"] == "unplaced" for tab in preview["tabs"]))
+        self.assertTrue(all(tab["amountEffect"] == "none" for tab in preview["tabs"]))
+        page = self.get("/g/g-zeus?role=operator&area=intake")
+        self.assertIn("계산에 쓰는 시트", page)
+        self.assertRegex(page, r'id="intake-commit"[^>]*disabled')
+        code, commit = self.post_json_form(
+            "/g/g-zeus/intake",
+            {"role": "operator", "action": "commit", "intake_id": preview["id"]},
+        )
+        self.assertEqual(code, 409, commit)
+        self.assertEqual(commit["code"], "intake_unplaced_tabs")

@@ -1,0 +1,221 @@
+{
+  "synthetic_guild": {
+    "file_name": "synthetic-guild.xlsx",
+    "tabs": [
+      {
+        "name": "보스 참여 기록",
+        "rows": [
+          [{"v": "이름", "f": null}, {"v": "참여", "f": null}],
+          [{"v": "synthetic-alpha", "f": null}, {"v": "O", "f": null}],
+          [{"v": "synthetic-bravo", "f": null}, {"v": "X", "f": null}]
+        ]
+      },
+      {
+        "name": "내판가표",
+        "rows": [
+          [{"v": "아이템", "f": null}, {"v": null, "f": null}, {"v": "가격", "f": null}],
+          [{"v": "synthetic-item-a", "f": null}, {"v": null, "f": null}, {"v": "500", "f": null}],
+          [{"v": "synthetic-item-b", "f": null}, {"v": null, "f": null}, {"v": "700", "f": null}]
+        ]
+      },
+      {
+        "name": "3주차 정산내역",
+        "rows": [
+          [{"v": "항목", "f": null}, {"v": "값", "f": null}],
+          [{"v": "합계", "f": null}, {"v": "1", "f": "=SUMIF('보스 참여 기록'!B:B,\"O\",'내판가표'!C:C)/COUNTA('보스 참여 기록'!A:A)+'메모장'!A2"}],
+          [{"v": "인원", "f": null}, {"v": "2", "f": "=COUNTA('보스 참여 기록'!A:A)"}]
+        ]
+      },
+      {
+        "name": "입출금 내역",
+        "rows": [
+          [{"v": "날짜", "f": null}, {"v": "금액", "f": null}],
+          [{"v": "2026-11-01", "f": null}, {"v": "1000", "f": null}],
+          [{"v": "2026-11-02", "f": null}, {"v": "2500", "f": null}]
+        ]
+      },
+      {
+        "name": "연합 규칙",
+        "rows": [
+          [{"v": "출석은 직접 넣어요", "f": null}]
+        ]
+      },
+      {
+        "name": "작업시트2",
+        "rows": [
+          [{"v": "3", "f": null}, {"v": "7", "f": null}]
+        ]
+      },
+      {
+        "name": "메모장",
+        "rows": [
+          [{"v": "가중", "f": null}],
+          [{"v": "0.5", "f": null}]
+        ]
+      },
+      {
+        "name": "외부참조",
+        "rows": [
+          [{"v": null, "f": "=[Other.xlsx]Sheet1!A1"}]
+        ]
+      }
+    ],
+    "expect": [
+      {
+        "tab": "보스 참여 기록",
+        "calc_role": "input",
+        "area": "guild",
+        "bank_tab": null,
+        "feeds": ["3주차 정산내역"],
+        "fed_by": [],
+        "formula_cells": 0,
+        "literal_cells": 6,
+        "evidence": ["referenced_by:3주차 정산내역", "formula_ratio:0.00", "name:참여"],
+        "flags": [],
+        "status": "proposed",
+        "amount_effect": "none"
+      },
+      {
+        "tab": "내판가표",
+        "calc_role": "input",
+        "area": "bank",
+        "bank_tab": "split",
+        "feeds": ["3주차 정산내역"],
+        "fed_by": [],
+        "formula_cells": 0,
+        "literal_cells": 6,
+        "evidence": ["referenced_by:3주차 정산내역", "formula_ratio:0.00", "name:내판"],
+        "flags": [],
+        "status": "proposed",
+        "amount_effect": "none"
+      },
+      {
+        "tab": "3주차 정산내역",
+        "calc_role": "result",
+        "area": "bank",
+        "bank_tab": "checks",
+        "feeds": [],
+        "fed_by": ["보스 참여 기록", "내판가표", "메모장"],
+        "formula_cells": 2,
+        "literal_cells": 4,
+        "evidence": ["formula_ratio:0.33", "name:정산"],
+        "flags": [],
+        "status": "proposed",
+        "amount_effect": "none"
+      },
+      {
+        "tab": "입출금 내역",
+        "calc_role": "ledger",
+        "area": "bank",
+        "bank_tab": "ledger",
+        "feeds": [],
+        "fed_by": [],
+        "formula_cells": 0,
+        "literal_cells": 6,
+        "evidence": ["formula_ratio:0.00", "name:입출금"],
+        "flags": [],
+        "status": "proposed",
+        "amount_effect": "none"
+      },
+      {
+        "tab": "연합 규칙",
+        "calc_role": "none",
+        "area": "memo",
+        "bank_tab": null,
+        "feeds": [],
+        "fed_by": [],
+        "formula_cells": 0,
+        "literal_cells": 1,
+        "evidence": ["formula_ratio:0.00", "name:규칙"],
+        "flags": [],
+        "status": "proposed",
+        "amount_effect": "none"
+      },
+      {
+        "tab": "작업시트2",
+        "calc_role": "none",
+        "area": "source",
+        "bank_tab": null,
+        "feeds": [],
+        "fed_by": [],
+        "formula_cells": 0,
+        "literal_cells": 2,
+        "evidence": ["formula_ratio:0.00", "name:작업시트"],
+        "flags": [],
+        "status": "proposed",
+        "amount_effect": "none"
+      },
+      {
+        "tab": "메모장",
+        "calc_role": "input",
+        "area": "guild",
+        "bank_tab": null,
+        "feeds": ["3주차 정산내역"],
+        "fed_by": [],
+        "formula_cells": 0,
+        "literal_cells": 2,
+        "evidence": ["referenced_by:3주차 정산내역", "formula_ratio:0.00", "name:메모"],
+        "flags": ["name_conflict"],
+        "status": "proposed",
+        "amount_effect": "none"
+      },
+      {
+        "tab": "외부참조",
+        "calc_role": "none",
+        "area": "source",
+        "bank_tab": null,
+        "feeds": [],
+        "fed_by": [],
+        "formula_cells": 1,
+        "literal_cells": 0,
+        "evidence": ["formula_ratio:1.00"],
+        "flags": ["external_ref"],
+        "status": "proposed",
+        "amount_effect": "none"
+      }
+    ]
+  },
+  "no_formulas": {
+    "file_name": "synthetic-no-formula.xlsx",
+    "tabs": [
+      {
+        "name": "시트1",
+        "rows": [[{"v": "a", "f": null}]]
+      },
+      {
+        "name": "시트2",
+        "rows": [[{"v": "b", "f": null}]]
+      }
+    ],
+    "expect": [
+      {
+        "tab": "시트1",
+        "calc_role": "none",
+        "area": "unplaced",
+        "bank_tab": null,
+        "feeds": [],
+        "fed_by": [],
+        "formula_cells": 0,
+        "literal_cells": 1,
+        "evidence": ["formula_ratio:0.00"],
+        "flags": [],
+        "status": "proposed",
+        "amount_effect": "none"
+      },
+      {
+        "tab": "시트2",
+        "calc_role": "none",
+        "area": "unplaced",
+        "bank_tab": null,
+        "feeds": [],
+        "fed_by": [],
+        "formula_cells": 0,
+        "literal_cells": 1,
+        "evidence": ["formula_ratio:0.00"],
+        "flags": [],
+        "status": "proposed",
+        "amount_effect": "none"
+      }
+    ]
+  }
+}

@@ -48,6 +48,32 @@ function rosterNamesFromTabs(tabs) {
   return names;
 }
 
+function asList(value) {
+  return Array.isArray(value) ? value : [];
+}
+
+function publicTab(tab) {
+  return {
+    id: tab.id,
+    tabIndex: tab.tabIndex,
+    tabName: tab.tabName,
+    area: tab.area,
+    proposedArea: tab.proposedArea,
+    cells: tab.cells,
+    tabHash: Buffer.from(tab.tabHash).toString("hex"),
+    calcRole: tab.calcRole || "none",
+    bankTab: tab.bankTab ?? null,
+    feeds: asList(tab.feeds),
+    fedBy: asList(tab.fedBy),
+    formulaCells: Number(tab.formulaCells || 0),
+    literalCells: Number(tab.literalCells || 0),
+    evidence: asList(tab.evidence),
+    flags: asList(tab.flags),
+    status: tab.status || "proposed",
+    amountEffect: "none",
+  };
+}
+
 function publicIntake(intake, tabs, proposals, characters) {
   const tabRows = tabs.filter((tab) => tab.intakeId === intake.id);
   const unplacedCount = tabRows.filter((tab) => tab.area === "unplaced").length;
@@ -59,15 +85,7 @@ function publicIntake(intake, tabs, proposals, characters) {
     workbookHash: Buffer.from(intake.workbookHash).toString("hex"),
     committedAt: intake.committedAt,
     unplacedCount,
-    tabs: tabRows.map((tab) => ({
-      id: tab.id,
-      tabIndex: tab.tabIndex,
-      tabName: tab.tabName,
-      area: tab.area,
-      proposedArea: tab.proposedArea,
-      cells: tab.cells,
-      tabHash: Buffer.from(tab.tabHash).toString("hex"),
-    })),
+    tabs: tabRows.map(publicTab),
     roster: proposals
       .filter((row) => row.intakeId === intake.id)
       .map((row) => ({
@@ -117,6 +135,16 @@ export function intakeFixtureMethods(state) {
           proposedArea: proposed,
           cells: JSON.parse(JSON.stringify(tab.rows || tab.cells || [])),
           tabHash: asHash(tab.hash),
+          calcRole: tab.calcRole || tab.calc_role || "none",
+          bankTab: tab.bankTab ?? tab.bank_tab ?? null,
+          feeds: asList(tab.feeds),
+          fedBy: asList(tab.fedBy || tab.fed_by),
+          formulaCells: Number(tab.formulaCells ?? tab.formula_cells ?? 0),
+          literalCells: Number(tab.literalCells ?? tab.literal_cells ?? 0),
+          evidence: asList(tab.evidence),
+          flags: asList(tab.flags),
+          status: tab.status || "proposed",
+          amountEffect: "none",
         };
         state.sheetTabs.push(row);
         storedTabs.push(row);
@@ -174,6 +202,7 @@ export function intakeFixtureMethods(state) {
           tabName: row.tabName,
           area: row.area,
           tabIndex: row.tabIndex,
+          calcRole: row.calcRole || "none",
         }));
     },
     async sourceTab(guildId, tabId, userId) {
@@ -186,6 +215,7 @@ export function intakeFixtureMethods(state) {
         id: tab.id,
         tabName: tab.tabName,
         area: tab.area,
+        calcRole: tab.calcRole || "none",
         cells: tab.cells.slice(0, 200),
       };
     },

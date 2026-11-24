@@ -11,6 +11,13 @@ const AREA_LABEL = {
   source: "원본 보기",
 };
 
+const ROLE_LABEL = {
+  input: "입력",
+  result: "검산",
+  ledger: "원장",
+  none: "무관",
+};
+
 function roleQuery() {
   if (typeof window === "undefined") return "";
   return new URLSearchParams(window.location.search).get("role") || "";
@@ -62,6 +69,9 @@ export function SourceTabs({ guild }) {
                 {tab.tabName}
               </button>
               <span className={styles.chip}>{AREA_LABEL[tab.area] || tab.area}</span>
+              {tab.calcRole ? (
+                <span className={styles.roleChip}>{ROLE_LABEL[tab.calcRole] || tab.calcRole}</span>
+              ) : null}
             </li>
           ))}
         </ul>

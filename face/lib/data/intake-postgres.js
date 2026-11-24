@@ -35,15 +35,43 @@ function rosterNamesFromTabs(tabs) {
   return names;
 }
 
+function asList(value) {
+  return Array.isArray(value) ? value : [];
+}
+
+function cellCounts(cells) {
+  let formulaCells = 0;
+  let literalCells = 0;
+  for (const row of cells || []) {
+    for (const cell of row || []) {
+      if (cell?.f) formulaCells += 1;
+      else if (cell?.v != null && String(cell.v) !== "") literalCells += 1;
+    }
+  }
+  return { formulaCells, literalCells };
+}
+
 function mapTab(row) {
+  const cells = row.cells;
+  const counts = cellCounts(cells);
   return {
     id: Number(row.id),
     tabIndex: Number(row.tab_index),
     tabName: row.tab_name,
     area: row.area,
     proposedArea: row.proposed_area,
-    cells: row.cells,
+    cells,
     tabHash: hexOf(row.tab_hash),
+    calcRole: row.calc_role || "none",
+    bankTab: row.bank_tab ?? null,
+    feeds: asList(row.feeds),
+    fedBy: asList(row.fed_by),
+    formulaCells: counts.formulaCells,
+    literalCells: counts.literalCells,
+    evidence: asList(row.evidence),
+    flags: asList(row.flags),
+    status: "proposed",
+    amountEffect: "none",
   };
 }
 
@@ -68,9 +96,14 @@ export function intakePostgresMethods(asUser) {
         for (const [index, tab] of list.entries()) {
           const proposed = tab.proposedArea || tab.area || "unplaced";
           const area = tab.area || proposed;
+          const feeds = asList(tab.feeds);
+          const fedBy = asList(tab.fedBy || tab.fed_by);
+          const evidence = asList(tab.evidence);
+          const flags = asList(tab.flags);
           await tx`
             insert into guildops_v07.sheet_tabs (
-              guild_id, intake_id, tab_index, tab_name, area, proposed_area, cells, tab_hash
+              guild_id, intake_id, tab_index, tab_name, area, proposed_area, cells, tab_hash,
+              calc_role, bank_tab, feeds, fed_by, evidence, flags
             ) values (
               ${guildId}::uuid,
               ${intake.id}::uuid,
@@ -79,7 +112,13 @@ export function intakePostgresMethods(asUser) {
               ${area},
               ${proposed},
               ${tx.json(tab.rows || tab.cells || [])}::jsonb,
-              ${asHash(tab.hash)}
+              ${asHash(tab.hash)},
+              ${tab.calcRole || tab.calc_role || "none"},
+              ${tab.bankTab ?? tab.bank_tab ?? null},
+              ${tx.array(feeds)}::text[],
+              ${tx.array(fedBy)}::text[],
+              ${tx.array(evidence)}::text[],
+              ${tx.array(flags)}::text[]
             )
           `;
         }
@@ -90,7 +129,8 @@ export function intakePostgresMethods(asUser) {
           `;
         }
         const stored = await tx`
-          select id, tab_index, tab_name, area, proposed_area, cells, tab_hash
+          select id, tab_index, tab_name, area, proposed_area, cells, tab_hash,
+                 calc_role, bank_tab, feeds, fed_by, evidence, flags
           from guildops_v07.sheet_tabs
           where intake_id = ${intake.id}::uuid
           order by tab_index
@@ -152,7 +192,8 @@ export function intakePostgresMethods(asUser) {
           throw err;
         }
         const stored = await tx`
-          select id, tab_index, tab_name, area, proposed_area, cells, tab_hash
+          select id, tab_index, tab_name, area, proposed_area, cells, tab_hash,
+                 calc_role, bank_tab, feeds, fed_by, evidence, flags
           from guildops_v07.sheet_tabs
           where intake_id = ${intake.id}::uuid
           order by tab_index
@@ -187,7 +228,7 @@ export function intakePostgresMethods(asUser) {
     async listSourceTabs(guildId, userId) {
       return asUser(userId, async (tx) => {
         const rows = await tx`
-          select t.id, t.tab_name, t.area, t.tab_index
+          select t.id, t.tab_name, t.area, t.tab_index, t.calc_role
           from guildops_v07.sheet_tabs t
           join guildops_v07.sheet_intakes i
             on i.id = t.intake_id and i.guild_id = t.guild_id
@@ -200,13 +241,14 @@ export function intakePostgresMethods(asUser) {
           tabName: row.tab_name,
           area: row.area,
           tabIndex: Number(row.tab_index),
+          calcRole: row.calc_role || "none",
         }));
       });
     },
     async sourceTab(guildId, tabId, userId) {
       return asUser(userId, async (tx) => {
         const rows = await tx`
-          select t.id, t.tab_name, t.area, t.cells
+          select t.id, t.tab_name, t.area, t.cells, t.calc_role
           from guildops_v07.sheet_tabs t
           join guildops_v07.sheet_intakes i
             on i.id = t.intake_id and i.guild_id = t.guild_id
@@ -225,6 +267,7 @@ export function intakePostgresMethods(asUser) {
           id: Number(row.id),
           tabName: row.tab_name,
           area: row.area,
+          calcRole: row.calc_role || "none",
           cells,
         };
       });

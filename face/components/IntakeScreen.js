@@ -12,6 +12,46 @@ const AREA_LABEL = {
   unplaced: "자리 없음",
 };
 
+const ROLE_LABEL = {
+  input: "입력",
+  result: "검산",
+  ledger: "원장",
+  none: "무관",
+};
+
+const GROUPS = [
+  {
+    id: "calc-used",
+    title: "계산에 쓰는 시트",
+    pick: (tab) => tab.calcRole === "input" || tab.calcRole === "ledger",
+  },
+  {
+    id: "calc-result",
+    title: "계산 결과 시트 (검산)",
+    pick: (tab) => tab.calcRole === "result",
+  },
+  {
+    id: "calc-unused",
+    title: "계산과 무관한 시트",
+    pick: (tab) => tab.calcRole !== "input" && tab.calcRole !== "ledger" && tab.calcRole !== "result",
+  },
+];
+
+function evidenceLine(tab) {
+  const parts = [];
+  const feeds = tab.feeds || [];
+  if (feeds.length) parts.push(`${feeds[0]}이 이 탭을 읽어요`);
+  const formulaCells = tab.formulaCells ?? tab.formula_cells ?? 0;
+  if (formulaCells) parts.push(`수식 ${formulaCells}칸`);
+  const nameEv = (tab.evidence || []).find((item) => String(item).startsWith("name:"));
+  if (nameEv) parts.push(`이름: ${String(nameEv).slice(5)}`);
+  return parts.join(" · ");
+}
+
+function hasConflict(tab) {
+  return (tab.flags || []).includes("name_conflict");
+}
+
 function roleQuery() {
   if (typeof window === "undefined") return "";
   return new URLSearchParams(window.location.search).get("role") || "";
@@ -146,34 +186,54 @@ export function IntakeScreen({ guild, role }) {
           {notice}
         </p>
       ) : null}
-      {preview ? (
-        <ul id="intake-tabs" className={styles.tabList}>
-          {(preview.tabs || []).map((tab) => (
-            <li
-              key={tab.tabIndex}
-              className={`${styles.tabRow} ${tab.area === "unplaced" ? styles.tabRowUnplaced : ""}`}
-            >
-              <span className={styles.tabName}>{tab.tabName}</span>
-              <span className={styles.chip}>{AREA_LABEL[tab.proposedArea] || AREA_LABEL[tab.area]}</span>
-              <select
-                className={styles.select}
-                value={tab.area === "unplaced" ? "" : tab.area}
-                onChange={(event) => onPlace(tab.tabIndex, event.target.value)}
-                aria-label={`${tab.tabName} 자리`}
-              >
-                <option value="" disabled>
-                  자리를 골라 주세요
-                </option>
-                <option value="guild">길드관리</option>
-                <option value="bank">은행관리</option>
-                <option value="memo">기타메모</option>
-                <option value="source">원본 보기</option>
-              </select>
-              {tab.area === "unplaced" ? <p className={styles.hint}>자리를 골라 주세요</p> : null}
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      <div id="intake-tabs">
+        {GROUPS.map((group) => {
+          const tabs = (preview?.tabs || []).filter(group.pick);
+          return (
+            <section key={group.id} className={styles.group}>
+              <h2 id={group.id} className={styles.groupTitle}>
+                {group.title}
+              </h2>
+              {preview && tabs.length ? (
+                <ul className={styles.tabList}>
+                  {tabs.map((tab) => (
+                    <li
+                      key={tab.tabIndex}
+                      className={`${styles.tabRow} ${tab.area === "unplaced" ? styles.tabRowUnplaced : ""}`}
+                      data-calc-role={tab.calcRole || "none"}
+                    >
+                      <span className={styles.tabName}>{tab.tabName}</span>
+                      <span className={styles.chip}>{AREA_LABEL[tab.area] || AREA_LABEL[tab.proposedArea]}</span>
+                      <span className={styles.roleChip}>{ROLE_LABEL[tab.calcRole] || tab.calcRole}</span>
+                      <select
+                        className={styles.select}
+                        value={tab.area === "unplaced" ? "" : tab.area}
+                        onChange={(event) => onPlace(tab.tabIndex, event.target.value)}
+                        aria-label={`${tab.tabName} 자리`}
+                      >
+                        <option value="" disabled>
+                          자리를 골라 주세요
+                        </option>
+                        <option value="guild">길드관리</option>
+                        <option value="bank">은행관리</option>
+                        <option value="memo">기타메모</option>
+                        <option value="source">원본 보기</option>
+                      </select>
+                      {evidenceLine(tab) ? <p className={styles.evidence}>{evidenceLine(tab)}</p> : null}
+                      {hasConflict(tab) ? (
+                        <p className={styles.conflict}>이름은 메모인데 계산에 쓰여요</p>
+                      ) : null}
+                      {tab.area === "unplaced" ? <p className={styles.hint}>자리를 골라 주세요</p> : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="sub">이 묶음에 시트가 없어요.</p>
+              )}
+            </section>
+          );
+        })}
+      </div>
       <div className={styles.actions}>
         <button
           id="intake-commit"
