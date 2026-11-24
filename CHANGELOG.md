@@ -596,3 +596,14 @@
 - 세션·초대는 `find_session`·`insert_session`·`revoke_session`·`redeem_invite`·`insert_invite` 디파이너 함수다. `set search_path = guildops_v07, pg_temp`.
 - Next postgres 트랜잭션은 `set local role guildops_app` 다음에 `app.user_id`를 싣는다. 표 주인 연결은 RLS를 건너뛰므로 이 역할이 두 번째 방어다.
 - 정적 검사는 정책에 `TO guildops_app`이 없거나 디파이너에 `set search_path`가 없으면 거절한다. `005_app_role.sql`은 저장소에 있고 이 변경에서 원격 적용하지 않았다. 다음은 플랜 15b다.
+
+## 0.2.8 기록 — 2026-11-24 — 플랜 15b 사용량 화면
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다. 새 D##는 없다.
+
+- 서비스 관리자(`users.is_admin`)만 `/admin/usage`에서 모델 호출 합계와 최근 호출을 본다. 세션이 없거나 길드 역할만 있으면 404다.
+- 합계는 일·기능·모델·백엔드·길드 묶음이고 기간은 1일·7일·1달이다. 프롬프트·이미지·응답 원문은 칸도 인자도 거절한다.
+- JS 로거 `face/lib/usage.js` `recordModelCall`이 Python `record_model_call`과 같이 토큰·비용만 남긴다. 픽스처는 합성 로그 스무 줄이다.
+- 760px 아래는 `.usage-card-row`로 접힌다. V20은 R47이다. 다음은 플랜 15 웹 배포다.
+
+- 2026-11-24 검증자 수정: `model_usage_logs`는 관리자만 읽는다(`006_usage_admin_only.sql`, 길드원은 0행). 입장 화면의 역할 선택 링크는 로컬 합성 모드에서만 보인다. 첫 배포 https://guildops-gray.vercel.app (합성 데모).

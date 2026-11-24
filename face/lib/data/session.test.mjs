@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 
-import { resolveGuildAccess, resolveWriteAccess } from "./access.js";
+import { resolveAdminAccess, resolveGuildAccess, resolveWriteAccess } from "./access.js";
 import { sameOrigin } from "./csrf.js";
 import { DEMO, createFixtureStore } from "./fixture.js";
 import {
@@ -168,6 +168,42 @@ test("demo guild is readable without a session and writes are refused", async ()
   });
   assert.equal(write.ok, false);
   assert.equal(write.status, 403);
+});
+
+test("guild roles and missing session cannot open admin usage", async () => {
+  const store = createFixtureStore();
+  const none = await resolveAdminAccess({ cookieValue: "", store });
+  assert.equal(none.ok, false);
+  assert.equal(none.status, 404);
+  for (const role of ["member", "operator", "approver"]) {
+    const access = await resolveAdminAccess({
+      roleHint: role,
+      cookieValue: "",
+      store,
+    });
+    assert.equal(access.ok, false);
+    assert.equal(access.status, 404);
+  }
+  const admin = await resolveAdminAccess({
+    adminHint: true,
+    cookieValue: "",
+    store,
+  });
+  assert.equal(admin.ok, true);
+});
+
+test("production mode ignores ?admin=1", async () => {
+  process.env.NODE_ENV = "production";
+  delete process.env.GUILDOPS_FACE_DEV_ROLE;
+  assert.equal(allowDevRoleOverride(), false);
+  const store = createFixtureStore();
+  const access = await resolveAdminAccess({
+    adminHint: true,
+    cookieValue: "",
+    store,
+  });
+  assert.equal(access.ok, false);
+  assert.equal(access.status, 404);
 });
 
 test("no session on a non-demo guild is 401", async () => {

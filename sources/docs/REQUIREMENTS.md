@@ -1,6 +1,6 @@
 # 요구사항 — 기본 가지 로컬 초안
 
-기준: 파운데이션 `0.2.8`의 코드와 테스트. 2026-11-24 v0.7 방향(D50–D65)의 목표 요구는 아래 "v0.7 목표 요구" 표에 따로 있고, 진입점이 생기기 전에는 지금 요구가 아니다. 각 항목은 그 진입점이 지금 지키는 동작이다. R40은 Postgres 정산이며 아직 진입점이 없다. V10·V16은 R39·R43으로 옮겼다. V13과 V20의 표는 R44·R45로 옮겼다. 측정값, 출시, Discord, 공식 게임 API, 스키마 잠금은 요구로 적지 않는다. 다음 손은 `NEXT.md`다. 끝난 플랜은 `goals/archive/plans/`다. 열린 플랜은 `goals/v0.7-direction.md`다. 채택된 목표 면은 7일 대시보드(전투력 포함)와 챗봇이다. 기능 설명은 `sources/docs/FUNCTIONAL_SPEC.md`, 흐름과 DB는 `sources/docs/ARCHITECTURE.md`다.
+기준: 파운데이션 `0.2.8`의 코드와 테스트. 2026-11-24 v0.7 방향(D50–D65)의 목표 요구는 아래 "v0.7 목표 요구" 표에 따로 있고, 진입점이 생기기 전에는 지금 요구가 아니다. 각 항목은 그 진입점이 지금 지키는 동작이다. R40은 Postgres 정산이며 아직 진입점이 없다. V10·V16은 R39·R43으로 옮겼다. V13의 표는 R44로 옮겼다. V20 화면은 R47이다. 측정값, 출시, Discord, 공식 게임 API, 스키마 잠금은 요구로 적지 않는다. 다음 손은 `NEXT.md`다. 끝난 플랜은 `goals/archive/plans/`다. 열린 플랜은 `goals/v0.7-direction.md`다. 채택된 목표 면은 7일 대시보드(전투력 포함)와 챗봇이다. 기능 설명은 `sources/docs/FUNCTIONAL_SPEC.md`, 흐름과 DB는 `sources/docs/ARCHITECTURE.md`다.
 
 > **원점 참고**: 아이디어의 출발은 `sources/origin/ORIGIN_CONVERSATION.md`에 정리된 민석·김병성 대화다. 핵심 우선순위는 “참여자 체크(코드 or 스샷 AI)를 소비자 입장에서 간단하게” + “엔빵으로 먼저 완성 후 은행·투명 조회”. 현재 요구사항은 그 중 로컬·결정론적 정산 루프를 먼저 닫는 부분이다. Discord/OCR 출석, 다계정 연결은 이후 갭.
 
@@ -50,8 +50,9 @@
 | R43 | 대시보드 기간은 1일 / 7일 / 1달이고 기본은 7일이다. `#period`와 `#range`가 모든 작업 화면에 있다. 기간을 바꾸면 날짜가 있는 반영 줄 목록과 범위 문구만 바뀐다. 반영된 칩 금액은 초안이 되지 않고, 반영되지 않은 줄은 더하지 않는다. 합성 픽스처의 7일은 `2026-11-17 – 2026-11-23`, 1일은 `2026-11-23`, 1달은 `2026-10-25 – 2026-11-23`이다. | `./bin/guildops-face`, `python3 -m unittest service.test_next_face` |
 | R40 | **다음 손. 아직 진입점 없음.** `equal_split`·길드 잔여·`approver_must_differ`는 Postgres 함수다. 지금 계산은 R4·R6다. | `goals/plans/12-sql-split.md` |
 | R44 | DB는 `ax-guildops` 하나다. 스키마 `guildops_v07`에서 묶음 표의 기본 키는 UUID, 하위 표는 bigint identity다. 길드 안 참조는 복합 외래키 `(guild_id, …)`다. A 길드 일정에 B 길드 캐릭터를 넣거나, 제우스 길드에 로드나인 캐릭터를 넣으면 삽입이 실패한다. 기간 인덱스 `(guild_id, 부모, 시각)`. 세션은 `token_hash`만 둔다. `public`은 건드리지 않는다. | `schema/v07/`, `python3 check/check_v07_schema.py`, `./bin/guildops-v07-apply`, `GUILDOPS_V07_LIVE=1 python3 -m unittest service.test_v07_remote` |
-| R45 | 모델 호출 한 줄은 `guildops_v07.model_usage_logs`에 남긴다. 기능·백엔드·모델·토큰·비용·지연·성공·길드·사용자만 둔다. 이미지·프롬프트·응답 원문은 칸도 인자도 거절한다. `/admin/usage` 화면은 플랜 15b. | `service/usage_log.py` `record_model_call`, `python3 -m unittest service.test_usage_log` |
-| R46 | 모든 Next 면 화면·POST는 세션으로 권한을 판정한다. 쿠키 `go_session`(HttpOnly, SameSite=Lax, Path=/, Max-Age 30일, 배포에서 Secure) → sha256 해시로 찾은 세션(만료·철회 확인) → 사용자 → 멤버십 → 길드·역할. 판정 함수는 `requireGuildRole` 하나다. 세션 없음·만료·철회는 실제 길드 데이터 없이 401이다. 다른 길드 멤버십은 403이고 금액이 없다. 구성원의 `/tonight`·`/connect`·`/invites`·`/approve`는 403이다. Discord 전에는 총무 초대 링크가 세션을 만든다(provider `invite`). 초대는 한 번만 쓰고, 만료·재사용은 거절한다. 토큰 원문은 저장하지 않고 해시만 둔다. 데모 길드(`is_demo`)는 세션 없이 구성원 보기로 읽고 쓰기는 거절한다. 배포와 postgres 백엔드에서는 `?role=`을 무시한다. POST는 같은 출처만 받는다. 데이터 층은 `fixture` 또는 `postgres`(`guildops_v07`)다. postgres 트랜잭션은 `set local role guildops_app` 다음에 `app.user_id`를 싣는다. 세션·초대 표는 앱 역할에 직접 권한이 없고 디파이너 함수만 쓴다. | `face/lib/data/`, `python3 -m unittest service.test_next_face`, `cd face && node --test lib/data/`, `python3 check/check_v07_schema.py`, `GUILDOPS_V07_LIVE=1 python3 -m unittest service.test_v07_session_remote` |
+| R45 | 모델 호출 한 줄은 `guildops_v07.model_usage_logs`에 남긴다. 기능·백엔드·모델·토큰·비용·지연·성공·길드·사용자만 둔다. 이미지·프롬프트·응답 원문은 칸도 인자도 거절한다. 화면은 R47. | `service/usage_log.py` `record_model_call`, `face/lib/usage.js` `recordModelCall`, `python3 -m unittest service.test_usage_log`, `cd face && node --test lib/` |
+| R46 | 모든 Next 면 화면·POST는 세션으로 권한을 판정한다. 쿠키 `go_session`(HttpOnly, SameSite=Lax, Path=/, Max-Age 30일, 배포에서 Secure) → sha256 해시로 찾은 세션(만료·철회 확인) → 사용자 → 멤버십 → 길드·역할. 판정 함수는 `requireGuildRole` 하나다. 세션 없음·만료·철회는 실제 길드 데이터 없이 401이다. 다른 길드 멤버십은 403이고 금액이 없다. 구성원의 `/tonight`·`/connect`·`/invites`·`/approve`는 403이다. Discord 전에는 총무 초대 링크가 세션을 만든다(provider `invite`). 초대는 한 번만 쓰고, 만료·재사용은 거절한다. 토큰 원문은 저장하지 않고 해시만 둔다. 데모 길드(`is_demo`)는 세션 없이 구성원 보기로 읽고 쓰기는 거절한다. 배포와 postgres 백엔드에서는 `?role=`을 무시한다. POST는 같은 출처만 받는다. 데이터 층은 `fixture` 또는 `postgres`(`guildops_v07`)다. postgres 트랜잭션은 `set local role guildops_app` 다음에 `app.user_id`를 싣는다. 세션·초대 표는 앱 역할에 직접 권한이 없고 디파이너 함수만 쓴다. | `face/lib/data/`, `python3 -m unittest service.test_next_face`, `cd face && node --test lib/`, `python3 check/check_v07_schema.py`, `GUILDOPS_V07_LIVE=1 python3 -m unittest service.test_v07_session_remote` |
+| R47 | 서비스 관리자(`users.is_admin`)만 `GET /admin/usage`를 본다. 세션이 없거나 길드 역할만 있으면 404이고 숫자가 없다. 합계는 기간 안 픽스처 로그 줄의 합이다. 프롬프트·이미지·결과 칸이 없다. 760px 아래는 `.usage-card-row`로 접힌다. 픽스처 개발만 `?admin=1`이 합성 관리자를 고른다. | `face/app/admin/usage/page.js`, `python3 -m unittest service.test_next_face` |
 
 ## v0.7 목표 요구 (진입점 없음)
 
@@ -75,10 +76,10 @@
 | V17 | 입찰은 일반 자동 입찰 경매 규칙(v0.7 05절)을 따른다. 동률은 공개 추첨. 우선 룰(클래스 우선, 전투력 우선, 없음)을 아이템 종류별로 길드가 바꿀 수 있고, 기본은 스킬류 = 전투력 우선, 나머지 = 없음. | 18 |
 | V18 | **R46으로 옮김.** 세션 쿠키·초대 링크·데모 길드·`requireGuildRole`은 플랜 15a가 Next 면에 넣었다. | 15a |
 | V19 | 모든 면 화면은 375px 폭에서 가로 스크롤이 없고, 760px 아래에서 아래 탭 바와 카드 줄로 바뀐다. 면 플랜의 완료 조건에 375px·1280px 확인이 있다(D63). | 모든 면 플랜 |
-| V20 | 서비스 관리자만 `/admin/usage`에서 일·기능·모델·길드별 합계를 본다. 길드 역할로는 못 본다(D64). 표와 호출 기록은 R45. | 15b |
+| V20 | **R47으로 옮김.** 서비스 관리자만 `/admin/usage`를 본다. 길드 역할은 404다(D64). 표와 호출 기록은 R45. | 15b |
 | V21 | 스샷 읽기는 `model-context/features/screenshot-read/`의 지시와 게임 프로필만 모델에 넣는다. 종류(참여·전리품·전투력)를 먼저 가르고, 아이템 등급·분류·클래스는 그 게임 프로필 목록 안의 값만 제안한다. 목록 밖이면 `unresolved`. 총무가 등급을 고르는 칸은 모델 제안을 고치는 용도로만 남는다(D65). | 17 |
 
 
-계약 버전과 `VERSION`이 다르면 검사 스위트는 실패한다. 이 요구 목록을 고친다고 그 기계 버전이 올라가는 것은 아니다. R40은 목표이지 지금 코드가 아니다. R42와 R46은 지금 진입점이다.
+계약 버전과 `VERSION`이 다르면 검사 스위트는 실패한다. 이 요구 목록을 고친다고 그 기계 버전이 올라가는 것은 아니다. R40은 목표이지 지금 코드가 아니다. R42와 R46과 R47은 지금 진입점이다.
 
 개발·엔지니어링 변경이 있으면 이 파일과 `sources/docs/FUNCTIONAL_SPEC.md`, `sources/docs/ARCHITECTURE.md`를 같은 PR에서 고친다. 규칙 문장은 `AGENTS.md`에 있다.

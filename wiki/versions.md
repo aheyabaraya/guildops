@@ -22,7 +22,7 @@
 | 스킬 | `source-to-schema-v0.1.0-unapproved` | `skills/source-to-schema/SKILL.md` |
 | 계약 상태 | `unapproved_foundation` | `VERSION`의 `contract_status` |
 
-칸·시트 현재본(기계 버전과 별개 이름): `sources/docs/DASHBOARD_SPEC.md`, `sources/docs/SHEET_MERGE.md`. 화면 설계는 `sources/docs/SCREEN_DESIGN.md`(2026-11-24 채택). 플랜 14가 `face/`를 그 화면에 맞췄다. DB 설계는 `sources/docs/DB_TENANCY_v0.7.md`. 플랜 16a SQL은 `schema/v07/`이다. 적용은 `./bin/guildops-v07-apply`다. 플랜 15a 세션·데이터 층은 `face/lib/data/`다. 플랜 15a2 앱 역할은 `schema/v07/005_app_role.sql`이다. 열린 목표는 `goals/v0.7-direction.md`. 파운데이션은 `0.2.8`이다. D13·D47·D46은 철회. 지금 동작 문서: `sources/docs/FUNCTIONAL_SPEC.md`, `sources/docs/REQUIREMENTS.md`, `sources/docs/ARCHITECTURE.md`. v0.4·v0.5·v0.6 본문은 그대로다.
+칸·시트 현재본(기계 버전과 별개 이름): `sources/docs/DASHBOARD_SPEC.md`, `sources/docs/SHEET_MERGE.md`. 화면 설계는 `sources/docs/SCREEN_DESIGN.md`(2026-11-24 채택). 플랜 14가 `face/`를 그 화면에 맞췄다. DB 설계는 `sources/docs/DB_TENANCY_v0.7.md`. 플랜 16a SQL은 `schema/v07/`이다. 적용은 `./bin/guildops-v07-apply`다. 플랜 15a 세션·데이터 층은 `face/lib/data/`다. 플랜 15a2 앱 역할은 `schema/v07/005_app_role.sql`이다. 플랜 15b 사용량 화면은 `/admin/usage`다. 열린 목표는 `goals/v0.7-direction.md`. 파운데이션은 `0.2.8`이다. D13·D47·D46은 철회. 지금 동작 문서: `sources/docs/FUNCTIONAL_SPEC.md`, `sources/docs/REQUIREMENTS.md`, `sources/docs/ARCHITECTURE.md`. v0.4·v0.5·v0.6 본문은 그대로다.
 
 ## 이력
 

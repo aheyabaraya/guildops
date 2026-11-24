@@ -72,3 +72,11 @@ export async function requireGuildRole(store, session, guildId, roles) {
   }
   return { ok: true, role: membership.role, characterId: membership.characterId || null };
 }
+
+export async function requireAdmin(store, session) {
+  if (!session) return { ok: false, status: 404 };
+  if (!(await store.isAdmin(session.userId))) {
+    return { ok: false, status: 404 };
+  }
+  return { ok: true };
+}

@@ -3,8 +3,12 @@ import { randomUUID } from "node:crypto";
 import { ACTOR, MEMBER, ZEUS } from "../fixture.js";
 import { fixtureModel } from "../model.js";
 import { hash, newToken } from "./session.js";
+import { usageRowsFromRows, usageTotalsFromRows } from "./usage-query.js";
+import USAGE_FIXTURE from "./usage-fixture.json" with { type: "json" };
 
 export const DEMO = "g-demo";
+export const ADMIN_USER = "u-admin";
+export { USAGE_FIXTURE };
 
 const ROLE_USERS = {
   "g-zeus": {
@@ -43,15 +47,16 @@ function modelFor(guildId, period) {
 
 function seedState() {
   const users = [
-    { id: ACTOR.member, displayName: MEMBER.name },
-    { id: ACTOR.operator, displayName: "synthetic-operator" },
-    { id: ACTOR.approver, displayName: "synthetic-approver" },
-    { id: "u-lords-mem", displayName: "synthetic-lords-member" },
-    { id: "u-lords-op", displayName: "synthetic-lords-operator" },
-    { id: "u-lords-ap", displayName: "synthetic-lords-approver" },
-    { id: "u-hit-mem", displayName: "synthetic-hit-member" },
-    { id: "u-hit-op", displayName: "synthetic-hit-operator" },
-    { id: "u-hit-ap", displayName: "synthetic-hit-approver" },
+    { id: ACTOR.member, displayName: MEMBER.name, isAdmin: false },
+    { id: ACTOR.operator, displayName: "synthetic-operator", isAdmin: false },
+    { id: ACTOR.approver, displayName: "synthetic-approver", isAdmin: false },
+    { id: "u-lords-mem", displayName: "synthetic-lords-member", isAdmin: false },
+    { id: "u-lords-op", displayName: "synthetic-lords-operator", isAdmin: false },
+    { id: "u-lords-ap", displayName: "synthetic-lords-approver", isAdmin: false },
+    { id: "u-hit-mem", displayName: "synthetic-hit-member", isAdmin: false },
+    { id: "u-hit-op", displayName: "synthetic-hit-operator", isAdmin: false },
+    { id: "u-hit-ap", displayName: "synthetic-hit-approver", isAdmin: false },
+    { id: ADMIN_USER, displayName: "synthetic-admin", isAdmin: true },
   ];
   const guilds = [
     { id: "g-zeus", label: "제우스", isDemo: false, game: "zeus" },
@@ -77,6 +82,7 @@ function seedState() {
     sessions: [],
     invites: [],
     attendance: [],
+    usageLogs: USAGE_FIXTURE.map((row, index) => ({ id: index + 1, ...clone(row) })),
   };
 }
 
@@ -145,7 +151,7 @@ export function createFixtureStore() {
       const expires = invite.expiresAt instanceof Date ? invite.expiresAt : new Date(invite.expiresAt);
       if (expires.getTime() <= Date.now()) return { ok: false, reason: "expired" };
       const userId = randomUUID();
-      state.users.push({ id: userId, displayName: "synthetic-invitee" });
+      state.users.push({ id: userId, displayName: "synthetic-invitee", isAdmin: false });
       state.memberships.push({
         userId,
         guildId: invite.guildId,
@@ -194,6 +200,47 @@ export function createFixtureStore() {
         dev: true,
       };
     },
+    async sessionForAdmin() {
+      return {
+        id: "dev-admin",
+        userId: ADMIN_USER,
+        provider: "invite",
+        expiresAt: new Date(Date.now() + 864e5),
+        revokedAt: null,
+        dev: true,
+      };
+    },
+    async isAdmin(userId) {
+      const user = state.users.find((row) => row.id === userId);
+      return Boolean(user?.isAdmin);
+    },
+    async usageTotals({ period, groupBy } = {}) {
+      return usageTotalsFromRows(state.usageLogs, { period, groupBy });
+    },
+    async usageRows({ period, limit } = {}) {
+      return usageRowsFromRows(state.usageLogs, { period, limit }).map((row) => ({ ...row }));
+    },
+    async insertUsageLog(row) {
+      const stored = {
+        id: state.usageLogs.length + 1,
+        createdAt: row.createdAt || new Date().toISOString(),
+        feature: row.feature,
+        backend: row.backend,
+        model: row.model,
+        guildId: row.guildId ?? null,
+        userId: row.userId ?? null,
+        inputTokens: Number(row.inputTokens) || 0,
+        outputTokens: Number(row.outputTokens) || 0,
+        cacheReadTokens: Number(row.cacheReadTokens) || 0,
+        cacheWriteTokens: Number(row.cacheWriteTokens) || 0,
+        costUsd: row.costUsd ?? null,
+        latencyMs: row.latencyMs ?? null,
+        ok: Boolean(row.ok),
+        errorKind: row.errorKind ?? null,
+      };
+      state.usageLogs.push(stored);
+      return { ...stored };
+    },
     dump() {
       return {
         users: clone(state.users),
@@ -219,6 +266,7 @@ export function createFixtureStore() {
           usedBy: row.usedBy,
         })),
         attendance: clone(state.attendance),
+        usageLogs: clone(state.usageLogs),
       };
     },
   };

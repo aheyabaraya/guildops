@@ -1,7 +1,12 @@
 import { DEMO } from "../lib/data/fixture";
 import { ENTER_LABEL, GAMES, ROLES } from "../lib/fixture";
+import { allowDevRoleOverride } from "../lib/data/session";
+
+export const dynamic = "force-dynamic";
 
 export default function EntryPage() {
+  // Role-pick links exist only in local fixture mode. Production uses invite sessions (D62).
+  const devRoles = allowDevRoleOverride();
   return (
     <main className="landing" id="entry">
       <p className="landing-name">GuildOps</p>
@@ -18,7 +23,7 @@ export default function EntryPage() {
           <a href={`/g/${DEMO}`}>데모 길드 둘러보기</a>
         </span>
       </section>
-      {GAMES.map((game) => (
+      {devRoles && GAMES.map((game) => (
         <section className="landing-guild" key={game.id}>
           <strong>{game.label}</strong>
           <span>

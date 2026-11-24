@@ -13,6 +13,14 @@ test("every postgres transaction sets local role guildops_app before app.user_id
   assert.equal(SRC.includes("sql.begin"), true);
 });
 
+test("postgres store exposes admin usage methods", () => {
+  assert.match(SRC, /is_admin/);
+  assert.match(SRC, /model_usage_logs/);
+  assert.match(SRC, /usageTotals/);
+  assert.match(SRC, /usageRows/);
+  assert.match(SRC, /insertUsageLog/);
+});
+
 test("session and invite steps call definer functions and skip table grants", () => {
   assert.match(SRC, /guildops_v07\.find_session/);
   assert.match(SRC, /guildops_v07\.insert_session/);

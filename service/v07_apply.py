@@ -20,6 +20,7 @@ APPLY_FILES = (
     V07_DIR / "003_seed_synthetic.sql",
     V07_DIR / "004_demo_and_invites.sql",
     V07_DIR / "005_app_role.sql",
+    V07_DIR / "006_usage_admin_only.sql",
 )
 
 

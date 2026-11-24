@@ -194,3 +194,31 @@ class V07SessionRemoteTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+USAGE_ADMIN_SQL = f"""
+begin;
+insert into guildops_v07.users (id, display_name, is_admin)
+  values ('dddddddd-0001-4000-8000-0000000000ad', 'synthetic-admin', true)
+  on conflict (id) do update set is_admin = true;
+insert into guildops_v07.model_usage_logs (feature, backend, model, guild_id, ok)
+  values ('other', 'claude_cli', 'synthetic-model', '{ZEUS_GUILD}', true);
+create temp table usage_probe (who text, n int) on commit drop;
+grant insert, select on usage_probe to guildops_app;
+set local role guildops_app;
+select set_config('app.user_id', '{ZEUS_MEMBER}', true);
+insert into usage_probe select 'member', count(*) from guildops_v07.model_usage_logs;
+select set_config('app.user_id', 'dddddddd-0001-4000-8000-0000000000ad', true);
+insert into usage_probe select 'admin', count(*) from guildops_v07.model_usage_logs;
+select who, n from usage_probe;
+rollback;
+"""
+
+
+@unittest.skipUnless(LIVE, "GUILDOPS_V07_LIVE=1")
+class V07UsageAdminRemoteTest(unittest.TestCase):
+    def test_usage_logs_admin_only(self):
+        rows = _rows(_run(USAGE_ADMIN_SQL))
+        counts = {row["who"]: int(row["n"]) for row in rows if "who" in row}
+        self.assertEqual(counts["member"], 0)
+        self.assertGreaterEqual(counts["admin"], 1)

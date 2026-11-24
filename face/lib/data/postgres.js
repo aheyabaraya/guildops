@@ -2,6 +2,7 @@ import postgres from "postgres";
 
 import { fixtureModel } from "../model.js";
 import { hash, newToken } from "./session.js";
+import { emptyTotals, periodWindow, usageRowsFromRows, usageTotalsFromRows } from "./usage-query.js";
 
 let client = null;
 
@@ -106,6 +107,42 @@ function asSession(row) {
     expiresAt: row.expires_at,
     revokedAt: row.revoked_at,
   };
+}
+
+function asUsage(row) {
+  if (!row) return null;
+  return {
+    id: Number(row.id),
+    createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at),
+    feature: row.feature,
+    backend: row.backend,
+    model: row.model,
+    guildId: row.guild_id ? String(row.guild_id) : null,
+    userId: row.user_id ? String(row.user_id) : null,
+    inputTokens: Number(row.input_tokens) || 0,
+    outputTokens: Number(row.output_tokens) || 0,
+    cacheReadTokens: Number(row.cache_read_tokens) || 0,
+    cacheWriteTokens: Number(row.cache_write_tokens) || 0,
+    costUsd: row.cost_usd == null ? 0 : Number(row.cost_usd),
+    latencyMs: row.latency_ms == null ? null : Number(row.latency_ms),
+    ok: Boolean(row.ok),
+    errorKind: row.error_kind || null,
+  };
+}
+
+async function loadUsageRows(tx, period) {
+  const spec = periodWindow(period);
+  const rows = await tx`
+    select
+      id, created_at, feature, backend, model, guild_id, user_id,
+      input_tokens, output_tokens, cache_read_tokens, cache_write_tokens,
+      cost_usd, latency_ms, ok, error_kind
+    from guildops_v07.model_usage_logs
+    where created_at::date >= ${spec.start}::date
+      and created_at::date <= ${spec.end}::date
+    order by created_at desc
+  `;
+  return rows.map(asUsage);
 }
 
 export function createPostgresStore() {
@@ -261,6 +298,59 @@ export function createPostgresStore() {
     },
     async sessionForRole() {
       return null;
+    },
+    async sessionForAdmin() {
+      return null;
+    },
+    async isAdmin(userId) {
+      if (!userId) return false;
+      try {
+        return await asUser(userId, async (tx) => {
+          const rows = await tx`
+            select is_admin from guildops_v07.users where id = ${userId}::uuid
+          `;
+          return Boolean(rows[0]?.is_admin);
+        });
+      } catch {
+        return false;
+      }
+    },
+    async usageTotals({ period, groupBy, userId } = {}) {
+      return asUser(userId || "", async (tx) => {
+        const rows = await loadUsageRows(tx, period);
+        return usageTotalsFromRows(rows, { period, groupBy });
+      }).catch(() => ({ totals: emptyTotals(), groups: [] }));
+    },
+    async usageRows({ period, limit, userId } = {}) {
+      return asUser(userId || "", async (tx) => {
+        const rows = await loadUsageRows(tx, period);
+        return usageRowsFromRows(rows, { period, limit });
+      }).catch(() => []);
+    },
+    async insertUsageLog(row) {
+      return asUser(row.userId || "", async (tx) => {
+        await tx`
+          insert into guildops_v07.model_usage_logs (
+            feature, backend, model, guild_id, user_id,
+            input_tokens, output_tokens, cache_read_tokens, cache_write_tokens,
+            cost_usd, latency_ms, ok, error_kind
+          ) values (
+            ${row.feature},
+            ${row.backend},
+            ${row.model},
+            ${row.guildId || null}::uuid,
+            ${row.userId || null}::uuid,
+            ${row.inputTokens || 0},
+            ${row.outputTokens || 0},
+            ${row.cacheReadTokens || 0},
+            ${row.cacheWriteTokens || 0},
+            ${row.costUsd},
+            ${row.latencyMs},
+            ${Boolean(row.ok)},
+            ${row.errorKind || null}
+          )
+        `;
+      });
     },
   };
 }

@@ -1,6 +1,6 @@
 import { ROLES } from "../fixture.js";
 import { getStore } from "./store.js";
-import { allowDevRoleOverride, readSession, requireGuildRole } from "./session.js";
+import { allowDevRoleOverride, readSession, requireAdmin, requireGuildRole } from "./session.js";
 
 const ALL_ROLES = ["member", "operator", "approver"];
 
@@ -97,4 +97,26 @@ export async function resolveWriteAccess({
     guild,
     demo: false,
   };
+}
+
+export async function resolveAdminAccess({
+  cookieValue,
+  adminHint,
+  roleHint,
+  store: givenStore,
+} = {}) {
+  const store = givenStore || getStore();
+  let session = await readSession(store, cookieValue);
+  if (!session && allowDevRoleOverride()) {
+    if (adminHint) {
+      session = await store.sessionForAdmin();
+    } else if (ROLES.includes(roleHint)) {
+      session = await store.sessionForRole("g-zeus", roleHint);
+    }
+  }
+  const access = await requireAdmin(store, session);
+  if (!access.ok) {
+    return { ok: false, status: 404, store, session };
+  }
+  return { ok: true, status: 200, store, session };
 }

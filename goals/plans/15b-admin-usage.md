@@ -1,6 +1,6 @@
 # Plan 15b — Admin usage screen
 
-**Status: open.** Implementer: Grok 4.6. Decisions: D63, D64. Depends on 15a (sessions, data layer in `face/lib/data/`).
+**Status: done.** Implementer: Grok 4.6. Decisions: D63, D64. Depends on 15a (sessions, data layer in `face/lib/data/`).
 
 ## Goal
 

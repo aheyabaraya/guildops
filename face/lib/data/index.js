@@ -6,10 +6,18 @@ export {
   createSession,
   hash,
   readSession,
+  requireAdmin,
   requireGuildRole,
   revokeSession,
   sessionCookieOptions,
 } from "./session.js";
-export { DEMO, createFixtureStore, getFixtureStore, resetFixtureStore } from "./fixture.js";
-export { resolveGuildAccess, resolveWriteAccess } from "./access.js";
+export {
+  ADMIN_USER,
+  DEMO,
+  USAGE_FIXTURE,
+  createFixtureStore,
+  getFixtureStore,
+  resetFixtureStore,
+} from "./fixture.js";
+export { resolveAdminAccess, resolveGuildAccess, resolveWriteAccess } from "./access.js";
 export { sameOrigin } from "./csrf.js";

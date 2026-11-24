@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import signal
@@ -19,6 +20,12 @@ from service.test_local_service import _xlsx_book
 ROOT = Path(__file__).resolve().parents[1]
 FACE = ROOT / "face"
 BIN = ROOT / "bin" / "guildops-face"
+USAGE_FIXTURE = FACE / "lib" / "data" / "usage-fixture.json"
+PERIOD_BOUNDS = {
+    "1d": ("2026-11-23", "2026-11-23"),
+    "7d": ("2026-11-17", "2026-11-23"),
+    "30d": ("2026-10-25", "2026-11-23"),
+}
 
 MEMBER_FORBIDDEN = (
     'id="tonight"',
@@ -662,3 +669,62 @@ class NextFaceTest(unittest.TestCase):
         self.assertNotRegex(css, r"\.plate[\s,{:]")
         self.assertNotIn("#2b2b2b", compact)
         self.assertNotRegex(css, r"\.expense[\s,{:]")
+
+    def _usage_totals(self, period: str) -> dict:
+        rows = json.loads(USAGE_FIXTURE.read_text(encoding="utf-8"))
+        start, end = PERIOD_BOUNDS[period]
+        picked = [row for row in rows if start <= str(row["createdAt"])[:10] <= end]
+        return {
+            "calls": len(picked),
+            "input": sum(int(row["inputTokens"]) for row in picked),
+            "output": sum(int(row["outputTokens"]) for row in picked),
+            "cost": round(sum(float(row["costUsd"]) for row in picked), 4),
+        }
+
+    def test_admin_usage_is_404_without_session_or_guild_role(self):
+        expected = self._usage_totals("7d")
+        for path in (
+            "/admin/usage",
+            "/admin/usage?role=member",
+            "/admin/usage?role=operator",
+            "/admin/usage?role=approver",
+        ):
+            code, body = self.get_status(path)
+            self.assertEqual(code, 404, path)
+            self.assertNotIn('id="usage-chips"', body)
+            self.assertNotIn("입력 토큰", body)
+            self.assertNotIn(str(expected["input"]), body)
+            self.assertNotIn(f"{expected['cost']:.4f}", body)
+            self.assertNotIn("9999", body)
+
+    def test_admin_usage_totals_match_fixture_rows(self):
+        for period in ("1d", "7d", "30d"):
+            extra = "" if period == "7d" else f"&period={period}"
+            page = _visible(self.get(f"/admin/usage?admin=1{extra}"))
+            expected = self._usage_totals(period)
+            chips = _chunk(page, "usage-chips")
+            self.assertTrue(chips, period)
+            self.assertIn(str(expected["calls"]), _chunk(chips, "usage-calls"))
+            self.assertIn(str(expected["input"]), _chunk(chips, "usage-input"))
+            self.assertIn(str(expected["output"]), _chunk(chips, "usage-output"))
+            self.assertIn(f"{expected['cost']:.4f}", _chunk(chips, "usage-cost"))
+            self.assertNotIn("9999", chips)
+
+    def test_admin_usage_html_has_no_prompt_image_result(self):
+        page = _visible(self.get("/admin/usage?admin=1"))
+        body = _chunk(page, "admin-usage")
+        self.assertTrue(body)
+        self.assertNotRegex(body, r"prompt|image|result", re.I)
+        self.assertIn('id="usage-chips"', body)
+        self.assertIn("usage-card-row", body)
+
+    def test_admin_usage_css_has_mobile_fold(self):
+        page = self.get("/admin/usage?admin=1")
+        hrefs = re.findall(r'href="(/_next/static/[^"]+\.css)"', page)
+        self.assertTrue(hrefs)
+        css = "".join(self.get(href) for href in hrefs)
+        compact = css.replace(" ", "").lower()
+        self.assertIn("@media", compact)
+        self.assertIn("760px", compact)
+        self.assertIn("usage-card-row", css)
+        self.assertIn("overflow-x:hidden", compact)
