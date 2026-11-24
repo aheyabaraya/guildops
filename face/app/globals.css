@@ -571,7 +571,41 @@ input[type="search"] {
   border: 0;
 }
 
-.denied { margin: 48px; }
+.denied { margin: 48px; max-width: 100%; overflow-wrap: anywhere; }
+
+.logged-out {
+  max-width: 100%;
+  overflow-x: hidden;
+  padding: 24px 16px;
+  box-sizing: border-box;
+}
+
+.invite-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-end;
+  margin: 16px 0;
+  max-width: 100%;
+}
+
+.invite-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.invite-form select {
+  max-width: 100%;
+}
+
+.invite-card,
+.invite-link {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
 
 .top-extra { display: none; }
 

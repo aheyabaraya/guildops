@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 
-import { deniedResponse, readForm, redirectFace } from "../../../../lib/http";
+import { gateWrite, redirectFace } from "../../../../lib/http";
 
 const ROOT = path.resolve(process.cwd(), "..");
 
@@ -37,12 +37,13 @@ function convertWorkbook(workbookPath) {
 
 export async function POST(request, context) {
   const { guild } = await context.params;
-  const fields = await readForm(request);
-  if (fields.role !== "operator") return deniedResponse();
+  const gated = await gateWrite(request, guild, ["operator"]);
+  if (gated.error) return gated.error;
+  const { access, fields } = gated;
   const target = (fields.workbook_path || "").trim();
   if (!target) {
     return redirectFace(request, guild, {
-      role: "operator",
+      role: access.role,
       area: "intake",
       sheet: "off",
       notice: "sheet-closed",
@@ -51,7 +52,7 @@ export async function POST(request, context) {
   const result = convertWorkbook(target);
   if (result.reason === "loaded") {
     return redirectFace(request, guild, {
-      role: "operator",
+      role: access.role,
       notice: "converted",
       loaded: result.loaded,
       records: result.records,
@@ -59,20 +60,20 @@ export async function POST(request, context) {
   }
   if (result.reason === "unknown") {
     return redirectFace(request, guild, {
-      role: "operator",
+      role: access.role,
       notice: "unknown-workbook",
     });
   }
   if (result.reason === "missing") {
     return redirectFace(request, guild, {
-      role: "operator",
+      role: access.role,
       area: "intake",
       sheet: "off",
       notice: "sheet-closed",
     });
   }
   return redirectFace(request, guild, {
-    role: "operator",
+    role: access.role,
     notice: "convert-failed",
   });
 }

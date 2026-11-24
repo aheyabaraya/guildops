@@ -110,8 +110,9 @@ class V07RemoteTest(unittest.TestCase):
 
     def test_seed_has_three_guilds_with_three_characters(self):
         rows = _rows(_run(SEED_SQL))
-        self.assertEqual(len(rows), 3, rows)
-        names = {row["guild_name"] for row in rows}
+        core = [row for row in rows if row.get("guild_name") != "synthetic-demo-guild"]
+        self.assertEqual(len(core), 3, rows)
+        names = {row["guild_name"] for row in core}
         self.assertEqual(
             names,
             {
@@ -120,7 +121,7 @@ class V07RemoteTest(unittest.TestCase):
                 "synthetic-hit2-guild",
             },
         )
-        for row in rows:
+        for row in core:
             self.assertEqual(int(row["character_count"]), 3, row)
             self.assertTrue(str(row["guild_name"]).startswith("synthetic-"))
 

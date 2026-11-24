@@ -11,6 +11,7 @@
 | `001_tenancy.sql` | `create schema if not exists guildops_v07`와 묶음·하위 표, 복합 외래키, 기간 인덱스 |
 | `002_rls.sql` | 길드 범위 표에 RLS, 멤버십 SELECT 정책, `anon`·`authenticated` 권한 회수. `public`은 건드리지 않는다 |
 | `003_seed_synthetic.sql` | 게임 3, 길드 1씩, 합성 캐릭터 3씩, 일정과 참여. 이름은 `synthetic-*` |
+| `004_demo_and_invites.sql` | `guilds.is_demo`, 초대 `character_id`, 데모 SELECT 정책, 합성 데모 길드 |
 
 시드는 실제 길드 기록이 아니다. 이미지·프롬프트·토큰 원문 칸은 없다.
 

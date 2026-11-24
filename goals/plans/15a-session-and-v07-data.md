@@ -1,6 +1,6 @@
 # Plan 15a — Session access and v07 data layer for the face
 
-**Status: open.** Implementer: Grok 4.6 (`./bin/grok-implement goals/plans/15a-session-and-v07-data.md`). Verifier: the planning session. Decisions: D56, D58, D62, D63. Read `sources/implementation/GuildOps_AX_Direction_v0.7.md` §06, `sources/docs/DB_TENANCY_v0.7.md`, `schema/v07/*.sql`, `face/` (all), `service/test_next_face.py`.
+**Status: done.** Implementer: Grok 4.6 (`./bin/grok-implement goals/plans/15a-session-and-v07-data.md`). Verifier: the planning session. Decisions: D56, D58, D62, D63. Read `sources/implementation/GuildOps_AX_Direction_v0.7.md` §06, `sources/docs/DB_TENANCY_v0.7.md`, `schema/v07/*.sql`, `face/` (all), `service/test_next_face.py`.
 
 ## Goal
 

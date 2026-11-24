@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TENANCY_SQL = ROOT / "schema" / "v07" / "001_tenancy.sql"
 RLS_SQL = ROOT / "schema" / "v07" / "002_rls.sql"
 SEED_SQL = ROOT / "schema" / "v07" / "003_seed_synthetic.sql"
+EXTRA_SQL = ROOT / "schema" / "v07" / "004_demo_and_invites.sql"
 ALLOWED_SCHEMA = "guildops_v07"
 ALLOWED_PROJECT = "ax-guildops"
 
@@ -429,6 +430,17 @@ def seed_reasons(seed_sql: str) -> list[str]:
     return _unique(reasons)
 
 
+def extra_reasons(sql: str) -> list[str]:
+    reasons: list[str] = []
+    if ALLOWED_PROJECT not in sql:
+        reasons.append("allowed_project_unspecified")
+    if "aheyabaraya_prod" not in sql:
+        reasons.append("forbidden_project_unspecified")
+    reasons += schema_scope_reasons(sql)
+    reasons += forbidden_column_reasons(sql)
+    return _unique(reasons)
+
+
 def evaluate(tenancy_sql: str, rls_sql: str, *, complete: bool = False) -> list[str]:
     reasons: list[str] = []
     if ALLOWED_PROJECT not in tenancy_sql or ALLOWED_PROJECT not in rls_sql:
@@ -469,11 +481,13 @@ def main() -> int:
         tenancy_sql = TENANCY_SQL.read_text(encoding="utf-8")
         rls_sql = RLS_SQL.read_text(encoding="utf-8")
         seed_sql = SEED_SQL.read_text(encoding="utf-8")
+        extra_sql = EXTRA_SQL.read_text(encoding="utf-8")
     except OSError:
         sys.stdout.write("guildops-v07-schema-check\nsuite: FAIL\nreasons: packet_unreadable\n")
         return 1
     reasons = evaluate(tenancy_sql, rls_sql, complete=True)
     reasons += seed_reasons(seed_sql)
+    reasons += extra_reasons(extra_sql)
     reasons = _unique(reasons)
     sys.stdout.write(render(reasons))
     return 0 if not reasons else 1

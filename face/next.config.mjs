@@ -8,6 +8,10 @@ const nextConfig = {
   outputFileTracingRoot: appDir,
   poweredByHeader: false,
   reactStrictMode: true,
+  serverExternalPackages: ["postgres"],
+  experimental: {
+    authInterrupts: true,
+  },
 };
 
 export default nextConfig;

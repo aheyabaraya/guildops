@@ -1,4 +1,4 @@
-import { one } from "./fixture";
+import { one } from "./fixture.js";
 
 export const PERIODS = {
   "1d": {

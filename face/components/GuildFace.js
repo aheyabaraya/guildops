@@ -10,6 +10,7 @@ import {
   PlaceholderArea,
   RaidArea,
 } from "./areas";
+import { DEMO } from "../lib/data/fixture";
 import {
   ENTER_LABEL,
   GAMES,
@@ -23,7 +24,7 @@ import {
 import { fixtureModel, liveModel } from "../lib/model";
 import { AREAS, MAIN_AREAS, PERIODS, faceHref, linkState, resolveView } from "../lib/query";
 
-function TopBar({ guild, role, state, gameLabel, character }) {
+function TopBar({ guild, role, state, gameLabel, character, signedIn }) {
   const spec = PERIODS[state.period];
   const extras = Object.entries(AREAS).filter(([id, meta]) => !MAIN_AREAS.includes(id) && meta.roles.includes(role));
   return (
@@ -49,6 +50,13 @@ function TopBar({ guild, role, state, gameLabel, character }) {
         </span>
       ) : null}
       <span className="pill">{`${ROLE_LABEL[role]}으로 보는 중`}</span>
+      {signedIn ? (
+        <form method="post" action="/logout">
+          <button className="pill" type="submit">
+            나가기
+          </button>
+        </form>
+      ) : null}
     </header>
   );
 }
@@ -128,7 +136,26 @@ function WorkBody({ guild, role, view, state, model, frame }) {
   return <HomeArea model={model} />;
 }
 
-export function GuildFace({ guild, query, frame }) {
+function InviteForm({ guild, role }) {
+  return (
+    <form className="invite-form" method="post" action={`/g/${guild}/invites`}>
+      <input type="hidden" name="role" value={role} />
+      <label>
+        초대 역할
+        <select name="invite_role" defaultValue="member">
+          <option value="member">구성원</option>
+          <option value="approver">승인자</option>
+          <option value="operator">총무</option>
+        </select>
+      </label>
+      <button className="btn" type="submit">
+        초대 링크 만들기
+      </button>
+    </form>
+  );
+}
+
+export function GuildFace({ guild, query, frame, signedIn }) {
   const role = one(query.role);
   const notice = noticeText(one(query.notice), one(query.loaded), one(query.records));
   const reply = replyText(one(query.reply), one(query.event));
@@ -136,7 +163,7 @@ export function GuildFace({ guild, query, frame }) {
   if (!ROLES.includes(role)) return <RolePick guild={guild} />;
 
   const live = Boolean(frame && frame.ok);
-  if (!live && guild !== ZEUS) return <EmptyGuild />;
+  if (!live && guild !== ZEUS && guild !== DEMO) return <EmptyGuild />;
 
   const view = resolveView(query, role, live ? frame : null);
   const state = linkState(role, view, query);
@@ -147,7 +174,7 @@ export function GuildFace({ guild, query, frame }) {
     <div className="app">
       <AreaNav guild={guild} role={role} state={state} />
       <div className="workspace">
-        <TopBar guild={guild} role={role} state={state} gameLabel={gameLabel} character={model.me} />
+        <TopBar guild={guild} role={role} state={state} gameLabel={gameLabel} character={model.me} signedIn={signedIn} />
         <main>
           {notice ? <p id="notice" className="notice">{notice}</p> : null}
           {model.emptyFrame ? <p id="empty-frame">시트가 없어도 같은 틀이에요.</p> : null}
@@ -157,6 +184,7 @@ export function GuildFace({ guild, query, frame }) {
             </p>
           ))}
           <WorkBody guild={guild} role={role} view={view} state={state} model={model} frame={live ? frame : null} />
+          {role === "operator" ? <InviteForm guild={guild} role={role} /> : null}
         </main>
       </div>
       <ChatLauncher

@@ -578,3 +578,12 @@
 
 - Grok이 디자인 후보 16개(4방향)와 토큰 초안 A·B·C, 세 게임 프로필(`unverified`)을 모았다. 비교 목업 `sources/references/token-drafts-v0.8.html`.
 - 검증: 로드나인 '장인'은 아이템 등급이 아니어서(어빌리티 등급·아이템 이름) 등급 목록에서 뺐다.
+
+## 0.2.8 기록 — 2026-11-24 — 플랜 15a 세션 권한과 v07 데이터 층
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다. 새 D##는 없다.
+
+- Next 면 읽기·쓰기는 `face/lib/data/` 한 층이다. 백엔드는 합성 `fixture`와 `postgres`(`guildops_v07`)다. postgres 쿼리는 `app.user_id`를 트랜잭션에 싣는다.
+- 쿠키 `go_session` → sha256 해시 → 세션 → 사용자 → 멤버십 → 역할. 판정은 `requireGuildRole` 하나다. 세션 없는 실제 길드는 401, 다른 길드는 403이다.
+- Discord 전에 총무 초대 링크가 세션을 만든다. 토큰 원문은 저장하지 않는다. 데모 길드는 세션 없이 읽고 쓰기는 거절한다.
+- `schema/v07/004_demo_and_invites.sql`은 저장소에 두었고 이 변경에서 원격 적용하지 않았다. V18은 R46이다. G42는 닫혔다. 다음은 플랜 15b다.

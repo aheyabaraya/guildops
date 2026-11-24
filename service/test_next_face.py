@@ -87,6 +87,8 @@ class NextFaceTest(unittest.TestCase):
         cls.convert_dir = tempfile.TemporaryDirectory()
         env["GUILDOPS_CONVERT_DB"] = str(Path(cls.convert_dir.name) / "convert.sqlite")
         env["GUILDOPS_FACE_LIVE"] = "0"
+        env["GUILDOPS_FACE_BACKEND"] = "fixture"
+        env["GUILDOPS_FACE_DEV_ROLE"] = "1"
         if not (FACE / "node_modules" / "next").exists():
             subprocess.check_call(["npm", "install"], cwd=FACE, env=env)
         subprocess.check_call(["npm", "run", "build"], cwd=FACE, env=env)
@@ -131,21 +133,63 @@ class NextFaceTest(unittest.TestCase):
             time.sleep(0.25)
         raise RuntimeError("next face did not become ready")
 
+    def _headers(self, path: str) -> dict[str, str]:
+        return {"Origin": self.base, "Referer": self.base + path}
+
     def get(self, path: str) -> str:
         with urllib.request.urlopen(self.base + path, timeout=10) as res:
             self.assertEqual(res.status, 200)
             return res.read().decode()
 
+    def get_status(self, path: str, cookie: str = "") -> tuple[int, str]:
+        request = urllib.request.Request(self.base + path)
+        if cookie:
+            request.add_header("Cookie", cookie)
+        opener = urllib.request.build_opener(_NoRedirect)
+        try:
+            with opener.open(request, timeout=10) as res:
+                return res.status, res.read().decode()
+        except urllib.error.HTTPError as err:
+            body = err.read().decode()
+            err.close()
+            return err.code, body
+
+    def _session_cookie(self, headers) -> str:
+        raw = []
+        if hasattr(headers, "get_all"):
+            raw = headers.get_all("Set-Cookie") or headers.get_all("set-cookie") or []
+        if not raw:
+            value = headers.get("Set-Cookie") or headers.get("set-cookie") or ""
+            raw = [value] if value else []
+        for item in raw:
+            for part in item.split(";"):
+                piece = part.strip()
+                if piece.startswith("go_session="):
+                    return piece
+        return ""
+
+    def redeem_invite(self, token: str) -> tuple[int, str, str]:
+        request = urllib.request.Request(self.base + "/invite/" + token)
+        opener = urllib.request.build_opener(_NoRedirect)
+        try:
+            with opener.open(request, timeout=10) as res:
+                return res.status, self._session_cookie(res.headers), res.headers.get("Location") or ""
+        except urllib.error.HTTPError as err:
+            cookie = self._session_cookie(err.headers)
+            location = err.headers.get("Location") or ""
+            err.close()
+            return err.code, cookie, location
+
     def post(self, path: str, form: dict) -> str:
         data = urllib.parse.urlencode(form, doseq=True).encode()
-        request = urllib.request.Request(self.base + path, data=data)
+        request = urllib.request.Request(self.base + path, data=data, headers=self._headers(path))
         with urllib.request.urlopen(request, timeout=10) as res:
             self.assertEqual(res.status, 200)
             return res.read().decode()
 
     def post_status(self, path: str, form: dict) -> tuple[int, str]:
         data = urllib.parse.urlencode(form, doseq=True).encode()
-        request = urllib.request.Request(self.base + path, data=data)
+        request = urllib.request.Request(self.base + path, data=data, headers=self._headers(path))
         try:
             with urllib.request.urlopen(request, timeout=10) as res:
                 return res.status, res.read().decode()
@@ -514,6 +558,96 @@ class NextFaceTest(unittest.TestCase):
             text=True,
         )
         self.assertIn(f"127.0.0.1:{self.port}", listing)
+
+    def test_no_session_hides_non_demo_guild(self):
+        code, body = self.get_status("/g/g-zeus")
+        self.assertIn(code, {401, 302, 303, 307, 308})
+        self.assertNotIn('id="my-chips"', body)
+        self.assertNotIn("내 몫", body)
+        self.assertNotIn("33", body)
+
+    def test_demo_guild_is_readable_without_session_and_refuses_writes(self):
+        page = _visible(self.get("/g/g-demo"))
+        self.assertIn('id="my-chips"', page)
+        self.assertNotIn('id="tonight"', page)
+        code, body = self.post_status("/g/g-demo/tonight", {"role": "operator", "sale_minor": "100"})
+        self.assertEqual(code, 403)
+        self.assertNotIn('id="my-chips"', body)
+        self.assertNotIn("33", body)
+
+    def test_member_operator_posts_are_forbidden(self):
+        for path in ("/g/g-zeus/tonight", "/g/g-zeus/connect", "/g/g-zeus/invites", "/g/g-zeus/approve"):
+            code, body = self.post_status(path, {"role": "member", "sale_minor": "100", "invite_role": "member"})
+            self.assertEqual(code, 403, path)
+            self.assertNotIn('id="my-chips"', body)
+            self.assertNotIn("33", body)
+            self.assertNotIn("내 몫", body)
+
+    def test_invite_is_one_time_and_sets_session_without_raw_token_in_redirect(self):
+        created = self.post(
+            "/g/g-zeus/invites",
+            {"role": "operator", "invite_role": "member"},
+        )
+        self.assertIn('id="invite-card"', created)
+        match = re.search(r"/invite/([A-Za-z0-9_-]+)", created)
+        self.assertIsNotNone(match)
+        token = match.group(1)
+        code, cookie, location = self.redeem_invite(token)
+        self.assertIn(code, {302, 303, 307})
+        self.assertTrue(cookie.startswith("go_session="), cookie)
+        self.assertNotIn(token, cookie)
+        self.assertNotIn(token, location)
+        self.assertTrue("/g/g-zeus" in location, location)
+        code, body = self.get_status("/invite/" + token)
+        self.assertEqual(code, 403)
+        self.assertNotIn(token, body)
+        self.assertNotIn('id="my-chips"', body)
+
+    def test_session_cookie_cannot_read_another_guild(self):
+        created = self.post(
+            "/g/g-zeus/invites",
+            {"role": "operator", "invite_role": "member"},
+        )
+        token = re.search(r"/invite/([A-Za-z0-9_-]+)", created).group(1)
+        code, cookie, location = self.redeem_invite(token)
+        self.assertIn(code, {302, 303, 307})
+        self.assertTrue(cookie.startswith("go_session="), cookie)
+        self.assertTrue("/g/g-zeus" in location, location)
+        code, body = self.get_status("/g/g-lords", cookie=cookie)
+        self.assertEqual(code, 403)
+        self.assertNotIn("33", body)
+        self.assertNotIn("120", body)
+        self.assertNotIn('id="my-chips"', body)
+
+    def test_logout_revokes_session(self):
+        created = self.post(
+            "/g/g-zeus/invites",
+            {"role": "operator", "invite_role": "member"},
+        )
+        token = re.search(r"/invite/([A-Za-z0-9_-]+)", created).group(1)
+        code, cookie, location = self.redeem_invite(token)
+        self.assertIn(code, {302, 303, 307})
+        self.assertTrue(cookie.startswith("go_session="), cookie)
+        data = urllib.parse.urlencode({}).encode()
+        headers = self._headers("/logout")
+        headers["Cookie"] = cookie
+        logout = urllib.request.Request(
+            self.base + "/logout",
+            data=data,
+            headers=headers,
+        )
+        opener = urllib.request.build_opener(_NoRedirect)
+        try:
+            opener.open(logout, timeout=10)
+        except urllib.error.HTTPError:
+            pass
+        code, body = self.get_status("/g/g-zeus", cookie=cookie)
+        self.assertIn(code, {401, 403, 200})
+        if code == 200:
+            self.assertNotIn('id="my-chips"', body)
+        else:
+            self.assertNotIn('id="my-chips"', body)
+            self.assertNotIn("33", body)
 
     def test_shipped_css_uses_v07_tokens(self):
         member = self.get("/g/g-zeus?role=member")

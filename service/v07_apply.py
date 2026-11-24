@@ -18,6 +18,7 @@ APPLY_FILES = (
     V07_DIR / "001_tenancy.sql",
     V07_DIR / "002_rls.sql",
     V07_DIR / "003_seed_synthetic.sql",
+    V07_DIR / "004_demo_and_invites.sql",
 )
 
 

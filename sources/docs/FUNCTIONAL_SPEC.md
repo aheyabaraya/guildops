@@ -8,7 +8,7 @@
 
 ## 같이 확인하는 화면
 
-로컬 Next 면의 서버는 `./bin/guildops-face` → `http://127.0.0.1:3456`이다. 이 주소만 연다. `/`는 길드 분배 입장이다. `/g/[guild]`가 작업 화면이다. 질의는 `role`, `area`, `tab`, `period`다. `/g/[guild]/bank`는 `area=bank`로, `/raid`는 `area=guild&tab=raids`로 보낸다. POST는 `/tonight`, `/connect`, `/approve`, `/chat`이다. `GET /health`는 `ok`, `GET /login/discord`는 `/`로 보낸다. 화면은 `sources/docs/SCREEN_DESIGN.md`(D52–D59, D57)다. 칸 숫자는 합성 값(`synthetic-alpha` 등)이고 `dashboard_view`를 아직 읽지 않는다. 금액은 나누지 않는다. 공개 URL은 없다.
+로컬 Next 면의 서버는 `./bin/guildops-face` → `http://127.0.0.1:3456`이다. 이 주소만 연다. `/`는 길드 분배 입장이다. `/g/[guild]`가 작업 화면이다. 질의는 `area`, `tab`, `period`다. 역할은 세션 멤버십이다. 픽스처 개발만 `GUILDOPS_FACE_DEV_ROLE=1`일 때 `?role=`로 합성 사용자를 고른다. `/g/[guild]/bank`는 `area=bank`로, `/raid`는 `area=guild&tab=raids`로 보낸다. POST는 `/tonight`, `/connect`, `/approve`, `/chat`, `/invites`다. `POST /logout`은 세션을 철회한다. `GET /invite/[token]`은 초대를 한 번만 쓰고 쿠키를 심는다. `GET /health`는 `ok`, `GET /login/discord`는 `/`로 보낸다. 화면은 `sources/docs/SCREEN_DESIGN.md`(D52–D59, D57)다. 칸 숫자는 합성 값(`synthetic-alpha` 등)이고 `dashboard_view`를 아직 읽지 않는다. 금액은 나누지 않는다. 공개 URL은 없다.
 
 로컬 파이썬 화면: `./bin/guildops serve` → `http://127.0.0.1:8765`. 기본은 SQLite 한 달 시나리오다. 닉네임·실금액은 합성 값이다. 이 HTML은 플랜 12 뒤에 제품 면에서 뺀다.
 
@@ -149,15 +149,19 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 
 ## Next 면
 
-`face/`가 제품 면이다. 진입점은 `./bin/guildops-face`이고 `next dev`·`next start` 모두 `127.0.0.1`만 연다. 기본 포트는 3456이다. 검사는 `python3 -m unittest service.test_next_face`가 그 서버를 띄워 호출한다.
+`face/`가 제품 면이다. 진입점은 `./bin/guildops-face`이고 `next dev`·`next start` 모두 `127.0.0.1`만 연다. 기본 포트는 3456이다. 검사는 `python3 -m unittest service.test_next_face`가 그 서버를 띄워 호출한다. 데이터 층 단위 검사는 `cd face && node --test lib/data/`다.
 
-입장 `/`는 GuildOps가 길드 분배와 잔고를 보는 화면이라고 말한 뒤, 제우스·로드나인·히트2의 역할로 들어간다. 금액 칸은 없다. `GET /login/discord`는 `/`로 보낸다. 합성 목업은 제우스만 칸이 있다. 다른 길드는 금액 없이 “아직 이 면에 없어요”다. `frame=1`이면 세 길드 모두 `frame_view` JSON을 같은 영역에 넣는다.
+읽기와 쓰기는 `face/lib/data/` 한 층이다. `GUILDOPS_DATABASE_URL`이 있고 `GUILDOPS_FACE_BACKEND`가 `fixture`가 아니면 `postgres`(스키마 `guildops_v07`)다. 그 밖은 합성 `fixture`다. postgres 쿼리는 `sql.begin` 안에서 `set_config('app.user_id', …, true)`를 먼저 부른다. 연결 문자열은 오류에 넣지 않는다.
 
-작업 화면은 `/g/[guild]` 하나다. `role`은 `member`·`operator`·`approver`(기본 구성원), `area`는 `home`·`guild`·`bank`·`memo`와 총무 `raid`·`intake`·`rules`·`power`, 승인자 `approve`(기본 `home`), `tab`은 길드 `roster`·`raids`·`contribution`·`source`와 은행 `split`·`sales`·`ledger`·`support`·`checks`·`warehouse`, `period`는 `1d`·`7d`·`30d`(기본 `7d`)다. 역할이 갖지 않은 영역은 내 현황으로 떨어지고 폼을 그리지 않는다. `/g/[guild]/bank`는 `?area=bank`로, `/raid`는 `?area=guild&tab=raids`로 보낸다.
+권한은 세션이다. 쿠키 `go_session`(HttpOnly, SameSite=Lax, Path=/, Max-Age 30일, 배포에서 Secure) → sha256 해시 → 세션(만료·철회 아님) → 사용자 → 멤버십 → 역할. 판정은 `requireGuildRole` 하나다. 세션이 없는 실제 길드는 401이고 구성원 칸이 없다. 다른 길드 멤버십은 403이다. 데모 길드(`is_demo`, 픽스처 `g-demo`)는 세션 없이 구성원 보기로 읽고, 쓰기는 403이다. POST는 같은 출처(`Origin`/`Host`)만 받는다. Discord 전에 총무 `POST /g/[guild]/invites`가 초대 링크를 한 번 보여 준다. `GET /invite/[token]`이 사용자를 만들고 쿠키를 심은 뒤 `/g/[guild]`로 보낸다. 토큰 원문은 DB·로그·리다이렉트 주소에 남기지 않고 해시만 둔다. 두 번째 사용과 만료 초대는 거절한다. `POST /logout`은 세션을 철회하고 쿠키를 지운다. 배포와 postgres 백엔드에서는 `?role=`을 무시한다. 픽스처이고 `GUILDOPS_FACE_DEV_ROLE=1`일 때만 `?role=`이 합성 사용자를 고른다.
+
+입장 `/`는 GuildOps가 길드 분배와 잔고를 보는 화면이라고 말한 뒤, 데모 길드와 제우스·로드나인·히트2 입장을 보여 준다. 금액 칸은 없다. `GET /login/discord`는 `/`로 보낸다. 합성 목업은 제우스와 데모만 칸이 있다. 다른 길드는 금액 없이 “아직 이 면에 없어요”다. `frame=1`이면 세 길드 모두 `frame_view` JSON을 같은 영역에 넣는다.
+
+작업 화면은 `/g/[guild]` 하나다. 역할은 세션 멤버십의 `member`·`operator`·`approver`다. `area`는 `home`·`guild`·`bank`·`memo`와 총무 `raid`·`intake`·`rules`·`power`, 승인자 `approve`(기본 `home`), `tab`은 길드 `roster`·`raids`·`contribution`·`source`와 은행 `split`·`sales`·`ledger`·`support`·`checks`·`warehouse`, `period`는 `1d`·`7d`·`30d`(기본 `7d`)다. 역할이 갖지 않은 영역은 내 현황으로 떨어지고 폼을 그리지 않는다. `/g/[guild]/bank`는 `?area=bank`로, `/raid`는 `?area=guild&tab=raids`로 보낸다.
 
 모든 작업 화면에 `#topbar`, `#area-nav`(내 현황, 길드관리, 은행관리, 기타메모), `#period`(1일, 7일, 1달, 활성에 `aria-current`), `#range`, `#chat-launcher`(문구 “왜 이 숫자예요?”)가 있다. 구성원 홈은 `#my-chips`(기간 내 몫, 내 은행, 기간 내 참여, 진행 중 입찰), `#my-raids`, `#my-items`, `#my-bank`, `#combat`다. 전투력이 없으면 칸 문구는 정확히 “전투력 · 아직 연결 전”이고 0이 아니다. 길드관리는 `#roster-table`·`#raid-log`·`#contribution-table`·`#source-sheets`와 정렬 링크 투력순·참여율순이다. 명단 전투력 칸은 “아직 연결 전”이지 0이 아니다. 은행관리는 `#bank-table`(상태 배지 계산됨·승인 대기·반영됨)이고 검산 탭 `#checks`는 “검산은 원장이 아니에요”다. 기타메모는 `#memo-list`와 `#review`이고 검토에 금액이 없다. 홈과 은행은 한 응답에 `#bank-table`과 `#my-raids`를 같이 두지 않는다.
 
-구성원 응답(모든 area·tab·period)에 `#tonight`, `#connect`, `#approve-desk`, `name="sale_minor"`, 초안 금액, 내판가가 없다. `POST /g/[guild]/tonight`에 `role=member`면 403이고 금액 표가 없다.
+구성원 응답(모든 area·tab·period)에 `#tonight`, `#connect`, `#approve-desk`, `name="sale_minor"`, 초안 금액, 내판가가 없다. 구성원 `POST /g/[guild]/tonight`·`/connect`·`/invites`·`/approve`는 403이고 금액 표가 없다.
 
 총무 `area=raid`는 비활성 `#screenshot-drop`(“스샷 읽기는 다음 단계에서 열려요”)과 `#tonight` 폼이다. 필드는 보스·내판가·참석이고 버튼은 “이 시스템에 참석을 적어요”다. 그 POST는 몫을 계산하지 않고 “은행에 넣지 않아요”로 그 화면에 남는다. 총무 `area=intake`의 `#connect`는 기존 필드로 `/connect`에 보내고 “원본 칸은 바꾸지 않아요”다. 파일 이름이 세 길드 워크북과 같으면 `python3 -m service.convert_local`이 `var/local-convert.sqlite`에 기록과 스펙만 넣는다. 원장과 캐릭터 표는 늘리지 않는다. 응답에는 시트 장수와 기록 건수만 있고, 경로와 닉네임은 없다. `rules`와 `power`는 “아직 열리지 않았어요” 카드이고 제출 폼이 없다. `?sheet=off`이면 총무는 시트 넣기 화면이다.
 
@@ -183,7 +187,7 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 | 전투력은 시트의 스펙 필드 | 전투력 스크린샷 입력, 시각별 스냅샷 | D59 |
 | 7일 대시보드 | 1일 / 7일 / 1달 선택. **플랜 14가 Next 면에 들어왔다.** | D59 |
 | TEXT 키, 길드 범위는 앱 코드 | 묶음 표 UUID·하위 표 bigint, 게임→길드→캐릭터 복합 외래키 테넌트, RLS. **플랜 16a가 `guildops_v07`에 들어왔다.** 기본 serve는 아직 SQLite TEXT 키다 | D58 |
-| 역할은 쿠키·주소의 합성 사용자 | 세션 쿠키 → 사용자 → 멤버십 → 역할, 한 함수가 판정. Discord 전에는 초대 링크 세션. 세션 없으면 데모만 | D62 |
+| 역할은 쿠키·주소의 합성 사용자 | 세션 쿠키 → 사용자 → 멤버십 → 역할, 한 함수가 판정. Discord 전에는 초대 링크 세션. 세션 없으면 데모만. **플랜 15a가 Next 면에 들어왔다.** | D62 |
 | 스샷 없음 | 스샷은 읽은 즉시 지움. 로컬 `claude -p` Haiku 5.5, 배포 Anthropic API | D61 |
 | 왼쪽 길드·은행·자기 현황·메모, 돌판·청동 재질 | 메인 = 캐릭터별 내 현황. 영역 = 길드관리 / 은행관리 / 기타메모. 둥근·컴팩트·저채도 토큰. **플랜 14가 Next 면에 들어왔다.** 스크린샷 입력·입찰은 다음 플랜 | D55, D57 |
 | 시트 분류는 첫 화면 틀(`classify_frame.py`), 세 길드 파일 이름만 | 어떤 시트든 모든 탭이 영역 또는 원본 보기에 자리를 받는다(누락 0). 원본 보존. 시트가 없으면 기본 템플릿 제안 | D55 |
@@ -195,4 +199,4 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 
 ## 다음 손
 
-플랜 11(분류 진입점, 라이브 화면 JSON)과 플랜 14(면 재작성)는 들어왔다. 플랜 16a SQL·검사는 `schema/v07/`와 `python3 check/check_v07_schema.py`다. 원격 적용은 `./bin/guildops-v07-apply`. 플랜 12는 v0.7 플랜 16(시트 공식 분배)에 합쳤다. 적용 뒤 다음은 플랜 15a 세션 권한이다. 칸 잠금은 `sources/docs/DASHBOARD_SPEC.md`. 플랜은 `goals/v0.7-direction.md`. 공개 URL은 없다.
+플랜 11(분류 진입점, 라이브 화면 JSON)과 플랜 14(면 재작성)와 플랜 15a(세션 권한)는 들어왔다. 플랜 16a SQL·검사는 `schema/v07/`와 `python3 check/check_v07_schema.py`다. 원격 적용은 `./bin/guildops-v07-apply`. 플랜 12는 v0.7 플랜 16(시트 공식 분배)에 합쳤다. 다음은 플랜 15b 사용량 화면이다. 칸 잠금은 `sources/docs/DASHBOARD_SPEC.md`. 플랜은 `goals/v0.7-direction.md`. 공개 URL은 없다.

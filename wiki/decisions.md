@@ -75,7 +75,11 @@
 
 ## 세션 플랜 16a DB 테넌트 2026-11-24
 
-min이 `guildops_v07`을 링크된 `ax-guildops`에 적용하라고 했다. `public`과 다른 프로젝트는 범위 밖이다. SQL과 적용 스크립트는 `schema/v07/`와 `./bin/guildops-v07-apply`다. 새 D##는 없다. D58·D62·D64는 그대로다. 기계 버전은 올리지 않았다. 다음 손은 원격 적용 확인 뒤 플랜 15a다.
+min이 `guildops_v07`을 링크된 `ax-guildops`에 적용하라고 했다. `public`과 다른 프로젝트는 범위 밖이다. SQL과 적용 스크립트는 `schema/v07/`와 `./bin/guildops-v07-apply`다. 새 D##는 없다. D58·D62·D64는 그대로다. 기계 버전은 올리지 않았다.
+
+## 세션 플랜 15a 세션 권한 2026-11-24
+
+플랜 15a가 D62를 로컬 Next 면에 넣었다. 쿠키 `go_session`, 해시만 저장, `requireGuildRole`, 초대 링크, 데모 길드는 세션 없이 읽기. `004_demo_and_invites.sql`은 저장소에만 두었다. 새 D##는 없다. D56·D58·D62·D63은 그대로다. 기계 버전은 올리지 않았다. 다음 손은 플랜 15b다.
 
 ## 세션 v0.7 방향 2026-11-24
 

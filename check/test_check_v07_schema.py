@@ -145,8 +145,10 @@ create table guildops_v07.participations (
         tenancy = (ROOT / "schema" / "v07" / "001_tenancy.sql").read_text(encoding="utf-8")
         rls = (ROOT / "schema" / "v07" / "002_rls.sql").read_text(encoding="utf-8")
         seed = (ROOT / "schema" / "v07" / "003_seed_synthetic.sql").read_text(encoding="utf-8")
+        extra = (ROOT / "schema" / "v07" / "004_demo_and_invites.sql").read_text(encoding="utf-8")
         reasons = self.mod.evaluate(tenancy, rls, complete=True)
         reasons += self.mod.seed_reasons(seed)
+        reasons += self.mod.extra_reasons(extra)
         self.assertEqual(reasons, [])
 
 
