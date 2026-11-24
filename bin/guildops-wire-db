@@ -5,7 +5,8 @@
 # 2. Creates/updates the login role guildops_app_login in the linked ax-guildops
 #    project (member of guildops_app, so RLS applies; no other grants).
 # 3. Builds the Supavisor transaction-pooler URL for that role.
-# 4. Pipes it into `vercel env add GUILDOPS_DATABASE_URL production`.
+# 4. Pipes it into `vercel env add GUILDOPS_DATABASE_URL <target>` for each target
+#    (default: preview and production, same password; set GUILDOPS_WIRE_TARGETS to narrow).
 #
 # Run it yourself from the repo root. Nothing secret is echoed; the temporary
 # SQL file is removed on exit. Re-running rotates the password.
@@ -44,7 +45,15 @@ rm -f "$SQL"
 
 URL="postgresql://$ROLE.$REF:$PASS@$HOST:6543/postgres"
 cd "$ROOT/face"
-vercel env rm GUILDOPS_DATABASE_URL production --yes >/dev/null 2>&1 || true
-printf '%s' "$URL" | vercel env add GUILDOPS_DATABASE_URL production >/dev/null
+TARGETS=${GUILDOPS_WIRE_TARGETS:-"preview production"}
+for TARGET in $TARGETS; do
+  vercel env rm GUILDOPS_DATABASE_URL "$TARGET" --yes >/dev/null 2>&1 || true
+  if [ "$TARGET" = "preview" ]; then
+    # "" = all preview branches; without it the CLI stops to ask which git branch.
+    printf '%s' "$URL" | vercel env add GUILDOPS_DATABASE_URL preview "" --yes >/dev/null
+  else
+    printf '%s' "$URL" | vercel env add GUILDOPS_DATABASE_URL "$TARGET" >/dev/null
+  fi
+  echo "GUILDOPS_DATABASE_URL set for $TARGET (role $ROLE). Value not shown."
+done
 unset PASS URL
-echo "GUILDOPS_DATABASE_URL set for production (role $ROLE). Value not shown."
