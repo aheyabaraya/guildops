@@ -1,0 +1,35 @@
+# guildops_v07
+
+상태: `ax-guildops`의 스키마 `guildops_v07`. 결정 D58·D62·D64. 설계 `sources/docs/DB_TENANCY_v0.7.md`. `public` 초안 26표는 그대로 두고 이 스키마만 추가한다. Phase 0 잠금이 아니다.
+
+대상 프로젝트는 조직 `guildops`의 `ax-guildops`만이다. `aheyabaraya_prod`는 GuildOps 데이터베이스가 아니다.
+
+## 파일
+
+| 파일 | 하는 일 |
+| --- | --- |
+| `001_tenancy.sql` | `create schema if not exists guildops_v07`와 묶음·하위 표, 복합 외래키, 기간 인덱스 |
+| `002_rls.sql` | 길드 범위 표에 RLS, 멤버십 SELECT 정책, `anon`·`authenticated` 권한 회수. `public`은 건드리지 않는다 |
+| `003_seed_synthetic.sql` | 게임 3, 길드 1씩, 합성 캐릭터 3씩, 일정과 참여. 이름은 `synthetic-*` |
+
+시드는 실제 길드 기록이 아니다. 이미지·프롬프트·토큰 원문 칸은 없다.
+
+## 적용
+
+정적 검사 뒤에 한 번 실행한다. 링크된 프로젝트가 `ax-guildops`가 아니면 거절한다.
+
+```sh
+python3 check/check_v07_schema.py
+./bin/guildops-v07-apply
+GUILDOPS_V07_LIVE=1 python3 -m unittest service.test_v07_remote
+```
+
+사람이 min 승인한 범위는 이 스키마를 만드는 일이다. `public`을 바꾸거나 다른 프로젝트를 건드리는 승인이 아니다.
+
+## 삭제
+
+에이전트가 실행하지 않는다. 사람이 필요할 때만 `ax-guildops`에서 아래를 실행한다.
+
+```sql
+drop schema guildops_v07 cascade;
+```

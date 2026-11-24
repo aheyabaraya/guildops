@@ -1,14 +1,15 @@
 # GuildOps AX | Next face and SQL settlement v0.6
 
-**Date:** 2026-11-23 | **Status:** design addendum (does not overwrite v0.4 or v0.5 bodies) | **Decisions:** D44, D45, D46  
-**Owner of look:** human (D46 = polish color/type on the locked layout)  
+**Date:** 2026-11-23 | **Status:** design addendum (does not overwrite v0.4 or v0.5 bodies) | **Decisions:** D44, D45, D47  
+**Look:** D47. Each page follows its capture in `sources/references/UX_FLOW_RESEARCH.md`. D46 paper-only polish is withdrawn. Logos and the Toss SDK stay out (D35).  
+**Owner of look:** human, by the captures already in `sources/references/ui-captures/`  
 **Build order:** `goals/next-sql-face.md`  
 **Prior:** `sources/implementation/GuildOps_AX_Service_Face_and_Graph_v0.5.md`  
 **Machine version:** foundation `0.2.8`. Mapping contract `0.1.0-unapproved`.
 
 This addendum is written in **English** so implementers and models keep the stack split sharp. On-screen product copy stays Korean 해요체 (`DASHBOARD_SPEC.md`).
 
-This file **splits the implementation stack.** The 7-day slots, game essentials, merged sheets, and connect-only sheet I/O from v0.5 stay locked. This file does not mean a Next app or Postgres functions already exist. No public URL. Do not create a Vercel project here.
+This file **splits the implementation stack.** The 7-day slots, game essentials, merged sheets, and connect-only sheet I/O from v0.5 stay locked. Plan 10 put a local Next face in `face/`. It does not read `dashboard_view` yet, and Postgres functions do not exist yet. No public URL. Do not create a Vercel project here.
 
 ---
 
@@ -26,7 +27,7 @@ Three stack sentences. Implementation that breaks them fails.
 
 SQLite and DualConn CLI stay local-only. Default `serve` is still SQLite today. Target truth is `ax-guildops`.
 
-Open: **color and type** (D46 polish on D45 layout). Desktop web.
+Page chrome: D47 captures (Splitwise shell, expense rows, Crisp panel). Desktop web. D46 paper tokens are withdrawn.
 
 ---
 
@@ -73,7 +74,7 @@ A Vercel project is created only after local Next keeps `DASHBOARD_SPEC.md`. Pla
 
 ## 03. Role flows (not pixels)
 
-Flows only. Layout axes are D45. Color/type polish is D46. Evidence: `sources/references/UX_FLOW_RESEARCH.md`. Desktop web. Toss/Kakao app screens are flow-only.
+Flows stay in the research note. Page layout is the D47 capture table in `sources/references/UX_FLOW_RESEARCH.md`. Desktop web. Toss/Kakao app screens are flow-only. Do not reduce a capture to one sentence and draw a different page.
 
 ### Member
 
@@ -106,8 +107,8 @@ No entry bottom sheet, no forced extra CTA. No Toss logo, icons, or SDK.
 | Item | Status |
 | --- | --- |
 | Information order | D45. Large numbers + chat launcher / roster body / history table as why |
-| Color and type | D46. Polish the locked layout. Do not paste Linear/Vercel/Attio |
-| Local Next app | Plan 10. No code yet |
+| Look | D47 captures. Do not paste logos or Linear/Vercel/Attio. D46 paper tokens are withdrawn |
+| Local Next app | Plan 10. `face/`. `./bin/guildops-face` binds 127.0.0.1 |
 | `dashboard_view` JSON | Plan 11. No entry point yet |
 | Postgres `equal_split` | Plan 12. No functions yet |
 | Retire `web.py` HTML | After 10–12. Local `serve` still runs today |

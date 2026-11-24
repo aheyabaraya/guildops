@@ -14,12 +14,8 @@ Do not start the next plan’s code before the current plan is done.
 
 ## Open now
 
-Goal: `goals/next-sql-face.md` — local Next face, `dashboard_view` JSON, Postgres equal split. Then drop `web.py` HTML from the product face.
+Goal: `goals/v0.7-direction.md` — v0.7 direction (D50–D62): screen design, face rebuild, web deploy, DB tenancy, game profile + split methods, screenshot input, range bids, sheet intake into three areas. Direction source: `sources/implementation/GuildOps_AX_Direction_v0.7.md`.
 
-| Step | File | One line |
-| --- | --- | --- |
-| 10 | `goals/plans/10-next-face.md` | Local Next. Slot spec. Layout D45. Color D46. **no app yet** |
-| 11 | `goals/plans/11-json-api.md` | `dashboard_view` as JSON |
-| 12 | `goals/plans/12-sql-split.md` | Postgres `equal_split`, remainder, approver split |
+The previous goal `goals/archive/next-sql-face.md` is closed. Plans 10–12 are in `goals/archive/plans/` (12 folds into v0.7 plan 16). `goals/plans/10-next-face.md` is only a pointer to the archived text.
 
-Next hand: plan 10. Discord login and membership RLS open as a new file after human approval.
+Next hand: plan 13 (screen design adoption). Discord login and membership RLS stay backlog until min approves.

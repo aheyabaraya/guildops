@@ -1,0 +1,78 @@
+import { spawnSync } from "node:child_process";
+import path from "node:path";
+
+import { deniedResponse, readForm, redirectFace } from "../../../../lib/http";
+
+const ROOT = path.resolve(process.cwd(), "..");
+
+function asCount(value) {
+  return Number.isInteger(value) && value >= 0 ? String(value) : "0";
+}
+
+function convertWorkbook(workbookPath) {
+  const proc = spawnSync("python3", ["-m", "service.convert_local", workbookPath], {
+    cwd: ROOT,
+    encoding: "utf8",
+    timeout: 120000,
+    env: process.env,
+  });
+  const line = String(proc.stdout || "")
+    .trim()
+    .split("\n")
+    .pop();
+  try {
+    const parsed = JSON.parse(line || "");
+    if (parsed && ["missing", "unknown", "loaded", "failed"].includes(parsed.reason)) {
+      return {
+        reason: parsed.reason,
+        loaded: asCount(parsed.loaded),
+        records: asCount(parsed.records),
+      };
+    }
+  } catch {
+    /* Counts only. A bad line is a failed convert, not a page message. */
+  }
+  return { reason: "failed", loaded: "0", records: "0" };
+}
+
+export async function POST(request, context) {
+  const { guild } = await context.params;
+  const fields = await readForm(request);
+  if (fields.role !== "operator") return deniedResponse();
+  const target = (fields.workbook_path || "").trim();
+  if (!target) {
+    return redirectFace(request, guild, {
+      role: "operator",
+      area: "intake",
+      sheet: "off",
+      notice: "sheet-closed",
+    });
+  }
+  const result = convertWorkbook(target);
+  if (result.reason === "loaded") {
+    return redirectFace(request, guild, {
+      role: "operator",
+      notice: "converted",
+      loaded: result.loaded,
+      records: result.records,
+    });
+  }
+  if (result.reason === "unknown") {
+    return redirectFace(request, guild, {
+      role: "operator",
+      notice: "unknown-workbook",
+    });
+  }
+  if (result.reason === "missing") {
+    return redirectFace(request, guild, {
+      role: "operator",
+      area: "intake",
+      sheet: "off",
+      notice: "sheet-closed",
+    });
+  }
+  return redirectFace(request, guild, {
+    role: "operator",
+    notice: "convert-failed",
+  });
+}

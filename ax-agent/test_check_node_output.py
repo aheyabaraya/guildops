@@ -71,7 +71,43 @@ class NodeOutputTest(unittest.TestCase):
         )
         self.assertIn("sheet_merge", graph["work_units"])
         self.assertIn("game_essentials", graph["work_units"])
+        self.assertIn("remainder_clusters", graph["work_units"])
         self.assertTrue(set(graph["work_units"]).isdisjoint(graph["order"]))
+
+    def test_remainder_clusters_stay_inside_five_destinations(self):
+        pack = json.loads(
+            (ROOT / "ax-agent/model-context/applications/guildops-service.json").read_text(encoding="utf-8")
+        )
+        allowed = set(pack["dashboard_views"])
+        clusters = pack["remainder_clusters"]
+        by_id = {item["id"]: item for item in clusters}
+        self.assertEqual(
+            set(by_id),
+            {
+                "self_status",
+                "central",
+                "combat_power",
+                "roster_auxiliary",
+                "memo",
+            },
+        )
+        self.assertEqual(by_id["self_status"]["destination"], "week")
+        self.assertEqual(by_id["central"]["destination"], "bank")
+        self.assertEqual(by_id["combat_power"]["role"], "already")
+        self.assertEqual(by_id["memo"]["role"], "other")
+        central_names = {sheet["name"] for sheet in by_id["central"]["sheets"]}
+        self.assertIn("길드창고", central_names)
+        self.assertIn("메인캐릭터 사냥템 지원 현황", central_names)
+        self.assertIn("정산내역", central_names)
+        memo_names = {sheet["name"] for sheet in by_id["memo"]["sheets"]}
+        self.assertIn("보스탈것 현황", memo_names)
+        self.assertEqual(pack["sheet_reader"], "secondary")
+        self.assertEqual(pack["first_screen"], ["week", "bank"])
+        self.assertTrue(pack["empty_frame_without_sheet"])
+        for cluster in clusters:
+            for sheet in cluster["sheets"]:
+                self.assertIn(sheet["destination"], allowed)
+                self.assertNotIn("table", sheet)
 
     def test_cli_accepts_one_good_output(self):
         result = subprocess.run(

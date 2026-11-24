@@ -1,0 +1,530 @@
+"""Local Next face. Calls the shipped bin/guildops-face server."""
+
+from __future__ import annotations
+
+import os
+import re
+import signal
+import socket
+import subprocess
+import tempfile
+import unittest
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+from service.test_local_service import _xlsx_book
+
+ROOT = Path(__file__).resolve().parents[1]
+FACE = ROOT / "face"
+BIN = ROOT / "bin" / "guildops-face"
+
+MEMBER_FORBIDDEN = (
+    'id="tonight"',
+    'id="connect"',
+    'id="approve-desk"',
+    'name="sale_minor"',
+    'name="participant"',
+    "내판가",
+)
+
+
+def _visible(html: str) -> str:
+    return re.sub(r"<!--.*?-->", "", html)
+
+
+def _free_port() -> int:
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+def _chunk(html: str, element_id: str) -> str:
+    marker = f'id="{element_id}"'
+    at = html.find(marker)
+    if at < 0:
+        return ""
+    tag_start = html.rfind("<", 0, at)
+    tag_match = re.match(r"<([a-zA-Z0-9]+)", html[tag_start:])
+    if not tag_match:
+        return ""
+    tag = tag_match.group(1)
+    open_idx = html.find(">", at) + 1
+    depth = 1
+    index = open_idx
+    open_pat = re.compile(rf"<{tag}\b", re.I)
+    close_pat = re.compile(rf"</{tag}>", re.I)
+    while index < len(html) and depth:
+        nxt_open = open_pat.search(html, index)
+        nxt_close = close_pat.search(html, index)
+        if not nxt_close:
+            return html[open_idx:]
+        if nxt_open and nxt_open.start() < nxt_close.start():
+            depth += 1
+            index = nxt_open.end()
+            continue
+        depth -= 1
+        if depth == 0:
+            return html[open_idx : nxt_close.start()]
+        index = nxt_close.end()
+    return html[open_idx:]
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+class NextFaceTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.port = _free_port()
+        cls.base = f"http://127.0.0.1:{cls.port}"
+        env = os.environ.copy()
+        env["NEXT_TELEMETRY_DISABLED"] = "1"
+        env["GUILDOPS_FACE_PORT"] = str(cls.port)
+        cls.convert_dir = tempfile.TemporaryDirectory()
+        env["GUILDOPS_CONVERT_DB"] = str(Path(cls.convert_dir.name) / "convert.sqlite")
+        env["GUILDOPS_FACE_LIVE"] = "0"
+        if not (FACE / "node_modules" / "next").exists():
+            subprocess.check_call(["npm", "install"], cwd=FACE, env=env)
+        subprocess.check_call(["npm", "run", "build"], cwd=FACE, env=env)
+        cls.log = open("/tmp/guildops-face-test.log", "w", encoding="utf-8")
+        cls.proc = subprocess.Popen(
+            [str(BIN), "start"],
+            cwd=ROOT,
+            env=env,
+            stdout=cls.log,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+        cls._wait_ready()
+
+    @classmethod
+    def tearDownClass(cls):
+        if getattr(cls, "proc", None) and cls.proc.poll() is None:
+            os.killpg(cls.proc.pid, signal.SIGTERM)
+            try:
+                cls.proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                os.killpg(cls.proc.pid, signal.SIGKILL)
+        if getattr(cls, "log", None):
+            cls.log.close()
+        if getattr(cls, "convert_dir", None):
+            cls.convert_dir.cleanup()
+
+    @classmethod
+    def _wait_ready(cls):
+        for _ in range(80):
+            if cls.proc.poll() is not None:
+                cls.log.flush()
+                raise RuntimeError((Path("/tmp/guildops-face-test.log").read_text(encoding="utf-8"))[-2000:])
+            try:
+                with urllib.request.urlopen(cls.base + "/health", timeout=0.5) as res:
+                    if res.status == 200 and res.read().decode().strip() == "ok":
+                        return
+            except (urllib.error.URLError, TimeoutError, ConnectionError):
+                pass
+            import time
+
+            time.sleep(0.25)
+        raise RuntimeError("next face did not become ready")
+
+    def get(self, path: str) -> str:
+        with urllib.request.urlopen(self.base + path, timeout=10) as res:
+            self.assertEqual(res.status, 200)
+            return res.read().decode()
+
+    def post(self, path: str, form: dict) -> str:
+        data = urllib.parse.urlencode(form, doseq=True).encode()
+        request = urllib.request.Request(self.base + path, data=data)
+        with urllib.request.urlopen(request, timeout=10) as res:
+            self.assertEqual(res.status, 200)
+            return res.read().decode()
+
+    def post_status(self, path: str, form: dict) -> tuple[int, str]:
+        data = urllib.parse.urlencode(form, doseq=True).encode()
+        request = urllib.request.Request(self.base + path, data=data)
+        try:
+            with urllib.request.urlopen(request, timeout=10) as res:
+                return res.status, res.read().decode()
+        except urllib.error.HTTPError as err:
+            body = err.read().decode()
+            err.close()
+            return err.code, body
+
+    def _assert_chrome(self, page: str):
+        self.assertIn('id="topbar"', page)
+        self.assertIn('id="area-nav"', page)
+        nav = _chunk(page, "area-nav")
+        self.assertIn("내 현황", nav)
+        self.assertIn("길드관리", nav)
+        self.assertIn("은행관리", nav)
+        self.assertIn("기타메모", nav)
+        self.assertIn('id="period"', page)
+        period = _chunk(page, "period")
+        self.assertIn("1일", period)
+        self.assertIn("7일", period)
+        self.assertIn("1달", period)
+        self.assertIn('id="range"', page)
+        self.assertIn('id="chat-launcher"', page)
+        self.assertIn("왜 이 숫자예요?", page)
+
+    def _assert_member_safe(self, page: str):
+        for token in MEMBER_FORBIDDEN:
+            self.assertNotIn(token, page)
+        chips = _chunk(page, "my-chips")
+        if chips:
+            self.assertNotIn("100", chips)
+
+    def test_entry_lists_roles_without_amounts(self):
+        home = _visible(self.get("/"))
+        self.assertIn("구성원으로 들어가요", home)
+        self.assertIn("총무로 들어가요", home)
+        self.assertIn("승인자로 들어가요", home)
+        self.assertIn("Discord 로그인은 없어요", home)
+        self.assertNotIn('id="my-chips"', home)
+        self.assertNotIn("내 몫", home)
+        self.assertNotIn("내 은행", home)
+
+    def test_discord_login_returns_home(self):
+        opener = urllib.request.build_opener(_NoRedirect)
+        request = urllib.request.Request(self.base + "/login/discord")
+        with self.assertRaises(urllib.error.HTTPError) as caught:
+            opener.open(request, timeout=10)
+        caught.exception.close()
+        self.assertEqual(caught.exception.code, 302)
+        location = caught.exception.headers["Location"]
+        self.assertTrue(location.endswith("/"), location)
+
+    def test_member_home_has_status_and_no_forms(self):
+        member = _visible(self.get("/g/g-zeus?role=member"))
+        self._assert_chrome(member)
+        self._assert_member_safe(member)
+        self.assertIn('id="my-chips"', member)
+        chips = _chunk(member, "my-chips")
+        self.assertIn("기간 내 몫", chips)
+        self.assertIn("내 은행", chips)
+        self.assertIn("기간 내 참여", chips)
+        self.assertIn("진행 중 입찰", chips)
+        self.assertIn("33", chips)
+        self.assertIn("120", chips)
+        self.assertIn('id="my-raids"', member)
+        self.assertIn('id="my-items"', member)
+        self.assertIn('id="my-bank"', member)
+        combat = re.search(r'id="combat"[^>]*>(.*?)</p>', member, re.S)
+        self.assertIsNotNone(combat)
+        self.assertEqual(combat.group(1).strip(), "전투력 · 아직 연결 전")
+        self.assertNotIn("0", combat.group(1))
+        self.assertIn("이 줄로 물어요", member)
+        self.assertIn('id="chat-form"', member)
+        self.assertNotIn('id="bank-table"', member)
+        self.assertNotIn("게릴라쟁", member)
+        self.assertNotIn("출석✅", member)
+        rng = re.search(r'id="range"[^>]*>(.*?)</span>', member, re.S)
+        self.assertIsNotNone(rng)
+        self.assertEqual(rng.group(1).strip(), "2026-11-17 – 2026-11-23")
+        self.assertRegex(_chunk(member, "period"), r'aria-current="true"[^>]*>7일|>7일</a>')
+
+    def test_member_any_area_period_hides_operator_forms(self):
+        areas = ["home", "guild", "bank", "memo", "raid", "intake", "rules", "power", "approve"]
+        periods = ["1d", "7d", "30d"]
+        tabs = {
+            "guild": ["roster", "raids", "contribution", "source"],
+            "bank": ["split", "sales", "ledger", "support", "checks", "warehouse"],
+        }
+        for area in areas:
+            for period in periods:
+                page = _visible(self.get(f"/g/g-zeus?role=member&area={area}&period={period}"))
+                self._assert_chrome(page)
+                self._assert_member_safe(page)
+                if area in {"raid", "intake", "rules", "power", "approve"}:
+                    self.assertIn('id="my-chips"', page)
+                for tab in tabs.get(area, [""]):
+                    extra = f"&tab={tab}" if tab else ""
+                    tab_page = _visible(self.get(f"/g/g-zeus?role=member&area={area}&period={period}{extra}"))
+                    self._assert_member_safe(tab_page)
+
+    def test_home_and_bank_do_not_share_lists(self):
+        home = self.get("/g/g-zeus?role=member&area=home")
+        bank = self.get("/g/g-zeus?role=member&area=bank")
+        self.assertIn('id="my-raids"', home)
+        self.assertNotIn('id="bank-table"', home)
+        self.assertIn('id="bank-table"', bank)
+        self.assertNotIn('id="my-raids"', bank)
+        self.assertNotIn('id="tonight"', bank)
+        via_bank = self.get("/g/g-zeus/bank?role=member")
+        via_raid = self.get("/g/g-zeus/raid?role=member")
+        self.assertIn('id="bank-table"', via_bank)
+        self.assertNotIn('id="my-raids"', via_bank)
+        self.assertIn('id="raid-log"', via_raid)
+        self.assertNotIn('id="bank-table"', via_raid)
+
+    def test_guild_tabs_sort_and_missing_combat(self):
+        roster = self.get("/g/g-zeus?role=member&area=guild&tab=roster")
+        contribution = self.get("/g/g-zeus?role=member&area=guild&tab=contribution")
+        raids = self.get("/g/g-zeus?role=member&area=guild&tab=raids")
+        source = self.get("/g/g-zeus?role=member&area=guild&tab=source")
+        self.assertIn('id="roster-table"', roster)
+        self.assertIn("synthetic-alpha", roster)
+        self.assertIn("아직 연결 전", roster)
+        self.assertIn("투력순", roster)
+        self.assertIn("참여율순", roster)
+        self.assertNotIn('id="bank-table"', roster)
+        table = _chunk(roster, "roster-table")
+        self.assertNotRegex(table, r">0<")
+        self.assertIn('id="contribution-table"', contribution)
+        self.assertNotIn('id="bank-table"', contribution)
+        self.assertNotRegex(contribution, r">0<")
+        self.assertIn('id="raid-log"', raids)
+        self.assertIn('id="source-sheets"', source)
+        attend = _chunk(self.get("/g/g-zeus?role=member&area=guild&tab=roster&sort=attend"), "roster-table")
+        self.assertLess(attend.index("synthetic-bravo"), attend.index("synthetic-alpha"))
+        power = _chunk(self.get("/g/g-zeus?role=member&area=guild&tab=roster&sort=power"), "roster-table")
+        self.assertLess(power.index("synthetic-alpha"), power.index("synthetic-charlie"))
+
+    def test_bank_tabs_and_check_copy(self):
+        split = self.get("/g/g-zeus?role=member&area=bank&tab=split")
+        checks = self.get("/g/g-zeus?role=member&area=bank&tab=checks")
+        self.assertIn('id="bank-table"', split)
+        self.assertIn("계산됨", split)
+        self.assertIn("승인 대기", split)
+        self.assertIn("반영됨", split)
+        self.assertNotIn('id="my-raids"', split)
+        self.assertNotIn('id="tonight"', split)
+        self.assertIn('id="checks"', checks)
+        self.assertIn("검산은 원장이 아니에요", checks)
+
+    def test_memo_has_list_and_review_without_amounts(self):
+        memo = self.get("/g/g-zeus?role=member&area=memo")
+        self.assertIn('id="memo-list"', memo)
+        self.assertIn('id="review"', memo)
+        review = _chunk(memo, "review")
+        self.assertNotIn("33", review)
+        self.assertNotIn("120", review)
+        self.assertNotIn("100", review)
+
+    def test_period_switch_keeps_posted_chip_and_filters_rows(self):
+        d7 = _visible(self.get("/g/g-zeus?role=member&period=7d"))
+        d1 = _visible(self.get("/g/g-zeus?role=member&period=1d"))
+        d30 = _visible(self.get("/g/g-zeus?role=member&period=30d"))
+        self.assertEqual(_chunk(d7, "range").strip(), "2026-11-17 – 2026-11-23")
+        self.assertEqual(_chunk(d1, "range").strip(), "2026-11-23")
+        self.assertEqual(_chunk(d30, "range").strip(), "2026-10-25 – 2026-11-23")
+        self.assertEqual(_chunk(d7, "my-chips").count("33"), _chunk(d1, "my-chips").count("33"))
+        self.assertIn("120", _chunk(d7, "my-chips"))
+        self.assertIn("120", _chunk(d1, "my-chips"))
+        self.assertIn("120", _chunk(d30, "my-chips"))
+        self.assertNotIn("100", _chunk(d1, "my-chips"))
+        self.assertNotIn("100", _chunk(d7, "my-chips"))
+        raids7 = _chunk(d7, "my-raids")
+        raids1 = _chunk(d1, "my-raids")
+        self.assertIn("일 침공", raids1)
+        self.assertNotIn("월 침공", raids1)
+        self.assertIn("월 침공", raids7)
+        self.assertIn("10월 침공", _chunk(d30, "my-raids"))
+        self.assertNotIn("10월 침공", raids7)
+        self._assert_member_safe(d1)
+        self._assert_member_safe(d7)
+        self._assert_member_safe(d30)
+
+    def test_operator_raid_records_attendance_without_splitting(self):
+        operator = self.get("/g/g-zeus?role=operator&area=raid")
+        self._assert_chrome(operator)
+        self.assertIn('id="tonight"', operator)
+        self.assertIn('id="screenshot-drop"', operator)
+        self.assertIn("스샷 읽기는 다음 단계에서 열려요", operator)
+        self.assertIn("참석 명단이 본문", operator)
+        self.assertIn("synthetic-bravo", operator)
+        self.assertIn('name="sale_minor"', operator)
+        self.assertIn("이 시스템에 참석을 적어요", operator)
+        self.assertNotIn('id="my-raids"', operator)
+        self.assertNotIn('id="bank-table"', operator)
+        body = self.post(
+            "/g/g-zeus/tonight",
+            {
+                "role": "operator",
+                "actor": "u-zeus-op",
+                "sale_minor": "100",
+                "participant": ["c-bravo", "c-charlie"],
+            },
+        )
+        tonight = _chunk(body, "tonight")
+        self.assertTrue(tonight)
+        self.assertNotIn("50", tonight)
+        self.assertIn("은행에 넣지 않아요", body)
+
+    def test_member_tonight_post_is_refused_without_amounts(self):
+        code, body = self.post_status("/g/g-zeus/tonight", {"role": "member", "sale_minor": "100"})
+        self.assertEqual(code, 403)
+        self.assertIn("이 세션은 이 작업을 할 수 없어요", body)
+        self.assertNotIn("내 몫", body)
+        self.assertNotIn('id="my-chips"', body)
+        self.assertNotIn('id="bank-table"', body)
+
+    def test_unconnected_operator_sees_connect_not_tonight(self):
+        page = self.get("/g/g-zeus?role=operator&sheet=off")
+        self.assertIn('id="connect"', page)
+        self.assertIn("원본 칸은 바꾸지 않아요", page)
+        self.assertNotIn('id="tonight"', page)
+        member = self.get("/g/g-zeus?role=member&sheet=off")
+        self.assertNotIn('id="connect"', member)
+        self.assertIn('id="my-chips"', member)
+        code, refused = self.post_status(
+            "/g/g-zeus/connect",
+            {"role": "member", "workbook_path": "synthetic-not-a-file"},
+        )
+        self.assertEqual(code, 403)
+        self.assertNotIn("synthetic-not-a-file", refused)
+        ignored = self.post(
+            "/g/g-zeus/connect",
+            {"role": "operator", "workbook_path": "synthetic-not-a-file"},
+        )
+        self.assertIn("이 면은 시트를 열지 않아요", ignored)
+        self.assertNotIn("synthetic-not-a-file", ignored)
+
+    def test_operator_rules_and_power_are_placeholders(self):
+        rules = self.get("/g/g-zeus?role=operator&area=rules")
+        power = self.get("/g/g-zeus?role=operator&area=power")
+        self.assertIn("아직 열리지 않았어요", rules)
+        self.assertIn("아직 열리지 않았어요", power)
+        self.assertNotIn('id="tonight"', rules)
+        self.assertNotIn('id="connect"', power)
+        self.assertNotIn('name="sale_minor"', rules)
+        self.assertNotIn('name="sale_minor"', power)
+        self.assertNotIn("/tonight", rules)
+        self.assertNotIn("/connect", power)
+
+    def test_operator_convert_loads_a_matching_workbook_without_names(self):
+        nick = "synthetic-convert-nick"
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "제우스 낭만연합 시트.xlsx"
+            _xlsx_book(path, {"은행 총괄현황판": {"B6": nick, "C6": "10"}})
+            page = self.post(
+                "/g/g-zeus/connect",
+                {"role": "operator", "workbook_path": str(path)},
+            )
+        self.assertIn("시트를 이 시스템으로 옮겼어요", page)
+        self.assertIn("원장에는 넣지 않아요", page)
+        self.assertIn("이 화면의 이름은 아직 합성이에요", page)
+        self.assertNotIn(nick, page)
+        self.assertNotIn("제우스 낭만연합", page)
+        self.assertNotIn(str(path), page)
+
+    def test_live_frame_maps_areas_and_keeps_checks_off_the_ledger(self):
+        nick = "synthetic-live-nick"
+        check = "synthetic-live-check"
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "제우스 낭만연합 시트.xlsx"
+            _xlsx_book(
+                path,
+                {
+                    "은행 총괄현황판": {"B6": nick, "C6": "10"},
+                    "7주차 정산내역": {"B2": check, "C2": "999"},
+                },
+            )
+            self.post(
+                "/g/g-zeus/connect",
+                {"role": "operator", "workbook_path": str(path)},
+            )
+            member = _visible(self.get("/g/g-zeus?role=member&frame=1"))
+            home = self.get("/g/g-zeus?role=member&frame=1&area=home")
+            bank = self.get("/g/g-zeus?role=member&frame=1&area=bank")
+            checks = self.get("/g/g-zeus?role=member&frame=1&area=bank&tab=checks")
+            source = self.get("/g/g-zeus?role=member&frame=1&area=guild&tab=source")
+            lords = _visible(self.get("/g/g-lords?role=member&frame=1"))
+            hit = _visible(self.get("/g/g-hit?role=member&frame=1"))
+            hit_bank = self.get("/g/g-hit?role=member&frame=1&area=bank")
+        self._assert_chrome(member)
+        self.assertIn('id="my-chips"', member)
+        self.assertIn('id="my-raids"', member)
+        self.assertNotIn(nick, member)
+        self.assertNotIn(nick, home)
+        self.assertNotIn(check, member)
+        self.assertNotIn(check, home)
+        self.assertNotIn('id="bank-table"', member)
+        self.assertNotIn('id="tonight"', member)
+        self.assertNotIn("내판가", member)
+        self.assertNotIn("제우스 낭만연합", member)
+        table = _chunk(bank, "bank-table")
+        self.assertIn('id="bank-table"', bank)
+        self.assertIn(nick, table)
+        self.assertNotIn(check, table)
+        self.assertNotIn(check, bank)
+        self.assertNotIn('id="my-raids"', bank)
+        self.assertIn("검산은 원장이 아니에요", checks)
+        self.assertIn(check, checks)
+        self.assertNotIn(check, _chunk(checks, "bank-table"))
+        self.assertIn("원본 보기", source)
+        self.assertIn("시트가 없어도 같은 틀이에요", lords)
+        self.assertIn("내판 순번이라는 시트 이름이 없어요.", lords)
+        self.assertNotIn("synthetic-alpha", lords)
+        self.assertNotIn(nick, lords)
+        self.assertIn("전투력 열이 없어요", hit)
+        self.assertIn('id="tab-nav"', hit_bank)
+        self.assertNotIn("지원", _chunk(hit_bank, "tab-nav"))
+
+    def test_approver_desk_and_creator_cannot_approve(self):
+        approver = self.get("/g/g-zeus?role=approver&area=approve")
+        self._assert_chrome(approver)
+        self.assertIn('id="approve-desk"', approver)
+        self.assertIn("은행에 반영해요", approver)
+        self.assertIn("초안을 만든 사람은 승인할 수 없어요", approver)
+        self.assertIn("상태 초안", approver)
+        self.assertNotIn('id="tonight"', approver)
+        self.assertNotIn('name="sale_minor"', approver)
+        self.assertNotIn('name="participant"', approver)
+        same = self.post("/g/g-zeus/approve", {"role": "operator", "actor": "u-zeus-op"})
+        self.assertIn("초안을 만든 사람은 승인할 수 없어요", same)
+        self.assertIn("상태는 초안이에요", same)
+        held = self.post("/g/g-zeus/approve", {"role": "approver", "actor": "u-zeus-ap"})
+        self.assertIn("원장에는 넣지 않아요", held)
+        self.assertIn("상태 초안", held)
+        code, member = self.post_status("/g/g-zeus/approve", {"role": "member", "actor": "u-zeus-mem"})
+        self.assertEqual(code, 403)
+        self.assertNotIn('id="my-chips"', member)
+
+    def test_chat_refuses_approval_and_answers_from_slots(self):
+        refused = self.post(
+            "/g/g-zeus/chat",
+            {"role": "member", "tab": "week", "question": "이 금액 승인해 주세요"},
+        )
+        answer = re.search(r'id="chat-answer"[^>]*>(.*?)</p>', refused, re.S)
+        self.assertIsNotNone(answer)
+        self.assertIn("승인하지 않아요", answer.group(1))
+        explained = self.post(
+            "/g/g-zeus/chat",
+            {"role": "member", "tab": "week", "question": "왜 이 숫자예요?"},
+        )
+        slot = re.search(r'id="chat-answer"[^>]*>(.*?)</p>', explained, re.S)
+        self.assertIsNotNone(slot)
+        self.assertIn("아직 연결 전", slot.group(1))
+        self.assertIn("미체크", slot.group(1))
+
+    def test_other_guild_has_no_zeus_amounts(self):
+        page = self.get("/g/g-lords?role=member")
+        self.assertIn("아직 이 면에 없어요", page)
+        self.assertNotIn('id="my-chips"', page)
+        self.assertNotIn("내 몫", page)
+
+    def test_server_binds_loopback_only(self):
+        listing = subprocess.check_output(
+            ["lsof", "-nP", f"-iTCP:{self.port}", "-sTCP:LISTEN"],
+            text=True,
+        )
+        self.assertIn(f"127.0.0.1:{self.port}", listing)
+
+    def test_shipped_css_uses_v07_tokens(self):
+        member = self.get("/g/g-zeus?role=member")
+        hrefs = re.findall(r'href="(/_next/static/[^"]+\.css)"', member)
+        self.assertTrue(hrefs)
+        css = "".join(self.get(href) for href in hrefs)
+        compact = css.replace(" ", "").lower()
+        self.assertIn("--r-card:12px", compact)
+        self.assertIn("--accent:#5c7ba8", compact)
+        self.assertNotIn("#1f8f45", compact)
+        self.assertNotIn("#d64545", compact)
+        self.assertNotRegex(css, r"\.plate[\s,{:]")
+        self.assertNotIn("#2b2b2b", compact)
+        self.assertNotRegex(css, r"\.expense[\s,{:]")

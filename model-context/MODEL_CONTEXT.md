@@ -52,3 +52,8 @@ v0.4 03절 엔터티 이름을 그대로 초안으로 둔다. 04절 예시의 `l
 제안은 금액을 승인하거나 원장에 올리지 못한다. 신원을 합치지 못한다. 권한을 바꾸지 못한다. 목록 밖의 테이블을 만들지 못한다.
 
 현재 컨텍스트 번들 버전은 `guildops-context-v0.1.0-unapproved`이다. 연결된 스킬 버전은 `source-to-schema-v0.1.0-unapproved`이다.
+
+
+## 스샷 읽기 팩 (D61, D65)
+
+`features/screenshot-read/`는 폴더 팩이다. 지시·출력 스키마·게임 프로필(`games/*.json`, 형식은 `games/PROFILE_FORMAT.md`)이 함께 있다. 이 팩만 Grok이 아니라 Claude Haiku 5.5(로컬 `claude -p`, 배포 Anthropic API)로 부른다. 호출은 `model_usage_logs`에 남는다.

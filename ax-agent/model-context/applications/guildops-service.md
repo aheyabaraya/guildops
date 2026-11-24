@@ -4,7 +4,7 @@
 
 ## 목적
 
-GuildOps의 현업은 길드 운영이다. 입력과 설명이 한 사람에게 몰리는 일과, 구성원이 분배 근거를 보지 못하는 일을 줄인다. 보이는 면은 약 7일 대시보드와 챗봇이다. 전투력·참여·포인트가 돈과 같이 보인다. 적용 목적 문장은 `sources/vision/PURPOSE.md`, `AGENTS.md`, `sources/implementation/GuildOps_AX_Service_Face_and_Graph_v0.5.md`에 있다. 이 팩은 그 문장을 금액 규칙으로 다시 풀지 않는다.
+GuildOps의 현업은 길드 운영이다. 입력과 설명이 한 사람에게 몰리는 일과, 구성원이 분배 근거를 보지 못하는 일을 줄인다. 보이는 면의 목적 문장은 첫 화면인 자기 현황과 중앙 관리, 그리고 챗봇이다. 전투력·참여·포인트가 돈과 같이 보인다. 포인트와 검산은 원장이 아니다. 적용 목적 문장은 `sources/vision/PURPOSE.md`, `AGENTS.md`에 있다. 구현 메모는 `goals/v0.7-direction.md`다. v0.5 본문은 덮어쓰지 않는다. 이 팩은 그 문장을 금액 규칙으로 다시 풀지 않는다.
 
 ## 제품 규칙
 
@@ -25,7 +25,21 @@ GuildOps의 현업은 길드 운영이다. 입력과 설명이 한 사람에게 
 
 ## 시트 병합
 
-원본 탭을 화면에 나열하지 않는다. structure는 다섯 목적지만 허용한다. 명단, 이번 주, 기여, 은행, 검토. 상세 매핑은 `sources/docs/SHEET_MERGE.md`. 전투력·포인트 탭은 1차 Import ancillary여도 병합 대상이다. 작업 단위 `sheet_merge`, `game_essentials`.
+원본 탭을 첫 화면에 나열하지 않는다. structure는 다섯 목적지 이름만 허용한다. 명단, 이번 주, 기여, 은행, 검토. 첫 화면은 이번 주(자기 현황)와 은행(중앙)이다. 기여 이름의 시트는 중앙의 검산이다. 상세 매핑은 `sources/docs/SHEET_MERGE.md`. 전투력·포인트 탭은 1차 Import ancillary여도 대상이다. 작업 단위 `sheet_merge`, `game_essentials`.
+
+## 1차 목록 밖
+
+한 문장. 첫 화면은 자기 현황과 중앙 관리를 인터랙티브하게 보여주고, 원본 시트는 따로 연다. 시트가 없어도 같은 틀이다.
+
+`service/sheet_records.py`의 1차 목록에 없는 시트는 버리지 않는다. 에이전트는 `guildops-service.json`의 `remainder_clusters`로 그 틀에 넣는다. 작업 단위는 `remainder_clusters`다. 노드가 아니다. 출력 상태는 `proposed`다. 분류 실행은 `python3 ax-agent/classify_frame.py`다. 화면 JSON은 `python3 -m service.frame_view`다. 출력 상태는 `proposed`다. 구현 메모는 `goals/v0.7-direction.md`다. 정합성은 로컬 실제 워크북으로 보고, 이름과 수치는 저장소에 넣지 않는다.
+
+- 자기 현황. 보스 참여와 분배·아이템을 첫 화면에서 한눈에 본다. 목적지는 이번 주다. 날짜가 다른 미거래 목록은 목록 하나다.
+- 중앙. 은행, 지원, 검산, 길드창고는 한 화면이다. 참여 횟수, 참여율, 주차별 정산, 보탐 포인트는 은행 옆의 검산이고 원장이 아니다.
+- 전투력. 명단 스펙으로 이미 읽는다. 칸이 없으면 연결 전이다.
+- 명단 보조. 연합원 총괄과 장비 현황은 명단이다.
+- 메모. 탈것, 컬렉, 어빌리티, 하드 루미아, 메모, 작업시트, 연합 규칙은 메모 또는 기타다. 목적지는 검토다.
+
+시트가 없으면 총무는 이 틀의 빈 칸에 참석과 내판가를 적는다. 시트가 있으면 위 묶음으로 분류한 뒤 같은 틀을 채운다. 원본 시트 열람은 근거로 따로 연다. 첫 화면이 아니다. 목적지를 여섯 번째로 만들지 않는다. 허용 목록 밖 표를 만들지 않는다. `amount_effect`는 `none`이다.
 
 ## 시트 접촉
 
@@ -37,6 +51,7 @@ GuildOps의 현업은 길드 운영이다. 입력과 설명이 한 사람에게 
 | --- | --- |
 | dashboard_spec | frame, options, structure |
 | sheet_merge | evidence, findings, structure |
+| remainder_clusters | evidence, findings, structure |
 | game_essentials | evidence, implement |
 | local_dashboard | implement, judge_result |
 | chatbot | implement, judge_result |

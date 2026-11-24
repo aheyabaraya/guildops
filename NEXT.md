@@ -2,21 +2,26 @@
 
 이 파일은 매 PR마다 고친다. 다음 세션이 작업을 시작하기 전에 읽는 목록이다. `AGENTS.md` 바로 다음이다. 이 파일은 지침, 계약, 모델 컨텍스트, 스킬을 덮어쓰지 않는다. 여기 있는 항목을 했다고 적기 전에는 구현하지 않는다.
 
-기준일: 2026-11-23. 기계 버전은 `0.2.8`이다. 매핑 계약은 `0.1.0-unapproved`이고 min 승인이 아니다.
+기준일: 2026-11-24. 기계 버전은 `0.2.8`이다. 매핑 계약은 `0.1.0-unapproved`이고 min 승인이 아니다.
 
 ## 지금
 
-문서 원본은 `sources/` 아래다. 목적은 `sources/vision/PURPOSE.md`다. 지금 동작은 `sources/docs/FUNCTIONAL_SPEC.md`, `sources/docs/REQUIREMENTS.md`, `sources/docs/ARCHITECTURE.md`로 로컬 `serve`와 같이 본다. 매핑 계약은 `model-context/contracts/`다. 어댑터는 `adapters/zeus`·`lordsnine`·`hit2` 패키지와 그 `test/`다. 제품 팩과 노드 팩은 합치지 않는다. 플랜 01–09는 `goals/archive/plans/`에 있다. `serve --remote`는 `ax-guildops`에 연결한다. 조회는 캐시, 쓰기는 원격이다. 기본 `serve`는 SQLite다. `serve`는 그래프를 호출하지 않는다. Discord 로그인은 없다.
+2026-11-24 min이 방향을 바꾸고 v0.7 문서와 화면 설계를 채택했다(D50–D60). 방향 원문은 `sources/implementation/GuildOps_AX_Direction_v0.7.md`, 열린 목표는 `goals/v0.7-direction.md`(플랜 13–19)다. 요약: AI는 스크린샷을 읽어 입력하고 금액은 코드가 계산한다. 분배는 그 길드 시트 공식, 없으면 균등. 총무는 등급과 내판가만 적는다. 판매는 봉인 범위 입찰과 동률 공개 추첨. 메인은 내 현황, 영역은 길드관리·은행관리·기타메모. 웹 배포가 Discord보다 먼저. 화면은 둥근·컴팩트·저채도로 새로 그린다.
 
-면의 목적은 `sources/vision/PURPOSE.md`다. 지금 숫자는 `STATUS.md`다. 최종 설계 목적지는 `sources/implementation/` v0.4다. 면 잠금은 v0.5, 스택 분리는 v0.6 추가본이다. 열린 플랜은 `goals/next-sql-face.md`다. 지금 화면은 `service/web.py`다.
+`face/`는 채택된 화면 설계(내 현황·세 영역·1일/7일/1달)다. 정산은 `service/pipeline.py`의 균등 분배다. `serve --remote`는 `ax-guildops`에 연결한다. 기본 `serve`는 SQLite다. Discord 로그인은 없다. 플랜 16a SQL·검사·적용 스크립트는 `schema/v07/`와 `./bin/guildops-v07-apply`다.
 
 ## 다음 손
 
-1. 면 축은 D45다. 데스크톱 웹. 색·글꼴은 아직 사람이 고른다. 와이는 `sources/references/ux-select.html`. 그다음 플랜 10.
-2. PR #11 머지는 사람 검토 뒤에 정한다. 이 파일이 머지를 대신하지 않는다.
-3. Discord 로그인과 멤버십 단위 RLS는 사람 승인 뒤에 별도 항목으로 연다. 새 플랜은 `goals/`에 두고, 끝나면 `goals/archive/`로 옮긴다.
-4. 등급, 세율, 수식, 기초잔액 칸은 로컬 워크북에서 unresolved다. 시트에 없는 숫자를 만들지 않는다.
-5. Phase 0 스키마 잠금(`DATA_DICTIONARY`, `POLICY_CATALOG`, `ERD`, `SOURCE_MAPPING` 확정본)은 min 승인 전이다. 빈 표 적용은 잠금이 아니다.
+작업 방식(D60): 이 세션이 `goals/plans/NN-*.md` 플랜과 스니펫을 쓰고, `./bin/grok-implement goals/plans/NN-*.md`로 Grok 4.6 xhigh에 넘기고, 결과를 테스트로 검증한다. 실행 순서는 13 → 14 → 16a → 15a → 15 → 16 → 17 → 18 → 19다(`goals/v0.7-direction.md`).
+
+0. **디자인은 v0.7 원안 유지(D66).** v0.8 토큰 초안은 참고만. 바로 기능 구현으로 간다.
+1. **플랜 16a 완료.** 2026-11-24 `guildops_v07` 적용, 표 25개, 산 제약 테스트 4개 통과. 앱은 아직 `public`을 쓰고, 옮기는 일은 15a부터다.
+2. **플랜 15a 세션 권한(D62).** `go_session` 쿠키, 해시 세션, `requireGuildRole` 하나, 총무 초대 링크 세션. RLS는 `app.user_id`.
+3. **플랜 15 웹 배포.** Vercel GuildOps 프로젝트와 `ax-guildops`. 세션 없으면 데모만, 실제 길드는 세션으로.
+4. 그다음 16 게임 프로필·분배 방식, 17 스크린샷 입력(참여·아이템·전투력, 저장 안 함, 로컬 `claude -p` Haiku — 사용자가 `claude auth login`을 해야 돈다), 18 입찰·추첨·우선 룰, 19 시트 넣기 세 영역.
+5. PR #11 머지는 사람 검토 뒤에 정한다. 이 파일이 머지를 대신하지 않는다.
+6. Discord 로그인과 멤버십 RLS는 백로그다. 사람 승인 뒤에 별도 플랜으로 연다.
+7. Phase 0 스키마 잠금(`DATA_DICTIONARY`, `POLICY_CATALOG`, `ERD`, `SOURCE_MAPPING` 확정본)은 min 승인 전이다. D58 DB 설계가 그 ERD의 바탕이 된다.
 
 ## PR 확인
 
@@ -31,7 +36,7 @@ python3 check/check_mapping_proposal.py
 
 ## 작업 순서
 
-1. 이 파일, `AGENTS.md`, `wiki/INDEX.md`, `sources/vision/PURPOSE.md`, `STATUS.md`를 읽는다.
+1. `AGENTS.md`, `wiki/INDEX.md`, 기획·설계 현재본(`sources/vision/PURPOSE.md`, `sources/docs/DASHBOARD_SPEC.md`, `sources/docs/SHEET_MERGE.md`, `goals/v0.7-direction.md`), 이 파일, `STATUS.md`를 읽는다.
 2. 손댈 계약, 모델 컨텍스트, 스킬을 읽는다.
 3. `schema/draft/schema.sql`과 `adapters/`는 로컬 초안이다. min 승인 없이 확정본으로 바꾸지 않는다.
 4. 게임별 동작은 `adapters/zeus`, `adapters/lordsnine`, `adapters/hit2`에 둔다. 데이터베이스는 하나다.
@@ -46,13 +51,13 @@ python3 check/check_mapping_proposal.py
 | 서비스 | 확인 | 다음 사람이 할 일 |
 | --- | --- | --- |
 | GitHub | 원격은 비공개 `https://github.com/aheyabaraya/guildops` | 제품 코드를 올리기 전에 이 파일의 순서를 따른다. |
-| Supabase | 조직 `guildops`, 프로젝트 `ax-guildops`. 표 26개, RLS, 합성 시드. `serve --remote`가 읽고 쓴다. | Discord 멤버십 RLS는 다음 손. 토큰은 저장소와 채팅에 붙이지 않는다. |
-| Discord | 연결하지 않았다. | 로그인과 봇은 사람 승인 뒤에 별도 항목으로 연다. |
-| Vercel | GuildOps 프로젝트는 없다. | 화면을 배포하기 전에 프로젝트를 만들지 않는다. |
+| Supabase | 조직 `guildops`, 프로젝트 `ax-guildops`. `public` 표 26개. v0.7 스키마 `guildops_v07` 적용됨(2026-11-24). `serve --remote`가 `public`을 읽고 쓴다. | Discord 멤버십 RLS와 세션 권한은 플랜 15a. 토큰은 저장소와 채팅에 붙이지 않는다. |
+| Discord | 연결하지 않았다. | 백로그. 로그인과 봇은 사람 승인 뒤에 별도 플랜으로 연다. |
+| Vercel | GuildOps 프로젝트는 없다. | v0.7 플랜 15에서 만든다(D56). 그 전에는 만들지 않는다. |
 
 ## 아직 하지 않는 일
 
-실제 XLSX 셀의 저장소 적재, Discord OAuth, 봇, OCR, 공식 게임 API 클라이언트, Vercel 프로젝트 생성, 다른 Supabase 프로젝트 생성, 공개 배포, 측정값 발표. 시각을 고르기 전에 색·글꼴을 정하지 않는다. Next를 공개 배포하지 않는다. `aheyabaraya_prod`를 GuildOps 데이터베이스로 쓰지 않는다. 포트폴리오 `control/BACKLOG.yaml` 측정 DoD를 이 저장소에서 완료로 표시하지 않는다.
+실제 XLSX 셀·스크린샷의 저장소 적재, Discord OAuth, 봇, 공식 게임 API 클라이언트, 시세 크롤링, 다른 Supabase 프로젝트 생성, 측정값 발표. 스크린샷 인식과 Vercel 배포는 v0.7 플랜 순서가 오기 전에는 만들지 않는다. 로고와 토스 SDK는 가져오지 않는다. `aheyabaraya_prod`를 GuildOps 데이터베이스로 쓰지 않는다. 포트폴리오 `control/BACKLOG.yaml` 측정 DoD를 이 저장소에서 완료로 표시하지 않는다.
 
 셀 수치와 수식은 계획 메모이다. 공개 성과 수치가 아니다.
 

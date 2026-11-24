@@ -1,0 +1,28 @@
+#!/bin/sh
+# Hand one implementation plan to Grok 4.6 at xhigh effort (D60).
+# Claude writes the plan and verifies the result; Grok edits the code.
+set -eu
+ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+plan=${1:-}
+case "$plan" in
+  goals/plans/*.md) ;;
+  *) echo "usage: bin/grok-implement goals/plans/NN-name.md" >&2; exit 2 ;;
+esac
+if [ ! -f "$ROOT/$plan" ]; then
+  echo "plan not found: $plan" >&2
+  exit 2
+fi
+brief=$(mktemp "${TMPDIR:-/tmp}/guildops-brief.XXXXXX")
+trap 'rm -f "$brief"' EXIT
+{
+  echo "You are implementing one GuildOps plan in this repository."
+  echo "Read AGENTS.md first, then the plan below. Follow its done conditions and forbidden scope."
+  echo "Never read or copy: var/, *.xlsx, *.xls, screenshots, .env, tokens, credentials, ~/Downloads."
+  echo "Real character names and amounts must not enter code, tests, fixtures, docs, or commits. Use synthetic values."
+  echo "Do not commit, push, merge, deploy, or apply remote SQL unless the plan says so."
+  echo "When done, list changed files and the exact test commands you ran with their results."
+  echo
+  echo "----- PLAN: $plan -----"
+  cat "$ROOT/$plan"
+} > "$brief"
+grok --model grok-4.6 --reasoning-effort xhigh --permission-mode "${GROK_PERMISSION_MODE:-auto}" --cwd "$ROOT" --prompt-file "$brief"
