@@ -179,6 +179,11 @@ export async function readScreenshot({
   const chosen = backend || screenshotBackend();
   const names = Array.isArray(rosterNames) ? rosterNames.map((name) => String(name)) : [];
   const profile = loadGameProfile(game);
+  if (chosen === "off") {
+    // Reading is switched off for this deployment: no model call, no usage row, image untouched.
+    assertUpload({ bytes, mediaType, count: 1 });
+    return { ...emptyResult(profile), usage: null, loginRequired: false, readDisabled: true, errorKind: "read_disabled" };
+  }
   const prompt = buildPrompt({ profile, rosterNames: names, tmpPath: null, kindHint });
   let tmp = null;
   let usageOk = false;
@@ -311,8 +316,9 @@ export async function readScreenshots({ files, game, rosterNames, kindHint, stor
     if (result.boss_guess) merged.boss_guess = result.boss_guess;
     merged.game = result.game || merged.game;
     merged.rows.push(...result.rows);
-    merged.usage.push(result.usage);
+    if (result.usage) merged.usage.push(result.usage);
     if (result.loginRequired) merged.loginRequired = true;
+    if (result.readDisabled) merged.readDisabled = true;
     if (result.errorKind) merged.errorKind = result.errorKind;
   }
   return merged;

@@ -36,13 +36,13 @@ export function bidsPostgresMethods(asUser) {
       return asUser(userId, async (tx) => {
         const roleRows = await tx`
           select role from guildops_v07.memberships
-          where user_id = ${userId}::uuid and guild_id = ${guildId}::uuid
+          where user_id = ${userId}::uuid and guild_id = guildops_v07.guild_uuid(${guildId})
           limit 1
         `;
         const role = roleRows[0]?.role || "";
         const charRows = await tx`
           select id from guildops_v07.characters
-          where owner_user_id = ${userId}::uuid and guild_id = ${guildId}::uuid
+          where owner_user_id = ${userId}::uuid and guild_id = guildops_v07.guild_uuid(${guildId})
           limit 1
         `;
         const auctions = await tx`
@@ -52,7 +52,7 @@ export function bidsPostgresMethods(asUser) {
             a.seed_hash, a.seed, a.closed_at, a.created_by, l.grade
           from guildops_v07.auctions_public a
           left join guildops_v07.loot_records l on l.id = a.loot_record_id
-          where a.guild_id = ${guildId}::uuid
+          where a.guild_id = guildops_v07.guild_uuid(${guildId})
           order by a.closes_at desc nulls last
         `;
         const packed = [];
@@ -112,7 +112,7 @@ export function bidsPostgresMethods(asUser) {
           const lootRows = await tx`
             select id, event_id, item_name, grade
             from guildops_v07.loot_records
-            where guild_id = ${guildId}::uuid
+            where guild_id = guildops_v07.guild_uuid(${guildId})
           `;
           loot = lootRows.map((item) => ({
             id: Number(item.id),
@@ -145,7 +145,7 @@ export function bidsPostgresMethods(asUser) {
       return asUser(actorId, async (tx) => {
         const rows = await tx`
           select guildops_v07.open_auction(
-            ${guildId}::uuid,
+            guildops_v07.guild_uuid(${guildId}),
             ${eventId}::uuid,
             ${lootId || null}::bigint,
             ${item || ""},

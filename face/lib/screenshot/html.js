@@ -32,6 +32,7 @@ export function confirmationPage({
   kind,
   rows,
   loginRequired,
+  readDisabled,
   errorKind,
   profile,
   roster,
@@ -44,11 +45,16 @@ export function confirmationPage({
   const categories = categoryNames(profile);
   const action = `/g/${escapeHtml(guild)}/screenshot/confirm`;
   const title = kind === "combat_power" ? "전투력 줄 확인" : kind === "loot" ? "아이템 줄 확인" : "참여 줄 확인";
-  const login = loginRequired
-    ? `<p id="screenshot-login">로그인이 필요해요</p>`
-    : "";
+  const login = readDisabled
+    ? `<p id="screenshot-disabled">이 배포본에서는 아직 사진 읽기를 쓰지 않아요. 아래에 직접 적어 주세요.</p>`
+    : loginRequired
+      ? `<p id="screenshot-login">로그인이 필요해요</p>`
+      : "";
   const err =
-    message || (errorKind && errorKind !== "login_required" ? `<p id="screenshot-error">${escapeHtml(String(errorKind))}</p>` : "");
+    message ||
+    (errorKind && errorKind !== "login_required" && errorKind !== "read_disabled"
+      ? `<p id="screenshot-error">${escapeHtml(String(errorKind))}</p>`
+      : "");
   const body = (rows || [])
     .map((row, index) => {
       const unsure = row.confidence === "unsure" || !row.name_guess;

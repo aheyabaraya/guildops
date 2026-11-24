@@ -404,3 +404,27 @@ if (process.env.GUILDOPS_SCREENSHOT_SMOKE === "1") {
     assert.equal(dumpHasImage(store.dump(), SYNTHETIC_PNG), false);
   });
 }
+
+test("off backend makes no model call, writes no usage row, and says reading is off", async () => {
+  const store = createFixtureStore();
+  const before = JSON.stringify(store.dump().usageLogs || store.dump().usage || []);
+  let called = false;
+  const result = await readScreenshot({
+    bytes: SYNTHETIC_PNG,
+    mediaType: "image/png",
+    game: "zeus",
+    rosterNames: ROSTER,
+    kindHint: "participation",
+    store,
+    backend: "off",
+    runner: async () => {
+      called = true;
+      return { stdout: "{}", stderr: "", code: 0 };
+    },
+  });
+  assert.equal(called, false);
+  assert.equal(result.readDisabled, true);
+  assert.equal(result.rows.length, 0);
+  assert.equal(result.usage, null);
+  assert.equal(JSON.stringify(store.dump().usageLogs || store.dump().usage || []), before);
+});

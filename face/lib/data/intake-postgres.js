@@ -83,7 +83,7 @@ export function intakePostgresMethods(asUser) {
           insert into guildops_v07.sheet_intakes (
             guild_id, workbook_hash, file_name, status, created_by
           ) values (
-            ${guildId}::uuid,
+            guildops_v07.guild_uuid(${guildId}),
             ${asHash(workbookHash)},
             ${fileName || "workbook.xlsx"},
             'preview',
@@ -105,7 +105,7 @@ export function intakePostgresMethods(asUser) {
               guild_id, intake_id, tab_index, tab_name, area, proposed_area, cells, tab_hash,
               calc_role, bank_tab, feeds, fed_by, evidence, flags
             ) values (
-              ${guildId}::uuid,
+              guildops_v07.guild_uuid(${guildId}),
               ${intake.id}::uuid,
               ${tab.tabIndex ?? index},
               ${tab.name || tab.tabName || ""},
@@ -125,7 +125,7 @@ export function intakePostgresMethods(asUser) {
         for (const name of rosterNamesFromTabs(list)) {
           await tx`
             insert into guildops_v07.roster_proposals (guild_id, intake_id, name, status)
-            values (${guildId}::uuid, ${intake.id}::uuid, ${name}, 'proposed')
+            values (guildops_v07.guild_uuid(${guildId}), ${intake.id}::uuid, ${name}, 'proposed')
           `;
         }
         const stored = await tx`
@@ -232,7 +232,7 @@ export function intakePostgresMethods(asUser) {
           from guildops_v07.sheet_tabs t
           join guildops_v07.sheet_intakes i
             on i.id = t.intake_id and i.guild_id = t.guild_id
-          where t.guild_id = ${guildId}::uuid
+          where t.guild_id = guildops_v07.guild_uuid(${guildId})
             and i.status = 'committed'
           order by t.id
         `;
@@ -252,7 +252,7 @@ export function intakePostgresMethods(asUser) {
           from guildops_v07.sheet_tabs t
           join guildops_v07.sheet_intakes i
             on i.id = t.intake_id and i.guild_id = t.guild_id
-          where t.guild_id = ${guildId}::uuid
+          where t.guild_id = guildops_v07.guild_uuid(${guildId})
             and t.id = ${Number(tabId)}
             and i.status = 'committed'
         `;
@@ -329,7 +329,7 @@ export function intakePostgresMethods(asUser) {
         await tx`
           insert into guildops_v07.guild_policies (guild_id, split_method, params)
           values (
-            ${guildId}::uuid,
+            guildops_v07.guild_uuid(${guildId}),
             'equal_split',
             ${tx.json({ template_started: true })}::jsonb
           )

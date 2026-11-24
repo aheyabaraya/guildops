@@ -191,7 +191,7 @@ export function createPostgresStore() {
           select g.id, g.name, g.game_id, g.is_demo, gm.slug as game_slug
           from guildops_v07.guilds g
           join guildops_v07.games gm on gm.id = g.game_id
-          where g.id = ${guildId}::uuid
+          where g.id = guildops_v07.guild_uuid(${guildId})
         `;
         return asGuild(rows[0]);
       });
@@ -205,23 +205,23 @@ export function createPostgresStore() {
             select g.id, g.name, g.game_id, g.is_demo, gm.slug as game_slug
             from guildops_v07.guilds g
             join guildops_v07.games gm on gm.id = g.game_id
-            where g.id = ${guildId}::uuid
+            where g.id = guildops_v07.guild_uuid(${guildId})
           `;
           const guild = asGuild(guildRows[0]);
           const characters = await tx`
             select id, name from guildops_v07.characters
-            where guild_id = ${guildId}::uuid
+            where guild_id = guildops_v07.guild_uuid(${guildId})
           `;
           const events = await tx`
             select id, boss, happened_at from guildops_v07.events
-            where guild_id = ${guildId}::uuid
+            where guild_id = guildops_v07.guild_uuid(${guildId})
             order by happened_at desc
           `;
           const lines = await tx`
             select sl.amount_minor, sr.status
             from guildops_v07.settlement_lines sl
             join guildops_v07.settlement_runs sr on sr.id = sl.run_id
-            where sl.guild_id = ${guildId}::uuid
+            where sl.guild_id = guildops_v07.guild_uuid(${guildId})
               and sl.kind = 'credit'
           `;
           return mapHome({ characters, events, lines }, guild);
@@ -245,7 +245,7 @@ export function createPostgresStore() {
       return asUser(userId || "", async (tx) => {
         const rows = await tx`
           select id, name from guildops_v07.characters
-          where guild_id = ${guildId}::uuid
+          where guild_id = guildops_v07.guild_uuid(${guildId})
           order by name
         `;
         return rows.map((row) => ({ id: String(row.id), name: row.name }));
@@ -257,13 +257,13 @@ export function createPostgresStore() {
           ? await tx`
               select id, character_id, value, measured_at, source, confirmed_by
               from guildops_v07.combat_power_snapshots
-              where guild_id = ${guildId}::uuid and character_id = ${characterId}::uuid
+              where guild_id = guildops_v07.guild_uuid(${guildId}) and character_id = ${characterId}::uuid
               order by measured_at, id
             `
           : await tx`
               select id, character_id, value, measured_at, source, confirmed_by
               from guildops_v07.combat_power_snapshots
-              where guild_id = ${guildId}::uuid
+              where guild_id = guildops_v07.guild_uuid(${guildId})
               order by measured_at, id
             `;
         return rows.map((row) => ({
@@ -280,14 +280,14 @@ export function createPostgresStore() {
       return asUser(confirmedBy, async (tx) => {
         const known = await tx`
           select id from guildops_v07.characters
-          where guild_id = ${guildId}::uuid and id = ${characterId}::uuid
+          where guild_id = guildops_v07.guild_uuid(${guildId}) and id = ${characterId}::uuid
         `;
         if (!known[0]) return { ok: false, reason: "unknown_character" };
         const rows = await tx`
           insert into guildops_v07.combat_power_snapshots (
             guild_id, character_id, value, measured_at, source, confirmed_by
           ) values (
-            ${guildId}::uuid,
+            guildops_v07.guild_uuid(${guildId}),
             ${characterId}::uuid,
             ${Number(value)}::bigint,
             ${measuredAt || new Date().toISOString()}::timestamptz,
@@ -303,7 +303,7 @@ export function createPostgresStore() {
       return asUser(actorId, async (tx) => {
         const eventRows = await tx`
           insert into guildops_v07.events (guild_id, boss, happened_at)
-          values (${guildId}::uuid, ${boss || "침공"}, now())
+          values (guildops_v07.guild_uuid(${guildId}), ${boss || "침공"}, now())
           returning id
         `;
         const eventId = eventRows[0].id;
@@ -311,7 +311,7 @@ export function createPostgresStore() {
         for (const characterId of ids) {
           await tx`
             insert into guildops_v07.participations (guild_id, event_id, character_id, status)
-            values (${guildId}::uuid, ${eventId}::uuid, ${characterId}::uuid, 'present')
+            values (guildops_v07.guild_uuid(${guildId}), ${eventId}::uuid, ${characterId}::uuid, 'present')
           `;
         }
         for (const item of loot || []) {
@@ -319,7 +319,7 @@ export function createPostgresStore() {
             insert into guildops_v07.loot_records (
               guild_id, event_id, character_id, item_name, grade, status
             ) values (
-              ${guildId}::uuid,
+              guildops_v07.guild_uuid(${guildId}),
               ${eventId}::uuid,
               ${item.characterId || null}::uuid,
               ${item.itemName || ""},
@@ -359,13 +359,13 @@ export function createPostgresStore() {
           const policies = await tx`
             select split_method, params
             from guildops_v07.guild_policies
-            where guild_id = ${guildId}::uuid
+            where guild_id = guildops_v07.guild_uuid(${guildId})
             limit 1
           `;
           const runs = await tx`
             select id, status, method, remainder_minor, created_by
             from guildops_v07.settlement_runs
-            where guild_id = ${guildId}::uuid
+            where guild_id = guildops_v07.guild_uuid(${guildId})
             order by id
           `;
           const pending = runs.filter((row) => row.status !== "posted");
@@ -383,17 +383,17 @@ export function createPostgresStore() {
             select gm.slug as game_slug
             from guildops_v07.guilds g
             join guildops_v07.games gm on gm.id = g.game_id
-            where g.id = ${guildId}::uuid
+            where g.id = guildops_v07.guild_uuid(${guildId})
           `;
           const rosterRows = await tx`
             select id, name from guildops_v07.characters
-            where guild_id = ${guildId}::uuid
+            where guild_id = guildops_v07.guild_uuid(${guildId})
             order by name
           `;
           const snapRows = await tx`
             select id, character_id, value, measured_at, source, confirmed_by
             from guildops_v07.combat_power_snapshots
-            where guild_id = ${guildId}::uuid
+            where guild_id = guildops_v07.guild_uuid(${guildId})
             order by measured_at, id
           `;
           return {
@@ -454,7 +454,7 @@ export function createPostgresStore() {
         if (!id) {
           const rows = await tx`
             select id from guildops_v07.settlement_runs
-            where guild_id = ${guildId}::uuid and status = 'draft'
+            where guild_id = guildops_v07.guild_uuid(${guildId}) and status = 'draft'
             order by id desc
             limit 1
           `;
@@ -479,7 +479,7 @@ export function createPostgresStore() {
       await asUser(createdBy, async (tx) => {
         await tx`
           select guildops_v07.insert_invite(
-            ${guildId}::uuid,
+            guildops_v07.guild_uuid(${guildId}),
             ${createdBy}::uuid,
             ${codeHash},
             ${role},
@@ -544,7 +544,7 @@ export function createPostgresStore() {
           from guildops_v07.memberships m
           left join guildops_v07.characters c
             on c.owner_user_id = m.user_id and c.guild_id = m.guild_id
-          where m.user_id = ${userId}::uuid and m.guild_id = ${guildId}::uuid
+          where m.user_id = ${userId}::uuid and m.guild_id = guildops_v07.guild_uuid(${guildId})
           limit 1
         `;
         const row = rows[0];

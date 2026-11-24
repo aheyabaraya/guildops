@@ -17,7 +17,7 @@ v0.7 플랜 13–19는 2026-11-24 끝났다(세션 권한, 관리자 사용량, 
 1. **min:** `./bin/guildops-wire-db`로 `GUILDOPS_DATABASE_URL`을, `vercel env add ANTHROPIC_API_KEY production`으로 API 키를 넣는다. 그 뒤 다시 배포하면 `guildops_v07`을 읽는다.
 2. **min:** 실제 길드 시트를 배포본의 시트 넣기로 올리고, 총무 초대 링크로 길드원을 들인다.
 3. **min:** 게임 프로필 세 개(`unverified`)를 실제 게임과 대조한다.
-4. 배포본에서 Anthropic API 경로로 스샷 읽기를 한 번 실제로 돌려 본다(로컬 `claude -p`는 확인됨).
+4. 배포본 스샷 읽기는 API 크레딧이 들어올 때까지 꺼 둔다(`GUILDOPS_SCREENSHOT_BACKEND=off`). 크레딧 뒤 그 값을 지우고 재배포해 Anthropic API 경로를 실제로 한 번 돌린다. 그 전까지는 로컬 `claude -p`로 테스트한다.
 5. Discord 로그인·멤버십 RLS는 백로그다. 세션 표에 provider `discord`로 붙인다.
 6. PR #13 검토와 병합은 min이 한다. `wiki/decisions.md`는 D67까지다.
 

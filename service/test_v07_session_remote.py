@@ -255,3 +255,32 @@ class V07SnapshotWriteRemoteTest(unittest.TestCase):
         got = {row["who"]: row["outcome"] for row in rows if "who" in row}
         self.assertEqual(got.get("operator"), "ok", got)
         self.assertTrue(got.get("member", "").startswith("denied"), got)
+
+
+SLUG_SQL = """
+begin;
+set local role guildops_app;
+select set_config('app.user_id', '', true);
+select
+  guildops_v07.guild_uuid('g-demo')::text as demo,
+  guildops_v07.guild_uuid('g-zeus')::text as zeus,
+  guildops_v07.guild_uuid('bbbbbbbb-0001-4000-8000-000000000001')::text as by_uuid,
+  coalesce(guildops_v07.guild_uuid('no-such-guild')::text, 'null') as missing,
+  coalesce(guildops_v07.guild_uuid('x'' or 1=1 --')::text, 'null') as injected,
+  (select count(*) from guildops_v07.guilds where id = guildops_v07.guild_uuid('g-zeus'))::int as zeus_visible_anon;
+rollback;
+"""
+
+
+@unittest.skipUnless(LIVE, "GUILDOPS_V07_LIVE=1")
+class V07GuildSlugRemoteTest(unittest.TestCase):
+    def test_slug_resolves_and_rls_still_applies(self):
+        rows = _rows(_run(SLUG_SQL))
+        row = next(r for r in rows if "demo" in r)
+        self.assertEqual(row["demo"], "bbbbbbbb-0001-4000-8000-000000000099")
+        self.assertEqual(row["zeus"], ZEUS_GUILD)
+        self.assertEqual(row["by_uuid"], ZEUS_GUILD)
+        self.assertEqual(row["missing"], "null")
+        self.assertEqual(row["injected"], "null")
+        # Resolving a slug does not reveal the guild's rows: without a session the zeus row stays hidden.
+        self.assertEqual(int(row["zeus_visible_anon"]), 0)

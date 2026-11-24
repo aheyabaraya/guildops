@@ -13,7 +13,8 @@ export class UploadRejected extends Error {
 
 export function screenshotBackend() {
   const forced = process.env.GUILDOPS_SCREENSHOT_BACKEND;
-  if (forced === "claude_cli" || forced === "anthropic_api" || forced === "fake") return forced;
+  // "off": screenshot reading disabled (e.g. on Vercel until API credits exist). No model call.
+  if (forced === "claude_cli" || forced === "anthropic_api" || forced === "fake" || forced === "off") return forced;
   if (process.env.VERCEL) return "anthropic_api";
   return "claude_cli";
 }
