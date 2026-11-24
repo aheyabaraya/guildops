@@ -522,6 +522,223 @@ def extra_reasons(sql: str) -> list[str]:
     return _unique(reasons)
 
 
+SKIP_PRIV_ON_RE = re.compile(
+    r"\bon\s+(?:function|procedure|routine|schema|database|language)\b",
+    re.IGNORECASE,
+)
+SKIP_PRIV_ON_ALL_RE = re.compile(
+    r"\bon\s+(?:all\s+)?(?:tables|sequences|functions|routines)\b",
+    re.IGNORECASE,
+)
+GRANT_REVOKE_PARSE_RE = re.compile(
+    r"(grant|revoke)\s+(.+?)\s+on\s+(?:table\s+)?(.+?)\s+(to|from)\s+(.+)$",
+    re.IGNORECASE,
+)
+PRIV_PIECE_RE = re.compile(
+    r"(select|insert|update|delete|truncate|references|trigger|all)\b(?:\s*\((.*)\))?",
+    re.IGNORECASE | re.DOTALL,
+)
+INSERT_INTO_RE = re.compile(
+    r"insert\s+into\s+(?:[A-Za-z_][A-Za-z0-9_]*\s*\.\s*)?([A-Za-z_][A-Za-z0-9_]*)",
+    re.IGNORECASE,
+)
+ON_CONFLICT_RE = re.compile(r"\bon\s+conflict\b", re.IGNORECASE)
+
+
+def _grant_revoke_statements(sql: str) -> list[str]:
+    text = wipe_strings(strip_sql_comments(sql))
+    out: list[str] = []
+    i = 0
+    n = len(text)
+    while i < n:
+        match = re.search(r"\b(?:grant|revoke)\b", text[i:], re.IGNORECASE)
+        if not match:
+            break
+        start = i + match.start()
+        depth = 0
+        j = start
+        ended = False
+        while j < n:
+            ch = text[j]
+            if ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth = max(0, depth - 1)
+            elif ch == ";" and depth == 0:
+                out.append(text[start:j])
+                i = j + 1
+                ended = True
+                break
+            j += 1
+        if not ended:
+            break
+    return out
+
+
+def _sql_ident(raw: str) -> str:
+    item = raw.strip()
+    if item.lower().startswith("only "):
+        item = item[5:].strip()
+    if "." in item:
+        item = item.split(".")[-1]
+    return item.strip().strip('"').lower()
+
+
+def privilege_reasons(sql: str) -> list[str]:
+    table_select: dict[tuple[str, str], bool] = {}
+    column_revokes: set[tuple[str, str]] = set()
+    for stmt in _grant_revoke_statements(sql):
+        compact = re.sub(r"\s+", " ", stmt).strip()
+        if SKIP_PRIV_ON_RE.search(compact) or SKIP_PRIV_ON_ALL_RE.search(compact):
+            continue
+        parsed = GRANT_REVOKE_PARSE_RE.match(compact)
+        if not parsed:
+            continue
+        action = parsed.group(1).lower()
+        table_select_change = None
+        column_select_revoke = False
+        for piece in _split_top_level(parsed.group(2).strip()):
+            priv_match = PRIV_PIECE_RE.match(piece.strip())
+            if not priv_match:
+                continue
+            kind = priv_match.group(1).lower()
+            cols = priv_match.group(2)
+            if kind not in ("select", "all"):
+                continue
+            if cols is not None:
+                if action == "revoke":
+                    column_select_revoke = True
+            else:
+                table_select_change = action == "grant"
+        if table_select_change is None and not column_select_revoke:
+            continue
+        tables = [_sql_ident(item) for item in _split_top_level(parsed.group(3))]
+        roles = [
+            _sql_ident(re.sub(r"\s+(cascade|restrict)\s*$", "", item, flags=re.I))
+            for item in _split_top_level(parsed.group(5))
+        ]
+        for table in tables:
+            if not table:
+                continue
+            for role in roles:
+                if not role:
+                    continue
+                key = (table, role)
+                if table_select_change is not None:
+                    table_select[key] = table_select_change
+                if column_select_revoke:
+                    column_revokes.add(key)
+    for key in column_revokes:
+        if table_select.get(key):
+            return ["column_revoke_under_table_grant"]
+    return []
+
+
+def _function_blocks(sql: str) -> list[tuple[str, str, str]]:
+    text = wipe_strings(strip_sql_comments(sql))
+    out: list[tuple[str, str, str]] = []
+    for match in CREATE_FN_RE.finditer(text):
+        rest = text[match.start() :]
+        name_match = CREATE_FN_NAME_RE.search(rest)
+        if not name_match:
+            continue
+        name = name_match.group(2).lower()
+        as_match = re.search(r"\bas\s+\$\$", rest, re.IGNORECASE)
+        if not as_match:
+            continue
+        header = rest[: as_match.start()]
+        body_start = as_match.end()
+        end = rest.find("$$", body_start)
+        if end < 0:
+            continue
+        body = rest[body_start:end]
+        security = (
+            "definer"
+            if re.search(r"security\s+definer", header, re.IGNORECASE)
+            else "invoker"
+        )
+        out.append((name, security, body))
+    return out
+
+
+def invoker_on_conflict_reasons(sql: str) -> list[str]:
+    rls_tables = set(GUILD_SCOPED_TABLES)
+    stripped = wipe_strings(strip_sql_comments(sql))
+    for match in ENABLE_RLS_RE.finditer(stripped):
+        rls_tables.add(match.group(2).lower())
+    latest: dict[str, tuple[str, str]] = {}
+    for name, security, body in _function_blocks(sql):
+        latest[name] = (security, body)
+    for security, body in latest.values():
+        if security != "invoker":
+            continue
+        for conflict in ON_CONFLICT_RE.finditer(body):
+            insert = None
+            for ins in INSERT_INTO_RE.finditer(body[: conflict.start()]):
+                insert = ins
+            if insert and insert.group(1).lower() in rls_tables:
+                return ["invoker_on_conflict_rls"]
+    return []
+
+
+def load_v07_sql_files() -> dict[str, str] | None:
+    folder = ROOT / "schema" / "v07"
+    try:
+        return {
+            path.name: path.read_text(encoding="utf-8")
+            for path in sorted(folder.glob("*.sql"))
+        }
+    except OSError:
+        return None
+
+
+REQUIRED_V07_SQL = (
+    "001_tenancy.sql",
+    "002_rls.sql",
+    "003_seed_synthetic.sql",
+    "004_demo_and_invites.sql",
+    "005_app_role.sql",
+    "007_profiles_and_splits.sql",
+    "008_seed_profiles.sql",
+    "009_screenshot_writes.sql",
+    "010_auctions.sql",
+    "013_auction_fixes.sql",
+)
+
+
+def repo_reasons(files: dict[str, str] | None = None) -> list[str]:
+    if files is None:
+        files = load_v07_sql_files()
+    if not files:
+        return ["packet_unreadable"]
+    for name in REQUIRED_V07_SQL:
+        if name not in files:
+            return ["packet_unreadable"]
+    tenancy_sql = files["001_tenancy.sql"]
+    rls_sql = files["002_rls.sql"]
+    seed_sql = files["003_seed_synthetic.sql"]
+    extra_sql = files["004_demo_and_invites.sql"]
+    app_sql = files["005_app_role.sql"]
+    profiles_sql = files["007_profiles_and_splits.sql"]
+    seed_profiles_sql = files["008_seed_profiles.sql"]
+    screenshot_sql = files["009_screenshot_writes.sql"]
+    auction_fixes_sql = files["013_auction_fixes.sql"]
+    reasons = evaluate(tenancy_sql, rls_sql, complete=True)
+    reasons += seed_reasons(seed_sql)
+    reasons += extra_reasons(extra_sql)
+    reasons += extra_reasons(app_sql)
+    reasons += app_role_reasons(app_sql)
+    reasons += extra_reasons(profiles_sql)
+    reasons += extra_reasons(seed_profiles_sql)
+    reasons += extra_reasons(screenshot_sql)
+    reasons += extra_reasons(auction_fixes_sql)
+    reasons += split_function_reasons(profiles_sql)
+    combined = "\n".join(files[name] for name in sorted(files))
+    reasons += privilege_reasons(combined)
+    reasons += invoker_on_conflict_reasons(combined)
+    return _unique(reasons)
+
+
 CREATE_FN_NAME_RE = re.compile(
     r"create\s+(?:or\s+replace\s+)?function\s+"
     r"(?:([A-Za-z_][A-Za-z0-9_]*)\s*\.\s*)?([A-Za-z_][A-Za-z0-9_]*)\s*\(",
@@ -587,28 +804,14 @@ def render(reasons: list[str]) -> str:
 
 
 def main() -> int:
-    try:
-        tenancy_sql = TENANCY_SQL.read_text(encoding="utf-8")
-        rls_sql = RLS_SQL.read_text(encoding="utf-8")
-        seed_sql = SEED_SQL.read_text(encoding="utf-8")
-        extra_sql = EXTRA_SQL.read_text(encoding="utf-8")
-        app_sql = APP_ROLE_SQL.read_text(encoding="utf-8")
-        profiles_sql = PROFILES_SQL.read_text(encoding="utf-8")
-        seed_profiles_sql = SEED_PROFILES_SQL.read_text(encoding="utf-8")
-        screenshot_sql = SCREENSHOT_SQL.read_text(encoding="utf-8")
-    except OSError:
+    files = load_v07_sql_files()
+    if files is None:
         sys.stdout.write("guildops-v07-schema-check\nsuite: FAIL\nreasons: packet_unreadable\n")
         return 1
-    reasons = evaluate(tenancy_sql, rls_sql, complete=True)
-    reasons += seed_reasons(seed_sql)
-    reasons += extra_reasons(extra_sql)
-    reasons += extra_reasons(app_sql)
-    reasons += app_role_reasons(app_sql)
-    reasons += extra_reasons(profiles_sql)
-    reasons += extra_reasons(seed_profiles_sql)
-    reasons += extra_reasons(screenshot_sql)
-    reasons += split_function_reasons(profiles_sql)
-    reasons = _unique(reasons)
+    reasons = repo_reasons(files)
+    if reasons == ["packet_unreadable"]:
+        sys.stdout.write("guildops-v07-schema-check\nsuite: FAIL\nreasons: packet_unreadable\n")
+        return 1
     sys.stdout.write(render(reasons))
     return 0 if not reasons else 1
 

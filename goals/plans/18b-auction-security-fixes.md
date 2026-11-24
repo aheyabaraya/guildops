@@ -1,6 +1,6 @@
 # Plan 18b — Fix two live-DB bugs in auctions (parallel run)
 
-**Status: open.** Implementer: Grok 4.6, implementation only. Follow-up to plan 18. Runs in worktree branch `feat/p18b-fixes` at the same time as plan 19b. Do not edit docs, `service/v07_apply.py`, intake files, or anything outside "Files you may touch".
+**Status: done.** Implementer: Grok 4.6, implementation only. Follow-up to plan 18. Runs in worktree branch `feat/p18b-fixes` at the same time as plan 19b. Do not edit docs, `service/v07_apply.py`, intake files, or anything outside "Files you may touch".
 
 ## Findings (verifier, live `ax-guildops`, as `guildops_app`)
 
