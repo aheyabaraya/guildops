@@ -41,7 +41,7 @@
 | 지금 동작 | `sources/docs/FUNCTIONAL_SPEC.md`, `sources/docs/REQUIREMENTS.md`, `sources/docs/ARCHITECTURE.md` | 지금 코드. 개발과 같은 PR |
 | 열린 격차 | `sources/docs/SERVICE_GAPS.md` | 로컬 슬라이스가 닫지 않은 항목 |
 | 비교·시트 역할 | `sources/references/` | 구현 완료가 아니다. 화면 레퍼런스는 `UX_REFERENCES_v0.7.md` (D57). `UX_FLOW_RESEARCH.md`(D47)는 철회된 기록 |
-| 기계 계약 | `VERSION` + `model-context/contracts/mapping-proposal.v0.1.unapproved.json` | 검사기가 비교. 버전의 원본은 `VERSION` |
+| 기계 계약 | `VERSION` + `model-context/contracts/mapping-proposal.foundation-0.3.0.json` | 검사기가 비교. 버전의 원본은 `VERSION` |
 | 제품 모델 팩 | `model-context/features/` | `./bin/grok-feature`. 길드 매핑·칸 설명 |
 | 그래프 노드 팩 | `ax-agent/model-context/` | `context_for_node.py`. 제작 세션 노드 |
 | 열린 목표 | `goals/` | 지금 `goals/v0.7-direction.md`. 끝나면 `goals/archive/` |

@@ -38,7 +38,7 @@ class MappingProposalCheckTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.mod = load_checker()
-        cls.contract = cls.mod.load_json(cls.mod.CONTRACT_PATH)
+        cls.contract = cls.mod.load_json(cls.mod.ROOT / cls.mod.current_contract_relative())
         cls.conforming = cls.mod.load_json(ROOT / "fixtures" / "conforming-mapping-proposal.json")
 
     def test_version_file_matches_contract(self):

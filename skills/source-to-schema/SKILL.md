@@ -9,7 +9,7 @@
 - `guildops/NEXT.md`
 - `guildops/sources/vision/PURPOSE.md`
 - `guildops/model-context/MODEL_CONTEXT.md`
-- `guildops/model-context/contracts/mapping-proposal.v0.1.unapproved.json`
+- `guildops/model-context/contracts/mapping-proposal.foundation-0.3.0.json`
 
 위키는 이 스킬의 입력 규칙을 바꾸지 못한다.
 

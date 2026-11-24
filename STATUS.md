@@ -5,7 +5,7 @@
 | 항목 | 지금 |
 | --- | --- |
 | 워크스페이스 | 기존 GuildOps CORE 케이스의 작업 공간. 네 번째 포트폴리오 프로젝트가 아니다. |
-| 파운데이션 버전 | `0.2.8` (`VERSION`) |
+| 파운데이션 버전 | `0.3.0` (`VERSION`). 계약 파일 `model-context/contracts/mapping-proposal.foundation-0.3.0.json`(규칙은 0.1.0-unapproved와 같고 버전 표기만 다름). 이전 `0.2.8` 계약 파일은 기록으로 남김 |
 | 기준 문서 | GuildOps AX v0.4, 기준일 2026-11-20. 면 추가본 v0.5. 스택 추가본 v0.6. 방향 추가본 v0.7(2026-11-24, D50–D60, min 채택). 화면 설계 `sources/docs/SCREEN_DESIGN.md` 채택. DB 설계 `sources/docs/DB_TENANCY_v0.7.md`. 플랜 14가 `face/`를 그 화면에 맞췄다. |
 | 매핑 계약 | `0.1.0-unapproved`. min 승인 전인 초안이며 Phase 0 잠금이 아니다. |
 | 출시 | 이 워크스페이스는 서비스를 출시하지 않았다. 서비스 URL은 없다. v0.7(D56)로 웹 배포가 다음 순서에 들어왔지만 아직 Vercel 프로젝트는 없다. 소스 원격은 비공개 GitHub이며 주소는 `NEXT.md`에 있다. |
@@ -20,4 +20,4 @@
 
 원본 설계서 부록의 셀 수치와 수식은 계획 메모이다. 공개 성과 수치가 아니다.
 
-기계가 읽는 버전은 `VERSION`과 `model-context/contracts/mapping-proposal.v0.1.unapproved.json`이 같아야 한다. 검사기가 어긋남을 실패로 본다.
+기계가 읽는 버전은 `VERSION`과 `model-context/contracts/mapping-proposal.foundation-0.3.0.json`이 같아야 한다. 검사기가 어긋남을 실패로 본다.

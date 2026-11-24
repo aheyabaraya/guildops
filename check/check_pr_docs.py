@@ -36,6 +36,7 @@ REQUIRED_FILES = (
     "sources/docs/SERVICE_GAPS.md",
     "model-context/MODEL_CONTEXT.md",
     "model-context/contracts/mapping-proposal.v0.1.unapproved.json",
+    "model-context/contracts/mapping-proposal.foundation-0.3.0.json",
     "ax-agent/model-context/SHARED.md",
     "sources/implementation/GuildOps_AX_Data_Architecture_Implementation_Plan_v0.4.md",
     "sources/implementation/GuildOps_AX_Service_Face_and_Graph_v0.5.md",
@@ -67,7 +68,7 @@ def evaluate(root: Path = ROOT) -> list[str]:
     reasons: list[str] = []
     mapping = load_mapping_checker()
     try:
-        contract = mapping.load_json(root / CONTRACT_RELATIVE)
+        contract = mapping.load_json(root / mapping.current_contract_relative(root))
     except (OSError, ValueError):
         return ["contract_unreadable"]
     try:

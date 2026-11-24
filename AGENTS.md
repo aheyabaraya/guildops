@@ -24,7 +24,7 @@ GuildOps는 AX로 만든다. 두 부분이다. `ax-agent` 제작 그래프와, �
    - `goals/v0.7-direction.md`
 4. `NEXT.md`와 `STATUS.md`
 5. 기원: `sources/origin/ORIGIN_CONVERSATION.md`, `sources/origin/2026-11-22-KimByeongseong-Minseok-GuildOps-Origin-Chat.md`
-6. `model-context/contracts/mapping-proposal.v0.1.unapproved.json`과 `model-context/MODEL_CONTEXT.md`
+6. `model-context/contracts/mapping-proposal.foundation-0.3.0.json`과 `model-context/MODEL_CONTEXT.md`
 7. 손댈 스킬의 `SKILL.md`
 8. 해당 작업의 위키 페이지
 

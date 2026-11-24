@@ -645,3 +645,9 @@
 - 영역 이동은 `next/link`다. 명단 정렬·입찰 남은 시간·사진 올리기는 클라이언트다. 입찰 live는 `Cache-Control: no-store`다.
 - 쓰기 뒤 `revalidateTag("g:"+길드)`다. Vercel 함수 지역은 `sin1`이다. 로그인한 HTML은 `private, no-store`다.
 - 구성원 응답에 미반영 금액과 `settlement_lines`·draft 필드가 없다. 375px 접힘은 유지한다.
+
+## 0.3.0 — 2026-11-24 — v0.7 기능 (PR #13)
+
+파운데이션을 `0.2.8`에서 `0.3.0`으로 올린다. 매핑 계약 규칙은 `0.1.0-unapproved` 그대로다. 버전 표기를 담은 새 계약 파일 `model-context/contracts/mapping-proposal.foundation-0.3.0.json`을 두고, 이전 파일은 기록으로 남긴다(AGENTS.md: 숫자만 바꾸지 않는다). `VERSION`에 `contract_file`을 두어 검사기가 현재 계약 파일을 읽는다.
+
+이 버전에 들어간 것: 세션 권한·앱 DB 역할, 관리자 사용량, 분배 방식 함수, 스샷 읽기, 입찰·추첨·우선 룰, 계산 역할 시트 넣기, 읽기 모델과 한 번 읽기(`face_read`), SSR/CSR·캐시·싱가포르 지역, `guildops_v07` 001–018.
