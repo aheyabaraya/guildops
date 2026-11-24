@@ -36,7 +36,7 @@ def _xlsx_intake(path: Path) -> None:
 
 
 class FaceIntakeTest(NextFaceTest):
-    def post_multipart(self, path: str, fields: dict, files: dict) -> tuple[int, str]:
+    def post_multipart_status(self, path: str, fields: dict, files: dict) -> tuple[int, str]:
         boundary = "syntheticboundary19"
         chunks: list[bytes] = []
         for key, value in fields.items():
@@ -94,7 +94,7 @@ class FaceIntakeTest(NextFaceTest):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "synthetic.xlsx"
             _xlsx_intake(path)
-            code, body = self.post_multipart(
+            code, body = self.post_multipart_status(
                 "/g/g-zeus/intake",
                 {"role": "operator"},
                 {
@@ -143,14 +143,14 @@ class FaceIntakeTest(NextFaceTest):
         self.assertEqual(code, 409)
 
     def test_csv_xls_and_oversize_never_reach_parser(self):
-        code, csv_body = self.post_multipart(
+        code, csv_body = self.post_multipart_status(
             "/g/g-zeus/intake",
             {"role": "operator"},
             {"file": ("sheet.csv", b"a,b\n1,2\n", "text/csv")},
         )
         self.assertEqual(code, 400, csv_body)
         self.assertIn("intake_file_rejected", csv_body)
-        code, xls_body = self.post_multipart(
+        code, xls_body = self.post_multipart_status(
             "/g/g-zeus/intake",
             {"role": "operator"},
             {"file": ("sheet.xls", b"not-an-xlsx", "application/vnd.ms-excel")},
@@ -158,7 +158,7 @@ class FaceIntakeTest(NextFaceTest):
         self.assertEqual(code, 400, xls_body)
         self.assertIn("intake_file_rejected", xls_body)
         huge = b"PK" + b"0" * (MAX_UPLOAD + 1)
-        code, big_body = self.post_multipart(
+        code, big_body = self.post_multipart_status(
             "/g/g-zeus/intake",
             {"role": "operator"},
             {
