@@ -169,6 +169,7 @@ as $$ select null::uuid $$;
         app_role = (ROOT / "schema" / "v07" / "005_app_role.sql").read_text(encoding="utf-8")
         profiles = (ROOT / "schema" / "v07" / "007_profiles_and_splits.sql").read_text(encoding="utf-8")
         seed_profiles = (ROOT / "schema" / "v07" / "008_seed_profiles.sql").read_text(encoding="utf-8")
+        screenshot = (ROOT / "schema" / "v07" / "009_screenshot_writes.sql").read_text(encoding="utf-8")
         reasons = self.mod.evaluate(tenancy, rls, complete=True)
         reasons += self.mod.seed_reasons(seed)
         reasons += self.mod.extra_reasons(extra)
@@ -176,6 +177,7 @@ as $$ select null::uuid $$;
         reasons += self.mod.app_role_reasons(app_role)
         reasons += self.mod.extra_reasons(profiles)
         reasons += self.mod.extra_reasons(seed_profiles)
+        reasons += self.mod.extra_reasons(screenshot)
         reasons += self.mod.split_function_reasons(profiles)
         self.assertEqual(reasons, [])
 

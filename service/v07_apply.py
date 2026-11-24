@@ -23,6 +23,7 @@ APPLY_FILES = (
     V07_DIR / "006_usage_admin_only.sql",
     V07_DIR / "007_profiles_and_splits.sql",
     V07_DIR / "008_seed_profiles.sql",
+    V07_DIR / "009_screenshot_writes.sql",
 )
 
 

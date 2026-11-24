@@ -83,6 +83,19 @@ function seedState() {
     sessions: [],
     invites: [],
     attendance: [],
+    lootRecords: [],
+    powerSnapshots: [],
+    characters: [
+      { id: "c-alpha", guildId: "g-zeus", name: "synthetic-alpha" },
+      { id: "c-bravo", guildId: "g-zeus", name: "synthetic-bravo" },
+      { id: "c-charlie", guildId: "g-zeus", name: "synthetic-charlie" },
+      { id: "c-lords-alpha", guildId: "g-lords", name: "synthetic-lords-alpha" },
+      { id: "c-lords-bravo", guildId: "g-lords", name: "synthetic-lords-bravo" },
+      { id: "c-lords-charlie", guildId: "g-lords", name: "synthetic-lords-charlie" },
+      { id: "c-hit-alpha", guildId: "g-hit", name: "synthetic-hit-alpha" },
+      { id: "c-hit-bravo", guildId: "g-hit", name: "synthetic-hit-bravo" },
+      { id: "c-hit-charlie", guildId: "g-hit", name: "synthetic-hit-charlie" },
+    ],
     usageLogs: USAGE_FIXTURE.map((row, index) => ({ id: index + 1, ...clone(row) })),
     policies: {
       "g-zeus": { splitMethod: "equal_split", params: { w_participation: 0.5, w_power: 0.5 } },
@@ -148,10 +161,37 @@ export function createFixtureStore() {
     async getMemoArea(guildId) {
       return modelFor(guildId, "7d");
     },
-    async recordAttendance({ guildId, actorId, boss, participants, saleMinor, splitMethod, splitPcts }) {
+    async listRoster(guildId) {
+      return state.characters
+        .filter((row) => row.guildId === guildId)
+        .map((row) => ({ id: row.id, name: row.name }));
+    },
+    async listCombatPowerSnapshots(guildId, characterId) {
+      return state.powerSnapshots
+        .filter((row) => row.guildId === guildId && (!characterId || row.characterId === characterId))
+        .map((row) => ({ ...row }));
+    },
+    async insertCombatPowerSnapshot({ guildId, characterId, value, source, confirmedBy, measuredAt }) {
+      const character = state.characters.find((row) => row.id === characterId && row.guildId === guildId);
+      if (!character) return { ok: false, reason: "unknown_character" };
+      const row = {
+        id: state.powerSnapshots.length + 1,
+        guildId,
+        characterId,
+        value: Number(value),
+        source: source || "screenshot_read",
+        confirmedBy,
+        measuredAt: measuredAt || new Date().toISOString(),
+      };
+      state.powerSnapshots.push(row);
+      state.powers[characterId] = Number(value);
+      return { ok: true, ...row };
+    },
+    async recordAttendance({ guildId, actorId, boss, participants, saleMinor, splitMethod, splitPcts, loot }) {
       const ids = Array.isArray(participants) ? participants.slice() : [];
+      const eventId = randomUUID();
       state.attendance.push({
-        id: randomUUID(),
+        id: eventId,
         guildId,
         actorId,
         boss: boss || "",
@@ -159,7 +199,22 @@ export function createFixtureStore() {
         saleMinor: saleMinor || "",
         at: new Date().toISOString(),
       });
-      if (!ids.length) return { ok: true };
+      for (const item of loot || []) {
+        state.lootRecords.push({
+          id: randomUUID(),
+          guildId,
+          eventId,
+          itemName: item.itemName || "",
+          grade: item.grade || null,
+          category: item.category || null,
+          quantity: item.quantity == null ? 1 : item.quantity,
+          saleMinor: item.saleMinor || "",
+          characterId: item.characterId || null,
+          status: item.status || (item.grade ? "recorded" : "unresolved"),
+          source: "screenshot_read",
+        });
+      }
+      if (!ids.length) return { ok: true, eventId };
       const method = splitMethod || state.policies[guildId]?.splitMethod || "equal_split";
       const budget = BigInt(String(saleMinor || "0") || "0");
       let result;
@@ -206,13 +261,14 @@ export function createFixtureStore() {
         ],
       };
       state.runs.push(run);
-      return { ok: true, runId: run.id };
+      return { ok: true, runId: run.id, eventId };
     },
     async getFaceState({ guildId, userId, role }) {
       const policy = state.policies[guildId] || { splitMethod: "equal_split", params: {} };
       const pending = state.runs.filter((row) => row.guildId === guildId && row.status !== "posted");
       const latest = [...state.runs].reverse().find((row) => row.guildId === guildId && row.status !== "posted");
       const staff = role === "operator" || role === "approver";
+      const guild = state.guilds.find((row) => row.id === guildId);
       return {
         splitMethod: policy.splitMethod,
         splitPreview:
@@ -228,6 +284,14 @@ export function createFixtureStore() {
             : null,
         pendingRuns: staff ? pending : [],
         userId: userId || "",
+        game: guild?.game || "zeus",
+        roster: state.characters
+          .filter((row) => row.guildId === guildId)
+          .map((row) => ({ id: row.id, name: row.name })),
+        powerSnapshots: state.powerSnapshots
+          .filter((row) => row.guildId === guildId)
+          .map((row) => ({ ...row })),
+        powers: { ...state.powers },
       };
     },
     async approveAndPost({ guildId, actorId, runId, idemKey }) {
@@ -410,8 +474,13 @@ export function createFixtureStore() {
           usedBy: row.usedBy,
         })),
         attendance: clone(state.attendance),
+        lootRecords: clone(state.lootRecords),
+        powerSnapshots: clone(state.powerSnapshots),
+        characters: clone(state.characters),
+        powers: clone(state.powers),
         usageLogs: clone(state.usageLogs),
         runs: clone(state.runs),
+        ledger: clone(state.ledger),
       };
     },
   };

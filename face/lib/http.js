@@ -104,7 +104,19 @@ export async function readForm(request) {
     split_method: get("split_method"),
     split_pcts: get("split_pcts"),
     run_id: get("run_id"),
+    kind: get("kind"),
+    kind_hint: get("kind_hint"),
     participant: form.getAll("participant").map((value) => String(value)),
+    row_text: form.getAll("row_text").map((value) => String(value)),
+    row_name: form.getAll("row_name").map((value) => String(value)),
+    row_character: form.getAll("row_character").map((value) => String(value)),
+    row_grade: form.getAll("row_grade").map((value) => String(value)),
+    row_category: form.getAll("row_category").map((value) => String(value)),
+    row_qty: form.getAll("row_qty").map((value) => String(value)),
+    row_power: form.getAll("row_power").map((value) => String(value)),
+    row_confidence: form.getAll("row_confidence").map((value) => String(value)),
+    row_sale: form.getAll("row_sale").map((value) => String(value)),
+    form,
   };
 }
 

@@ -8,6 +8,7 @@ import {
   MemoArea,
   PeriodNav,
   PlaceholderArea,
+  PowerArea,
   RaidArea,
 } from "./areas";
 import { DEMO } from "../lib/data/fixture";
@@ -128,10 +129,10 @@ function WorkBody({ guild, role, view, state, model, frame, extras }) {
   if (view.area === "guild") return <GuildArea guild={guild} state={state} model={model} tab={view.tab} />;
   if (view.area === "bank") return <BankArea guild={guild} state={state} model={model} tab={view.tab} frame={frame} />;
   if (view.area === "memo") return <MemoArea model={model} />;
-  if (view.area === "raid") return <RaidArea guild={guild} role={role} model={model} extras={extras} />;
+  if (view.area === "raid") return <RaidArea guild={guild} role={role} model={model} extras={{ ...extras, period: state.period }} />;
   if (view.area === "intake") return <IntakeArea guild={guild} role={role} />;
   if (view.area === "rules") return <PlaceholderArea title="길드 규칙" />;
-  if (view.area === "power") return <PlaceholderArea title="전투력 올리기" />;
+  if (view.area === "power") return <PowerArea guild={guild} role={role} extras={{ ...extras, period: state.period }} />;
   if (view.area === "approve") return <ApproveArea guild={guild} extras={extras} />;
   return <HomeArea model={model} />;
 }

@@ -48,6 +48,7 @@ function asGuild(row) {
     label: row.name,
     isDemo: Boolean(row.is_demo),
     gameId: row.game_id ? String(row.game_id) : "",
+    game: row.game_slug || row.slug || "",
   };
 }
 
@@ -169,8 +170,9 @@ export function createPostgresStore() {
     async listGuildsForUser(userId) {
       return asUser(userId, async (tx) => {
         const rows = await tx`
-          select id, name, game_id, is_demo
-          from guildops_v07.guilds
+          select g.id, g.name, g.game_id, g.is_demo, gm.slug as game_slug
+          from guildops_v07.guilds g
+          join guildops_v07.games gm on gm.id = g.game_id
         `;
         return rows.map(asGuild);
       });
@@ -178,9 +180,10 @@ export function createPostgresStore() {
     async getGuild(guildId, userId) {
       return asUser(userId || "", async (tx) => {
         const rows = await tx`
-          select id, name, game_id, is_demo
-          from guildops_v07.guilds
-          where id = ${guildId}::uuid
+          select g.id, g.name, g.game_id, g.is_demo, gm.slug as game_slug
+          from guildops_v07.guilds g
+          join guildops_v07.games gm on gm.id = g.game_id
+          where g.id = ${guildId}::uuid
         `;
         return asGuild(rows[0]);
       });
@@ -191,9 +194,10 @@ export function createPostgresStore() {
           void characterId;
           void period;
           const guildRows = await tx`
-            select id, name, game_id, is_demo
-            from guildops_v07.guilds
-            where id = ${guildId}::uuid
+            select g.id, g.name, g.game_id, g.is_demo, gm.slug as game_slug
+            from guildops_v07.guilds g
+            join guildops_v07.games gm on gm.id = g.game_id
+            where g.id = ${guildId}::uuid
           `;
           const guild = asGuild(guildRows[0]);
           const characters = await tx`
@@ -229,7 +233,65 @@ export function createPostgresStore() {
     async getMemoArea(guildId, userId) {
       return this.getHome(guildId, null, "7d", userId);
     },
-    async recordAttendance({ guildId, actorId, boss, participants, saleMinor, splitMethod, splitPcts }) {
+    async listRoster(guildId, userId) {
+      return asUser(userId || "", async (tx) => {
+        const rows = await tx`
+          select id, name from guildops_v07.characters
+          where guild_id = ${guildId}::uuid
+          order by name
+        `;
+        return rows.map((row) => ({ id: String(row.id), name: row.name }));
+      });
+    },
+    async listCombatPowerSnapshots(guildId, characterId, userId) {
+      return asUser(userId || "", async (tx) => {
+        const rows = characterId
+          ? await tx`
+              select id, character_id, value, measured_at, source, confirmed_by
+              from guildops_v07.combat_power_snapshots
+              where guild_id = ${guildId}::uuid and character_id = ${characterId}::uuid
+              order by measured_at, id
+            `
+          : await tx`
+              select id, character_id, value, measured_at, source, confirmed_by
+              from guildops_v07.combat_power_snapshots
+              where guild_id = ${guildId}::uuid
+              order by measured_at, id
+            `;
+        return rows.map((row) => ({
+          id: Number(row.id),
+          characterId: String(row.character_id),
+          value: Number(row.value),
+          measuredAt: row.measured_at,
+          source: row.source,
+          confirmedBy: String(row.confirmed_by),
+        }));
+      });
+    },
+    async insertCombatPowerSnapshot({ guildId, characterId, value, source, confirmedBy, measuredAt }) {
+      return asUser(confirmedBy, async (tx) => {
+        const known = await tx`
+          select id from guildops_v07.characters
+          where guild_id = ${guildId}::uuid and id = ${characterId}::uuid
+        `;
+        if (!known[0]) return { ok: false, reason: "unknown_character" };
+        const rows = await tx`
+          insert into guildops_v07.combat_power_snapshots (
+            guild_id, character_id, value, measured_at, source, confirmed_by
+          ) values (
+            ${guildId}::uuid,
+            ${characterId}::uuid,
+            ${Number(value)}::bigint,
+            ${measuredAt || new Date().toISOString()}::timestamptz,
+            ${source || "screenshot_read"},
+            ${confirmedBy}::uuid
+          )
+          returning id
+        `;
+        return { ok: true, id: Number(rows[0].id), characterId, value: Number(value) };
+      });
+    },
+    async recordAttendance({ guildId, actorId, boss, participants, saleMinor, splitMethod, splitPcts, loot }) {
       return asUser(actorId, async (tx) => {
         const eventRows = await tx`
           insert into guildops_v07.events (guild_id, boss, happened_at)
@@ -244,27 +306,43 @@ export function createPostgresStore() {
             values (${guildId}::uuid, ${eventId}::uuid, ${characterId}::uuid, 'present')
           `;
         }
-        const method = splitMethod || "equal_split";
-        const extra =
-          method === "custom"
-            ? {
-                pcts: String(splitPcts || "")
-                  .split(",")
-                  .map((part) => part.trim())
-                  .filter(Boolean)
-                  .map((part) => Number(part)),
-              }
-            : {};
-        await tx`
-          select guildops_v07.create_split_draft(
-            ${eventId}::uuid,
-            ${method},
-            ${Number(saleMinor) || 0}::bigint,
-            ${actorId}::uuid,
-            ${tx.json(extra)}::jsonb
-          )
-        `;
-        return { ok: true };
+        for (const item of loot || []) {
+          await tx`
+            insert into guildops_v07.loot_records (
+              guild_id, event_id, character_id, item_name, grade, status
+            ) values (
+              ${guildId}::uuid,
+              ${eventId}::uuid,
+              ${item.characterId || null}::uuid,
+              ${item.itemName || ""},
+              ${item.grade || null},
+              ${item.status || (item.grade ? "recorded" : "unresolved")}
+            )
+          `;
+        }
+        if (ids.length) {
+          const method = splitMethod || "equal_split";
+          const extra =
+            method === "custom"
+              ? {
+                  pcts: String(splitPcts || "")
+                    .split(",")
+                    .map((part) => part.trim())
+                    .filter(Boolean)
+                    .map((part) => Number(part)),
+                }
+              : {};
+          await tx`
+            select guildops_v07.create_split_draft(
+              ${eventId}::uuid,
+              ${method},
+              ${Number(saleMinor) || 0}::bigint,
+              ${actorId}::uuid,
+              ${tx.json(extra)}::jsonb
+            )
+          `;
+        }
+        return { ok: true, eventId: String(eventId) };
       });
     },
     async getFaceState({ guildId, userId, role }) {
@@ -293,6 +371,23 @@ export function createPostgresStore() {
             `;
           }
           const staff = role === "operator" || role === "approver";
+          const guildRows = await tx`
+            select gm.slug as game_slug
+            from guildops_v07.guilds g
+            join guildops_v07.games gm on gm.id = g.game_id
+            where g.id = ${guildId}::uuid
+          `;
+          const rosterRows = await tx`
+            select id, name from guildops_v07.characters
+            where guild_id = ${guildId}::uuid
+            order by name
+          `;
+          const snapRows = await tx`
+            select id, character_id, value, measured_at, source, confirmed_by
+            from guildops_v07.combat_power_snapshots
+            where guild_id = ${guildId}::uuid
+            order by measured_at, id
+          `;
           return {
             splitMethod: policies[0]?.split_method || "equal_split",
             splitPreview:
@@ -319,6 +414,17 @@ export function createPostgresStore() {
                 }))
               : [],
             userId: userId || "",
+            game: guildRows[0]?.game_slug || "zeus",
+            roster: rosterRows.map((row) => ({ id: String(row.id), name: row.name })),
+            powerSnapshots: snapRows.map((row) => ({
+              id: Number(row.id),
+              characterId: String(row.character_id),
+              value: Number(row.value),
+              measuredAt: row.measured_at,
+              source: row.source,
+              confirmedBy: String(row.confirmed_by),
+            })),
+            powers: Object.fromEntries(snapRows.map((row) => [String(row.character_id), Number(row.value)])),
           };
         });
       } catch {
@@ -327,6 +433,10 @@ export function createPostgresStore() {
           splitPreview: null,
           pendingRuns: [],
           userId: userId || "",
+          game: "zeus",
+          roster: [],
+          powerSnapshots: [],
+          powers: {},
         };
       }
     },

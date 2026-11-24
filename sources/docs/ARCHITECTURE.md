@@ -219,16 +219,16 @@ flowchart LR
 
 | 층 | 목표 | 지금 |
 | --- | --- | --- |
-| 면 | Next.js. 일반 CSS. 칸은 `DASHBOARD_SPEC.md`. 작업 화면은 `SCREEN_DESIGN.md`(D57). 탭으로 칸을 가린다 | `face/`. `/` 입장, `/g/[guild]` 작업 화면, bank·raid는 리다이렉트, 쓰기는 POST. 세션·초대·데모는 플랜 15a. `/admin/usage`는 플랜 15b. 보탐 분배 방식은 플랜 16. `service/web.py` HTML은 남아 있다 |
+| 면 | Next.js. 일반 CSS. 칸은 `DASHBOARD_SPEC.md`. 작업 화면은 `SCREEN_DESIGN.md`(D57). 탭으로 칸을 가린다 | `face/`. `/` 입장, `/g/[guild]` 작업 화면, bank·raid는 리다이렉트, 쓰기는 POST. 세션·초대·데모는 플랜 15a. `/admin/usage`는 플랜 15b. 보탐 분배 방식은 플랜 16. 스크린샷 읽기는 플랜 17. `service/web.py` HTML은 남아 있다 |
 | 권한 | 세션 쿠키 → 해시 → 사용자 → 멤버십 → 역할. RLS는 `guildops_app` + `app.user_id`. 사용량 화면은 `is_admin` | `face/lib/data/session.js` `requireGuildRole`·`requireAdmin`. postgres 트랜잭션은 `set local role guildops_app`. Discord OAuth는 없다 |
-| 돈·조회 | Postgres 분배 함수, 길드 잔여, `approver_must_differ`, 원장 반영, `dashboard_view` 읽기 | `schema/v07/007_profiles_and_splits.sql` invoker 함수. Next postgres는 그 함수를 부른다. 픽스처 JS는 면 검사용. 로컬 `serve`는 `service/pipeline.py` + SQLite. DualConn은 로컬 CLI. `007`/`008`은 이 변경에서 원격 적용하지 않았다 |
-| 시트·AI | `adapters/`, `check/check_mapping_proposal.py`, Grok 팩 | 같음. Next 총무의 시트 변환은 `python3 -m service.convert_local`이 `var/local-convert.sqlite`에 기록만 넣는다. 분류는 `python3 ax-agent/classify_frame.py`, 첫 화면 JSON은 `python3 -m service.frame_view`다. 라이브 면은 그 파일을 읽고, 테스트 면은 합성이다. 챗봇 POST는 팩을 호출하지 않는다 |
+| 돈·조회 | Postgres 분배 함수, 길드 잔여, `approver_must_differ`, 원장 반영, `dashboard_view` 읽기 | `schema/v07/007_profiles_and_splits.sql` invoker 함수. Next postgres는 그 함수를 부른다. 픽스처 JS는 면 검사용. 로컬 `serve`는 `service/pipeline.py` + SQLite. DualConn은 로컬 CLI. `007`/`008`/`009`는 이 변경에서 원격 적용하지 않았다 |
+| 시트·AI | `adapters/`, `check/check_mapping_proposal.py`, Grok 팩, 스크린샷 읽기 | 시트는 같음. 스크린샷은 `face/lib/screenshot/read.js`. 로컬 `claude_cli`, 배포 `anthropic_api`. 팩은 `model-context/features/screenshot-read/`. 이미지는 요청 안에만 있고 저장하지 않는다. 호출은 `model_usage_logs`에 남는다 |
 
 페이지 배치는 `SCREEN_DESIGN.md`다. D47 캡처 구역은 철회다. 공개 URL은 없다. Vercel 프로젝트는 플랜 15에서 만든다.
 
-## v0.7 목표 흐름 (아직 코드 아님)
+## v0.7 목표 흐름
 
-2026-11-24 D50–D62. 위 절들은 지금 코드다. Next 면은 플랜 14 화면(D57)과 플랜 15a 세션이다. 아래는 아직 코드가 아닌 v0.7 목표다. Vercel 프로젝트는 플랜 15에서 만든다(D56).
+2026-11-24 D50–D65. 위 절들은 지금 코드다. Next 면은 플랜 14 화면(D57), 플랜 15a 세션, 플랜 17 스크린샷 읽기다. 아래 그림의 올리기→확인→참석·전리품·전투력 스냅샷은 지금 코드다. 입찰·추첨과 Vercel 배포는 아직 코드가 아니다. Vercel 프로젝트는 플랜 15에서 만든다(D56).
 
 ```mermaid
 flowchart LR
@@ -251,9 +251,9 @@ flowchart LR
   SH[기존 시트] --> AG[ax-agent 분류<br/>누락 탭 0 · 원본 보존] --> M
 ```
 
-| 층 | v0.7 목표 |
-| --- | --- |
-| 면 | Next.js, Vercel GuildOps 프로젝트. 메인 내 현황, 영역 셋. 둥근·컴팩트·저채도 토큰(`SCREEN_DESIGN.md`) |
-| 돈 | Postgres. 게임 프로필의 분배 공식 함수, 기본 균등, 길드 잔여, `approver_must_differ`, 입찰 낙찰·추첨 기록 |
-| AI | 스크린샷 인식 제안, 시트 탭 분류, 챗봇. 금액 승인·신원 병합·표 생성 없음 |
-| 데이터 | `ax-guildops`만. 이미지와 실제 이름은 DB·배포 저장소에만. git에는 합성만 |
+| 층 | v0.7 목표 | 지금 |
+| --- | --- | --- |
+| 면 | Next.js, Vercel GuildOps 프로젝트. 메인 내 현황, 영역 셋. 둥근·컴팩트·저채도 토큰(`SCREEN_DESIGN.md`) | 로컬 `face/`. 배포는 플랜 15 |
+| 돈 | Postgres. 게임 프로필의 분배 공식 함수, 기본 균등, 길드 잔여, `approver_must_differ`, 입찰 낙찰·추첨 기록 | 분배 함수는 플랜 16. 입찰은 플랜 18 |
+| AI | 스크린샷 인식 제안, 시트 탭 분류, 챗봇. 금액 승인·신원 병합·표 생성 없음 | 스크린샷 읽기는 플랜 17. 분류·챗봇은 기존 |
+| 데이터 | `ax-guildops`만. 이미지는 저장하지 않는다. 실제 이름은 DB·배포에만. git에는 합성만 | 이미지는 요청 안에만. `009`는 저장소에만 |

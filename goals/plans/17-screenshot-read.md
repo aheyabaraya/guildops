@@ -1,6 +1,6 @@
 # Plan 17 — Screenshot read (participation, loot, combat power)
 
-**Status: open.** Implementer: Grok 4.6. Decisions: D53, D61, D64, D65. Read `model-context/features/screenshot-read/` (README, schema.json, games/*.json, PROFILE_FORMAT.md), `face/lib/data/`, `face/lib/usage.js`.
+**Status: implemented-pending-apply.** Implementer: Grok 4.6. Decisions: D53, D61, D64, D65. Read `model-context/features/screenshot-read/` (README, schema.json, games/*.json, PROFILE_FORMAT.md), `face/lib/data/`, `face/lib/usage.js`. SQL `009_screenshot_writes.sql` is in the repo. Verifier applies it with `./bin/guildops-v07-apply`.
 
 ## Goal
 

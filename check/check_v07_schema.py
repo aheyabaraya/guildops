@@ -19,6 +19,7 @@ EXTRA_SQL = ROOT / "schema" / "v07" / "004_demo_and_invites.sql"
 APP_ROLE_SQL = ROOT / "schema" / "v07" / "005_app_role.sql"
 PROFILES_SQL = ROOT / "schema" / "v07" / "007_profiles_and_splits.sql"
 SEED_PROFILES_SQL = ROOT / "schema" / "v07" / "008_seed_profiles.sql"
+SCREENSHOT_SQL = ROOT / "schema" / "v07" / "009_screenshot_writes.sql"
 ALLOWED_SCHEMA = "guildops_v07"
 ALLOWED_PROJECT = "ax-guildops"
 SPLIT_FUNS = frozenset(
@@ -594,6 +595,7 @@ def main() -> int:
         app_sql = APP_ROLE_SQL.read_text(encoding="utf-8")
         profiles_sql = PROFILES_SQL.read_text(encoding="utf-8")
         seed_profiles_sql = SEED_PROFILES_SQL.read_text(encoding="utf-8")
+        screenshot_sql = SCREENSHOT_SQL.read_text(encoding="utf-8")
     except OSError:
         sys.stdout.write("guildops-v07-schema-check\nsuite: FAIL\nreasons: packet_unreadable\n")
         return 1
@@ -604,6 +606,7 @@ def main() -> int:
     reasons += app_role_reasons(app_sql)
     reasons += extra_reasons(profiles_sql)
     reasons += extra_reasons(seed_profiles_sql)
+    reasons += extra_reasons(screenshot_sql)
     reasons += split_function_reasons(profiles_sql)
     reasons = _unique(reasons)
     sys.stdout.write(render(reasons))

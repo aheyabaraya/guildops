@@ -20,10 +20,11 @@
 3. **플랜 15b 완료.** 서비스 관리자만 `/admin/usage`를 본다. `model_usage_logs` 합계. 길드 역할로는 못 본다(D64).
 4. **플랜 15 웹 배포.** Vercel GuildOps 프로젝트와 `ax-guildops`. 세션 없으면 데모만, 실제 길드는 세션으로.
 5. **플랜 16 완료(저장소).** 게임 프로필 시드와 분배·승인·반영 함수, 보탐 방식 선택. `007_profiles_and_splits.sql`과 `008_seed_profiles.sql`은 저장소에 있고 이 변경에서 원격 적용하지 않았다. 검증자가 `./bin/guildops-v07-apply`로 적용한다.
-6. 그다음 17 스크린샷 입력(참여·아이템·전투력, 저장 안 함, 로컬 `claude -p` Haiku — 사용자가 `claude auth login`을 해야 돈다), 18 입찰·추첨·우선 룰, 19 시트 넣기 세 영역.
-7. PR #11 머지는 사람 검토 뒤에 정한다. 이 파일이 머지를 대신하지 않는다.
-8. Discord 로그인과 멤버십 RLS는 백로그다. 사람 승인 뒤에 별도 플랜으로 연다.
-9. Phase 0 스키마 잠금(`DATA_DICTIONARY`, `POLICY_CATALOG`, `ERD`, `SOURCE_MAPPING` 확정본)은 min 승인 전이다. D58 DB 설계가 그 ERD의 바탕이 된다.
+6. **플랜 17 완료(저장소).** 보탐 기록·전투력 올리기에 사진 올리기. 읽기는 한 번이고 사진은 저장하지 않는다. 로컬 `claude -p` Haiku, 배포 Anthropic API. 확인한 줄만 참석·전리품·전투력 스냅샷. `009_screenshot_writes.sql`은 저장소에 있고 이 변경에서 원격 적용하지 않았다.
+7. 그다음 18 입찰·추첨·우선 룰(SQL은 `schema/v07/010_auctions.sql`), 19 시트 넣기 세 영역.
+8. PR #11 머지는 사람 검토 뒤에 정한다. 이 파일이 머지를 대신하지 않는다.
+9. Discord 로그인과 멤버십 RLS는 백로그다. 사람 승인 뒤에 별도 플랜으로 연다.
+10. Phase 0 스키마 잠금(`DATA_DICTIONARY`, `POLICY_CATALOG`, `ERD`, `SOURCE_MAPPING` 확정본)은 min 승인 전이다. D58 DB 설계가 그 ERD의 바탕이 된다.
 
 ## PR 확인
 
@@ -59,7 +60,7 @@ python3 check/check_mapping_proposal.py
 
 ## 아직 하지 않는 일
 
-실제 XLSX 셀·스크린샷의 저장소 적재, Discord OAuth, 봇, 공식 게임 API 클라이언트, 시세 크롤링, 다른 Supabase 프로젝트 생성, 측정값 발표. 스크린샷 인식과 Vercel 배포는 v0.7 플랜 순서가 오기 전에는 만들지 않는다. 로고와 토스 SDK는 가져오지 않는다. `aheyabaraya_prod`를 GuildOps 데이터베이스로 쓰지 않는다. 포트폴리오 `control/BACKLOG.yaml` 측정 DoD를 이 저장소에서 완료로 표시하지 않는다.
+실제 XLSX 셀·스크린샷의 저장소 적재, Discord OAuth, 봇, 공식 게임 API 클라이언트, 시세 크롤링, 다른 Supabase 프로젝트 생성, 측정값 발표. Vercel 배포는 v0.7 플랜 15가 오기 전에는 만들지 않는다. 로고와 토스 SDK는 가져오지 않는다. `aheyabaraya_prod`를 GuildOps 데이터베이스로 쓰지 않는다. 포트폴리오 `control/BACKLOG.yaml` 측정 DoD를 이 저장소에서 완료로 표시하지 않는다.
 
 셀 수치와 수식은 계획 메모이다. 공개 성과 수치가 아니다.
 

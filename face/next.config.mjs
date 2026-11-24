@@ -8,9 +8,10 @@ const nextConfig = {
   outputFileTracingRoot: appDir,
   poweredByHeader: false,
   reactStrictMode: true,
-  serverExternalPackages: ["postgres"],
+  serverExternalPackages: ["postgres", "@anthropic-ai/sdk", "@anthropic-ai/sdk/helpers/beta/zod"],
   experimental: {
     authInterrupts: true,
+    serverActions: { bodySizeLimit: "16mb" },
   },
 };
 

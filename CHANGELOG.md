@@ -616,3 +616,15 @@
 - 분배 함수는 `split_equal`·`split_by_power`·`split_custom_pct`·`split_sheet_formula`다. 초안·승인·반영은 `create_split_draft`·`approve_settlement`·`post_settlement`다. 모두 `security invoker`. 잔여는 길드 잔여. 작성자 승인은 거절. 같은 반영 키는 한 번만 원장.
 - 보탐 기록에서 총무가 엔빵·전투력·시트 공식·기타 %를 고른다. 초안은 “계산됨 · 승인 전”. 구성원은 반영된 줄만 본다.
 - `007_profiles_and_splits.sql`과 `008_seed_profiles.sql`은 저장소에 있고 이 변경에서 원격 적용하지 않았다. 다음은 플랜 17이다. 플랜 15 웹 배포는 열려 있다.
+
+## 0.2.8 기록 — 2026-11-24 — 플랜 17 스크린샷 읽기
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다. 새 D##는 없다.
+
+- 총무는 보탐 기록에서 참여·아이템 사진을, 전투력 올리기에서 전투력 사진을 올린다. 서버는 이미지를 한 번 읽고 지운다. 표에 이미지 칸이 없다.
+- 로컬 백엔드는 `claude -p --model claude-haiku-5-5`, 배포는 Anthropic API다. 모델 입력은 screenshot-read 팩의 지시, 그 게임 프로필 하나, 명단 이름이다. 호출마다 `model_usage_logs` 한 줄.
+- 확인한 줄만 참석·전리품·`combat_power_snapshots`에 남긴다. 모르는 이름은 캐릭터를 만들지 않는다. 프로필 밖 등급은 null이다. 전투력은 덮어쓰지 않고 스냅샷을 더한다.
+- 760px 아래는 “사진 올리기” 버튼이다. CLI 미로그인은 “로그인이 필요해요”이고 손 입력은 남는다.
+- `009_screenshot_writes.sql`은 저장소에 있고 이 변경에서 원격 적용하지 않았다. 다음은 플랜 18이다. 플랜 15 웹 배포는 열려 있다.
+
+- 2026-11-24 검증자 수정(플랜 17): 실제 `claude -p` 호출에서 프롬프트가 `--allowedTools`에 먹히고 스키마의 `$schema` 키가 거부되던 두 버그를 고쳤다. 합성 공대창 이미지 실읽기로 명단 4명 확실·모르는 이름 불확실, 비용 기록, 임시 파일 삭제를 확인했다. 배포용 API 경로는 SDK 1.13의 `messages.parse` + `output_config.format`으로 바꿨다(키가 없어 실호출은 안 함). 앱 역할로 운영자 전투력 기록 허용·구성원 거절을 실DB로 확인했다.

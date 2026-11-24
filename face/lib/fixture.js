@@ -118,6 +118,8 @@ export const NOTICES = {
   "draft-held": "참석은 시스템에 남아요. 총무는 초안을 만들지 않아요. 은행에 넣지 않아요.",
   "draft-preview": "계산됨 · 승인 전. 은행에 넣지 않아요.",
   posted: "은행에 반영했어요.",
+  "screenshot-saved": "확인한 줄만 남겼어요. 사진은 저장하지 않아요.",
+  "power-saved": "전투력 스냅샷을 남겼어요. 이전 값은 그대로 있어요.",
 };
 
 export function noticeText(code, loaded, records) {

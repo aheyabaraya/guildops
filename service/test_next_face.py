@@ -15,6 +15,11 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+TINY_PNG = bytes.fromhex(
+    "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489"
+    "0000000a49444154789c63000100000500010d0a2db40000000049454e44ae426082"
+)
+
 from service.test_local_service import _xlsx_book
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -98,6 +103,7 @@ class NextFaceTest(unittest.TestCase):
         env["GUILDOPS_FACE_LIVE"] = "0"
         env["GUILDOPS_FACE_BACKEND"] = "fixture"
         env["GUILDOPS_FACE_DEV_ROLE"] = "1"
+        env["GUILDOPS_SCREENSHOT_BACKEND"] = "fake"
         if not (FACE / "node_modules" / "next").exists():
             subprocess.check_call(["npm", "install"], cwd=FACE, env=env)
         subprocess.check_call(["npm", "run", "build"], cwd=FACE, env=env)
@@ -195,6 +201,44 @@ class NextFaceTest(unittest.TestCase):
         with urllib.request.urlopen(request, timeout=10) as res:
             self.assertEqual(res.status, 200)
             return res.read().decode()
+
+    def post_multipart(self, path: str, fields: dict, files: dict) -> str:
+        code, body = self.post_multipart_status(path, fields, files)
+        self.assertEqual(code, 200)
+        return body
+
+    def post_multipart_status(self, path: str, fields: dict, files: dict) -> tuple[int, str]:
+        boundary = "----GuildOpsTestBoundary"
+        chunks: list[bytes] = []
+        for key, value in fields.items():
+            chunks.append(
+                (
+                    f"--{boundary}\r\n"
+                    f'Content-Disposition: form-data; name="{key}"\r\n\r\n'
+                    f"{value}\r\n"
+                ).encode()
+            )
+        for key, (filename, data, content_type) in files.items():
+            chunks.append(
+                (
+                    f"--{boundary}\r\n"
+                    f'Content-Disposition: form-data; name="{key}"; filename="{filename}"\r\n'
+                    f"Content-Type: {content_type}\r\n\r\n"
+                ).encode()
+                + data
+                + b"\r\n"
+            )
+        chunks.append(f"--{boundary}--\r\n".encode())
+        headers = self._headers(path)
+        headers["Content-Type"] = f"multipart/form-data; boundary={boundary}"
+        request = urllib.request.Request(self.base + path, data=b"".join(chunks), headers=headers)
+        try:
+            with urllib.request.urlopen(request, timeout=20) as res:
+                return res.status, res.read().decode()
+        except urllib.error.HTTPError as err:
+            body = err.read().decode()
+            err.close()
+            return err.code, body
 
     def post_status(self, path: str, form: dict) -> tuple[int, str]:
         data = urllib.parse.urlencode(form, doseq=True).encode()
@@ -387,7 +431,12 @@ class NextFaceTest(unittest.TestCase):
         self._assert_chrome(operator)
         self.assertIn('id="tonight"', operator)
         self.assertIn('id="screenshot-drop"', operator)
-        self.assertIn("스샷 읽기는 다음 단계에서 열려요", operator)
+        self.assertIn("참여 사진", operator)
+        self.assertIn("아이템 사진", operator)
+        self.assertIn("사진 올리기", operator)
+        self.assertIn('name="image"', operator)
+        self.assertIn('accept="image/*"', operator)
+        self.assertNotIn("스샷 읽기는 다음 단계에서 열려요", operator)
         self.assertIn("참석 명단이 본문", operator)
         self.assertIn("synthetic-bravo", operator)
         self.assertIn('name="sale_minor"', operator)
@@ -444,17 +493,97 @@ class NextFaceTest(unittest.TestCase):
         self.assertIn("이 면은 시트를 열지 않아요", ignored)
         self.assertNotIn("synthetic-not-a-file", ignored)
 
-    def test_operator_rules_and_power_are_placeholders(self):
+    def test_operator_rules_is_placeholder(self):
         rules = self.get("/g/g-zeus?role=operator&area=rules")
-        power = self.get("/g/g-zeus?role=operator&area=power")
         self.assertIn("아직 열리지 않았어요", rules)
-        self.assertIn("아직 열리지 않았어요", power)
         self.assertNotIn('id="tonight"', rules)
-        self.assertNotIn('id="connect"', power)
         self.assertNotIn('name="sale_minor"', rules)
-        self.assertNotIn('name="sale_minor"', power)
         self.assertNotIn("/tonight", rules)
+
+    def test_operator_power_has_screenshot_drop(self):
+        power = self.get("/g/g-zeus?role=operator&area=power")
+        self.assertIn("전투력 올리기", power)
+        self.assertIn('id="screenshot-drop"', power)
+        self.assertIn("사진 올리기", power)
+        self.assertIn("전투력 사진", power)
+        self.assertNotIn("아직 열리지 않았어요", power)
+        self.assertNotIn('id="connect"', power)
+        self.assertNotIn('name="sale_minor"', power)
         self.assertNotIn("/connect", power)
+
+    def test_operator_screenshot_read_and_confirm(self):
+        page = self.post_multipart(
+            "/g/g-zeus/screenshot",
+            {"role": "operator", "kind_hint": "participation"},
+            {"image": ("shot.png", TINY_PNG, "image/png")},
+        )
+        self.assertIn('id="screenshot-confirm"', page)
+        self.assertIn("synthetic-alpha", page)
+        self.assertNotIn("iVBORw0KGgo", page)
+        confirmed = self.post(
+            "/g/g-zeus/screenshot/confirm",
+            {
+                "role": "operator",
+                "kind": "participation",
+                "row_text": ["synthetic-alpha"],
+                "row_name": ["synthetic-bravo"],
+                "row_confidence": ["sure"],
+                "sale_minor": "100",
+                "split_method": "equal_split",
+                "boss_name": "침공",
+            },
+        )
+        self.assertIn("확인한 줄만 남겼어요", confirmed)
+        self.assertIn("계산됨 · 승인 전", confirmed)
+
+    def test_operator_combat_power_confirm_inserts_snapshots(self):
+        first = self.post(
+            "/g/g-zeus/screenshot/confirm",
+            {
+                "role": "operator",
+                "kind": "combat_power",
+                "row_text": ["synthetic-alpha 111"],
+                "row_name": ["synthetic-alpha"],
+                "row_power": ["111"],
+                "row_confidence": ["sure"],
+            },
+        )
+        self.assertIn("전투력 스냅샷을 남겼어요", first)
+        second = self.post(
+            "/g/g-zeus/screenshot/confirm",
+            {
+                "role": "operator",
+                "kind": "combat_power",
+                "row_text": ["synthetic-alpha 222"],
+                "row_name": ["synthetic-alpha"],
+                "row_power": ["222"],
+                "row_confidence": ["sure"],
+            },
+        )
+        self.assertIn("전투력 스냅샷을 남겼어요", second)
+        power = self.get("/g/g-zeus?role=operator&area=power")
+        self.assertIn("111", power)
+        self.assertIn("222", power)
+
+    def test_screenshot_pdf_is_rejected_before_read(self):
+        code, body = self.post_multipart_status(
+            "/g/g-zeus/screenshot",
+            {"role": "operator", "kind_hint": "participation"},
+            {"image": ("note.pdf", b"%PDF-1.4 synthetic", "application/pdf")},
+        )
+        self.assertEqual(code, 400)
+        self.assertIn("이 파일은 사진이 아니에요", body)
+        self.assertNotIn('id="screenshot-confirm"', body)
+
+    def test_member_screenshot_post_is_refused(self):
+        code, body = self.post_multipart_status(
+            "/g/g-zeus/screenshot",
+            {"role": "member", "kind_hint": "participation"},
+            {"image": ("shot.png", TINY_PNG, "image/png")},
+        )
+        self.assertEqual(code, 403)
+        self.assertNotIn("synthetic-alpha", body)
+        self.assertNotIn('id="screenshot-confirm"', body)
 
     def test_operator_convert_loads_a_matching_workbook_without_names(self):
         nick = "synthetic-convert-nick"
@@ -677,6 +806,8 @@ class NextFaceTest(unittest.TestCase):
         self.assertNotRegex(css, r"\.plate[\s,{:]")
         self.assertNotIn("#2b2b2b", compact)
         self.assertNotRegex(css, r"\.expense[\s,{:]")
+        self.assertIn(".drop-mobile", css)
+        self.assertIn("@media(max-width:375px)", compact)
 
     def _usage_totals(self, period: str) -> dict:
         rows = json.loads(USAGE_FIXTURE.read_text(encoding="utf-8"))

@@ -222,3 +222,36 @@ class V07UsageAdminRemoteTest(unittest.TestCase):
         counts = {row["who"]: int(row["n"]) for row in rows if "who" in row}
         self.assertEqual(counts["member"], 0)
         self.assertGreaterEqual(counts["admin"], 1)
+
+
+SNAPSHOT_SQL = f"""
+begin;
+create temp table snap_probe (who text, outcome text) on commit drop;
+grant insert, select on snap_probe to guildops_app;
+set local role guildops_app;
+select set_config('app.user_id', '{ZEUS_OPERATOR}', true);
+do $$ begin
+  insert into guildops_v07.combat_power_snapshots (guild_id, character_id, value, measured_at, source, confirmed_by)
+  select c.guild_id, c.id, 12345, now(), 'screenshot_read', '{ZEUS_OPERATOR}'::uuid
+    from guildops_v07.characters c where c.guild_id = '{ZEUS_GUILD}'::uuid limit 1;
+  insert into snap_probe values ('operator', 'ok');
+exception when others then insert into snap_probe values ('operator', 'denied:' || sqlerrm); end $$;
+select set_config('app.user_id', '{ZEUS_MEMBER}', true);
+do $$ begin
+  insert into guildops_v07.combat_power_snapshots (guild_id, character_id, value, measured_at, source, confirmed_by)
+  select c.guild_id, c.id, 1, now(), 'screenshot_read', '{ZEUS_MEMBER}'::uuid
+    from guildops_v07.characters c where c.guild_id = '{ZEUS_GUILD}'::uuid limit 1;
+  insert into snap_probe values ('member', 'ok');
+exception when others then insert into snap_probe values ('member', 'denied:' || sqlerrm); end $$;
+select who, outcome from snap_probe;
+rollback;
+"""
+
+
+@unittest.skipUnless(LIVE, "GUILDOPS_V07_LIVE=1")
+class V07SnapshotWriteRemoteTest(unittest.TestCase):
+    def test_operator_writes_snapshot_member_denied(self):
+        rows = _rows(_run(SNAPSHOT_SQL))
+        got = {row["who"]: row["outcome"] for row in rows if "who" in row}
+        self.assertEqual(got.get("operator"), "ok", got)
+        self.assertTrue(got.get("member", "").startswith("denied"), got)

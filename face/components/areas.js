@@ -1,4 +1,5 @@
 import { AskRow } from "./AskRow";
+import { ScreenshotDrop } from "./ScreenshotDrop";
 import { ACTOR, DRAFT_SALE, REVIEWS, badgeClass } from "../lib/fixture";
 import { SPLIT_METHODS } from "../lib/data/splits";
 import { GUILD_TABS, PERIODS, bankTabsFor, faceHref } from "../lib/query";
@@ -333,12 +334,14 @@ export function MemoArea({ model }) {
 export function RaidArea({ guild, role, model, extras }) {
   const splitMethod = extras?.splitMethod || "equal_split";
   const preview = extras?.splitPreview;
+  const period = extras?.period || "7d";
   return (
     <section>
       <h1>보탐 기록</h1>
-      <p className="sub">총무는 분배 방식을 고르고 참석을 적어요. 몫은 시스템이 계산하고 은행에는 넣지 않아요.</p>
-      <div id="screenshot-drop" className="drop" aria-disabled="true">
-        스샷 읽기는 다음 단계에서 열려요
+      <p className="sub">총무는 사진을 올리고 줄을 확인한 뒤 등급과 내판가만 적어요. 몫은 시스템이 계산하고 은행에는 넣지 않아요.</p>
+      <div id="screenshot-drop" className="drops">
+        <ScreenshotDrop guild={guild} role={role} kindHint="participation" title="참여 사진" period={period} />
+        <ScreenshotDrop guild={guild} role={role} kindHint="loot" title="아이템 사진" period={period} />
       </div>
       <section id="tonight" className="card">
         <p className="sr-only">참석 명단이 본문</p>
@@ -437,6 +440,35 @@ export function PlaceholderArea({ title }) {
     <section className="card">
       <h1>{title}</h1>
       <p className="sub">아직 열리지 않았어요</p>
+    </section>
+  );
+}
+
+export function PowerArea({ guild, role, extras }) {
+  const period = extras?.period || "7d";
+  const snapshots = extras?.powerSnapshots || [];
+  const roster = extras?.roster || [];
+  const names = Object.fromEntries(roster.map((row) => [row.id, row.name]));
+  return (
+    <section>
+      <h1>전투력 올리기</h1>
+      <p className="sub">사진을 올리면 줄로 읽어 보여 줘요. 확인한 줄만 스냅샷으로 남기고 사진은 저장하지 않아요.</p>
+      <div id="screenshot-drop" className="drops">
+        <ScreenshotDrop guild={guild} role={role} kindHint="combat_power" title="전투력 사진" period={period} />
+      </div>
+      {snapshots.length ? (
+        <div id="power-snapshots" className="card">
+          <h2>남긴 스냅샷</h2>
+          {snapshots.map((row) => (
+            <div className="row" key={`${row.characterId}-${row.id}`}>
+              <span className="main">{names[row.characterId] || "누구인지 몰라요"}</span>
+              <span className="num">{row.value}</span>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="sub">아직 연결 전</p>
+      )}
     </section>
   );
 }
