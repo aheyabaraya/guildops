@@ -1,84 +1,61 @@
 # 다음에 할 일
 
-이 파일은 다음 세션이 작업을 시작하기 전에 읽는 작업 목록이다. `AGENTS.md` 바로 다음이다. 이 파일은 지침, 계약, 모델 컨텍스트, 스킬을 덮어쓰지 않는다. 여기 있는 항목을 했다고 적기 전에는 구현하지 않는다.
+이 파일은 매 PR마다 고친다. 다음 세션이 작업을 시작하기 전에 읽는 목록이다. `AGENTS.md` 바로 다음이다. 이 파일은 지침, 계약, 모델 컨텍스트, 스킬을 덮어쓰지 않는다. 여기 있는 항목을 했다고 적기 전에는 구현하지 않는다.
 
-기준일: 2026-11-22. 기계 버전은 `0.2.8`이다. 매핑 계약은 `0.1.0-unapproved`이고 min 승인이 아니다.
+기준일: 2026-11-23. 기계 버전은 `0.2.8`이다. 매핑 계약은 `0.1.0-unapproved`이고 min 승인이 아니다.
 
-AX 그래프는 `ax-agent/`에 있다. 노드를 쓰는 모델 컨텍스트는 `ax-agent/model-context/`다. 작성 계획 원문은 `goals/ax-agent-model-context.md`다. 로컬 서비스 화면은 한 달 시나리오 대시보드까지 동작하고, 목표 원문은 `goals/guildops-service.md`다.
+## 지금
 
-다음 두 세션의 목표 원문은 `goals/ax-agent-graph.md`와 `goals/guildops-service.md`다. 연 방법과 PR 구분은 `goals/README.md`다. 이 목표 파일들은 지침과 계약을 덮어쓰지 않는다.
+문서 원본은 `sources/` 아래다. 목적은 `sources/vision/PURPOSE.md`다. 지금 동작은 `sources/docs/FUNCTIONAL_SPEC.md`, `sources/docs/REQUIREMENTS.md`, `sources/docs/ARCHITECTURE.md`로 로컬 `serve`와 같이 본다. 매핑 계약은 `model-context/contracts/`다. 어댑터는 `adapters/zeus`·`lordsnine`·`hit2` 패키지와 그 `test/`다. 제품 팩과 노드 팩은 합치지 않는다. 플랜 01–09는 `goals/archive/plans/`에 있다. `serve --remote`는 `ax-guildops`에 연결한다. 조회는 캐시, 쓰기는 원격이다. 기본 `serve`는 SQLite다. `serve`는 그래프를 호출하지 않는다. Discord 로그인은 없다.
 
-## 지금 저장소에 있는 것
+면의 목적은 `sources/vision/PURPOSE.md`다. 지금 숫자는 `STATUS.md`다. 최종 설계 목적지는 `sources/implementation/` v0.4다. 면 잠금은 v0.5, 스택 분리는 v0.6 추가본이다. 열린 플랜은 `goals/next-sql-face.md`다. 지금 화면은 `service/web.py`다.
 
-- v0.4 설계서와 목적 원고, 목적과 상태의 분리, 작업 지침, 위키
-- 매핑 제안 계약과 표준 라이브러리 검사
-- 아이돌 패턴과 공개 제품 비교, 열린 서비스 격차 목록
-- 이 다음 작업 목록
+## 다음 손
 
-로컬에 있는 것: 합성 시트 어댑터, 계약 검사를 거치는 매핑 승인, 균등 분배와 원장, 길드 범위 조회, `127.0.0.1` 화면.
+1. 면 축은 D45다. 데스크톱 웹. 색·글꼴은 아직 사람이 고른다. 와이는 `sources/references/ux-select.html`. 그다음 플랜 10.
+2. PR #11 머지는 사람 검토 뒤에 정한다. 이 파일이 머지를 대신하지 않는다.
+3. Discord 로그인과 멤버십 단위 RLS는 사람 승인 뒤에 별도 항목으로 연다. 새 플랜은 `goals/`에 두고, 끝나면 `goals/archive/`로 옮긴다.
+4. 등급, 세율, 수식, 기초잔액 칸은 로컬 워크북에서 unresolved다. 시트에 없는 숫자를 만들지 않는다.
+5. Phase 0 스키마 잠금(`DATA_DICTIONARY`, `POLICY_CATALOG`, `ERD`, `SOURCE_MAPPING` 확정본)은 min 승인 전이다. 빈 표 적용은 잠금이 아니다.
 
-없는 것: min이 승인한 스키마 잠금, 실제 워크북 셀의 적재, Discord 로그인, OCR, 공식 게임 API, 공개 배포, 측정값, 서비스 URL. `ax-guildops`의 공개 스키마에는 표가 없다.
+## PR 확인
 
-## 외부 연결
+마무리할 때 같은 변경에서 맞춘다.
 
-토큰, 연결 문자열, 서비스 롤 키는 이 저장소에 없다. 로컬 키체인과 MCP 자격 증명 파일도 커밋하지 않는다.
+```sh
+python3 check/check_pr_docs.py
+python3 check/check_mapping_proposal.py
+```
 
-| 서비스 | 확인 | 다음 사람이 할 일 |
-| --- | --- | --- |
-| GitHub | `gh`와 GitHub MCP가 계정 `aheyabaraya`로 동작한다. 이 작업 공간의 원격은 비공개 `https://github.com/aheyabaraya/guildops` 이다. | 제품 코드를 올리기 전에 이 파일의 순서를 따른다. |
-| Vercel | 이 세션의 Vercel MCP가 팀 `aheyabaraya`에 연결되어 있다. 로컬 `vercel` CLI 토큰은 유효하지 않다. GuildOps Vercel 프로젝트는 없다. | 화면을 배포하기 전에 `vercel login`으로 CLI 로그인을 다시 한다. 그 전에 프로젝트를 만들지 않는다. |
-| Supabase | 2026-11-21 CLI로 확인했다. 조직 `guildops`, 프로젝트 `ax-guildops`, 리전 ap-southeast-1, 상태 ACTIVE_HEALTHY, 생성 2026-11-21T06:09:09Z. 공개 스키마의 표는 0개다. 로컬 Grok MCP 주소는 이 프로젝트의 읽기 전용이다. `~/.grok/mcp_credentials.json`에는 Supabase OAuth 항목이 없다. | `/mcps`에서 supabase를 고르고 `i`로 이 세션의 OAuth를 연다. 토큰을 쓰면 `~/.config/guildops/supabase.token`에만 두고 채팅에 붙이지 않는다. 스키마 초안은 사람 검토 전에 적용하지 않는다. `aheyabaraya_prod`는 GuildOps 데이터베이스가 아니다. |
-| Discord | 연결하지 않았다. | 로그인과 봇은 사람 승인 뒤에 별도 항목으로 연다. |
-| Notion, Slack | 사용자 설정에 있으나 꺼져 있다. | GuildOps 다음 작업에 필요하지 않다. |
-
-CLI로 프로젝트 이름을 본 것과 Grok MCP 도구를 쓰는 것은 별개다. MCP 도구가 이 세션 목록에 보이기 전에는 연결 완료로 고치지 않는다.
+`NEXT.md`, `STATUS.md`, `wiki/decisions.md`를 이 PR 기준으로 확인하고, `VERSION`과 계약 JSON이 같은지 본다.
 
 ## 작업 순서
 
-1. 이 파일, `AGENTS.md`, `PURPOSE.md`, `STATUS.md`를 읽는다.
-2. 손댈 계약, 모델 컨텍스트, 스킬을 읽는다. 위키는 그 다음이다.
-3. `schema/draft/schema.sql`과 `adapters/`는 로컬 초안이다. min 승인 없이 `DATA_DICTIONARY`, `POLICY_CATALOG`, `ERD`, `SOURCE_MAPPING` 확정본으로 바꾸지 않는다.
+1. 이 파일, `AGENTS.md`, `wiki/INDEX.md`, `sources/vision/PURPOSE.md`, `STATUS.md`를 읽는다.
+2. 손댈 계약, 모델 컨텍스트, 스킬을 읽는다.
+3. `schema/draft/schema.sql`과 `adapters/`는 로컬 초안이다. min 승인 없이 확정본으로 바꾸지 않는다.
 4. 게임별 동작은 `adapters/zeus`, `adapters/lordsnine`, `adapters/hit2`에 둔다. 데이터베이스는 하나다.
-5. 금액 계산은 `service/pipeline.py`의 균등 분배만 새 이벤트에 쓴다. 매핑 제안은 금액을 승인하지 않는다. 과거 게임별 가중 규칙을 소급 적용하지 않는다.
-6. `gaps/SERVICE_GAPS.md`의 항목은 그 항목을 구현하는 변경에서만 닫는다. 로컬 화면과 테스트 세션은 그 격차를 닫지 않는다.
-7. 문서만 바뀌어도 `CHANGELOG.md`, `wiki/status.md`, `wiki/decisions.md`, `wiki/versions.md`를 같은 변경에서 고친다. 계약 값이 바뀌면 `VERSION`과 계약 JSON을 같이 맞춘다.
+5. 금액 계산은 `service/pipeline.py`의 균등 분배만 새 이벤트에 쓴다. 매핑 제안은 금액을 승인하지 않는다.
+6. `sources/docs/SERVICE_GAPS.md`의 항목은 그 항목을 구현하는 변경에서만 닫는다. 로컬 화면과 테스트 세션은 그 격차를 닫지 않는다.
+7. 문서만 바뀌어도 `CHANGELOG.md`, `wiki/status.md`, `wiki/decisions.md`, `wiki/versions.md`를 같은 변경에서 고친다.
 
-## 다음 세션이 이어서 할 일
+## 외부 연결
 
-2026-11-21에 사람이 정한 방향이다. 이 목록을 했다고 적기 전에는 구현하지 않는다. 스키마 잠금도 아니다. 상세 조사는 `wiki/findings.md`의 같은 날짜 절을 본다.
+토큰, 연결 문자열, 서비스 롤 키는 이 저장소에 없다.
 
-사람이 쓸 구조는 게임, 그 아래 길드, 그 아래 구성원이다. 사용자와 캐릭터, 운영자와 승인자의 예시 데이터는 가상 값만 쓴다. 실제 닉네임은 넣지 않는다.
-
-시트는 유입의 첫 입력이다. 그 다음부터 참여, 보스 시간, 아이템, 분배는 사람이 이 데이터베이스에서 관리한다. 매번 시트를 다시 넣지 않는다. 엑셀은 나중에 같은 구조를 내보내고 고치는 경로로 남긴다. Google Sheets와 Supabase 동기화는 사람이 나중에 연결한다. 다음 세션이 그 연결을 만들지 않는다.
-
-첫 시트는 공통 구조로 맞춘 뒤에 들어온다. 챗봇은 그 구조에 맞게 정리하는 방법을 안내하고, 들어온 기록이 그 구조를 따르게 한다. 챗봇은 금액을 승인하지 못하고, 신원을 합치지 못하고, 목록 밖 표를 만들지 못한다. 호출은 기능 팩 하나와 Grok CLI medium이다.
-
-구성원 관리 안의 정산 요소는 보스 시간, 보스 아이템 등급, 공성 분배금, 세금, 그리고 시트에 이미 있는 다른 분배 요소다. 등급, 세율, 수식, 기초잔액은 게임마다 시트의 기존 기준을 읽어 제안한다. 시트에 없는 숫자를 만들지 않는다. 셀 원문과 닉네임은 저장소에 넣지 않는다.
-
-공성전이 있는 게임은 별도 조사다. 조사 결과를 보기 전에 공성 규칙을 세 게임의 공통 정책으로 넣지 않는다. 조사를 새 포트폴리오 케이스로 만들지 않는다.
-
-`operator=approver`는 가상 데이터에 운영자와 승인자를 두라는 표기다. 두 역할을 한 사람으로 합치면 D16과 충돌한다. 다음 세션은 구현 전에 이 한 줄을 확인하고, 확인 전에는 작성자와 승인자를 다른 사람으로 유지한다.
-
-이 세션에서 초안까지 둔 것: `schema/draft/schema.sql`의 게임, 길드, 구성원, 보스 시간, 아이템 등급, 전리품, 지급, 기초잔액. `schema/draft/scenario_month.sql`의 2026-11-02부터 2026-11-27까지 가상 한 달. 검사 `python3 -m unittest service.test_scenario_month`가 그 파일을 스키마에 넣는다. 원격 데이터베이스에는 적용하지 않았다.
-
-시트 이름 73개에는 `공성`과 `세금`이 없다. 그 두 요소는 원작 공개 정보로 종류만 두었고, 세율과 분배금 숫자는 비워 두었다. 제우스는 침공 보스와 요새전, 히트2는 공성, 로드나인은 월요일 초기화 길드 보스라는 공개 일정을 시나리오 시각에만 썼다.
-
-서비스 세션은 한 달 시나리오 위의 로컬 화면에서 유입 이후 입력, 다른 사람의 승인, 원장, 구성원 조회를 동작시킨다. 등급, 세율, 수식, 기초잔액 칸은 로컬 워크북에 없어서 unresolved다. 에이전트 그래프와 노드 모델 컨텍스트는 `ax-agent/`에 있다. 챗봇 안내는 아직 없다.
-
-다음 세션의 순서:
-
-1. 로컬 워크북에서 등급, 세율, 수식, 기초잔액의 칸 기준만 읽는다. 시트에 없는 숫자는 채우지 않는다. 닉네임과 셀 표는 저장소에 넣지 않는다.
-2. 그 기준으로 시나리오의 `review_required`와 `unresolved` 값을 제안한다. 작성자와 승인자는 다른 사람으로 유지한다.
-3. 서비스가 한 달 시나리오의 상태 전이를 기존 파이프라인으로 수행하게 한다. 금액은 결정론적 코드만 반영한다.
-4. 에이전트 기능 팩이 공통 구조로 정리하는 안내만 하게 한다. 금액 승인, 신원 병합, 새 표 추가는 하지 않는다.
-5. `ax-guildops`에 SQL을 적용하지 않는다. Phase 0 잠금 문서를 승인된 것처럼 만들지 않는다.
+| 서비스 | 확인 | 다음 사람이 할 일 |
+| --- | --- | --- |
+| GitHub | 원격은 비공개 `https://github.com/aheyabaraya/guildops` | 제품 코드를 올리기 전에 이 파일의 순서를 따른다. |
+| Supabase | 조직 `guildops`, 프로젝트 `ax-guildops`. 표 26개, RLS, 합성 시드. `serve --remote`가 읽고 쓴다. | Discord 멤버십 RLS는 다음 손. 토큰은 저장소와 채팅에 붙이지 않는다. |
+| Discord | 연결하지 않았다. | 로그인과 봇은 사람 승인 뒤에 별도 항목으로 연다. |
+| Vercel | GuildOps 프로젝트는 없다. | 화면을 배포하기 전에 프로젝트를 만들지 않는다. |
 
 ## 아직 하지 않는 일
 
-실제 XLSX 셀의 저장소 적재, Discord OAuth, 봇, OCR, 공식 게임 API 클라이언트, Vercel 프로젝트 생성, 다른 Supabase 프로젝트 생성, `ax-guildops`에 스키마 적용, 공개 배포, 측정값 발표. `aheyabaraya_prod`를 GuildOps 데이터베이스로 쓰지 않는다.
+실제 XLSX 셀의 저장소 적재, Discord OAuth, 봇, OCR, 공식 게임 API 클라이언트, Vercel 프로젝트 생성, 다른 Supabase 프로젝트 생성, 공개 배포, 측정값 발표. 시각을 고르기 전에 색·글꼴을 정하지 않는다. Next를 공개 배포하지 않는다. `aheyabaraya_prod`를 GuildOps 데이터베이스로 쓰지 않는다. 포트폴리오 `control/BACKLOG.yaml` 측정 DoD를 이 저장소에서 완료로 표시하지 않는다.
 
 셀 수치와 수식은 계획 메모이다. 공개 성과 수치가 아니다.
 
 ## 완료 확인
 
-기능을 추가하면 출시된 진입점을 호출하는 테스트가 나쁜 경우를 실패시켜야 한다. 지금 진입점은 `python3 check/check_mapping_proposal.py`와 `python3 check/test_check_mapping_proposal.py`이다. 맞는 제안 하나를 받아들이고, 허용 목록 밖 대상, 출처 누락, 승인된 금액으로 적힌 제안을 거부하면 통과한다.
+기능을 추가하면 출시된 진입점을 호출하는 테스트가 나쁜 경우를 실패시켜야 한다. 지금 진입점은 `python3 check/check_mapping_proposal.py`와 `python3 check/check_pr_docs.py`이다.

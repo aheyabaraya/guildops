@@ -1,0 +1,64 @@
+{
+  "node_id": "evidence",
+  "application": "guildops-service",
+  "status": "proposed",
+  "purpose_link": {
+    "harm": "A member cannot check a split if mapping tools and dashboard code are not named as sources.",
+    "ax_goal": "Evidence for guildops-service points at the mapping checker and the dashboard files.",
+    "evidence_ids": ["e1", "e2", "e3"]
+  },
+  "evidence": [
+    {
+      "id": "e1",
+      "source": "repo:check/check_mapping_proposal.py",
+      "checked": "posted amount rejection",
+      "observation": "The shipped mapping checker rejects a proposal treated as an amount on the ledger.",
+      "limit": "The checker does not run a guild payout."
+    },
+    {
+      "id": "e2",
+      "source": "repo:service/web.py",
+      "checked": "_face_page and POST routes",
+      "observation": "The local screen draws the seven-day dashboard and keeps sheet I/O on connect and tonight POST.",
+      "limit": "Opening the file does not publish a URL."
+    },
+    {
+      "id": "e3",
+      "source": "repo:adapters/zeus/__init__.py",
+      "checked": "combat power mapping target",
+      "observation": "The Zeus adapter extracts combat power as a spec field with amount_effect none.",
+      "limit": "An adapter proposal is not a ledger credit."
+    },
+    {
+      "id": "e4",
+      "source": "command:python3 -m unittest service.test_pipeline",
+      "checked": "exit status of that command in the service-face session",
+      "observation": "The pipeline suite is the deterministic equal-split and mapping-approve path this session records.",
+      "limit": "This JSON does not re-run the suite while the node checker reads it."
+    }
+  ],
+  "ai_judgment": {
+    "risk": {
+      "text": "One unnamed source would leave the treasurer's note as the only check.",
+      "evidence_ids": ["e1"]
+    },
+    "efficiency": {
+      "text": "Four linked sources save the next node from searching the tree.",
+      "evidence_ids": ["e2"]
+    },
+    "maintainability": {
+      "text": "Each item names the file or command a later reader opens.",
+      "evidence_ids": ["e3"]
+    },
+    "extensibility": {
+      "text": "Another game adapter can be added under adapters/ without a new evidence node.",
+      "evidence_ids": ["e3"]
+    },
+    "recommendation": {
+      "text": "Carry the mapping checker and dashboard files into findings.",
+      "evidence_ids": ["e1", "e2"]
+    }
+  },
+  "unresolved": [],
+  "unresolved_note": "Sheet cells and nicknames stay out of this bundle."
+}

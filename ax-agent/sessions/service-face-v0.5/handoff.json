@@ -1,0 +1,55 @@
+{
+  "node_id": "handoff",
+  "application": "guildops-service",
+  "status": "proposed",
+  "purpose_link": {
+    "harm": "A mixed change would ask a person to review Discord login in the same packet as this session graph.",
+    "ax_goal": "The guildops-service handoff stays one AX direction and leaves remote apply and Discord to a person.",
+    "evidence_ids": ["e1"]
+  },
+  "evidence": [
+    {
+      "id": "e1",
+      "source": "prior-node:judge_result",
+      "checked": "purpose_met and test_command",
+      "observation": "judge_result recorded purpose_met true with exit_status 0 for the local suites.",
+      "limit": "A passing local suite is not a public deploy."
+    },
+    {
+      "id": "e2",
+      "source": "repo:model-context/contracts/mapping-proposal.v0.1.unapproved.json",
+      "checked": "status field",
+      "observation": "The mapping contract remains 0.1.0-unapproved.",
+      "limit": "The contract file is not a Phase 0 lock."
+    }
+  ],
+  "ai_judgment": {
+    "risk": {
+      "text": "Mixing Discord or a new Vercel project into this change hides the session diff.",
+      "evidence_ids": ["e1"]
+    },
+    "efficiency": {
+      "text": "One direction flag tells the next person what to open: PACKET.md.",
+      "evidence_ids": ["e2"]
+    },
+    "maintainability": {
+      "text": "The contract path stays stable across later foundation bumps.",
+      "evidence_ids": ["e2"]
+    },
+    "extensibility": {
+      "text": "A second application would be a separate handoff, not a second name in this file.",
+      "evidence_ids": ["e1"]
+    },
+    "recommendation": {
+      "text": "Set one_direction true and leave remote apply and Discord to a person.",
+      "evidence_ids": ["e1", "e2"]
+    }
+  },
+  "unresolved": [
+    {
+      "item": "person applies ax-guildops SQL from PACKET.md",
+      "why_open": "This session must not apply SQL. Discord OAuth is also later."
+    }
+  ],
+  "one_direction": true
+}

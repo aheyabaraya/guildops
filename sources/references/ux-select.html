@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GuildOps UI 원본 보드</title>
+<style>
+  :root { --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --accent:#2563eb; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"Pretendard","Apple SD Gothic Neo",sans-serif; color:var(--ink); background:#f1f5f9; }
+  header {
+    position:sticky; top:0; z-index:5; background:#0f172a; color:#fff;
+    padding:1rem 1.5rem;
+  }
+  header h1 { margin:0 0 .3rem; font-size:1.05rem; }
+  header p { margin:0; color:#94a3b8; font-size:.88rem; }
+  main { max-width:1180px; margin:0 auto; padding:1.4rem 1.4rem 6rem; }
+  h2 { font-size:1.15rem; margin:2rem 0 .4rem; }
+  .ok { background:#ecfdf5; border:1px solid #a7f3d0; border-radius:12px; padding:.9rem 1rem; }
+  .note { background:#fff; border:1px solid var(--line); border-radius:12px; padding:.9rem 1rem; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:1rem; }
+  figure { margin:0; background:#fff; border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  figure img { display:block; width:100%; background:#fff; }
+  figcaption { padding:.7rem .9rem; font-size:.85rem; color:var(--muted); }
+  figcaption strong { display:block; color:var(--ink); margin-bottom:.2rem; }
+  a { color:var(--accent); }
+  .links { display:flex; flex-wrap:wrap; gap:.5rem; margin:.6rem 0 1rem; }
+  .links a {
+    background:#fff; border:1px solid var(--line); border-radius:999px;
+    padding:.35rem .8rem; font-size:.85rem; text-decoration:none;
+  }
+  /* Intercom/Crisp-style overlay */
+  .launcher {
+    position:fixed; right:24px; bottom:24px; z-index:40;
+    width:56px; height:56px; border:0; border-radius:50%;
+    background:#3f6b4d; color:#f3efe6; font-weight:700; cursor:pointer;
+    box-shadow:0 8px 24px rgba(15,23,42,.25);
+  }
+  .panel {
+    display:none; position:fixed; right:24px; bottom:92px; z-index:40;
+    width:380px; height:min(560px,70vh); background:#fff;
+    border-radius:16px; box-shadow:0 16px 48px rgba(15,23,42,.28);
+    overflow:hidden; flex-direction:column;
+  }
+  .panel.open { display:flex; }
+  .panel header { background:#1c1917; padding:.8rem 1rem; }
+  .panel .msgs { flex:1; padding:1rem; font-size:.9rem; overflow:auto; }
+  .panel .composer { border-top:1px solid var(--line); padding:.7rem; display:flex; gap:.4rem; }
+  .panel input { flex:1; border:1px solid var(--line); border-radius:8px; padding:.45rem .6rem; }
+  /* 우리 면 — 칸은 D45, 색만 다듬음 */
+  .polish {
+    --p-bg: #f3efe6;
+    --p-ink: #1c1917;
+    --p-muted: #78716c;
+    --p-line: #e7e0d4;
+    --p-accent: #3f6b4d;
+    background: var(--p-bg); color: var(--p-ink);
+    border-radius: 16px; padding: 28px 32px 36px; margin: 1.2rem 0 2rem;
+  }
+  .polish .kicker { font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--p-muted); }
+  .polish h3 { font-size: 1.05rem; font-weight: 600; margin: .15rem 0 1.2rem; }
+  .polish .nums { display: flex; gap: 2.4rem; margin: 0 0 1.6rem; }
+  .polish .nums b { display: block; font-size: 2.4rem; font-weight: 650; letter-spacing: -.04em; line-height: 1.1; }
+  .polish .nums span { font-size: .8rem; color: var(--p-muted); }
+  .polish table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  .polish th { text-align: left; font-weight: 500; color: var(--p-muted); font-size: .75rem; padding: .4rem 0; border-bottom: 1px solid var(--p-line); }
+  .polish td { padding: .55rem 0; border-bottom: 1px solid var(--p-line); }
+  .polish .row { display: flex; justify-content: space-between; padding: .5rem 0; border-bottom: 1px solid var(--p-line); font-size: .92rem; }
+  .polish .side { display: grid; grid-template-columns: 200px 1fr; gap: 2rem; }
+  .polish label { display: block; font-size: .75rem; color: var(--p-muted); margin-top: .7rem; }
+  .polish input[type=text] { width: 100%; border: 0; border-bottom: 1px solid var(--p-line); background: transparent; padding: .35rem 0; font-size: .95rem; }
+  .polish .cta { margin-top: 1rem; background: var(--p-ink); color: #f3efe6; border: 0; border-radius: 8px; padding: .5rem .85rem; font-size: .85rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>원본 UI를 모은 보드</h1>
+  <p>상자 스케치가 아닙니다. 제품 공식 화면입니다. 로고·색은 우리 제품에 넣지 않습니다. 오른쪽 아래 파란 버튼 = Intercom/Crisp형 챗봇 모달.</p>
+</header>
+<main>
+  <div class="ok">
+    <strong>가져오면 됩니다.</strong> 와이를 고를 때는 레퍼런스 <em>사이트에서 나온 화면</em>을 이 폴더에 모아 봅니다.
+    제품 코드에 픽셀·로고를 심는 일이 아닙니다. 잠금은 칸과 흐름(D45)이고, 시각은 이 화면들을 보고 사람이 고릅니다.
+  </div>
+  <p class="note">챗봇은 레이아웃 기둥이 아닙니다. <b>우측 하단 런처 → 떠 있는 패널(모달)</b>입니다. Intercom Messenger, Crisp Widget. 표를 밀어내지 않습니다. 이 페이지 오른쪽 아래 버튼이 그 패턴입니다.</p>
+
+  <p class="note" style="border-color:#fecaca;background:#fef2f2">Linear, Vercel, Attio, Raycast는 <b>이 보드에서 뺐습니다</b>. 이슈 트래커·배포·CRM·런처라 길드 정산 일이 아닙니다. 예쁜 것만 보고 넣었습니다.</p>
+
+  <h2>이 보드에 남는 조건</h2>
+  <p>화면이 하는 일이 우리 칸과 같아야 합니다. 몫·은행 한눈, 참석 명단, 지급 이력, 우측 챗봇 패널. 그 밖의 예쁜 SaaS는 안 넣습니다. 기능이 보이면 색·여백만 다듬습니다.</p>
+
+  <h2>색만 다듬은 우리 면 (칸은 D45)</h2>
+  <p>카드 박스·회색 테두리를 줄였습니다. 숫자는 글자입니다. 챗봇은 오른쪽 아래 버튼입니다.</p>
+  <div class="polish">
+    <div class="kicker">제우스 · 구성원 · 11/17–11/23</div>
+    <h3>이번 주</h3>
+    <div class="nums">
+      <div><b>33</b><span>내 몫</span></div>
+      <div><b>120</b><span>내 은행</span></div>
+      <div><b>2</b><span>이번 주 참여</span></div>
+    </div>
+    <p style="font-size:.85rem;color:var(--p-muted);margin:0 0 .8rem">전투력 · 아직 연결 전</p>
+    <table>
+      <thead><tr><th>일정</th><th>내 몫</th><th>참석</th><th>상태</th></tr></thead>
+      <tbody>
+        <tr><td>월 침공</td><td>33</td><td>참석</td><td>게시</td></tr>
+        <tr><td>목 침공</td><td>—</td><td>미체크</td><td>미반영</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="polish">
+    <div class="kicker">제우스 · 총무 · 오늘 보탐</div>
+    <h3>참석 명단이 본문</h3>
+    <div class="side">
+      <div>
+        <label>보스</label><input type="text" value="침공">
+        <label>내판가</label><input type="text" value="100">
+        <button class="cta" type="button">초안 만들어요</button>
+      </div>
+      <div>
+        <div class="row"><span>synthetic-alpha</span><span>미체크</span></div>
+        <div class="row"><span>synthetic-bravo</span><span>참석</span></div>
+        <div class="row"><span>synthetic-charlie</span><span>참석</span></div>
+      </div>
+    </div>
+  </div>
+  <ul>
+    <li>구성원 한눈 — Splitwise 웹, (흐름만) 토스/카카오 더치페이</li>
+    <li>총무 명단 — Raid-Helper 대시보드, WowAudit, RaidSignup, TMB 출석 표, GuildManager, CoGM</li>
+    <li>이력 — TMB Assigned Loot, Splitwise All expenses, Stripe Transactions(원장 표)</li>
+    <li>챗봇 — Intercom, Crisp (이미 수용)</li>
+  </ul>
+
+  <h2>1. 구성원 홈 — 큰 숫자 (웹, 흐름)</h2>
+  <p class="links">
+    <a href="https://dashboard.stripe.com" target="_blank">Stripe Dashboard 직접 열기</a>
+    <a href="https://www.splitwise.com/" target="_blank">Splitwise 웹</a>
+    <a href="https://docs.stripe.com/dashboard/basics" target="_blank">Stripe 문서</a>
+  </p>
+  <div class="grid">
+    <figure>
+      <img src="ui-captures/splitwise-dashboard.png" alt="Splitwise 웹 대시보드">
+      <figcaption>
+        <strong>Splitwise 웹 대시보드</strong>
+        공식 블로그 스크린샷. 왼쪽 사이드바, 가운데 you are owed / you owe. 데스크톱 웹.
+        <a href="https://blog.splitwise.com/2012/12/20/previewfeedback-splitwise-v2-5-web/">출처</a>
+      </figcaption>
+    </figure>
+    <figure>
+      <img src="ui-captures/splitwise-group.png" alt="Splitwise 그룹 잔액">
+      <figcaption>
+        <strong>Splitwise 그룹</strong>
+        잔액 목록 + Settle up. 구성원 홈의 “큰 숫자 다음 목록”.
+      </figcaption>
+    </figure>
+    <figure>
+      <img src="ui-captures/stripe-mrr.jpg" alt="Stripe 대시보드 숫자">
+      <figcaption>
+        <strong>Stripe 공식 대시보드 숫자</strong>
+        큰 타이포, 여백. 카드 장식이 아님. 출처: Stripe X.
+      </figcaption>
+    </figure>
+  </div>
+
+  <h2>2. 왜 — 이력 표</h2>
+  <p class="links">
+    <a href="https://thatsmybis.com/wiki/assigned-loot" target="_blank">TMB Assigned Loot History</a>
+    <a href="https://dashboard.stripe.com" target="_blank">Stripe Transactions</a>
+  </p>
+  <div class="grid">
+    <figure>
+      <img src="ui-captures/splitwise-all-expenses.png" alt="Splitwise All expenses">
+      <figcaption>
+        <strong>Splitwise All expenses</strong>
+        웹 마스터 표. 날짜·설명·금액. TMB 이력과 같은 일의 웹 버전.
+      </figcaption>
+    </figure>
+  </div>
+  <p class="note">TMB·Stripe Transactions는 로그인 화면이라 캡처가 없습니다. 위 링크로 본인 계정에서 표를 보세요. 배치만 가져옵니다.</p>
+
+  <h2>3. 총무 명단 본문</h2>
+  <p class="links">
+    <a href="https://raid-helper.dev/" target="_blank">Raid-Helper 대시보드</a>
+    <a href="https://wowaudit.com/" target="_blank">WowAudit</a>
+    <a href="https://wowutils.com/roster-audit" target="_blank">WowUtils Roster</a>
+    <a href="https://raidsignup.com/" target="_blank">RaidSignup</a>
+    <a href="https://thatsmybis.com/wiki/raids" target="_blank">TMB 레이드 상세</a>
+  </p>
+  <p class="note">이쪽은 길드 로그인이 필요합니다. 보드에 가짜 표를 그리지 않고 <b>그 사이트에서 명단이 본문인 화면</b>을 직접 엽니다.</p>
+
+  <h2>4. 챗봇 — 우측 모달 (가져올 패턴)</h2>
+  <p class="links">
+    <a href="https://www.intercom.com/help/en/articles/6612589-set-up-and-customize-the-messenger" target="_blank">Intercom Messenger</a>
+    <a href="https://crisp.chat/en/livechat/" target="_blank">Crisp Widget</a>
+  </p>
+  <div class="grid">
+    <figure>
+      <img src="ui-captures/crisp-widget.png" alt="Crisp 채팅 위젯">
+      <figcaption>
+        <strong>Crisp 채팅 위젯</strong>
+        페이지 위에 떠 있는 패널. 본문 그리드를 밀어내지 않음. 출처: crisp.chat
+      </figcaption>
+    </figure>
+    <figure>
+      <img src="ui-captures/crisp-hero.png" alt="Crisp 위젯 장면">
+      <figcaption>
+        <strong>같은 위젯, 사이트 위 오버레이</strong>
+        우리 구성원 홈의 챗봇은 이 자리입니다. 오른쪽 레일 기둥이 아닙니다.
+      </figcaption>
+    </figure>
+  </div>
+</main>
+
+<button class="launcher" type="button" id="toggle" aria-label="챗봇 열기">?</button>
+<div class="panel" id="panel">
+  <header>
+    <strong>칸 요약</strong>
+    <p>Intercom/Crisp처럼 페이지 위에 뜹니다. 승인하지 않아요.</p>
+  </header>
+  <div class="msgs">
+    왜 이 숫자예요? → 이력 표에서 고른 줄만 말해요. 초안 금액은 구성원에게 안 보여요.
+  </div>
+  <form class="composer" onsubmit="return false">
+    <input placeholder="칸에 있는 것만 물어요">
+  </form>
+</div>
+<script>
+const p = document.getElementById('panel');
+document.getElementById('toggle').onclick = () => p.classList.toggle('open');
+</script>
+</body>
+</html>

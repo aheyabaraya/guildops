@@ -8,7 +8,7 @@
 - `guildops/AGENTS.md`
 - `ax-agent/AGENTS.md`
 - `ax-agent/graph.yaml`
-- `goals/ax-agent-graph.md`
+- `goals/archive/ax-agent-graph.md`
 - `ax-agent/model-context/SHARED.md`
 - 해당 노드의 `ax-agent/model-context/nodes/<node_id>.md`
 - 해당 적용의 `ax-agent/model-context/applications/<application>.md`

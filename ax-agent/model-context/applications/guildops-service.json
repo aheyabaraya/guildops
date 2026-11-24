@@ -6,10 +6,33 @@
     "ax-agent/",
     "goals/",
     "schema/draft/",
+    "schema/review/",
     "check/",
-    "contracts/",
     "model-context/",
     "service/",
-    "adapters/"
+    "adapters/",
+    "mcp/",
+    "sources/"
+  ],
+  "dashboard_views": [
+    "roster",
+    "week",
+    "contribution",
+    "bank",
+    "review"
+  ],
+  "game_essentials": [
+    "roster",
+    "combat_power",
+    "week_attendance",
+    "points",
+    "loot_sale",
+    "posted_share",
+    "bank",
+    "review"
+  ],
+  "sheet_touch": [
+    "connect",
+    "record"
   ]
 }

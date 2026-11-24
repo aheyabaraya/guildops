@@ -1,7 +1,8 @@
 // Review draft for the local GuildOps slice. Not a Phase 0 lock.
 // The running tests use schema/draft/schema.sql on SQLite.
-// This file is the Postgres shape for a new Supabase project, after one exists.
-// Do not point it at an existing production project.
+// @@map table names match schema/draft/schema.sql and schema/review/apply.sql.
+// Target project is ax-guildops only. Do not point this at aheyabaraya_prod.
+// A person applies schema/review/apply.sql. This file does not apply SQL.
 
 generator client {
   provider = "prisma-client-js"
@@ -96,6 +97,17 @@ model Guild {
   @@map("guilds")
 }
 
+// Local play-sheet connection. Not applied remotely in this slice.
+model SourceWorkbook {
+  guildId      String @id @map("guild_id")
+  path         String
+  sheetId      String @default("") @map("sheet_id")
+  lastSyncAt   String @default("") @map("last_sync_at")
+  lastFileHash String @default("") @map("last_file_hash")
+  connectedBy  String @map("connected_by")
+  @@map("source_workbooks")
+}
+
 model User {
   userId      String @id @map("user_id")
   displayName String @map("display_name")
@@ -116,6 +128,23 @@ model Character {
   guildId     String @map("guild_id")
   displayName String @map("display_name")
   @@map("characters")
+}
+
+// Spec fields. Combat power and points are not ledger credits. Not applied remotely.
+model CharacterSpec {
+  specId            String  @id @map("spec_id")
+  guildId           String  @map("guild_id")
+  batchId           String? @map("batch_id")
+  displayName       String  @map("display_name")
+  characterId       String? @map("character_id")
+  kind              String
+  writtenValue      String  @map("written_value")
+  mergeDestination  String  @map("merge_destination")
+  sourceSheet       String  @map("source_sheet")
+  sourceCell        String  @map("source_cell")
+  status            String
+  amountEffect      String  @map("amount_effect")
+  @@map("character_specs")
 }
 
 model Event {

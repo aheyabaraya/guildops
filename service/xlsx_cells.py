@@ -10,6 +10,28 @@ from xml.etree import ElementTree
 NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
 REL = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
 CELL_REF = re.compile(r"([A-Z]+)(\d+)")
+OPEN_COUNT = 0
+
+
+def reset_open_count() -> None:
+    global OPEN_COUNT
+    OPEN_COUNT = 0
+
+
+def open_count() -> int:
+    return OPEN_COUNT
+
+
+def open_zip(path: Path) -> zipfile.ZipFile:
+    global OPEN_COUNT
+    OPEN_COUNT += 1
+    return zipfile.ZipFile(path)
+
+
+def touch_workbook(path: Path) -> None:
+    """Open the workbook for connect/record. GET dashboard must not call this."""
+    with open_zip(path) as book:
+        book.namelist()
 
 
 def _shared_strings(book: zipfile.ZipFile) -> list[str]:
@@ -27,7 +49,7 @@ def _shared_strings(book: zipfile.ZipFile) -> list[str]:
 
 
 def sheet_cells(path: Path, sheet: str) -> dict[str, str]:
-    with zipfile.ZipFile(path) as book:
+    with open_zip(path) as book:
         workbook = ElementTree.fromstring(book.read("xl/workbook.xml"))
         rels = ElementTree.fromstring(book.read("xl/_rels/workbook.xml.rels"))
         rid = ""

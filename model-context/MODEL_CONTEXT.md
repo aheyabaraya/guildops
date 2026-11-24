@@ -1,10 +1,10 @@
 # Model context — 초안 0.1.0-unapproved
 
-이 파일은 설명이다. 기계가 읽는 허용 목록은 `contracts/mapping-proposal.v0.1.unapproved.json`이다. 둘의 엔터티 이름이 다르면 검사기는 JSON을 따르고, 차이는 위키 결정 기록에 남긴다. 이 문서는 그 JSON, `AGENTS.md`, 스킬을 덮어쓰지 않는다.
+이 파일은 설명이다. 기계가 읽는 허용 목록은 `model-context/contracts/mapping-proposal.v0.1.unapproved.json`이다. 둘의 엔터티 이름이 다르면 검사기는 JSON을 따르고, 차이는 위키 결정 기록에 남긴다. 이 문서는 그 JSON, `AGENTS.md`, 스킬을 덮어쓰지 않는다.
 
 상태: min 승인 전. Phase 0에서 잠글 스키마가 아니다.
 
-기능 단위 팩은 `features/`에 있다. 모델 호출은 그 중 하나만 넣고, Grok CLI `--reasoning-effort medium`으로 한다.
+기능 단위 팩은 `features/`에 있다. 모델 호출은 그 중 하나만 넣고, Grok CLI `--reasoning-effort medium`으로 한다. 이 나무는 길드 매핑·칸 설명용이다. 그래프 노드가 글을 쓰는 팩은 `ax-agent/model-context/`다. 두 나무는 한 파일의 두 버전이 아니다. 합치지 않는다. 노드 팩을 여기로 복사하지 않는다. 계약 JSON은 `contracts/`에 둔다.
 
 ## AI가 받는 입력
 
@@ -39,7 +39,7 @@ v0.4 03절 엔터티 이름을 그대로 초안으로 둔다. 04절 예시의 `l
 - `validation_issues`
 - `audit_events`
 
-`discord_accounts`에 대한 매핑 제안은 연결 후보이다. 권한을 바꾸지 않는다. `ledger_entries`에 대한 매핑 제안은 원장에 올릴 금액의 승인이 아니다.
+`discord_accounts`에 대한 매핑 제안은 연결 후보이다. 권한을 바꾸지 않는다. `ledger_entries`에 대한 매핑 제안은 원장에 올릴 금액의 승인이 아니다. 전투력은 `characters`의 스펙 필드이고 `amount_effect`는 `none`이다. 포인트는 `evidence`로 관찰만 한다.
 
 게임 키는 `zeus`, `lordsnine`, `hit2`만 받는다. 히트2는 멸공 자료의 게임명이다.
 

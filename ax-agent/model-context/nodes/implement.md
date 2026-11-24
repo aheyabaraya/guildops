@@ -25,6 +25,7 @@
 - `files_touched`의 각 경로가 `guildops-service.json`의 `evidence_repo_prefixes` 안인가.
 - `failing_cases`가 나쁜 경우를 실패시키는 테스트 이름인가. 노드 목적 밖의 화면과 원격 SQL을 이 목록에 넣지 않았는가.
 - GuildOps 제품 팩은 `./bin/grok-feature`로 그 기능의 제안을 만들 때만 쓴다. 하네스 파일을 고치는 이 출력이 그 호출을 요구하는가. 팩 본문은 이 출력에 없다.
+- `files_touched`가 열린 `goals/` 플랜 하나, 또는 끝난 `goals/archive/plans/` 단위 하나와 맞는가. 규격·병합·어댑터·화면·챗봇을 한 출력에 몰지 않았는가. 전투력 추출을 원장 posting으로 적지 않았는가.
 
 ## 출력 칸에 넣는 내용
 

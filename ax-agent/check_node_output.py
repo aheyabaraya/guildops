@@ -29,9 +29,15 @@ ORDER = (
 def load_graph(path: Path = GRAPH) -> dict:
     applications = []
     order = []
+    work_units = []
     phases = {}
     rule = ""
     section = ""
+    lists = {
+        "applications": applications,
+        "order": order,
+        "work_units": work_units,
+    }
     for raw in path.read_text(encoding="utf-8").splitlines():
         line = raw.split("#", 1)[0].rstrip()
         if not line.strip():
@@ -42,6 +48,9 @@ def load_graph(path: Path = GRAPH) -> dict:
         if line.startswith("order:"):
             section = "order"
             continue
+        if line.startswith("work_units:"):
+            section = "work_units"
+            continue
         if line.startswith("phases:"):
             section = "phases"
             continue
@@ -49,14 +58,19 @@ def load_graph(path: Path = GRAPH) -> dict:
             rule = line.split(":", 1)[1].strip()
             section = ""
             continue
-        if section in {"applications", "order"} and line.strip().startswith("- "):
-            item = line.strip()[2:].strip()
-            (applications if section == "applications" else order).append(item)
+        if section in lists and line.strip().startswith("- "):
+            lists[section].append(line.strip()[2:].strip())
             continue
         if section == "phases" and ":" in line:
             key, value = line.strip().split(":", 1)
             phases[key.strip()] = value.strip()
-    return {"applications": applications, "order": order, "phases": phases, "rule": rule}
+    return {
+        "applications": applications,
+        "order": order,
+        "phases": phases,
+        "rule": rule,
+        "work_units": work_units,
+    }
 
 
 def load_depth(path: Path = DEPTH) -> dict:

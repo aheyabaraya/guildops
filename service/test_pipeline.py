@@ -313,8 +313,12 @@ class WebTest(unittest.TestCase):
                 timeout=5,
             ).read().decode("utf-8")
             self.assertIn('id="mine-table"', member)
+            self.assertIn('id="week-table"', member)
             self.assertIn('id="month-table"', member)
             self.assertIn('id="review-table"', member)
+            self.assertIn('id="combat"', member)
+            self.assertNotIn('id="tonight"', member)
+            self.assertNotIn("sheet-grid", member)
             posted = web.CONN.execute(
                 """SELECT budget_minor, remainder_minor FROM settlement_runs
                    WHERE event_id = 'e-zeus-w1-mon' AND status = 'posted'"""
@@ -322,7 +326,8 @@ class WebTest(unittest.TestCase):
             month = _html_table(member, "month-table")
             self.assertIn(f"<td>{posted['budget_minor']}</td>", month)
             self.assertIn(f"<td>{posted['remainder_minor']}</td>", month)
-            self.assertNotIn("<form", member)
+            self.assertNotIn('id="tonight"', member)
+            self.assertIn('id="chat-form"', member)
             self.assertNotIn("synthetic-lordsnine", member)
             outsider = urllib.request.urlopen(
                 f"http://127.0.0.1:{port}/g/g-zeus?actor=user-outsider",

@@ -1,5 +1,7 @@
 foundation_version=0.2.8
 baseline=GuildOps_AX_v0.4
+design_addendum=GuildOps_AX_v0.5_service_face
+stack_addendum=GuildOps_AX_v0.6_next_sql
 contract_version=0.1.0-unapproved
 context_bundle_version=guildops-context-v0.1.0-unapproved
 skill_version=source-to-schema-v0.1.0-unapproved

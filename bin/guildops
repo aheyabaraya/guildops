@@ -3,16 +3,24 @@
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 export PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}"
+if [ -x "$ROOT/.venv/bin/python3" ]; then
+  PYTHON="$ROOT/.venv/bin/python3"
+else
+  PYTHON=python3
+fi
 cmd=${1:-walk}
 case "$cmd" in
   walk)
-    exec python3 -m service.cli
+    exec "$PYTHON" -m service.cli
     ;;
   serve)
-    exec python3 -m service.web
+    if [ "${2:-}" = "--remote" ]; then
+      export GUILDOPS_STORE=remote
+    fi
+    exec "$PYTHON" -m service.web
     ;;
   *)
-    echo "usage: bin/guildops walk|serve" >&2
+    echo "usage: bin/guildops walk|serve [--remote]" >&2
     exit 2
     ;;
 esac

@@ -91,6 +91,46 @@ def _issue(conn, guild_id: str, batch_id: str | None, code: str, detail: str) ->
     )
 
 
+def _spec_rows(payload: dict) -> list[dict]:
+    rows = []
+    for key in ("specs", "points", "bank_candidates"):
+        rows.extend(payload.get(key) or [])
+    return [row for row in rows if row.get("kind") in {"combat_power", "points", "bank"}]
+
+
+def persist_extracted_specs(conn, guild_id: str, sheet: str, payload: dict, batch_id: str | None = None) -> int:
+    written = 0
+    for spec in _spec_rows(payload):
+        matches = conn.execute(
+            "SELECT character_id FROM characters WHERE guild_id = ? AND display_name = ?",
+            (guild_id, spec["display_name"]),
+        ).fetchall()
+        character_id = matches[0]["character_id"] if len(matches) == 1 else None
+        written_value = spec.get("written_value") or ""
+        status = spec.get("status") or ("recorded" if written_value else "unconnected")
+        conn.execute(
+            """INSERT INTO character_specs
+               (spec_id, guild_id, batch_id, display_name, character_id, kind, written_value,
+                merge_destination, source_sheet, source_cell, status, amount_effect)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'none')""",
+            (
+                new_id("spec"),
+                guild_id,
+                batch_id,
+                spec["display_name"],
+                character_id,
+                spec["kind"],
+                written_value,
+                spec["merge_destination"],
+                sheet,
+                spec.get("cell") or "",
+                status,
+            ),
+        )
+        written += 1
+    return written
+
+
 def stage_sheet(conn, *, guild_id: str, game_key: str, sheet: str, cells: dict, actor_id: str, file_bytes: bytes) -> dict:
     require_role(conn, guild_id, actor_id, {"operator"})
     guild = conn.execute("SELECT game_key FROM guilds WHERE guild_id = ?", (guild_id,)).fetchone()
@@ -155,7 +195,7 @@ def approve_mapping(conn, batch_id: str, actor_id: str) -> dict:
     if batch["status"] != "review_required":
         raise ServiceError("mapping_not_pending")
     payload = json.loads(batch["payload_json"])
-    written = {"events": 0, "participations": 0, "trades": 0}
+    written = {"events": 0, "participations": 0, "trades": 0, "specs": 0}
     with conn:
         event_ids = {}
         for event in payload["events"]:
@@ -205,6 +245,15 @@ def approve_mapping(conn, batch_id: str, actor_id: str) -> dict:
                 (new_id("trade"), batch["guild_id"], batch_id, trade["item_label"], trade["written_amount_text"], trade["formula_text"]),
             )
             written["trades"] += 1
+        for spec in _spec_rows(payload):
+            matches = conn.execute(
+                "SELECT character_id FROM characters WHERE guild_id = ? AND display_name = ?",
+                (batch["guild_id"], spec["display_name"]),
+            ).fetchall()
+            if len(matches) != 1:
+                code = "ambiguous_name" if len(matches) > 1 else "unresolved_character"
+                _issue(conn, batch["guild_id"], batch_id, code, spec["display_name"])
+        written["specs"] += persist_extracted_specs(conn, batch["guild_id"], batch["sheet"], payload, batch_id)
         conn.execute("UPDATE import_batches SET status = 'mapping_approved' WHERE batch_id = ?", (batch_id,))
         _audit(conn, batch["guild_id"], actor_id, "approve_mapping", batch_id, json.dumps(written))
     return {"batch_id": batch_id, "status": "mapping_approved", "idempotent": False, "written": written}
@@ -279,6 +328,37 @@ def create_equal_split(
                 )
         _audit(conn, guild_id, actor_id, "create_settlement", run_id, f"remainder_minor:{remainder}")
     return {"run_id": run_id, "event_id": event_id, "remainder_minor": remainder, "line_count": len(lines), "status": "draft"}
+
+
+def create_tonight_split(
+    conn,
+    *,
+    guild_id: str,
+    actor_id: str,
+    participant_ids: list[str],
+    boss_name: str,
+    sale_minor: int,
+    occurred_on: str,
+) -> dict:
+    require_role(conn, guild_id, actor_id, {"operator"})
+    name = (boss_name or "").strip() or "오늘 보탐"
+    created = create_equal_split(
+        conn,
+        guild_id=guild_id,
+        event_name=name,
+        participant_ids=participant_ids,
+        budget_minor=sale_minor,
+        currency="sale",
+        actor_id=actor_id,
+    )
+    with conn:
+        conn.execute(
+            "UPDATE events SET occurred_on = ?, boss_name = ? WHERE event_id = ?",
+            ((occurred_on or "").strip(), name, created["event_id"]),
+        )
+    created["boss_name"] = name
+    created["occurred_on"] = (occurred_on or "").strip()
+    return created
 
 
 def approve_settlement(conn, run_id: str, actor_id: str) -> dict:
@@ -839,6 +919,9 @@ def read_guild(conn, actor_id: str, guild_id: str) -> dict:
 
 
 _DASHBOARD_PERIOD = "2026-11-02–2026-11-27"
+_DASHBOARD_TODAY = "2026-11-22"
+_WEEK_START = "2026-11-16"
+_WEEK_END = "2026-11-22"
 _PARTICIPATION_LABEL = {"present": "참석", "unmarked": "미체크"}
 _RUN_STATE_RANK = {"posted": 3, "approved": 2, "draft": 1}
 _REVIEW_REASON_CODES = frozenset(
@@ -887,6 +970,17 @@ def dashboard_view(conn, actor_id, guild_id) -> dict:
         "work_runs": _dashboard_work_runs(conn, guild_id),
         "characters": _dashboard_characters(conn, guild_id),
         "inventory": _dashboard_inventory(conn, guild_id),
+        "week_start": _WEEK_START,
+        "week_end": _WEEK_END,
+        "week_label": f"{_WEEK_START}–{_WEEK_END}",
+        "recap": _dashboard_recap(conn, guild_id, list(kept_ids), role),
+        "combat": _dashboard_combat(conn, guild_id, list(kept_ids)),
+        "week_raids": _dashboard_week_raids(conn, guild_id, list(kept_ids)),
+        "roster": _dashboard_roster(conn, guild_id),
+        "contribution": _dashboard_contribution(conn, guild_id),
+        "bank_tab": _dashboard_bank_tab(conn, guild_id, list(kept_ids)),
+        "sheet_connected": _sheet_connected(conn, guild_id),
+        "connection": _connection(conn, guild_id),
     }
 
 
@@ -1169,6 +1263,217 @@ def _dashboard_inventory(conn, guild_id: str) -> list[dict]:
         }
         for row in rows
     ]
+
+
+def _in_week(occurred_on: str) -> bool:
+    day = (occurred_on or "")[:10]
+    return _WEEK_START <= day <= _WEEK_END
+
+
+def _dashboard_recap(conn, guild_id: str, kept_ids: list[str], role: str) -> dict:
+    share_week = 0
+    latest = None
+    latest_day = ""
+    if kept_ids:
+        placeholders = ",".join("?" for _ in kept_ids)
+        rows = conn.execute(
+            f"""SELECT settlement_lines.amount_minor AS amount_minor,
+                       events.occurred_on AS occurred_on
+                FROM settlement_lines
+                JOIN settlement_runs ON settlement_runs.run_id = settlement_lines.run_id
+                JOIN events ON events.event_id = settlement_runs.event_id
+                WHERE settlement_runs.guild_id = ?
+                  AND settlement_runs.status = 'posted'
+                  AND settlement_lines.character_id IN ({placeholders})
+                ORDER BY events.occurred_on, events.event_id""",
+            (guild_id, *kept_ids),
+        ).fetchall()
+        for row in rows:
+            if _in_week(row["occurred_on"]):
+                share_week += row["amount_minor"]
+            if row["occurred_on"] >= latest_day:
+                latest_day = row["occurred_on"]
+                latest = row["amount_minor"]
+    bank_total = 0
+    if kept_ids:
+        placeholders = ",".join("?" for _ in kept_ids)
+        bank_total = conn.execute(
+            f"""SELECT COALESCE(SUM(ledger_entries.amount_minor), 0)
+                FROM ledger_entries
+                JOIN settlement_runs ON settlement_runs.run_id = ledger_entries.run_id
+                WHERE ledger_entries.guild_id = ?
+                  AND ledger_entries.kind = 'credit'
+                  AND settlement_runs.status = 'posted'
+                  AND ledger_entries.character_id IN ({placeholders})""",
+            (guild_id, *kept_ids),
+        ).fetchone()[0]
+    attendance = 0
+    if kept_ids:
+        placeholders = ",".join("?" for _ in kept_ids)
+        attendance = conn.execute(
+            f"""SELECT COUNT(*)
+                FROM participations
+                JOIN events ON events.event_id = participations.event_id
+                WHERE events.guild_id = ?
+                  AND participations.status = 'present'
+                  AND participations.character_id IN ({placeholders})
+                  AND events.occurred_on >= ?
+                  AND events.occurred_on <= ?""",
+            (guild_id, *kept_ids, _WEEK_START, _WEEK_END),
+        ).fetchone()[0]
+    share = share_week if share_week else latest
+    return {
+        "share": share,
+        "bank": bank_total,
+        "attendance": attendance,
+        "role": role,
+    }
+
+
+def _dashboard_combat(conn, guild_id: str, kept_ids: list[str]) -> dict:
+    empty = {"status": "unconnected", "written_value": "", "label": "아직 연결 전"}
+    if not kept_ids:
+        return empty
+    placeholders = ",".join("?" for _ in kept_ids)
+    row = conn.execute(
+        f"""SELECT written_value, status FROM character_specs
+            WHERE guild_id = ?
+              AND kind = 'combat_power'
+              AND character_id IN ({placeholders})
+            ORDER BY CASE status WHEN 'recorded' THEN 0 ELSE 1 END
+            LIMIT 1""",
+        (guild_id, *kept_ids),
+    ).fetchone()
+    if row is None or row["status"] != "recorded" or not row["written_value"]:
+        return empty
+    return {"status": "recorded", "written_value": row["written_value"], "label": row["written_value"]}
+
+
+def _dashboard_week_raids(conn, guild_id: str, kept_ids: list[str]) -> list[dict]:
+    rows = []
+    present = set()
+    if kept_ids:
+        placeholders = ",".join("?" for _ in kept_ids)
+        present = {
+            row["event_id"]
+            for row in conn.execute(
+                f"""SELECT event_id FROM participations
+                    WHERE status = 'present' AND character_id IN ({placeholders})""",
+                tuple(kept_ids),
+            )
+        }
+    for row in conn.execute(
+        """SELECT event_id, name, occurred_on, boss_name, origin
+           FROM events
+           WHERE guild_id = ? AND occurred_on >= ? AND occurred_on <= ?
+           ORDER BY occurred_on, event_id""",
+        (guild_id, _WEEK_START, _WEEK_END),
+    ):
+        rows.append(
+            {
+                "event_id": row["event_id"],
+                "name": row["name"],
+                "occurred_on": row["occurred_on"],
+                "boss_name": row["boss_name"],
+                "origin": row["origin"],
+                "attended": row["event_id"] in present,
+            }
+        )
+    return rows
+
+
+def _dashboard_roster(conn, guild_id: str) -> list[dict]:
+    power = {}
+    for row in conn.execute(
+        """SELECT character_id, display_name, written_value, status
+           FROM character_specs
+           WHERE guild_id = ? AND kind = 'combat_power'
+           ORDER BY spec_id""",
+        (guild_id,),
+    ):
+        key = row["character_id"] or row["display_name"]
+        power[key] = row
+    rows = []
+    seen = set()
+    for row in conn.execute(
+        "SELECT character_id, display_name FROM characters WHERE guild_id = ? ORDER BY display_name",
+        (guild_id,),
+    ):
+        spec = power.get(row["character_id"]) or power.get(row["display_name"])
+        seen.add(row["character_id"])
+        seen.add(row["display_name"])
+        rows.append(
+            {
+                "display_name": row["display_name"],
+                "combat_label": spec["written_value"] if spec and spec["status"] == "recorded" and spec["written_value"] else "아직 연결 전",
+            }
+        )
+    for spec in power.values():
+        key = spec["character_id"] or spec["display_name"]
+        if key in seen:
+            continue
+        seen.add(key)
+        rows.append(
+            {
+                "display_name": spec["display_name"],
+                "combat_label": spec["written_value"] if spec["status"] == "recorded" and spec["written_value"] else "아직 연결 전",
+            }
+        )
+    return rows
+
+
+def _dashboard_contribution(conn, guild_id: str) -> list[dict]:
+    return [
+        {
+            "display_name": row["display_name"],
+            "written_value": row["written_value"],
+            "source_sheet": row["source_sheet"],
+        }
+        for row in conn.execute(
+            """SELECT display_name, written_value, source_sheet
+               FROM character_specs
+               WHERE guild_id = ? AND kind = 'points'
+               ORDER BY spec_id""",
+            (guild_id,),
+        )
+    ]
+
+
+def _dashboard_bank_tab(conn, guild_id: str, kept_ids: list[str]) -> list[dict]:
+    rows = [
+        {
+            "label": row["display_name"],
+            "written_value": row["written_value"],
+            "source_sheet": row["source_sheet"],
+        }
+        for row in conn.execute(
+            """SELECT display_name, written_value, source_sheet
+               FROM character_specs
+               WHERE guild_id = ? AND kind = 'bank'
+               ORDER BY spec_id""",
+            (guild_id,),
+        )
+    ]
+    return rows
+
+
+def _connection(conn, guild_id: str) -> dict:
+    row = conn.execute(
+        "SELECT path, sheet_id, last_sync_at FROM source_workbooks WHERE guild_id = ?",
+        (guild_id,),
+    ).fetchone()
+    if row is None:
+        return {"connected": False, "path_name": "", "last_sync_at": ""}
+    path_name = Path(row["path"]).name if row["path"] else (row["sheet_id"] or "")
+    return {
+        "connected": True,
+        "path_name": path_name,
+        "last_sync_at": row["last_sync_at"] or "",
+    }
+
+
+def _sheet_connected(conn, guild_id: str) -> bool:
+    return _connection(conn, guild_id)["connected"]
 
 
 def _dashboard_work_runs(conn, guild_id: str) -> list[dict]:

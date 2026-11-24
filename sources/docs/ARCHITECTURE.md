@@ -1,0 +1,216 @@
+# 아키텍처 흐름 — 기본 가지 로컬 초안
+
+기준: 파운데이션 `0.2.8`. 이 파일은 **지금 코드가 도는 흐름**이다. v0.4 설계서 10절이 이름만 적어 둔 배포형 `ARCHITECTURE.md`(FE, API, worker, Discord, 공식 일정, 배포)는 저장소에 없다. 최종 설계 목적지는 `sources/implementation/GuildOps_AX_Data_Architecture_Implementation_Plan_v0.4.md`다. 면 잠금은 v0.5, 스택 분리는 v0.6 추가본이다. 그 파일들을 덮어쓰지 않는다.
+
+같이 보는 짝: 기능명세 `sources/docs/FUNCTIONAL_SPEC.md`, 요구사항 `sources/docs/REQUIREMENTS.md`, 칸 규격 `sources/docs/DASHBOARD_SPEC.md`. 표 설명은 `schema/draft/REVIEW.md`.
+
+로컬 확인: `./bin/guildops serve` → `http://127.0.0.1:8765`. 기본은 프로세스 안 SQLite다. Discord 로그인은 없다.
+
+## 화면과 역할
+
+```mermaid
+flowchart LR
+  entry["GET / 게임·역할 입장"]
+  login["POST /login 쿠키"]
+  dash["GET /g/{guild} 7일 대시보드"]
+  event["GET /g/{guild}/e/{event} 배분 결과"]
+  bank["GET /g/{guild}/bank"]
+  raid["GET /g/{guild}/raid"]
+
+  entry --> login --> dash
+  dash --> event
+  bank -->|"302 #tab-bank"| dash
+  raid -->|"302 #week-raids"| dash
+```
+
+| 역할 | 합성 사용자 | 홈에서 하는 일 |
+| --- | --- | --- |
+| 총무 `operator` | `u-zeus-op` | 시트 연결, 오늘 보탐 초안, 반영 |
+| 승인자 `approver` | `u-zeus-ap` | 초안 승인. 작성자와 같으면 거절 |
+| 구성원 `member` | `u-zeus-mem` | 반영된 몫·은행·전투력·이번 주. 엔빵 폼 없음 |
+| 다른 길드 / 밖 | `u-lords-mem`, outsider | 금액 없이 거절 |
+
+제우스 길드 id는 `g-zeus`. 로드나인·히트2도 같은 세 역할이 있다.
+
+## 데이터가 표로 가는 길
+
+시트 문장은 지시가 아니다. 어댑터는 제안을 만들고, 계약 검사가 거부하거나 대기시킨다. 금액은 초안 → 다른 사람 승인 → 반영 뒤에만 원장에 들어간다.
+
+```mermaid
+flowchart TD
+  xlsx["로컬 xlsx 또는 시트 id"]
+  connect["POST /g/{guild}/connect 총무만"]
+  src["source_workbooks"]
+  adapter["adapters/zeus · lordsnine · hit2"]
+  check["check/check_mapping_proposal.py"]
+  rejected["import_batches rejected. 이벤트 없음"]
+  pending["import_batches review_required"]
+  approveMap["다른 approver의 매핑 승인"]
+  specs["character_specs 전투력·포인트. amount_effect none"]
+  rec["events · participations · trades"]
+  tonight["POST /tonight 총무 엔빵 초안"]
+  draft["settlement_runs draft"]
+  approveRun["다른 approver 승인"]
+  post["post_settlement"]
+  ledger["ledger_entries credit + remainder"]
+  dash["dashboard_view GET만 DB"]
+
+  xlsx --> connect --> src
+  src -->|"기록 POST만 다시 연다"| adapter
+  adapter --> check
+  check -->|거부| rejected
+  check -->|통과| pending --> approveMap
+  approveMap --> rec
+  approveMap --> specs
+  tonight --> draft --> approveRun --> post --> ledger
+  rec --> dash
+  specs --> dash
+  ledger --> dash
+  src -->|"GET은 파일을 다시 열지 않음"| dash
+```
+
+전투력과 포인트는 스펙/기여 필드다. 원장 credit이 아니다. 칸이 없으면 `unconnected`이지 0이 아니다.
+
+## 저장 — SQLite와 DualConn
+
+기본 `./bin/guildops serve`는 메모리 SQLite다. 시작 때 `schema/draft/schema.sql`과 `scenario_month.sql`을 넣는다. 연결된 로컬 xlsx가 있으면 그때 한 번 읽는다.
+
+`./bin/guildops serve --remote`는 조직 `guildops`의 `ax-guildops`가 진실이다. 조회는 로컬 캐시, 쓰기는 커밋 때 `supabase db query --linked`로 원격에 남는다. 시작 때 로컬 xlsx를 원격에 올리지 않는다. `aheyabaraya_prod`는 거절한다.
+
+```mermaid
+flowchart TB
+  subgraph localServe ["bin/guildops serve 기본"]
+    web1["service/web.py"]
+    mem["메모리 SQLite"]
+    schema["schema/draft/schema.sql"]
+    month["scenario_month.sql"]
+    web1 --> mem
+    schema --> mem
+    month --> mem
+  end
+
+  subgraph remoteServe ["bin/guildops serve --remote"]
+    web2["service/web.py"]
+    dual["DualConn"]
+    cache["SQLite 캐시 SELECT"]
+    pending["INSERT UPDATE DELETE 대기"]
+    cli["supabase db query --linked"]
+    remote["ax-guildops Postgres 표 26"]
+    rls["RLS. anon 권한 없음"]
+    web2 --> dual
+    dual --> cache
+    dual -->|"쓰기 SQL"| pending
+    pending -->|"commit / with 종료"| cli --> remote
+    remote -->|"시작 때 dump"| cache
+    rls --> remote
+  end
+```
+
+GET은 DualConn에서 원격을 다시 치지 않는다. 보탐·반영 POST의 쓰기는 커밋 때 원격에 간다. `executescript`는 DualConn에서 거절한다.
+
+## 표 묶음
+
+게임마다 데이터베이스를 복제하지 않는다. 표 이름은 SQLite · Prisma · `schema/review/apply.sql`이 같다. Phase 0 잠금이 아니다.
+
+```mermaid
+erDiagram
+  games ||--o{ guilds : has
+  guilds ||--o{ memberships : has
+  users ||--o{ memberships : has
+  guilds ||--o{ characters : has
+  guilds ||--o{ source_workbooks : connect
+  characters ||--o{ character_specs : spec
+  guilds ||--o{ events : schedule
+  events ||--o{ participations : attend
+  events ||--o{ settlement_runs : split
+  settlement_runs ||--o{ settlement_lines : line
+  settlement_runs ||--o{ ledger_entries : post
+  import_batches ||--o{ validation_issues : issue
+  import_batches ||--o{ source_refs : cell
+```
+
+| 묶음 | 표 | 화면에서 |
+| --- | --- | --- |
+| 범위 | `games` `guilds` `users` `memberships` `characters` | 입장, 길드 막기 |
+| 연결 | `source_workbooks` | 총무 연결. GET은 이 표만 보고 파일을 다시 안 연다 |
+| 스펙 | `character_specs` | 전투력·포인트. 원장 아님 |
+| 일정 | `events` `participations` | 이번 주 보탐, 참석 |
+| 가져오기 | `import_batches` `source_refs` `validation_issues` | 검토 칸 |
+| 정산 | `settlement_runs` `settlement_lines` `ledger_entries` | 몫·은행. 잔여는 `remainder` |
+| 거래 | `trades` | 수식 글. 계산하지 않음 |
+| 감사 | `audit_events` | 누가 무엇을 |
+
+초안에만 있고 값이 비거나 검토인 표: `aliases` `character_links` `evidence` `items` `loot_records` `payouts` `opening_balances`. `discord_accounts`는 없다.
+
+## 조회와 기록
+
+```mermaid
+sequenceDiagram
+  participant U as 브라우저
+  participant W as web.py
+  participant D as SQLite 또는 DualConn 캐시
+  participant X as xlsx 또는 Sheets
+  participant R as ax-guildops
+
+  U->>W: GET /g/g-zeus
+  W->>D: dashboard_view
+  D-->>W: 반영된 몫·은행·스펙
+  W-->>U: HTML
+  Note over W,X: GET은 시트를 열지 않는다
+
+  U->>W: POST /g/g-zeus/tonight 총무
+  W->>D: settlement_runs draft
+  opt 연결됨
+    W->>X: 참석·내판 칸만
+  end
+  opt serve --remote
+    W->>R: commit 때 INSERT
+  end
+  W-->>U: 초안. 원장 아님
+```
+
+시트 MCP 도구는 `connect_sheet` `pull_sheet` `record_participation` `record_sale`이다. 원장 반영 도구와 은행 합계 칸 쓰기는 거절한다.
+
+## 구성
+
+| 조각 | 하는 일 |
+| --- | --- |
+| `service/web.py` | `/` 입장, `/g/{guild}` 7일 대시보드, `/e/{event}` 배분. `/bank` `/raid`는 대시보드 칸 |
+| `service/pipeline.py` | 적재, 승인, 균등 분배, 반영, 정정, `dashboard_view` |
+| `service/store.py` | 기본 메모리 SQLite. `GUILDOPS_STORE=remote`이면 DualConn |
+| `service/ingest.py` | 총무 연결·기록 POST만 시트를 연다 |
+| `service/chat.py` | 칸 요약. 승인·원장·병합 거절 |
+| `adapters/` | 게임별 셀 → 제안. 전투력은 스펙 |
+| `check/check_mapping_proposal.py` | allowlist, 출처, 승인된 금액 오인 거부 |
+| `schema/draft/schema.sql` | 로컬 초안 표 |
+| `schema/review/apply.sql` | `ax-guildops` DDL. INSERT 없음 |
+| `model-context/features/` | 제품 팩. `./bin/grok-feature` |
+| `ax-agent/` | 제작 그래프. `serve`는 호출하지 않는다 |
+
+## 이 기본 가지의 실행 경로에 없는 것
+
+Discord OAuth, 봇, OCR, 공식 게임 API 클라이언트, 공개 URL, 측정 수집. 모델 팩을 붙여 금액을 승인하는 호출도 없다. 노드 검사기는 모델을 호출하지 않는다. Next 앱과 Postgres `equal_split` 함수도 이 기본 가지에 없다.
+
+## 다음 면 (아직 이 코드가 아니다)
+
+목표 스택은 `sources/implementation/GuildOps_AX_Service_Face_Next_and_SQL_v0.6.md`다. 지금 `service/web.py` HTML과 SQLite/DualConn은 그대로다. 열린 플랜은 `goals/next-sql-face.md`.
+
+```mermaid
+flowchart LR
+  nextFace["Next 면 로컬"]
+  jsonView["dashboard_view JSON"]
+  pg["Postgres ax-guildops"]
+  adapters["Python 어댑터·계약·챗봇"]
+
+  nextFace --> jsonView --> pg
+  adapters -->|"xlsx 제안"| pg
+  adapters -->|"칸 요약"| nextFace
+```
+
+| 층 | 목표 | 지금 |
+| --- | --- | --- |
+| 면 | Next.js. CSS modules 또는 일반 CSS. 칸은 `DASHBOARD_SPEC.md`. 탭으로 칸을 가린다 | `service/web.py` HTML 문자열 |
+| 돈·조회 | Postgres `equal_split`, 길드 잔여, `approver_must_differ`, 원장 반영, `dashboard_view` 읽기 | `service/pipeline.py` + SQLite. DualConn은 로컬 CLI |
+| 시트·AI | `adapters/`, `check/check_mapping_proposal.py`, Grok 팩 | 같음. HTML을 그리는 일은 목표에서 뺀다 |
+
+시각(색·글꼴·목업)은 사람이 고른다. 공개 URL은 없다. Vercel 프로젝트는 로컬 Next가 칸 규격을 지킨 뒤에만 만든다.

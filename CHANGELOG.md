@@ -196,3 +196,239 @@
 - 노드 출력의 목적, 근거, 판단은 근거 id로 연결된다. 한 문장 출력은 거절된다. 검사기는 모델을 호출하지 않는다.
 - `python3 ax-agent/context_for_node.py`는 그 노드가 읽을 경로만 낸다. 스킬 문자열은 `ax-workflow-v0.2.0`이다. 루트 `skill_version`은 `source-to-schema-v0.1.0-unapproved` 그대로다.
 - 같은 합침에서 기능 문서가 대시보드와 `ax-agent/` 노드 그래프, 모델 컨텍스트를 현재 동작으로 적는다. 기계 버전은 `0.2.8`이고 매핑 계약은 바꾸지 않았다.
+
+## 0.2.8 기록 — 2026-11-22 — 로컬 A단계 화면
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다. `ax-guildops`에 SQL을 적용하지 않았다.
+
+- 총무 화면의 오늘 보탐은 참여자 체크, 보스, 내판가를 한 번에 넣고 엔빵 초안 결과를 그 화면에 남긴다. `POST /g/{guild}/tonight`. 구성원의 그 POST는 거부한다.
+- 구성원 화면은 이번 배분, 누적 은행, 근거 세 칸을 먼저 보여 준다. 금액은 반영된 줄만이다.
+- 합성 명단을 36/28/24로 키우고, 참석 17명의 게시된 군중 일정을 넣는다. 잔여는 캐릭터가 비어 있다. 로컬 워크북 닉네임은 저장소에 넣지 않는다.
+
+## 0.2.8 기록 — 2026-11-22 — 제품 면 라우트
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다.
+
+- 홈은 주간 달력과 Recap 숫자다. 은행은 `/bank`. 보탐은 `/raid` 파티 보드와 Confirmed/Can't다.
+- 배분 결과는 Recap과 상위 카드다. 도움은 Grok 채팅 면이며 승인을 거절한다.
+- 출석 JSON은 로컬 버튼과 Discord 봇이 같다. Discord OAuth와 봇 토큰은 없다.
+
+## 0.2.8 기록 — 2026-11-22 — 총무·구성원 시트와 은행
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다.
+
+- 홈은 위 요약과 한 시트다. 총무는 보탐/공성·참석·내판가를 넣고 엔빵 초안이 같은 시트에 남는다. 구성원 시트에는 초안 열이 없다.
+- 은행은 자기 이력만 본다. 시트 전체 명단은 은행에 다시 그리지 않는다.
+- `ax-agent/graph.yaml`은 시트 ETL이 아니다. 시트 유입은 어댑터와 계약 검사와 사람 승인을 유지한다.
+
+## 0.2.8 기록 — 2026-11-22 — 설계 정합 검토 보드
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다.
+
+- PURPOSE, 기원 대화, v0.4, 와이어프레임, 지금 합성 HTML을 `docs/review/alignment-2026-11-22.html`에 모아 사람이 대조하게 했다.
+- 스냅샷은 합성 시나리오다. 실제 닉네임은 넣지 않았다.
+
+## 0.2.8 기록 — 2026-11-22 — 서비스 우선, 대시보드+챗봇
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다.
+
+- 보이는 완료는 길드 서비스다. 제품 면은 대시보드와 챗봇이다. D26 한 시트 UI는 철회했다.
+- 구축 순서는 서비스 먼저, 제작 그래프는 세션 기록으로 나중에 잇는다. 지금 `ax-agent/`는 손대지 않는다.
+- 가진 시트는 수집·매핑 도구가 공통 기록으로 재조합하고 대시보드가 읽는다. 매핑은 원장 금액을 만들지 못한다.
+- 목표 원문 `goals/guildops-service-face.md`, 이후 그래프 `goals/ax-agent-after-service.md`.
+
+## 0.2.8 기록 — 2026-11-22 — 지금 할 일 순서
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다.
+
+- 다음 손은 비게임 레퍼런스 분석, 대시보드 규격, 시트 수식·관리 방향 감사, 대시보드, Grok 4.6 medium 챗봇, 실시트 제어다. `goals/work-now.md`.
+- 게임 길드 UI 레퍼런스는 이번 면의 잠금이 아니다.
+
+## 0.2.8 기록 — 2026-11-22 — 7일 대시보드와 시트 병합
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다.
+
+- 대시보드는 약 7일, 전투력·참여·포인트·은행을 보인다. 원본 탭 대신 핵심 병합 시트만 둔다.
+- 시트는 처음 연결과 기록할 때만 붙는다. 로컬은 실 워크북으로 화면을 시험한다.
+- 단계 플랜은 `goals/plans/01`부터 `09`다.
+
+## 0.2.8 기록 — 2026-11-22 — 설계 추가본 v0.5와 그래프 작업 단위
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다.
+
+- v0.4를 덮어쓰지 않고 `GuildOps_AX_Service_Face_and_Graph_v0.5.md`에 7일 면, 게임 필수, 시트 병합, 연결 시점, 그래프 작업 단위를 적었다.
+- `ax-agent/graph.yaml`에 `work_units`를 달았다. 노드 아홉 개와 순서는 그대로다.
+- 적용 팩에 필수 칸과 다섯 병합 시트를 넣었다. `docs/DASHBOARD_SPEC.md`, `docs/SHEET_MERGE.md`.
+
+## 0.2.8 기록 — 2026-11-23 — 01·02 문서 잠금, 다음 코드 03
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다. `adapters/`와 `service/` 런타임은 바꾸지 않았다.
+
+- 잠금 문장 넷: 7일 대시보드 + 챗봇. 게임 필수 명단·전투력·참여·포인트·내판·몫·은행·검토. 병합 시트 다섯 장. 시트는 처음 연결과 기록할 때만.
+- `docs/DASHBOARD_SPEC.md`와 `docs/SHEET_MERGE.md`에 제우스·로드나인·히트2 원본 탭 → 다섯 목적지 맵을 적었다. 전투력과 포인트는 병합 대상이다.
+- `goals/plans/01`·`02`는 이 PR에서 문서로 잠갔다. 다음 코드는 `goals/plans/03-adapters-essentials.md`.
+- 기존 그래프 검사가 출시 `graph.yaml`을 읽고 `work_units`에 `sheet_merge`와 `game_essentials`가 있는지 본다. 노드 검사는 23개 그대로다.
+
+## 0.2.8 기록 — 2026-11-23 — 03 어댑터 게임 필수
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다. `ax-guildops`에 SQL을 적용하지 않았다.
+
+- 제우스·로드나인·히트2 어댑터가 전투력·포인트·은행 후보를 뽑고 병합 키 `roster`/`week`/`contribution`/`bank`/`review`를 단다.
+- 전투력 매핑 대상은 `characters`다. `amount_effect`는 `none`이다. 원장처럼 적은 제안은 `check_mapping_proposal.py`가 거부한다.
+- 히트2 길드원 정보에 스펙 열이 없으면 상태는 `unconnected`이고 값은 0이 아니다.
+- 초안 표 `character_specs`에 스펙을 남긴다. 매핑 승인이 원장 행을 만들지 않는다.
+- 진입점 검사 `python3 -m unittest adapters.test_essentials`.
+
+## 0.2.8 기록 — 2026-11-23 — 04 로컬 7일 대시보드
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다.
+
+- `/g/{guild}`가 Recap 큰 숫자, 전투력, 이번 주 보탐, 명단/이번 주/기여/은행 탭, 검토, 챗봇 자리를 그린다.
+- 구성원 HTML에 `tonight` 폼이 없다. 칸이 없으면 “아직 연결 전”이다. 원본 탭을 메뉴에 나열하지 않는다.
+- 총무만 `POST /g/{guild}/tonight`으로 엔빵 초안을 만든다. `/bank` `/raid`는 대시보드로 보낸다.
+- `serve` 시작 때 `service/ingest.py`가 로컬 워크북을 한 번 읽고 스펙을 올린다. 원장 행을 만들지 않는다.
+- 검사 `python3 -m unittest service.test_local_service.DashboardFaceTest`.
+
+## 0.2.8 기록 — 2026-11-23 — 05 대시보드 챗봇
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다.
+
+- 팩 `model-context/features/dashboard-ask.md`. 칸 이름과 거절 규칙을 적는다.
+- `service/chat.py`가 Grok CLI `grok-4.6` medium을 한 번 부른다. 실패하면 칸 안내로 내려간다.
+- `POST /g/{guild}/chat`. 승인 문장은 거절. 은행 질문은 반영 합. 합성 픽스처만.
+- 검사 `python3 -m unittest service.test_chat`.
+
+## 0.2.8 기록 — 2026-11-23 — 06 연결과 기록
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다.
+
+- 초안 표 `source_workbooks`에 길드별 로컬 xlsx 경로와 마지막 동기화를 둔다. 경로 값은 저장소에 넣지 않는다.
+- `POST /g/{guild}/connect`는 총무만 한다. 구성원은 403이다. token·credential·`.env` 파일 이름은 거절한다.
+- 조회 GET은 DB만 읽고 워크북을 다시 열지 않는다. 오늘 보탐·반영 POST만 파일을 연다. 금액·신원 칸은 쓰지 않는다.
+- 연결 전에는 시트 연결이 본문이고, 연결 뒤에는 오늘 보탐 추가가 본문이다.
+- 검사 `python3 -m unittest service.test_connect`.
+
+## 0.2.8 기록 — 2026-11-23 — 07 `ax-guildops` 검토 패킷
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다. SQL은 적용하지 않았다.
+
+- SQLite·Prisma·`schema/review/apply.sql`의 표 이름을 맞춘다. `source_workbooks`와 `character_specs`가 들어 있다.
+- 사람 패킷 `schema/review/PACKET.md`. 대상은 `ax-guildops`만. `aheyabaraya_prod`는 거절.
+- `python3 check/check_remote_schema.py`가 사람 없는 적용, INSERT, 토큰 파일, 보안 격차 닫힘을 거부한다.
+- `serve`의 진실은 로컬 SQLite다. 보안 격차 G1–G4는 열린 채로 둔다.
+
+## 0.2.8 기록 — 2026-11-23 — 08 시트 MCP
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다.
+
+- 우리 MCP 도구는 `connect_sheet`, `pull_sheet`, `record_participation`, `record_sale`이다. 원장 반영 도구는 없다.
+- 조회 GET은 Sheets를 부르지 않는다. 참석·내판 칸만 쓰고 은행 합계 칸은 거절한다.
+- 검사는 합성 시트다. 실길드 시트와 토큰은 저장소에 없다.
+- 검사 `python3 check/check_sheets_mcp.py`, `python3 -m unittest service.test_sheets`.
+
+## 0.2.8 기록 — 2026-11-23 — 09 세션 묶음
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다.
+
+- 01~08 근거로 아홉 노드 JSON을 `ax-agent/sessions/service-face-v0.5/`에 이었다.
+- `python3 ax-agent/check_session.py`가 매핑 도구와 대시보드 파일 근거, 금액 확정 상태, serve 그래프 호출을 검사한다.
+- 노드 아홉 개와 `work_units`는 유지한다. `serve`는 그래프를 호출하지 않는다.
+- `ax-guildops` SQL은 사람 패킷 뒤에 남긴다.
+
+## 0.2.8 기록 — 2026-11-23 — 검토 패킷을 결정문으로 채운다
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다. SQL은 적용하지 않았다.
+
+- `schema/review/PACKET.md`에 묻는 결정, 표 26개, 생기는 것/안 생기는 것, 위험, 적용 방법을 적는다.
+- 빈 표를 `ax-guildops`에 만들 것인지가 질문이다. 대시보드 원격 전환이 아니다.
+- 검사기가 결정·표 절이 빠지면 `packet_too_thin`으로 거부한다.
+
+## 0.2.8 기록 — 2026-11-23 — `ax-guildops` 빈 표
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다. Phase 0 잠금이 아니다.
+
+- 사람이 빈 표 적용을 채택했다. CLI가 `ax-guildops`에 `apply.sql`을 실행했다.
+- 공개 스키마 표 26개, 확인한 행 0개. `aheyabaraya_prod`는 쓰지 않았다.
+- `serve`는 SQLite다. RLS와 보안 격차 G1–G4는 열린다.
+
+## 0.2.8 기록 — 2026-11-23 — RLS와 원격 스냅샷
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다.
+
+- `schema/review/rls.sql`이 공개 표 26개에 RLS를 켜고 anon·authenticated 권한을 회수한다.
+- 합성 시드 `schema/review/synthetic.sql`만 넣었다. 실닉은 없다.
+- `bin/guildops serve --remote`는 링크된 `ax-guildops`를 시작 때 스냅샷으로 읽는다. 기본 `serve`는 SQLite다.
+- 검사 `python3 check/check_rls.py`, `python3 -m unittest service.test_remote`. G1–G4는 열린다.
+
+## 0.2.8 기록 — 2026-11-23 — 원격 읽기·쓰기 연결
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다.
+
+- `DualConn`은 조회를 로컬 캐시에 두고, INSERT·UPDATE·DELETE를 커밋 때 `ax-guildops`에 보낸다.
+- GET은 원격을 다시 치지 않는다. 시작 때 로컬 xlsx를 원격에 올리지 않는다. Discord 로그인은 없다.
+- 검사 `python3 -m unittest service.test_remote`.
+
+## 0.2.8 기록 — 2026-11-23 — 플랜 01–09 인계
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다.
+
+- `goals/plans/` 01부터 09는 PR #11 `docs/service-face-v0.5`에 모였다. 그 슬라이스는 끝났다.
+- 인계 노트는 포트폴리오 `control/session-notes/2026-11-23-guildops-service-face.md`다.
+- 다음 손은 문서·버전·기획 근거를 협업용 지도로 정리하는 일이다. Discord 로그인과 PR 머지는 이 기록이 아니다.
+
+## 0.2.8 기록 — 2026-11-23 — 문서 지도와 PR 확인
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다. 버전 원본은 `VERSION` 하나다.
+
+- `wiki/INDEX.md`가 문서 종류, 근거 사슬, 모델 컨텍스트 두 나무를 안내한다.
+- `AGENTS.md`는 작업 방법이다. PR마다 `NEXT.md`와 `STATUS.md`를 고치고, 마무리 때 `wiki/decisions.md`와 계약 버전을 확인한다.
+- 끝난 목표 플랜은 `goals/archive/`로 옮겼다. 면의 목적은 `PURPOSE.md`에 모았다.
+- `python3 check/check_pr_docs.py`가 `VERSION`과 계약 JSON, STATUS·versions 지금 표, NEXT의 지난 현재 문장을 검사한다.
+- 최종 설계 목적지 `sources/implementation/` v0.4는 그대로다. 포트폴리오 `docs/09_CHANGELOG.md`는 별도다. GuildOps는 이 저장소만으로 돈다.
+- 채택 D42.
+
+## 0.2.8 기록 — 2026-11-23 — 기능명세·요구·아키텍처를 같이 보게
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다.
+
+- `docs/FUNCTIONAL_SPEC.md`에 로컬 확인 주소와 역할별 기대를 적는다.
+- `docs/REQUIREMENTS.md`에 R38 PR 문서 검사를 더하고, R31을 지금 Discord 미연동에 맞춘다.
+- `docs/ARCHITECTURE.md`에 화면, 시트→표, DualConn, 표 묶음, GET/POST 순서를 다이어그램으로 적는다. v0.4 최종 목적지는 그대로다.
+
+## 0.2.8 기록 — 2026-11-23 — 문서 원본을 sources 아래로 모은다
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다.
+
+- 목적은 `sources/vision/`. 지금 동작·격차는 `sources/docs/`. 레퍼런스는 `sources/references/`. 기원 대화는 `sources/origin/`.
+- 매핑 계약은 `model-context/contracts/`. 제품 팩 `model-context/features/`와 노드 팩 `ax-agent/model-context/`는 합치지 않는다.
+- 어댑터는 `adapters/zeus`·`lordsnine`·`hit2` 패키지다. 게임별 검사는 그 `test/`에 둔다.
+- 채택 D43. v0.4 본문은 옮기기만 했다.
+
+## 0.2.8 기록 — 2026-11-23 — Next 면과 SQL 정산 플랜
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다. Next 앱과 SQL 함수는 이 기록이 아니다.
+
+- v0.6 추가본: 면은 Next, 돈·조회는 Postgres, 시트·계약·챗봇은 Python. v0.4·v0.5 본문은 덮지 않는다.
+- 칸 잠금은 v0.5. 탭은 한 화면에 표를 쌓지 않고 칸을 가린다. 시각은 사람이 고른다. 공개 URL은 없다.
+- 열린 플랜 `goals/next-sql-face.md`, `goals/plans/10`–`12`. 흐름 조사 `sources/references/UX_FLOW_RESEARCH.md`.
+- R39·R40은 다음 손이며 아직 진입점이 없다. 지금 화면은 `service/web.py`다.
+- 채택 D44.
+
+## 0.2.8 기록 — 2026-11-23 — 면 축 D45와 데스크톱 와이
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다.
+
+- D45: 구성원 홈은 큰 숫자+챗봇, 총무 보탐은 명단 본문, 왜는 이력 표·챗봇 보조. 데스크톱 웹.
+- 데스크톱 레퍼런스: Stripe Dashboard, Splitwise 웹, TMB 이력, WowAudit/WowUtils 로스터, Raid-Helper 대시보드.
+- 보드 `sources/references/ux-select.html`. 토스·카카오 앱 화면은 흐름만.
+- 원본 화면은 `sources/references/ui-captures/`. 챗봇은 Intercom/Crisp형 우측 패널. 제품 자산으로 쓰지 않는다.
+- 미감 참고는 같은 일(몫·명단·이력·챗봇)을 하는 화면만. Linear·Vercel·Attio는 범위 밖이라 보드에서 뺀다.
+- D46: 기능 배치는 D45. 색·여백만 다듬는다. 보드 위쪽에 종이색 초안.
+
+## 0.2.8 기록 — 2026-11-23 — open plans and v0.6 in English
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다.
+
+- `goals/next-sql-face.md`, `goals/plans/10`–`12`, `sources/implementation/` v0.6 addendum are English so models keep the stack split.
+- Product UI copy stays Korean 해요체. v0.4 and v0.5 bodies are not overwritten.
+- Plan 10: do not design from empty HTML; start from the polished mock and in-scope captures.

@@ -24,6 +24,7 @@
 
 - 각 `source`가 `repo:`, `command:`, `prior-node:`, `application:` 중 어느 것인지, 그리고 `repo:` 파일이 저장소에 있거나 `prior-node:`가 그래프에서 현재 노드보다 앞인지 확인했는가.
 - 출처가 둘 이상이고 `source` 문자열이 서로 다른가. 워크북 셀을 열어야 하면 상태는 `needs_human`이고 셀 값은 출력에 넣지 않았는가.
+- 게임 필수(명단, 전투력, 참여, 포인트, 은행)의 시트 이름이 `sources/docs/SHEET_MERGE.md` 또는 `sources/references/SHEET_ROLES.md`에 근거로 연결됐는가. 전투력·포인트 탭이 병합 목적지(명단·기여)에 올라 있는가. 셀 값을 출력에 넣지 않았는가.
 
 ## 출력 칸에 넣는 내용
 

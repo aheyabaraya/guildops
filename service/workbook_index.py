@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import zipfile
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -19,7 +18,9 @@ NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
 
 
 def sheet_names(path: Path) -> list[str]:
-    with zipfile.ZipFile(path) as book:
+    from service.xlsx_cells import open_zip
+
+    with open_zip(path) as book:
         root = ElementTree.fromstring(book.read("xl/workbook.xml"))
     return [node.attrib.get("name", "") for node in root.findall("m:sheets/m:sheet", NS)]
 

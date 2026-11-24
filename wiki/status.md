@@ -1,33 +1,25 @@
 # 위키 상태
 
-갱신: 로컬 초안 `0.2.8`. 목적과 분리된 구현 상태는 `STATUS.md`와 같다.
+갱신: 로컬 초안 `0.2.8`. 목적과 분리된 구현 상태는 `STATUS.md`와 같다. 문서 지도는 `wiki/INDEX.md`다. 끝난 플랜은 `goals/archive/`다. `ax-guildops`에 표·합성 시드·RLS가 있다. 기본 `serve`는 SQLite다. `serve --remote`는 DualConn이다. 조회는 캐시, 쓰기는 원격이다.
 
 ## 있는 것
 
-- v0.4 설계서와 목적 원고의 Markdown, docx 복사본과 역할 표지
-- Markdown과 docx 표지 차이를 적어 둔 기록
-- 목적 문서와 현재 상태 문서
-- 작업 지침, 모델 컨텍스트 설명, `source-to-schema` 스킬 초안
-- 매핑 제안 계약 `0.1.0-unapproved`와 표준 라이브러리 검사
-- 아이돌 패턴과 공개 제품 기능 비교
-- 서비스 격차 목록. 항목은 모두 미구현이다.
-- `NEXT.md`. 다음 세션이 작업을 시작하기 전에 읽는 목록이다.
+- v0.4 설계서와 목적 원고, v0.5 면 추가본, v0.6 스택 추가본. 덮어 쓰지 않음
+- 열린 플랜 `goals/next-sql-face.md`, `goals/plans/10`–`12`. Next 앱과 SQL 함수는 아직 없음
+- 목적 `sources/vision/PURPOSE.md`, 지금 숫자 `STATUS.md`, 다음 손 `NEXT.md`, 작업 방법 `AGENTS.md`
+- 매핑 제안 계약 `0.1.0-unapproved`와 `python3 check/check_mapping_proposal.py`
+- PR 문서·버전 검사 `python3 check/check_pr_docs.py`
+- 합성 시트 어댑터, 매핑 승인, 균등 분배 원장, 길드 범위 조회
+- 7일 대시보드와 칸 요약 챗봇. 시트는 연결·기록 POST만. 전투력은 스펙 필드
+- 시트 MCP 넷. 원장 반영 도구 없음. 검사는 합성 시트
+- 세션 묶음 `ax-agent/sessions/service-face-v0.5/`. `serve`는 그래프를 호출하지 않음
+- 제품 팩 `model-context/features/`, 노드 팩 `ax-agent/model-context/`
+- `ax-guildops` 공개 스키마 표 26개, RLS, 합성 시드. DualConn
+- 칸 규격 `sources/docs/DASHBOARD_SPEC.md`, 병합 `sources/docs/SHEET_MERGE.md`
+- 지금 동작 `sources/docs/FUNCTIONAL_SPEC.md`, `sources/docs/REQUIREMENTS.md`, `sources/docs/ARCHITECTURE.md`. 로컬 확인 주소와 DualConn·표 묶음 다이어그램이 있다
+- 문서 원본은 `sources/`. 매핑 계약은 `model-context/contracts/`. 어댑터는 게임 패키지와 그 `test/`
+- 채택 D14–D45. D26 한 시트 UI는 철회. D44는 Next 면·SQL 정산·Python 어댑터. D45는 큰 숫자+챗봇 / 명단 본문 / 이력 표, 데스크톱 웹
 - 비공개 소스 원격 `https://github.com/aheyabaraya/guildops`
-- 합성 시트 어댑터, 매핑 승인, 균등 분배 원장, 길드 범위 조회, 로컬 화면
-- 한 달 시나리오를 읽는 로컬 운영 화면. 시트 유입 한 건과 이후 일정, 다른 승인자의 반영, 구성원의 자기 길드 조회
-- 대시보드 조회 `dashboard_view`. 구성원은 확정 연결 캐릭터의 반영 줄과 게시된 월 표를 본다.
-- 길드 홈 HTML. `GET /`는 게임 셋과 구성원 링크만 두고, `GET /g/{guild_id}?actor=`는 내 정산·이번 달·검토 표를 `dashboard_view`로 그린다.
-- 일정 화면. `GET /g/{guild_id}/e/{event_id}?actor=`가 참여·아이템·원장을 그린다. 운영자는 일정·참여·등급 상태·균등 분배 초안을 넣고, 다른 승인자가 승인한 뒤 반영하면 구성원 표가 바뀐다.
-- 합성 세 모양. 제우스 가중치 문구 불일치, 로드나인 열 방향 참여와 합계 차이, 히트2 수식이 각 길드 검토 표에 있고 그 항목의 계산 금액은 내 정산·원장에 없다.
-- 로컬 워크북 시트 이름 역할 분류 `references/SHEET_ROLES.md`. 시트 수 25, 31, 17. 셀 값 없음.
-- 길드 홈의 분배금·은행잔고·보탐 기록과 네 가지 수. 공통 기록과 자신의 내역을 한 대시보드에서 나눈다.
-- 게임·역할 입장과 역할별 화면. 구성원 장부, 총무 업무, 승인자 대기. Discord 로그인은 아직 없다.
-- 쓰기 권한. 구성원과 다른 길드의 일정 추가·분배 POST는 거부한다.
-- 로컬 우선 시트 적재. 분배금·은행·보탐 source 시트만 메모리 DB에 들인다. 계산 시트는 건너뛴다.
-- 기본 가지의 기능명세, 요구사항, 아키텍처 흐름. `docs/FUNCTIONAL_SPEC.md`, `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`
-- AX 노드 그래프 `ax-agent/graph.yaml`. 분석 3, 설계 3, 제작 3. `human_packet`이 `implement`보다 앞이다.
-- 노드 출력 검사 `ax-agent/check_node_output.py`. 판단 누락, 근거 누락, 승인된 금액 상태, 한 문장 출력을 거부한다.
-- 노드 모델 컨텍스트 `ax-agent/model-context/`. 공통 절차, 노드 산문, 적용 팩. `python3 ax-agent/context_for_node.py`는 그 노드의 경로만 낸다.
 
 ## 없는 것
 
@@ -35,8 +27,11 @@
 - 실제 워크북 셀의 적재, Discord 로그인, OCR, 공식 게임 API
 - 측정된 처리 시간, 매핑 적중, 운영 비용
 - 출시된 서비스와 공개 URL
-- `ax-guildops`에 적용된 GuildOps 스키마. 2026-11-21 확인 때 공개 스키마 표는 0개였다.
+- Discord 멤버십 단위 RLS
+- Next.js 앱, `dashboard_view` JSON 진입점, Postgres `equal_split` 함수
+- 사람이 고른 시각 시스템
+- `docs/review/` 보드, `service/ui.py` — 현재 트리에 없음
 
 ## 다음으로 미룬 일
 
-순서는 `NEXT.md`의 다음 세션 절이다. 대시보드 조회는 한 달 시나리오에서 내 정산, 이번 달, 검토와 분배금·은행잔고·보탐 기록을 돌려주고, 길드 홈이 공통 기록과 자신의 내역을 나눈다. 운영자 입력과 다른 승인자 승인·반영이 구성원 표를 바꾼다. 합성 세 모양이 검토 표에 있고, 그 항목은 금액이 없다. 등급, 세율, 수식, 기초잔액 칸은 로컬 워크북에 없어서 unresolved이고 금액이 없다. 에이전트 그래프와 노드 모델 컨텍스트는 `ax-agent/`에 있다. 챗봇 안내는 아직 없다. v0.4 Phase 0 잠금, 실제 워크북 셀 적재, Discord, OCR, 공식 API, 공개 배포, 측정은 아직이다. 전용 데이터베이스 프로젝트 `ax-guildops`는 2026-11-21에 확인했다. 검토 SQL은 적용하지 않았다. Vercel 프로젝트는 없다.
+다음 손은 `NEXT.md`다. 사람이 시각을 고른 뒤 플랜 10이다. Discord, OCR, 공개 배포, Phase 0 잠금은 아직이다. 포트폴리오 BACKLOG 측정 DoD는 이 저장소 완료가 아니다.

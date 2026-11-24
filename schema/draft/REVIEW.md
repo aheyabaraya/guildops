@@ -1,6 +1,6 @@
 # 스키마 검토 초안
 
-상태: 검토용. min의 Phase 0 잠금이 아니다. 실행 테스트는 `schema.sql`과 SQLite다. `prisma/schema.prisma`는 조직 `guildops`의 프로젝트 `ax-guildops`에 올릴 Postgres 모양이다. 2026-11-21에 그 프로젝트의 공개 스키마 표는 0개였고, 이 초안은 적용하지 않았다. `aheyabaraya_prod`에 연결하지 않는다.
+상태: 검토용. min의 Phase 0 잠금이 아니다. 실행 테스트는 `schema.sql`과 SQLite다. 2026-11-23에 `ax-guildops`에 빈 표를 올렸다. `serve`는 SQLite다. `aheyabaraya_prod`에 연결하지 않는다. 표 이름은 SQLite·Prisma·적용 SQL이 같다.
 
 금액은 정수 최소 단위다. 게임마다 데이터베이스를 만들지 않는다.
 
@@ -9,6 +9,8 @@
 | 묶음 | 표 | 역할 |
 | --- | --- | --- |
 | 범위 | `games`, `guilds`, `users`, `memberships`, `characters` | 게임 하나, 길드 하나, 사람, 역할, 캐릭터. 역할은 `operator`, `approver`, `member`만이다. |
+| 연결 | `source_workbooks` | 총무가 지정한 로컬 xlsx 경로와 마지막 동기화. 비밀 아님. GET은 이 표를 보고 파일을 다시 열지 않는다. |
+| 스펙 | `character_specs` | 전투력·포인트·은행 후보. `amount_effect`는 `none`. 원장이 아니다. 칸이 없으면 `unconnected`. |
 | 기록 | `events`, `participations` | 가져온 일정과 운영자가 만든 새 일정. 참여는 `present` 또는 `unmarked`이다. |
 | 정책 | `policy_versions` | 새 이벤트용 `equal_split`과, 문구 불일치를 남긴 과거 가중치. |
 | 가져오기 | `import_batches`, `source_refs`, `validation_issues` | 파일 해시, 시트, 셀 원문, 검사 결과, 열린 이슈. |

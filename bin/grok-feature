@@ -5,7 +5,7 @@ ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 feature=${1:-}
 pack="$ROOT/model-context/features/$feature.md"
 if [ -z "$feature" ] || [ ! -f "$pack" ]; then
-  echo "usage: bin/grok-feature mapping|policy|settlement|member-read" >&2
+  echo "usage: bin/grok-feature mapping|policy|settlement|member-read|dashboard-ask" >&2
   exit 2
 fi
 shift
@@ -17,4 +17,7 @@ for extra in "$@"; do
       ;;
   esac
 done
+if [ "$feature" = "dashboard-ask" ]; then
+  exec grok --model grok-4.6 --reasoning-effort medium --single --verbatim --no-subagents --max-turns 1 --permission-mode dontAsk --cwd "$ROOT" --prompt-file "$pack"
+fi
 exec grok --reasoning-effort medium --cwd "$ROOT" --prompt-file "$pack"
