@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { resolveGuildAccess, resolveWriteAccess } from "../../../../lib/data/access";
 import { sameOrigin } from "../../../../lib/data/csrf";
 import { cookieValue, csrfRejected, deniedResponse, unauthorizedResponse } from "../../../../lib/http";
-import { classifyTabs } from "../../../../lib/intake/classify";
+import { classifyCalcRoles } from "../../../../lib/intake/calc_graph";
 import { MAX_REQUEST_BYTES, parseWorkbook, rejectUpload, workbookHash } from "../../../../lib/intake/parse";
 
 export const runtime = "nodejs";
@@ -29,15 +29,28 @@ function storeError(err) {
 }
 
 function classifyParsed(tabs) {
-  const classified = classifyTabs(tabs.map((tab) => tab.name));
-  return tabs.map((tab, index) => ({
-    name: tab.name,
-    rows: tab.rows,
-    hash: tab.hash,
-    tabIndex: index,
-    area: classified[index].area,
-    proposedArea: classified[index].area,
-  }));
+  const classified = classifyCalcRoles(tabs);
+  return tabs.map((tab, index) => {
+    const row = classified[index] || {};
+    return {
+      name: tab.name,
+      rows: tab.rows,
+      hash: tab.hash,
+      tabIndex: index,
+      area: row.area,
+      proposedArea: row.area,
+      calcRole: row.calc_role,
+      bankTab: row.bank_tab,
+      feeds: row.feeds || [],
+      fedBy: row.fed_by || [],
+      formulaCells: row.formula_cells || 0,
+      literalCells: row.literal_cells || 0,
+      evidence: row.evidence || [],
+      flags: row.flags || [],
+      status: row.status || "proposed",
+      amountEffect: row.amount_effect || "none",
+    };
+  });
 }
 
 export async function GET(request, context) {
