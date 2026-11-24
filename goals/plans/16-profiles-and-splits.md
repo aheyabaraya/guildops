@@ -43,7 +43,7 @@ Static: `check/check_v07_schema.py` extended so functions live only in `guildops
 
 ## Never
 
-Same as 15a. Do not apply SQL remotely yourself; the verifier applies `005`/`006` with `./bin/guildops-v07-apply` (extend its file list).
+Same as 15a. Do not apply SQL remotely yourself; the verifier applies `007`/`008` with `./bin/guildops-v07-apply` (extend its file list).
 
 ## Docs
 

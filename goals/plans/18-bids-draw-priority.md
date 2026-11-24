@@ -6,7 +6,7 @@
 
 Auctions open from confirmed loot rows (start price = 내판가). Members submit sealed [min, max] bids. At close, a Postgres function decides winners by the priority rule for the item category, then the proxy-auction rules, then a public committed-seed draw for ties. The winning price becomes the split budget (plan 16 functions).
 
-## SQL — `schema/v07/007_auctions.sql`
+## SQL — `schema/v07/009_auctions.sql`
 
 - `open_auction(guild, event, item, qty, start_price, increment, closes_at, rule, rule_classes text[])` → stores `seed_hash = sha256(seed)`; `seed` kept in a column readable only after close (RLS/view hides it before `closed_at`).
 - `place_bid(auction, character, min, max)`: reject max < start_price (B4), min > max (B2); raise min to start_price; allow edit/withdraw until close (B7); linked alts collapse to one bidder (B9); eligibility per `guild_policies.bid_eligibility` (`participants` default | `members`) (B8).
@@ -25,7 +25,7 @@ One test per B row B1–B15 with synthetic bids, including the min's example: A 
 
 ## Never
 
-Same as 15a. Verifier applies `007` with `./bin/guildops-v07-apply`.
+Same as 15a. Verifier applies `009` with `./bin/guildops-v07-apply`.
 
 ## Docs
 
