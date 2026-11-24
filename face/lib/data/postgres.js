@@ -3,6 +3,7 @@ import postgres from "postgres";
 import { fixtureModel } from "../model.js";
 import { hash, newToken } from "./session.js";
 import { emptyTotals, periodWindow, usageRowsFromRows, usageTotalsFromRows } from "./usage-query.js";
+import { bidsPostgresMethods } from "./bids-postgres.js";
 
 let client = null;
 
@@ -34,6 +35,10 @@ async function asUser(userId, fn) {
       "pct_not_100",
       "formula_unresolved",
       "participants_required",
+      "bid_below_start",
+      "bid_min_over_max",
+      "auction_closed",
+      "bid_not_eligible",
     ]) {
       if (text.includes(code)) wrapped.code = code;
     }
@@ -495,6 +500,7 @@ export function createPostgresStore() {
         `;
       });
     },
+    ...bidsPostgresMethods(asUser),
   };
 }
 
