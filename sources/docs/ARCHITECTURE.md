@@ -194,7 +194,7 @@ Discord OAuth, 봇, OCR, 공식 게임 API 클라이언트, 공개 URL, 측정 �
 
 ## Next 면
 
-목표 스택은 `sources/implementation/GuildOps_AX_Service_Face_Next_and_SQL_v0.6.md`다. 로컬 면은 `face/`다. `./bin/guildops-face`는 `127.0.0.1:3456`만 연다. `service/web.py` HTML과 SQLite/DualConn은 남아 있다. 열린 플랜은 `goals/v0.7-direction.md`다. JSON은 플랜 11, SQL 분배는 플랜 12다.
+목표 스택은 `sources/implementation/GuildOps_AX_Service_Face_Next_and_SQL_v0.6.md`다. 로컬 면은 `face/`다. `./bin/guildops-face`는 `127.0.0.1:3456`만 연다. 작업 화면은 `/g/[guild]` 하나이고 질의 `role`·`area`·`tab`·`period`로 내 현황과 길드관리·은행관리·기타메모, 총무·승인자 칸을 가린다. 금액은 픽스처와 `frame_view`의 반영된 값만 보여 주고 면이 나누지 않는다. `service/web.py` HTML과 SQLite/DualConn은 남아 있다. 열린 플랜은 `goals/v0.7-direction.md`다. JSON은 플랜 11, SQL 분배는 플랜 16이다.
 
 ```mermaid
 flowchart LR
@@ -210,15 +210,15 @@ flowchart LR
 
 | 층 | 목표 | 지금 |
 | --- | --- | --- |
-| 면 | Next.js. 일반 CSS. 칸은 `DASHBOARD_SPEC.md`. 작업 화면 구역은 D47. 색은 D48, 캡처에서 가져오지 않음. 탭으로 칸을 가린다 | `face/`. `/` 입장, `/g/[guild]` 작업 화면, bank·raid는 리다이렉트, 쓰기는 POST. `service/web.py` HTML은 남아 있다 |
+| 면 | Next.js. 일반 CSS. 칸은 `DASHBOARD_SPEC.md`. 작업 화면은 `SCREEN_DESIGN.md`(D57). 탭으로 칸을 가린다 | `face/`. `/` 입장, `/g/[guild]` 작업 화면, bank·raid는 리다이렉트, 쓰기는 POST. `service/web.py` HTML은 남아 있다 |
 | 돈·조회 | Postgres `equal_split`, 길드 잔여, `approver_must_differ`, 원장 반영, `dashboard_view` 읽기 | `service/pipeline.py` + SQLite. Next 면은 합성 목업만 그린다. DualConn은 로컬 CLI |
 | 시트·AI | `adapters/`, `check/check_mapping_proposal.py`, Grok 팩 | 같음. Next 총무의 시트 변환은 `python3 -m service.convert_local`이 `var/local-convert.sqlite`에 기록만 넣는다. 분류는 `python3 ax-agent/classify_frame.py`, 첫 화면 JSON은 `python3 -m service.frame_view`다. 라이브 면은 그 파일을 읽고, 테스트 면은 합성이다. 챗봇 POST는 팩을 호출하지 않는다 |
 
-D47이 페이지 배치를 잠근다. D46 종이색은 철회다. 공개 URL은 없다. Vercel 프로젝트는 로컬 Next가 칸 규격을 지킨 뒤에만 만든다. 플랜 10은 그 프로젝트를 만들지 않는다.
+페이지 배치는 `SCREEN_DESIGN.md`다. D47 캡처 구역은 철회다. 공개 URL은 없다. Vercel 프로젝트는 플랜 15에서 만든다.
 
 ## v0.7 목표 흐름 (아직 코드 아님)
 
-2026-11-24 D50–D62. 위 절들은 지금 코드다. 아래는 v0.7 목표다. 위 Next 면 절의 "작업 화면 구역은 D47"과 "Vercel 프로젝트는 만들지 않음"은 D57·D56으로 바뀐다.
+2026-11-24 D50–D62. 위 절들은 지금 코드다. Next 면은 플랜 14 화면(D57)이다. 아래는 아직 코드가 아닌 v0.7 목표다. Vercel 프로젝트는 플랜 15에서 만든다(D56).
 
 ```mermaid
 flowchart LR

@@ -6,6 +6,8 @@ export async function POST(request, context) {
   if (fields.role !== "operator") return deniedResponse();
   return redirectFace(request, guild, {
     role: "operator",
+    area: "raid",
+    period: fields.period,
     notice: "draft-held",
   });
 }

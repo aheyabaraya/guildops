@@ -25,4 +25,4 @@ trap 'rm -f "$brief"' EXIT
   echo "----- PLAN: $plan -----"
   cat "$ROOT/$plan"
 } > "$brief"
-exec grok --model grok-4.6 --reasoning-effort xhigh --cwd "$ROOT" --prompt-file "$brief"
+grok --model grok-4.6 --reasoning-effort xhigh --permission-mode "${GROK_PERMISSION_MODE:-auto}" --cwd "$ROOT" --prompt-file "$brief"

@@ -8,11 +8,15 @@ export async function POST(request, context) {
   if (fields.role !== "approver" || fields.actor === CREATOR) {
     return redirectFace(request, guild, {
       role: fields.role === "approver" ? "approver" : "operator",
+      area: "approve",
+      period: fields.period,
       notice: "same",
     });
   }
   return redirectFace(request, guild, {
     role: "approver",
+    area: "approve",
+    period: fields.period,
     notice: "held",
   });
 }

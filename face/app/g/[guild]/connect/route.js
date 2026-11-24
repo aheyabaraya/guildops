@@ -43,6 +43,7 @@ export async function POST(request, context) {
   if (!target) {
     return redirectFace(request, guild, {
       role: "operator",
+      area: "intake",
       sheet: "off",
       notice: "sheet-closed",
     });
@@ -65,6 +66,7 @@ export async function POST(request, context) {
   if (result.reason === "missing") {
     return redirectFace(request, guild, {
       role: "operator",
+      area: "intake",
       sheet: "off",
       notice: "sheet-closed",
     });

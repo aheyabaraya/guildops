@@ -22,6 +22,8 @@ export async function readForm(request) {
     role: get("role"),
     actor: get("actor"),
     tab: get("tab"),
+    area: get("area"),
+    period: get("period"),
     sheet: get("sheet"),
     question: get("question"),
     event: get("event"),

@@ -8,17 +8,16 @@
 
 2026-11-24 min이 방향을 바꾸고 v0.7 문서와 화면 설계를 채택했다(D50–D60). 방향 원문은 `sources/implementation/GuildOps_AX_Direction_v0.7.md`, 열린 목표는 `goals/v0.7-direction.md`(플랜 13–19)다. 요약: AI는 스크린샷을 읽어 입력하고 금액은 코드가 계산한다. 분배는 그 길드 시트 공식, 없으면 균등. 총무는 등급과 내판가만 적는다. 판매는 봉인 범위 입찰과 동률 공개 추첨. 메인은 내 현황, 영역은 길드관리·은행관리·기타메모. 웹 배포가 Discord보다 먼저. 화면은 둥근·컴팩트·저채도로 새로 그린다.
 
-코드는 아직 v0.7 이전이다. `face/`는 11-24 커밋의 네 구획 화면이고, 정산은 `service/pipeline.py`의 균등 분배다. `serve --remote`는 `ax-guildops`에 연결한다. 기본 `serve`는 SQLite다. Discord 로그인은 없다.
+`face/`는 채택된 화면 설계(내 현황·세 영역·1일/7일/1달)다. 정산은 `service/pipeline.py`의 균등 분배다. `serve --remote`는 `ax-guildops`에 연결한다. 기본 `serve`는 SQLite다. Discord 로그인은 없다.
 
 ## 다음 손
 
 작업 방식(D60): 이 세션이 `goals/plans/NN-*.md` 플랜과 스니펫을 쓰고, `./bin/grok-implement goals/plans/NN-*.md`로 Grok 4.6 xhigh에 넘기고, 결과를 테스트로 검증한다. 실행 순서는 13 → 14 → 16a → 15a → 15 → 16 → 17 → 18 → 19다(`goals/v0.7-direction.md`).
 
-1. **플랜 14 면 재작성.** 채택된 `sources/docs/SCREEN_DESIGN.md`와 목업 `sources/references/screen-design-v0.7.html`대로 `face/`를 다시 만든다. 내 현황 메인, 세 영역, 1일/7일/1달, 둥근·컴팩트·저채도 토큰. 지금 `service/test_next_face.py`의 D47 캡처 검사(`test_shipped_css_uses_reference_shell` 등)는 새 면 검사로 바꾼다. `service/web.py` HTML을 제품 면에서 뺀다. 이 맥의 `var/`로 세 길드 이름·수치가 시트와 맞는지 사람이 본다.
-2. **플랜 16a DB 테넌트.** `sources/docs/DB_TENANCY_v0.7.md`. UUID는 묶음 표만, 하위 표는 bigint, 복합 외래키, 기간 인덱스, `sessions` 표, RLS 정책 작성. 실제 데이터가 들어가기 전에 한다.
-3. **플랜 15a 세션 권한(D62).** `go_session` 쿠키, 해시 세션, `requireGuildRole` 하나, 총무 초대 링크 세션.
-4. **플랜 15 웹 배포.** Vercel GuildOps 프로젝트와 `ax-guildops`. 세션 없으면 데모만, 실제 길드는 세션으로.
-5. 그다음 16 게임 프로필·분배 방식, 17 스크린샷 입력(참여·아이템·전투력, 저장 안 함, 로컬 `claude -p` Haiku — 사용자가 `claude auth login`을 해야 돈다), 18 입찰·추첨·우선 룰, 19 시트 넣기 세 영역.
+1. **플랜 16a DB 테넌트.** `sources/docs/DB_TENANCY_v0.7.md`. UUID는 묶음 표만, 하위 표는 bigint, 복합 외래키, 기간 인덱스, `sessions` 표, RLS 정책 작성. 실제 데이터가 들어가기 전에 한다.
+2. **플랜 15a 세션 권한(D62).** `go_session` 쿠키, 해시 세션, `requireGuildRole` 하나, 총무 초대 링크 세션.
+3. **플랜 15 웹 배포.** Vercel GuildOps 프로젝트와 `ax-guildops`. 세션 없으면 데모만, 실제 길드는 세션으로.
+4. 그다음 16 게임 프로필·분배 방식, 17 스크린샷 입력(참여·아이템·전투력, 저장 안 함, 로컬 `claude -p` Haiku — 사용자가 `claude auth login`을 해야 돈다), 18 입찰·추첨·우선 룰, 19 시트 넣기 세 영역.
 5. PR #11 머지는 사람 검토 뒤에 정한다. 이 파일이 머지를 대신하지 않는다.
 6. Discord 로그인과 멤버십 RLS는 백로그다. 사람 승인 뒤에 별도 플랜으로 연다.
 7. Phase 0 스키마 잠금(`DATA_DICTIONARY`, `POLICY_CATALOG`, `ERD`, `SOURCE_MAPPING` 확정본)은 min 승인 전이다. D58 DB 설계가 그 ERD의 바탕이 된다.

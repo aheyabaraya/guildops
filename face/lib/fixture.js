@@ -1,19 +1,14 @@
-// Plan 10 display fixture. Strings come from the paper mock in
-// sources/references/ux-select.html. This module does not divide money.
-// Plan 11 replaces it with dashboard_view JSON.
+// Display fixture for the local Next face. Strings are synthetic.
+// This module does not divide money. Amounts are posted values only.
 
 export const ZEUS = "g-zeus";
 
-export const WEEK = {
-  start: "2026-11-17",
-  end: "2026-11-23",
-  short: "11/17–11/23",
-};
-
 export const MEMBER = {
+  name: "synthetic-alpha",
   share: "33",
   bank: "120",
   attendance: "2",
+  bids: "1",
 };
 
 export const COMBAT = "아직 연결 전";
@@ -49,20 +44,65 @@ export const GAMES = [
 ];
 
 export const ROSTER = [
-  { id: "c-alpha", name: "synthetic-alpha", attend: "미체크" },
-  { id: "c-bravo", name: "synthetic-bravo", attend: "참석" },
-  { id: "c-charlie", name: "synthetic-charlie", attend: "참석" },
+  { id: "c-alpha", name: "synthetic-alpha", attend: "미체크", klass: "궁수", combat: COMBAT, rate: "4/7" },
+  { id: "c-bravo", name: "synthetic-bravo", attend: "참석", klass: "기사", combat: COMBAT, rate: "7/7" },
+  { id: "c-charlie", name: "synthetic-charlie", attend: "참석", klass: "마법사", combat: COMBAT, rate: "5/7" },
 ];
 
 export const HISTORY = [
-  { event: "월 침공", share: "33", attend: "참석", status: "게시", month: "11월", day: "17", tone: "plus" },
-  { event: "목 침공", share: "—", attend: "미체크", status: "미반영", month: "11월", day: "20", tone: "muted" },
+  {
+    event: "일 침공",
+    date: "2026-11-23",
+    share: "33",
+    attend: "참석",
+    status: "반영됨",
+    posted: true,
+  },
+  {
+    event: "목 침공",
+    date: "2026-11-20",
+    share: "—",
+    attend: "미체크",
+    status: "계산됨",
+    posted: false,
+  },
+  {
+    event: "월 침공",
+    date: "2026-11-17",
+    share: "—",
+    attend: "참석",
+    status: "승인 대기",
+    posted: false,
+  },
+  {
+    event: "10월 침공",
+    date: "2026-10-26",
+    share: "—",
+    attend: "참석",
+    status: "반영됨",
+    posted: false,
+  },
 ];
 
 export const BANK_LINES = [
-  { label: "내 은행", value: MEMBER.bank },
-  { label: "월 침공 몫", value: MEMBER.share },
+  { label: "일 침공 몫", value: "+33", date: "2026-11-23", posted: true },
 ];
+
+export const SPLITS = [
+  { event: "일 침공", date: "2026-11-23", status: "반영됨", amount: "33" },
+  { event: "목 침공", date: "2026-11-20", status: "계산됨", amount: "—" },
+  { event: "월 침공", date: "2026-11-17", status: "승인 대기", amount: "—" },
+];
+
+export const ITEMS = [{ name: "합성 반지", state: "open", note: "진행 중" }];
+
+export const MEMOS = [
+  { title: "연합 규칙", visibility: "공개" },
+  { title: "보스 탈것 현황", visibility: "공개" },
+  { title: "운영 메모장", visibility: "운영진" },
+];
+
+export const SOURCE_SHEETS = ["합성 명단", "합성 참여", "합성 은행"];
 
 export const REVIEWS = [
   "가중 문구와 입력 칸이 달라요. 계산은 입력 칸을 따라요.",
@@ -70,7 +110,7 @@ export const REVIEWS = [
 ];
 
 export const NOTICES = {
-  same: "초안을 만든 사람은 승인할 수 없습니다. 상태는 초안이에요.",
+  same: "초안을 만든 사람은 승인할 수 없어요. 상태는 초안이에요.",
   held: "초안은 그대로예요. 원장에는 넣지 않아요. 게시는 은행 반영이 아니에요.",
   "sheet-closed": "이 면은 시트를 열지 않아요. 변환은 로컬 적재가 해요.",
   "unknown-workbook": "이 파일은 세 길드 시트 이름이 아니에요. 경로는 다시 보여 주지 않아요.",
@@ -90,8 +130,8 @@ export function noticeText(code, loaded, records) {
 export function rowFact(event) {
   const row = HISTORY.find((item) => item.event === event);
   if (!row) return "";
-  if (row.status === "게시") {
-    return `${row.event}은 ${row.attend}이고 상태는 게시예요. 게시는 은행 반영이 아니에요.`;
+  if (row.posted) {
+    return `${row.event}은 ${row.attend}이고 상태는 반영됨이에요. 게시는 은행 반영이 아니에요.`;
   }
   return `${row.event}은 ${row.attend}이고 상태는 ${row.status}예요. 몫은 없어요.`;
 }
@@ -121,8 +161,8 @@ export function one(value) {
   return value || "";
 }
 
-export function faceHref(guild, role, tab) {
-  const params = new URLSearchParams({ role });
-  if (tab) params.set("tab", tab);
-  return `/g/${guild}?${params.toString()}`;
+export function badgeClass(status) {
+  if (status === "반영됨") return "badge b-ok";
+  if (status === "승인 대기") return "badge b-wait";
+  return "badge b-calc";
 }

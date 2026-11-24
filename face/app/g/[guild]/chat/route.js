@@ -7,7 +7,9 @@ export async function POST(request, context) {
   const role = ROLES.includes(fields.role) ? fields.role : "member";
   return redirectFace(request, guild, {
     role,
+    area: fields.area,
     tab: fields.tab,
+    period: fields.period,
     reply: replyCode(fields.question),
     event: fields.event,
   });

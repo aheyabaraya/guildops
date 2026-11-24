@@ -1,6 +1,6 @@
 # Plan 14 — Face rebuild to the adopted v0.7 screen design
 
-**Status: open.** Implementer: Grok 4.6 (`./bin/grok-implement goals/plans/14-face-rebuild.md`). Verifier: the planning session. Decisions: D52–D59 (screen parts), D57 (look). Source of truth for screens: `sources/docs/SCREEN_DESIGN.md` and the mock `sources/references/screen-design-v0.7.html` (open it as a file; all values there are synthetic).
+**Status: done 2026-11-24.** Implementer: Grok 4.6 (`./bin/grok-implement goals/plans/14-face-rebuild.md`). Verifier: the planning session. Decisions: D52–D59 (screen parts), D57 (look). Source of truth for screens: `sources/docs/SCREEN_DESIGN.md` and the mock `sources/references/screen-design-v0.7.html` (open it as a file; all values there are synthetic).
 
 ## Goal
 
