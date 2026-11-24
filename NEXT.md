@@ -14,6 +14,7 @@
 
 작업 방식(D60): 이 세션이 `goals/plans/NN-*.md` 플랜과 스니펫을 쓰고, `./bin/grok-implement goals/plans/NN-*.md`로 Grok 4.6 xhigh에 넘기고, 결과를 테스트로 검증한다. 실행 순서는 13 → 14 → 16a → 15a → 15 → 16 → 17 → 18 → 19다(`goals/v0.7-direction.md`).
 
+0. **디자인은 v0.7 원안 유지(D66).** v0.8 토큰 초안은 참고만. 바로 기능 구현으로 간다.
 1. **플랜 16a 완료.** 2026-11-24 `guildops_v07` 적용, 표 25개, 산 제약 테스트 4개 통과. 앱은 아직 `public`을 쓰고, 옮기는 일은 15a부터다.
 2. **플랜 15a 세션 권한(D62).** `go_session` 쿠키, 해시 세션, `requireGuildRole` 하나, 총무 초대 링크 세션. RLS는 `app.user_id`.
 3. **플랜 15 웹 배포.** Vercel GuildOps 프로젝트와 `ax-guildops`. 세션 없으면 데모만, 실제 길드는 세션으로.
