@@ -1,0 +1,190 @@
+{
+  "game": "hit2",
+  "display_name": "히트2",
+  "status": "unverified",
+  "verified_by": null,
+  "sources": [
+    {
+      "id": "s1",
+      "url": "https://hit2.nexon.com/news/patch/2476852",
+      "title": "히트2 1/24(수) 패치노트 — 모르타나·아르사딤 전리품 등급 색상",
+      "accessed": "2026-11-24"
+    },
+    {
+      "id": "s2",
+      "url": "https://hit2.nexon.com/customer/faq/2446330",
+      "title": "히트2 FAQ — 클래스 각성·불멸 승급",
+      "accessed": "2026-11-24"
+    },
+    {
+      "id": "s3",
+      "url": "https://hit2.nexon.com/news/notice/2589837",
+      "title": "히트2 공지 — 클래스 변경(희귀~불멸), 스킬 변경(고급~전설)",
+      "accessed": "2026-11-24"
+    },
+    {
+      "id": "s4",
+      "url": "https://hit2.nexon.com/news/patch/3148656",
+      "title": "히트2 패치노트 — 클래식 서버 장비·클래스·펫·스킬북·협동의 전장 길드 보스",
+      "accessed": "2026-11-24"
+    },
+    {
+      "id": "s5",
+      "url": "https://hit2.nexon.com/news/patch/3100779",
+      "title": "히트2 패치노트 — 탈것 등급(일반~고대) 승격",
+      "accessed": "2026-11-24"
+    },
+    {
+      "id": "s6",
+      "url": "https://www.nexongames.co.kr/game/hit2.php",
+      "title": "넥슨게임즈 HIT2 소개 — 무기군 11종 공식 설명",
+      "accessed": "2026-11-24"
+    },
+    {
+      "id": "s7",
+      "url": "https://hit2.nexon.com/main",
+      "title": "히트2 공식 홈 — 클래스 정보",
+      "accessed": "2026-11-24"
+    },
+    {
+      "id": "s8",
+      "url": "https://hit2.nexon.com/guide/charactergrowth/1819358",
+      "title": "히트2 가이드 — 장비공방 마법 부여(일반~전설)",
+      "accessed": "2026-11-24"
+    },
+    {
+      "id": "s9",
+      "url": "https://hit2.nexon.com/community/question/3162788",
+      "title": "히트2 공식 커뮤니티 — 클래식 녹색(고급) 무기, 무기·방어구·장신구",
+      "accessed": "2026-11-24"
+    },
+    {
+      "id": "s10",
+      "url": "https://www.breaknews.com/1223586",
+      "title": "브레이크뉴스 — 히트2 성물 점령전 길드전, 보스 베누카달",
+      "accessed": "2026-11-24"
+    },
+    {
+      "id": "s11",
+      "url": "https://hit2.nexon.com/news/patch/2589779",
+      "title": "히트2 패치노트 — 길드 토너먼트(전투력), 로드 아라운",
+      "accessed": "2026-11-24"
+    },
+    {
+      "id": "s12",
+      "url": "https://shinsm.com/%ed%9e%88%ed%8a%b82-%eb%ac%b4%ea%b3%bc%ea%b8%88-%ec%a7%81%ec%97%85-%ec%b6%94%ec%b2%9c/",
+      "title": "게임다운 — 히트2 클래스 역할 정리(커뮤니티)",
+      "accessed": "2026-11-24"
+    },
+    {
+      "id": "s13",
+      "url": "http://goodman.tistory.com/5394",
+      "title": "히트2 대검·쌍검·둔기 클래스 소개(커뮤니티 블로그)",
+      "accessed": "2026-11-24"
+    },
+    {
+      "id": "s14",
+      "url": "https://hit2.nexon.com/news/patch/2697184",
+      "title": "히트2 패치노트 — 길드 서버 이전, 길드장",
+      "accessed": "2026-11-24"
+    },
+    {
+      "id": "s15",
+      "url": "https://hit2.nexon.com/news/patch/3190467?boardId=1342",
+      "title": "히트2 패치노트 — 탈것 소환 등급 범위·장착 수식어",
+      "accessed": "2026-11-24"
+    }
+  ],
+  "item_grades": [
+    {"name": "일반", "rank": 1, "color_hint": "white", "source": "s1"},
+    {"name": "고급", "rank": 2, "color_hint": "green", "source": "s1"},
+    {"name": "모험가의 행적", "rank": 3, "color_hint": "unspecified", "source": "s1"},
+    {"name": "희귀", "rank": 4, "color_hint": "unspecified", "source": "s1"},
+    {"name": "영웅", "rank": 5, "color_hint": "unspecified", "source": "s1"},
+    {"name": "고대", "rank": 6, "color_hint": "unspecified", "source": "s1"},
+    {"name": "전설", "rank": 7, "color_hint": "unspecified", "source": "s1"},
+    {"name": "불멸", "rank": 8, "color_hint": "unspecified", "source": "s2"}
+  ],
+  "item_categories": [
+    {"name": "무기", "priority_rule_default": "none", "source": "s4"},
+    {"name": "방어구", "priority_rule_default": "none", "source": "s9"},
+    {"name": "장신구", "priority_rule_default": "none", "source": "s4"},
+    {"name": "스킬북", "priority_rule_default": "combat_power", "source": "s4"},
+    {"name": "클래스", "priority_rule_default": "none", "source": "s3"},
+    {"name": "펫", "priority_rule_default": "none", "source": "s4"},
+    {"name": "탈것", "priority_rule_default": "none", "source": "s5"}
+  ],
+  "classes": [
+    {"name": "대검", "role": "tank", "source": "s6"},
+    {"name": "둔기", "role": "tank", "source": "s6"},
+    {"name": "쌍검", "role": "dealer", "source": "s6"},
+    {"name": "지팡이", "role": "dealer", "source": "s6"},
+    {"name": "보주", "role": "support", "source": "s6"},
+    {"name": "활", "role": "dealer", "source": "s6"},
+    {"name": "낫", "role": "dealer", "source": "s6"},
+    {"name": "쌍권총", "role": "dealer", "source": "s6"},
+    {"name": "어검", "role": "dealer", "source": "s6"},
+    {"name": "권갑", "role": "dealer", "source": "s6"},
+    {"name": "석궁", "role": "dealer", "source": "s6"}
+  ],
+  "combat_power": {"name": "전투력", "unit": "", "source": "s11"},
+  "guild_structure": {
+    "ranks": ["길드장", "길드원"],
+    "alliance": false,
+    "source": "s14"
+  },
+  "bosses": [
+    {"name": "아르사딤", "kind": "field", "source": "s1"},
+    {"name": "모르타나", "kind": "field", "source": "s1"},
+    {"name": "광폭한 망령 군주", "kind": "field", "source": "s1"},
+    {"name": "베누카달", "kind": "field", "source": "s10"},
+    {"name": "로드 아라운", "kind": "world", "source": "s11"},
+    {"name": "엔트리온", "kind": "guild", "source": "s4"},
+    {"name": "오더워커", "kind": "guild", "source": "s4"},
+    {"name": "발킨", "kind": "guild", "source": "s4"},
+    {"name": "타우록스", "kind": "guild", "source": "s4"},
+    {"name": "카이론", "kind": "guild", "source": "s4"},
+    {"name": "그림데이모스", "kind": "guild", "source": "s4"},
+    {"name": "라미아", "kind": "guild", "source": "s4"},
+    {"name": "레미아", "kind": "guild", "source": "s4"},
+    {"name": "쿠르카", "kind": "guild", "source": "s4"},
+    {"name": "슬라임 퀸", "kind": "guild", "source": "s4"}
+  ],
+  "screens": {
+    "participation": {
+      "read": ["캐릭터 이름"],
+      "where": "공대창/파티창 이름 열, 채팅의 닉네임",
+      "source": null
+    },
+    "loot": {
+      "read": ["아이템 이름", "등급(색·표기)", "수량", "보스 이름"],
+      "where": "획득 로그/드랍 창, 패치노트의 보스 전리품 표",
+      "source": "s1"
+    },
+    "combat_power": {
+      "read": ["캐릭터 이름", "전투력 숫자"],
+      "where": "캐릭터 정보창, 길드원 목록, 길드 토너먼트 선별 조건의 전투력",
+      "source": "s11"
+    }
+  },
+  "notes": [
+    "status는 unverified. 공식 패치·FAQ 본문은 검색 스니펫으로 표를 확인했고, hit2.nexon.com 일부 페이지는 JS 렌더 없이 본문이 비었다.",
+    "등급 사다리는 종류마다 다르다. 목록은 공식에 나온 등급 이름을 낮은 것부터 한 줄로 모은 것이다.",
+    "전리품 색 표(s1): 아르사딤 쪽은 일반|고급|모험가의 행적|희귀|영웅|고대. 모르타나 쪽은 희귀|영웅|고대|전설. 모험가의 행적은 이 색 표에만 나오고, 장비 승급 사다리 이름은 아니다.",
+    "장비(오리진 마법부여 s8): 일반~희귀 부여 1칸, 영웅 2, 고대 3, 전설 4. 클래식 오픈 장비(s4)는 일반·고급·희귀·영웅만.",
+    "클래스(s2·s3·s4): 일반·고급·희귀·영웅·고대·전설·불멸. 불멸은 클래스 승급 전용. 클래식 오픈은 고대까지.",
+    "스킬/스킬북(s3·s4): 고급·희귀·영웅·고대·전설. 클래식은 전설 스킬북 획득 불가. 스킬에 일반·불멸은 공식 표에 없다.",
+    "탈것(s5·s15): 일반(서투른)·고급(단련된)·희귀(능숙한)·영웅(노련한)·고대(원숙한). 전설·불멸 탈것 사다리는 이 패치에 없다.",
+    "펫(s4): 일반·고급·희귀·영웅·고대. 전설 펫 소환권은 보상 문구에 나오나 펫 사다리 전체로 잠그지 않았다.",
+    "훈장 중 '스페셜' 등급(봉인된 마력의 훈장)은 장신구 계열로 바뀐다고 s4가 적는다. 일반 아이템 사다리에 넣지 않았다.",
+    "색 힌트: s1에 [등급 색상 정보] 표가 있으나 본문 페치에서 칸 색·hex가 비었다. 고급만 공식 커뮤니티(s9)가 '녹색 무기'로 고급을 가리킨다. 희귀=파랑, 영웅=보라 같은 커뮤니티 관례는 공식 hex가 없어 unspecified로 두었다.",
+    "역할: 공식(s6)은 tank/healer/dealer 단어를 쓰지 않고 선봉·조율자·무법자 같은 맛글이다. 대검=tank(선봉, 커뮤니티 s12는 탱커/딜러), 둔기=tank(강인함). 둔기는 블로그(s13)가 탱커형 서포터·버프, s12는 탱커로 적는다. 전담 힐러 클래스는 공식에 없다. 보주=support(조율자, s12는 지원/딜러).",
+    "전투력 단위(점)는 공식 페이지에 표기된 것을 열지 못했다. unit은 빈 문자열.",
+    "길드 직위: 길드장(s14), 길드원(s11 길드원 수)만 공식에서 확인. 부길드장은 출처 없음.",
+    "alliance=false. 성물 점령전 길드전(s10)·길드 토너먼트(s11)는 길드 대 길드 콘텐츠다. 길드 연합/적대 관계 UI 공식 문은 이 조사에서 열지 못했다.",
+    "협동의 전장 길드 보스(s4) 하급: 엔트리온, 오더워커, 발킨, 타우록스, 카이론. 중급: 그림데이모스, 라미아, 레미아, 쿠르카, 슬라임 퀸. 클래식 서버 기준.",
+    "아르사딤은 레시티 연구실 2층, 모르타나는 4층 1채널(수·토 밤 10시, 24시간) — s1.",
+    "로드 아라운은 공허의 격전지 보스(s11). world로 묶었고, 필드/월드 구분 공식 라벨은 확인하지 못했다.",
+    "화면 위치는 인게임 스크린샷을 저장소에서 읽지 않았다. participation source는 null."
+  ]
+}

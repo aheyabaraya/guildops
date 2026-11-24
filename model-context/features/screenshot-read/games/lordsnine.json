@@ -1,0 +1,283 @@
+{
+  "game": "lordsnine",
+  "display_name": "로드나인",
+  "status": "unverified",
+  "verified_by": null,
+  "sources": [
+    {
+      "id": "s1",
+      "url": "https://l9.onstove.com/ko",
+      "title": "로드나인 공식 홈(온스토브) — 열람 시 파트너 크리에이터 투표 오버레이",
+      "accessed": "2026-11-24"
+    },
+    {
+      "id": "s2",
+      "url": "http://www.gamey.kr/news/articleView.html?idxno=3008991",
+      "title": "게임와이 — 로드나인 무기 9종(맨손·전투봉·활·석궁·전투 방패·지팡이·검과 방패·단검·대검)",
+      "accessed": "2026-11-24"
+    },
+    {
+      "id": "s3",
+      "url": "https://www.gamevu.co.kr/news/articleView.html?idxno=33814",
+      "title": "게임뷰 — 로드나인 아홉 가지 무기 특성과 역할",
+      "accessed": "2026-11-24"
+    },
+    {
+      "id": "s4",
+      "url": "https://www.gameple.co.kr/news/articleView.html?idxno=210306",
+      "title": "게임플 — 길드 보스 레이드(아이기스·위티아), 희귀·영웅 장비, 집결·지휘관",
+      "accessed": "2026-11-24"
+    },
+    {
+      "id": "s5",
+      "url": "https://www.gametoc.co.kr/news/articleView.html?idxno=84002",
+      "title": "게임톡 — 히든 직업 혹한의 기사, 장인 등급 어빌리티, 보스 로데릭, 전설 어빌리티",
+      "accessed": "2026-11-24"
+    },
+    {
+      "id": "s6",
+      "url": "https://www.gametoc.co.kr/news/articleView.html?idxno=92769",
+      "title": "게임톡 — 월드 레이드 잊혀진 사원, 보스 운명의 유해 야마, 최대 신화 등급 장비, 길드 대련장 전투력",
+      "accessed": "2026-11-24"
+    },
+    {
+      "id": "s7",
+      "url": "https://v.daum.net/v/20240715144228023",
+      "title": "게임톡(다음) — 아바타 등급 영웅·전설·신화",
+      "accessed": "2026-11-24"
+    },
+    {
+      "id": "s8",
+      "url": "https://vortexgaming.io/postdetail/563052",
+      "title": "Vortex Gaming — 희귀(파템)·영웅·전설 장비, 투력(전투력)",
+      "accessed": "2026-11-24"
+    },
+    {
+      "id": "s9",
+      "url": "http://www.gamey.kr/news/articleView.html?idxno=3009076",
+      "title": "게임와이 — 맨손 회복 스킬, 무기 스킬북",
+      "accessed": "2026-11-24"
+    },
+    {
+      "id": "s10",
+      "url": "https://www.gametoc.co.kr/news/articleView.html?idxno=83367",
+      "title": "게임톡 — 길드 보스 레이드 희귀~영웅 장비·장신구, 집결 50인",
+      "accessed": "2026-11-24"
+    },
+    {
+      "id": "s11",
+      "url": "https://canfactory.tistory.com/1928",
+      "title": "커뮤니티 — 무기 마스터리와 스킬북 습득",
+      "accessed": "2026-11-24"
+    },
+    {
+      "id": "s12",
+      "url": "https://www.youtube.com/watch?v=sNiTfv_ufZ4",
+      "title": "커뮤니티 영상 — 초반 High Grade(고급) 장비, 희귀 드랍",
+      "accessed": "2026-11-24"
+    }
+  ],
+  "item_grades": [
+    {
+      "name": "고급",
+      "rank": 1,
+      "color_hint": "unspecified",
+      "source": "s12"
+    },
+    {
+      "name": "희귀",
+      "rank": 2,
+      "color_hint": "unspecified",
+      "source": "s4"
+    },
+    {
+      "name": "영웅",
+      "rank": 3,
+      "color_hint": "unspecified",
+      "source": "s4"
+    },
+    {
+      "name": "전설",
+      "rank": 4,
+      "color_hint": "unspecified",
+      "source": "s8"
+    },
+    {
+      "name": "신화",
+      "rank": 5,
+      "color_hint": "unspecified",
+      "source": "s6"
+    }
+  ],
+  "item_categories": [
+    {
+      "name": "무기",
+      "priority_rule_default": "none",
+      "source": "s3"
+    },
+    {
+      "name": "방어구",
+      "priority_rule_default": "none",
+      "source": "s4"
+    },
+    {
+      "name": "장신구",
+      "priority_rule_default": "none",
+      "source": "s4"
+    },
+    {
+      "name": "스킬북",
+      "priority_rule_default": "combat_power",
+      "source": "s11"
+    },
+    {
+      "name": "아바타",
+      "priority_rule_default": "none",
+      "source": "s7"
+    },
+    {
+      "name": "탈것",
+      "priority_rule_default": "none",
+      "source": "s4"
+    },
+    {
+      "name": "어빌리티",
+      "priority_rule_default": "none",
+      "source": "s5"
+    }
+  ],
+  "classes": [
+    {
+      "name": "대검",
+      "role": "dealer",
+      "source": "s3"
+    },
+    {
+      "name": "단검",
+      "role": "dealer",
+      "source": "s3"
+    },
+    {
+      "name": "검과 방패",
+      "role": "tank",
+      "source": "s3"
+    },
+    {
+      "name": "전투 방패",
+      "role": "tank",
+      "source": "s3"
+    },
+    {
+      "name": "지팡이",
+      "role": "dealer",
+      "source": "s3"
+    },
+    {
+      "name": "석궁",
+      "role": "dealer",
+      "source": "s3"
+    },
+    {
+      "name": "활",
+      "role": "dealer",
+      "source": "s3"
+    },
+    {
+      "name": "전투봉",
+      "role": "dealer",
+      "source": "s3"
+    },
+    {
+      "name": "맨손",
+      "role": "healer",
+      "source": "s9"
+    },
+    {
+      "name": "혹한의 기사",
+      "role": "dealer",
+      "source": "s5"
+    }
+  ],
+  "combat_power": {
+    "name": "전투력",
+    "unit": "",
+    "source": "s6"
+  },
+  "guild_structure": {
+    "ranks": [],
+    "alliance": false,
+    "source": "s4"
+  },
+  "bosses": [
+    {
+      "name": "아이기스",
+      "kind": "guild",
+      "source": "s4"
+    },
+    {
+      "name": "위티아",
+      "kind": "guild",
+      "source": "s4"
+    },
+    {
+      "name": "로데릭",
+      "kind": "field",
+      "source": "s5"
+    },
+    {
+      "name": "운명의 유해, 야마",
+      "kind": "world",
+      "source": "s6"
+    }
+  ],
+  "screens": {
+    "participation": {
+      "read": [
+        "캐릭터 이름"
+      ],
+      "where": "파티/집결 창 이름, 파티·집결 채팅의 닉네임",
+      "source": "s4"
+    },
+    "loot": {
+      "read": [
+        "아이템 이름",
+        "등급(색·표기)",
+        "수량",
+        "보스 이름"
+      ],
+      "where": "길드 보스·월드 레이드 전리품 창, 획득 로그",
+      "source": "s4"
+    },
+    "combat_power": {
+      "read": [
+        "캐릭터 이름",
+        "전투력 숫자"
+      ],
+      "where": "캐릭터 정보창, 길드 아지트 대련장의 전투력 측정",
+      "source": "s6"
+    }
+  },
+  "notes": [
+    "status는 unverified. 공식 홈 s1은 열었으나 파트너 크리에이터 투표 오버레이가 본문을 가렸다. 무기·등급·보스는 공개 보도(게임플·게임톡·게임뷰·게임와이)를 공식에 가깝게 썼다.",
+    "고정 직업이 없다. 무기 마스터리 9종과 어빌리티 3+3 조합으로 직업이 정해진다(s3·s5). classes 목록은 스크린샷에 자주 나올 무기 이름과, 보도된 히든 직업 하나다.",
+    "검과 방패는 s3가 탱커와 딜러 양쪽이라고 적는다. 역할은 tank로 두었다. 전투 방패는 아군 보호 탱커(s2·s3).",
+    "맨손: 개발 소개는 대규모 전투 변수(s3). 게임와이(s9)는 회복의 강타·보호막으로 힐러라고 적는다. 역할은 healer. support로 읽을 여지도 있다.",
+    "혹한의 기사는 히든 직업(s5). 장인 등급 어빌리티 조합. PvP 특화 마법사로 소개. 시작 무기가 아니다.",
+    "유튜브·커뮤니티에만 있는 직업 이름(헌터, 다크랜서, 스트라이커, 디스트로이어, 베놈, 블리츠블레이드, 검성, 마에스트로 등)은 보도에 없어 목록에 넣지 않았다.",
+    "장비 등급: 길드 보스 보상이 희귀 혹은 영웅(s4·s10). 커뮤니티(s8)는 고급에서 시작해 희귀(파템)·영웅·전설을 쓴다. 월드 레이드 보상은 최대 신화 등급 장비(s6).",
+    "아바타 등급은 영웅·전설·신화(s7). 장비 신화와 아바타 신화가 같은 색인지는 공식 색표를 열지 못했다.",
+    "장인(s5)은 어빌리티 등급이다. 장비 사다리(고급~신화)와 다르다. rank 6은 목록 순서일 뿐 장비보다 위라는 뜻이 아니다.",
+    "에픽을 아이템 등급으로 쓰는 2025-11 커뮤니티 제목은 본문에서 장비 등급으로 확인하지 못해 목록에 넣지 않았다.",
+    "일반 장비 등급은 보도에서 장비 사다리로 잠그지 못했다. 어빌리티 '일반 몬스터'와 섞지 말 것.",
+    "색 hex는 출처에 없다. color_hint는 unspecified.",
+    "전투력: 길드 아지트 대련장에서 전투력을 측정한다(s6). 커뮤니티(s8)는 투력(전투력)이라고도 부른다. 화면 표기는 전투력으로 두었다. 단위는 공식에 없어 unit은 빈 문자열.",
+    "길드 직위 전체 목록(길드장·부길드장 등)은 열지 못했다. ranks는 빈 배열. 집결 시스템의 지휘관(s4)은 길드 직위가 아니라 50인 집결 부대 역할이다.",
+    "alliance=false. 길드 연합 공식 문은 열지 못했다.",
+    "아이기스(60레벨, 길드 10레벨), 위티아(80레벨, 길드 14레벨)는 5단계 길드 보스의 1단계와 5단계(s4). 중간 3단계 보스 이름은 이 기사에 없다.",
+    "로데릭은 필드 보스로 단정하는 공식 라벨은 없고, 어빌리티 드랍 보스(s5)다. kind는 field.",
+    "운명의 해골이라는 이름은 이 조사에서 열지 못했다. 월드 레이드 보스 표기는 '운명의 유해, 야마'(s6).",
+    "화면 위치는 인게임 스크린샷을 저장소에서 읽지 않았다. 집결·대련장 위치는 보도 문장이다.",
+    "2026-11-24 검증: '장인'은 아이템 희귀도 등급이 아니다. 게임톡 84002는 어빌리티 등급, 92769는 아이템 이름 '장인 승급서'로 쓴다. 신화 위 등급으로 두지 않는다.",
+    "2026-11-24 검증: 고급→희귀→영웅→전설→신화 순서를 한 출처가 순서대로 적은 것은 아직 확인하지 못했다. 개별 언급을 모은 순서다."
+  ]
+}
