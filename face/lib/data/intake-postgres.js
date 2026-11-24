@@ -87,7 +87,7 @@ export function intakePostgresMethods(asUser) {
             ${asHash(workbookHash)},
             ${fileName || "workbook.xlsx"},
             'preview',
-            ${actorId}::uuid
+            ${actorId || null}::uuid
           )
           returning id, guild_id, file_name, status, workbook_hash, committed_at
         `;
@@ -166,7 +166,7 @@ export function intakePostgresMethods(asUser) {
             ${intakeId}::uuid,
             ${Number(tabIndex)}::int,
             ${area},
-            ${actorId}::uuid
+            ${actorId || null}::uuid
           )
         `;
         return { ok: true, area };
@@ -174,7 +174,7 @@ export function intakePostgresMethods(asUser) {
     },
     async commitIntake({ intakeId, actorId }) {
       return asUser(actorId, async (tx) => {
-        await tx`select guildops_v07.intake_commit(${intakeId}::uuid, ${actorId}::uuid)`;
+        await tx`select guildops_v07.intake_commit(${intakeId}::uuid, ${actorId || null}::uuid)`;
         return { ok: true, status: "committed" };
       });
     },
@@ -297,7 +297,7 @@ export function intakePostgresMethods(asUser) {
         const next = accept ? "accepted" : "rejected";
         await tx`
           update guildops_v07.roster_proposals
-          set status = ${next}, decided_by = ${actorId}::uuid
+          set status = ${next}, decided_by = ${actorId || null}::uuid
           where id = ${proposal.id}
         `;
         let characterId = null;

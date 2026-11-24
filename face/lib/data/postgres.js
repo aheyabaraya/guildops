@@ -345,7 +345,7 @@ export function createPostgresStore() {
               ${eventId}::uuid,
               ${method},
               ${Number(saleMinor) || 0}::bigint,
-              ${actorId}::uuid,
+              ${actorId || null}::uuid,
               ${tx.json(extra)}::jsonb
             )
           `;
@@ -465,7 +465,7 @@ export function createPostgresStore() {
           err.code = "run_missing";
           throw err;
         }
-        await tx`select guildops_v07.approve_settlement(${id}::uuid, ${actorId}::uuid)`;
+        await tx`select guildops_v07.approve_settlement(${id}::uuid, ${actorId || null}::uuid)`;
         const posted = await tx`
           select guildops_v07.post_settlement(${id}::uuid, ${idemKey || id}) as n
         `;
@@ -523,7 +523,7 @@ export function createPostgresStore() {
         const rows = await tx`
           select id
           from guildops_v07.insert_session(
-            ${userId}::uuid,
+            ${userId || null}::uuid,
             ${tokenHash},
             ${provider || "invite"},
             ${expiresAt}
@@ -544,7 +544,7 @@ export function createPostgresStore() {
           from guildops_v07.memberships m
           left join guildops_v07.characters c
             on c.owner_user_id = m.user_id and c.guild_id = m.guild_id
-          where m.user_id = ${userId}::uuid and m.guild_id = guildops_v07.guild_uuid(${guildId})
+          where m.user_id = ${userId || null}::uuid and m.guild_id = guildops_v07.guild_uuid(${guildId})
           limit 1
         `;
         const row = rows[0];
@@ -568,7 +568,7 @@ export function createPostgresStore() {
       try {
         return await asUser(userId, async (tx) => {
           const rows = await tx`
-            select is_admin from guildops_v07.users where id = ${userId}::uuid
+            select is_admin from guildops_v07.users where id = ${userId || null}::uuid
           `;
           return Boolean(rows[0]?.is_admin);
         });

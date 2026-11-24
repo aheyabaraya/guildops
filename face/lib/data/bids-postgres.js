@@ -36,13 +36,13 @@ export function bidsPostgresMethods(asUser) {
       return asUser(userId, async (tx) => {
         const roleRows = await tx`
           select role from guildops_v07.memberships
-          where user_id = ${userId}::uuid and guild_id = guildops_v07.guild_uuid(${guildId})
+          where user_id = ${userId || null}::uuid and guild_id = guildops_v07.guild_uuid(${guildId})
           limit 1
         `;
         const role = roleRows[0]?.role || "";
         const charRows = await tx`
           select id from guildops_v07.characters
-          where owner_user_id = ${userId}::uuid and guild_id = guildops_v07.guild_uuid(${guildId})
+          where owner_user_id = ${userId || null}::uuid and guild_id = guildops_v07.guild_uuid(${guildId})
           limit 1
         `;
         const auctions = await tx`
@@ -152,7 +152,7 @@ export function bidsPostgresMethods(asUser) {
             ${category || ""},
             ${Number(qty) || 1}::int,
             ${Number(startMinor) || 0}::bigint,
-            ${actorId}::uuid
+            ${actorId || null}::uuid
           ) as id
         `;
         return { ok: true, id: String(rows[0].id) };
@@ -166,7 +166,7 @@ export function bidsPostgresMethods(asUser) {
             ${characterId}::uuid,
             ${Number(min)}::bigint,
             ${Number(max)}::bigint,
-            ${actorId}::uuid
+            ${actorId || null}::uuid
           )
         `;
         return { ok: true };
@@ -178,7 +178,7 @@ export function bidsPostgresMethods(asUser) {
           select guildops_v07.withdraw_bid(
             ${auctionId}::uuid,
             ${characterId}::uuid,
-            ${actorId}::uuid
+            ${actorId || null}::uuid
           )
         `;
         return { ok: true };
@@ -187,7 +187,7 @@ export function bidsPostgresMethods(asUser) {
     async closeAuction({ auctionId, actorId }) {
       return asUser(actorId, async (tx) => {
         const rows = await tx`
-          select guildops_v07.close_auction(${auctionId}::uuid, ${actorId}::uuid) as n
+          select guildops_v07.close_auction(${auctionId}::uuid, ${actorId || null}::uuid) as n
         `;
         return { ok: true, count: Number(rows[0]?.n || 0) };
       });
@@ -198,7 +198,7 @@ export function bidsPostgresMethods(asUser) {
           select guildops_v07.extend_auction(
             ${auctionId}::uuid,
             ${Number(hours) || 24}::int,
-            ${actorId}::uuid
+            ${actorId || null}::uuid
           ) as closes_at
         `;
         return { ok: true, closesAt: rows[0]?.closes_at };
@@ -210,7 +210,7 @@ export function bidsPostgresMethods(asUser) {
           select guildops_v07.cancel_auction_result(
             ${Number(resultId)}::bigint,
             ${reason || ""},
-            ${actorId}::uuid
+            ${actorId || null}::uuid
           )
         `;
         return { ok: true };
