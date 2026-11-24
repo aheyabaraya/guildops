@@ -31,7 +31,7 @@
 | 채택 | `wiki/decisions.md` | PR 마무리 때 확인. 채팅 한 줄은 결정이 아님 |
 | 조사 | `wiki/findings.md` | 채택 전 제안 |
 | 화면 설계 | `sources/docs/SCREEN_DESIGN.md`, `sources/references/screen-design-v0.7.html` | 2026-11-24 채택 |
-| DB 설계 | `sources/docs/DB_TENANCY_v0.7.md` | D58. 게임·길드·캐릭터 UUID 테넌트 |
+| DB 설계 | `sources/docs/DB_TENANCY_v0.7.md`, `schema/v07/` | D58. 적용은 `./bin/guildops-v07-apply` |
 | 구현 위임 | `bin/grok-implement`, `AGENTS.md` 구현 위임 절 | D60. Grok 4.6 xhigh |
 | 칸·병합 현재본 | `sources/docs/DASHBOARD_SPEC.md`, `sources/docs/SHEET_MERGE.md` | 첫 화면과 시트 배치. 세션을 열면 읽는다 |
 | 구현 메모 | `goals/v0.7-direction.md` | ax-agent와 길드 면을 같이 만드는 다음 손. 코드가 아니다 |

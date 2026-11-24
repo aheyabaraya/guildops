@@ -108,6 +108,8 @@ flowchart TB
 
 GET은 DualConn에서 원격을 다시 치지 않는다. 보탐·반영 POST의 쓰기는 커밋 때 원격에 간다. `executescript`는 DualConn에서 거절한다.
 
+v0.7 테넌트 SQL은 `schema/v07/`이다. 적용은 `./bin/guildops-v07-apply`가 링크된 `ax-guildops`에 스키마 `guildops_v07`만 만든다. `public` 26표는 그대로다. 묶음 표는 UUID, 하위 표는 bigint identity, 길드 안 참조는 복합 외래키다. 세션 표는 `token_hash`만 둔다. 모델 호출은 `model_usage_logs`에 토큰·비용만 남긴다. 기본 `serve`는 아직 SQLite 초안을 읽는다.
+
 ## 표 묶음
 
 게임마다 데이터베이스를 복제하지 않는다. 표 이름은 SQLite · Prisma · `schema/review/apply.sql`이 같다. Phase 0 잠금이 아니다.
@@ -184,7 +186,8 @@ sequenceDiagram
 | `adapters/` | 게임별 셀 → 제안. 전투력은 스펙 |
 | `check/check_mapping_proposal.py` | allowlist, 출처, 승인된 금액 오인 거부 |
 | `schema/draft/schema.sql` | 로컬 초안 표 |
-| `schema/review/apply.sql` | `ax-guildops` DDL. INSERT 없음 |
+| `schema/review/apply.sql` | `ax-guildops` `public` DDL. INSERT 없음 |
+| `schema/v07/` | `guildops_v07` 테넌트 DDL·RLS·합성 시드 |
 | `model-context/features/` | 제품 팩. `./bin/grok-feature` |
 | `ax-agent/` | 제작 그래프. `serve`는 호출하지 않는다 |
 

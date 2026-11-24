@@ -182,7 +182,7 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 | 내판가는 초안 예산 | 내판가 = 입찰 시작가. 봉인 범위 입찰 → 우선 룰(기본 스킬류 = 전투력 우선) → 일반 자동 입찰 경매(2위 + 단위) → 동률 공개 추첨 → 낙찰가가 분배 예산 | D54 |
 | 전투력은 시트의 스펙 필드 | 전투력 스크린샷 입력, 시각별 스냅샷 | D59 |
 | 7일 대시보드 | 1일 / 7일 / 1달 선택. **플랜 14가 Next 면에 들어왔다.** | D59 |
-| TEXT 키, 길드 범위는 앱 코드 | 묶음 표 UUID·하위 표 bigint, 게임→길드→캐릭터 복합 외래키 테넌트, RLS | D58 |
+| TEXT 키, 길드 범위는 앱 코드 | 묶음 표 UUID·하위 표 bigint, 게임→길드→캐릭터 복합 외래키 테넌트, RLS. **플랜 16a가 `guildops_v07`에 들어왔다.** 기본 serve는 아직 SQLite TEXT 키다 | D58 |
 | 역할은 쿠키·주소의 합성 사용자 | 세션 쿠키 → 사용자 → 멤버십 → 역할, 한 함수가 판정. Discord 전에는 초대 링크 세션. 세션 없으면 데모만 | D62 |
 | 스샷 없음 | 스샷은 읽은 즉시 지움. 로컬 `claude -p` Haiku 5.5, 배포 Anthropic API | D61 |
 | 왼쪽 길드·은행·자기 현황·메모, 돌판·청동 재질 | 메인 = 캐릭터별 내 현황. 영역 = 길드관리 / 은행관리 / 기타메모. 둥근·컴팩트·저채도 토큰. **플랜 14가 Next 면에 들어왔다.** 스크린샷 입력·입찰은 다음 플랜 | D55, D57 |
@@ -195,4 +195,4 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 
 ## 다음 손
 
-플랜 11(분류 진입점, 라이브 화면 JSON)과 플랜 14(면 재작성)는 들어왔다. 플랜 12는 v0.7 플랜 16(시트 공식 분배)에 합쳤다. 다음은 v0.7 플랜 16a DB 테넌트다. 칸 잠금은 `sources/docs/DASHBOARD_SPEC.md`. 플랜은 `goals/v0.7-direction.md`. 공개 URL은 없다.
+플랜 11(분류 진입점, 라이브 화면 JSON)과 플랜 14(면 재작성)는 들어왔다. 플랜 16a SQL·검사는 `schema/v07/`와 `python3 check/check_v07_schema.py`다. 원격 적용은 `./bin/guildops-v07-apply`. 플랜 12는 v0.7 플랜 16(시트 공식 분배)에 합쳤다. 적용 뒤 다음은 플랜 15a 세션 권한이다. 칸 잠금은 `sources/docs/DASHBOARD_SPEC.md`. 플랜은 `goals/v0.7-direction.md`. 공개 URL은 없다.

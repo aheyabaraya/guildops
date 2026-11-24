@@ -1,6 +1,6 @@
 # 위키 상태
 
-갱신: 로컬 초안 `0.2.8`. 목적과 분리된 구현 상태는 `STATUS.md`와 같다. 문서 지도는 `wiki/INDEX.md`다. 끝난 플랜은 `goals/archive/`다. `ax-guildops`에 표·합성 시드·RLS가 있다. 기본 `serve`는 SQLite다. `serve --remote`는 DualConn이다. 조회는 캐시, 쓰기는 원격이다.
+갱신: 로컬 초안 `0.2.8`. 목적과 분리된 구현 상태는 `STATUS.md`와 같다. 문서 지도는 `wiki/INDEX.md`다. 끝난 플랜은 `goals/archive/`다. `ax-guildops`에 `public` 표가 있다. v0.7 테넌트 SQL은 `schema/v07/`이다. 기본 `serve`는 SQLite다. `serve --remote`는 DualConn이다. 조회는 캐시, 쓰기는 원격이다.
 
 ## 있는 것
 
@@ -16,7 +16,7 @@
 - 시트 MCP 넷. 원장 반영 도구 없음. 검사는 합성 시트
 - 세션 묶음 `ax-agent/sessions/service-face-v0.5/`. `serve`는 그래프를 호출하지 않음
 - 제품 팩 `model-context/features/`, 노드 팩 `ax-agent/model-context/`
-- `ax-guildops` 공개 스키마 표 26개, RLS, 합성 시드. DualConn
+- `ax-guildops` 공개 스키마 표 26개, RLS, 합성 시드. DualConn. v0.7 테넌트 SQL `schema/v07/`(플랜 16a, 묶음 UUID·하위 bigint·복합 외래키)
 - 칸 규격 `sources/docs/DASHBOARD_SPEC.md`, 병합 `sources/docs/SHEET_MERGE.md`
 - 지금 동작 `sources/docs/FUNCTIONAL_SPEC.md`, `sources/docs/REQUIREMENTS.md`, `sources/docs/ARCHITECTURE.md`. 로컬 확인 주소와 DualConn·표 묶음 다이어그램이 있다
 - 문서 원본은 `sources/`. 매핑 계약은 `model-context/contracts/`. 어댑터는 게임 패키지와 그 `test/`
@@ -26,8 +26,7 @@
 
 ## 없는 것
 
-- v0.7 기능 코드: 스크린샷 인식, 게임 프로필, 시트 공식 분배 함수, 사전 입찰·추첨, 웹 배포
-- UUID·복합 외래키 테넌트 스키마(D58 설계만 있음)
+- v0.7 기능 코드: 스크린샷 인식, 게임 프로필, 시트 공식 분배 함수, 사전 입찰·추첨, 웹 배포, 세션 권한
 
 - min이 승인한 canonical 필드 사전, 정책 카탈로그, ERD, SQL 잠금
 - 실제 워크북 셀의 저장소 적재. 로컬 변환은 `var/`만 쓴다. Discord 로그인, OCR, 공식 게임 API
@@ -40,4 +39,4 @@
 
 ## 다음으로 미룬 일
 
-다음 손은 `NEXT.md`다. 플랜 14는 들어왔고 다음은 16a DB 테넌트다. Discord, OCR, 공개 배포, Phase 0 잠금은 아직이다. 포트폴리오 BACKLOG 측정 DoD는 이 저장소 완료가 아니다.
+다음 손은 `NEXT.md`다. 플랜 16a SQL은 들어왔고 원격 적용 뒤 15a 세션 권한이다. Discord, OCR, 공개 배포, Phase 0 잠금은 아직이다. 포트폴리오 BACKLOG 측정 DoD는 이 저장소 완료가 아니다.

@@ -561,3 +561,15 @@
 - D61: 스샷은 저장하지 않고 읽은 즉시 지운다. 로컬 `claude -p --model claude-haiku-5-5`, 배포 때 Anthropic API.
 - D62: 세션 기준 권한(`go_session` → 해시 세션 → 사용자 → 멤버십 → 역할, `requireGuildRole` 하나). Discord 전에는 초대 링크 세션. D56은 "세션 있어야 실제 길드"로 고쳤다.
 - 플랜 순서에 15a 세션 권한을 16a 뒤, 15 배포 앞에 넣었다.
+
+## 0.2.8 기록 — 2026-11-24 — 플랜 16a DB 테넌트 스키마
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다. 새 D##는 없다.
+
+- `schema/v07/`에 테넌트 DDL·RLS·합성 시드를 두었다. 적용은 `./bin/guildops-v07-apply`가 `guildops_v07`만 만든다. `public`은 건드리지 않는다.
+- 묶음 표는 UUID, 하위 표는 bigint identity, 길드 안 참조는 복합 외래키다. 세션은 `token_hash`만 둔다.
+- 모델 호출 기록은 `model_usage_logs`다. 이미지·프롬프트 원문은 칸과 인자를 거절한다.
+- 정적 검사는 `python3 check/check_v07_schema.py`, 적용은 `./bin/guildops-v07-apply`, 산 제약은 `GUILDOPS_V07_LIVE=1 python3 -m unittest service.test_v07_remote`다.
+- V13과 V20의 표는 R44·R45로 옮겼다. 다음 손은 플랜 15a다.
+
+- 2026-11-24: 이 세션이 `./bin/guildops-v07-apply`로 `guildops_v07`을 적용했다(표 25개). `GUILDOPS_V07_LIVE=1` 산 제약 테스트 4개 통과. `public`은 바뀌지 않았다.

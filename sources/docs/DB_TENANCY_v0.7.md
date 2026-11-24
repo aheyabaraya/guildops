@@ -1,6 +1,6 @@
 # DB 설계 v0.7 — 게임·길드·캐릭터 독립 테넌트
 
-상태: **설계. 코드 아님.** 결정 D58·D61·D62(`wiki/decisions.md`). 대상은 `ax-guildops` 하나. 이 문서가 R1의 "DB는 하나"를 고쳐 쓴다. 적용 순서는 `goals/v0.7-direction.md` 플랜 16 앞(16a). 지금 `schema/draft/schema.sql`과 `prisma/schema.prisma`는 이 설계 전의 초안이다.
+상태: **적용됨 2026-11-24.** `ax-guildops`의 스키마 `guildops_v07`에 표 25개. 산 제약 테스트 `GUILDOPS_V07_LIVE=1 python3 -m unittest service.test_v07_remote` 4개 통과. 결정 D58·D61·D62·D64(`wiki/decisions.md`). SQL은 `schema/v07/`. 적용은 `./bin/guildops-v07-apply`가 링크된 `ax-guildops`에 스키마 `guildops_v07`만 만든다. `public` 초안 26표는 그대로다. Phase 0 잠금이 아니다. 대상은 `ax-guildops` 하나. 이 문서가 R1의 "DB는 하나"를 고쳐 쓴다. `schema/draft/schema.sql`과 `prisma/schema.prisma`는 로컬 초안이다.
 
 ## 1. 문제
 
