@@ -11,12 +11,12 @@ export async function resolveGuildAccess({
   store: givenStore,
 } = {}) {
   const store = givenStore || getStore();
-  const guild = await store.getGuild(guildId);
   let session = await readSession(store, cookieValue);
   const hint = ROLES.includes(roleHint) ? roleHint : "";
   if (!session && allowDevRoleOverride() && hint) {
     session = await store.sessionForRole(guildId, hint);
   }
+  const guild = await store.getGuild(guildId, session?.userId);
   if (guild?.isDemo) {
     if (session) {
       const access = await requireGuildRole(store, session, guildId, ALL_ROLES);
@@ -74,14 +74,14 @@ export async function resolveWriteAccess({
   store: givenStore,
 } = {}) {
   const store = givenStore || getStore();
-  const guild = await store.getGuild(guildId);
-  if (guild?.isDemo) {
-    return { ok: false, status: 403, store, guild, session: null, demo: true };
-  }
   let session = await readSession(store, cookieValue);
   const hint = ROLES.includes(roleHint) ? roleHint : "";
   if (!session && allowDevRoleOverride() && hint) {
     session = await store.sessionForRole(guildId, hint);
+  }
+  const guild = await store.getGuild(guildId, session?.userId);
+  if (guild?.isDemo) {
+    return { ok: false, status: 403, store, guild, session: null, demo: true };
   }
   const access = await requireGuildRole(store, session, guildId, roles);
   if (!access.ok) {

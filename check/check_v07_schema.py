@@ -16,6 +16,7 @@ TENANCY_SQL = ROOT / "schema" / "v07" / "001_tenancy.sql"
 RLS_SQL = ROOT / "schema" / "v07" / "002_rls.sql"
 SEED_SQL = ROOT / "schema" / "v07" / "003_seed_synthetic.sql"
 EXTRA_SQL = ROOT / "schema" / "v07" / "004_demo_and_invites.sql"
+APP_ROLE_SQL = ROOT / "schema" / "v07" / "005_app_role.sql"
 ALLOWED_SCHEMA = "guildops_v07"
 ALLOWED_PROJECT = "ax-guildops"
 
@@ -124,6 +125,8 @@ TABLE_QUAL_RE = re.compile(
     r"from|"
     r"join|"
     r"update|"
+    r"create\s+(?:or\s+replace\s+)?function|"
+    r"alter\s+function|"
     r"drop\s+policy(?:\s+if\s+exists)?\s+[A-Za-z_][A-Za-z0-9_]*\s+on|"
     r"create\s+policy\s+[A-Za-z_][A-Za-z0-9_]*\s+on|"
     r"create\s+index(?:\s+if\s+not\s+exists)?\s+[A-Za-z_][A-Za-z0-9_]*\s+on"
@@ -430,6 +433,70 @@ def seed_reasons(seed_sql: str) -> list[str]:
     return _unique(reasons)
 
 
+CREATE_FN_RE = re.compile(
+    r"create\s+(?:or\s+replace\s+)?function\b",
+    re.IGNORECASE,
+)
+DEFINER_FUNS = ("find_session", "insert_session", "revoke_session", "redeem_invite")
+
+
+def _policy_statements(sql: str) -> list[str]:
+    text = wipe_strings(strip_sql_comments(sql))
+    out: list[str] = []
+    for match in re.finditer(r"create\s+policy\b", text, re.IGNORECASE):
+        i = match.start()
+        depth = 0
+        j = i
+        while j < len(text):
+            ch = text[j]
+            if ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth = max(0, depth - 1)
+            elif ch == ";" and depth == 0:
+                out.append(text[i:j])
+                break
+            j += 1
+    return out
+
+
+def _function_headers(sql: str) -> list[str]:
+    text = wipe_strings(strip_sql_comments(sql))
+    out: list[str] = []
+    for match in CREATE_FN_RE.finditer(text):
+        rest = text[match.start() :]
+        as_match = re.search(r"\bas\s+\$\$", rest, re.IGNORECASE)
+        if not as_match:
+            continue
+        out.append(rest[: as_match.start()])
+    return out
+
+
+def app_role_reasons(sql: str) -> list[str]:
+    reasons: list[str] = []
+    lowered = wipe_strings(strip_sql_comments(sql)).lower()
+    if "guildops_app" not in lowered or "nologin" not in lowered:
+        reasons.append("app_role_missing")
+    for stmt in _policy_statements(sql):
+        if not re.search(r"\bto\s+guildops_app\b", stmt, re.IGNORECASE):
+            reasons.append("policy_role_missing")
+            break
+    for header in _function_headers(sql):
+        if not re.search(r"security\s+definer", header, re.IGNORECASE):
+            continue
+        if not re.search(r"set\s+search_path", header, re.IGNORECASE):
+            reasons.append("definer_search_path_missing")
+            break
+        if "pg_temp" not in header.lower() or ALLOWED_SCHEMA not in header.lower():
+            reasons.append("definer_search_path_missing")
+            break
+    for name in DEFINER_FUNS:
+        if name not in lowered:
+            reasons.append("definer_function_missing")
+            break
+    return _unique(reasons)
+
+
 def extra_reasons(sql: str) -> list[str]:
     reasons: list[str] = []
     if ALLOWED_PROJECT not in sql:
@@ -482,12 +549,15 @@ def main() -> int:
         rls_sql = RLS_SQL.read_text(encoding="utf-8")
         seed_sql = SEED_SQL.read_text(encoding="utf-8")
         extra_sql = EXTRA_SQL.read_text(encoding="utf-8")
+        app_sql = APP_ROLE_SQL.read_text(encoding="utf-8")
     except OSError:
         sys.stdout.write("guildops-v07-schema-check\nsuite: FAIL\nreasons: packet_unreadable\n")
         return 1
     reasons = evaluate(tenancy_sql, rls_sql, complete=True)
     reasons += seed_reasons(seed_sql)
     reasons += extra_reasons(extra_sql)
+    reasons += extra_reasons(app_sql)
+    reasons += app_role_reasons(app_sql)
     reasons = _unique(reasons)
     sys.stdout.write(render(reasons))
     return 0 if not reasons else 1

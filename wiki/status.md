@@ -20,7 +20,7 @@
 - 칸 규격 `sources/docs/DASHBOARD_SPEC.md`, 병합 `sources/docs/SHEET_MERGE.md`
 - 지금 동작 `sources/docs/FUNCTIONAL_SPEC.md`, `sources/docs/REQUIREMENTS.md`, `sources/docs/ARCHITECTURE.md`. 로컬 확인 주소와 DualConn·표 묶음 다이어그램이 있다
 - 문서 원본은 `sources/`. 매핑 계약은 `model-context/contracts/`. 어댑터는 게임 패키지와 그 `test/`
-- 로컬 Next 면은 내 현황 메인과 길드관리·은행관리·기타메모다. 기간은 1일·7일·1달이다. 분류와 화면 JSON 진입점이 있다. 라이브 면은 `var/`를 읽는다. 테스트 면은 합성이다. 세션 쿠키 `go_session`과 초대 링크, 데모 길드 읽기는 플랜 15a. 데이터 층은 `face/lib/data/`. SQL 분배는 아직 없다. 새 D##는 없다.
+- 로컬 Next 면은 내 현황 메인과 길드관리·은행관리·기타메모다. 기간은 1일·7일·1달이다. 분류와 화면 JSON 진입점이 있다. 라이브 면은 `var/`를 읽는다. 테스트 면은 합성이다. 세션 쿠키 `go_session`과 초대 링크, 데모 길드 읽기는 플랜 15a. postgres 트랜잭션은 `guildops_app` 역할로 RLS를 탄다(15a2, `005_app_role.sql`은 저장소에만). 데이터 층은 `face/lib/data/`. SQL 분배는 아직 없다. 새 D##는 없다.
 - 채택 D14–D62. D26 한 시트 UI는 철회. D46 종이색은 철회. D47 캡처 구역은 철회(D57). D48은 Next 서버 경로와 입장. D49는 총무가 초안을 만들지 않고, 시트가 없으면 이 시스템에 참석을 적고, 시트가 있으면 로컬 워크북을 이 시스템으로 옮긴다. D44는 Next 면·SQL 정산·Python 어댑터. D45는 몫·은행·챗봇 / 명단 본문 / 줄 목록, 데스크톱 웹.
 - 비공개 소스 원격 `https://github.com/aheyabaraya/guildops`
 
@@ -39,4 +39,4 @@
 
 ## 다음으로 미룬 일
 
-다음 손은 `NEXT.md`다. 플랜 15a 세션 권한은 들어왔다. 다음은 15b 사용량 화면이다. Discord, OCR, 공개 배포, Phase 0 잠금은 아직이다. 포트폴리오 BACKLOG 측정 DoD는 이 저장소 완료가 아니다.
+다음 손은 `NEXT.md`다. 플랜 15a 세션 권한과 15a2 앱 역할 SQL은 들어왔다. 다음은 15b 사용량 화면이다. Discord, OCR, 공개 배포, Phase 0 잠금은 아직이다. 포트폴리오 BACKLOG 측정 DoD는 이 저장소 완료가 아니다.

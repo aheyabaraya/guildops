@@ -16,7 +16,7 @@
 
 0. **디자인은 v0.7 원안 유지(D66).** v0.8 토큰 초안은 참고만. 바로 기능 구현으로 간다.
 1. **플랜 16a 완료.** 2026-11-24 `guildops_v07` 적용, 표 25개, 산 제약 테스트 4개 통과. 앱 `serve`는 아직 `public`을 쓴다.
-2. **플랜 15a 완료.** `go_session` 쿠키, 해시 세션, `requireGuildRole`, 총무 초대 링크, 데모 길드 읽기. 데이터 층은 fixture와 postgres다. `004_demo_and_invites.sql`은 저장소에 있고 이 변경에서 원격 적용하지 않았다.
+2. **플랜 15a·15a2 완료.** `go_session` 쿠키, 해시 세션, `requireGuildRole`, 총무 초대 링크, 데모 길드 읽기. 데이터 층은 fixture와 postgres다. postgres 트랜잭션은 `set local role guildops_app` 뒤에 `app.user_id`를 싣는다. `004_demo_and_invites.sql`과 `005_app_role.sql`은 저장소에 있고 이 변경에서 원격 적용하지 않았다.
 3. **플랜 15b 사용량 화면.** 서비스 관리자만 `/admin/usage`를 본다. `model_usage_logs` 합계. 길드 역할로는 못 본다(D64).
 4. **플랜 15 웹 배포.** Vercel GuildOps 프로젝트와 `ax-guildops`. 세션 없으면 데모만, 실제 길드는 세션으로.
 5. 그다음 16 게임 프로필·분배 방식, 17 스크린샷 입력(참여·아이템·전투력, 저장 안 함, 로컬 `claude -p` Haiku — 사용자가 `claude auth login`을 해야 돈다), 18 입찰·추첨·우선 룰, 19 시트 넣기 세 영역.
@@ -52,7 +52,7 @@ python3 check/check_mapping_proposal.py
 | 서비스 | 확인 | 다음 사람이 할 일 |
 | --- | --- | --- |
 | GitHub | 원격은 비공개 `https://github.com/aheyabaraya/guildops` | 제품 코드를 올리기 전에 이 파일의 순서를 따른다. |
-| Supabase | 조직 `guildops`, 프로젝트 `ax-guildops`. `public` 표 26개. v0.7 스키마 `guildops_v07` 적용됨(2026-11-24). `serve --remote`가 `public`을 읽고 쓴다. | Discord 멤버십 RLS는 백로그. 세션 권한은 플랜 15a. `004_demo_and_invites.sql` 원격 적용은 사람 확인 뒤. 토큰은 저장소와 채팅에 붙이지 않는다. |
+| Supabase | 조직 `guildops`, 프로젝트 `ax-guildops`. `public` 표 26개. v0.7 스키마 `guildops_v07` 적용됨(2026-11-24). `serve --remote`가 `public`을 읽고 쓴다. | Discord 멤버십 RLS는 백로그. `004_demo_and_invites.sql`·`005_app_role.sql` 원격 적용은 사람 확인 뒤. 토큰은 저장소와 채팅에 붙이지 않는다. |
 | Discord | 연결하지 않았다. | 백로그. 로그인과 봇은 사람 승인 뒤에 별도 플랜으로 연다. |
 | Vercel | GuildOps 프로젝트는 없다. | v0.7 플랜 15에서 만든다(D56). 그 전에는 만들지 않는다. |
 

@@ -141,14 +141,37 @@ create table guildops_v07.participations (
         reasons = self.mod.rls_reasons(tenancy, rls)
         self.assertIn("rls_table_missing", reasons)
 
+    def test_policy_without_app_role_is_rejected(self):
+        sql = HEADER + """
+create policy member_select on guildops_v07.guilds
+  for select
+  using (true);
+"""
+        reasons = self.mod.app_role_reasons(sql)
+        self.assertIn("policy_role_missing", reasons)
+
+    def test_definer_without_search_path_is_rejected(self):
+        sql = HEADER + """
+create function guildops_v07.find_session(token_hash bytea)
+returns table (id uuid)
+language sql
+security definer
+as $$ select null::uuid $$;
+"""
+        reasons = self.mod.app_role_reasons(sql)
+        self.assertIn("definer_search_path_missing", reasons)
+
     def test_shipped_sql_has_no_evaluate_reasons(self):
         tenancy = (ROOT / "schema" / "v07" / "001_tenancy.sql").read_text(encoding="utf-8")
         rls = (ROOT / "schema" / "v07" / "002_rls.sql").read_text(encoding="utf-8")
         seed = (ROOT / "schema" / "v07" / "003_seed_synthetic.sql").read_text(encoding="utf-8")
         extra = (ROOT / "schema" / "v07" / "004_demo_and_invites.sql").read_text(encoding="utf-8")
+        app_role = (ROOT / "schema" / "v07" / "005_app_role.sql").read_text(encoding="utf-8")
         reasons = self.mod.evaluate(tenancy, rls, complete=True)
         reasons += self.mod.seed_reasons(seed)
         reasons += self.mod.extra_reasons(extra)
+        reasons += self.mod.extra_reasons(app_role)
+        reasons += self.mod.app_role_reasons(app_role)
         self.assertEqual(reasons, [])
 
 

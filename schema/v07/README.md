@@ -12,6 +12,7 @@
 | `002_rls.sql` | 길드 범위 표에 RLS, 멤버십 SELECT 정책, `anon`·`authenticated` 권한 회수. `public`은 건드리지 않는다 |
 | `003_seed_synthetic.sql` | 게임 3, 길드 1씩, 합성 캐릭터 3씩, 일정과 참여. 이름은 `synthetic-*` |
 | `004_demo_and_invites.sql` | `guilds.is_demo`, 초대 `character_id`, 데모 SELECT 정책, 합성 데모 길드 |
+| `005_app_role.sql` | `guildops_app` 역할, `TO guildops_app` RLS, 세션·초대 디파이너 함수. 표 주인은 RLS를 건너뛰므로 앱이 `SET LOCAL ROLE`로 이 역할을 쓴다 |
 
 시드는 실제 길드 기록이 아니다. 이미지·프롬프트·토큰 원문 칸은 없다.
 

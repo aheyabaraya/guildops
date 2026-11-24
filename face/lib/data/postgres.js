@@ -18,6 +18,7 @@ async function asUser(userId, fn) {
   const sql = getSql();
   try {
     return await sql.begin(async (tx) => {
+      await tx`set local role guildops_app`;
       await tx`select set_config('app.user_id', ${userId ?? ""}, true)`;
       return fn(tx);
     });
@@ -94,6 +95,19 @@ function mapHome(txRows, guild) {
   return model;
 }
 
+function asSession(row) {
+  if (!row) return null;
+  return {
+    id: String(row.id),
+    userId: String(row.user_id),
+    tokenHash: row.token_hash,
+    provider: row.provider,
+    createdAt: row.created_at,
+    expiresAt: row.expires_at,
+    revokedAt: row.revoked_at,
+  };
+}
+
 export function createPostgresStore() {
   return {
     name: "postgres",
@@ -106,25 +120,27 @@ export function createPostgresStore() {
         return rows.map(asGuild);
       });
     },
-    async getGuild(guildId) {
-      const sql = getSql();
-      try {
-        const rows = await sql`
+    async getGuild(guildId, userId) {
+      return asUser(userId || "", async (tx) => {
+        const rows = await tx`
           select id, name, game_id, is_demo
           from guildops_v07.guilds
           where id = ${guildId}::uuid
         `;
         return asGuild(rows[0]);
-      } catch {
-        throw new Error("v07_query_failed");
-      }
+      });
     },
     async getHome(guildId, characterId, period, userId) {
-      const guild = await this.getGuild(guildId);
       try {
         return await asUser(userId || "", async (tx) => {
           void characterId;
           void period;
+          const guildRows = await tx`
+            select id, name, game_id, is_demo
+            from guildops_v07.guilds
+            where id = ${guildId}::uuid
+          `;
+          const guild = asGuild(guildRows[0]);
           const characters = await tx`
             select id, name from guildops_v07.characters
             where guild_id = ${guildId}::uuid
@@ -141,17 +157,19 @@ export function createPostgresStore() {
           return mapHome({ characters, events, lines }, guild);
         });
       } catch {
-        return emptyModel(guild?.label);
+        return emptyModel();
       }
     },
-    async getGuildArea(guildId, tab, period) {
-      return this.getHome(guildId, null, period);
+    async getGuildArea(guildId, tab, period, userId) {
+      void tab;
+      return this.getHome(guildId, null, period, userId);
     },
-    async getBankArea(guildId, tab, period) {
-      return this.getHome(guildId, null, period);
+    async getBankArea(guildId, tab, period, userId) {
+      void tab;
+      return this.getHome(guildId, null, period, userId);
     },
-    async getMemoArea(guildId) {
-      return this.getHome(guildId, null, "7d");
+    async getMemoArea(guildId, userId) {
+      return this.getHome(guildId, null, "7d", userId);
     },
     async recordAttendance() {
       return { ok: true };
@@ -161,114 +179,65 @@ export function createPostgresStore() {
       const codeHash = hash(token);
       const exp = expiresAt || new Date(Date.now() + 7 * 864e5);
       await asUser(createdBy, async (tx) => {
-        if (characterId) {
-          await tx`
-            insert into guildops_v07.invites
-              (guild_id, created_by, code_hash, role, expires_at, character_id)
-            values
-              (${guildId}::uuid, ${createdBy}::uuid, ${codeHash}, ${role}, ${exp}, ${characterId}::uuid)
-          `;
-        } else {
-          await tx`
-            insert into guildops_v07.invites
-              (guild_id, created_by, code_hash, role, expires_at)
-            values
-              (${guildId}::uuid, ${createdBy}::uuid, ${codeHash}, ${role}, ${exp})
-          `;
-        }
+        await tx`
+          select guildops_v07.insert_invite(
+            ${guildId}::uuid,
+            ${createdBy}::uuid,
+            ${codeHash},
+            ${role},
+            ${exp},
+            ${characterId || null}::uuid
+          )
+        `;
       });
       return { token, path: `/invite/${token}` };
     },
     async redeemInvite(token) {
-      const sql = getSql();
       const codeHash = hash(token);
-      try {
-        return await sql.begin(async (tx) => {
-          const rows = await tx`
-            select id, guild_id, role, expires_at, used_at, character_id
-            from guildops_v07.invites
-            where code_hash = ${codeHash}
-            for update
-          `;
-          const invite = rows[0];
-          if (!invite) return { ok: false, reason: "invalid" };
-          if (invite.used_at) return { ok: false, reason: "used" };
-          if (new Date(invite.expires_at).getTime() <= Date.now()) {
-            return { ok: false, reason: "expired" };
-          }
-          const [user] = await tx`
-            insert into guildops_v07.users (display_name)
-            values ('synthetic-invitee')
-            returning id
-          `;
-          await tx`
-            insert into guildops_v07.memberships (user_id, guild_id, role)
-            values (${user.id}::uuid, ${invite.guild_id}::uuid, ${invite.role})
-            on conflict (user_id, guild_id) do nothing
-          `;
-          await tx`
-            update guildops_v07.invites
-            set used_at = now(), used_by = ${user.id}::uuid
-            where id = ${invite.id}
-          `;
-          return {
-            ok: true,
-            userId: String(user.id),
-            guildId: String(invite.guild_id),
-            role: invite.role,
-          };
-        });
-      } catch {
-        throw new Error("v07_query_failed");
-      }
-    },
-    async findSession(tokenHash) {
-      const sql = getSql();
-      try {
-        const rows = await sql`
-          select id, user_id, token_hash, provider, created_at, expires_at, revoked_at
-          from guildops_v07.sessions
-          where token_hash = ${tokenHash}
+      return asUser("", async (tx) => {
+        const rows = await tx`
+          select ok, reason, user_id, guild_id, role
+          from guildops_v07.redeem_invite(${codeHash})
         `;
         const row = rows[0];
-        if (!row) return null;
+        if (!row || !row.ok) {
+          return { ok: false, reason: row?.reason || "invalid" };
+        }
         return {
-          id: String(row.id),
+          ok: true,
           userId: String(row.user_id),
-          tokenHash: row.token_hash,
-          provider: row.provider,
-          createdAt: row.created_at,
-          expiresAt: row.expires_at,
-          revokedAt: row.revoked_at,
+          guildId: String(row.guild_id),
+          role: row.role,
         };
-      } catch {
-        throw new Error("v07_query_failed");
-      }
+      });
+    },
+    async findSession(tokenHash) {
+      return asUser("", async (tx) => {
+        const rows = await tx`
+          select id, user_id, token_hash, provider, created_at, expires_at, revoked_at
+          from guildops_v07.find_session(${tokenHash})
+        `;
+        return asSession(rows[0]);
+      });
     },
     async insertSession({ userId, tokenHash, provider, expiresAt }) {
-      const sql = getSql();
-      try {
-        const rows = await sql`
-          insert into guildops_v07.sessions (user_id, token_hash, provider, expires_at)
-          values (${userId}::uuid, ${tokenHash}, ${provider || "invite"}, ${expiresAt})
-          returning id
+      return asUser(userId, async (tx) => {
+        const rows = await tx`
+          select id
+          from guildops_v07.insert_session(
+            ${userId}::uuid,
+            ${tokenHash},
+            ${provider || "invite"},
+            ${expiresAt}
+          )
         `;
         return { id: String(rows[0].id) };
-      } catch {
-        throw new Error("v07_query_failed");
-      }
+      });
     },
     async revokeSession(id) {
-      const sql = getSql();
-      try {
-        await sql`
-          update guildops_v07.sessions
-          set revoked_at = now()
-          where id = ${id}::uuid
-        `;
-      } catch {
-        throw new Error("v07_query_failed");
-      }
+      return asUser("", async (tx) => {
+        await tx`select guildops_v07.revoke_session(${id}::uuid)`;
+      });
     },
     async membership(userId, guildId) {
       return asUser(userId, async (tx) => {

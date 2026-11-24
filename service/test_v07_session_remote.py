@@ -9,6 +9,10 @@ from service.store import run_linked_sql
 
 LIVE = os.environ.get("GUILDOPS_V07_LIVE") == "1"
 
+ZEUS_MEMBER = "cccccccc-0001-4000-8000-000000000003"
+ZEUS_OPERATOR = "cccccccc-0001-4000-8000-000000000001"
+ZEUS_GUILD = "bbbbbbbb-0001-4000-8000-000000000001"
+
 
 def _rows(payload) -> list:
     if isinstance(payload, list):
@@ -17,6 +21,8 @@ def _rows(payload) -> list:
         rows = payload.get("rows")
         if isinstance(rows, list):
             return rows
+        if payload:
+            return [payload]
     return []
 
 
@@ -24,34 +30,121 @@ def _run(sql: str) -> dict:
     return run_linked_sql(sql)
 
 
-SESSION_RLS_SQL = """
+def _names(rows: list, kind: str) -> set[str]:
+    found: set[str] = set()
+    for row in rows:
+        if row.get("kind") == kind and row.get("name"):
+            found.add(row["name"])
+        elif not row.get("kind") and row.get("name") and kind == "guild":
+            found.add(row["name"])
+    return found
+
+
+MEMBER_VISIBLE_SQL = f"""
 begin;
-insert into guildops_v07.users (id, display_name, is_admin)
-  values ('cccccccc-0001-4000-8000-0000000000aa', 'synthetic-session-user', false)
-  on conflict (id) do nothing;
-insert into guildops_v07.memberships (user_id, guild_id, role)
-  select 'cccccccc-0001-4000-8000-0000000000aa', id, 'member'
-  from guildops_v07.guilds
-  where name = 'synthetic-zeus-guild'
-  on conflict (user_id, guild_id) do nothing;
-insert into guildops_v07.sessions (user_id, token_hash, provider, expires_at)
-  values (
-    'cccccccc-0001-4000-8000-0000000000aa',
-    sha256('synthetic-session-token'::bytea),
-    'invite',
-    now() + interval '1 day'
-  )
-  on conflict (token_hash) do nothing;
-alter table guildops_v07.guilds force row level security;
-alter table guildops_v07.characters force row level security;
-select set_config('app.user_id', 'cccccccc-0001-4000-8000-0000000000aa', true);
-select g.name as guild_name
-from guildops_v07.guilds g
-order by g.name;
-select c.name as character_name, g.name as guild_name
+set local role guildops_app;
+select set_config('app.user_id', '{ZEUS_MEMBER}', true);
+select 'guild' as kind, g.name as name from guildops_v07.guilds g
+union all
+select 'character', g.name
 from guildops_v07.characters c
 join guildops_v07.guilds g on g.id = c.guild_id
-order by g.name, c.name;
+union all
+select 'event', g.name
+from guildops_v07.events e
+join guildops_v07.guilds g on g.id = e.guild_id;
+rollback;
+"""
+
+NO_USER_SQL = """
+begin;
+set local role guildops_app;
+select set_config('app.user_id', '', true);
+select 'guild' as kind, g.name as name from guildops_v07.guilds g;
+rollback;
+"""
+
+SESSIONS_DENIED_SQL = """
+begin;
+set local role guildops_app;
+select set_config('app.user_id', '', true);
+do $$
+declare
+  denied boolean := false;
+begin
+  begin
+    perform 1 from guildops_v07.sessions;
+  exception
+    when insufficient_privilege then
+      denied := true;
+  end;
+  if not denied then
+    raise exception 'sessions_select_allowed';
+  end if;
+end $$;
+select 'sessions_denied' as probe;
+rollback;
+"""
+
+FIND_SESSION_SQL = f"""
+begin;
+insert into guildops_v07.sessions (user_id, token_hash, provider, expires_at, revoked_at)
+values
+  (
+    '{ZEUS_MEMBER}',
+    sha256('synthetic-live-token'::bytea),
+    'invite',
+    now() + interval '1 day',
+    null
+  ),
+  (
+    '{ZEUS_MEMBER}',
+    sha256('synthetic-revoked-token'::bytea),
+    'invite',
+    now() + interval '1 day',
+    now()
+  ),
+  (
+    '{ZEUS_MEMBER}',
+    sha256('synthetic-expired-token'::bytea),
+    'invite',
+    now() - interval '1 day',
+    null
+  );
+set local role guildops_app;
+select
+  (select count(*)::int from guildops_v07.find_session(sha256('synthetic-unknown-token'::bytea))) as unknown_n,
+  (select count(*)::int from guildops_v07.find_session(sha256('synthetic-revoked-token'::bytea))) as revoked_n,
+  (select count(*)::int from guildops_v07.find_session(sha256('synthetic-expired-token'::bytea))) as expired_n,
+  (select count(*)::int from guildops_v07.find_session(sha256('synthetic-live-token'::bytea))) as live_n;
+rollback;
+"""
+
+EVENT_WRITE_SQL = f"""
+begin;
+set local role guildops_app;
+select set_config('app.user_id', '{ZEUS_MEMBER}', true);
+do $$
+declare
+  denied boolean := false;
+begin
+  begin
+    insert into guildops_v07.events (guild_id, boss, happened_at)
+    values ('{ZEUS_GUILD}', 'synthetic-member-event', now());
+  exception
+    when insufficient_privilege then
+      denied := true;
+  end;
+  if not denied then
+    raise exception 'member_insert_allowed';
+  end if;
+end $$;
+select set_config('app.user_id', '{ZEUS_OPERATOR}', true);
+insert into guildops_v07.events (guild_id, boss, happened_at)
+values ('{ZEUS_GUILD}', 'synthetic-operator-event', now());
+select count(*)::int as operator_n
+from guildops_v07.events
+where boss = 'synthetic-operator-event';
 rollback;
 """
 
@@ -59,17 +152,44 @@ rollback;
 @unittest.skipUnless(LIVE, "GUILDOPS_V07_LIVE=1")
 class V07SessionRemoteTest(unittest.TestCase):
     def test_rls_returns_only_the_session_guild(self):
-        payload = _run(SESSION_RLS_SQL)
-        rows = _rows(payload)
-        names = [row.get("guild_name") for row in rows if row.get("guild_name")]
-        character_guilds = [row.get("guild_name") for row in rows if row.get("character_name")]
-        visible = {name for name in names if name}
-        self.assertIn("synthetic-zeus-guild", visible)
-        self.assertNotIn("synthetic-lordsnine-guild", visible)
-        self.assertNotIn("synthetic-hit2-guild", visible)
-        for name in character_guilds:
-            self.assertIn(name, {"synthetic-zeus-guild", "synthetic-demo-guild"})
-        self.assertNotIn("synthetic-lordsnine-guild", character_guilds)
+        rows = _rows(_run(MEMBER_VISIBLE_SQL))
+        guilds = _names(rows, "guild")
+        characters = _names(rows, "character")
+        events = _names(rows, "event")
+        allowed = {"synthetic-zeus-guild", "synthetic-demo-guild"}
+        self.assertIn("synthetic-zeus-guild", guilds)
+        self.assertIn("synthetic-demo-guild", guilds)
+        self.assertTrue(guilds.issubset(allowed))
+        self.assertNotIn("synthetic-lordsnine-guild", guilds)
+        self.assertNotIn("synthetic-hit2-guild", guilds)
+        self.assertTrue(characters.issubset(allowed))
+        self.assertNotIn("synthetic-lordsnine-guild", characters)
+        self.assertTrue(events.issubset(allowed))
+        self.assertNotIn("synthetic-lordsnine-guild", events)
+
+    def test_rls_without_user_returns_only_demo(self):
+        rows = _rows(_run(NO_USER_SQL))
+        guilds = _names(rows, "guild")
+        self.assertEqual(guilds, {"synthetic-demo-guild"})
+
+    def test_app_role_cannot_select_sessions(self):
+        rows = _rows(_run(SESSIONS_DENIED_SQL))
+        probes = {row.get("probe") for row in rows if row.get("probe")}
+        self.assertIn("sessions_denied", probes)
+
+    def test_find_session_hides_unknown_revoked_and_expired(self):
+        rows = _rows(_run(FIND_SESSION_SQL))
+        self.assertTrue(rows)
+        row = rows[0]
+        self.assertEqual(int(row["unknown_n"]), 0)
+        self.assertEqual(int(row["revoked_n"]), 0)
+        self.assertEqual(int(row["expired_n"]), 0)
+        self.assertEqual(int(row["live_n"]), 1)
+
+    def test_member_event_insert_denied_operator_allowed(self):
+        rows = _rows(_run(EVENT_WRITE_SQL))
+        self.assertTrue(rows)
+        self.assertEqual(int(rows[0].get("operator_n") or 0), 1)
 
 
 if __name__ == "__main__":

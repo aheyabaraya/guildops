@@ -187,7 +187,7 @@ sequenceDiagram
 | `check/check_mapping_proposal.py` | allowlist, 출처, 승인된 금액 오인 거부 |
 | `schema/draft/schema.sql` | 로컬 초안 표 |
 | `schema/review/apply.sql` | `ax-guildops` `public` DDL. INSERT 없음 |
-| `schema/v07/` | `guildops_v07` 테넌트 DDL·RLS·합성 시드·데모 길드(`004_demo_and_invites.sql`) |
+| `schema/v07/` | `guildops_v07` 테넌트 DDL·RLS·합성 시드·데모 길드(`004_demo_and_invites.sql`)·앱 역할(`005_app_role.sql`) |
 | `model-context/features/` | 제품 팩. `./bin/grok-feature` |
 | `ax-agent/` | 제작 그래프. `serve`는 호출하지 않는다 |
 
@@ -199,7 +199,7 @@ Discord OAuth, 봇, OCR, 공식 게임 API 클라이언트, 공개 URL, 측정 �
 
 목표 스택은 `sources/implementation/GuildOps_AX_Service_Face_Next_and_SQL_v0.6.md`다. 로컬 면은 `face/`다. `./bin/guildops-face`는 `127.0.0.1:3456`만 연다. 작업 화면은 `/g/[guild]` 하나이고 세션 역할과 질의 `area`·`tab`·`period`로 내 현황과 길드관리·은행관리·기타메모, 총무·승인자 칸을 가린다. 금액은 픽스처와 `frame_view`의 반영된 값만 보여 주고 면이 나누지 않는다. `service/web.py` HTML과 SQLite/DualConn은 남아 있다. 열린 플랜은 `goals/v0.7-direction.md`다. JSON은 플랜 11, SQL 분배는 플랜 16이다.
 
-쿠키 `go_session`은 sha256 해시로 `sessions`를 찾고, `requireGuildRole`이 멤버십 역할을 판정한다. 총무 초대 링크가 Discord 전에 세션을 만든다. 데모 길드는 세션 없이 읽는다. 데이터 층 `getStore()`는 `GUILDOPS_DATABASE_URL`이 있으면 `postgres`(`guildops_v07`, 쿼리마다 `app.user_id`), 없으면 `fixture`다.
+쿠키 `go_session`은 sha256 해시로 `sessions`를 찾고, `requireGuildRole`이 멤버십 역할을 판정한다. 총무 초대 링크가 Discord 전에 세션을 만든다. 데모 길드는 세션 없이 읽는다. 데이터 층 `getStore()`는 `GUILDOPS_DATABASE_URL`이 있으면 `postgres`(`guildops_v07`, 트랜잭션마다 `set local role guildops_app`와 `app.user_id`), 없으면 `fixture`다.
 
 ```mermaid
 flowchart LR
@@ -220,7 +220,7 @@ flowchart LR
 | 층 | 목표 | 지금 |
 | --- | --- | --- |
 | 면 | Next.js. 일반 CSS. 칸은 `DASHBOARD_SPEC.md`. 작업 화면은 `SCREEN_DESIGN.md`(D57). 탭으로 칸을 가린다 | `face/`. `/` 입장, `/g/[guild]` 작업 화면, bank·raid는 리다이렉트, 쓰기는 POST. 세션·초대·데모는 플랜 15a. `service/web.py` HTML은 남아 있다 |
-| 권한 | 세션 쿠키 → 해시 → 사용자 → 멤버십 → 역할. RLS `app.user_id` | `face/lib/data/session.js` `requireGuildRole`. postgres 쿼리는 `set_config`. Discord OAuth는 없다 |
+| 권한 | 세션 쿠키 → 해시 → 사용자 → 멤버십 → 역할. RLS는 `guildops_app` + `app.user_id` | `face/lib/data/session.js` `requireGuildRole`. postgres 트랜잭션은 `set local role guildops_app`. Discord OAuth는 없다 |
 | 돈·조회 | Postgres `equal_split`, 길드 잔여, `approver_must_differ`, 원장 반영, `dashboard_view` 읽기 | `service/pipeline.py` + SQLite. Next 면은 합성 목업만 그린다. DualConn은 로컬 CLI |
 | 시트·AI | `adapters/`, `check/check_mapping_proposal.py`, Grok 팩 | 같음. Next 총무의 시트 변환은 `python3 -m service.convert_local`이 `var/local-convert.sqlite`에 기록만 넣는다. 분류는 `python3 ax-agent/classify_frame.py`, 첫 화면 JSON은 `python3 -m service.frame_view`다. 라이브 면은 그 파일을 읽고, 테스트 면은 합성이다. 챗봇 POST는 팩을 호출하지 않는다 |
 

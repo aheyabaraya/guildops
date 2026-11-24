@@ -1,0 +1,26 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const SRC = readFileSync(fileURLToPath(new URL("./postgres.js", import.meta.url)), "utf8");
+
+test("every postgres transaction sets local role guildops_app before app.user_id", () => {
+  const roleAt = SRC.indexOf("set local role guildops_app");
+  const configAt = SRC.indexOf("set_config('app.user_id'");
+  assert.ok(roleAt >= 0);
+  assert.ok(configAt > roleAt);
+  assert.equal(SRC.includes("sql.begin"), true);
+});
+
+test("session and invite steps call definer functions and skip table grants", () => {
+  assert.match(SRC, /guildops_v07\.find_session/);
+  assert.match(SRC, /guildops_v07\.insert_session/);
+  assert.match(SRC, /guildops_v07\.revoke_session/);
+  assert.match(SRC, /guildops_v07\.redeem_invite/);
+  assert.match(SRC, /guildops_v07\.insert_invite/);
+  assert.equal(/from\s+guildops_v07\.sessions/.test(SRC), false);
+  assert.equal(/insert\s+into\s+guildops_v07\.sessions/.test(SRC), false);
+  assert.equal(/from\s+guildops_v07\.invites/.test(SRC), false);
+  assert.equal(/insert\s+into\s+guildops_v07\.invites/.test(SRC), false);
+});

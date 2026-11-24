@@ -1,6 +1,6 @@
 # Plan 15a2 — Make RLS actually apply: app role
 
-**Status: open.** Implementer: Grok 4.6. Follow-up to 15a. Decision D62.
+**Status: implemented, live apply pending verifier.** Implementer: Grok 4.6. Follow-up to 15a. Decision D62.
 
 ## Finding (verifier, 2026-11-24)
 

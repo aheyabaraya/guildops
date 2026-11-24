@@ -151,7 +151,7 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 
 `face/`가 제품 면이다. 진입점은 `./bin/guildops-face`이고 `next dev`·`next start` 모두 `127.0.0.1`만 연다. 기본 포트는 3456이다. 검사는 `python3 -m unittest service.test_next_face`가 그 서버를 띄워 호출한다. 데이터 층 단위 검사는 `cd face && node --test lib/data/`다.
 
-읽기와 쓰기는 `face/lib/data/` 한 층이다. `GUILDOPS_DATABASE_URL`이 있고 `GUILDOPS_FACE_BACKEND`가 `fixture`가 아니면 `postgres`(스키마 `guildops_v07`)다. 그 밖은 합성 `fixture`다. postgres 쿼리는 `sql.begin` 안에서 `set_config('app.user_id', …, true)`를 먼저 부른다. 연결 문자열은 오류에 넣지 않는다.
+읽기와 쓰기는 `face/lib/data/` 한 층이다. `GUILDOPS_DATABASE_URL`이 있고 `GUILDOPS_FACE_BACKEND`가 `fixture`가 아니면 `postgres`(스키마 `guildops_v07`)다. 그 밖은 합성 `fixture`다. postgres 트랜잭션은 `set local role guildops_app` 다음에 `set_config('app.user_id', …, true)`를 부른다. 세션·초대는 `find_session`·`insert_session`·`revoke_session`·`redeem_invite`·`insert_invite` 디파이너 함수로만 다룬다. 연결 문자열은 오류에 넣지 않는다.
 
 권한은 세션이다. 쿠키 `go_session`(HttpOnly, SameSite=Lax, Path=/, Max-Age 30일, 배포에서 Secure) → sha256 해시 → 세션(만료·철회 아님) → 사용자 → 멤버십 → 역할. 판정은 `requireGuildRole` 하나다. 세션이 없는 실제 길드는 401이고 구성원 칸이 없다. 다른 길드 멤버십은 403이다. 데모 길드(`is_demo`, 픽스처 `g-demo`)는 세션 없이 구성원 보기로 읽고, 쓰기는 403이다. POST는 같은 출처(`Origin`/`Host`)만 받는다. Discord 전에 총무 `POST /g/[guild]/invites`가 초대 링크를 한 번 보여 준다. `GET /invite/[token]`이 사용자를 만들고 쿠키를 심은 뒤 `/g/[guild]`로 보낸다. 토큰 원문은 DB·로그·리다이렉트 주소에 남기지 않고 해시만 둔다. 두 번째 사용과 만료 초대는 거절한다. `POST /logout`은 세션을 철회하고 쿠키를 지운다. 배포와 postgres 백엔드에서는 `?role=`을 무시한다. 픽스처이고 `GUILDOPS_FACE_DEV_ROLE=1`일 때만 `?role=`이 합성 사용자를 고른다.
 
@@ -199,4 +199,4 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 
 ## 다음 손
 
-플랜 11(분류 진입점, 라이브 화면 JSON)과 플랜 14(면 재작성)와 플랜 15a(세션 권한)는 들어왔다. 플랜 16a SQL·검사는 `schema/v07/`와 `python3 check/check_v07_schema.py`다. 원격 적용은 `./bin/guildops-v07-apply`. 플랜 12는 v0.7 플랜 16(시트 공식 분배)에 합쳤다. 다음은 플랜 15b 사용량 화면이다. 칸 잠금은 `sources/docs/DASHBOARD_SPEC.md`. 플랜은 `goals/v0.7-direction.md`. 공개 URL은 없다.
+플랜 11(분류 진입점, 라이브 화면 JSON)과 플랜 14(면 재작성)와 플랜 15a(세션 권한)와 플랜 15a2(앱 역할 RLS)는 들어왔다. 플랜 16a SQL·검사는 `schema/v07/`와 `python3 check/check_v07_schema.py`다. 원격 적용은 `./bin/guildops-v07-apply`. `005_app_role.sql`은 저장소에 있고 이 변경에서 원격 적용하지 않았다. 플랜 12는 v0.7 플랜 16(시트 공식 분배)에 합쳤다. 다음은 플랜 15b 사용량 화면이다. 칸 잠금은 `sources/docs/DASHBOARD_SPEC.md`. 플랜은 `goals/v0.7-direction.md`. 공개 URL은 없다.

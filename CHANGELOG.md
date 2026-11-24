@@ -587,3 +587,12 @@
 - 쿠키 `go_session` → sha256 해시 → 세션 → 사용자 → 멤버십 → 역할. 판정은 `requireGuildRole` 하나다. 세션 없는 실제 길드는 401, 다른 길드는 403이다.
 - Discord 전에 총무 초대 링크가 세션을 만든다. 토큰 원문은 저장하지 않는다. 데모 길드는 세션 없이 읽고 쓰기는 거절한다.
 - `schema/v07/004_demo_and_invites.sql`은 저장소에 두었고 이 변경에서 원격 적용하지 않았다. V18은 R46이다. G42는 닫혔다. 다음은 플랜 15b다.
+
+## 0.2.8 기록 — 2026-11-24 — 플랜 15a2 앱 역할 RLS
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다. 새 D##는 없다.
+
+- `schema/v07/005_app_role.sql`이 `guildops_app`(nologin, noinherit)을 만들고 SELECT/INSERT 정책을 `TO guildops_app`으로 둔다. 데모 길드는 사용자 없이 읽는다. 세션·초대 표는 앱 역할에 직접 권한이 없다.
+- 세션·초대는 `find_session`·`insert_session`·`revoke_session`·`redeem_invite`·`insert_invite` 디파이너 함수다. `set search_path = guildops_v07, pg_temp`.
+- Next postgres 트랜잭션은 `set local role guildops_app` 다음에 `app.user_id`를 싣는다. 표 주인 연결은 RLS를 건너뛰므로 이 역할이 두 번째 방어다.
+- 정적 검사는 정책에 `TO guildops_app`이 없거나 디파이너에 `set search_path`가 없으면 거절한다. `005_app_role.sql`은 저장소에 있고 이 변경에서 원격 적용하지 않았다. 다음은 플랜 15b다.
