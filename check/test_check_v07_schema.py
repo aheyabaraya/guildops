@@ -162,24 +162,84 @@ as $$ select null::uuid $$;
         self.assertIn("definer_search_path_missing", reasons)
 
     def test_shipped_sql_has_no_evaluate_reasons(self):
-        tenancy = (ROOT / "schema" / "v07" / "001_tenancy.sql").read_text(encoding="utf-8")
-        rls = (ROOT / "schema" / "v07" / "002_rls.sql").read_text(encoding="utf-8")
-        seed = (ROOT / "schema" / "v07" / "003_seed_synthetic.sql").read_text(encoding="utf-8")
-        extra = (ROOT / "schema" / "v07" / "004_demo_and_invites.sql").read_text(encoding="utf-8")
-        app_role = (ROOT / "schema" / "v07" / "005_app_role.sql").read_text(encoding="utf-8")
-        profiles = (ROOT / "schema" / "v07" / "007_profiles_and_splits.sql").read_text(encoding="utf-8")
-        seed_profiles = (ROOT / "schema" / "v07" / "008_seed_profiles.sql").read_text(encoding="utf-8")
-        screenshot = (ROOT / "schema" / "v07" / "009_screenshot_writes.sql").read_text(encoding="utf-8")
-        reasons = self.mod.evaluate(tenancy, rls, complete=True)
-        reasons += self.mod.seed_reasons(seed)
-        reasons += self.mod.extra_reasons(extra)
-        reasons += self.mod.extra_reasons(app_role)
-        reasons += self.mod.app_role_reasons(app_role)
-        reasons += self.mod.extra_reasons(profiles)
-        reasons += self.mod.extra_reasons(seed_profiles)
-        reasons += self.mod.extra_reasons(screenshot)
-        reasons += self.mod.split_function_reasons(profiles)
-        self.assertEqual(reasons, [])
+        self.assertEqual(self.mod.repo_reasons(), [])
+
+    def test_column_revoke_under_table_grant_is_rejected(self):
+        sql = HEADER + """
+grant select on guildops_v07.auctions to guildops_app;
+revoke select (seed) on guildops_v07.auctions from guildops_app;
+"""
+        reasons = self.mod.privilege_reasons(sql)
+        self.assertIn("column_revoke_under_table_grant", reasons)
+
+    def test_table_revoke_then_column_grant_is_accepted(self):
+        sql = HEADER + """
+grant select on guildops_v07.auctions to guildops_app;
+revoke select (seed) on guildops_v07.auctions from guildops_app;
+revoke select on guildops_v07.auctions from guildops_app;
+grant select (id, guild_id, seed_hash, closed_at) on guildops_v07.auctions to guildops_app;
+"""
+        self.assertEqual(self.mod.privilege_reasons(sql), [])
+
+    def test_invoker_on_conflict_on_rls_table_is_rejected(self):
+        sql = HEADER + """
+create function guildops_v07.place_bid()
+returns void
+language plpgsql
+security invoker
+as $$
+begin
+  insert into bids (auction_id, character_id) values (null, null)
+  on conflict (auction_id, character_id) do update set withdrawn = false;
+end;
+$$;
+"""
+        reasons = self.mod.invoker_on_conflict_reasons(sql)
+        self.assertIn("invoker_on_conflict_rls", reasons)
+
+    def test_definer_on_conflict_on_rls_table_is_accepted(self):
+        sql = HEADER + """
+create function guildops_v07.place_bid()
+returns void
+language plpgsql
+security definer
+set search_path = guildops_v07, pg_temp
+as $$
+begin
+  insert into bids (auction_id, character_id) values (null, null)
+  on conflict (auction_id, character_id) do update set withdrawn = false;
+end;
+$$;
+"""
+        self.assertEqual(self.mod.invoker_on_conflict_reasons(sql), [])
+
+    def test_later_definer_without_conflict_replaces_invoker(self):
+        sql = HEADER + """
+create or replace function guildops_v07.place_bid()
+returns void
+language plpgsql
+security invoker
+as $$
+begin
+  insert into bids (auction_id, character_id) values (null, null)
+  on conflict (auction_id, character_id) do update set withdrawn = false;
+end;
+$$;
+create or replace function guildops_v07.place_bid()
+returns void
+language plpgsql
+security definer
+set search_path = guildops_v07, pg_temp
+as $$
+begin
+  update bids set withdrawn = false where auction_id is null;
+  if not found then
+    insert into bids (auction_id, character_id) values (null, null);
+  end if;
+end;
+$$;
+"""
+        self.assertEqual(self.mod.invoker_on_conflict_reasons(sql), [])
 
     def test_unqualified_split_function_is_rejected(self):
         sql = HEADER + """
