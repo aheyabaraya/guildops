@@ -30,6 +30,9 @@ APPLY_FILES = (
     V07_DIR / "013_auction_fixes.sql",
     V07_DIR / "014_sheet_tab_calc_role.sql",
     V07_DIR / "015_guild_slugs.sql",
+    V07_DIR / "016_read_models.sql",
+    V07_DIR / "017_face_read.sql",
+    V07_DIR / "018_login_role_default.sql",
 )
 
 
