@@ -703,6 +703,25 @@ REQUIRED_V07_SQL = (
     "009_screenshot_writes.sql",
     "010_auctions.sql",
     "013_auction_fixes.sql",
+    "016_read_models.sql",
+    "017_face_read.sql",
+    "018_login_role_default.sql",
+)
+
+RM_TABLES = frozenset(
+    {
+        "rm_guild_version",
+        "rm_character_day",
+        "rm_guild_day",
+        "rm_character_power",
+        "rm_character_bank",
+    }
+)
+
+POLICY_ON_RE = re.compile(
+    r"create\s+policy\s+[A-Za-z_][A-Za-z0-9_]*\s+on\s+"
+    r"(?:([A-Za-z_][A-Za-z0-9_]*)\s*\.\s*)?([A-Za-z_][A-Za-z0-9_]*)",
+    re.IGNORECASE,
 )
 
 
@@ -723,6 +742,9 @@ def repo_reasons(files: dict[str, str] | None = None) -> list[str]:
     seed_profiles_sql = files["008_seed_profiles.sql"]
     screenshot_sql = files["009_screenshot_writes.sql"]
     auction_fixes_sql = files["013_auction_fixes.sql"]
+    read_models_sql = files["016_read_models.sql"]
+    face_read_sql = files["017_face_read.sql"]
+    login_role_sql = files["018_login_role_default.sql"]
     reasons = evaluate(tenancy_sql, rls_sql, complete=True)
     reasons += seed_reasons(seed_sql)
     reasons += extra_reasons(extra_sql)
@@ -732,7 +754,11 @@ def repo_reasons(files: dict[str, str] | None = None) -> list[str]:
     reasons += extra_reasons(seed_profiles_sql)
     reasons += extra_reasons(screenshot_sql)
     reasons += extra_reasons(auction_fixes_sql)
+    reasons += extra_reasons(read_models_sql)
+    reasons += extra_reasons(face_read_sql)
+    reasons += extra_reasons(login_role_sql)
     reasons += split_function_reasons(profiles_sql)
+    reasons += read_model_reasons(read_models_sql + "\n" + face_read_sql + "\n" + login_role_sql)
     combined = "\n".join(files[name] for name in sorted(files))
     reasons += privilege_reasons(combined)
     reasons += invoker_on_conflict_reasons(combined)
@@ -744,6 +770,59 @@ CREATE_FN_NAME_RE = re.compile(
     r"(?:([A-Za-z_][A-Za-z0-9_]*)\s*\.\s*)?([A-Za-z_][A-Za-z0-9_]*)\s*\(",
     re.IGNORECASE,
 )
+
+
+def read_model_reasons(sql: str) -> list[str]:
+    reasons: list[str] = []
+    tables = parse_tables(sql)
+    enabled = {
+        match.group(2).lower()
+        for match in ENABLE_RLS_RE.finditer(strip_sql_comments(sql))
+    }
+    for name in RM_TABLES:
+        if name not in tables:
+            reasons.append("rm_table_missing")
+            break
+    for name in RM_TABLES:
+        if name in tables and name not in enabled:
+            reasons.append("rls_table_missing")
+            break
+    covered: set[str] = set()
+    for stmt in _policy_statements(sql):
+        match = POLICY_ON_RE.search(stmt)
+        if not match:
+            continue
+        table = match.group(2).lower()
+        if not table.startswith("rm_"):
+            continue
+        if not re.search(r"\bto\s+guildops_app\b", stmt, re.IGNORECASE):
+            reasons.append("policy_role_missing")
+            break
+        covered.add(table)
+    if "policy_role_missing" not in reasons:
+        for name in RM_TABLES:
+            if name in tables and name not in covered:
+                reasons.append("policy_role_missing")
+                break
+    for header in _function_headers(sql):
+        if not re.search(r"returns\s+trigger\b", header, re.IGNORECASE):
+            continue
+        if not re.search(r"set\s+search_path", header, re.IGNORECASE):
+            reasons.append("trigger_search_path_missing")
+            break
+        if "pg_temp" not in header.lower() or ALLOWED_SCHEMA not in header.lower():
+            reasons.append("trigger_search_path_missing")
+            break
+    latest_face = None
+    for header in _function_headers(sql):
+        match = CREATE_FN_NAME_RE.search(header)
+        if match and match.group(2).lower() == "face_read":
+            latest_face = header
+    if latest_face is None:
+        reasons.append("face_read_missing")
+    elif not re.search(r"security\s+invoker", latest_face, re.IGNORECASE):
+        reasons.append("face_read_not_invoker")
+    return _unique(reasons)
 
 
 def split_function_reasons(sql: str) -> list[str]:

@@ -267,6 +267,123 @@ as $$ select 1::bigint, 0::bigint $$;
         self.assertIn("split_function_not_invoker", reasons)
         self.assertIn("split_function_missing", reasons)
 
+    def test_rm_table_missing_is_rejected(self):
+        reasons = self.mod.read_model_reasons(HEADER)
+        self.assertIn("rm_table_missing", reasons)
+        self.assertIn("face_read_missing", reasons)
+
+    def test_rm_table_without_rls_is_rejected(self):
+        sql = HEADER + RM_TABLES_SQL
+        reasons = self.mod.read_model_reasons(sql)
+        self.assertIn("rls_table_missing", reasons)
+
+    def test_rm_policy_without_app_role_is_rejected(self):
+        sql = HEADER + RM_TABLES_SQL + RM_RLS_SQL + """
+create policy app_select on guildops_v07.rm_guild_version
+  for select
+  using (true);
+create policy app_select on guildops_v07.rm_character_day
+  for select
+  to guildops_app
+  using (true);
+create policy app_select on guildops_v07.rm_guild_day
+  for select
+  to guildops_app
+  using (true);
+create policy app_select on guildops_v07.rm_character_power
+  for select
+  to guildops_app
+  using (true);
+create policy app_select on guildops_v07.rm_character_bank
+  for select
+  to guildops_app
+  using (true);
+"""
+        reasons = self.mod.read_model_reasons(sql)
+        self.assertIn("policy_role_missing", reasons)
+
+    def test_trigger_function_without_search_path_is_rejected(self):
+        sql = HEADER + """
+create function guildops_v07.trg_rm_events()
+returns trigger
+language plpgsql
+security definer
+as $$
+begin
+  return new;
+end;
+$$;
+"""
+        reasons = self.mod.read_model_reasons(sql)
+        self.assertIn("trigger_search_path_missing", reasons)
+
+    def test_face_read_definer_is_rejected(self):
+        sql = HEADER + """
+create function guildops_v07.face_read(
+  p_token_hash bytea, p_guild text, p_area text, p_tab text, p_period text, p_today date
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = guildops_v07, pg_temp
+as $$
+begin
+  return '{}'::jsonb;
+end;
+$$;
+"""
+        reasons = self.mod.read_model_reasons(sql)
+        self.assertIn("face_read_not_invoker", reasons)
+
+
+RM_TABLES_SQL = """
+create table guildops_v07.rm_guild_version (
+  guild_id uuid not null,
+  version bigint not null,
+  updated_at timestamptz not null,
+  primary key (guild_id)
+);
+create table guildops_v07.rm_character_day (
+  guild_id uuid not null,
+  character_id uuid not null,
+  day date not null,
+  attend_n int not null,
+  share_posted_minor bigint not null,
+  bank_delta_minor bigint not null,
+  primary key (guild_id, character_id, day)
+);
+create table guildops_v07.rm_guild_day (
+  guild_id uuid not null,
+  day date not null,
+  events_n int not null,
+  posted_minor bigint not null,
+  remainder_minor bigint not null,
+  bank_delta_minor bigint not null,
+  primary key (guild_id, day)
+);
+create table guildops_v07.rm_character_power (
+  guild_id uuid not null,
+  character_id uuid not null,
+  value bigint not null,
+  measured_at timestamptz not null,
+  primary key (guild_id, character_id)
+);
+create table guildops_v07.rm_character_bank (
+  guild_id uuid not null,
+  character_id uuid not null,
+  balance_minor bigint not null,
+  primary key (guild_id, character_id)
+);
+"""
+
+RM_RLS_SQL = """
+alter table guildops_v07.rm_guild_version enable row level security;
+alter table guildops_v07.rm_character_day enable row level security;
+alter table guildops_v07.rm_guild_day enable row level security;
+alter table guildops_v07.rm_character_power enable row level security;
+alter table guildops_v07.rm_character_bank enable row level security;
+"""
+
 
 if __name__ == "__main__":
     unittest.main()
