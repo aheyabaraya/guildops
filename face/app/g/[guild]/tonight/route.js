@@ -1,3 +1,4 @@
+import { invalidateGuild } from "../../../../lib/cache";
 import { gateWrite, redirectFace } from "../../../../lib/http";
 
 export async function POST(request, context) {
@@ -14,6 +15,7 @@ export async function POST(request, context) {
     splitMethod: fields.split_method,
     splitPcts: fields.split_pcts,
   });
+  await invalidateGuild(guild);
   return redirectFace(request, guild, {
     role: access.role,
     area: "raid",

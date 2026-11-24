@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 
+import { invalidateGuild } from "../../../../lib/cache";
 import { gateWrite, redirectFace } from "../../../../lib/http";
 
 const ROOT = path.resolve(process.cwd(), "..");
@@ -51,6 +52,7 @@ export async function POST(request, context) {
   }
   const result = convertWorkbook(target);
   if (result.reason === "loaded") {
+    await invalidateGuild(guild);
     return redirectFace(request, guild, {
       role: access.role,
       notice: "converted",

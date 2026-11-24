@@ -34,8 +34,8 @@ function CellView({ cell }) {
   return <span>{cell?.v ?? ""}</span>;
 }
 
-export function SourceTabs({ guild }) {
-  const [tabs, setTabs] = useState([]);
+export function SourceTabs({ guild, tabs: initialTabs = [] }) {
+  const [tabs, setTabs] = useState(initialTabs);
   const [current, setCurrent] = useState(null);
 
   useEffect(() => {
@@ -44,11 +44,9 @@ export function SourceTabs({ guild }) {
     fetch(url, { credentials: "same-origin" })
       .then((res) => res.json())
       .then((body) => {
-        if (body?.ok) setTabs(body.tabs || []);
+        if (body?.ok && (body.tabs || []).length) setTabs(body.tabs);
       })
-      .catch(() => {
-        setTabs([]);
-      });
+      .catch(() => {});
   }, [guild]);
 
   async function openTab(tab) {

@@ -110,6 +110,7 @@ function seedState() {
       "c-bravo": 200,
       "c-charlie": 300,
     },
+    version: 1,
     runs: [
       {
         id: "run-seed-draft",
@@ -137,6 +138,9 @@ function seedState() {
 export function createFixtureStore() {
   const state = seedState();
   let inviteSeq = 1;
+  function bump() {
+    state.version = (Number(state.version) || 1) + 1;
+  }
 
   const store = {
     name: "fixture",
@@ -187,6 +191,7 @@ export function createFixtureStore() {
       };
       state.powerSnapshots.push(row);
       state.powers[characterId] = Number(value);
+      bump();
       return { ok: true, ...row };
     },
     async recordAttendance({ guildId, actorId, boss, participants, saleMinor, splitMethod, splitPcts, loot }) {
@@ -263,6 +268,7 @@ export function createFixtureStore() {
         ],
       };
       state.runs.push(run);
+      bump();
       return { ok: true, runId: run.id, eventId };
     },
     async getFaceState({ guildId, userId, role }) {
@@ -335,6 +341,7 @@ export function createFixtureStore() {
           kind: line.kind,
         });
       }
+      bump();
       return { ok: true, count: run.ledgerCount };
     },
     async createInvite({ guildId, createdBy, role, characterId, expiresAt }) {
@@ -351,6 +358,7 @@ export function createFixtureStore() {
         usedBy: null,
       };
       state.invites.push(row);
+      bump();
       return { token, path: `/invite/${token}`, id: row.id };
     },
     async redeemInvite(token) {
@@ -370,6 +378,7 @@ export function createFixtureStore() {
       });
       invite.usedAt = new Date();
       invite.usedBy = userId;
+      bump();
       return { ok: true, userId, guildId: invite.guildId, role: invite.role };
     },
     async findSession(tokenHash) {

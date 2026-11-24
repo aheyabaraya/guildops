@@ -4,6 +4,7 @@
 
 ## 있는 것
 
+- 2026-11-24 플랜 20b: Next 면 `/g/[guild]`는 `faceRead` 한 번, 영역 이동은 `next/link`, 함수 지역 `sin1`, 쓰기 뒤 길드 캐시 무효화. D68은 기존 줄이다.
 - 2026-11-24 v0.7 플랜 13–19 완료: 세션 권한, 관리자 사용량, 분배 방식 함수, 스샷 읽기, 입찰·추첨, 계산 역할 시트 넣기(D67). 배포 https://guildops-gray.vercel.app (합성 데모).
 
 - 2026-11-24 v0.7 방향 추가본과 D50–D62. 열린 목표 `goals/v0.7-direction.md`(플랜 13–19). 화면 설계 `sources/docs/SCREEN_DESIGN.md`(채택)와 목업 `sources/references/screen-design-v0.7.html`(합성). 플랜 14가 `face/`를 그 화면에 맞췄다. DB 테넌트 설계 `sources/docs/DB_TENANCY_v0.7.md`. 구현 위임 진입점 `./bin/grok-implement`(D60). 새 레퍼런스 `sources/references/UX_REFERENCES_v0.7.md`.

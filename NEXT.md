@@ -12,14 +12,15 @@
 
 ## 다음 손
 
-v0.7 플랜 13–19는 2026-11-24 끝났다(세션 권한, 관리자 사용량, 분배 방식, 스샷 읽기, 입찰·추첨, 계산 역할 시트 넣기). 배포 https://guildops-gray.vercel.app 는 아직 합성 데모다.
+v0.7 플랜 13–19는 2026-11-24 끝났다. 플랜 20b는 이 변경에서 면 코드를 넣었다(한 번 읽기, `next/link`, `sin1`, 캐시 무효화). 플랜 20a(`face_read` SQL)는 다른 worktree에서 병렬이다. 배포 https://guildops-gray.vercel.app 는 아직 합성 데모다.
 
-1. **min:** `./bin/guildops-wire-db`로 `GUILDOPS_DATABASE_URL`을, `vercel env add ANTHROPIC_API_KEY production`으로 API 키를 넣는다. 그 뒤 다시 배포하면 `guildops_v07`을 읽는다.
-2. **min:** 실제 길드 시트를 배포본의 시트 넣기로 올리고, 총무 초대 링크로 길드원을 들인다.
-3. **min:** 게임 프로필 세 개(`unverified`)를 실제 게임과 대조한다.
-4. 배포본 스샷 읽기는 API 크레딧이 들어올 때까지 꺼 둔다(`GUILDOPS_SCREENSHOT_BACKEND=off`). 크레딧 뒤 그 값을 지우고 재배포해 Anthropic API 경로를 실제로 한 번 돌린다. 그 전까지는 로컬 `claude -p`로 테스트한다.
-5. Discord 로그인·멤버십 RLS는 백로그다. 세션 표에 provider `discord`로 붙인다.
-6. PR #13 검토와 병합은 min이 한다. `wiki/decisions.md`는 D67까지다.
+1. **검증자:** 플랜 20a SQL을 `guildops_v07`에 적용하고 산 제약을 돌린다. 20b 면은 그 함수 모양을 이미 부른다.
+2. **min:** `./bin/guildops-wire-db`로 `GUILDOPS_DATABASE_URL`을, `vercel env add ANTHROPIC_API_KEY production`으로 API 키를 넣는다. 그 뒤 다시 배포하면 `guildops_v07`을 읽는다.
+3. **min:** 실제 길드 시트를 배포본의 시트 넣기로 올리고, 총무 초대 링크로 길드원을 들인다.
+4. **min:** 게임 프로필 세 개(`unverified`)를 실제 게임과 대조한다.
+5. 배포본 스샷 읽기는 API 크레딧이 들어올 때까지 꺼 둔다(`GUILDOPS_SCREENSHOT_BACKEND=off`). 크레딧 뒤 그 값을 지우고 재배포해 Anthropic API 경로를 실제로 한 번 돌린다. 그 전까지는 로컬 `claude -p`로 테스트한다.
+6. Discord 로그인·멤버십 RLS는 백로그다. 세션 표에 provider `discord`로 붙인다.
+7. `wiki/decisions.md`는 D68까지다. D68 줄을 이 변경에서 다시 만들지 않는다.
 
 ## PR 확인
 

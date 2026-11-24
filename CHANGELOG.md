@@ -636,3 +636,12 @@
 - 검증: JS 72, 로컬 267, 실DB 28 통과.
 
 - 2026-11-24 배포 수정: DB 연결 뒤 `/g/g-demo`가 500이었다(주소의 길드 이름을 UUID로 받던 조회). `guilds.slug`와 `guild_uuid()`(015)로 32곳을 바꿨다. 크레딧 전까지 배포본 스샷 읽기는 `GUILDOPS_SCREENSHOT_BACKEND=off`(모델 호출·사용량 기록 없음, 손 입력 유지). 로컬은 `claude -p`.
+
+## 0.2.8 기록 — 2026-11-24 — 플랜 20b 면 한 번 읽기·SSR/CSR·캐시
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다. D68은 이미 채택되어 있어 이 변경에서 줄을 더하지 않는다.
+
+- `/g/[guild]`는 `faceRead` 한 번이다. postgres는 `guildops_v07.face_read` 한 문장이다. 픽스처도 같은 계약 JSON이다.
+- 영역 이동은 `next/link`다. 명단 정렬·입찰 남은 시간·사진 올리기는 클라이언트다. 입찰 live는 `Cache-Control: no-store`다.
+- 쓰기 뒤 `revalidateTag("g:"+길드)`다. Vercel 함수 지역은 `sin1`이다. 로그인한 HTML은 `private, no-store`다.
+- 구성원 응답에 미반영 금액과 `settlement_lines`·draft 필드가 없다. 375px 접힘은 유지한다.

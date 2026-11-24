@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { invalidateGuild } from "../../../../lib/cache";
 import { resolveGuildAccess, resolveWriteAccess } from "../../../../lib/data/access";
 import { sameOrigin } from "../../../../lib/data/csrf";
 import { cookieValue, csrfRejected, deniedResponse, unauthorizedResponse } from "../../../../lib/http";
@@ -118,6 +119,7 @@ export async function POST(request, context) {
         actorId,
       });
       const preview = await access.store.intakePreview(String(form.get("intake_id") || ""), actorId);
+      await invalidateGuild(guild);
       return json({ ok: true, preview });
     }
     if (action === "commit") {
@@ -126,6 +128,7 @@ export async function POST(request, context) {
         actorId,
       });
       const preview = await access.store.intakePreview(String(form.get("intake_id") || ""), actorId);
+      await invalidateGuild(guild);
       return json({ ok: true, preview });
     }
     if (action === "decide") {
@@ -134,10 +137,12 @@ export async function POST(request, context) {
         accept: String(form.get("accept") || "") === "1",
         actorId,
       });
+      await invalidateGuild(guild);
       return json({ ok: true, ...result });
     }
     if (action === "template") {
       const result = await access.store.startTemplate({ guildId: guild, actorId });
+      await invalidateGuild(guild);
       return json({ ok: true, ...result });
     }
     const file = form.get("file");
@@ -155,6 +160,7 @@ export async function POST(request, context) {
       workbookHash: workbookHash(buffer),
       tabs,
     });
+    await invalidateGuild(guild);
     return json({ ok: true, preview });
   } catch (err) {
     return storeError(err);

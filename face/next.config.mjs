@@ -23,6 +23,19 @@ const nextConfig = {
   experimental: {
     authInterrupts: true,
     serverActions: { bodySizeLimit: "16mb" },
+    staleTimes: { dynamic: 30, static: 180 },
+  },
+  async headers() {
+    return [
+      {
+        source: "/g/:guild/auctions/:id/live",
+        headers: [{ key: "Cache-Control", value: "no-store" }],
+      },
+      {
+        source: "/g/:guild",
+        headers: [{ key: "Cache-Control", value: "private, no-store" }],
+      },
+    ];
   },
 };
 

@@ -1,3 +1,4 @@
+import { invalidateGuild } from "../../../../lib/cache";
 import { CREATOR } from "../../../../lib/fixture";
 import { gateWrite, redirectFace } from "../../../../lib/http";
 
@@ -21,6 +22,7 @@ export async function POST(request, context) {
       runId: fields.run_id,
       idemKey: fields.run_id || `approve:${guild}`,
     });
+    await invalidateGuild(guild);
   } catch (err) {
     const code = err?.code || String(err?.message || "");
     if (code === "approver_must_differ" || String(code).includes("approver_must_differ")) {

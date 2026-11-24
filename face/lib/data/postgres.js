@@ -1,18 +1,52 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+
 import postgres from "postgres";
 
-import { fixtureModel } from "../model.js";
 import { hash, newToken } from "./session.js";
 import { emptyTotals, periodWindow, usageRowsFromRows, usageTotalsFromRows } from "./usage-query.js";
 import { intakePostgresMethods } from "./intake-postgres.js";
 import { bidsPostgresMethods } from "./bids-postgres.js";
+import { bumpSqlStatements } from "./timing.js";
+
+export const sqlCalls = new AsyncLocalStorage();
 
 let client = null;
+let sqlForTest = null;
 
-function getSql() {
+export function wrapSql(sql) {
+  const tagged = (...args) => {
+    const store = sqlCalls.getStore();
+    if (store) store.n += 1;
+    bumpSqlStatements(1);
+    return sql(...args);
+  };
+  return new Proxy(tagged, {
+    get(_target, prop) {
+      if (prop === "begin") {
+        return (fn) => sql.begin((tx) => fn(wrapSql(tx)));
+      }
+      const value = sql[prop];
+      return typeof value === "function" ? value.bind(sql) : value;
+    },
+    apply(_target, _this, args) {
+      const store = sqlCalls.getStore();
+      if (store) store.n += 1;
+      bumpSqlStatements(1);
+      return sql(...args);
+    },
+  });
+}
+
+export function setSqlForTest(sql) {
+  sqlForTest = sql;
+}
+
+export function getSql() {
+  if (sqlForTest) return sqlForTest;
   const url = process.env.GUILDOPS_DATABASE_URL;
   if (!url) throw new Error("database_url_missing");
   if (!client) {
-    client = postgres(url, { max: 4, prepare: false });
+    client = wrapSql(postgres(url, { max: 4, prepare: false }));
   }
   return client;
 }
@@ -61,9 +95,7 @@ function asGuild(row) {
 }
 
 function emptyModel(label) {
-  const model = fixtureModel({ period: "7d", sort: "", area: "home", tab: "" });
   return {
-    ...model,
     chips: { share: "아직 없어요", bank: "아직 없어요", attendance: "0회", bids: "0건" },
     raids: [],
     items: [],
@@ -77,10 +109,12 @@ function emptyModel(label) {
     support: [],
     warehouse: [],
     ledger: [],
+    combat: "아직 연결 전",
+    gaps: [],
+    emptyFrame: true,
     people: [],
     me: "아직 연결 전",
     gameLabel: label || "길드",
-    emptyFrame: true,
   };
 }
 

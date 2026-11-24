@@ -1,3 +1,4 @@
+import { invalidateGuild } from "../../../../lib/cache";
 import { ROLES } from "../../../../lib/fixture";
 import { gateWrite, inviteCreatedResponse } from "../../../../lib/http";
 
@@ -12,6 +13,7 @@ export async function POST(request, context) {
     createdBy: access.session?.userId,
     role,
   });
+  await invalidateGuild(guild);
   const link = new URL(created.path, request.url);
   return inviteCreatedResponse(`${link.origin}${created.path}`);
 }

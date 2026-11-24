@@ -1,3 +1,4 @@
+import { invalidateGuild } from "../../../../lib/cache";
 import { cookieValue, csrfRejected, deniedResponse, redirectFace, unauthorizedResponse } from "../../../../lib/http";
 import { resolveWriteAccess } from "../../../../lib/data/access";
 import { sameOrigin } from "../../../../lib/data/csrf";
@@ -52,6 +53,7 @@ export async function POST(request, context) {
     }
     return deniedResponse();
   }
+  await invalidateGuild(guild);
   return redirectFace(request, guild, {
     role: access.role,
     area: "bid",

@@ -55,7 +55,7 @@ Put client components under `face/components/client/` with `"use client"`; they 
 
 ## 5. Caching
 
-- Server data cache: wrap `faceRead` in `unstable_cache` keyed by `[guild, area, tab, period, userKey]` where `userKey` = session user id or `anon`, tags `["g:" + guildSlug]`, `revalidate: 300`. Never cache when the backend is fixture in tests (or keep it, but tests must still see writes).
+- Server data cache: wrap `faceRead` in `unstable_cache` keyed by `[guild, area, tab, period, userKey]` where `userKey` = session user id or `anon`, tags `["g:" + guildSlug]`, `revalidate: 60`. Never cache when the backend is fixture in tests (or keep it, but tests must still see writes).
 - Invalidation: every write route (`tonight`, `approve`, `connect`, `intake`, `screenshot/confirm`, `bids`, `auctions`, `invites`) calls `revalidateTag("g:" + guild)` after a successful write.
 - Router cache: `next.config.mjs` `experimental.staleTimes = { dynamic: 30, static: 180 }`.
 - Auctions live endpoint: `Cache-Control: no-store`, `export const dynamic = "force-dynamic"`, never in `unstable_cache`.

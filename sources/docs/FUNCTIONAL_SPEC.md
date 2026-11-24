@@ -1,6 +1,6 @@
 # 기능명세 — 기본 가지 로컬 초안
 
-기준: 파운데이션 `0.2.8`. 이 문서는 그 코드가 지금 하는 일을 적는다. 2026-11-24 v0.7 방향(D50–D65)으로 바뀔 기능 중 스크린샷 읽기(플랜 17)는 아래 Next 면 절의 지금 코드다. 입찰·웹 배포·시트 넣기는 끝의 "v0.7에서 바뀌는 기능" 절에 있고 아직 코드가 아니다. 목적은 `sources/vision/PURPOSE.md`, 상태 숫자는 `STATUS.md`, 표 설명은 `schema/draft/REVIEW.md`이다. v0.4 설계서의 배포형 플랫폼 문장은 목적이다. 보이는 완료의 목표 면은 7일 대시보드와 챗봇이다. 전투력·참여·포인트가 보인다. 핵심 병합 시트만 둔다. 시트는 연결과 기록 때만 연다. 끝난 플랜은 `goals/archive/plans/`다. 다음 손은 `NEXT.md`다. 스택 목표(Next 면 / SQL 정산)는 v0.6 추가본이다. 제품 면의 로컬 Next는 `face/`다. `service/web.py` HTML은 남아 있고, 그 숫자는 아직 `dashboard_view`다.
+기준: 파운데이션 `0.2.8`. 이 문서는 그 코드가 지금 하는 일을 적는다. 2026-11-24 v0.7 방향(D50–D65)으로 바뀔 기능 중 스크린샷 읽기(플랜 17)와 면 한 번 읽기(플랜 20b)는 아래 Next 면 절의 지금 코드다. 목적은 `sources/vision/PURPOSE.md`, 상태 숫자는 `STATUS.md`, 표 설명은 `schema/draft/REVIEW.md`이다. v0.4 설계서의 배포형 플랫폼 문장은 목적이다. 보이는 완료의 목표 면은 7일 대시보드와 챗봇이다. 전투력·참여·포인트가 보인다. 핵심 병합 시트만 둔다. 시트는 연결과 기록 때만 연다. 끝난 플랜은 `goals/archive/plans/`다. 다음 손은 `NEXT.md`다. 스택 목표(Next 면 / SQL 정산)는 v0.6 추가본이다. 제품 면의 로컬 Next는 `face/`다. `service/web.py` HTML은 남아 있고, 그 숫자는 아직 `dashboard_view`다.
 
 매핑 계약은 `0.1.0-unapproved`이다. 이 명세는 min의 스키마 잠금이 아니다. 요구 목록은 `sources/docs/REQUIREMENTS.md`, 흐름과 DB는 `sources/docs/ARCHITECTURE.md`, 칸 잠금은 `sources/docs/DASHBOARD_SPEC.md`다.
 
@@ -151,7 +151,23 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 
 `face/`가 제품 면이다. 진입점은 `./bin/guildops-face`이고 `next dev`·`next start` 모두 `127.0.0.1`만 연다. 기본 포트는 3456이다. 검사는 `python3 -m unittest service.test_next_face`가 그 서버를 띄워 호출한다. 데이터 층·사용량 로거 단위 검사는 `cd face && node --test lib/`다.
 
-읽기와 쓰기는 `face/lib/data/` 한 층이다. `GUILDOPS_DATABASE_URL`이 있고 `GUILDOPS_FACE_BACKEND`가 `fixture`가 아니면 `postgres`(스키마 `guildops_v07`)다. 그 밖은 합성 `fixture`다. postgres 트랜잭션은 `set local role guildops_app` 다음에 `set_config('app.user_id', …, true)`를 부른다. 세션·초대는 `find_session`·`insert_session`·`revoke_session`·`redeem_invite`·`insert_invite` 디파이너 함수로만 다룬다. 연결 문자열은 오류에 넣지 않는다.
+읽기와 쓰기는 `face/lib/data/` 한 층이다. `GUILDOPS_DATABASE_URL`이 있고 `GUILDOPS_FACE_BACKEND`가 `fixture`가 아니면 `postgres`(스키마 `guildops_v07`)다. 그 밖은 합성 `fixture`다. 작업 화면 `/g/[guild]`는 `faceRead` 한 번이다. postgres는 `select guildops_v07.face_read(...)` 한 문장이고 `sql.begin`과 `set local role`을 그 경로에서 쓰지 않는다. 픽스처도 같은 JSON 계약(`face/lib/contract/face_read.schema.json`)이다. 구성원 응답에는 그 영역 데이터만 있고, 미반영 금액과 `settlement_lines`·draft 필드가 없다. 총무·승인자 초안 미리보기는 `raid`·`approve`에서만 따로 읽는다. 쓰기가 끝나면 `revalidateTag("g:"+길드)`다. Vercel 함수 지역은 `sin1`이다. postgres 트랜잭션(쓰기·직원 미리보기)은 `set local role guildops_app` 다음에 `set_config('app.user_id', …, true)`를 부른다. 세션·초대는 `find_session`·`insert_session`·`revoke_session`·`redeem_invite`·`insert_invite` 디파이너 함수로만 다룬다. 연결 문자열은 오류에 넣지 않는다.
+
+영역 이동은 `next/link`다. 렌더 경계는 아래다.
+
+| 부분 | 렌더 | 이유 |
+| --- | --- | --- |
+| 껍질, 영역 이동, 위 막대, 접근 판정 | 서버 | 세션·역할은 클라이언트를 믿지 않는다 |
+| 영역 본문 첫 화면(칩·명단·참여·은행·메모) | 서버, `faceRead` 한 번 | 왕복 한 번. 초안 금액은 구성원 묶음에 없다 |
+| 영역·탭·기간 이동 | 클라이언트 `next/link`(미리 읽기) | 서버가 그 주소를 다시 그린다 |
+| 명단 정렬(투력순/참여율순) | 클라이언트 | 이미 받은 줄만 본다 |
+| 챗봇 런처 | 클라이언트 | 이미 클라이언트다 |
+| 사진 올리기·확인 줄 고치기 | 클라이언트 | 기존 POST |
+| 입찰 칸·남은 시간·상태 | 클라이언트. 열려 있고 보일 때만 `GET /g/[guild]/auctions/[id]/live`를 10초마다. `Cache-Control: no-store` | 캐시하지 않는다 |
+| 시트 넣기 탭·자리 없는 수 | 클라이언트 | 입력 |
+| 관리자 사용량 표 | 서버 | 관리자만 |
+
+캐시: postgres `faceRead`는 `unstable_cache`이고 키는 길드·영역·탭·기간·사용자, 태그 `g:{길드}`, 300초다. 픽스처 검사는 캐시하지 않는다. 라우터 캐시는 `staleTimes` dynamic 30초·static 180초다. 로그인한 HTML은 `Cache-Control: private, no-store`다. 스크린샷 팩과 게임 프로필은 프로세스에서 한 번 읽는다. `/g/[guild]` 응답에 `Server-Timing: db;dur=<ms>;desc="face_read", rt;desc="<n>"`이 있다.
 
 권한은 세션이다. 쿠키 `go_session`(HttpOnly, SameSite=Lax, Path=/, Max-Age 30일, 배포에서 Secure) → sha256 해시 → 세션(만료·철회 아님) → 사용자 → 멤버십 → 역할. 길드 화면 판정은 `requireGuildRole` 하나다. 세션이 없는 실제 길드는 401이고 구성원 칸이 없다. 다른 길드 멤버십은 403이다. 데모 길드(`is_demo`, 픽스처 `g-demo`)는 세션 없이 구성원 보기로 읽고, 쓰기는 403이다. `/admin/usage`는 `requireAdmin`이 `users.is_admin`을 보고, 아니면 404다. POST는 같은 출처(`Origin`/`Host`)만 받는다. Discord 전에 총무 `POST /g/[guild]/invites`가 초대 링크를 한 번 보여 준다. `GET /invite/[token]`이 사용자를 만들고 쿠키를 심은 뒤 `/g/[guild]`로 보낸다. 토큰 원문은 DB·로그·리다이렉트 주소에 남기지 않고 해시만 둔다. 두 번째 사용과 만료 초대는 거절한다. `POST /logout`은 세션을 철회하고 쿠키를 지운다. 배포와 postgres 백엔드에서는 `?role=`과 `?admin=1`을 무시한다. 픽스처이고 `GUILDOPS_FACE_DEV_ROLE=1`일 때만 `?role=`이 합성 사용자를 고르고 `?admin=1`이 합성 관리자를 고른다.
 

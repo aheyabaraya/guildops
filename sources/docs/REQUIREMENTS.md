@@ -62,6 +62,7 @@
 | R54 | `close_auction`은 우선 룰(전투력·클래스) → 자동 입찰 경매(2위 최대값 + 단위, 자기 최소값·시작가 바닥, 자기 최대값 상한) → 동률 공개 추첨 순서로 낙찰한다. 추첨 시드는 해시를 먼저 공개하고 마감 뒤에만 읽힌다. JS `decideAuction`과 같은 답을 낸다(B1–B15 벡터). | `close_auction`, `face/lib/bids/rules.js`, `face/lib/bids/vectors.mjs` |
 | R55 | 시트 넣기는 탭마다 계산 역할(입력·결과·장부·무관)을 먼저 정하고 영역(길드관리·은행관리·기타메모·원본 보기)에 둔다. 이름 범주가 영역을 정하고, 수식 참조는 이름과 다른 숨은 입력(`name_conflict`)과 모르는 이름을 정한다. 결과 탭은 은행관리 검산이고 원장이 아니다. 실제 세 워크북 73개 탭이 정답표와 일치한다. | `face/lib/intake/calc_graph.js`, `ax-agent/calc_graph.py`, `ax-agent/calc_real_expected.json` |
 | R56 | 자리 없는 탭이 하나라도 있으면 `intake_commit`이 `intake_unplaced_tabs`로 거절한다. 원본 칸·탭 해시는 트리거로 바꿀 수 없다. 명단 후보는 “추가해요” 전에 캐릭터를 만들지 않는다. 파일 자체는 저장하지 않는다. | `schema/v07/011_sheet_tabs.sql`, `014_sheet_tab_calc_role.sql`, `POST /g/{guild}/intake`, `service.test_face_intake`, `service.test_v07_intake_remote` |
+| R57 | Next 면 `/g/[guild]`는 `faceRead` 한 번으로 그 영역만 읽는다. postgres는 `guildops_v07.face_read` 한 문장이다. 구성원 응답에 미반영 금액과 `settlement_lines`·draft 필드가 없다. 영역·탭·기간 이동은 `next/link`다. 쓰기 POST(`tonight`·`approve`·`connect`·`intake`·`screenshot/confirm`·`bids`·`auctions`·`invites`)는 성공 뒤 `revalidateTag("g:"+길드)`다. 경매 live `GET /g/[guild]/auctions/[id]/live`는 `Cache-Control: no-store`이고 데이터 캐시에 넣지 않는다. 로그인한 HTML은 `private, no-store`다. Vercel 함수 지역은 `sin1`이다. 375px 접힘은 유지한다. | `face/lib/data/read.js`, `face/vercel.json`, `cd face && node --test lib/`, `python3 -m unittest service.test_next_face service.test_face_bids service.test_face_intake` |
 
 ## v0.7 목표 요구 (진입점 없음)
 

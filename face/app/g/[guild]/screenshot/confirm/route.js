@@ -1,3 +1,4 @@
+import { invalidateGuild } from "../../../../../lib/cache";
 import { deniedResponse, gateWrite, redirectFace, unauthorizedResponse } from "../../../../../lib/http";
 import { confirmRead, rowsFromForm } from "../../../../../lib/screenshot/confirm.js";
 
@@ -23,6 +24,7 @@ export async function POST(request, context) {
     splitMethod: fields.split_method,
     splitPcts: fields.split_pcts,
   });
+  await invalidateGuild(guild);
   const area = kind === "combat_power" ? "power" : "raid";
   const notice = kind === "combat_power" ? "power-saved" : kind === "loot" || kind === "participation" ? "screenshot-saved" : "screenshot-saved";
   return redirectFace(request, guild, {

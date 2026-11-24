@@ -6,8 +6,14 @@ const here = dirname(fileURLToPath(import.meta.url));
 export const PACK_DIR = join(here, "../../../model-context/features/screenshot-read");
 export const GAMES = new Set(["zeus", "lordsnine", "hit2"]);
 
+const packCache = new Map();
+const profileCache = new Map();
+
 function readPack(rel) {
-  return readFileSync(join(PACK_DIR, rel), "utf8");
+  if (packCache.has(rel)) return packCache.get(rel);
+  const text = readFileSync(join(PACK_DIR, rel), "utf8");
+  packCache.set(rel, text);
+  return text;
 }
 
 export function loadGameProfile(game) {
@@ -17,7 +23,10 @@ export function loadGameProfile(game) {
     err.code = "game_profile_missing";
     throw err;
   }
-  return JSON.parse(readPack(`games/${slug}.json`));
+  if (profileCache.has(slug)) return profileCache.get(slug);
+  const profile = JSON.parse(readPack(`games/${slug}.json`));
+  profileCache.set(slug, profile);
+  return profile;
 }
 
 export function instructionSection() {
