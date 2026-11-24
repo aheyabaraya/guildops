@@ -1,6 +1,6 @@
 # Plan 19 — Sheet intake into three areas with zero missing tabs (parallel run)
 
-**Status: open.** Implementer: Grok 4.6, **implementation only**. Structure, names, and rules below are fixed by the verifier; do not redesign them. Decisions: D55, D20, D14. Read `ax-agent/classify_frame.py` (and its test), `sources/docs/SHEET_MERGE.md`, `sources/docs/SCREEN_DESIGN.md` S8, `face/components/areas.js` `IntakeArea`, `face/app/g/[guild]/connect/route.js`.
+**Status: implemented.** Implementer: Grok 4.6, **implementation only**. Structure, names, and rules below are fixed by the verifier; do not redesign them. Decisions: D55, D20, D14. Read `ax-agent/classify_frame.py` (and its test), `sources/docs/SHEET_MERGE.md`, `sources/docs/SCREEN_DESIGN.md` S8, `face/components/areas.js` `IntakeArea`, `face/app/g/[guild]/connect/route.js`.
 
 ## Parallel-run contract (read first)
 
@@ -16,7 +16,7 @@ This plan runs **at the same time** as plan 17 (screenshot read, main checkout) 
 
 | File | Content |
 | --- | --- |
-| `schema/v07/010_sheet_tabs.sql` | tables + functions + RLS below, idempotent, `guildops_v07` only |
+| `schema/v07/011_sheet_tabs.sql` | tables + functions + RLS below, idempotent, `guildops_v07` only |
 | `ax-agent/intake_rules.json` | the single rule table both classifiers read (see Rules) |
 | `ax-agent/classify_any.py` | `classify_workbook(tab_names: list[str]) -> list[dict]` reading `intake_rules.json`; CLI `python3 ax-agent/classify_any.py name1 name2 …` prints JSON |
 | `ax-agent/test_classify_any.py` | unit tests |
@@ -61,7 +61,7 @@ Output per tab: `{tab, area | "unplaced", rule_index | null, status: "proposed",
 
 Check (must hold, add a test): every sheet name listed in `sources/docs/SHEET_MERGE.md` tables gets the same area as that document's 병합 column maps to (자기 현황/명단 → guild, 중앙(은행) → bank, 메모 → memo). If a name conflicts, fix the rule order — not the document.
 
-## SQL — `schema/v07/010_sheet_tabs.sql`
+## SQL — `schema/v07/011_sheet_tabs.sql`
 
 ```sql
 create table if not exists guildops_v07.sheet_intakes (

@@ -1,0 +1,80 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import ExcelJS from "exceljs";
+
+import { ACTOR } from "../fixture.js";
+import { createFixtureStore } from "../data/fixture.js";
+import { MAX_UPLOAD_BYTES, parseWorkbook, rejectUpload, tabHash } from "./parse.js";
+
+async function syntheticBook() {
+  const workbook = new ExcelJS.Workbook();
+  const guild = workbook.addWorksheet("길드원 정보");
+  guild.getCell("A1").value = "synthetic-delta";
+  guild.getCell("A2").value = "synthetic-echo";
+  guild.getCell("B1").value = 10;
+  guild.getCell("C1").value = { formula: "B1*2", result: 20 };
+  const unknown = workbook.addWorksheet("synthetic-orphan-tab");
+  unknown.getCell("A1").value = "keep-me";
+  return Buffer.from(await workbook.xlsx.writeBuffer());
+}
+
+test("csv xls and oversized uploads are rejected before parse", () => {
+  assert.equal(rejectUpload({ name: "sheet.csv", size: 12 }), "intake_file_rejected");
+  assert.equal(rejectUpload({ name: "sheet.xls", size: 12 }), "intake_file_rejected");
+  assert.equal(rejectUpload({ name: "sheet.xlsx", size: MAX_UPLOAD_BYTES + 1 }), "intake_file_rejected");
+  assert.equal(rejectUpload({ name: "sheet.xlsx", size: 12 }), null);
+});
+
+test("parseWorkbook keeps cached values and formula text", async () => {
+  const tabs = await parseWorkbook(await syntheticBook());
+  const guild = tabs.find((tab) => tab.name === "길드원 정보");
+  assert.ok(guild);
+  const formulaCell = guild.rows[0][2];
+  assert.equal(formulaCell.f, "B1*2");
+  assert.notEqual(formulaCell.f, "20");
+  assert.equal(formulaCell.v, "20");
+  assert.equal(guild.rows[0][0].v, "synthetic-delta");
+  assert.equal(guild.rows[0][0].f, null);
+  assert.deepEqual(guild.hash, tabHash(guild.name, guild.rows));
+});
+
+test("fixture stores parsed cells and refuses unplaced commit and silent roster", async () => {
+  const store = createFixtureStore();
+  const tabs = await parseWorkbook(await syntheticBook());
+  const preview = await store.createIntake({
+    guildId: "g-zeus",
+    actorId: ACTOR.operator,
+    fileName: "synthetic.xlsx",
+    workbookHash: Buffer.from("ab", "hex"),
+    tabs: tabs.map((tab, index) => ({
+      ...tab,
+      tabIndex: index,
+      area: tab.name.includes("길드원") ? "guild" : "unplaced",
+      proposedArea: tab.name.includes("길드원") ? "guild" : "unplaced",
+    })),
+  });
+  assert.equal(preview.tabs[0].cells[0][2].f, "B1*2");
+  assert.notEqual(preview.tabs[0].cells[0][2].f, "20");
+  assert.deepEqual(preview.tabs[0].cells, tabs[0].rows);
+  assert.equal(store.state.intakeCharacters.length, 0);
+  assert.ok(preview.roster.some((row) => row.name === "synthetic-delta" && row.characterId == null));
+  await assert.rejects(() => store.commitIntake({ intakeId: preview.id, actorId: ACTOR.operator }), {
+    code: "intake_unplaced_tabs",
+  });
+  const decided = await store.decideRosterProposal({
+    id: preview.roster.find((row) => row.name === "synthetic-delta").id,
+    accept: true,
+    actorId: ACTOR.operator,
+  });
+  assert.ok(decided.characterId);
+  assert.equal(store.state.intakeCharacters.length, 1);
+  await store.setIntakeArea({
+    intakeId: preview.id,
+    tabIndex: 1,
+    area: "source",
+    actorId: ACTOR.operator,
+  });
+  const committed = await store.commitIntake({ intakeId: preview.id, actorId: ACTOR.operator });
+  assert.equal(committed.status, "committed");
+});

@@ -1,0 +1,165 @@
+.wrap {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+.help {
+  color: var(--muted);
+  margin: 0 0 12px;
+}
+
+.fileRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.fileRow input[type="file"] {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.counter {
+  font-weight: 600;
+  margin: 8px 0;
+}
+
+.counterWarn {
+  color: var(--warn);
+}
+
+.tabList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  max-width: 100%;
+}
+
+.tabRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  min-width: 0;
+}
+
+.tabRowUnplaced {
+  border-color: var(--warn);
+  background: var(--warn-soft);
+}
+
+.tabName {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.hint {
+  grid-column: 1 / -1;
+  color: var(--warn);
+  margin: 0;
+  font-size: 12px;
+}
+
+.select {
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  padding: 4px 8px;
+  background: var(--surface);
+  color: var(--text);
+  max-width: 100%;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.roster {
+  margin-top: 16px;
+}
+
+.rosterList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rosterRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+}
+
+.notice {
+  margin: 8px 0;
+}
+
+.gridBox {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: auto;
+  max-height: 420px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+}
+
+.gridBox table {
+  border-collapse: collapse;
+  min-width: max-content;
+}
+
+.gridBox td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .tabList {
+    gap: 8px;
+  }
+
+  .tabRow {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 12px;
+    border-radius: var(--r-card);
+  }
+
+  .select,
+  .chip {
+    width: fit-content;
+  }
+}

@@ -1,5 +1,7 @@
 import { AskRow } from "./AskRow";
 import { ScreenshotDrop } from "./ScreenshotDrop";
+import { IntakeScreen } from "./IntakeScreen";
+import { SourceTabs } from "./SourceTabs";
 import { ACTOR, DRAFT_SALE, REVIEWS, badgeClass } from "../lib/fixture";
 import { SPLIT_METHODS } from "../lib/data/splits";
 import { GUILD_TABS, PERIODS, bankTabsFor, faceHref } from "../lib/query";
@@ -179,17 +181,7 @@ export function GuildArea({ guild, state, model, tab }) {
           </div>
         ) : null}
         {tab === "source" ? (
-          <div id="source-sheets">
-            {model.sources.length ? (
-              <ul>
-                {model.sources.map((name) => (
-                  <li key={name}>{name}</li>
-                ))}
-              </ul>
-            ) : (
-              EmptyCard("열린 시트가 아직 없어요.")
-            )}
-          </div>
+          <SourceTabs guild={guild} />
         ) : null}
       </div>
     </section>
@@ -413,26 +405,7 @@ export function RaidArea({ guild, role, model, extras }) {
 }
 
 export function IntakeArea({ guild, role }) {
-  return (
-    <section id="connect" className="card">
-      <h1>시트 넣기</h1>
-      <p className="sub">원본 칸은 바꾸지 않아요</p>
-      <form className="connect-form" method="post" action={`/g/${guild}/connect`}>
-        <input type="hidden" name="role" value={role} />
-        <label>
-          xlsx 경로
-          <input type="text" name="workbook_path" />
-        </label>
-        <label>
-          시트 id
-          <input type="text" name="sheet_id" />
-        </label>
-        <button className="btn" type="submit">
-          시트를 이 시스템으로 옮겨요
-        </button>
-      </form>
-    </section>
-  );
+  return <IntakeScreen guild={guild} role={role} />;
 }
 
 export function PlaceholderArea({ title }) {

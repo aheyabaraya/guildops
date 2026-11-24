@@ -24,6 +24,7 @@ APPLY_FILES = (
     V07_DIR / "007_profiles_and_splits.sql",
     V07_DIR / "008_seed_profiles.sql",
     V07_DIR / "009_screenshot_writes.sql",
+    V07_DIR / "011_sheet_tabs.sql",
 )
 
 
