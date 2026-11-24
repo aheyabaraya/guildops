@@ -6,6 +6,7 @@ import { hash, newToken } from "./session.js";
 import { parsePcts, splitByPower, splitCustomPct, splitEqual, splitSheetFormula } from "./splits.js";
 import { usageRowsFromRows, usageTotalsFromRows } from "./usage-query.js";
 import USAGE_FIXTURE from "./usage-fixture.json" with { type: "json" };
+import { intakeFixtureMethods } from "./intake-fixture.js";
 
 export const DEMO = "g-demo";
 export const ADMIN_USER = "u-admin";
@@ -414,6 +415,7 @@ export function createFixtureStore() {
         runs: clone(state.runs),
       };
     },
+    ...intakeFixtureMethods(state),
   };
   return store;
 }

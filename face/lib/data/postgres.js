@@ -3,6 +3,7 @@ import postgres from "postgres";
 import { fixtureModel } from "../model.js";
 import { hash, newToken } from "./session.js";
 import { emptyTotals, periodWindow, usageRowsFromRows, usageTotalsFromRows } from "./usage-query.js";
+import { intakePostgresMethods } from "./intake-postgres.js";
 
 let client = null;
 
@@ -34,6 +35,8 @@ async function asUser(userId, fn) {
       "pct_not_100",
       "formula_unresolved",
       "participants_required",
+      "intake_unplaced_tabs",
+      "intake_not_operator",
     ]) {
       if (text.includes(code)) wrapped.code = code;
     }
@@ -495,6 +498,7 @@ export function createPostgresStore() {
         `;
       });
     },
+    ...intakePostgresMethods(asUser),
   };
 }
 
