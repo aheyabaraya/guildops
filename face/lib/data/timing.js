@@ -13,6 +13,10 @@ export function markFaceTiming({ dbMs, statements } = {}) {
   if (!store) return;
   if (dbMs != null) store.dbMs = dbMs;
   if (statements != null) store.statements = statements;
+  // One structured line per page read; visible in Vercel runtime logs. No user or guild data.
+  if (process.env.GUILDOPS_TIMING_LOG !== "0") {
+    console.info(`[face_read] db_ms=${Math.round(Number(store.dbMs) || 0)} statements=${Number(store.statements) || 0}`);
+  }
 }
 
 export function bumpSqlStatements(n = 1) {
