@@ -10,7 +10,7 @@
 
 | 누구 | 순서 |
 | --- | --- |
-| 세션을 여는 사람 | `AGENTS.md` → 이 페이지 → 기획·설계 현재본(`sources/vision/PURPOSE.md`, `sources/docs/DASHBOARD_SPEC.md`, `sources/docs/SHEET_MERGE.md`, `goals/next-sql-face.md`) → `NEXT.md` → `STATUS.md` |
+| 세션을 여는 사람 | `AGENTS.md` → 이 페이지 → 기획·설계 현재본(`sources/vision/PURPOSE.md`, `sources/docs/DASHBOARD_SPEC.md`, `sources/docs/SHEET_MERGE.md`, `goals/v0.7-direction.md`) → `NEXT.md` → `STATUS.md` |
 | 처음 오는 사람 | `README.md` → 이 페이지 → 위 현재본 → `STATUS.md` → `NEXT.md` |
 | 구현하는 사람 | 위 + 계약 JSON → 손댈 코드와 `sources/docs/FUNCTIONAL_SPEC.md` |
 | PR을 마무리하는 사람 | `NEXT.md`, `STATUS.md`, `wiki/decisions.md`, `python3 check/check_pr_docs.py` |
@@ -25,20 +25,23 @@
 | 다음 손 | `NEXT.md` | 매 PR마다 고친다. 지금 할 일만 |
 | 목적 | `sources/vision/PURPOSE.md` | 누구의 어떤 문제, 만들려는 면. 출시 사실이 아님 |
 | 지금 숫자 | `STATUS.md` | 매 PR마다 고친다. 버전·계약·있는 것 |
-| 최종 설계 목적지 | `sources/implementation/` v0.4, v0.5 면 추가본, v0.6 스택 추가본 | 덮어 쓰지 않는다. 지금 코드가 이 전체를 만들었다고 적지 않는다 |
+| 최종 설계 목적지 | `sources/implementation/` v0.4, v0.5 면 추가본, v0.6 스택 추가본, v0.7 방향 추가본(2026-11-24, 부딪히면 v0.7) | 덮어 쓰지 않는다. 지금 코드가 이 전체를 만들었다고 적지 않는다 |
 | 목적 원고 원본 | `sources/vision/` v0.4 | PURPOSE의 자세한 문장 |
 | 기원 | `sources/origin/` | 총무 최저 마찰, 엔빵 우선 |
 | 채택 | `wiki/decisions.md` | PR 마무리 때 확인. 채팅 한 줄은 결정이 아님 |
 | 조사 | `wiki/findings.md` | 채택 전 제안 |
+| 화면 설계 | `sources/docs/SCREEN_DESIGN.md`, `sources/references/screen-design-v0.7.html` | 2026-11-24 채택 |
+| DB 설계 | `sources/docs/DB_TENANCY_v0.7.md` | D58. 게임·길드·캐릭터 UUID 테넌트 |
+| 구현 위임 | `bin/grok-implement`, `AGENTS.md` 구현 위임 절 | D60. Grok 4.6 xhigh |
 | 칸·병합 현재본 | `sources/docs/DASHBOARD_SPEC.md`, `sources/docs/SHEET_MERGE.md` | 첫 화면과 시트 배치. 세션을 열면 읽는다 |
-| 구현 메모 | `goals/next-sql-face.md` | ax-agent와 길드 면을 같이 만드는 다음 손. 코드가 아니다 |
+| 구현 메모 | `goals/v0.7-direction.md` | ax-agent와 길드 면을 같이 만드는 다음 손. 코드가 아니다 |
 | 지금 동작 | `sources/docs/FUNCTIONAL_SPEC.md`, `sources/docs/REQUIREMENTS.md`, `sources/docs/ARCHITECTURE.md` | 지금 코드. 개발과 같은 PR |
 | 열린 격차 | `sources/docs/SERVICE_GAPS.md` | 로컬 슬라이스가 닫지 않은 항목 |
-| 비교·시트 역할 | `sources/references/` | 구현 완료가 아니다. 페이지 배치는 `UX_FLOW_RESEARCH.md` (D47) |
+| 비교·시트 역할 | `sources/references/` | 구현 완료가 아니다. 화면 레퍼런스는 `UX_REFERENCES_v0.7.md` (D57). `UX_FLOW_RESEARCH.md`(D47)는 철회된 기록 |
 | 기계 계약 | `VERSION` + `model-context/contracts/mapping-proposal.v0.1.unapproved.json` | 검사기가 비교. 버전의 원본은 `VERSION` |
 | 제품 모델 팩 | `model-context/features/` | `./bin/grok-feature`. 길드 매핑·칸 설명 |
 | 그래프 노드 팩 | `ax-agent/model-context/` | `context_for_node.py`. 제작 세션 노드 |
-| 열린 목표 | `goals/` | 지금 `goals/next-sql-face.md`. 끝나면 `goals/archive/` |
+| 열린 목표 | `goals/` | 지금 `goals/v0.7-direction.md`. 끝나면 `goals/archive/` |
 | 끝난 목표 | `goals/archive/` | 플랜을 짜고 개발이 끝난 원문 |
 | 개발 | `face/`, `service/`, `adapters/`, `check/`, `schema/`, `mcp/`, `ax-agent/` | Next 면, 파이썬 런타임, 검사 |
 
@@ -46,7 +49,7 @@
 
 ## 근거 사슬
 
-기원 대화 → `sources/vision/PURPOSE.md` → v0.4 설계서 → v0.5 면 추가본 → v0.6 스택 추가본 → `wiki/decisions.md` D## → 칸·병합 규격 → 코드와 테스트 → `STATUS.md`.
+기원 대화 → `sources/vision/PURPOSE.md` → v0.4 설계서 → v0.5 면 추가본 → v0.6 스택 추가본 → v0.7 방향 추가본 → `wiki/decisions.md` D## → 칸·병합 규격 → 코드와 테스트 → `STATUS.md`.
 
 금액·승인·allowlist 규칙은 계약 JSON과 `AGENTS.md`가 이긴다.
 

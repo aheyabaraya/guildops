@@ -16,12 +16,13 @@
 | 기준선 | GuildOps AX v0.4, 2026-11-20 | `sources/` |
 | 설계 추가본 | GuildOps AX v0.5 서비스 면 | `sources/implementation/GuildOps_AX_Service_Face_and_Graph_v0.5.md` |
 | 스택 추가본 | GuildOps AX v0.6 Next 면과 SQL | `sources/implementation/GuildOps_AX_Service_Face_Next_and_SQL_v0.6.md` |
+| 방향 추가본 | GuildOps AX v0.7 방향(2026-11-24, D50–D60, 채택) | `sources/implementation/GuildOps_AX_Direction_v0.7.md`, `VERSION`의 `direction_addendum` |
 | 매핑 계약 | `0.1.0-unapproved` | `model-context/contracts/mapping-proposal.v0.1.unapproved.json` |
 | 컨텍스트 번들 | `guildops-context-v0.1.0-unapproved` | 같은 계약과 `model-context/MODEL_CONTEXT.md` |
 | 스킬 | `source-to-schema-v0.1.0-unapproved` | `skills/source-to-schema/SKILL.md` |
 | 계약 상태 | `unapproved_foundation` | `VERSION`의 `contract_status` |
 
-칸·시트 현재본(기계 버전과 별개 이름): `sources/docs/DASHBOARD_SPEC.md`, `sources/docs/SHEET_MERGE.md`. 구현 메모는 `goals/next-sql-face.md`다. 첫 화면 실행은 `ax-agent/classify_frame.py`와 `service/frame_view.py`다. 라이브 왼쪽은 길드·은행·자기 현황·메모이고 세부는 그 메인에 있다. 버튼은 위가 밝은 돌판이고 목록 칸은 패인 슬롯이다. 작업 화면 구역은 D47, 서버와 입장은 D48, 총무 입력은 D49. 첫 화면 문장은 사람이 확인했고 새 D##는 없다. 지금 동작 문서: `sources/docs/FUNCTIONAL_SPEC.md`, `sources/docs/REQUIREMENTS.md`, `sources/docs/ARCHITECTURE.md`. 플랜 10 로컬 Next 면은 이 기계 버전을 올리지 않았다. D46 종이색은 철회다. 캡처의 색은 잠그지 않는다. v0.4·v0.5·v0.6 본문은 그대로다.
+칸·시트 현재본(기계 버전과 별개 이름): `sources/docs/DASHBOARD_SPEC.md`, `sources/docs/SHEET_MERGE.md`. 화면 설계는 `sources/docs/SCREEN_DESIGN.md`(2026-11-24 채택). DB 설계는 `sources/docs/DB_TENANCY_v0.7.md`. 열린 목표는 `goals/v0.7-direction.md`. v0.7은 문서 방향이라 파운데이션 `0.2.8`을 올리지 않았다. 코드가 들어오는 플랜의 PR에서 올린다. D13·D47·D46은 철회. 지금 동작 문서: `sources/docs/FUNCTIONAL_SPEC.md`, `sources/docs/REQUIREMENTS.md`(V1–V12는 목표), `sources/docs/ARCHITECTURE.md`. v0.4·v0.5·v0.6 본문은 그대로다.
 
 ## 이력
 

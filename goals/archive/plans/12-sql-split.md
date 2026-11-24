@@ -1,5 +1,7 @@
 # Plan 12 — Postgres equal split
 
+> Closed 2026-11-24. Superseded by `goals/v0.7-direction.md`. Folded into plan 16 (sheet-formula split, D52).
+
 **Status: open. Do not write code before plan 11 is done.** Work unit `sql_split`. Target is `ax-guildops`. Refuse `aheyabaraya_prod`.
 
 ## Constraints for this session

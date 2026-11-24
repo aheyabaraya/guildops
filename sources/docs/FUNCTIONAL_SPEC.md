@@ -1,6 +1,6 @@
 # 기능명세 — 기본 가지 로컬 초안
 
-기준: 파운데이션 `0.2.8`. 이 문서는 그 코드가 지금 하는 일을 적는다. 목적은 `sources/vision/PURPOSE.md`, 상태 숫자는 `STATUS.md`, 표 설명은 `schema/draft/REVIEW.md`이다. v0.4 설계서의 배포형 플랫폼 문장은 목적이다. 보이는 완료의 목표 면은 7일 대시보드와 챗봇이다. 전투력·참여·포인트가 보인다. 핵심 병합 시트만 둔다. 시트는 연결과 기록 때만 연다. 끝난 플랜은 `goals/archive/plans/`다. 다음 손은 `NEXT.md`다. 스택 목표(Next 면 / SQL 정산)는 v0.6 추가본이다. 제품 면의 로컬 Next는 `face/`다. `service/web.py` HTML은 남아 있고, 그 숫자는 아직 `dashboard_view`다.
+기준: 파운데이션 `0.2.8`. 이 문서는 그 코드가 지금 하는 일을 적는다. 2026-11-24 v0.7 방향(D50–D62)으로 바뀔 기능은 끝의 "v0.7에서 바뀌는 기능" 절에 따로 있고, 아직 코드가 아니다. 목적은 `sources/vision/PURPOSE.md`, 상태 숫자는 `STATUS.md`, 표 설명은 `schema/draft/REVIEW.md`이다. v0.4 설계서의 배포형 플랫폼 문장은 목적이다. 보이는 완료의 목표 면은 7일 대시보드와 챗봇이다. 전투력·참여·포인트가 보인다. 핵심 병합 시트만 둔다. 시트는 연결과 기록 때만 연다. 끝난 플랜은 `goals/archive/plans/`다. 다음 손은 `NEXT.md`다. 스택 목표(Next 면 / SQL 정산)는 v0.6 추가본이다. 제품 면의 로컬 Next는 `face/`다. `service/web.py` HTML은 남아 있고, 그 숫자는 아직 `dashboard_view`다.
 
 매핑 계약은 `0.1.0-unapproved`이다. 이 명세는 min의 스키마 잠금이 아니다. 요구 목록은 `sources/docs/REQUIREMENTS.md`, 흐름과 DB는 `sources/docs/ARCHITECTURE.md`, 칸 잠금은 `sources/docs/DASHBOARD_SPEC.md`다.
 
@@ -163,6 +163,28 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 
 작업 화면의 구역은 D47이다. 색과 장식은 캡처에서 잠그지 않는다(D48). 로고는 없다. D46 종이색은 쓰지 않는다.
 
+## v0.7에서 바뀌는 기능 (아직 코드 아님)
+
+방향 원문은 `sources/implementation/GuildOps_AX_Direction_v0.7.md`, 목표 요구는 `sources/docs/REQUIREMENTS.md`의 V1–V12, 화면은 `sources/docs/SCREEN_DESIGN.md`다. 위 절들은 지금 코드다. 아래는 그 코드가 바뀔 방향이다.
+
+| 지금 기능 | v0.7 목표 | 결정 |
+| --- | --- | --- |
+| 총무가 보스·내판가·참석을 손으로 적는다(`/tonight`) | 총무가 참여·아이템 스크린샷을 올리고, AI 제안 줄을 확인한 뒤 등급(선택)과 내판가만 적는다 | D53 |
+| 새 정산은 `equal_split`만. 제우스 가중치는 검토 이슈 | 분배 방식 선택: 엔빵 / 전투력 / 시트 공식(입력 칸) / 기타 %. 기본은 시트 공식 또는 엔빵. 게임 프로필의 길드 정책. Postgres 함수 | D51, D52 |
+| 내판가는 초안 예산 | 내판가 = 입찰 시작가. 봉인 범위 입찰 → 우선 룰(기본 스킬류 = 전투력 우선) → 일반 자동 입찰 경매(2위 + 단위) → 동률 공개 추첨 → 낙찰가가 분배 예산 | D54 |
+| 전투력은 시트의 스펙 필드 | 전투력 스크린샷 입력, 시각별 스냅샷 | D59 |
+| 7일 대시보드 | 1일 / 7일 / 1달 선택 | D59 |
+| TEXT 키, 길드 범위는 앱 코드 | 묶음 표 UUID·하위 표 bigint, 게임→길드→캐릭터 복합 외래키 테넌트, RLS | D58 |
+| 역할은 쿠키·주소의 합성 사용자 | 세션 쿠키 → 사용자 → 멤버십 → 역할, 한 함수가 판정. Discord 전에는 초대 링크 세션. 세션 없으면 데모만 | D62 |
+| 스샷 없음 | 스샷은 읽은 즉시 지움. 로컬 `claude -p` Haiku 5.5, 배포 Anthropic API | D61 |
+| 왼쪽 길드·은행·자기 현황·메모, 돌판·청동 재질 | 메인 = 캐릭터별 내 현황. 영역 = 길드관리 / 은행관리 / 기타메모. 둥근·컴팩트·저채도 토큰 | D55, D57 |
+| 시트 분류는 첫 화면 틀(`classify_frame.py`), 세 길드 파일 이름만 | 어떤 시트든 모든 탭이 영역 또는 원본 보기에 자리를 받는다(누락 0). 원본 보존. 시트가 없으면 기본 템플릿 제안 | D55 |
+| `127.0.0.1`만. 공개 URL 없음 | Vercel GuildOps 프로젝트 배포. 합성 데모는 공개, 실제 길드는 세션으로 | D56, D62 |
+| 작성자 ≠ 승인자, 승인 뒤 원장 | 그대로. 계산은 입력 즉시 보이고, 반영은 승인자가 누른 뒤 | D16 유지 |
+| Discord 로그인 없음 | 그대로 백로그. 배포가 먼저 | D56 |
+
+역할은 그대로 셋이다. 총무(operator)는 스샷·등급·내판가를 넣고 AI 제안을 확인한다. 승인자(approver)는 계산된 분배를 은행에 반영한다. 구성원(member)은 내 현황과 세 영역을 보고 입찰한다. 구성원에게 초안 금액과 총무 입력 칸은 없다.
+
 ## 다음 손
 
-Next가 `dashboard_view` JSON을 읽게 하는 일이 플랜 11이다. 금액 나눗셈을 Postgres 함수로 옮기는 일이 플랜 12다. 그 다음에 `service/web.py` HTML을 제품 면에서 뺀다. 칸 잠금은 `sources/docs/DASHBOARD_SPEC.md`. 플랜은 `goals/next-sql-face.md`. 공개 URL은 없다.
+플랜 11(분류 진입점, 라이브 화면 JSON)은 들어왔다. 플랜 12는 v0.7 플랜 16(시트 공식 분배)에 합쳤다. 다음은 v0.7 플랜 13 화면 설계 채택, 14 면 재작성(`service/web.py` HTML을 제품 면에서 뺌), 15 웹 배포다. 칸 잠금은 `sources/docs/DASHBOARD_SPEC.md`. 플랜은 `goals/v0.7-direction.md`. 공개 URL은 없다.

@@ -4,7 +4,7 @@
 
 GuildOps는 AX로 만든다. 두 부분이다. `ax-agent` 제작 그래프와, 그 에이전트가 만드는 길드 시스템이다. 길드 시스템은 면, 시트 적재, 정산이다. 둘 다 이 저장소의 AX 작업이고, 한쪽만 만들고 다른 쪽을 나중에 붙이는 별도 제품이 아니다. 금액·신원·권한 규칙은 이 파일과 매핑 계약이 이긴다. `serve`는 그래프를 호출하지 않는다.
 
-문서 지도는 `wiki/INDEX.md`다. 목적은 `sources/vision/PURPOSE.md`, 지금 숫자는 `STATUS.md`, 다음 손은 `NEXT.md`다. 칸의 현재본은 `sources/docs/DASHBOARD_SPEC.md`, 시트 배치의 현재본은 `sources/docs/SHEET_MERGE.md`, 구현 메모는 `goals/next-sql-face.md`다. 최종 설계 목적지는 `sources/implementation/`의 v0.4다. 면 잠금은 v0.5, 스택 분리는 v0.6 추가본이다. 그 세 본문은 덮어쓰지 않는다. 지금 코드가 하는 일은 `sources/docs/FUNCTIONAL_SPEC.md`다. 목적과 지금 상태를 한 문장으로 합치지 않는다.
+문서 지도는 `wiki/INDEX.md`다. 목적은 `sources/vision/PURPOSE.md`, 지금 숫자는 `STATUS.md`, 다음 손은 `NEXT.md`다. 칸의 현재본은 `sources/docs/DASHBOARD_SPEC.md`, 시트 배치의 현재본은 `sources/docs/SHEET_MERGE.md`, 구현 메모는 `goals/v0.7-direction.md`다. 최종 설계 목적지는 `sources/implementation/`의 v0.4다. 면 잠금은 v0.5, 스택 분리는 v0.6, 2026-11-24 방향 전환(스크린샷 입력·시트 공식 분배·사전 입찰·웹 배포·새 화면)은 v0.7 추가본이다. 그 세 본문은 덮어쓰지 않는다. 지금 코드가 하는 일은 `sources/docs/FUNCTIONAL_SPEC.md`다. 목적과 지금 상태를 한 문장으로 합치지 않는다.
 
 현재 범위는 파운데이션과 로컬 초안 슬라이스다. 매핑 계약은 min 승인이 아니다. 기계 버전의 원본은 루트 `VERSION` 하나다.
 
@@ -16,9 +16,12 @@ GuildOps는 AX로 만든다. 두 부분이다. `ax-agent` 제작 그래프와, �
 2. `wiki/INDEX.md`
 3. 기획·설계 현재본
    - `sources/vision/PURPOSE.md`
+   - `sources/implementation/GuildOps_AX_Direction_v0.7.md` (2026-11-24 방향. 이전 추가본과 부딪히면 이것)
+   - `sources/docs/SCREEN_DESIGN.md` (화면 설계, 채택)
+   - `sources/docs/DB_TENANCY_v0.7.md` (DB 테넌트 설계, D58)
    - `sources/docs/DASHBOARD_SPEC.md`
    - `sources/docs/SHEET_MERGE.md`
-   - `goals/next-sql-face.md`
+   - `goals/v0.7-direction.md`
 4. `NEXT.md`와 `STATUS.md`
 5. 기원: `sources/origin/ORIGIN_CONVERSATION.md`, `sources/origin/2026-11-22-KimByeongseong-Minseok-GuildOps-Origin-Chat.md`
 6. `model-context/contracts/mapping-proposal.v0.1.unapproved.json`과 `model-context/MODEL_CONTEXT.md`
@@ -54,6 +57,16 @@ AI 출력은 제안이다. 제안에는 근거 셀, `unresolved`, 사람 검토�
 
 모델 호출은 기능 단위 팩만 넣는다. 제품 팩은 `model-context/features/`이고 진입점은 `./bin/grok-feature <feature>`다. 그래프 노드 팩은 `ax-agent/model-context/`이고 진입점은 `python3 ax-agent/context_for_node.py`다. 두 나무를 합치지 않는다. 워크북 전체, 다른 기능의 팩, 비밀 파일을 그 호출에 붙이지 않는다. 호출 수준은 Grok CLI `--reasoning-effort medium`이다.
 
+## 구현 위임 (D60)
+
+코드 구현은 Grok 4.6 CLI에 넘긴다. Claude(또는 플랜을 쓰는 세션)는 아래만 한다.
+
+1. `goals/plans/NN-*.md`에 플랜을 쓴다: 목표, 건드릴 파일, 완료조건(나쁜 경우를 실패시키는 테스트 이름), 금지 범위, 필요한 코드 스니펫.
+2. Grok에 넘긴다. 진입점은 `./bin/grok-implement goals/plans/NN-*.md`다. 내부 호출은 `grok --model grok-4.6 --reasoning-effort xhigh --cwd <repo> --prompt-file <brief>`다.
+3. 결과를 검증한다: 플랜의 테스트, `python3 check/check_pr_docs.py`, `python3 check/check_mapping_proposal.py`, 기능 문서 갱신 여부. 통과하지 않으면 실패 내용만 다시 넘긴다.
+
+Grok 입력에는 플랜 파일과 저장소 코드만 둔다. 실제 워크북, `var/`, 스크린샷, `.env`, 토큰은 넣지 않고, 플랜에 "읽지 않는다"를 적는다. Grok이 만든 변경도 이 파일의 완료 정의와 PR 확인을 똑같이 지킨다.
+
 ## 판단 기준
 
 에이전트는 길드 운영의 의사결정자 기준으로 문제를 본다. 목적은 총무 한 사람에게 입력과 설명이 몰리는 일과, 구성원이 근거를 보지 못하는 일을 함께 줄이는 것이다.
@@ -74,6 +87,7 @@ AI 출력은 제안이다. 제안에는 근거 셀, `unresolved`, 사람 검토�
 - 운영자는 초안을 만들고, 다른 승인자가 승인하고, 구성원은 승인된 결과와 근거를 본다.
 - 실제 워크북은 로컬 처리 입력이다. 저장소와 모델 팩에는 넣지 않는다.
 - GuildOps 데이터베이스는 조직 `guildops`의 프로젝트 `ax-guildops`만 쓴다. 2026-11-23에 사람이 빈 표 적용을 채택했다. Phase 0 잠금은 아니다. 기본 `serve`는 SQLite다. `serve --remote`는 `ax-guildops`가 진실이다.
+- 2026-11-24 v0.7(D50–D60): AI는 인식·입력, 금액은 결정론적 코드. 분배 방식은 길드가 고른다(엔빵/전투력/시트 공식/기타, 기본은 시트 공식 또는 엔빵). DB는 하나지만 게임→길드→캐릭터를 UUID·복합 외래키 테넌트로 묶는다(D58). 기간은 1일/7일/1달. 전투력도 스샷으로 넣는다. 스샷은 저장하지 않고 읽은 즉시 지운다(로컬 `claude -p` Haiku, 배포 Anthropic API, D61). 접근은 세션 기준 한 함수로 판정한다(D62). UUID는 묶음 표만, 하위 표는 bigint. 총무는 스샷을 올리고 등급·내판가만 적는다. 은행 반영은 다른 승인자 뒤. 판매는 봉인 범위 입찰, 일반 자동 입찰 경매 규칙, 동률 공개 추첨, 아이템 종류별 우선 룰(기본 스킬류 = 전투력 우선). 메인은 내 현황, 영역은 길드관리·은행관리·기타메모. 웹 배포가 Discord보다 먼저. 게임 차이는 게임 프로필에 모은다. 스크린샷 이미지는 워크북과 같이 저장소·모델 예시에 넣지 않는다.
 - 시트는 유입의 첫 입력이다. 이후의 참여, 보스 시간, 아이템, 분배는 데이터베이스에서 관리한다. 챗봇은 공통 구조로 정리하는 방법을 안내하고, 금액 승인이나 신원 병합은 하지 않는다. 구현 순서는 `NEXT.md`다.
 
 ## 코드 분기
@@ -135,4 +149,4 @@ v0.4 설계서와 목적 원고는 기준선이다. 수정본을 만들면 새 �
 
 ## 하지 않는 일
 
-Discord OAuth, 봇, OCR, 공식 게임 API 클라이언트, 공개 배포, 측정값 발표는 하지 않는다. GuildOps 데이터베이스는 `ax-guildops`만 쓴다. `aheyabaraya_prod`에 붙이지 않는다. 격차 목록의 보안 항목을 이 초안이 닫았다고 적지 않는다. `serve`는 제작 그래프를 호출하지 않는다. 포트폴리오 `control/BACKLOG.yaml`의 측정 DoD를 이 저장소 완료로 쓰지 않는다. GuildOps는 이 저장소만으로 돈다.
+Discord OAuth, 봇, 공식 게임 API 클라이언트, 시세 크롤링, 측정값 발표는 하지 않는다(Discord는 백로그). v0.7(D53·D56)로 스크린샷 인식과 Vercel 웹 배포는 `goals/v0.7-direction.md`의 순서대로 연다. 그 플랜이 시작되기 전에는 코드로 만들지 않는다. 실제 길드 데이터도 배포본에 올리고 로그인 전 접근 장치는 두지 않는다(D56). GuildOps 데이터베이스는 `ax-guildops`만 쓴다. `aheyabaraya_prod`에 붙이지 않는다. 격차 목록의 보안 항목을 이 초안이 닫았다고 적지 않는다. `serve`는 제작 그래프를 호출하지 않는다. 포트폴리오 `control/BACKLOG.yaml`의 측정 DoD를 이 저장소 완료로 쓰지 않는다. GuildOps는 이 저장소만으로 돈다.

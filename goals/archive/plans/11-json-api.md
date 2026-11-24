@@ -1,5 +1,7 @@
 # Plan 11 — first screen from local rows
 
+> Closed 2026-11-24. Superseded by `goals/v0.7-direction.md`. Classify entry and live frame JSON landed; the human name check moves to plan 14.
+
 **Status: local entry points are in.** Plan 10 is done (`face/`). Detail is the implementation memo in `goals/next-sql-face.md`. `python3 ax-agent/classify_frame.py` classifies. `python3 -m service.frame_view` is the JSON the live face reads. Postgres `equal_split` stays plan 12. A person still checks real names on this machine.
 
 ## Constraints for this session

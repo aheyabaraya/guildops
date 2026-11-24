@@ -4,7 +4,7 @@
 
 ## 목적
 
-GuildOps의 현업은 길드 운영이다. 입력과 설명이 한 사람에게 몰리는 일과, 구성원이 분배 근거를 보지 못하는 일을 줄인다. 보이는 면의 목적 문장은 첫 화면인 자기 현황과 중앙 관리, 그리고 챗봇이다. 전투력·참여·포인트가 돈과 같이 보인다. 포인트와 검산은 원장이 아니다. 적용 목적 문장은 `sources/vision/PURPOSE.md`, `AGENTS.md`에 있다. 구현 메모는 `goals/next-sql-face.md`다. v0.5 본문은 덮어쓰지 않는다. 이 팩은 그 문장을 금액 규칙으로 다시 풀지 않는다.
+GuildOps의 현업은 길드 운영이다. 입력과 설명이 한 사람에게 몰리는 일과, 구성원이 분배 근거를 보지 못하는 일을 줄인다. 보이는 면의 목적 문장은 첫 화면인 자기 현황과 중앙 관리, 그리고 챗봇이다. 전투력·참여·포인트가 돈과 같이 보인다. 포인트와 검산은 원장이 아니다. 적용 목적 문장은 `sources/vision/PURPOSE.md`, `AGENTS.md`에 있다. 구현 메모는 `goals/v0.7-direction.md`다. v0.5 본문은 덮어쓰지 않는다. 이 팩은 그 문장을 금액 규칙으로 다시 풀지 않는다.
 
 ## 제품 규칙
 
@@ -31,7 +31,7 @@ GuildOps의 현업은 길드 운영이다. 입력과 설명이 한 사람에게 
 
 한 문장. 첫 화면은 자기 현황과 중앙 관리를 인터랙티브하게 보여주고, 원본 시트는 따로 연다. 시트가 없어도 같은 틀이다.
 
-`service/sheet_records.py`의 1차 목록에 없는 시트는 버리지 않는다. 에이전트는 `guildops-service.json`의 `remainder_clusters`로 그 틀에 넣는다. 작업 단위는 `remainder_clusters`다. 노드가 아니다. 출력 상태는 `proposed`다. 분류 실행은 `python3 ax-agent/classify_frame.py`다. 화면 JSON은 `python3 -m service.frame_view`다. 출력 상태는 `proposed`다. 구현 메모는 `goals/next-sql-face.md`다. 정합성은 로컬 실제 워크북으로 보고, 이름과 수치는 저장소에 넣지 않는다.
+`service/sheet_records.py`의 1차 목록에 없는 시트는 버리지 않는다. 에이전트는 `guildops-service.json`의 `remainder_clusters`로 그 틀에 넣는다. 작업 단위는 `remainder_clusters`다. 노드가 아니다. 출력 상태는 `proposed`다. 분류 실행은 `python3 ax-agent/classify_frame.py`다. 화면 JSON은 `python3 -m service.frame_view`다. 출력 상태는 `proposed`다. 구현 메모는 `goals/v0.7-direction.md`다. 정합성은 로컬 실제 워크북으로 보고, 이름과 수치는 저장소에 넣지 않는다.
 
 - 자기 현황. 보스 참여와 분배·아이템을 첫 화면에서 한눈에 본다. 목적지는 이번 주다. 날짜가 다른 미거래 목록은 목록 하나다.
 - 중앙. 은행, 지원, 검산, 길드창고는 한 화면이다. 참여 횟수, 참여율, 주차별 정산, 보탐 포인트는 은행 옆의 검산이고 원장이 아니다.

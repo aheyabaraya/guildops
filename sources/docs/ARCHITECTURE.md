@@ -194,7 +194,7 @@ Discord OAuth, 봇, OCR, 공식 게임 API 클라이언트, 공개 URL, 측정 �
 
 ## Next 면
 
-목표 스택은 `sources/implementation/GuildOps_AX_Service_Face_Next_and_SQL_v0.6.md`다. 로컬 면은 `face/`다. `./bin/guildops-face`는 `127.0.0.1:3456`만 연다. `service/web.py` HTML과 SQLite/DualConn은 남아 있다. 열린 플랜은 `goals/next-sql-face.md`다. JSON은 플랜 11, SQL 분배는 플랜 12다.
+목표 스택은 `sources/implementation/GuildOps_AX_Service_Face_Next_and_SQL_v0.6.md`다. 로컬 면은 `face/`다. `./bin/guildops-face`는 `127.0.0.1:3456`만 연다. `service/web.py` HTML과 SQLite/DualConn은 남아 있다. 열린 플랜은 `goals/v0.7-direction.md`다. JSON은 플랜 11, SQL 분배는 플랜 12다.
 
 ```mermaid
 flowchart LR
@@ -215,3 +215,35 @@ flowchart LR
 | 시트·AI | `adapters/`, `check/check_mapping_proposal.py`, Grok 팩 | 같음. Next 총무의 시트 변환은 `python3 -m service.convert_local`이 `var/local-convert.sqlite`에 기록만 넣는다. 분류는 `python3 ax-agent/classify_frame.py`, 첫 화면 JSON은 `python3 -m service.frame_view`다. 라이브 면은 그 파일을 읽고, 테스트 면은 합성이다. 챗봇 POST는 팩을 호출하지 않는다 |
 
 D47이 페이지 배치를 잠근다. D46 종이색은 철회다. 공개 URL은 없다. Vercel 프로젝트는 로컬 Next가 칸 규격을 지킨 뒤에만 만든다. 플랜 10은 그 프로젝트를 만들지 않는다.
+
+## v0.7 목표 흐름 (아직 코드 아님)
+
+2026-11-24 D50–D62. 위 절들은 지금 코드다. 아래는 v0.7 목표다. 위 Next 면 절의 "작업 화면 구역은 D47"과 "Vercel 프로젝트는 만들지 않음"은 D57·D56으로 바뀐다.
+
+```mermaid
+flowchart LR
+  subgraph 총무
+    S1[참여 스샷] --> U[올리기]
+    S2[아이템 스샷] --> U
+    G[등급 선택] --> K
+    P[내판가] --> K
+  end
+  U --> AI[AI 인식<br/>제안 줄 + 근거 위치]
+  AI --> C{총무 확인}
+  C -->|모르는 닉| UR[unresolved]
+  C -->|확정 줄| K[아이템·참여 기록]
+  K --> B[봉인 범위 입찰<br/>최대 최고 낙찰 · 동률 추첨]
+  B --> F[Postgres 분배 함수<br/>게임 프로필의 시트 공식 / 기본 균등]
+  F --> D[분배 초안<br/>즉시 보임]
+  D --> A{승인자 ≠ 작성자}
+  A -->|승인| L[원장·은행 반영]
+  L --> M[내 현황 · 길드관리 · 은행관리 · 기타메모]
+  SH[기존 시트] --> AG[ax-agent 분류<br/>누락 탭 0 · 원본 보존] --> M
+```
+
+| 층 | v0.7 목표 |
+| --- | --- |
+| 면 | Next.js, Vercel GuildOps 프로젝트. 메인 내 현황, 영역 셋. 둥근·컴팩트·저채도 토큰(`SCREEN_DESIGN.md`) |
+| 돈 | Postgres. 게임 프로필의 분배 공식 함수, 기본 균등, 길드 잔여, `approver_must_differ`, 입찰 낙찰·추첨 기록 |
+| AI | 스크린샷 인식 제안, 시트 탭 분류, 챗봇. 금액 승인·신원 병합·표 생성 없음 |
+| 데이터 | `ax-guildops`만. 이미지와 실제 이름은 DB·배포 저장소에만. git에는 합성만 |

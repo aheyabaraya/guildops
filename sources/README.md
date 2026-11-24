@@ -35,6 +35,7 @@ Markdown이 고칠 수 있는 원본이다. `.docx`와 내용이 다르면 한�
 - `implementation/GuildOps_AX_Data_Architecture_Implementation_Plan_v0.4.docx`
 - `implementation/GuildOps_AX_Service_Face_and_Graph_v0.5.md` — 면·그래프 추가본. v0.4 본문을 덮지 않는다
 - `implementation/GuildOps_AX_Service_Face_Next_and_SQL_v0.6.md` — Next 면·SQL 정산 추가본. v0.4·v0.5 본문을 덮지 않는다. 시각은 사람이 고른다
+- `implementation/GuildOps_AX_Direction_v0.7.md` — 2026-11-24 방향 추가본(D50–D62). 이전 본문을 덮지 않고, 부딪히면 이것이 이긴다
 - SHA-256 md `2e5430b6890891e7ad05e020afdc95bdbb3735a122f989f6d9a643f3f0e96582`
 - SHA-256 docx `f53588adb63f454f355cb180b4ebdecb4b2c1855252435361b6ad026989a885b`
 

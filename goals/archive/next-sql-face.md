@@ -1,6 +1,6 @@
 # Goal — local Next face and SQL settlement
 
-**Status: open.** Owner: GuildOps. Last review: 2026-11-24. This file is the implementation memo and the open plan. The classify entry and the live frame JSON landed on 2026-11-24. Plan 12 and the human consistency look are still open. Purpose: `sources/vision/PURPOSE.md`. Current slots: `sources/docs/DASHBOARD_SPEC.md`. Sheet placement: `sources/docs/SHEET_MERGE.md`. Stack split: `sources/implementation/GuildOps_AX_Service_Face_Next_and_SQL_v0.6.md`. Do not overwrite the v0.4, v0.5, or v0.6 bodies.
+**Status: closed 2026-11-24.** Superseded by `goals/v0.7-direction.md` (D50–D57). Plan 11 landed; plan 12 folds into v0.7 plan 16. Owner: GuildOps. Last review: 2026-11-24. This file is the implementation memo and the open plan. The classify entry and the live frame JSON landed on 2026-11-24. Plan 12 and the human consistency look are still open. Purpose: `sources/vision/PURPOSE.md`. Current slots: `sources/docs/DASHBOARD_SPEC.md`. Sheet placement: `sources/docs/SHEET_MERGE.md`. Stack split: `sources/implementation/GuildOps_AX_Service_Face_Next_and_SQL_v0.6.md`. Do not overwrite the v0.4, v0.5, or v0.6 bodies.
 
 Plans 01–09 live in `goals/archive/plans/`. That slice’s screen is `service/web.py`. This goal removes that HTML from the product face.
 

@@ -4,8 +4,10 @@
 
 ## 있는 것
 
+- 2026-11-24 v0.7 방향 추가본과 D50–D62. 열린 목표 `goals/v0.7-direction.md`(플랜 13–19). 화면 설계 `sources/docs/SCREEN_DESIGN.md`(채택)와 목업 `sources/references/screen-design-v0.7.html`(합성). DB 테넌트 설계 `sources/docs/DB_TENANCY_v0.7.md`. 구현 위임 진입점 `./bin/grok-implement`(D60). 새 레퍼런스 `sources/references/UX_REFERENCES_v0.7.md`. 모두 문서이고 코드는 아직 지난 화면이다.
+
 - v0.4 설계서와 목적 원고, v0.5 면 추가본, v0.6 스택 추가본. 덮어 쓰지 않음
-- 열린 플랜 `goals/next-sql-face.md`. 플랜 10 로컬 Next 면은 `face/`. 11 JSON과 12 SQL 함수는 아직 없음
+- 열린 플랜 `goals/v0.7-direction.md`. 플랜 10 로컬 Next 면은 `face/`. 11 JSON과 12 SQL 함수는 아직 없음
 - 목적 `sources/vision/PURPOSE.md`, 지금 숫자 `STATUS.md`, 다음 손 `NEXT.md`, 작업 방법 `AGENTS.md`
 - 매핑 제안 계약 `0.1.0-unapproved`와 `python3 check/check_mapping_proposal.py`
 - PR 문서·버전 검사 `python3 check/check_pr_docs.py`
@@ -23,6 +25,9 @@
 - 비공개 소스 원격 `https://github.com/aheyabaraya/guildops`
 
 ## 없는 것
+
+- v0.7 기능 코드: 스크린샷 인식, 게임 프로필, 시트 공식 분배 함수, 사전 입찰·추첨, 세 영역 화면, 웹 배포
+- UUID·복합 외래키 테넌트 스키마(D58 설계만 있음)
 
 - min이 승인한 canonical 필드 사전, 정책 카탈로그, ERD, SQL 잠금
 - 실제 워크북 셀의 저장소 적재. 로컬 변환은 `var/`만 쓴다. Discord 로그인, OCR, 공식 게임 API

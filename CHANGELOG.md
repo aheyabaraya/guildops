@@ -523,3 +523,32 @@
 매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다. 새 D##는 없다.
 
 - 면의 재질은 넥슨 게임즈 히트2 공개 스틸의 어두운 돌, 위쪽 따뜻한 빛, 청동 테두리다. 버튼은 누르면 들어가고, 목록 칸은 패인 슬롯이다. 로고와 그림은 가져오지 않는다. 막대 색 토큰은 그대로다.
+
+## 0.2.8 기록 — 2026-11-24 — v0.7 방향: 스크린샷 입력, 시트 공식 분배, 사전 입찰, 웹 배포, 새 화면
+
+매핑 계약은 `0.1.0-unapproved`이다. 파운데이션은 올리지 않았다(문서 방향, 코드 없음). `VERSION`에 `direction_addendum`을 더했다.
+
+- min 지시와 답변으로 D50–D57을 올렸다. D13(새 정산은 균등만)과 D47(캡처 구역)은 철회.
+- `sources/implementation/GuildOps_AX_Direction_v0.7.md`: 문제 문장, 공통 포맷(게임 프로필), 시트 공식 분배, 스크린샷 입력, 봉인 범위 입찰과 빈틈 B1–B12, 웹 배포와 실데이터 조건, 시각 방향.
+- 열린 목표를 `goals/v0.7-direction.md`(플랜 13–19)로 바꿨다. `goals/next-sql-face.md`와 플랜 11·12는 `goals/archive/`로. 플랜 12는 v0.7 플랜 16에 합쳤다.
+- PURPOSE를 v0.7로 고쳤다. REQUIREMENTS에 목표 V1–V12, FUNCTIONAL_SPEC에 "v0.7에서 바뀌는 기능", ARCHITECTURE에 목표 흐름을 더했다. 지금 동작 절은 그대로다.
+- 레퍼런스를 새로 모았다(`UX_REFERENCES_v0.7.md`). `UX_FLOW_RESEARCH.md`와 `ui-captures/`는 철회 표시만 하고 남겼다.
+- 화면 설계 초안 `SCREEN_DESIGN.md`와 합성 목업 `screen-design-v0.7.html`. min 채택 전.
+- 격차 G41–G45를 더했다.
+
+## 0.2.8 기록 — 2026-11-24 — v0.7 채택, DB 테넌트, 분배 방식·입찰 규칙, Grok 위임
+
+매핑 계약은 `0.1.0-unapproved`이다. 파운데이션은 올리지 않았다(문서와 진입 스크립트만).
+
+- min이 v0.7 문서와 화면 설계를 채택했다. 플랜 13 완료.
+- D52 분배 방식 선택(엔빵/전투력/시트 공식/기타), D54 입찰 경우 B1–B15와 우선 룰(기본 스킬류 = 전투력 우선), D56 로그인 전 접근 장치 없음.
+- D58 DB 테넌트 설계 `sources/docs/DB_TENANCY_v0.7.md`(UUID, 복합 외래키, RLS). 플랜 16a를 배포(15) 앞에 둔다.
+- D59 1일/7일/1달 보기, 전투력 스크린샷 입력. D60 구현 위임: `bin/grok-implement`가 플랜을 Grok 4.6 `--reasoning-effort xhigh`에 넘긴다.
+- REQUIREMENTS R1·R39·R41을 지금 코드 기준으로 다시 쓰고 V13–V17을 더했다. 화면 설계와 목업에 기간 전환, 전투력 올리기, 길드 규칙 화면을 더했다.
+
+## 0.2.8 기록 — 2026-11-24 — UUID 범위, 스샷 저장 안 함, 세션 권한
+
+- D58 수정: UUID는 하위 항목을 품는 묶음 표만, 하위 표는 bigint identity와 기간 인덱스.
+- D61: 스샷은 저장하지 않고 읽은 즉시 지운다. 로컬 `claude -p --model claude-haiku-5-5`, 배포 때 Anthropic API.
+- D62: 세션 기준 권한(`go_session` → 해시 세션 → 사용자 → 멤버십 → 역할, `requireGuildRole` 하나). Discord 전에는 초대 링크 세션. D56은 "세션 있어야 실제 길드"로 고쳤다.
+- 플랜 순서에 15a 세션 권한을 16a 뒤, 15 배포 앞에 넣었다.
