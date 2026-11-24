@@ -1,6 +1,6 @@
 # Plan 19c — Make calc-role classification right on the real workbook structures
 
-**Status: open.** Implementer: Grok 4.6, implementation only. Follow-up to 19b. Decision D67.
+**Status: implemented.** Implementer: Grok 4.6, implementation only. Follow-up to 19b. Decision D67.
 
 ## Finding (verifier, 2026-11-24)
 

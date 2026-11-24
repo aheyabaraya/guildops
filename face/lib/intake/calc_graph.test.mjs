@@ -10,6 +10,7 @@ import ExcelJS from "exceljs";
 import {
   buildCalcGraph,
   classifyCalcRoles,
+  classifyCalcRolesFromStructure,
   extractFormulaRefs,
 } from "./calc_graph.js";
 import { parseWorkbook } from "./parse.js";
@@ -17,12 +18,28 @@ import { parseWorkbook } from "./parse.js";
 const ROOT = path.resolve(fileURLToPath(new URL("../../../", import.meta.url)));
 const VECTORS = JSON.parse(readFileSync(path.join(ROOT, "ax-agent", "calc_vectors.json"), "utf8"));
 const RULES = JSON.parse(readFileSync(path.join(ROOT, "ax-agent", "intake_rules.json"), "utf8"));
+const REAL_STRUCTURE = JSON.parse(
+  readFileSync(path.join(ROOT, "ax-agent", "calc_real_structure.json"), "utf8"),
+);
+const REAL_EXPECTED = JSON.parse(
+  readFileSync(path.join(ROOT, "ax-agent", "calc_real_expected.json"), "utf8"),
+);
 
 function pythonClassify(tabs) {
   const result = spawnSync("python3", ["ax-agent/calc_graph.py"], {
     cwd: ROOT,
     encoding: "utf8",
     input: JSON.stringify(tabs),
+  });
+  assert.equal(result.status, 0, result.stderr);
+  return JSON.parse(result.stdout.trim().split("\n").at(-1));
+}
+
+function pythonClassifyStructure(structure) {
+  const result = spawnSync("python3", ["ax-agent/calc_graph.py"], {
+    cwd: ROOT,
+    encoding: "utf8",
+    input: JSON.stringify(structure),
   });
   assert.equal(result.status, 0, result.stderr);
   return JSON.parse(result.stdout.trim().split("\n").at(-1));
@@ -133,6 +150,38 @@ test("buildCalcGraph records edges flags and cell counts", () => {
   assert.ok(graph.perTab["외부참조"].flags.includes("external_ref"));
   assert.equal(graph.perTab["보스 참여 기록"].formula_cells, 0);
   assert.equal(graph.perTab["3주차 정산내역"].formula_cells, 2);
+});
+
+test("73 real structure tabs match expected roles and areas", () => {
+  let matched = 0;
+  assert.equal(REAL_EXPECTED.tabs.length, 73);
+  for (const book of REAL_STRUCTURE.workbooks) {
+    const rows = classifyCalcRolesFromStructure({ tabs: book.tabs, edges: book.edges }, RULES);
+    const expected = REAL_EXPECTED.tabs.filter((row) => row.game === book.game);
+    assert.equal(rows.length, expected.length, book.game);
+    const got = byTab(rows);
+    for (const item of expected) {
+      const row = got[item.name];
+      assert.ok(row, item.name);
+      assert.equal(row.calc_role, item.calc_role, item.name);
+      assert.equal(row.area, item.area, item.name);
+      assert.equal(row.bank_tab, item.bank_tab, item.name);
+      assert.deepEqual(row.flags, item.flags, item.name);
+      assert.equal(row.amount_effect, "none", item.name);
+      assert.equal(row.status, "proposed", item.name);
+      matched += 1;
+    }
+  }
+  assert.equal(matched, 73);
+});
+
+test("python and js agree on all 73 real tabs", () => {
+  for (const book of REAL_STRUCTURE.workbooks) {
+    const structure = { tabs: book.tabs, edges: book.edges };
+    const jsRows = classifyCalcRolesFromStructure(structure, RULES);
+    const pyRows = pythonClassifyStructure(structure);
+    assert.deepEqual(jsRows, pyRows, book.game);
+  }
 });
 
 test("exceljs synthetic workbook round-trip keeps calc roles", async () => {

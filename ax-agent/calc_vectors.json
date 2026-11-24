@@ -78,8 +78,8 @@
       {
         "tab": "내판가표",
         "calc_role": "input",
-        "area": "bank",
-        "bank_tab": "split",
+        "area": "guild",
+        "bank_tab": null,
         "feeds": ["3주차 정산내역"],
         "fed_by": [],
         "formula_cells": 0,
@@ -134,7 +134,7 @@
       {
         "tab": "작업시트2",
         "calc_role": "none",
-        "area": "source",
+        "area": "memo",
         "bank_tab": null,
         "feeds": [],
         "fed_by": [],
@@ -148,7 +148,7 @@
       {
         "tab": "메모장",
         "calc_role": "input",
-        "area": "guild",
+        "area": "memo",
         "bank_tab": null,
         "feeds": ["3주차 정산내역"],
         "fed_by": [],

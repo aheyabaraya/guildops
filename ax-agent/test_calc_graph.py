@@ -10,6 +10,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 VECTORS = json.loads((ROOT / "ax-agent" / "calc_vectors.json").read_text(encoding="utf-8"))
+REAL_STRUCTURE = json.loads(
+    (ROOT / "ax-agent" / "calc_real_structure.json").read_text(encoding="utf-8")
+)
+REAL_EXPECTED = json.loads(
+    (ROOT / "ax-agent" / "calc_real_expected.json").read_text(encoding="utf-8")
+)
 
 sys.path.insert(0, str(ROOT / "ax-agent"))
 import calc_graph  # noqa: E402
@@ -30,6 +36,26 @@ process.stdout.write(JSON.stringify(classifyCalcRoles(tabs)));
         ["node", "--input-type=module", "-e", snippet],
         cwd=ROOT,
         input=json.dumps(tabs, ensure_ascii=False),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        raise AssertionError(result.stderr)
+    return json.loads(result.stdout.strip().splitlines()[-1])
+
+
+def _js_structure_rows(structure: dict) -> list:
+    snippet = """
+import { readFileSync } from "node:fs";
+import { classifyCalcRolesFromStructure } from "./face/lib/intake/calc_graph.js";
+const structure = JSON.parse(readFileSync(0, "utf8"));
+process.stdout.write(JSON.stringify(classifyCalcRolesFromStructure(structure)));
+"""
+    result = subprocess.run(
+        ["node", "--input-type=module", "-e", snippet],
+        cwd=ROOT,
+        input=json.dumps(structure, ensure_ascii=False),
         capture_output=True,
         text=True,
         check=False,
@@ -96,6 +122,34 @@ class CalcGraphTest(unittest.TestCase):
         external = calc_graph.extract_formula_refs("=[Other.xlsx]Sheet1!A1", names, "외부참조")
         self.assertIn("external_ref", external["flags"])
         self.assertEqual(external["refs"], [])
+
+    def test_real_structure_tabs_match_expected(self):
+        expected_tabs = REAL_EXPECTED["tabs"]
+        self.assertEqual(len(expected_tabs), 73)
+        matched = 0
+        for book in REAL_STRUCTURE["workbooks"]:
+            structure = {"tabs": book["tabs"], "edges": book["edges"]}
+            rows = calc_graph.classify_from_structure(structure)
+            wanted = [row for row in expected_tabs if row["game"] == book["game"]]
+            self.assertEqual(len(rows), len(wanted), book["game"])
+            got = {row["tab"]: row for row in rows}
+            for item in wanted:
+                row = got[item["name"]]
+                self.assertEqual(row["calc_role"], item["calc_role"], item["name"])
+                self.assertEqual(row["area"], item["area"], item["name"])
+                self.assertEqual(row["bank_tab"], item["bank_tab"], item["name"])
+                self.assertEqual(row["flags"], item["flags"], item["name"])
+                self.assertEqual(row["amount_effect"], "none", item["name"])
+                self.assertEqual(row["status"], "proposed", item["name"])
+                matched += 1
+        self.assertEqual(matched, 73)
+
+    def test_js_and_python_agree_on_real_structure(self):
+        for book in REAL_STRUCTURE["workbooks"]:
+            structure = {"tabs": book["tabs"], "edges": book["edges"]}
+            py_rows = calc_graph.classify_from_structure(structure)
+            js_rows = _js_structure_rows(structure)
+            self.assertEqual(py_rows, js_rows, book["game"])
 
     def test_cli_reads_stdin_and_keeps_amount_effect_none(self):
         payload = json.dumps(VECTORS["synthetic_guild"]["tabs"], ensure_ascii=False)

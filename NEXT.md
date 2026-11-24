@@ -12,19 +12,14 @@
 
 ## 다음 손
 
-작업 방식(D60): 이 세션이 `goals/plans/NN-*.md` 플랜과 스니펫을 쓰고, `./bin/grok-implement goals/plans/NN-*.md`로 Grok 4.6 xhigh에 넘기고, 결과를 테스트로 검증한다. 실행 순서는 13 → 14 → 16a → 15a → 15b → 15 → 16 → 17 → 18 → 19다(`goals/v0.7-direction.md`).
+v0.7 플랜 13–19는 2026-11-24 끝났다(세션 권한, 관리자 사용량, 분배 방식, 스샷 읽기, 입찰·추첨, 계산 역할 시트 넣기). 배포 https://guildops-gray.vercel.app 는 아직 합성 데모다.
 
-0. **디자인은 v0.7 원안 유지(D66).** v0.8 토큰 초안은 참고만. 바로 기능 구현으로 간다.
-1. **플랜 16a 완료.** 2026-11-24 `guildops_v07` 적용, 표 25개, 산 제약 테스트 4개 통과. 앱 `serve`는 아직 `public`을 쓴다.
-2. **플랜 15a·15a2 완료.** `go_session` 쿠키, 해시 세션, `requireGuildRole`, 총무 초대 링크, 데모 길드 읽기. 데이터 층은 fixture와 postgres다. postgres 트랜잭션은 `set local role guildops_app` 뒤에 `app.user_id`를 싣는다. `004_demo_and_invites.sql`과 `005_app_role.sql`은 저장소에 있고 이 변경에서 원격 적용하지 않았다.
-3. **플랜 15b 완료.** 서비스 관리자만 `/admin/usage`를 본다. `model_usage_logs` 합계. 길드 역할로는 못 본다(D64).
-4. **플랜 15 웹 배포.** Vercel GuildOps 프로젝트와 `ax-guildops`. 세션 없으면 데모만, 실제 길드는 세션으로.
-5. **플랜 16 완료(저장소).** 게임 프로필 시드와 분배·승인·반영 함수, 보탐 방식 선택. `007_profiles_and_splits.sql`과 `008_seed_profiles.sql`은 저장소에 있고 이 변경에서 원격 적용하지 않았다. 검증자가 `./bin/guildops-v07-apply`로 적용한다.
-6. **플랜 17 완료(저장소).** 보탐 기록·전투력 올리기에 사진 올리기. 읽기는 한 번이고 사진은 저장하지 않는다. 로컬 `claude -p` Haiku, 배포 Anthropic API. 확인한 줄만 참석·전리품·전투력 스냅샷. `009_screenshot_writes.sql`은 저장소에 있고 이 변경에서 원격 적용하지 않았다.
-7. 그다음 18 입찰·추첨·우선 룰(SQL은 `schema/v07/010_auctions.sql`), 19 시트 넣기 세 영역.
-8. PR #11 머지는 사람 검토 뒤에 정한다. 이 파일이 머지를 대신하지 않는다.
-9. Discord 로그인과 멤버십 RLS는 백로그다. 사람 승인 뒤에 별도 플랜으로 연다.
-10. Phase 0 스키마 잠금(`DATA_DICTIONARY`, `POLICY_CATALOG`, `ERD`, `SOURCE_MAPPING` 확정본)은 min 승인 전이다. D58 DB 설계가 그 ERD의 바탕이 된다.
+1. **min:** `./bin/guildops-wire-db`로 `GUILDOPS_DATABASE_URL`을, `vercel env add ANTHROPIC_API_KEY production`으로 API 키를 넣는다. 그 뒤 다시 배포하면 `guildops_v07`을 읽는다.
+2. **min:** 실제 길드 시트를 배포본의 시트 넣기로 올리고, 총무 초대 링크로 길드원을 들인다.
+3. **min:** 게임 프로필 세 개(`unverified`)를 실제 게임과 대조한다.
+4. 배포본에서 Anthropic API 경로로 스샷 읽기를 한 번 실제로 돌려 본다(로컬 `claude -p`는 확인됨).
+5. Discord 로그인·멤버십 RLS는 백로그다. 세션 표에 provider `discord`로 붙인다.
+6. PR #13 검토와 병합은 min이 한다. `wiki/decisions.md`는 D67까지다.
 
 ## PR 확인
 

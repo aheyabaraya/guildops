@@ -1,15 +1,21 @@
 {
-  "version": "intake-rules-v2",
+  "version": "intake-rules-v3",
   "areas": ["guild", "bank", "memo", "source"],
   "rules": [
     {"area": "guild", "any": ["거래기록", "전투력", "명단", "길드원", "연합원", "장비", "출석", "참여 기록", "보스참여", "보탐 내역", "전리품", "루팅", "내판 순번", "미거래"]},
     {"area": "bank",  "any": ["은행", "입출금", "정산", "분배", "지원", "지급", "창고", "거래", "포인트", "참여율", "참여 횟수"]},
     {"area": "memo",  "any": ["메모", "규칙", "컬렉", "탈것", "어빌리티", "루미아", "작업시트"]}
   ],
-  "ledger_any": ["입출금", "거래내역", "분배금", "지원", "지급", "창고"],
-  "input_any": ["참여", "출석", "보스", "전리품", "루팅", "보탐 내역", "미거래", "내판", "전투력", "명단", "가중", "비율"],
-  "result_any": ["정산", "포인트", "참여율", "참여 횟수", "현황판", "총괄"],
-  "memo_any": ["메모", "규칙", "컬렉", "탈것", "어빌리티", "루미아", "작업시트"],
-  "order": "first matching rule wins, in array order; match is case-insensitive substring on the tab name after trimming",
+  "calc_groups": [
+    {"id": "memo", "any": ["규칙", "메모", "컬렉", "탈것", "어빌리티", "루미아", "작업시트"], "area": "memo", "role": "none", "bank_tab": null},
+    {"id": "support", "any": ["지원", "지급"], "area": "bank", "role": "ledger", "bank_tab": "support"},
+    {"id": "warehouse", "any": ["창고"], "area": "bank", "role": "ledger", "bank_tab": "warehouse"},
+    {"id": "ledger", "any": ["입출금", "거래내역", "분배금", "은행"], "area": "bank", "role": "ledger", "bank_tab": "ledger"},
+    {"id": "input_exception", "any": ["정산예정"], "area": "guild", "role": "input", "bank_tab": null},
+    {"id": "checks", "any": ["정산", "포인트", "참여율", "참여 횟수", "총합계"], "area": "bank", "role": "result", "bank_tab": "checks"},
+    {"id": "input", "any": ["참여", "출석", "보탐", "전리품", "루팅", "미거래", "내판", "보스"], "area": "guild", "role": "input", "bank_tab": null},
+    {"id": "roster", "any": ["전투력", "명단", "길드원", "연합원", "장비"], "area": "guild", "role": "input", "bank_tab": null}
+  ],
+  "order": "first matching calc_groups entry wins for area/bank_tab; match is case-insensitive substring on the tab name after trimming; formula graph decides hidden memo inputs and unknown names",
   "unknown": "unplaced"
 }

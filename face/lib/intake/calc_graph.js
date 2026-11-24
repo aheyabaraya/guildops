@@ -1,8 +1,6 @@
 import defaultRules from "../../../ax-agent/intake_rules.json" with { type: "json" };
 
 const RESULT_RATIO = 0.2;
-const BANK_INPUT_ANY = ["내판", "가중", "비율", "가격"];
-const SOURCE_ANY = ["작업시트"];
 const FLAG_ORDER = ["external_ref", "indirect", "name_conflict"];
 
 function cellOf(raw) {
@@ -21,10 +19,6 @@ function isNumeric(value) {
   return /^-?\d+(\.\d+)?$/.test(text);
 }
 
-function numericAbs(value) {
-  return Math.abs(Number(String(value).replace(/,/g, "").trim()));
-}
-
 function matchNeedles(name, needles) {
   const hay = String(name || "")
     .trim()
@@ -36,19 +30,12 @@ function matchNeedles(name, needles) {
   return null;
 }
 
-function matchOld(name, rules) {
-  const hay = String(name || "")
-    .trim()
-    .toLowerCase();
-  for (const rule of rules.rules || []) {
-    for (const needle of rule.any || []) {
-      const token = String(needle);
-      if (token && hay.includes(token.toLowerCase())) {
-        return { area: rule.area || null, needle: token };
-      }
-    }
+function matchCalcGroup(name, rules) {
+  for (const group of rules.calc_groups || []) {
+    const needle = matchNeedles(name, group.any);
+    if (needle) return { group, needle };
   }
-  return { area: null, needle: null };
+  return { group: null, needle: null };
 }
 
 function formulaText(raw) {
@@ -130,29 +117,6 @@ function countCells(rows) {
   return { formula_cells, literal_cells, numeric_cells };
 }
 
-function hasAmountLikeColumn(rows) {
-  const list = rows || [];
-  if (!list.length) return false;
-  const width = list.reduce((max, row) => Math.max(max, (row || []).length), 0);
-  const header = list[0] || [];
-  for (let col = 0; col < width; col += 1) {
-    const title = String(cellOf(header[col]).v ?? "");
-    if (/금액|액|원|amount|price|가격/i.test(title)) return true;
-  }
-  for (let col = 0; col < width; col += 1) {
-    let nums = 0;
-    let large = 0;
-    for (const row of list) {
-      const cell = cellOf((row || [])[col]);
-      if (cell.f || !isNumeric(cell.v)) continue;
-      nums += 1;
-      if (numericAbs(cell.v) >= 100) large += 1;
-    }
-    if (nums >= 2 && large >= 1) return true;
-  }
-  return false;
-}
-
 function mergeFlags(list) {
   const seen = new Set(list || []);
   return FLAG_ORDER.filter((name) => seen.has(name));
@@ -168,42 +132,63 @@ function formulaRatio(formulaCells, nonempty) {
   return (formulaCells / nonempty).toFixed(2);
 }
 
-function bankTabFor(role, name) {
-  if (role === "result") return "checks";
-  if (role === "ledger") {
-    const hay = String(name || "").toLowerCase();
-    if (hay.includes("창고")) return "warehouse";
-    if (hay.includes("지원") || hay.includes("지급")) return "support";
-    return "ledger";
-  }
-  if (role === "input" && matchNeedles(name, BANK_INPUT_ANY)) return "split";
-  return null;
-}
+function decideRole(name, stats, feeds, fedBy, rules, workbookHasFormulas) {
+  const matched = matchCalcGroup(name, rules);
+  const flags = [...(stats.flags || [])];
+  let calcRole;
+  let area;
+  let bankTab;
+  let keyword = matched.needle;
 
-function areaFor(role, name, rules, workbookHasFormulas) {
-  if (role === "result" || role === "ledger") return "bank";
-  if (role === "input") {
-    return matchNeedles(name, BANK_INPUT_ANY) ? "bank" : "guild";
+  if (matched.group) {
+    calcRole = matched.group.role;
+    area = matched.group.area;
+    bankTab = matched.group.bank_tab ?? null;
+    if (matched.group.area === "memo" && feeds.length > 0) {
+      calcRole = "input";
+      flags.push("name_conflict");
+    }
+  } else if (feeds.length > 0) {
+    calcRole = "input";
+    area = "guild";
+    bankTab = null;
+  } else if (
+    (stats.numeric_cells > 0 && stats.formula_cells / stats.numeric_cells >= RESULT_RATIO) ||
+    fedBy.length > 0
+  ) {
+    calcRole = "result";
+    area = "bank";
+    bankTab = "checks";
+  } else if (!workbookHasFormulas) {
+    calcRole = "none";
+    area = "unplaced";
+    bankTab = null;
+  } else {
+    calcRole = "none";
+    area = "source";
+    bankTab = null;
   }
-  const ledgerKw = matchNeedles(name, rules.ledger_any);
-  const inputKw = matchNeedles(name, rules.input_any);
-  const resultKw = matchNeedles(name, rules.result_any);
-  const memoKw = matchNeedles(name, rules.memo_any);
-  const old = matchOld(name, rules);
-  const named = ledgerKw || inputKw || resultKw || memoKw || old.area;
-  if (!workbookHasFormulas && !named) return "unplaced";
-  if (matchNeedles(name, SOURCE_ANY)) return "source";
-  if (memoKw || old.area === "memo") return "memo";
-  return "source";
-}
 
-function nameKeyword(role, name, rules, old) {
-  if (role === "ledger") return matchNeedles(name, rules.ledger_any);
-  if (role === "result") return matchNeedles(name, rules.result_any);
-  if (role === "input") {
-    return matchNeedles(name, rules.input_any) || matchNeedles(name, rules.memo_any) || old.needle;
-  }
-  return matchNeedles(name, rules.memo_any) || matchNeedles(name, SOURCE_ANY) || old.needle;
+  const nonempty = stats.formula_cells + stats.literal_cells;
+  const evidence = [];
+  for (const feeder of feeds) evidence.push(`referenced_by:${feeder}`);
+  evidence.push(`formula_ratio:${formulaRatio(stats.formula_cells, nonempty)}`);
+  if (keyword) evidence.push(`name:${keyword}`);
+
+  return {
+    tab: name,
+    calc_role: calcRole,
+    area,
+    bank_tab: bankTab,
+    feeds,
+    fed_by: fedBy,
+    formula_cells: stats.formula_cells,
+    literal_cells: stats.literal_cells,
+    evidence,
+    flags: mergeFlags(flags),
+    status: "proposed",
+    amount_effect: "none",
+  };
 }
 
 export function buildCalcGraph(tabs) {
@@ -249,85 +234,60 @@ export function buildCalcGraph(tabs) {
   return { edges, perTab };
 }
 
+function structureStats(tab) {
+  return {
+    formula_cells: Number(tab?.formula_cells) || 0,
+    literal_cells: Number(tab?.literal_cells) || 0,
+    numeric_cells: Number(tab?.numeric_cells) || 0,
+    flags: [...(tab?.flags || [])],
+  };
+}
+
+export function classifyCalcRolesFromStructure(structure, rules = defaultRules) {
+  const table = rules || defaultRules;
+  const listing = Array.isArray(structure?.tabs) ? structure.tabs : [];
+  const names = listing.map((tab) => tab?.name || "");
+  const feedsOf = {};
+  const fedByOf = {};
+  for (const name of names) {
+    feedsOf[name] = [];
+    fedByOf[name] = [];
+  }
+  for (const edge of structure?.edges || []) {
+    if (!feedsOf[edge.to]) feedsOf[edge.to] = [];
+    if (!fedByOf[edge.from]) fedByOf[edge.from] = [];
+    if (!feedsOf[edge.to].includes(edge.from)) feedsOf[edge.to].push(edge.from);
+    if (!fedByOf[edge.from].includes(edge.to)) fedByOf[edge.from].push(edge.to);
+  }
+  const workbookHasFormulas = listing.some((tab) => structureStats(tab).formula_cells > 0);
+
+  return listing.map((tab) => {
+    const name = tab?.name || "";
+    const stats = structureStats(tab);
+    const feeds = inWorkbookOrder(feedsOf[name] || [], names);
+    const fedBy = inWorkbookOrder(fedByOf[name] || [], names);
+    return decideRole(name, stats, feeds, fedBy, table, workbookHasFormulas);
+  });
+}
+
 export function classifyCalcRoles(tabs, rules = defaultRules) {
   const list = Array.isArray(tabs) ? tabs : [];
-  const table = rules || defaultRules;
-  const names = list.map((tab) => tab?.name || "");
   const graph = buildCalcGraph(list);
-  const feedsOf = {};
-  for (const name of names) feedsOf[name] = [];
-  for (const edge of graph.edges) {
-    if (!feedsOf[edge.to]) feedsOf[edge.to] = [];
-    if (!feedsOf[edge.to].includes(edge.from)) feedsOf[edge.to].push(edge.from);
-  }
-  const workbookHasFormulas = names.some((name) => (graph.perTab[name]?.formula_cells || 0) > 0);
-
-  return list.map((tab) => {
+  const structureTabs = list.map((tab) => {
     const name = tab?.name || "";
     const stats = graph.perTab[name] || {
       formula_cells: 0,
       literal_cells: 0,
       numeric_cells: 0,
-      refs: [],
       flags: [],
     };
-    const nonempty = stats.formula_cells + stats.literal_cells;
-    const mostlyLiteral = nonempty === 0 || stats.formula_cells / nonempty < RESULT_RATIO;
-    const highFormula = stats.numeric_cells > 0 && stats.formula_cells / stats.numeric_cells >= RESULT_RATIO;
-    const feeds = inWorkbookOrder(feedsOf[name] || [], names);
-    const fedBy = inWorkbookOrder(stats.refs || [], names);
-    const referenced = feeds.length > 0;
-    const readsOthers = fedBy.length > 0;
-    const ledgerKw = matchNeedles(name, table.ledger_any);
-    const inputKw = matchNeedles(name, table.input_any);
-    const resultKw = matchNeedles(name, table.result_any);
-    const memoKw = matchNeedles(name, table.memo_any);
-    const old = matchOld(name, table);
-    const amountCol = hasAmountLikeColumn(tab?.rows || []);
-
-    let calcRole;
-    if (readsOthers || highFormula) {
-      const guildLike = Boolean(inputKw || old.area === "guild");
-      const demoteToInput = !readsOthers && !resultKw && guildLike;
-      calcRole = demoteToInput ? "input" : "result";
-    } else if (ledgerKw && mostlyLiteral && amountCol) {
-      calcRole = "ledger";
-    } else if (resultKw) {
-      calcRole = "result";
-    } else if (referenced && mostlyLiteral) {
-      calcRole = "input";
-    } else if (mostlyLiteral && (inputKw || old.area === "guild")) {
-      calcRole = "input";
-    } else {
-      calcRole = "none";
-    }
-
-    const flags = [...(stats.flags || [])];
-    if (memoKw && (calcRole === "input" || calcRole === "result" || calcRole === "ledger")) {
-      flags.push("name_conflict");
-    }
-
-    const area = areaFor(calcRole, name, table, workbookHasFormulas);
-    const bankTab = bankTabFor(calcRole, name);
-    const keyword = nameKeyword(calcRole, name, table, old);
-    const evidence = [];
-    for (const feeder of feeds) evidence.push(`referenced_by:${feeder}`);
-    evidence.push(`formula_ratio:${formulaRatio(stats.formula_cells, nonempty)}`);
-    if (keyword) evidence.push(`name:${keyword}`);
-
     return {
-      tab: name,
-      calc_role: calcRole,
-      area,
-      bank_tab: bankTab,
-      feeds,
-      fed_by: fedBy,
+      name,
       formula_cells: stats.formula_cells,
       literal_cells: stats.literal_cells,
-      evidence,
-      flags: mergeFlags(flags),
-      status: "proposed",
-      amount_effect: "none",
+      numeric_cells: stats.numeric_cells,
+      flags: stats.flags,
     };
   });
+  return classifyCalcRolesFromStructure({ tabs: structureTabs, edges: graph.edges }, rules);
 }

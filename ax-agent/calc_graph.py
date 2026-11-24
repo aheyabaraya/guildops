@@ -14,15 +14,12 @@ from pathlib import Path
 RULES_PATH = Path(__file__).resolve().with_name("intake_rules.json")
 
 RESULT_RATIO = 0.2
-BANK_INPUT_ANY = ["내판", "가중", "비율", "가격"]
-SOURCE_ANY = ["작업시트"]
 FLAG_ORDER = ["external_ref", "indirect", "name_conflict"]
 NUMERIC_RE = re.compile(r"^-?\d+(\.\d+)?$")
 INDIRECT_RE = re.compile(r"\bINDIRECT\s*\(", re.IGNORECASE)
 EXTERNAL_RE = re.compile(r"\[[^\]]+\]")
 QUOTED_REF_RE = re.compile(r"'((?:[^']|'')+)'!")
 UNQUOTED_REF_RE = re.compile(r"(?:^|[^A-Za-z0-9_가-힣])([A-Za-z0-9_가-힣]+)!")
-AMOUNT_HEADER_RE = re.compile(r"금액|액|원|amount|price|가격", re.IGNORECASE)
 
 
 def load_rules(path: Path | None = None) -> dict:
@@ -51,10 +48,6 @@ def _is_numeric(value) -> bool:
     return bool(NUMERIC_RE.match(text))
 
 
-def _numeric_abs(value) -> float:
-    return abs(float(str(value).replace(",", "").strip()))
-
-
 def _match_needles(name: str, needles) -> str | None:
     hay = (name or "").strip().lower()
     for needle in needles or []:
@@ -64,14 +57,12 @@ def _match_needles(name: str, needles) -> str | None:
     return None
 
 
-def _match_old(name: str, rules: dict) -> dict:
-    hay = (name or "").strip().lower()
-    for rule in rules.get("rules") or []:
-        for needle in rule.get("any") or []:
-            token = str(needle)
-            if token and token.lower() in hay:
-                return {"area": rule.get("area") or None, "needle": token}
-    return {"area": None, "needle": None}
+def _match_calc_group(name: str, rules: dict) -> dict:
+    for group in rules.get("calc_groups") or []:
+        needle = _match_needles(name, group.get("any"))
+        if needle:
+            return {"group": group, "needle": needle}
+    return {"group": None, "needle": None}
 
 
 def _formula_text(raw) -> str:
@@ -156,31 +147,6 @@ def _count_cells(rows) -> dict:
     }
 
 
-def _has_amount_like_column(rows) -> bool:
-    listing = list(rows or [])
-    if not listing:
-        return False
-    width = max((len(row or []) for row in listing), default=0)
-    header = listing[0] or []
-    for col in range(width):
-        title = str(_cell_of(header[col] if col < len(header) else None)["v"] or "")
-        if AMOUNT_HEADER_RE.search(title):
-            return True
-    for col in range(width):
-        nums = 0
-        large = 0
-        for row in listing:
-            cell = _cell_of((row or [None] * (col + 1))[col] if col < len(row or []) else None)
-            if cell["f"] or not _is_numeric(cell["v"]):
-                continue
-            nums += 1
-            if _numeric_abs(cell["v"]) >= 100:
-                large += 1
-        if nums >= 2 and large >= 1:
-            return True
-    return False
-
-
 def _merge_flags(items) -> list[str]:
     seen = set(items or [])
     return [name for name in FLAG_ORDER if name in seen]
@@ -197,58 +163,81 @@ def _formula_ratio(formula_cells: int, nonempty: int) -> str:
     return f"{formula_cells / nonempty:.2f}"
 
 
-def _bank_tab_for(role: str, name: str):
-    if role == "result":
-        return "checks"
-    if role == "ledger":
-        hay = (name or "").lower()
-        if "창고" in hay:
-            return "warehouse"
-        if "지원" in hay or "지급" in hay:
-            return "support"
-        return "ledger"
-    if role == "input" and _match_needles(name, BANK_INPUT_ANY):
-        return "split"
-    return None
+def _structure_stats(tab: dict | None) -> dict:
+    row = tab or {}
+    try:
+        formula_cells = int(row.get("formula_cells") or 0)
+    except (TypeError, ValueError):
+        formula_cells = 0
+    try:
+        literal_cells = int(row.get("literal_cells") or 0)
+    except (TypeError, ValueError):
+        literal_cells = 0
+    try:
+        numeric_cells = int(row.get("numeric_cells") or 0)
+    except (TypeError, ValueError):
+        numeric_cells = 0
+    return {
+        "formula_cells": formula_cells,
+        "literal_cells": literal_cells,
+        "numeric_cells": numeric_cells,
+        "flags": list(row.get("flags") or []),
+    }
 
 
-def _area_for(role: str, name: str, rules: dict, workbook_has_formulas: bool) -> str:
-    if role in {"result", "ledger"}:
-        return "bank"
-    if role == "input":
-        return "bank" if _match_needles(name, BANK_INPUT_ANY) else "guild"
-    named = (
-        _match_needles(name, rules.get("ledger_any"))
-        or _match_needles(name, rules.get("input_any"))
-        or _match_needles(name, rules.get("result_any"))
-        or _match_needles(name, rules.get("memo_any"))
-        or _match_old(name, rules)["area"]
-    )
-    if not workbook_has_formulas and not named:
-        return "unplaced"
-    if _match_needles(name, SOURCE_ANY):
-        return "source"
-    if _match_needles(name, rules.get("memo_any")) or _match_old(name, rules)["area"] == "memo":
-        return "memo"
-    return "source"
+def _decide_role(name, stats, feeds, fed_by, rules, workbook_has_formulas) -> dict:
+    matched = _match_calc_group(name, rules)
+    group = matched["group"]
+    keyword = matched["needle"]
+    flags = list(stats.get("flags") or [])
 
+    if group:
+        calc_role = group.get("role")
+        area = group.get("area")
+        bank_tab = group.get("bank_tab")
+        if group.get("area") == "memo" and feeds:
+            calc_role = "input"
+            flags.append("name_conflict")
+    elif feeds:
+        calc_role = "input"
+        area = "guild"
+        bank_tab = None
+    elif (
+        stats["numeric_cells"] > 0 and stats["formula_cells"] / stats["numeric_cells"] >= RESULT_RATIO
+    ) or fed_by:
+        calc_role = "result"
+        area = "bank"
+        bank_tab = "checks"
+    elif not workbook_has_formulas:
+        calc_role = "none"
+        area = "unplaced"
+        bank_tab = None
+    else:
+        calc_role = "none"
+        area = "source"
+        bank_tab = None
 
-def _name_keyword(role: str, name: str, rules: dict, old: dict):
-    if role == "ledger":
-        return _match_needles(name, rules.get("ledger_any"))
-    if role == "result":
-        return _match_needles(name, rules.get("result_any"))
-    if role == "input":
-        return (
-            _match_needles(name, rules.get("input_any"))
-            or _match_needles(name, rules.get("memo_any"))
-            or old.get("needle")
-        )
-    return (
-        _match_needles(name, rules.get("memo_any"))
-        or _match_needles(name, SOURCE_ANY)
-        or old.get("needle")
-    )
+    nonempty = stats["formula_cells"] + stats["literal_cells"]
+    evidence: list[str] = []
+    for feeder in feeds:
+        evidence.append(f"referenced_by:{feeder}")
+    evidence.append(f"formula_ratio:{_formula_ratio(stats['formula_cells'], nonempty)}")
+    if keyword:
+        evidence.append(f"name:{keyword}")
+    return {
+        "tab": name,
+        "calc_role": calc_role,
+        "area": area,
+        "bank_tab": bank_tab,
+        "feeds": feeds,
+        "fed_by": fed_by,
+        "formula_cells": stats["formula_cells"],
+        "literal_cells": stats["literal_cells"],
+        "evidence": evidence,
+        "flags": _merge_flags(flags),
+        "status": "proposed",
+        "amount_effect": "none",
+    }
 
 
 def build_calc_graph(tabs: list | None) -> dict:
@@ -290,91 +279,56 @@ def build_calc_graph(tabs: list | None) -> dict:
     return {"edges": edges, "perTab": per_tab}
 
 
+def classify_from_structure(structure: dict | None, rules: dict | None = None) -> list[dict]:
+    payload = structure or {}
+    table = rules or load_rules()
+    listing = list(payload.get("tabs") or [])
+    names = [(tab or {}).get("name") or "" for tab in listing]
+    feeds_of = {name: [] for name in names}
+    fed_by_of = {name: [] for name in names}
+    for edge in payload.get("edges") or []:
+        target = edge.get("to")
+        source = edge.get("from")
+        feeds_of.setdefault(target, [])
+        fed_by_of.setdefault(source, [])
+        if source not in feeds_of[target]:
+            feeds_of[target].append(source)
+        if target not in fed_by_of[source]:
+            fed_by_of[source].append(target)
+    workbook_has_formulas = any(_structure_stats(tab)["formula_cells"] > 0 for tab in listing)
+    out: list[dict] = []
+    for tab in listing:
+        name = (tab or {}).get("name") or ""
+        stats = _structure_stats(tab)
+        feeds = _in_workbook_order(feeds_of.get(name) or [], names)
+        fed_by = _in_workbook_order(fed_by_of.get(name) or [], names)
+        out.append(_decide_role(name, stats, feeds, fed_by, table, workbook_has_formulas))
+    return out
+
+
 def classify_calc_roles(tabs: list | None, rules: dict | None = None) -> list[dict]:
     listing = list(tabs or [])
     table = rules or load_rules()
-    names = [(tab or {}).get("name") or "" for tab in listing]
     graph = build_calc_graph(listing)
-    feeds_of = {name: [] for name in names}
-    for edge in graph["edges"]:
-        feeds_of.setdefault(edge["to"], [])
-        if edge["from"] not in feeds_of[edge["to"]]:
-            feeds_of[edge["to"]].append(edge["from"])
-    workbook_has_formulas = any(
-        (graph["perTab"].get(name) or {}).get("formula_cells", 0) > 0 for name in names
-    )
-    out: list[dict] = []
+    structure_tabs = []
     for tab in listing:
         name = (tab or {}).get("name") or ""
         stats = graph["perTab"].get(name) or {
             "formula_cells": 0,
             "literal_cells": 0,
             "numeric_cells": 0,
-            "refs": [],
             "flags": [],
         }
-        nonempty = stats["formula_cells"] + stats["literal_cells"]
-        mostly_literal = nonempty == 0 or stats["formula_cells"] / nonempty < RESULT_RATIO
-        high_formula = (
-            stats["numeric_cells"] > 0
-            and stats["formula_cells"] / stats["numeric_cells"] >= RESULT_RATIO
-        )
-        feeds = _in_workbook_order(feeds_of.get(name) or [], names)
-        fed_by = _in_workbook_order(stats.get("refs") or [], names)
-        referenced = len(feeds) > 0
-        reads_others = len(fed_by) > 0
-        ledger_kw = _match_needles(name, table.get("ledger_any"))
-        input_kw = _match_needles(name, table.get("input_any"))
-        result_kw = _match_needles(name, table.get("result_any"))
-        memo_kw = _match_needles(name, table.get("memo_any"))
-        old = _match_old(name, table)
-        amount_col = _has_amount_like_column((tab or {}).get("rows") or [])
-
-        if reads_others or high_formula:
-            guild_like = bool(input_kw or old["area"] == "guild")
-            demote_to_input = (not reads_others) and (not result_kw) and guild_like
-            calc_role = "input" if demote_to_input else "result"
-        elif ledger_kw and mostly_literal and amount_col:
-            calc_role = "ledger"
-        elif result_kw:
-            calc_role = "result"
-        elif referenced and mostly_literal:
-            calc_role = "input"
-        elif mostly_literal and (input_kw or old["area"] == "guild"):
-            calc_role = "input"
-        else:
-            calc_role = "none"
-
-        flags = list(stats.get("flags") or [])
-        if memo_kw and calc_role in {"input", "result", "ledger"}:
-            flags.append("name_conflict")
-
-        area = _area_for(calc_role, name, table, workbook_has_formulas)
-        bank_tab = _bank_tab_for(calc_role, name)
-        keyword = _name_keyword(calc_role, name, table, old)
-        evidence: list[str] = []
-        for feeder in feeds:
-            evidence.append(f"referenced_by:{feeder}")
-        evidence.append(f"formula_ratio:{_formula_ratio(stats['formula_cells'], nonempty)}")
-        if keyword:
-            evidence.append(f"name:{keyword}")
-        out.append(
+        structure_tabs.append(
             {
-                "tab": name,
-                "calc_role": calc_role,
-                "area": area,
-                "bank_tab": bank_tab,
-                "feeds": feeds,
-                "fed_by": fed_by,
+                "name": name,
                 "formula_cells": stats["formula_cells"],
                 "literal_cells": stats["literal_cells"],
-                "evidence": evidence,
-                "flags": _merge_flags(flags),
-                "status": "proposed",
-                "amount_effect": "none",
+                "numeric_cells": stats["numeric_cells"],
+                "flags": stats["flags"],
             }
         )
-    return out
+    return classify_from_structure({"tabs": structure_tabs, "edges": graph["edges"]}, table)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -382,9 +336,11 @@ def main(argv: list[str] | None = None) -> int:
     raw = sys.stdin.read()
     payload = json.loads(raw) if raw.strip() else []
     if isinstance(payload, dict):
-        tabs = payload.get("tabs") or []
         rules = payload.get("rules")
-        result = classify_calc_roles(tabs, rules)
+        if "edges" in payload:
+            result = classify_from_structure(payload, rules)
+        else:
+            result = classify_calc_roles(payload.get("tabs") or [], rules)
     else:
         result = classify_calc_roles(payload)
     sys.stdout.write(json.dumps(result, ensure_ascii=False) + "\n")
