@@ -16,6 +16,9 @@
 | `006_usage_admin_only.sql` | `model_usage_logs`는 서비스 관리자만 읽는다 |
 | `007_profiles_and_splits.sql` | 게임 프로필 칸, 분배·승인·반영 함수(`security invoker`). 잔여는 길드 잔여. 작성자 승인은 거절 |
 | `008_seed_profiles.sql` | `python3 -m service.profile_seed`가 게임 JSON에서 만드는 멱등 시드. 등급·분류·클래스·전투력 이름. 실제 길드 기록이 아니다 |
+| `016_read_models.sql` | 쓸 때 합계 표 `rm_*`, 트리거, `rebuild_read_models`. 금액은 반영된 원장만 |
+| `017_face_read.sql` | 화면 한 장 `face_read`(invoker), 입찰 `auction_live`. 계약 `face/lib/contract/face_read.schema.json` |
+| `018_login_role_default.sql` | `guildops_app_login`이 있으면 기본 역할을 `guildops_app`으로 둔다 |
 
 시드는 실제 길드 기록이 아니다. 이미지·프롬프트·토큰 원문 칸은 없다.
 
