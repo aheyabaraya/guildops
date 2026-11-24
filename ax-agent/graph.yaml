@@ -25,10 +25,12 @@ rule: human_packet_before_implement
 # GuildOps sequential work units. Not extra nodes. Model-limit slices.
 # Design: sources/implementation/GuildOps_AX_Service_Face_and_Graph_v0.5.md
 # Completed plans: goals/archive/plans/
-# Required units: sheet_merge (five destinations), game_essentials (combat, points).
+# Required units: sheet_merge (five destinations), game_essentials (combat, points),
+# remainder_clusters (first-load leftovers). Not extra nodes.
 work_units:
   - dashboard_spec
   - sheet_merge
+  - remainder_clusters
   - game_essentials
   - local_dashboard
   - chatbot

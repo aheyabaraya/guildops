@@ -221,24 +221,133 @@ LOADERS = {
     "roster": _roster,
 }
 
+FRAME_HEADERS = {
+    "이름",
+    "금액",
+    "거래일자",
+    "캐릭터명",
+    "누적다이아",
+    "보스이름",
+    "날짜",
+    "시간",
+    "참여인원",
+    "참여명단",
+    "아이템명",
+    "아이템 명",
+    "참여자",
+    "길드원",
+    "합계",
+    "총합계",
+    "비고",
+    "구분",
+}
+FRAME_COLS = "ABCDEFGHIJKL"
+
+
+def _classifier():
+    import importlib.util
+
+    path = Path(__file__).resolve().parents[1] / "ax-agent" / "classify_frame.py"
+    spec = importlib.util.spec_from_file_location("guildops_classify_frame", path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError("classify_frame missing")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def frame_note(found: dict) -> str | None:
+    cluster = found["cluster"]
+    name = found["sheet"]
+    if cluster == "combat_power":
+        return None
+    if cluster == "memo":
+        return "frame:memo"
+    if cluster == "roster_auxiliary":
+        return "frame:roster"
+    if cluster == "self_status":
+        if any(word in name for word in ("전리품", "루팅", "미거래", "내판", "정산예정", "품목")):
+            return "frame:item"
+        return "frame:attend"
+    if cluster == "central":
+        if found.get("role") == "check":
+            return "frame:check"
+        if "창고" in name:
+            return "frame:warehouse"
+        if any(word in name for word in ("지원", "지급")):
+            return "frame:support"
+        return None
+    return None
+
+
+def _frame_rows(cells: dict, note: str) -> list[tuple[str, int | None, str]]:
+    last = min(max_row(cells), 120)
+    rows = []
+    for row in range(1, last + 1):
+        label = ""
+        amount = None
+        cell = ""
+        for col in FRAME_COLS:
+            value = _cell(cells, col, row)
+            if not value:
+                continue
+            minor = parse_minor(value)
+            if minor is not None and amount is None:
+                amount = minor
+                cell = f"{col}{row}"
+                continue
+            if not label and minor is None:
+                label = value
+                if not cell:
+                    cell = f"{col}{row}"
+        if not label or label in FRAME_HEADERS or len(label) > 80:
+            continue
+        if note == "frame:memo" and amount is not None:
+            label = f"{label} {amount}"
+            amount = None
+        rows.append((label, amount, cell or f"A{row}"))
+        if len(rows) >= 80:
+            break
+    return rows
+
+
+def sheet_disposition(game_key: str, name: str, wanted: dict) -> str:
+    """loaded source, loaded frame, or skipped. Combat sheets stay on the spec path."""
+    if name in wanted and not derived_sheet(name):
+        return "source"
+    found = _classifier().placement(game_key, name)
+    if found is None or frame_note(found) is None:
+        return "skipped"
+    return "frame"
+
 
 def load_workbook(conn, path: Path, guild_id: str, game_key: str) -> dict:
     names = sheet_names(path)
     loaded = 0
     skipped = 0
     wanted = SOURCE_SHEETS.get(game_key, {})
+    classify = _classifier()
     with conn:
         for name in names:
-            if derived_sheet(name) or name not in wanted:
+            _insert(conn, guild_id, "loot", "", name, None, name, "A1", "frame:sheet")
+            mode = sheet_disposition(game_key, name, wanted)
+            if mode == "skipped":
                 skipped += 1
                 continue
             cells = sheet_cells(path, name)
-            kind = wanted[name]
-            if kind == "payout_log":
-                date_col = "H" if game_key == "zeus" else "F"
-                _payout_log(conn, guild_id, name, cells, date_col)
+            if mode == "source":
+                kind = wanted[name]
+                if kind == "payout_log":
+                    date_col = "H" if game_key == "zeus" else "F"
+                    _payout_log(conn, guild_id, name, cells, date_col)
+                else:
+                    LOADERS[kind](conn, guild_id, name, cells)
             else:
-                LOADERS[kind](conn, guild_id, name, cells)
+                found = classify.placement(game_key, name)
+                note = frame_note(found)
+                record_kind = "participation" if note == "frame:roster" else "loot"
+                for label, amount, cell in _frame_rows(cells, note):
+                    _insert(conn, guild_id, record_kind, "", label, amount, name, cell, note)
             loaded += 1
     return {"file": path.name, "loaded": loaded, "skipped": skipped}
 

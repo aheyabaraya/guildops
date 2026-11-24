@@ -1,6 +1,6 @@
 # 기능명세 — 기본 가지 로컬 초안
 
-기준: 파운데이션 `0.2.8`. 이 문서는 그 코드가 지금 하는 일을 적는다. 목적은 `sources/vision/PURPOSE.md`, 상태 숫자는 `STATUS.md`, 표 설명은 `schema/draft/REVIEW.md`이다. v0.4 설계서의 배포형 플랫폼 문장은 목적이다. 보이는 완료의 목표 면은 7일 대시보드와 챗봇이다. 전투력·참여·포인트가 보인다. 핵심 병합 시트만 둔다. 시트는 연결과 기록 때만 연다. 끝난 플랜은 `goals/archive/plans/`다. 다음 손은 `NEXT.md`다. 스택 목표(Next 면 / SQL 정산)는 v0.6 추가본이다. 지금 화면은 `service/web.py`다.
+기준: 파운데이션 `0.2.8`. 이 문서는 그 코드가 지금 하는 일을 적는다. 목적은 `sources/vision/PURPOSE.md`, 상태 숫자는 `STATUS.md`, 표 설명은 `schema/draft/REVIEW.md`이다. v0.4 설계서의 배포형 플랫폼 문장은 목적이다. 보이는 완료의 목표 면은 7일 대시보드와 챗봇이다. 전투력·참여·포인트가 보인다. 핵심 병합 시트만 둔다. 시트는 연결과 기록 때만 연다. 끝난 플랜은 `goals/archive/plans/`다. 다음 손은 `NEXT.md`다. 스택 목표(Next 면 / SQL 정산)는 v0.6 추가본이다. 제품 면의 로컬 Next는 `face/`다. `service/web.py` HTML은 남아 있고, 그 숫자는 아직 `dashboard_view`다.
 
 매핑 계약은 `0.1.0-unapproved`이다. 이 명세는 min의 스키마 잠금이 아니다. 요구 목록은 `sources/docs/REQUIREMENTS.md`, 흐름과 DB는 `sources/docs/ARCHITECTURE.md`, 칸 잠금은 `sources/docs/DASHBOARD_SPEC.md`다.
 
@@ -8,7 +8,11 @@
 
 ## 같이 확인하는 화면
 
-로컬: `./bin/guildops serve` → `http://127.0.0.1:8765`. 기본은 SQLite 한 달 시나리오다. 닉네임·실금액은 합성 값이다.
+로컬 Next 면의 서버는 `./bin/guildops-face` → `http://127.0.0.1:3456`이다. 이 주소만 연다. `/`는 길드 분배 입장이고 캡처 껍질이 아니다. `/g/[guild]`가 작업 화면이다. `/g/[guild]/bank`와 `/raid`는 그 화면의 탭으로 보낸다. POST는 `/tonight`, `/connect`, `/approve`, `/chat`이다. `GET /health`는 `ok`, `GET /login/discord`는 `/`로 보낸다. 작업 화면의 구역은 D47 캡처다. 색과 장식은 그 캡처에서 가져오지 않는다(D48). 칸 숫자는 합성 값(`synthetic-alpha` 등)이고 `dashboard_view`를 아직 읽지 않는다. 금액은 나누지 않는다. 공개 URL은 없다.
+
+로컬 파이썬 화면: `./bin/guildops serve` → `http://127.0.0.1:8765`. 기본은 SQLite 한 달 시나리오다. 닉네임·실금액은 합성 값이다. 이 HTML은 플랜 12 뒤에 제품 면에서 뺀다.
+
+아래 표는 `service/web.py`다. Next 면은 위 `3456`이다.
 
 | 확인 | 주소 | 기대 |
 | --- | --- | --- |
@@ -137,12 +141,28 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 
 ## AX 노드 그래프
 
-`ax-agent/graph.yaml`의 순서는 `frame`, `evidence`, `findings`, `options`, `structure`, `human_packet`, `implement`, `judge_result`, `handoff`다. 분석 3, 설계 3, 제작 3이다. `human_packet`이 `implement`보다 앞이다. 적용 이름은 `guildops-service`다. `work_units`에 `sheet_merge`와 `game_essentials`가 있다. 작업 단위는 노드가 아니다.
+`ax-agent/graph.yaml`의 순서는 `frame`, `evidence`, `findings`, `options`, `structure`, `human_packet`, `implement`, `judge_result`, `handoff`다. 분석 3, 설계 3, 제작 3이다. `human_packet`이 `implement`보다 앞이다. 적용 이름은 `guildops-service`다. `work_units`에 `sheet_merge`, `remainder_clusters`, `game_essentials`가 있다. 작업 단위는 노드가 아니다. `remainder_clusters`는 첫 화면을 자기 현황과 중앙 관리로 두고 원본 시트는 따로 여는 묶음이다. 시트가 없어도 같은 틀이다. 분류 진입점은 `python3 ax-agent/classify_frame.py`다. 출력 상태는 `proposed`이고 `amount_effect`는 `none`이다. 화면 진입점은 `python3 -m service.frame_view`다. `GUILDOPS_FACE_LIVE`가 꺼지면 Next는 합성 목업을 유지한다. 켜져 있으면 `var/local-convert.sqlite`의 그 길드 기록을 읽는다. 라이브 구성원 홈의 왼쪽은 길드, 은행, 자기 현황, 메모다. 버튼은 위가 밝은 돌판이고 목록 칸은 패인 슬롯이다. 은행을 열면 지원·검산·길드창고가 같은 메인에 있고, 길드를 열면 명단과 원본 시트가 같은 메인에 있다. 검산·지원·메모는 원장에 넣지 않는다.
 
 `python3 ax-agent/check_node_output.py`는 노드 출력을 검사한다. 모델을 호출하지 않는다. 판단 누락, 근거 누락, 근거에 연결되지 않은 출력, 한 문장 출력, `approved`와 `posted`와 `locked`는 거부한다. 출력 상태는 `proposed`, `needs_human`, `rejected`만 된다.
 
 모델 컨텍스트는 `ax-agent/model-context/`에서 공통 절차, 노드 산문 아홉 개, 적용 팩으로 나뉜다. 제품 팩 `model-context/features/`와 다른 파일이다. `python3 ax-agent/context_for_node.py`는 그 노드가 읽을 경로만 낸다. 금액 규칙과 충돌하면 루트 `AGENTS.md`와 매핑 계약이 이긴다. 이 그래프는 금액을 승인하지 않고, 신원을 합치지 않고, 목록 밖 표를 만들지 않는다. 시트를 받아 명단과 은행을 채우는 실행기가 아니다. `serve`는 이 그래프를 호출하지 않는다. 세션 묶음은 `ax-agent/sessions/service-face-v0.5/`다. 검사 `python3 ax-agent/check_session.py`. 금액 상태 `approved`/`posted`/`locked`는 거부한다.
 
-## 다음 손 (아직 이 코드가 아니다)
+## Next 면
 
-제품 면은 Next.js로 옮긴다. 지금 확인 주소 `http://127.0.0.1:8765`와 `service/web.py` HTML은 그대로다. JSON은 지금 `dashboard_view`를 내보낸다. 금액 나눗셈은 Postgres 함수로 옮긴다. 칸 잠금은 `sources/docs/DASHBOARD_SPEC.md`. 플랜은 `goals/next-sql-face.md`. 시각은 사람이 고른다. 공개 URL은 없다.
+`face/`가 제품 면이다. 진입점은 `./bin/guildops-face`이고 `next dev`·`next start` 모두 `127.0.0.1`만 연다. 기본 포트는 3456이다. 검사는 `python3 -m unittest service.test_next_face`가 그 서버를 띄워 호출한다.
+
+입장 `/`는 GuildOps가 길드 분배와 잔고를 보는 화면이라고 말한 뒤, 제우스·로드나인·히트2의 역할로 들어간다. 금액 칸은 없다. `GET /login/discord`는 `/`로 보낸다. 제우스만 칸이 있다. 다른 길드는 금액 없이 “아직 이 면에 없어요”다.
+
+구성원 `/g/g-zeus?role=member`는 어두운 상단 막대, 왼쪽 길드·구성원 목록, 가운데 몫/은행 막대(`#recap`, `#balance-chart`), 그 아래 이번 주 줄(`#why`, `#week-raids`), 전투력, 검토, 우측 하단 챗봇 런처다. 전투력 칸이 비면 “아직 연결 전”이고 0이 아니다. 명단·기여·은행은 그 탭을 바꿀 때만 있고, 은행 표와 보탐 표는 한 응답에 같이 없다. `/g/g-zeus/bank`와 `/raid`는 그 탭으로 보낸다. 오늘 보탐 폼·내판가 입력·초안 금액은 없다. `POST /g/g-zeus/tonight`에 `role=member`면 403이고 금액 표가 없다.
+
+총무 기본 본문은 참석 명단이다. 총무는 초안을 만들지 않는다. 시트가 없으면 보스·내판가·참석을 “이 시스템에 참석을 적어요”로 남긴다. 그 POST는 몫을 계산하지 않고 “은행에 넣지 않아요”로 그 화면에 남는다. 시트가 있으면 “시트를 이 시스템으로 옮겨요”가 `python3 -m service.convert_local`로 그 파일을 연다. 파일 이름이 세 길드 워크북과 같으면 `var/local-convert.sqlite`에 기록과 스펙만 넣는다. 원장과 캐릭터 표는 늘리지 않는다. 응답에는 시트 장수와 기록 건수만 있고, 경로와 닉네임은 없다. `GUILDOPS_FACE_LIVE`가 켜진 화면은 그 기록의 이름과 수치를 보여 준다. 꺼진 화면의 이름은 합성이다. 없거나 다른 이름의 파일은 열지 않는다. 구성원은 이번 주 줄을 눌러 참석·상태를 보고 “이 줄로 물어요”로 챗봇에 그 줄을 넘긴다. 게시는 은행 반영이 아니다. `?sheet=off`이면 연결 문구가 먼저고 명단 폼은 없다.
+
+승인자 화면은 초안 숫자와 “승인해요”다. 엔빵 폼은 없다. 작성자와 같은 사람이면 “초안을 만든 사람은 승인할 수 없습니다.”이고 상태는 초안이다. 다른 사람의 승인 POST도 원장에 넣지 않는다.
+
+챗봇은 화면을 밀어내지 않는 우측 하단 런처다. 질문 POST는 칸 문장만 돌려주고, 승인·원장·병합은 거절한다. Grok 팩은 `service/chat.py`에 남아 있고 이 면은 그 팩을 호출하지 않는다.
+
+작업 화면의 구역은 D47이다. 색과 장식은 캡처에서 잠그지 않는다(D48). 로고는 없다. D46 종이색은 쓰지 않는다.
+
+## 다음 손
+
+Next가 `dashboard_view` JSON을 읽게 하는 일이 플랜 11이다. 금액 나눗셈을 Postgres 함수로 옮기는 일이 플랜 12다. 그 다음에 `service/web.py` HTML을 제품 면에서 뺀다. 칸 잠금은 `sources/docs/DASHBOARD_SPEC.md`. 플랜은 `goals/next-sql-face.md`. 공개 URL은 없다.

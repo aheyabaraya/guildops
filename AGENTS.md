@@ -2,22 +2,30 @@
 
 이 디렉터리는 포트폴리오의 GuildOps CORE 케이스이다. 네 번째 프로젝트가 아니다. 담당 정체성은 AX 기획·구축과 운영 업무의 실행 증거이다.
 
-문서 지도는 `wiki/INDEX.md`다. 목적은 `sources/vision/PURPOSE.md`, 지금 숫자는 `STATUS.md`, 다음 손은 `NEXT.md`다. 최종 설계 목적지는 `sources/implementation/`의 v0.4다. 면 잠금은 v0.5, 스택 분리는 v0.6 추가본이다. 지금 코드가 하는 일은 `sources/docs/FUNCTIONAL_SPEC.md`다. 목적과 지금 상태를 한 문장으로 합치지 않는다.
+GuildOps는 AX로 만든다. 두 부분이다. `ax-agent` 제작 그래프와, 그 에이전트가 만드는 길드 시스템이다. 길드 시스템은 면, 시트 적재, 정산이다. 둘 다 이 저장소의 AX 작업이고, 한쪽만 만들고 다른 쪽을 나중에 붙이는 별도 제품이 아니다. 금액·신원·권한 규칙은 이 파일과 매핑 계약이 이긴다. `serve`는 그래프를 호출하지 않는다.
+
+문서 지도는 `wiki/INDEX.md`다. 목적은 `sources/vision/PURPOSE.md`, 지금 숫자는 `STATUS.md`, 다음 손은 `NEXT.md`다. 칸의 현재본은 `sources/docs/DASHBOARD_SPEC.md`, 시트 배치의 현재본은 `sources/docs/SHEET_MERGE.md`, 구현 메모는 `goals/next-sql-face.md`다. 최종 설계 목적지는 `sources/implementation/`의 v0.4다. 면 잠금은 v0.5, 스택 분리는 v0.6 추가본이다. 그 세 본문은 덮어쓰지 않는다. 지금 코드가 하는 일은 `sources/docs/FUNCTIONAL_SPEC.md`다. 목적과 지금 상태를 한 문장으로 합치지 않는다.
 
 현재 범위는 파운데이션과 로컬 초안 슬라이스다. 매핑 계약은 min 승인이 아니다. 기계 버전의 원본은 루트 `VERSION` 하나다.
 
 ## 읽을 순서
 
+세션을 열면 코드를 보기 전에 기획·설계의 현재본을 읽는다. 색인을 새로 만들지 않는다. 현재본은 아래다.
+
 1. `AGENTS.md` (이 파일)
 2. `wiki/INDEX.md`
-3. `NEXT.md`
-4. `sources/vision/PURPOSE.md`와 `STATUS.md`
+3. 기획·설계 현재본
+   - `sources/vision/PURPOSE.md`
+   - `sources/docs/DASHBOARD_SPEC.md`
+   - `sources/docs/SHEET_MERGE.md`
+   - `goals/next-sql-face.md`
+4. `NEXT.md`와 `STATUS.md`
 5. 기원: `sources/origin/ORIGIN_CONVERSATION.md`, `sources/origin/2026-11-22-KimByeongseong-Minseok-GuildOps-Origin-Chat.md`
 6. `model-context/contracts/mapping-proposal.v0.1.unapproved.json`과 `model-context/MODEL_CONTEXT.md`
 7. 손댈 스킬의 `SKILL.md`
 8. 해당 작업의 위키 페이지
 
-충돌하면 위 순서를 따른다. `NEXT.md`와 위키는 이 지침, 스키마, 모델 컨텍스트, 스킬을 덮어쓰지 않는다. 작업을 시작하기 전에 `NEXT.md`를 읽는다.
+충돌하면 위 순서를 따른다. `NEXT.md`와 위키는 이 지침, 스키마, 모델 컨텍스트, 스킬을 덮어쓰지 않는다. 작업을 시작하기 전에 3번 현재본과 `NEXT.md`를 읽는다.
 
 채팅 한 줄은 결정이 아니다. 사람이 “채택”이라고 한 뒤에만 `wiki/decisions.md`에 올린다. PURPOSE·기원 대화·아래 잠금과 부딪히면 코드를 치지 않고 네 줄 보고를 먼저 올린다.
 
@@ -120,6 +128,8 @@ v0.4 설계서와 목적 원고는 기준선이다. 수정본을 만들면 새 �
 ## 비밀과 원본
 
 실제 길드 워크북은 사용자가 로컬 처리용으로 준 입력이다. 경로가 있으면 `python3 -m service.workbook_index`가 시트 수와 해시만 집계한다. 구성원 닉네임, 거래 원장, Discord 시크릿, API 토큰, 인증서, 워크북 파일 자체는 이 저장소나 모델 입력 예시에 넣지 않는다. 공개 예시와 픽스처는 합성 값만 쓴다.
+
+정합성은 이 맥의 실제 워크북으로 본다. 캐릭터 이름과 수치는 로컬 `var/`에만 두고, 사람이 그 화면에서 판단한다. 커밋하는 테스트, 픽스처, 문서 예시, 모델 팩은 합성 값이다. 이름과 금액을 위키, 채팅 로그, 커밋으로 옮기지 않는다.
 
 설계서에 이미 있는 시트 이름과 셀 예시는 계획 메모이다. 그 수치를 측정된 성과로 옮기지 않는다.
 

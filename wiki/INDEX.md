@@ -10,8 +10,9 @@
 
 | 누구 | 순서 |
 | --- | --- |
-| 처음 오는 사람 | `README.md` → 이 페이지 → `sources/vision/PURPOSE.md` → `STATUS.md` → `NEXT.md` |
-| 구현하는 사람 | 위 + `AGENTS.md` → 계약 JSON → 손댈 코드와 `sources/docs/FUNCTIONAL_SPEC.md` |
+| 세션을 여는 사람 | `AGENTS.md` → 이 페이지 → 기획·설계 현재본(`sources/vision/PURPOSE.md`, `sources/docs/DASHBOARD_SPEC.md`, `sources/docs/SHEET_MERGE.md`, `goals/next-sql-face.md`) → `NEXT.md` → `STATUS.md` |
+| 처음 오는 사람 | `README.md` → 이 페이지 → 위 현재본 → `STATUS.md` → `NEXT.md` |
+| 구현하는 사람 | 위 + 계약 JSON → 손댈 코드와 `sources/docs/FUNCTIONAL_SPEC.md` |
 | PR을 마무리하는 사람 | `NEXT.md`, `STATUS.md`, `wiki/decisions.md`, `python3 check/check_pr_docs.py` |
 
 ## 문서 종류와 집
@@ -29,16 +30,17 @@
 | 기원 | `sources/origin/` | 총무 최저 마찰, 엔빵 우선 |
 | 채택 | `wiki/decisions.md` | PR 마무리 때 확인. 채팅 한 줄은 결정이 아님 |
 | 조사 | `wiki/findings.md` | 채택 전 제안 |
-| 칸·병합 잠금 | `sources/docs/DASHBOARD_SPEC.md`, `sources/docs/SHEET_MERGE.md` | 제품 면 규격 |
+| 칸·병합 현재본 | `sources/docs/DASHBOARD_SPEC.md`, `sources/docs/SHEET_MERGE.md` | 첫 화면과 시트 배치. 세션을 열면 읽는다 |
+| 구현 메모 | `goals/next-sql-face.md` | ax-agent와 길드 면을 같이 만드는 다음 손. 코드가 아니다 |
 | 지금 동작 | `sources/docs/FUNCTIONAL_SPEC.md`, `sources/docs/REQUIREMENTS.md`, `sources/docs/ARCHITECTURE.md` | 지금 코드. 개발과 같은 PR |
 | 열린 격차 | `sources/docs/SERVICE_GAPS.md` | 로컬 슬라이스가 닫지 않은 항목 |
-| 비교·시트 역할 | `sources/references/` | 구현 완료가 아니다. 흐름 조사는 `UX_FLOW_RESEARCH.md`. 시각 잠금이 아님 |
+| 비교·시트 역할 | `sources/references/` | 구현 완료가 아니다. 페이지 배치는 `UX_FLOW_RESEARCH.md` (D47) |
 | 기계 계약 | `VERSION` + `model-context/contracts/mapping-proposal.v0.1.unapproved.json` | 검사기가 비교. 버전의 원본은 `VERSION` |
 | 제품 모델 팩 | `model-context/features/` | `./bin/grok-feature`. 길드 매핑·칸 설명 |
 | 그래프 노드 팩 | `ax-agent/model-context/` | `context_for_node.py`. 제작 세션 노드 |
 | 열린 목표 | `goals/` | 지금 `goals/next-sql-face.md`. 끝나면 `goals/archive/` |
 | 끝난 목표 | `goals/archive/` | 플랜을 짜고 개발이 끝난 원문 |
-| 개발 | `service/`, `adapters/`, `check/`, `schema/`, `mcp/`, `ax-agent/` | 런타임과 검사 |
+| 개발 | `face/`, `service/`, `adapters/`, `check/`, `schema/`, `mcp/`, `ax-agent/` | Next 면, 파이썬 런타임, 검사 |
 
 원본 나무의 지도는 `sources/README.md`다.
 

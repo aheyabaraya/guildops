@@ -21,7 +21,7 @@
 | 스킬 | `source-to-schema-v0.1.0-unapproved` | `skills/source-to-schema/SKILL.md` |
 | 계약 상태 | `unapproved_foundation` | `VERSION`의 `contract_status` |
 
-잠긴 제품 문서(기계 버전과 별개 이름): `sources/docs/DASHBOARD_SPEC.md`, `sources/docs/SHEET_MERGE.md`. 지금 동작 문서: `sources/docs/FUNCTIONAL_SPEC.md`, `sources/docs/REQUIREMENTS.md`, `sources/docs/ARCHITECTURE.md`.
+칸·시트 현재본(기계 버전과 별개 이름): `sources/docs/DASHBOARD_SPEC.md`, `sources/docs/SHEET_MERGE.md`. 구현 메모는 `goals/next-sql-face.md`다. 첫 화면 실행은 `ax-agent/classify_frame.py`와 `service/frame_view.py`다. 라이브 왼쪽은 길드·은행·자기 현황·메모이고 세부는 그 메인에 있다. 버튼은 위가 밝은 돌판이고 목록 칸은 패인 슬롯이다. 작업 화면 구역은 D47, 서버와 입장은 D48, 총무 입력은 D49. 첫 화면 문장은 사람이 확인했고 새 D##는 없다. 지금 동작 문서: `sources/docs/FUNCTIONAL_SPEC.md`, `sources/docs/REQUIREMENTS.md`, `sources/docs/ARCHITECTURE.md`. 플랜 10 로컬 Next 면은 이 기계 버전을 올리지 않았다. D46 종이색은 철회다. 캡처의 색은 잠그지 않는다. v0.4·v0.5·v0.6 본문은 그대로다.
 
 ## 이력
 

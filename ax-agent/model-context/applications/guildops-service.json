@@ -21,6 +21,9 @@
     "bank",
     "review"
   ],
+  "first_screen": ["week", "bank"],
+  "sheet_reader": "secondary",
+  "empty_frame_without_sheet": true,
   "game_essentials": [
     "roster",
     "combat_power",
@@ -34,5 +37,98 @@
   "sheet_touch": [
     "connect",
     "record"
+  ],
+  "remainder_clusters": [
+    {
+      "id": "self_status",
+      "role": "integrate",
+      "surface": "first",
+      "destination": "week",
+      "why": "첫 화면의 자기 현황이다. 보스 참여와 분배·아이템을 한눈에 본다. 원본 탭을 나열하지 않는다.",
+      "sheets": [
+        {"name": "게릴라쟁 참여 기록", "game": "zeus", "destination": "week"},
+        {"name": "인터보스 보탐 참여 기록", "game": "zeus", "destination": "week"},
+        {"name": "출석✅", "game": "zeus", "destination": "week"},
+        {"name": "보스참여⚔️", "game": "zeus", "destination": "week"},
+        {"name": "10월 24일~ 10월 28일 내판 순번표", "game": "zeus", "destination": "week"},
+        {"name": "보스 전리품 내역", "game": "zeus", "destination": "week"},
+        {"name": "보스 참여 기록", "game": "lordsnine", "destination": "week"},
+        {"name": "보스탐 전리품 기록", "game": "lordsnine", "destination": "week"},
+        {"name": "3.4월 월드보스 루팅", "game": "lordsnine", "destination": "week"},
+        {"name": "연합 루팅 스케줄.v1", "game": "lordsnine", "destination": "week"},
+        {"name": "연합 루팅 스케줄.v1의 ", "game": "lordsnine", "destination": "week"},
+        {"name": "보탐 내역(9&10월)", "game": "hit2", "destination": "week"},
+        {"name": "정산예정품목(거래기록)", "game": "hit2", "destination": "week"},
+        {"name": "미거래 아이템 목록의 최신", "game": "hit2", "destination": "week", "match": "name_contains"}
+      ]
+    },
+    {
+      "id": "central",
+      "role": "integrate",
+      "surface": "first",
+      "destination": "bank",
+      "why": "은행, 지원, 검산, 길드창고는 중앙 관리 한 화면이다. 검산 시트는 그 화면의 대조이고 원장이 아니다.",
+      "sheets": [
+        {"name": "분배금 거래내역", "game": "zeus", "destination": "bank"},
+        {"name": "은행 총괄현황판", "game": "zeus", "destination": "bank"},
+        {"name": "입출금 내역", "game": "lordsnine", "destination": "bank"},
+        {"name": "은행 총괄현황판", "game": "lordsnine", "destination": "bank"},
+        {"name": "은행 상황판의 사본", "game": "hit2", "destination": "bank"},
+        {"name": "길드창고", "game": "hit2", "destination": "bank"},
+        {"name": "메인캐릭터 사냥템 지원 현황", "game": "zeus", "destination": "bank"},
+        {"name": "희귀스킬북 지원 완료 ", "game": "zeus", "destination": "bank"},
+        {"name": "영웅악세 지원현황", "game": "lordsnine", "destination": "bank"},
+        {"name": "길드 신화전설 지급현황", "game": "lordsnine", "destination": "bank"},
+        {"name": "게릴라쟁 참여 횟수 (게릴라쟁)", "game": "zeus", "destination": "bank", "role": "check"},
+        {"name": "보스타임 참여 횟수 (인터보스)", "game": "zeus", "destination": "bank", "role": "check"},
+        {"name": "참여율 파악", "game": "zeus", "destination": "bank", "role": "check"},
+        {"name": "총 참여율 (총합계)", "game": "zeus", "destination": "bank", "role": "check"},
+        {"name": "정산내역", "game": "zeus", "destination": "bank", "role": "check", "match": "name_contains"},
+        {"name": "보탐 포인트", "game": "lordsnine", "destination": "bank", "role": "check", "match": "name_contains"},
+        {"name": "보탐포인트", "game": "lordsnine", "destination": "bank", "role": "check", "match": "name_contains"},
+        {"name": "정산내역", "game": "lordsnine", "destination": "bank", "role": "check", "match": "name_contains"}
+      ]
+    },
+    {
+      "id": "combat_power",
+      "role": "already",
+      "surface": "roster",
+      "destination": "roster",
+      "why": "전투력 체크는 명단 스펙으로 이미 읽는다. 칸이 없으면 연결 전이다.",
+      "sheets": [
+        {"name": "클래스별 전투력", "game": "zeus", "destination": "roster"},
+        {"name": "군단장 전투력 체크", "game": "lordsnine", "destination": "roster"},
+        {"name": "길드원 정보", "game": "hit2", "destination": "roster"}
+      ]
+    },
+    {
+      "id": "roster_auxiliary",
+      "role": "integrate",
+      "surface": "roster",
+      "destination": "roster",
+      "why": "명단 보조다. 첫 화면의 메뉴로 따로 올리지 않는다.",
+      "sheets": [
+        {"name": "연합원 총괄 현황판", "game": "zeus", "destination": "roster"},
+        {"name": "메인캐릭 장비 현황", "game": "zeus", "destination": "roster"}
+      ]
+    },
+    {
+      "id": "memo",
+      "role": "other",
+      "surface": "memo",
+      "destination": "review",
+      "why": "탈것, 컬렉, 어빌리티, 메모, 작업시트는 계산에 넣지 않는다. 메모 또는 기타로 보인다.",
+      "sheets": [
+        {"name": "보스탈것 현황", "game": "lordsnine", "destination": "review"},
+        {"name": "보스특수컬렉 현황", "game": "lordsnine", "destination": "review"},
+        {"name": "보스어빌리티 현황", "game": "lordsnine", "destination": "review"},
+        {"name": "보스 컬렉 관리", "game": "lordsnine", "destination": "review"},
+        {"name": "하드 루미아 관리", "game": "hit2", "destination": "review"},
+        {"name": "메모장", "game": "lordsnine", "destination": "review"},
+        {"name": "짱탑 메모장", "game": "lordsnine", "destination": "review"},
+        {"name": "힐순실 작업시트", "game": "zeus", "destination": "review"},
+        {"name": "연합 규칙", "game": "lordsnine", "destination": "review"}
+      ]
+    }
   ]
 }

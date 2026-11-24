@@ -175,7 +175,8 @@ sequenceDiagram
 
 | 조각 | 하는 일 |
 | --- | --- |
-| `service/web.py` | `/` 입장, `/g/{guild}` 7일 대시보드, `/e/{event}` 배분. `/bank` `/raid`는 대시보드 칸 |
+| `face/` | 로컬 Next 면. `./bin/guildops-face`는 127.0.0.1만 연다. 합성 목업. 금액을 나누지 않는다 |
+| `service/web.py` | `/` 입장, `/g/{guild}` 7일 대시보드, `/e/{event}` 배분. `/bank` `/raid`는 대시보드 칸. 제품 면에서 빼는 일은 플랜 12 뒤 |
 | `service/pipeline.py` | 적재, 승인, 균등 분배, 반영, 정정, `dashboard_view` |
 | `service/store.py` | 기본 메모리 SQLite. `GUILDOPS_STORE=remote`이면 DualConn |
 | `service/ingest.py` | 총무 연결·기록 POST만 시트를 연다 |
@@ -189,11 +190,11 @@ sequenceDiagram
 
 ## 이 기본 가지의 실행 경로에 없는 것
 
-Discord OAuth, 봇, OCR, 공식 게임 API 클라이언트, 공개 URL, 측정 수집. 모델 팩을 붙여 금액을 승인하는 호출도 없다. 노드 검사기는 모델을 호출하지 않는다. Next 앱과 Postgres `equal_split` 함수도 이 기본 가지에 없다.
+Discord OAuth, 봇, OCR, 공식 게임 API 클라이언트, 공개 URL, 측정 수집. 모델 팩을 붙여 금액을 승인하는 호출도 없다. 노드 검사기는 모델을 호출하지 않는다. Postgres `equal_split` 함수는 아직 없다. `dashboard_view` JSON 진입점도 아직 없다.
 
-## 다음 면 (아직 이 코드가 아니다)
+## Next 면
 
-목표 스택은 `sources/implementation/GuildOps_AX_Service_Face_Next_and_SQL_v0.6.md`다. 지금 `service/web.py` HTML과 SQLite/DualConn은 그대로다. 열린 플랜은 `goals/next-sql-face.md`.
+목표 스택은 `sources/implementation/GuildOps_AX_Service_Face_Next_and_SQL_v0.6.md`다. 로컬 면은 `face/`다. `./bin/guildops-face`는 `127.0.0.1:3456`만 연다. `service/web.py` HTML과 SQLite/DualConn은 남아 있다. 열린 플랜은 `goals/next-sql-face.md`다. JSON은 플랜 11, SQL 분배는 플랜 12다.
 
 ```mermaid
 flowchart LR
@@ -209,8 +210,8 @@ flowchart LR
 
 | 층 | 목표 | 지금 |
 | --- | --- | --- |
-| 면 | Next.js. CSS modules 또는 일반 CSS. 칸은 `DASHBOARD_SPEC.md`. 탭으로 칸을 가린다 | `service/web.py` HTML 문자열 |
-| 돈·조회 | Postgres `equal_split`, 길드 잔여, `approver_must_differ`, 원장 반영, `dashboard_view` 읽기 | `service/pipeline.py` + SQLite. DualConn은 로컬 CLI |
-| 시트·AI | `adapters/`, `check/check_mapping_proposal.py`, Grok 팩 | 같음. HTML을 그리는 일은 목표에서 뺀다 |
+| 면 | Next.js. 일반 CSS. 칸은 `DASHBOARD_SPEC.md`. 작업 화면 구역은 D47. 색은 D48, 캡처에서 가져오지 않음. 탭으로 칸을 가린다 | `face/`. `/` 입장, `/g/[guild]` 작업 화면, bank·raid는 리다이렉트, 쓰기는 POST. `service/web.py` HTML은 남아 있다 |
+| 돈·조회 | Postgres `equal_split`, 길드 잔여, `approver_must_differ`, 원장 반영, `dashboard_view` 읽기 | `service/pipeline.py` + SQLite. Next 면은 합성 목업만 그린다. DualConn은 로컬 CLI |
+| 시트·AI | `adapters/`, `check/check_mapping_proposal.py`, Grok 팩 | 같음. Next 총무의 시트 변환은 `python3 -m service.convert_local`이 `var/local-convert.sqlite`에 기록만 넣는다. 분류는 `python3 ax-agent/classify_frame.py`, 첫 화면 JSON은 `python3 -m service.frame_view`다. 라이브 면은 그 파일을 읽고, 테스트 면은 합성이다. 챗봇 POST는 팩을 호출하지 않는다 |
 
-시각(색·글꼴·목업)은 사람이 고른다. 공개 URL은 없다. Vercel 프로젝트는 로컬 Next가 칸 규격을 지킨 뒤에만 만든다.
+D47이 페이지 배치를 잠근다. D46 종이색은 철회다. 공개 URL은 없다. Vercel 프로젝트는 로컬 Next가 칸 규격을 지킨 뒤에만 만든다. 플랜 10은 그 프로젝트를 만들지 않는다.

@@ -1,0 +1,25 @@
+#!/bin/sh
+# Local Next face. Binds 127.0.0.1 only. Does not deploy.
+set -eu
+ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+PORT=${GUILDOPS_FACE_PORT:-3456}
+MODE=${1:-dev}
+NEXT="$ROOT/face/node_modules/.bin/next"
+if [ ! -x "$NEXT" ]; then
+  echo "face dependencies missing. Run npm install in face/." >&2
+  exit 1
+fi
+cd "$ROOT/face"
+export NEXT_TELEMETRY_DISABLED=1
+case "$MODE" in
+  dev)
+    exec "$NEXT" dev --hostname 127.0.0.1 --port "$PORT"
+    ;;
+  start)
+    exec "$NEXT" start --hostname 127.0.0.1 --port "$PORT"
+    ;;
+  *)
+    echo "usage: bin/guildops-face [dev|start]" >&2
+    exit 2
+    ;;
+esac

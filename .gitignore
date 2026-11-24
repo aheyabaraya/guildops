@@ -14,3 +14,5 @@ var/
 supabase/config.toml
 supabase/.temp/
 .venv/
+face/node_modules/
+face/.next/

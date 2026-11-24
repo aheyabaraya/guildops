@@ -54,12 +54,12 @@ Markdown이 고칠 수 있는 원본이다. `.docx`와 내용이 다르면 한�
 
 ## 비교 (`references/`)
 
-역할: 비교·시트 역할·운영 흐름. 구현 완료가 아니다. 시각 잠금이 아니다.
+역할: 비교·시트 역할·운영 흐름. 구현 완료가 아니다. 페이지 배치의 현재본은 `UX_FLOW_RESEARCH.md` (D47)다.
 
 - `references/FEATURE_ANALYSIS.md`
 - `references/LOCAL_OPERATING_FLOW.md`
 - `references/EXTERNAL_REFERENCES.md`
-- `references/UX_FLOW_RESEARCH.md` — 2026-11-23 흐름 조사. 레이아웃을 복사하지 않는다
+- `references/UX_FLOW_RESEARCH.md` — 페이지와 캡처의 현재 잠금 (D47)
 - `references/SHEET_ROLES.md`
 - `references/WORKBOOK_CELL_CHECK.md`
 
