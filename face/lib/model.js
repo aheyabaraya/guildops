@@ -8,8 +8,8 @@ import {
   ROSTER,
   SOURCE_SHEETS,
   SPLITS,
-} from "./fixture";
-import { inPeriod } from "./query";
+} from "./fixture.js";
+import { inPeriod } from "./query.js";
 
 function figure(amount) {
   if (amount === null || amount === undefined || amount === "") return "—";

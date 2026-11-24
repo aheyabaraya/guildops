@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CONTRACT_PATH = ROOT / "model-context" / "contracts" / "mapping-proposal.v0.1.unapproved.json"
+CONTRACT_PATH = ROOT / "model-context" / "contracts" / "mapping-proposal.foundation-0.3.0.json"
 
 
 def load_contract() -> dict:

@@ -1,6 +1,6 @@
 # Model context — 초안 0.1.0-unapproved
 
-이 파일은 설명이다. 기계가 읽는 허용 목록은 `model-context/contracts/mapping-proposal.v0.1.unapproved.json`이다. 둘의 엔터티 이름이 다르면 검사기는 JSON을 따르고, 차이는 위키 결정 기록에 남긴다. 이 문서는 그 JSON, `AGENTS.md`, 스킬을 덮어쓰지 않는다.
+이 파일은 설명이다. 기계가 읽는 허용 목록은 `model-context/contracts/mapping-proposal.foundation-0.3.0.json`이다. 둘의 엔터티 이름이 다르면 검사기는 JSON을 따르고, 차이는 위키 결정 기록에 남긴다. 이 문서는 그 JSON, `AGENTS.md`, 스킬을 덮어쓰지 않는다.
 
 상태: min 승인 전. Phase 0에서 잠글 스키마가 아니다.
 

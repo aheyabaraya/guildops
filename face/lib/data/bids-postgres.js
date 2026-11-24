@@ -1,0 +1,220 @@
+function asHex(value) {
+  if (value == null) return "";
+  if (typeof value === "string") return value;
+  return Buffer.from(value).toString("hex");
+}
+
+function packRow(row, bids, results, draw, bidCount) {
+  const closed = Boolean(row.closed_at);
+  return {
+    id: String(row.id),
+    item: row.item_name,
+    grade: row.grade || "",
+    startMinor: Number(row.start_minor),
+    qty: Number(row.qty) || 1,
+    unitMinor: Number(row.unit_minor) || 100,
+    status: row.status,
+    closesAt: row.closes_at,
+    closedAt: row.closed_at,
+    rule: row.rule,
+    ruleClasses: row.rule_classes || [],
+    bidCount,
+    seedHash: asHex(row.seed_hash),
+    seed: closed ? asHex(row.seed) : null,
+    myBid: bids.find((item) => !item.withdrawn) || null,
+    bids,
+    results,
+    draw,
+    eventId: row.event_id ? String(row.event_id) : "",
+    lootId: row.loot_record_id == null ? null : Number(row.loot_record_id),
+  };
+}
+
+export function bidsPostgresMethods(asUser) {
+  return {
+    async listAuctions(guildId, userId) {
+      return asUser(userId, async (tx) => {
+        const roleRows = await tx`
+          select role from guildops_v07.memberships
+          where user_id = ${userId || null}::uuid and guild_id = guildops_v07.guild_uuid(${guildId})
+          limit 1
+        `;
+        const role = roleRows[0]?.role || "";
+        const charRows = await tx`
+          select id from guildops_v07.characters
+          where owner_user_id = ${userId || null}::uuid and guild_id = guildops_v07.guild_uuid(${guildId})
+          limit 1
+        `;
+        const auctions = await tx`
+          select
+            a.id, a.guild_id, a.event_id, a.item_name, a.start_minor, a.status,
+            a.loot_record_id, a.qty, a.unit_minor, a.closes_at, a.rule, a.rule_classes,
+            a.seed_hash, a.seed, a.closed_at, a.created_by, l.grade
+          from guildops_v07.auctions_public a
+          left join guildops_v07.loot_records l on l.id = a.loot_record_id
+          where a.guild_id = guildops_v07.guild_uuid(${guildId})
+          order by a.closes_at desc nulls last
+        `;
+        const packed = [];
+        for (const row of auctions) {
+          const countRows = await tx`select guildops_v07.auction_bid_count(${row.id}::uuid) as n`;
+          const bidRows = await tx`
+            select character_id, min_minor, max_minor, withdrawn
+            from guildops_v07.bids
+            where auction_id = ${row.id}::uuid
+          `;
+          const resultRows = await tx`
+            select id, character_id, price_minor, rank, decided_by, cancelled, cancel_reason
+            from guildops_v07.auction_results
+            where auction_id = ${row.id}::uuid
+            order by rank
+          `;
+          const drawRows = await tx`
+            select seed_commit, seed_reveal, winner_character_id, drawn_at
+            from guildops_v07.draws
+            where auction_id = ${row.id}::uuid
+            order by id desc
+            limit 1
+          `;
+          const bids = bidRows.map((item) => ({
+            characterId: String(item.character_id),
+            min: Number(item.min_minor),
+            max: Number(item.max_minor),
+            withdrawn: Boolean(item.withdrawn),
+          }));
+          packed.push(
+            packRow(
+              row,
+              bids,
+              resultRows.map((item) => ({
+                id: Number(item.id),
+                characterId: item.character_id ? String(item.character_id) : null,
+                price: item.price_minor == null ? null : Number(item.price_minor),
+                rank: Number(item.rank),
+                decidedBy: item.decided_by,
+                cancelled: Boolean(item.cancelled),
+                cancelReason: item.cancel_reason || "",
+              })),
+              drawRows[0]
+                ? {
+                    seedCommit: asHex(drawRows[0].seed_commit),
+                    seedReveal: row.closed_at ? asHex(drawRows[0].seed_reveal) : null,
+                    winnerId: drawRows[0].winner_character_id ? String(drawRows[0].winner_character_id) : null,
+                    drawnAt: drawRows[0].drawn_at,
+                  }
+                : null,
+              Number(countRows[0]?.n || 0),
+            ),
+          );
+        }
+        let loot = [];
+        if (role === "operator") {
+          const lootRows = await tx`
+            select id, event_id, item_name, grade
+            from guildops_v07.loot_records
+            where guild_id = guildops_v07.guild_uuid(${guildId})
+          `;
+          loot = lootRows.map((item) => ({
+            id: Number(item.id),
+            eventId: String(item.event_id),
+            itemName: item.item_name,
+            grade: item.grade || "",
+            guildId,
+          }));
+        }
+        return {
+          auctions: packed,
+          loot,
+          characterId: charRows[0]?.id ? String(charRows[0].id) : "",
+        };
+      });
+    },
+    async auctionDetail(auctionId, userId) {
+      const guildId = await asUser(userId, async (tx) => {
+        const rows = await tx`
+          select guild_id from guildops_v07.auctions_public
+          where id = ${auctionId}::uuid
+        `;
+        return rows[0]?.guild_id ? String(rows[0].guild_id) : "";
+      });
+      if (!guildId) return null;
+      const packed = await this.listAuctions(guildId, userId);
+      return packed.auctions.find((item) => item.id === String(auctionId)) || null;
+    },
+    async openAuction({ guildId, eventId, lootId, item, category, qty, startMinor, actorId }) {
+      return asUser(actorId, async (tx) => {
+        const rows = await tx`
+          select guildops_v07.open_auction(
+            guildops_v07.guild_uuid(${guildId}),
+            ${eventId}::uuid,
+            ${lootId || null}::bigint,
+            ${item || ""},
+            ${category || ""},
+            ${Number(qty) || 1}::int,
+            ${Number(startMinor) || 0}::bigint,
+            ${actorId || null}::uuid
+          ) as id
+        `;
+        return { ok: true, id: String(rows[0].id) };
+      });
+    },
+    async placeBid({ auctionId, characterId, min, max, actorId }) {
+      return asUser(actorId, async (tx) => {
+        await tx`
+          select guildops_v07.place_bid(
+            ${auctionId}::uuid,
+            ${characterId}::uuid,
+            ${Number(min)}::bigint,
+            ${Number(max)}::bigint,
+            ${actorId || null}::uuid
+          )
+        `;
+        return { ok: true };
+      });
+    },
+    async withdrawBid({ auctionId, characterId, actorId }) {
+      return asUser(actorId, async (tx) => {
+        await tx`
+          select guildops_v07.withdraw_bid(
+            ${auctionId}::uuid,
+            ${characterId}::uuid,
+            ${actorId || null}::uuid
+          )
+        `;
+        return { ok: true };
+      });
+    },
+    async closeAuction({ auctionId, actorId }) {
+      return asUser(actorId, async (tx) => {
+        const rows = await tx`
+          select guildops_v07.close_auction(${auctionId}::uuid, ${actorId || null}::uuid) as n
+        `;
+        return { ok: true, count: Number(rows[0]?.n || 0) };
+      });
+    },
+    async extendAuction({ auctionId, actorId, hours }) {
+      return asUser(actorId, async (tx) => {
+        const rows = await tx`
+          select guildops_v07.extend_auction(
+            ${auctionId}::uuid,
+            ${Number(hours) || 24}::int,
+            ${actorId || null}::uuid
+          ) as closes_at
+        `;
+        return { ok: true, closesAt: rows[0]?.closes_at };
+      });
+    },
+    async cancelAuctionResult({ resultId, reason, actorId }) {
+      return asUser(actorId, async (tx) => {
+        await tx`
+          select guildops_v07.cancel_auction_result(
+            ${Number(resultId)}::bigint,
+            ${reason || ""},
+            ${actorId || null}::uuid
+          )
+        `;
+        return { ok: true };
+      });
+    },
+  };
+}

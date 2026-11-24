@@ -108,7 +108,7 @@ flowchart TB
 
 GET은 DualConn에서 원격을 다시 치지 않는다. 보탐·반영 POST의 쓰기는 커밋 때 원격에 간다. `executescript`는 DualConn에서 거절한다.
 
-v0.7 테넌트 SQL은 `schema/v07/`이다. 적용은 `./bin/guildops-v07-apply`가 링크된 `ax-guildops`에 스키마 `guildops_v07`만 만든다. `public` 26표는 그대로다. 묶음 표는 UUID, 하위 표는 bigint identity, 길드 안 참조는 복합 외래키다. 세션 표는 `token_hash`만 둔다. 모델 호출은 `model_usage_logs`에 토큰·비용만 남긴다. 기본 `serve`는 아직 SQLite 초안을 읽는다.
+v0.7 테넌트 SQL은 `schema/v07/`이다. 적용은 `./bin/guildops-v07-apply`가 링크된 `ax-guildops`에 스키마 `guildops_v07`만 만든다. `public` 26표는 그대로다. 묶음 표는 UUID, 하위 표는 bigint identity, 길드 안 참조는 복합 외래키다. 세션 표는 `token_hash`만 둔다. 모델 호출은 `model_usage_logs`에 토큰·비용만 남긴다. 게임 프로필 시드는 `008_seed_profiles.sql`이다. 분배·승인·반영은 `007_profiles_and_splits.sql`의 invoker 함수다. 기본 `serve`는 아직 SQLite 초안을 읽는다. `007`/`008`은 이 변경에서 원격 적용하지 않았다.
 
 ## 표 묶음
 
@@ -177,7 +177,7 @@ sequenceDiagram
 
 | 조각 | 하는 일 |
 | --- | --- |
-| `face/` | 로컬 Next 면. `./bin/guildops-face`는 127.0.0.1만 연다. 합성 목업. 금액을 나누지 않는다 |
+| `face/` | 로컬 Next 면. `./bin/guildops-face`는 127.0.0.1만 연다. 데이터 층 `face/lib/data/`(fixture / postgres `guildops_v07`). 세션 쿠키와 초대 링크. 서비스 관리자 `/admin/usage`. 총무 보탐은 시스템이 초안을 계산하고, 구성원은 반영된 줄만 본다 |
 | `service/web.py` | `/` 입장, `/g/{guild}` 7일 대시보드, `/e/{event}` 배분. `/bank` `/raid`는 대시보드 칸. 제품 면에서 빼는 일은 플랜 12 뒤 |
 | `service/pipeline.py` | 적재, 승인, 균등 분배, 반영, 정정, `dashboard_view` |
 | `service/store.py` | 기본 메모리 SQLite. `GUILDOPS_STORE=remote`이면 DualConn |
@@ -187,7 +187,7 @@ sequenceDiagram
 | `check/check_mapping_proposal.py` | allowlist, 출처, 승인된 금액 오인 거부 |
 | `schema/draft/schema.sql` | 로컬 초안 표 |
 | `schema/review/apply.sql` | `ax-guildops` `public` DDL. INSERT 없음 |
-| `schema/v07/` | `guildops_v07` 테넌트 DDL·RLS·합성 시드 |
+| `schema/v07/` | `guildops_v07` 테넌트 DDL·RLS·합성 시드·데모 길드(`004_demo_and_invites.sql`)·앱 역할(`005_app_role.sql`) |
 | `model-context/features/` | 제품 팩. `./bin/grok-feature` |
 | `ax-agent/` | 제작 그래프. `serve`는 호출하지 않는다 |
 
@@ -197,11 +197,16 @@ Discord OAuth, 봇, OCR, 공식 게임 API 클라이언트, 공개 URL, 측정 �
 
 ## Next 면
 
-목표 스택은 `sources/implementation/GuildOps_AX_Service_Face_Next_and_SQL_v0.6.md`다. 로컬 면은 `face/`다. `./bin/guildops-face`는 `127.0.0.1:3456`만 연다. 작업 화면은 `/g/[guild]` 하나이고 질의 `role`·`area`·`tab`·`period`로 내 현황과 길드관리·은행관리·기타메모, 총무·승인자 칸을 가린다. 금액은 픽스처와 `frame_view`의 반영된 값만 보여 주고 면이 나누지 않는다. `service/web.py` HTML과 SQLite/DualConn은 남아 있다. 열린 플랜은 `goals/v0.7-direction.md`다. JSON은 플랜 11, SQL 분배는 플랜 16이다.
+목표 스택은 `sources/implementation/GuildOps_AX_Service_Face_Next_and_SQL_v0.6.md`다. 로컬 면은 `face/`다. `./bin/guildops-face`는 `127.0.0.1:3456`만 연다. 작업 화면은 `/g/[guild]` 하나이고 세션 역할과 질의 `area`·`tab`·`period`로 내 현황과 길드관리·은행관리·기타메모, 총무·승인자 칸을 가린다. 페이지 읽기는 `faceRead` 한 번이다. postgres는 `guildops_v07.face_read` 한 문장이고, 픽스처는 같은 계약 JSON이다. Vercel 함수 지역은 DB와 같은 `sin1`이다. 구성원은 그 영역에서 반영된 값만 본다. 총무 보탐은 `create_split_draft` 초안을 보여 주고, 승인자가 원장에 넣는다. `service/web.py` HTML과 SQLite/DualConn은 남아 있다. 열린 플랜은 `goals/v0.7-direction.md`다. JSON은 플랜 11, SQL 분배는 플랜 16이다. 한 번 읽기와 캐시는 플랜 20b다.
+
+쿠키 `go_session`은 sha256 해시로 `sessions`를 찾고, `requireGuildRole`이 멤버십 역할을 판정한다. 총무 초대 링크가 Discord 전에 세션을 만든다. 데모 길드는 세션 없이 읽는다. 서비스 관리자(`users.is_admin`)만 `/admin/usage`를 본다. 길드 역할은 404다. 데이터 층 `getStore()`는 `GUILDOPS_DATABASE_URL`이 있으면 `postgres`(`guildops_v07`, 트랜잭션마다 `set local role guildops_app`와 `app.user_id`), 없으면 `fixture`다.
 
 ```mermaid
 flowchart LR
-  nextFace["Next 면 로컬"]
+  cookie["쿠키 go_session"] --> store["face/lib/data"]
+  store --> fixture["fixture 합성"]
+  store --> v07["postgres guildops_v07"]
+  nextFace["Next 면 로컬"] --> store
   jsonView["dashboard_view JSON"]
   pg["Postgres ax-guildops"]
   adapters["Python 어댑터·계약·챗봇"]
@@ -209,19 +214,21 @@ flowchart LR
   nextFace --> jsonView --> pg
   adapters -->|"xlsx 제안"| pg
   adapters -->|"칸 요약"| nextFace
+  v07 --> pg
 ```
 
 | 층 | 목표 | 지금 |
 | --- | --- | --- |
-| 면 | Next.js. 일반 CSS. 칸은 `DASHBOARD_SPEC.md`. 작업 화면은 `SCREEN_DESIGN.md`(D57). 탭으로 칸을 가린다 | `face/`. `/` 입장, `/g/[guild]` 작업 화면, bank·raid는 리다이렉트, 쓰기는 POST. `service/web.py` HTML은 남아 있다 |
-| 돈·조회 | Postgres `equal_split`, 길드 잔여, `approver_must_differ`, 원장 반영, `dashboard_view` 읽기 | `service/pipeline.py` + SQLite. Next 면은 합성 목업만 그린다. DualConn은 로컬 CLI |
-| 시트·AI | `adapters/`, `check/check_mapping_proposal.py`, Grok 팩 | 같음. Next 총무의 시트 변환은 `python3 -m service.convert_local`이 `var/local-convert.sqlite`에 기록만 넣는다. 분류는 `python3 ax-agent/classify_frame.py`, 첫 화면 JSON은 `python3 -m service.frame_view`다. 라이브 면은 그 파일을 읽고, 테스트 면은 합성이다. 챗봇 POST는 팩을 호출하지 않는다 |
+| 면 | Next.js. 일반 CSS. 칸은 `DASHBOARD_SPEC.md`. 작업 화면은 `SCREEN_DESIGN.md`(D57). 탭으로 칸을 가린다 | `face/`. `/` 입장, `/g/[guild]` 작업 화면(`faceRead` 한 번, 영역 이동은 `next/link`). bank·raid는 리다이렉트, 쓰기는 POST 뒤 `revalidateTag`. 함수 지역 `sin1`. 세션·초대·데모는 플랜 15a. `/admin/usage`는 플랜 15b. 보탐 분배 방식은 플랜 16. 스크린샷 읽기는 플랜 17. `service/web.py` HTML은 남아 있다 |
+| 권한 | 세션 쿠키 → 해시 → 사용자 → 멤버십 → 역할. RLS는 `guildops_app` + `app.user_id`. 사용량 화면은 `is_admin` | `face/lib/data/session.js` `requireGuildRole`·`requireAdmin`. postgres 트랜잭션은 `set local role guildops_app`. Discord OAuth는 없다 |
+| 돈·조회 | Postgres 분배 함수, 길드 잔여, `approver_must_differ`, 원장 반영, `dashboard_view` 읽기 | `schema/v07/007_profiles_and_splits.sql` invoker 함수. Next postgres는 그 함수를 부른다. 픽스처 JS는 면 검사용. 로컬 `serve`는 `service/pipeline.py` + SQLite. DualConn은 로컬 CLI. `007`/`008`/`009`는 이 변경에서 원격 적용하지 않았다 |
+| 시트·AI | `adapters/`, `check/check_mapping_proposal.py`, Grok 팩, 스크린샷 읽기 | 시트는 같음. 스크린샷은 `face/lib/screenshot/read.js`. 로컬 `claude_cli`, 배포 `anthropic_api`. 팩은 `model-context/features/screenshot-read/`. 이미지는 요청 안에만 있고 저장하지 않는다. 호출은 `model_usage_logs`에 남는다 |
 
 페이지 배치는 `SCREEN_DESIGN.md`다. D47 캡처 구역은 철회다. 공개 URL은 없다. Vercel 프로젝트는 플랜 15에서 만든다.
 
-## v0.7 목표 흐름 (아직 코드 아님)
+## v0.7 목표 흐름
 
-2026-11-24 D50–D62. 위 절들은 지금 코드다. Next 면은 플랜 14 화면(D57)이다. 아래는 아직 코드가 아닌 v0.7 목표다. Vercel 프로젝트는 플랜 15에서 만든다(D56).
+2026-11-24 D50–D65. 위 절들은 지금 코드다. Next 면은 플랜 14 화면(D57), 플랜 15a 세션, 플랜 17 스크린샷 읽기다. 아래 그림의 올리기→확인→참석·전리품·전투력 스냅샷은 지금 코드다. 입찰·추첨과 Vercel 배포는 아직 코드가 아니다. Vercel 프로젝트는 플랜 15에서 만든다(D56).
 
 ```mermaid
 flowchart LR
@@ -244,9 +251,9 @@ flowchart LR
   SH[기존 시트] --> AG[ax-agent 분류<br/>누락 탭 0 · 원본 보존] --> M
 ```
 
-| 층 | v0.7 목표 |
-| --- | --- |
-| 면 | Next.js, Vercel GuildOps 프로젝트. 메인 내 현황, 영역 셋. 둥근·컴팩트·저채도 토큰(`SCREEN_DESIGN.md`) |
-| 돈 | Postgres. 게임 프로필의 분배 공식 함수, 기본 균등, 길드 잔여, `approver_must_differ`, 입찰 낙찰·추첨 기록 |
-| AI | 스크린샷 인식 제안, 시트 탭 분류, 챗봇. 금액 승인·신원 병합·표 생성 없음 |
-| 데이터 | `ax-guildops`만. 이미지와 실제 이름은 DB·배포 저장소에만. git에는 합성만 |
+| 층 | v0.7 목표 | 지금 |
+| --- | --- | --- |
+| 면 | Next.js, Vercel GuildOps 프로젝트. 메인 내 현황, 영역 셋. 둥근·컴팩트·저채도 토큰(`SCREEN_DESIGN.md`) | 로컬 `face/`. 배포는 플랜 15 |
+| 돈 | Postgres. 게임 프로필의 분배 공식 함수, 기본 균등, 길드 잔여, `approver_must_differ`, 입찰 낙찰·추첨 기록 | 분배 함수는 플랜 16. 입찰은 플랜 18 |
+| AI | 스크린샷 인식 제안, 시트 탭 분류, 챗봇. 금액 승인·신원 병합·표 생성 없음 | 스크린샷 읽기는 플랜 17. 분류·챗봇은 기존 |
+| 데이터 | `ax-guildops`만. 이미지는 저장하지 않는다. 실제 이름은 DB·배포에만. git에는 합성만 | 이미지는 요청 안에만. `009`는 저장소에만 |

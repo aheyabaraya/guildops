@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import signal
@@ -14,18 +15,31 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+TINY_PNG = bytes.fromhex(
+    "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489"
+    "0000000a49444154789c63000100000500010d0a2db40000000049454e44ae426082"
+)
+
 from service.test_local_service import _xlsx_book
 
 ROOT = Path(__file__).resolve().parents[1]
 FACE = ROOT / "face"
 BIN = ROOT / "bin" / "guildops-face"
+USAGE_FIXTURE = FACE / "lib" / "data" / "usage-fixture.json"
+PERIOD_BOUNDS = {
+    "1d": ("2026-11-23", "2026-11-23"),
+    "7d": ("2026-11-17", "2026-11-23"),
+    "30d": ("2026-10-25", "2026-11-23"),
+}
 
 MEMBER_FORBIDDEN = (
     'id="tonight"',
     'id="connect"',
     'id="approve-desk"',
+    'id="split-preview"',
     'name="sale_minor"',
     'name="participant"',
+    'name="split_method"',
     "내판가",
 )
 
@@ -87,6 +101,9 @@ class NextFaceTest(unittest.TestCase):
         cls.convert_dir = tempfile.TemporaryDirectory()
         env["GUILDOPS_CONVERT_DB"] = str(Path(cls.convert_dir.name) / "convert.sqlite")
         env["GUILDOPS_FACE_LIVE"] = "0"
+        env["GUILDOPS_FACE_BACKEND"] = "fixture"
+        env["GUILDOPS_FACE_DEV_ROLE"] = "1"
+        env["GUILDOPS_SCREENSHOT_BACKEND"] = "fake"
         if not (FACE / "node_modules" / "next").exists():
             subprocess.check_call(["npm", "install"], cwd=FACE, env=env)
         subprocess.check_call(["npm", "run", "build"], cwd=FACE, env=env)
@@ -131,21 +148,101 @@ class NextFaceTest(unittest.TestCase):
             time.sleep(0.25)
         raise RuntimeError("next face did not become ready")
 
+    def _headers(self, path: str) -> dict[str, str]:
+        return {"Origin": self.base, "Referer": self.base + path}
+
     def get(self, path: str) -> str:
         with urllib.request.urlopen(self.base + path, timeout=10) as res:
             self.assertEqual(res.status, 200)
             return res.read().decode()
 
+    def get_status(self, path: str, cookie: str = "") -> tuple[int, str]:
+        request = urllib.request.Request(self.base + path)
+        if cookie:
+            request.add_header("Cookie", cookie)
+        opener = urllib.request.build_opener(_NoRedirect)
+        try:
+            with opener.open(request, timeout=10) as res:
+                return res.status, res.read().decode()
+        except urllib.error.HTTPError as err:
+            body = err.read().decode()
+            err.close()
+            return err.code, body
+
+    def _session_cookie(self, headers) -> str:
+        raw = []
+        if hasattr(headers, "get_all"):
+            raw = headers.get_all("Set-Cookie") or headers.get_all("set-cookie") or []
+        if not raw:
+            value = headers.get("Set-Cookie") or headers.get("set-cookie") or ""
+            raw = [value] if value else []
+        for item in raw:
+            for part in item.split(";"):
+                piece = part.strip()
+                if piece.startswith("go_session="):
+                    return piece
+        return ""
+
+    def redeem_invite(self, token: str) -> tuple[int, str, str]:
+        request = urllib.request.Request(self.base + "/invite/" + token)
+        opener = urllib.request.build_opener(_NoRedirect)
+        try:
+            with opener.open(request, timeout=10) as res:
+                return res.status, self._session_cookie(res.headers), res.headers.get("Location") or ""
+        except urllib.error.HTTPError as err:
+            cookie = self._session_cookie(err.headers)
+            location = err.headers.get("Location") or ""
+            err.close()
+            return err.code, cookie, location
+
     def post(self, path: str, form: dict) -> str:
         data = urllib.parse.urlencode(form, doseq=True).encode()
-        request = urllib.request.Request(self.base + path, data=data)
+        request = urllib.request.Request(self.base + path, data=data, headers=self._headers(path))
         with urllib.request.urlopen(request, timeout=10) as res:
             self.assertEqual(res.status, 200)
             return res.read().decode()
 
+    def post_multipart(self, path: str, fields: dict, files: dict) -> str:
+        code, body = self.post_multipart_status(path, fields, files)
+        self.assertEqual(code, 200)
+        return body
+
+    def post_multipart_status(self, path: str, fields: dict, files: dict) -> tuple[int, str]:
+        boundary = "----GuildOpsTestBoundary"
+        chunks: list[bytes] = []
+        for key, value in fields.items():
+            chunks.append(
+                (
+                    f"--{boundary}\r\n"
+                    f'Content-Disposition: form-data; name="{key}"\r\n\r\n'
+                    f"{value}\r\n"
+                ).encode()
+            )
+        for key, (filename, data, content_type) in files.items():
+            chunks.append(
+                (
+                    f"--{boundary}\r\n"
+                    f'Content-Disposition: form-data; name="{key}"; filename="{filename}"\r\n'
+                    f"Content-Type: {content_type}\r\n\r\n"
+                ).encode()
+                + data
+                + b"\r\n"
+            )
+        chunks.append(f"--{boundary}--\r\n".encode())
+        headers = self._headers(path)
+        headers["Content-Type"] = f"multipart/form-data; boundary={boundary}"
+        request = urllib.request.Request(self.base + path, data=b"".join(chunks), headers=headers)
+        try:
+            with urllib.request.urlopen(request, timeout=20) as res:
+                return res.status, res.read().decode()
+        except urllib.error.HTTPError as err:
+            body = err.read().decode()
+            err.close()
+            return err.code, body
+
     def post_status(self, path: str, form: dict) -> tuple[int, str]:
         data = urllib.parse.urlencode(form, doseq=True).encode()
-        request = urllib.request.Request(self.base + path, data=data)
+        request = urllib.request.Request(self.base + path, data=data, headers=self._headers(path))
         try:
             with urllib.request.urlopen(request, timeout=10) as res:
                 return res.status, res.read().decode()
@@ -329,15 +426,25 @@ class NextFaceTest(unittest.TestCase):
         self._assert_member_safe(d7)
         self._assert_member_safe(d30)
 
-    def test_operator_raid_records_attendance_without_splitting(self):
+    def test_operator_raid_records_attendance_and_shows_draft_preview(self):
         operator = self.get("/g/g-zeus?role=operator&area=raid")
         self._assert_chrome(operator)
         self.assertIn('id="tonight"', operator)
         self.assertIn('id="screenshot-drop"', operator)
-        self.assertIn("스샷 읽기는 다음 단계에서 열려요", operator)
+        self.assertIn("참여 사진", operator)
+        self.assertIn("아이템 사진", operator)
+        self.assertIn("사진 올리기", operator)
+        self.assertIn('name="image"', operator)
+        self.assertIn('accept="image/*"', operator)
+        self.assertNotIn("스샷 읽기는 다음 단계에서 열려요", operator)
         self.assertIn("참석 명단이 본문", operator)
         self.assertIn("synthetic-bravo", operator)
         self.assertIn('name="sale_minor"', operator)
+        self.assertIn('name="split_method"', operator)
+        self.assertIn("엔빵", operator)
+        self.assertIn("전투력", operator)
+        self.assertIn("시트 공식", operator)
+        self.assertIn("기타 %", operator)
         self.assertIn("이 시스템에 참석을 적어요", operator)
         self.assertNotIn('id="my-raids"', operator)
         self.assertNotIn('id="bank-table"', operator)
@@ -347,12 +454,14 @@ class NextFaceTest(unittest.TestCase):
                 "role": "operator",
                 "actor": "u-zeus-op",
                 "sale_minor": "100",
+                "split_method": "equal_split",
                 "participant": ["c-bravo", "c-charlie"],
             },
         )
         tonight = _chunk(body, "tonight")
         self.assertTrue(tonight)
-        self.assertNotIn("50", tonight)
+        self.assertIn("계산됨 · 승인 전", body)
+        self.assertIn("50", tonight)
         self.assertIn("은행에 넣지 않아요", body)
 
     def test_member_tonight_post_is_refused_without_amounts(self):
@@ -384,17 +493,97 @@ class NextFaceTest(unittest.TestCase):
         self.assertIn("이 면은 시트를 열지 않아요", ignored)
         self.assertNotIn("synthetic-not-a-file", ignored)
 
-    def test_operator_rules_and_power_are_placeholders(self):
+    def test_operator_rules_is_placeholder(self):
         rules = self.get("/g/g-zeus?role=operator&area=rules")
-        power = self.get("/g/g-zeus?role=operator&area=power")
         self.assertIn("아직 열리지 않았어요", rules)
-        self.assertIn("아직 열리지 않았어요", power)
         self.assertNotIn('id="tonight"', rules)
-        self.assertNotIn('id="connect"', power)
         self.assertNotIn('name="sale_minor"', rules)
-        self.assertNotIn('name="sale_minor"', power)
         self.assertNotIn("/tonight", rules)
+
+    def test_operator_power_has_screenshot_drop(self):
+        power = self.get("/g/g-zeus?role=operator&area=power")
+        self.assertIn("전투력 올리기", power)
+        self.assertIn('id="screenshot-drop"', power)
+        self.assertIn("사진 올리기", power)
+        self.assertIn("전투력 사진", power)
+        self.assertNotIn("아직 열리지 않았어요", power)
+        self.assertNotIn('id="connect"', power)
+        self.assertNotIn('name="sale_minor"', power)
         self.assertNotIn("/connect", power)
+
+    def test_operator_screenshot_read_and_confirm(self):
+        page = self.post_multipart(
+            "/g/g-zeus/screenshot",
+            {"role": "operator", "kind_hint": "participation"},
+            {"image": ("shot.png", TINY_PNG, "image/png")},
+        )
+        self.assertIn('id="screenshot-confirm"', page)
+        self.assertIn("synthetic-alpha", page)
+        self.assertNotIn("iVBORw0KGgo", page)
+        confirmed = self.post(
+            "/g/g-zeus/screenshot/confirm",
+            {
+                "role": "operator",
+                "kind": "participation",
+                "row_text": ["synthetic-alpha"],
+                "row_name": ["synthetic-bravo"],
+                "row_confidence": ["sure"],
+                "sale_minor": "100",
+                "split_method": "equal_split",
+                "boss_name": "침공",
+            },
+        )
+        self.assertIn("확인한 줄만 남겼어요", confirmed)
+        self.assertIn("계산됨 · 승인 전", confirmed)
+
+    def test_operator_combat_power_confirm_inserts_snapshots(self):
+        first = self.post(
+            "/g/g-zeus/screenshot/confirm",
+            {
+                "role": "operator",
+                "kind": "combat_power",
+                "row_text": ["synthetic-alpha 111"],
+                "row_name": ["synthetic-alpha"],
+                "row_power": ["111"],
+                "row_confidence": ["sure"],
+            },
+        )
+        self.assertIn("전투력 스냅샷을 남겼어요", first)
+        second = self.post(
+            "/g/g-zeus/screenshot/confirm",
+            {
+                "role": "operator",
+                "kind": "combat_power",
+                "row_text": ["synthetic-alpha 222"],
+                "row_name": ["synthetic-alpha"],
+                "row_power": ["222"],
+                "row_confidence": ["sure"],
+            },
+        )
+        self.assertIn("전투력 스냅샷을 남겼어요", second)
+        power = self.get("/g/g-zeus?role=operator&area=power")
+        self.assertIn("111", power)
+        self.assertIn("222", power)
+
+    def test_screenshot_pdf_is_rejected_before_read(self):
+        code, body = self.post_multipart_status(
+            "/g/g-zeus/screenshot",
+            {"role": "operator", "kind_hint": "participation"},
+            {"image": ("note.pdf", b"%PDF-1.4 synthetic", "application/pdf")},
+        )
+        self.assertEqual(code, 400)
+        self.assertIn("이 파일은 사진이 아니에요", body)
+        self.assertNotIn('id="screenshot-confirm"', body)
+
+    def test_member_screenshot_post_is_refused(self):
+        code, body = self.post_multipart_status(
+            "/g/g-zeus/screenshot",
+            {"role": "member", "kind_hint": "participation"},
+            {"image": ("shot.png", TINY_PNG, "image/png")},
+        )
+        self.assertEqual(code, 403)
+        self.assertNotIn("synthetic-alpha", body)
+        self.assertNotIn('id="screenshot-confirm"', body)
 
     def test_operator_convert_loads_a_matching_workbook_without_names(self):
         nick = "synthetic-convert-nick"
@@ -478,9 +667,8 @@ class NextFaceTest(unittest.TestCase):
         same = self.post("/g/g-zeus/approve", {"role": "operator", "actor": "u-zeus-op"})
         self.assertIn("초안을 만든 사람은 승인할 수 없어요", same)
         self.assertIn("상태는 초안이에요", same)
-        held = self.post("/g/g-zeus/approve", {"role": "approver", "actor": "u-zeus-ap"})
-        self.assertIn("원장에는 넣지 않아요", held)
-        self.assertIn("상태 초안", held)
+        posted = self.post("/g/g-zeus/approve", {"role": "approver", "actor": "u-zeus-ap"})
+        self.assertIn("은행에 반영했어요", posted)
         code, member = self.post_status("/g/g-zeus/approve", {"role": "member", "actor": "u-zeus-mem"})
         self.assertEqual(code, 403)
         self.assertNotIn('id="my-chips"', member)
@@ -515,6 +703,96 @@ class NextFaceTest(unittest.TestCase):
         )
         self.assertIn(f"127.0.0.1:{self.port}", listing)
 
+    def test_no_session_hides_non_demo_guild(self):
+        code, body = self.get_status("/g/g-zeus")
+        self.assertIn(code, {401, 302, 303, 307, 308})
+        self.assertNotIn('id="my-chips"', body)
+        self.assertNotIn("내 몫", body)
+        self.assertNotIn("33", body)
+
+    def test_demo_guild_is_readable_without_session_and_refuses_writes(self):
+        page = _visible(self.get("/g/g-demo"))
+        self.assertIn('id="my-chips"', page)
+        self.assertNotIn('id="tonight"', page)
+        code, body = self.post_status("/g/g-demo/tonight", {"role": "operator", "sale_minor": "100"})
+        self.assertEqual(code, 403)
+        self.assertNotIn('id="my-chips"', body)
+        self.assertNotIn("33", body)
+
+    def test_member_operator_posts_are_forbidden(self):
+        for path in ("/g/g-zeus/tonight", "/g/g-zeus/connect", "/g/g-zeus/invites", "/g/g-zeus/approve"):
+            code, body = self.post_status(path, {"role": "member", "sale_minor": "100", "invite_role": "member"})
+            self.assertEqual(code, 403, path)
+            self.assertNotIn('id="my-chips"', body)
+            self.assertNotIn("33", body)
+            self.assertNotIn("내 몫", body)
+
+    def test_invite_is_one_time_and_sets_session_without_raw_token_in_redirect(self):
+        created = self.post(
+            "/g/g-zeus/invites",
+            {"role": "operator", "invite_role": "member"},
+        )
+        self.assertIn('id="invite-card"', created)
+        match = re.search(r"/invite/([A-Za-z0-9_-]+)", created)
+        self.assertIsNotNone(match)
+        token = match.group(1)
+        code, cookie, location = self.redeem_invite(token)
+        self.assertIn(code, {302, 303, 307})
+        self.assertTrue(cookie.startswith("go_session="), cookie)
+        self.assertNotIn(token, cookie)
+        self.assertNotIn(token, location)
+        self.assertTrue("/g/g-zeus" in location, location)
+        code, body = self.get_status("/invite/" + token)
+        self.assertEqual(code, 403)
+        self.assertNotIn(token, body)
+        self.assertNotIn('id="my-chips"', body)
+
+    def test_session_cookie_cannot_read_another_guild(self):
+        created = self.post(
+            "/g/g-zeus/invites",
+            {"role": "operator", "invite_role": "member"},
+        )
+        token = re.search(r"/invite/([A-Za-z0-9_-]+)", created).group(1)
+        code, cookie, location = self.redeem_invite(token)
+        self.assertIn(code, {302, 303, 307})
+        self.assertTrue(cookie.startswith("go_session="), cookie)
+        self.assertTrue("/g/g-zeus" in location, location)
+        code, body = self.get_status("/g/g-lords", cookie=cookie)
+        self.assertEqual(code, 403)
+        self.assertNotIn("33", body)
+        self.assertNotIn("120", body)
+        self.assertNotIn('id="my-chips"', body)
+
+    def test_logout_revokes_session(self):
+        created = self.post(
+            "/g/g-zeus/invites",
+            {"role": "operator", "invite_role": "member"},
+        )
+        token = re.search(r"/invite/([A-Za-z0-9_-]+)", created).group(1)
+        code, cookie, location = self.redeem_invite(token)
+        self.assertIn(code, {302, 303, 307})
+        self.assertTrue(cookie.startswith("go_session="), cookie)
+        data = urllib.parse.urlencode({}).encode()
+        headers = self._headers("/logout")
+        headers["Cookie"] = cookie
+        logout = urllib.request.Request(
+            self.base + "/logout",
+            data=data,
+            headers=headers,
+        )
+        opener = urllib.request.build_opener(_NoRedirect)
+        try:
+            opener.open(logout, timeout=10)
+        except urllib.error.HTTPError:
+            pass
+        code, body = self.get_status("/g/g-zeus", cookie=cookie)
+        self.assertIn(code, {401, 403, 200})
+        if code == 200:
+            self.assertNotIn('id="my-chips"', body)
+        else:
+            self.assertNotIn('id="my-chips"', body)
+            self.assertNotIn("33", body)
+
     def test_shipped_css_uses_v07_tokens(self):
         member = self.get("/g/g-zeus?role=member")
         hrefs = re.findall(r'href="(/_next/static/[^"]+\.css)"', member)
@@ -528,3 +806,64 @@ class NextFaceTest(unittest.TestCase):
         self.assertNotRegex(css, r"\.plate[\s,{:]")
         self.assertNotIn("#2b2b2b", compact)
         self.assertNotRegex(css, r"\.expense[\s,{:]")
+        self.assertIn(".drop-mobile", css)
+        self.assertIn("@media(max-width:375px)", compact)
+
+    def _usage_totals(self, period: str) -> dict:
+        rows = json.loads(USAGE_FIXTURE.read_text(encoding="utf-8"))
+        start, end = PERIOD_BOUNDS[period]
+        picked = [row for row in rows if start <= str(row["createdAt"])[:10] <= end]
+        return {
+            "calls": len(picked),
+            "input": sum(int(row["inputTokens"]) for row in picked),
+            "output": sum(int(row["outputTokens"]) for row in picked),
+            "cost": round(sum(float(row["costUsd"]) for row in picked), 4),
+        }
+
+    def test_admin_usage_is_404_without_session_or_guild_role(self):
+        expected = self._usage_totals("7d")
+        for path in (
+            "/admin/usage",
+            "/admin/usage?role=member",
+            "/admin/usage?role=operator",
+            "/admin/usage?role=approver",
+        ):
+            code, body = self.get_status(path)
+            self.assertEqual(code, 404, path)
+            self.assertNotIn('id="usage-chips"', body)
+            self.assertNotIn("입력 토큰", body)
+            self.assertNotIn(str(expected["input"]), body)
+            self.assertNotIn(f"{expected['cost']:.4f}", body)
+            self.assertNotIn("9999", body)
+
+    def test_admin_usage_totals_match_fixture_rows(self):
+        for period in ("1d", "7d", "30d"):
+            extra = "" if period == "7d" else f"&period={period}"
+            page = _visible(self.get(f"/admin/usage?admin=1{extra}"))
+            expected = self._usage_totals(period)
+            chips = _chunk(page, "usage-chips")
+            self.assertTrue(chips, period)
+            self.assertIn(str(expected["calls"]), _chunk(chips, "usage-calls"))
+            self.assertIn(str(expected["input"]), _chunk(chips, "usage-input"))
+            self.assertIn(str(expected["output"]), _chunk(chips, "usage-output"))
+            self.assertIn(f"{expected['cost']:.4f}", _chunk(chips, "usage-cost"))
+            self.assertNotIn("9999", chips)
+
+    def test_admin_usage_html_has_no_prompt_image_result(self):
+        page = _visible(self.get("/admin/usage?admin=1"))
+        body = _chunk(page, "admin-usage")
+        self.assertTrue(body)
+        self.assertNotRegex(body, r"prompt|image|result", re.I)
+        self.assertIn('id="usage-chips"', body)
+        self.assertIn("usage-card-row", body)
+
+    def test_admin_usage_css_has_mobile_fold(self):
+        page = self.get("/admin/usage?admin=1")
+        hrefs = re.findall(r'href="(/_next/static/[^"]+\.css)"', page)
+        self.assertTrue(hrefs)
+        css = "".join(self.get(href) for href in hrefs)
+        compact = css.replace(" ", "").lower()
+        self.assertIn("@media", compact)
+        self.assertIn("760px", compact)
+        self.assertIn("usage-card-row", css)
+        self.assertIn("overflow-x:hidden", compact)

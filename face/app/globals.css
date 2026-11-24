@@ -316,6 +316,20 @@ th {
   background: var(--surface2);
 }
 
+.drops {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.shot-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
 .drop {
   border: 1.5px dashed var(--line);
   border-radius: var(--r-card);
@@ -324,6 +338,48 @@ th {
   color: var(--muted);
   background: var(--surface);
   margin-bottom: 12px;
+}
+
+.drop-zone {
+  position: relative;
+  margin-bottom: 0;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.drop-zone.drop-over {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.drop-input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+}
+
+.drop-mobile { display: none; }
+
+.row.unsure {
+  border: 1px solid var(--wait);
+  background: var(--wait-soft);
+  border-radius: var(--r-ctl);
+}
+
+.unknown-chip {
+  display: inline-block;
+  border: 1px dashed var(--line);
+  border-radius: 999px;
+  padding: 2px 8px;
+  color: var(--muted);
+  font-size: 12px;
 }
 
 .notice {
@@ -338,12 +394,20 @@ th {
 
 .combat { margin: 0 0 12px; color: var(--muted); }
 
-.actionbar {
+.actionbar,
+.split-methods {
   display: flex;
   gap: 12px;
   align-items: flex-end;
   flex-wrap: wrap;
   padding: 10px 14px;
+  min-width: 0;
+  width: 100%;
+}
+
+.actionbar label {
+  flex: 1 1 140px;
+  min-width: 0;
 }
 
 label {
@@ -353,7 +417,8 @@ label {
 }
 
 input[type="text"],
-input[type="search"] {
+input[type="search"],
+select {
   display: block;
   margin-top: 4px;
   border: 1px solid var(--line);
@@ -362,7 +427,17 @@ input[type="search"] {
   color: var(--text);
   padding: 7px 8px;
   font: inherit;
-  min-width: 140px;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+}
+
+.split-preview {
+  padding: 8px 14px 0;
+}
+
+.split-preview .num {
+  font-variant-numeric: tabular-nums;
 }
 
 .people { padding: 8px 14px 14px; }
@@ -571,9 +646,79 @@ input[type="search"] {
   border: 0;
 }
 
-.denied { margin: 48px; }
+.denied { margin: 48px; max-width: 100%; overflow-wrap: anywhere; }
+
+.logged-out {
+  max-width: 100%;
+  overflow-x: hidden;
+  padding: 24px 16px;
+  box-sizing: border-box;
+}
+
+.invite-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-end;
+  margin: 16px 0;
+  max-width: 100%;
+}
+
+.invite-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.invite-form select {
+  max-width: 100%;
+}
+
+.invite-card,
+.invite-link {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
 
 .top-extra { display: none; }
+
+.usage-page {
+  max-width: 100%;
+  overflow-x: hidden;
+  padding: 0 24px 40px;
+}
+
+.usage-page .chips {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.usage-cards {
+  display: none;
+  list-style: none;
+  margin: 0;
+  padding: 8px;
+  gap: 8px;
+}
+
+.usage-card-row {
+  display: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  padding: 10px 14px;
+  gap: 4px;
+  min-width: 0;
+}
+
+.usage-card-row .meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
 
 @media (max-width: 760px) {
   .app { grid-template-columns: 1fr; }
@@ -607,4 +752,40 @@ input[type="search"] {
   .chat-panel { bottom: 108px; }
   .top-extra { display: flex; gap: 8px; flex-wrap: wrap; }
   .landing { padding: 32px 16px; }
+  .usage-page { padding: 0 16px 40px; }
+  .usage-page .chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .usage-table-wrap { display: none; }
+  .usage-cards { display: flex; flex-direction: column; }
+  .usage-card-row { display: flex; flex-direction: column; }
+  .drops { grid-template-columns: 1fr; }
+  .drop-desktop { display: none; }
+  .drop-mobile {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    width: 100%;
+    border-radius: var(--r-ctl);
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+}
+
+@media (max-width: 375px) {
+  .actionbar,
+  .split-methods,
+  .drops,
+  .shot-form {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+  .actionbar label,
+  input[type="text"],
+  select {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+  }
 }

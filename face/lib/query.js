@@ -1,4 +1,4 @@
-import { one } from "./fixture";
+import { one } from "./fixture.js";
 
 export const PERIODS = {
   "1d": {
@@ -33,6 +33,7 @@ export const AREAS = {
   intake: { label: "시트 넣기", roles: ["operator"] },
   rules: { label: "길드 규칙", roles: ["operator"] },
   power: { label: "전투력 올리기", roles: ["operator"] },
+  bid: { label: "입찰", roles: ["member", "operator", "approver"] },
   approve: { label: "반영 대기", roles: ["approver"] },
 };
 

@@ -18,6 +18,21 @@ APPLY_FILES = (
     V07_DIR / "001_tenancy.sql",
     V07_DIR / "002_rls.sql",
     V07_DIR / "003_seed_synthetic.sql",
+    V07_DIR / "004_demo_and_invites.sql",
+    V07_DIR / "005_app_role.sql",
+    V07_DIR / "006_usage_admin_only.sql",
+    V07_DIR / "007_profiles_and_splits.sql",
+    V07_DIR / "008_seed_profiles.sql",
+    V07_DIR / "009_screenshot_writes.sql",
+    V07_DIR / "010_auctions.sql",
+    V07_DIR / "011_sheet_tabs.sql",
+    V07_DIR / "012_app_crypto_grants.sql",
+    V07_DIR / "013_auction_fixes.sql",
+    V07_DIR / "014_sheet_tab_calc_role.sql",
+    V07_DIR / "015_guild_slugs.sql",
+    V07_DIR / "016_read_models.sql",
+    V07_DIR / "017_face_read.sql",
+    V07_DIR / "018_login_role_default.sql",
 )
 
 

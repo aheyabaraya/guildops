@@ -33,6 +33,7 @@
 | 화면 설계 | `sources/docs/SCREEN_DESIGN.md`, `sources/references/screen-design-v0.7.html` | 2026-11-24 채택 |
 | 디자인 후보 v0.8 | `sources/references/UX_REFERENCES_v0.8_candidates.md`, 비교 목업 `sources/references/token-drafts-v0.8.html` | Grok 조사 R01. 채택 안 함, 참고 기록(D66) |
 | 게임 프로필 | `model-context/features/screenshot-read/games/*.json` | Grok 조사 R01. `unverified`. 로드나인 '장인' 오기는 2026-11-24 고침 |
+| 스크린샷 읽기 | `face/lib/screenshot/`, `model-context/features/screenshot-read/` | 플랜 17. 사진은 저장하지 않음. `009`는 저장소에만 |
 | DB 설계 | `sources/docs/DB_TENANCY_v0.7.md`, `schema/v07/` | D58. 적용은 `./bin/guildops-v07-apply` |
 | 구현 위임 | `bin/grok-implement`, `AGENTS.md` 구현 위임 절 | D60. Grok 4.6 xhigh |
 | 칸·병합 현재본 | `sources/docs/DASHBOARD_SPEC.md`, `sources/docs/SHEET_MERGE.md` | 첫 화면과 시트 배치. 세션을 열면 읽는다 |
@@ -40,7 +41,7 @@
 | 지금 동작 | `sources/docs/FUNCTIONAL_SPEC.md`, `sources/docs/REQUIREMENTS.md`, `sources/docs/ARCHITECTURE.md` | 지금 코드. 개발과 같은 PR |
 | 열린 격차 | `sources/docs/SERVICE_GAPS.md` | 로컬 슬라이스가 닫지 않은 항목 |
 | 비교·시트 역할 | `sources/references/` | 구현 완료가 아니다. 화면 레퍼런스는 `UX_REFERENCES_v0.7.md` (D57). `UX_FLOW_RESEARCH.md`(D47)는 철회된 기록 |
-| 기계 계약 | `VERSION` + `model-context/contracts/mapping-proposal.v0.1.unapproved.json` | 검사기가 비교. 버전의 원본은 `VERSION` |
+| 기계 계약 | `VERSION` + `model-context/contracts/mapping-proposal.foundation-0.3.0.json` | 검사기가 비교. 버전의 원본은 `VERSION` |
 | 제품 모델 팩 | `model-context/features/` | `./bin/grok-feature`. 길드 매핑·칸 설명 |
 | 그래프 노드 팩 | `ax-agent/model-context/` | `context_for_node.py`. 제작 세션 노드 |
 | 열린 목표 | `goals/` | 지금 `goals/v0.7-direction.md`. 끝나면 `goals/archive/` |

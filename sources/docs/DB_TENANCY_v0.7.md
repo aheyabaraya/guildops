@@ -20,7 +20,7 @@
 | 테넌트 칸 | 길드에 속하는 모든 표에 `guild_id`가 있다. 게임 공통 표(등급, 클래스, 전투력 체계)에는 `game_id`가 있다 |
 | 섞임 방지 | 길드 안 참조는 **복합 외래키** `(guild_id, character_id) → characters(guild_id, id)`. A 길드 행이 B 길드 캐릭터를 가리키면 삽입이 실패한다 |
 | 게임 일치 | `guilds`에 `unique (game_id, id)`, `characters`에 `game_id`를 두고 `(game_id, guild_id) → guilds(game_id, id)`. 캐릭터의 게임과 길드의 게임이 다르면 실패 |
-| 조회 격리 | RLS: 길드 표는 `guild_id in (내 멤버십)`만. Discord 로그인 전에는 서비스 롤만 쓰고, 정책은 미리 적어 둔다 |
+| 조회 격리 | RLS: 길드 표는 `guild_id in (내 멤버십)`만. 앱은 `SET LOCAL ROLE guildops_app` 뒤에 `app.user_id`를 싣는다. 표 주인은 RLS를 건너뛰므로 이 역할이 두 번째 방어다. Discord 로그인 전에는 이 앱 역할을 쓴다 |
 | 사람과 캐릭터 | `users`(사람, 나중에 Discord)는 게임 밖. `memberships(user_id, guild_id, role)`. 캐릭터는 사람에게 `owner_user_id`로 붙고, 한 사람이 여러 게임에 캐릭터를 가질 수 있다 |
 | 부캐 | `character_links(guild_id, main_id, alt_id)`. 같은 길드 안에서만 복합 외래키로 연결. 확정은 총무 |
 

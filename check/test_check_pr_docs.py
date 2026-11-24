@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import importlib.util
+import re
 import shutil
 import subprocess
 import sys
@@ -49,7 +50,7 @@ class PrDocsCheckTest(unittest.TestCase):
             dest = Path(folder)
             self._copy_tree(dest)
             (dest / "VERSION").write_text(
-                (ROOT / "VERSION").read_text(encoding="utf-8").replace("0.2.8", "0.9.9"),
+                re.sub(r"foundation_version=\S+", "foundation_version=0.9.9", (ROOT / "VERSION").read_text(encoding="utf-8")),
                 encoding="utf-8",
             )
             reasons = self.mod.evaluate(dest)
@@ -95,6 +96,7 @@ class PrDocsCheckTest(unittest.TestCase):
             "sources/docs/SERVICE_GAPS.md",
             "model-context/MODEL_CONTEXT.md",
             "model-context/contracts/mapping-proposal.v0.1.unapproved.json",
+            "model-context/contracts/mapping-proposal.foundation-0.3.0.json",
             "ax-agent/model-context/SHARED.md",
             "goals/archive/README.md",
             "check/check_mapping_proposal.py",

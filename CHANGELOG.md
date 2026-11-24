@@ -578,3 +578,76 @@
 
 - Grok이 디자인 후보 16개(4방향)와 토큰 초안 A·B·C, 세 게임 프로필(`unverified`)을 모았다. 비교 목업 `sources/references/token-drafts-v0.8.html`.
 - 검증: 로드나인 '장인'은 아이템 등급이 아니어서(어빌리티 등급·아이템 이름) 등급 목록에서 뺐다.
+
+## 0.2.8 기록 — 2026-11-24 — 플랜 15a 세션 권한과 v07 데이터 층
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다. 새 D##는 없다.
+
+- Next 면 읽기·쓰기는 `face/lib/data/` 한 층이다. 백엔드는 합성 `fixture`와 `postgres`(`guildops_v07`)다. postgres 쿼리는 `app.user_id`를 트랜잭션에 싣는다.
+- 쿠키 `go_session` → sha256 해시 → 세션 → 사용자 → 멤버십 → 역할. 판정은 `requireGuildRole` 하나다. 세션 없는 실제 길드는 401, 다른 길드는 403이다.
+- Discord 전에 총무 초대 링크가 세션을 만든다. 토큰 원문은 저장하지 않는다. 데모 길드는 세션 없이 읽고 쓰기는 거절한다.
+- `schema/v07/004_demo_and_invites.sql`은 저장소에 두었고 이 변경에서 원격 적용하지 않았다. V18은 R46이다. G42는 닫혔다. 다음은 플랜 15b다.
+
+## 0.2.8 기록 — 2026-11-24 — 플랜 15a2 앱 역할 RLS
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다. 새 D##는 없다.
+
+- `schema/v07/005_app_role.sql`이 `guildops_app`(nologin, noinherit)을 만들고 SELECT/INSERT 정책을 `TO guildops_app`으로 둔다. 데모 길드는 사용자 없이 읽는다. 세션·초대 표는 앱 역할에 직접 권한이 없다.
+- 세션·초대는 `find_session`·`insert_session`·`revoke_session`·`redeem_invite`·`insert_invite` 디파이너 함수다. `set search_path = guildops_v07, pg_temp`.
+- Next postgres 트랜잭션은 `set local role guildops_app` 다음에 `app.user_id`를 싣는다. 표 주인 연결은 RLS를 건너뛰므로 이 역할이 두 번째 방어다.
+- 정적 검사는 정책에 `TO guildops_app`이 없거나 디파이너에 `set search_path`가 없으면 거절한다. `005_app_role.sql`은 저장소에 있고 이 변경에서 원격 적용하지 않았다. 다음은 플랜 15b다.
+
+## 0.2.8 기록 — 2026-11-24 — 플랜 15b 사용량 화면
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다. 새 D##는 없다.
+
+- 서비스 관리자(`users.is_admin`)만 `/admin/usage`에서 모델 호출 합계와 최근 호출을 본다. 세션이 없거나 길드 역할만 있으면 404다.
+- 합계는 일·기능·모델·백엔드·길드 묶음이고 기간은 1일·7일·1달이다. 프롬프트·이미지·응답 원문은 칸도 인자도 거절한다.
+- JS 로거 `face/lib/usage.js` `recordModelCall`이 Python `record_model_call`과 같이 토큰·비용만 남긴다. 픽스처는 합성 로그 스무 줄이다.
+- 760px 아래는 `.usage-card-row`로 접힌다. V20은 R47이다. 다음은 플랜 15 웹 배포다.
+
+- 2026-11-24 검증자 수정: `model_usage_logs`는 관리자만 읽는다(`006_usage_admin_only.sql`, 길드원은 0행). 입장 화면의 역할 선택 링크는 로컬 합성 모드에서만 보인다. 첫 배포 https://guildops-gray.vercel.app (합성 데모).
+
+## 0.2.8 기록 — 2026-11-24 — 플랜 16 게임 프로필과 분배 함수
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다. 새 D##는 없다.
+
+- 세 게임 JSON의 등급·분류·클래스를 `guildops_v07` 프로필 표에 넣는 멱등 시드는 `python3 -m service.profile_seed`가 `008_seed_profiles.sql`로 만든다.
+- 분배 함수는 `split_equal`·`split_by_power`·`split_custom_pct`·`split_sheet_formula`다. 초안·승인·반영은 `create_split_draft`·`approve_settlement`·`post_settlement`다. 모두 `security invoker`. 잔여는 길드 잔여. 작성자 승인은 거절. 같은 반영 키는 한 번만 원장.
+- 보탐 기록에서 총무가 엔빵·전투력·시트 공식·기타 %를 고른다. 초안은 “계산됨 · 승인 전”. 구성원은 반영된 줄만 본다.
+- `007_profiles_and_splits.sql`과 `008_seed_profiles.sql`은 저장소에 있고 이 변경에서 원격 적용하지 않았다. 다음은 플랜 17이다. 플랜 15 웹 배포는 열려 있다.
+
+## 0.2.8 기록 — 2026-11-24 — 플랜 17 스크린샷 읽기
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다. 새 D##는 없다.
+
+- 총무는 보탐 기록에서 참여·아이템 사진을, 전투력 올리기에서 전투력 사진을 올린다. 서버는 이미지를 한 번 읽고 지운다. 표에 이미지 칸이 없다.
+- 로컬 백엔드는 `claude -p --model claude-haiku-5-5`, 배포는 Anthropic API다. 모델 입력은 screenshot-read 팩의 지시, 그 게임 프로필 하나, 명단 이름이다. 호출마다 `model_usage_logs` 한 줄.
+- 확인한 줄만 참석·전리품·`combat_power_snapshots`에 남긴다. 모르는 이름은 캐릭터를 만들지 않는다. 프로필 밖 등급은 null이다. 전투력은 덮어쓰지 않고 스냅샷을 더한다.
+- 760px 아래는 “사진 올리기” 버튼이다. CLI 미로그인은 “로그인이 필요해요”이고 손 입력은 남는다.
+- `009_screenshot_writes.sql`은 저장소에 있고 이 변경에서 원격 적용하지 않았다. 다음은 플랜 18이다. 플랜 15 웹 배포는 열려 있다.
+
+- 2026-11-24 검증자 수정(플랜 17): 실제 `claude -p` 호출에서 프롬프트가 `--allowedTools`에 먹히고 스키마의 `$schema` 키가 거부되던 두 버그를 고쳤다. 합성 공대창 이미지 실읽기로 명단 4명 확실·모르는 이름 불확실, 비용 기록, 임시 파일 삭제를 확인했다. 배포용 API 경로는 SDK 1.13의 `messages.parse` + `output_config.format`으로 바꿨다(키가 없어 실호출은 안 함). 앱 역할로 운영자 전투력 기록 허용·구성원 거절을 실DB로 확인했다.
+
+## 0.2.8 기록 — 2026-11-24 — 플랜 15–19 완료 (PR #13)
+
+- 15a/15a2 세션 권한과 앱 전용 DB 역할(RLS 실제 적용), 15b 관리자 사용량(관리자만 읽기), 15 Vercel 배포(합성 데모), 16 분배 방식 함수, 17 스샷 읽기(실제 `claude -p` 버그 2개 수정), 18/18b 입찰·추첨(시드 노출·구성원 입찰 거절 수정), 19/19b/19c 계산 역할 시트 넣기(D67, 실제 73개 탭 일치).
+- 17·18·19는 별도 worktree에서 병렬로 구현하고 합쳤다. SQL `guildops_v07` 001–014 적용.
+- 검증: JS 72, 로컬 267, 실DB 28 통과.
+
+- 2026-11-24 배포 수정: DB 연결 뒤 `/g/g-demo`가 500이었다(주소의 길드 이름을 UUID로 받던 조회). `guilds.slug`와 `guild_uuid()`(015)로 32곳을 바꿨다. 크레딧 전까지 배포본 스샷 읽기는 `GUILDOPS_SCREENSHOT_BACKEND=off`(모델 호출·사용량 기록 없음, 손 입력 유지). 로컬은 `claude -p`.
+
+## 0.2.8 기록 — 2026-11-24 — 플랜 20b 면 한 번 읽기·SSR/CSR·캐시
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다. D68은 이미 채택되어 있어 이 변경에서 줄을 더하지 않는다.
+
+- `/g/[guild]`는 `faceRead` 한 번이다. postgres는 `guildops_v07.face_read` 한 문장이다. 픽스처도 같은 계약 JSON이다.
+- 영역 이동은 `next/link`다. 명단 정렬·입찰 남은 시간·사진 올리기는 클라이언트다. 입찰 live는 `Cache-Control: no-store`다.
+- 쓰기 뒤 `revalidateTag("g:"+길드)`다. Vercel 함수 지역은 `sin1`이다. 로그인한 HTML은 `private, no-store`다.
+- 구성원 응답에 미반영 금액과 `settlement_lines`·draft 필드가 없다. 375px 접힘은 유지한다.
+
+## 0.3.0 — 2026-11-24 — v0.7 기능 (PR #13)
+
+파운데이션을 `0.2.8`에서 `0.3.0`으로 올린다. 매핑 계약 규칙은 `0.1.0-unapproved` 그대로다. 버전 표기를 담은 새 계약 파일 `model-context/contracts/mapping-proposal.foundation-0.3.0.json`을 두고, 이전 파일은 기록으로 남긴다(AGENTS.md: 숫자만 바꾸지 않는다). `VERSION`에 `contract_file`을 두어 검사기가 현재 계약 파일을 읽는다.
+
+이 버전에 들어간 것: 세션 권한·앱 DB 역할, 관리자 사용량, 분배 방식 함수, 스샷 읽기, 입찰·추첨·우선 룰, 계산 역할 시트 넣기, 읽기 모델과 한 번 읽기(`face_read`), SSR/CSR·캐시·싱가포르 지역, `guildops_v07` 001–018.

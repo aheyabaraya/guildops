@@ -11,6 +11,14 @@
 | `001_tenancy.sql` | `create schema if not exists guildops_v07`와 묶음·하위 표, 복합 외래키, 기간 인덱스 |
 | `002_rls.sql` | 길드 범위 표에 RLS, 멤버십 SELECT 정책, `anon`·`authenticated` 권한 회수. `public`은 건드리지 않는다 |
 | `003_seed_synthetic.sql` | 게임 3, 길드 1씩, 합성 캐릭터 3씩, 일정과 참여. 이름은 `synthetic-*` |
+| `004_demo_and_invites.sql` | `guilds.is_demo`, 초대 `character_id`, 데모 SELECT 정책, 합성 데모 길드 |
+| `005_app_role.sql` | `guildops_app` 역할, `TO guildops_app` RLS, 세션·초대 디파이너 함수. 표 주인은 RLS를 건너뛰므로 앱이 `SET LOCAL ROLE`로 이 역할을 쓴다 |
+| `006_usage_admin_only.sql` | `model_usage_logs`는 서비스 관리자만 읽는다 |
+| `007_profiles_and_splits.sql` | 게임 프로필 칸, 분배·승인·반영 함수(`security invoker`). 잔여는 길드 잔여. 작성자 승인은 거절 |
+| `008_seed_profiles.sql` | `python3 -m service.profile_seed`가 게임 JSON에서 만드는 멱등 시드. 등급·분류·클래스·전투력 이름. 실제 길드 기록이 아니다 |
+| `016_read_models.sql` | 쓸 때 합계 표 `rm_*`, 트리거, `rebuild_read_models`. 금액은 반영된 원장만 |
+| `017_face_read.sql` | 화면 한 장 `face_read`(invoker), 입찰 `auction_live`. 계약 `face/lib/contract/face_read.schema.json` |
+| `018_login_role_default.sql` | `guildops_app_login`이 있으면 기본 역할을 `guildops_app`으로 둔다 |
 
 시드는 실제 길드 기록이 아니다. 이미지·프롬프트·토큰 원문 칸은 없다.
 
@@ -33,3 +41,25 @@ GUILDOPS_V07_LIVE=1 python3 -m unittest service.test_v07_remote
 ```sql
 drop schema guildops_v07 cascade;
 ```
+
+
+## 파일 전체 (적용 순서, `service/v07_apply.py`와 같다)
+
+- `001_tenancy.sql`
+- `002_rls.sql`
+- `003_seed_synthetic.sql`
+- `004_demo_and_invites.sql`
+- `005_app_role.sql`
+- `006_usage_admin_only.sql`
+- `007_profiles_and_splits.sql`
+- `008_seed_profiles.sql`
+- `009_screenshot_writes.sql`
+- `010_auctions.sql`
+- `011_sheet_tabs.sql`
+- `012_app_crypto_grants.sql`
+- `013_auction_fixes.sql`
+- `014_sheet_tab_calc_role.sql`
+- `015_guild_slugs.sql`
+- `016_read_models.sql`
+- `017_face_read.sql`
+- `018_login_role_default.sql`
