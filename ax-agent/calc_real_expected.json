@@ -1,0 +1,591 @@
+{
+ "note": "Expected calc role and area per real tab (verifier, 2026-11-24). Area follows sources/docs/SHEET_MERGE.md. Memo-named tabs that other tabs formulas read keep area memo, role input, flag name_conflict.",
+ "tabs": [
+  {
+   "game": "zeus",
+   "name": "참여율 파악",
+   "calc_role": "result",
+   "area": "bank",
+   "bank_tab": "checks",
+   "flags": []
+  },
+  {
+   "game": "zeus",
+   "name": "메인캐릭터 사냥템 지원 현황",
+   "calc_role": "ledger",
+   "area": "bank",
+   "bank_tab": "support",
+   "flags": []
+  },
+  {
+   "game": "zeus",
+   "name": "연합원 총괄 현황판",
+   "calc_role": "input",
+   "area": "guild",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "zeus",
+   "name": "클래스별 전투력",
+   "calc_role": "input",
+   "area": "guild",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "zeus",
+   "name": "은행 총괄현황판",
+   "calc_role": "ledger",
+   "area": "bank",
+   "bank_tab": "ledger",
+   "flags": []
+  },
+  {
+   "game": "zeus",
+   "name": "분배금 거래내역",
+   "calc_role": "ledger",
+   "area": "bank",
+   "bank_tab": "ledger",
+   "flags": []
+  },
+  {
+   "game": "zeus",
+   "name": "보스 전리품 내역",
+   "calc_role": "input",
+   "area": "guild",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "zeus",
+   "name": "7주차 정산내역",
+   "calc_role": "result",
+   "area": "bank",
+   "bank_tab": "checks",
+   "flags": []
+  },
+  {
+   "game": "zeus",
+   "name": "희귀스킬북 지원 완료 ",
+   "calc_role": "ledger",
+   "area": "bank",
+   "bank_tab": "support",
+   "flags": []
+  },
+  {
+   "game": "zeus",
+   "name": "10월 24일~ 10월 28일 내판 순번표",
+   "calc_role": "input",
+   "area": "guild",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "zeus",
+   "name": "5주차 정산내역",
+   "calc_role": "result",
+   "area": "bank",
+   "bank_tab": "checks",
+   "flags": []
+  },
+  {
+   "game": "zeus",
+   "name": "3주차 정산내역",
+   "calc_role": "result",
+   "area": "bank",
+   "bank_tab": "checks",
+   "flags": []
+  },
+  {
+   "game": "zeus",
+   "name": "4주차 정산내역",
+   "calc_role": "result",
+   "area": "bank",
+   "bank_tab": "checks",
+   "flags": []
+  },
+  {
+   "game": "zeus",
+   "name": "6주차 정산내역",
+   "calc_role": "result",
+   "area": "bank",
+   "bank_tab": "checks",
+   "flags": []
+  },
+  {
+   "game": "zeus",
+   "name": "총 참여율 (총합계)",
+   "calc_role": "result",
+   "area": "bank",
+   "bank_tab": "checks",
+   "flags": []
+  },
+  {
+   "game": "zeus",
+   "name": "2주차 정산내역(9.8~9.16)",
+   "calc_role": "result",
+   "area": "bank",
+   "bank_tab": "checks",
+   "flags": []
+  },
+  {
+   "game": "zeus",
+   "name": "8월29일 ~ 9월 8일 정산내역",
+   "calc_role": "result",
+   "area": "bank",
+   "bank_tab": "checks",
+   "flags": []
+  },
+  {
+   "game": "zeus",
+   "name": "게릴라쟁 참여 횟수 (게릴라쟁)",
+   "calc_role": "result",
+   "area": "bank",
+   "bank_tab": "checks",
+   "flags": []
+  },
+  {
+   "game": "zeus",
+   "name": "보스타임 참여 횟수 (인터보스)",
+   "calc_role": "result",
+   "area": "bank",
+   "bank_tab": "checks",
+   "flags": []
+  },
+  {
+   "game": "zeus",
+   "name": "게릴라쟁 참여 기록",
+   "calc_role": "input",
+   "area": "guild",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "zeus",
+   "name": "인터보스 보탐 참여 기록",
+   "calc_role": "input",
+   "area": "guild",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "zeus",
+   "name": "출석✅",
+   "calc_role": "input",
+   "area": "guild",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "zeus",
+   "name": "메인캐릭 장비 현황",
+   "calc_role": "input",
+   "area": "guild",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "zeus",
+   "name": "힐순실 작업시트",
+   "calc_role": "input",
+   "area": "memo",
+   "bank_tab": null,
+   "flags": [
+    "name_conflict"
+   ]
+  },
+  {
+   "game": "zeus",
+   "name": "보스참여⚔️",
+   "calc_role": "input",
+   "area": "guild",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "lordsnine",
+   "name": "입출금 내역",
+   "calc_role": "ledger",
+   "area": "bank",
+   "bank_tab": "ledger",
+   "flags": []
+  },
+  {
+   "game": "lordsnine",
+   "name": "연합 규칙",
+   "calc_role": "none",
+   "area": "memo",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "lordsnine",
+   "name": "군단장 전투력 체크",
+   "calc_role": "input",
+   "area": "guild",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "lordsnine",
+   "name": "보스 참여 기록",
+   "calc_role": "input",
+   "area": "guild",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "lordsnine",
+   "name": "보탐 포인트 (3월16일~3월 23일)",
+   "calc_role": "result",
+   "area": "bank",
+   "bank_tab": "checks",
+   "flags": []
+  },
+  {
+   "game": "lordsnine",
+   "name": "보탐 포인트 (3월3일~3월 9일)",
+   "calc_role": "result",
+   "area": "bank",
+   "bank_tab": "checks",
+   "flags": []
+  },
+  {
+   "game": "lordsnine",
+   "name": "정산내역(3월3일~3월 9일)",
+   "calc_role": "result",
+   "area": "bank",
+   "bank_tab": "checks",
+   "flags": []
+  },
+  {
+   "game": "lordsnine",
+   "name": "보탐 포인트 (3월10일~3월 16일)",
+   "calc_role": "result",
+   "area": "bank",
+   "bank_tab": "checks",
+   "flags": []
+  },
+  {
+   "game": "lordsnine",
+   "name": "보탐 포인트 (2월17일~2월23일)",
+   "calc_role": "result",
+   "area": "bank",
+   "bank_tab": "checks",
+   "flags": []
+  },
+  {
+   "game": "lordsnine",
+   "name": "보탐 포인트 (2월24일~3월 2일)",
+   "calc_role": "result",
+   "area": "bank",
+   "bank_tab": "checks",
+   "flags": []
+  },
+  {
+   "game": "lordsnine",
+   "name": "정산내역(2월24일~3월 2일)",
+   "calc_role": "result",
+   "area": "bank",
+   "bank_tab": "checks",
+   "flags": []
+  },
+  {
+   "game": "lordsnine",
+   "name": "보스탐 전리품 기록",
+   "calc_role": "input",
+   "area": "guild",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "lordsnine",
+   "name": "길드 신화전설 지급현황",
+   "calc_role": "ledger",
+   "area": "bank",
+   "bank_tab": "support",
+   "flags": []
+  },
+  {
+   "game": "lordsnine",
+   "name": "보탐 포인트 (2월8일~2월 16일)",
+   "calc_role": "result",
+   "area": "bank",
+   "bank_tab": "checks",
+   "flags": []
+  },
+  {
+   "game": "lordsnine",
+   "name": "보탐포인트 (1월27일~2월1일)",
+   "calc_role": "result",
+   "area": "bank",
+   "bank_tab": "checks",
+   "flags": []
+  },
+  {
+   "game": "lordsnine",
+   "name": "보탐 포인트(1월20일~1월 26일)",
+   "calc_role": "result",
+   "area": "bank",
+   "bank_tab": "checks",
+   "flags": []
+  },
+  {
+   "game": "lordsnine",
+   "name": "보스특수컬렉 현황",
+   "calc_role": "none",
+   "area": "memo",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "lordsnine",
+   "name": "보스탈것 현황",
+   "calc_role": "none",
+   "area": "memo",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "lordsnine",
+   "name": "보스어빌리티 현황",
+   "calc_role": "none",
+   "area": "memo",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "lordsnine",
+   "name": "정산내역 (2월17일~2월23일)",
+   "calc_role": "result",
+   "area": "bank",
+   "bank_tab": "checks",
+   "flags": []
+  },
+  {
+   "game": "lordsnine",
+   "name": "정산내역 (2월8일~2월16일)~",
+   "calc_role": "result",
+   "area": "bank",
+   "bank_tab": "checks",
+   "flags": []
+  },
+  {
+   "game": "lordsnine",
+   "name": "짱탑 메모장",
+   "calc_role": "none",
+   "area": "memo",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "lordsnine",
+   "name": "정산내역 (2월8일~2월16일)",
+   "calc_role": "result",
+   "area": "bank",
+   "bank_tab": "checks",
+   "flags": []
+  },
+  {
+   "game": "lordsnine",
+   "name": "영웅악세 지원현황",
+   "calc_role": "ledger",
+   "area": "bank",
+   "bank_tab": "support",
+   "flags": []
+  },
+  {
+   "game": "lordsnine",
+   "name": "3.4월 월드보스 루팅",
+   "calc_role": "input",
+   "area": "guild",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "lordsnine",
+   "name": "연합 루팅 스케줄.v1의 ",
+   "calc_role": "input",
+   "area": "guild",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "lordsnine",
+   "name": "메모장",
+   "calc_role": "none",
+   "area": "memo",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "lordsnine",
+   "name": "보스 컬렉 관리",
+   "calc_role": "none",
+   "area": "memo",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "lordsnine",
+   "name": "정산내역 (1월 20일)",
+   "calc_role": "result",
+   "area": "bank",
+   "bank_tab": "checks",
+   "flags": []
+  },
+  {
+   "game": "lordsnine",
+   "name": "연합 루팅 스케줄.v1",
+   "calc_role": "input",
+   "area": "guild",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "lordsnine",
+   "name": "은행 총괄현황판",
+   "calc_role": "ledger",
+   "area": "bank",
+   "bank_tab": "ledger",
+   "flags": []
+  },
+  {
+   "game": "hit2",
+   "name": "은행 상황판의 사본",
+   "calc_role": "ledger",
+   "area": "bank",
+   "bank_tab": "ledger",
+   "flags": []
+  },
+  {
+   "game": "hit2",
+   "name": "길드창고",
+   "calc_role": "ledger",
+   "area": "bank",
+   "bank_tab": "warehouse",
+   "flags": []
+  },
+  {
+   "game": "hit2",
+   "name": "길드원 정보",
+   "calc_role": "input",
+   "area": "guild",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "hit2",
+   "name": "정산예정품목(거래기록)",
+   "calc_role": "input",
+   "area": "guild",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "hit2",
+   "name": "보탐 내역(9&10월)",
+   "calc_role": "input",
+   "area": "guild",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "hit2",
+   "name": "미거래 아이템 목록의 최신 1월18",
+   "calc_role": "input",
+   "area": "guild",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "hit2",
+   "name": "미거래 아이템 목록의 최신 1월17",
+   "calc_role": "input",
+   "area": "guild",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "hit2",
+   "name": "미거래 아이템 목록의 최신 1월16",
+   "calc_role": "input",
+   "area": "guild",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "hit2",
+   "name": "미거래 아이템 목록의 최신 1월15",
+   "calc_role": "input",
+   "area": "guild",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "hit2",
+   "name": "미거래 아이템 목록의 최신 1월14",
+   "calc_role": "input",
+   "area": "guild",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "hit2",
+   "name": "미거래 아이템 목록의 최신 1월13",
+   "calc_role": "input",
+   "area": "guild",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "hit2",
+   "name": "미거래 아이템 목록의 최신 1월12",
+   "calc_role": "input",
+   "area": "guild",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "hit2",
+   "name": "미거래 아이템 목록의 최신 1월11",
+   "calc_role": "input",
+   "area": "guild",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "hit2",
+   "name": "미거래 아이템 목록의 최신 1월10",
+   "calc_role": "input",
+   "area": "guild",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "hit2",
+   "name": "미거래 아이템 목록의 최신 1월9",
+   "calc_role": "input",
+   "area": "guild",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "hit2",
+   "name": "미거래 아이템 목록의 최신 1월8",
+   "calc_role": "input",
+   "area": "guild",
+   "bank_tab": null,
+   "flags": []
+  },
+  {
+   "game": "hit2",
+   "name": "하드 루미아 관리",
+   "calc_role": "none",
+   "area": "memo",
+   "bank_tab": null,
+   "flags": []
+  }
+ ]
+}

@@ -28,6 +28,7 @@ APPLY_FILES = (
     V07_DIR / "011_sheet_tabs.sql",
     V07_DIR / "012_app_crypto_grants.sql",
     V07_DIR / "013_auction_fixes.sql",
+    V07_DIR / "014_sheet_tab_calc_role.sql",
 )
 
 

@@ -1,0 +1,572 @@
+{
+ "note": "Structure only, extracted 2026-11-24 from the three local workbooks. No cell values, no member names. Tab names already appear in sources/docs/SHEET_MERGE.md.",
+ "workbooks": [
+  {
+   "game": "zeus",
+   "tabs": [
+    {
+     "name": "참여율 파악",
+     "formula_cells": 0,
+     "literal_cells": 2293,
+     "numeric_cells": 1930,
+     "flags": []
+    },
+    {
+     "name": "메인캐릭터 사냥템 지원 현황",
+     "formula_cells": 0,
+     "literal_cells": 122,
+     "numeric_cells": 48,
+     "flags": []
+    },
+    {
+     "name": "연합원 총괄 현황판",
+     "formula_cells": 1364,
+     "literal_cells": 456,
+     "numeric_cells": 813,
+     "flags": []
+    },
+    {
+     "name": "클래스별 전투력",
+     "formula_cells": 1858,
+     "literal_cells": 172,
+     "numeric_cells": 109,
+     "flags": []
+    },
+    {
+     "name": "은행 총괄현황판",
+     "formula_cells": 196,
+     "literal_cells": 22,
+     "numeric_cells": 196,
+     "flags": []
+    },
+    {
+     "name": "분배금 거래내역",
+     "formula_cells": 4409,
+     "literal_cells": 9860,
+     "numeric_cells": 1593,
+     "flags": []
+    },
+    {
+     "name": "보스 전리품 내역",
+     "formula_cells": 1908,
+     "literal_cells": 3838,
+     "numeric_cells": 2128,
+     "flags": []
+    },
+    {
+     "name": "7주차 정산내역",
+     "formula_cells": 114,
+     "literal_cells": 1213,
+     "numeric_cells": 721,
+     "flags": []
+    },
+    {
+     "name": "희귀스킬북 지원 완료 ",
+     "formula_cells": 0,
+     "literal_cells": 76,
+     "numeric_cells": 27,
+     "flags": []
+    },
+    {
+     "name": "10월 24일~ 10월 28일 내판 순번표",
+     "formula_cells": 466,
+     "literal_cells": 445,
+     "numeric_cells": 695,
+     "flags": []
+    },
+    {
+     "name": "5주차 정산내역",
+     "formula_cells": 114,
+     "literal_cells": 1360,
+     "numeric_cells": 778,
+     "flags": []
+    },
+    {
+     "name": "3주차 정산내역",
+     "formula_cells": 159,
+     "literal_cells": 1495,
+     "numeric_cells": 754,
+     "flags": []
+    },
+    {
+     "name": "4주차 정산내역",
+     "formula_cells": 156,
+     "literal_cells": 1172,
+     "numeric_cells": 630,
+     "flags": []
+    },
+    {
+     "name": "6주차 정산내역",
+     "formula_cells": 114,
+     "literal_cells": 1685,
+     "numeric_cells": 894,
+     "flags": []
+    },
+    {
+     "name": "총 참여율 (총합계)",
+     "formula_cells": 1494,
+     "literal_cells": 224,
+     "numeric_cells": 858,
+     "flags": []
+    },
+    {
+     "name": "2주차 정산내역(9.8~9.16)",
+     "formula_cells": 162,
+     "literal_cells": 1456,
+     "numeric_cells": 751,
+     "flags": []
+    },
+    {
+     "name": "8월29일 ~ 9월 8일 정산내역",
+     "formula_cells": 153,
+     "literal_cells": 1082,
+     "numeric_cells": 583,
+     "flags": []
+    },
+    {
+     "name": "게릴라쟁 참여 횟수 (게릴라쟁)",
+     "formula_cells": 1517,
+     "literal_cells": 225,
+     "numeric_cells": 872,
+     "flags": []
+    },
+    {
+     "name": "보스타임 참여 횟수 (인터보스)",
+     "formula_cells": 1473,
+     "literal_cells": 222,
+     "numeric_cells": 845,
+     "flags": []
+    },
+    {
+     "name": "게릴라쟁 참여 기록",
+     "formula_cells": 4799,
+     "literal_cells": 215,
+     "numeric_cells": 0,
+     "flags": []
+    },
+    {
+     "name": "인터보스 보탐 참여 기록",
+     "formula_cells": 2962,
+     "literal_cells": 215,
+     "numeric_cells": 0,
+     "flags": []
+    },
+    {
+     "name": "출석✅",
+     "formula_cells": 0,
+     "literal_cells": 85215,
+     "numeric_cells": 153,
+     "flags": []
+    },
+    {
+     "name": "메인캐릭 장비 현황",
+     "formula_cells": 0,
+     "literal_cells": 741,
+     "numeric_cells": 265,
+     "flags": []
+    },
+    {
+     "name": "힐순실 작업시트",
+     "formula_cells": 0,
+     "literal_cells": 550,
+     "numeric_cells": 109,
+     "flags": []
+    },
+    {
+     "name": "보스참여⚔️",
+     "formula_cells": 168,
+     "literal_cells": 339,
+     "numeric_cells": 0,
+     "flags": []
+    }
+   ],
+   "edges": [
+    {
+     "from": "연합원 총괄 현황판",
+     "to": "총 참여율 (총합계)"
+    },
+    {
+     "from": "연합원 총괄 현황판",
+     "to": "힐순실 작업시트"
+    },
+    {
+     "from": "클래스별 전투력",
+     "to": "연합원 총괄 현황판"
+    },
+    {
+     "from": "은행 총괄현황판",
+     "to": "분배금 거래내역"
+    },
+    {
+     "from": "총 참여율 (총합계)",
+     "to": "게릴라쟁 참여 기록"
+    },
+    {
+     "from": "총 참여율 (총합계)",
+     "to": "인터보스 보탐 참여 기록"
+    },
+    {
+     "from": "게릴라쟁 참여 횟수 (게릴라쟁)",
+     "to": "게릴라쟁 참여 기록"
+    },
+    {
+     "from": "보스타임 참여 횟수 (인터보스)",
+     "to": "인터보스 보탐 참여 기록"
+    }
+   ]
+  },
+  {
+   "game": "lordsnine",
+   "tabs": [
+    {
+     "name": "입출금 내역",
+     "formula_cells": 5767,
+     "literal_cells": 5539,
+     "numeric_cells": 174,
+     "flags": []
+    },
+    {
+     "name": "연합 규칙",
+     "formula_cells": 0,
+     "literal_cells": 658,
+     "numeric_cells": 26,
+     "flags": []
+    },
+    {
+     "name": "군단장 전투력 체크",
+     "formula_cells": 43,
+     "literal_cells": 292,
+     "numeric_cells": 226,
+     "flags": []
+    },
+    {
+     "name": "보스 참여 기록",
+     "formula_cells": 1214,
+     "literal_cells": 72778,
+     "numeric_cells": 1214,
+     "flags": []
+    },
+    {
+     "name": "보탐 포인트 (3월16일~3월 23일)",
+     "formula_cells": 0,
+     "literal_cells": 0,
+     "numeric_cells": 0,
+     "flags": []
+    },
+    {
+     "name": "보탐 포인트 (3월3일~3월 9일)",
+     "formula_cells": 0,
+     "literal_cells": 90,
+     "numeric_cells": 45,
+     "flags": []
+    },
+    {
+     "name": "정산내역(3월3일~3월 9일)",
+     "formula_cells": 52,
+     "literal_cells": 181,
+     "numeric_cells": 111,
+     "flags": []
+    },
+    {
+     "name": "보탐 포인트 (3월10일~3월 16일)",
+     "formula_cells": 0,
+     "literal_cells": 90,
+     "numeric_cells": 45,
+     "flags": []
+    },
+    {
+     "name": "보탐 포인트 (2월17일~2월23일)",
+     "formula_cells": 0,
+     "literal_cells": 100,
+     "numeric_cells": 50,
+     "flags": []
+    },
+    {
+     "name": "보탐 포인트 (2월24일~3월 2일)",
+     "formula_cells": 0,
+     "literal_cells": 91,
+     "numeric_cells": 46,
+     "flags": []
+    },
+    {
+     "name": "정산내역(2월24일~3월 2일)",
+     "formula_cells": 52,
+     "literal_cells": 189,
+     "numeric_cells": 117,
+     "flags": []
+    },
+    {
+     "name": "보스탐 전리품 기록",
+     "formula_cells": 0,
+     "literal_cells": 1175,
+     "numeric_cells": 2,
+     "flags": []
+    },
+    {
+     "name": "길드 신화전설 지급현황",
+     "formula_cells": 0,
+     "literal_cells": 527,
+     "numeric_cells": 38,
+     "flags": []
+    },
+    {
+     "name": "보탐 포인트 (2월8일~2월 16일)",
+     "formula_cells": 45,
+     "literal_cells": 90,
+     "numeric_cells": 90,
+     "flags": []
+    },
+    {
+     "name": "보탐포인트 (1월27일~2월1일)",
+     "formula_cells": 44,
+     "literal_cells": 91,
+     "numeric_cells": 85,
+     "flags": []
+    },
+    {
+     "name": "보탐 포인트(1월20일~1월 26일)",
+     "formula_cells": 45,
+     "literal_cells": 93,
+     "numeric_cells": 90,
+     "flags": []
+    },
+    {
+     "name": "보스특수컬렉 현황",
+     "formula_cells": 0,
+     "literal_cells": 3353,
+     "numeric_cells": 0,
+     "flags": []
+    },
+    {
+     "name": "보스탈것 현황",
+     "formula_cells": 0,
+     "literal_cells": 629,
+     "numeric_cells": 0,
+     "flags": []
+    },
+    {
+     "name": "보스어빌리티 현황",
+     "formula_cells": 0,
+     "literal_cells": 674,
+     "numeric_cells": 0,
+     "flags": []
+    },
+    {
+     "name": "정산내역 (2월17일~2월23일)",
+     "formula_cells": 52,
+     "literal_cells": 219,
+     "numeric_cells": 127,
+     "flags": []
+    },
+    {
+     "name": "정산내역 (2월8일~2월16일)~",
+     "formula_cells": 47,
+     "literal_cells": 191,
+     "numeric_cells": 112,
+     "flags": []
+    },
+    {
+     "name": "짱탑 메모장",
+     "formula_cells": 0,
+     "literal_cells": 107,
+     "numeric_cells": 14,
+     "flags": []
+    },
+    {
+     "name": "정산내역 (2월8일~2월16일)",
+     "formula_cells": 2,
+     "literal_cells": 76,
+     "numeric_cells": 3,
+     "flags": []
+    },
+    {
+     "name": "영웅악세 지원현황",
+     "formula_cells": 0,
+     "literal_cells": 412,
+     "numeric_cells": 0,
+     "flags": []
+    },
+    {
+     "name": "3.4월 월드보스 루팅",
+     "formula_cells": 0,
+     "literal_cells": 0,
+     "numeric_cells": 0,
+     "flags": []
+    },
+    {
+     "name": "연합 루팅 스케줄.v1의 ",
+     "formula_cells": 0,
+     "literal_cells": 205,
+     "numeric_cells": 1,
+     "flags": []
+    },
+    {
+     "name": "메모장",
+     "formula_cells": 0,
+     "literal_cells": 196,
+     "numeric_cells": 15,
+     "flags": []
+    },
+    {
+     "name": "보스 컬렉 관리",
+     "formula_cells": 0,
+     "literal_cells": 4624,
+     "numeric_cells": 0,
+     "flags": []
+    },
+    {
+     "name": "정산내역 (1월 20일)",
+     "formula_cells": 53,
+     "literal_cells": 244,
+     "numeric_cells": 138,
+     "flags": []
+    },
+    {
+     "name": "연합 루팅 스케줄.v1",
+     "formula_cells": 0,
+     "literal_cells": 226,
+     "numeric_cells": 13,
+     "flags": []
+    },
+    {
+     "name": "은행 총괄현황판",
+     "formula_cells": 104,
+     "literal_cells": 79,
+     "numeric_cells": 114,
+     "flags": []
+    }
+   ],
+   "edges": [
+    {
+     "from": "은행 총괄현황판",
+     "to": "입출금 내역"
+    }
+   ]
+  },
+  {
+   "game": "hit2",
+   "tabs": [
+    {
+     "name": "은행 상황판의 사본",
+     "formula_cells": 0,
+     "literal_cells": 325,
+     "numeric_cells": 72,
+     "flags": []
+    },
+    {
+     "name": "길드창고",
+     "formula_cells": 0,
+     "literal_cells": 659,
+     "numeric_cells": 37,
+     "flags": []
+    },
+    {
+     "name": "길드원 정보",
+     "formula_cells": 0,
+     "literal_cells": 209,
+     "numeric_cells": 9,
+     "flags": []
+    },
+    {
+     "name": "정산예정품목(거래기록)",
+     "formula_cells": 190,
+     "literal_cells": 11491,
+     "numeric_cells": 4636,
+     "flags": []
+    },
+    {
+     "name": "보탐 내역(9&10월)",
+     "formula_cells": 0,
+     "literal_cells": 125774,
+     "numeric_cells": 23,
+     "flags": []
+    },
+    {
+     "name": "미거래 아이템 목록의 최신 1월18",
+     "formula_cells": 0,
+     "literal_cells": 30,
+     "numeric_cells": 0,
+     "flags": []
+    },
+    {
+     "name": "미거래 아이템 목록의 최신 1월17",
+     "formula_cells": 0,
+     "literal_cells": 30,
+     "numeric_cells": 0,
+     "flags": []
+    },
+    {
+     "name": "미거래 아이템 목록의 최신 1월16",
+     "formula_cells": 0,
+     "literal_cells": 77,
+     "numeric_cells": 0,
+     "flags": []
+    },
+    {
+     "name": "미거래 아이템 목록의 최신 1월15",
+     "formula_cells": 0,
+     "literal_cells": 184,
+     "numeric_cells": 3,
+     "flags": []
+    },
+    {
+     "name": "미거래 아이템 목록의 최신 1월14",
+     "formula_cells": 0,
+     "literal_cells": 61,
+     "numeric_cells": 7,
+     "flags": []
+    },
+    {
+     "name": "미거래 아이템 목록의 최신 1월13",
+     "formula_cells": 0,
+     "literal_cells": 63,
+     "numeric_cells": 3,
+     "flags": []
+    },
+    {
+     "name": "미거래 아이템 목록의 최신 1월12",
+     "formula_cells": 0,
+     "literal_cells": 91,
+     "numeric_cells": 4,
+     "flags": []
+    },
+    {
+     "name": "미거래 아이템 목록의 최신 1월11",
+     "formula_cells": 0,
+     "literal_cells": 95,
+     "numeric_cells": 13,
+     "flags": []
+    },
+    {
+     "name": "미거래 아이템 목록의 최신 1월10",
+     "formula_cells": 0,
+     "literal_cells": 119,
+     "numeric_cells": 14,
+     "flags": []
+    },
+    {
+     "name": "미거래 아이템 목록의 최신 1월9",
+     "formula_cells": 0,
+     "literal_cells": 110,
+     "numeric_cells": 14,
+     "flags": []
+    },
+    {
+     "name": "미거래 아이템 목록의 최신 1월8",
+     "formula_cells": 0,
+     "literal_cells": 136,
+     "numeric_cells": 14,
+     "flags": []
+    },
+    {
+     "name": "하드 루미아 관리",
+     "formula_cells": 0,
+     "literal_cells": 142,
+     "numeric_cells": 44,
+     "flags": []
+    }
+   ],
+   "edges": []
+  }
+ ]
+}
