@@ -72,6 +72,7 @@ function mapTab(row) {
     flags: asList(row.flags),
     status: "proposed",
     amountEffect: "none",
+    truncated: Boolean(row.truncated) || asList(row.flags).includes("truncated"),
   };
 }
 
@@ -100,6 +101,7 @@ export function intakePostgresMethods(asUser) {
           const fedBy = asList(tab.fedBy || tab.fed_by);
           const evidence = asList(tab.evidence);
           const flags = asList(tab.flags);
+          if (tab.truncated && !flags.includes("truncated")) flags.push("truncated");
           await tx`
             insert into guildops_v07.sheet_tabs (
               guild_id, intake_id, tab_index, tab_name, area, proposed_area, cells, tab_hash,
@@ -159,8 +161,18 @@ export function intakePostgresMethods(asUser) {
         };
       });
     },
-    async setIntakeArea({ intakeId, tabIndex, area, actorId }) {
+    async setIntakeArea({ intakeId, tabIndex, area, actorId, guildId }) {
       return asUser(actorId, async (tx) => {
+        const owned = await tx`
+          select id from guildops_v07.sheet_intakes
+          where id = ${intakeId}::uuid
+            and guild_id = guildops_v07.guild_uuid(${guildId})
+        `;
+        if (!owned[0]) {
+          const err = new Error("intake_not_found");
+          err.code = "intake_not_found";
+          throw err;
+        }
         await tx`
           select guildops_v07.intake_set_area(
             ${intakeId}::uuid,
@@ -172,23 +184,34 @@ export function intakePostgresMethods(asUser) {
         return { ok: true, area };
       });
     },
-    async commitIntake({ intakeId, actorId }) {
+    async commitIntake({ intakeId, actorId, guildId }) {
       return asUser(actorId, async (tx) => {
+        const owned = await tx`
+          select id from guildops_v07.sheet_intakes
+          where id = ${intakeId}::uuid
+            and guild_id = guildops_v07.guild_uuid(${guildId})
+        `;
+        if (!owned[0]) {
+          const err = new Error("intake_not_found");
+          err.code = "intake_not_found";
+          throw err;
+        }
         await tx`select guildops_v07.intake_commit(${intakeId}::uuid, ${actorId || null}::uuid)`;
         return { ok: true, status: "committed" };
       });
     },
-    async intakePreview(intakeId, userId) {
+    async intakePreview(intakeId, userId, guildId) {
       return asUser(userId, async (tx) => {
         const intakes = await tx`
           select id, guild_id, file_name, status, workbook_hash, committed_at
           from guildops_v07.sheet_intakes
           where id = ${intakeId}::uuid
+            and guild_id = guildops_v07.guild_uuid(${guildId})
         `;
         const intake = intakes[0];
         if (!intake) {
-          const err = new Error("intake_missing");
-          err.code = "intake_missing";
+          const err = new Error("intake_not_found");
+          err.code = "intake_not_found";
           throw err;
         }
         const stored = await tx`
@@ -272,21 +295,28 @@ export function intakePostgresMethods(asUser) {
         };
       });
     },
-    async listRosterProposals(intakeId, userId) {
-      const preview = await this.intakePreview(intakeId, userId);
+    async listRosterProposals(intakeId, userId, guildId) {
+      const preview = await this.intakePreview(intakeId, userId, guildId);
       return preview.roster;
     },
-    async decideRosterProposal({ id, accept, actorId }) {
+    async decideRosterProposal({ id, accept, actorId, guildId }) {
       return asUser(actorId, async (tx) => {
-        const rows = await tx`
-          select id, guild_id, name, status
-          from guildops_v07.roster_proposals
-          where id = ${Number(id)}
-        `;
+        const rows = guildId
+          ? await tx`
+              select id, guild_id, name, status
+              from guildops_v07.roster_proposals
+              where id = ${Number(id)}
+                and guild_id = guildops_v07.guild_uuid(${guildId})
+            `
+          : await tx`
+              select id, guild_id, name, status
+              from guildops_v07.roster_proposals
+              where id = ${Number(id)}
+            `;
         const proposal = rows[0];
         if (!proposal) {
-          const err = new Error("intake_roster_missing");
-          err.code = "intake_roster_missing";
+          const err = new Error("intake_not_found");
+          err.code = "intake_not_found";
           throw err;
         }
         if (proposal.status !== "proposed") {

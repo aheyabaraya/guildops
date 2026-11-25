@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 
 import { UsageScreen } from "../../../components/UsageScreen";
 import { resolveAdminAccess } from "../../../lib/data/access";
-import { COOKIE } from "../../../lib/data/session";
+import { sessionCookieName } from "../../../lib/data/session";
 import { one } from "../../../lib/fixture";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +12,7 @@ export default async function AdminUsagePage({ searchParams }) {
   const query = await searchParams;
   const jar = await cookies();
   const access = await resolveAdminAccess({
-    cookieValue: jar.get(COOKIE)?.value,
+    cookieValue: jar.get(sessionCookieName())?.value,
     adminHint: one(query.admin) === "1",
     roleHint: one(query.role),
   });

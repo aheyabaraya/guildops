@@ -6,9 +6,9 @@ import { fileURLToPath } from "node:url";
 
 import { createFixtureStore } from "../data/fixture.js";
 import { confirmRead } from "./confirm.js";
-import { UploadRejected } from "./limits.js";
+import { UploadRejected, jpegHeader, pngHeader, sniffImage } from "./limits.js";
 import { buildPrompt } from "./profile.js";
-import { parseCliStdout, readScreenshot } from "./read.js";
+import { claudeArgv, parseCliStdout, readScreenshot } from "./read.js";
 
 const SYNTHETIC_PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=",
@@ -405,6 +405,32 @@ if (process.env.GUILDOPS_SCREENSHOT_SMOKE === "1") {
   });
 }
 
+test("jpeg bytes named png sniff as jpeg; text png and huge png header are refused", () => {
+  const jpeg = jpegHeader({ width: 8, height: 8 });
+  const sniffed = sniffImage(jpeg);
+  assert.equal(sniffed.mediaType, "image/jpeg");
+  assert.throws(
+    () => sniffImage(Buffer.from("not-an-image")),
+    (err) => err instanceof UploadRejected && err.code === "media_type_refused",
+  );
+  assert.throws(
+    () => sniffImage(pngHeader({ width: 20000, height: 20000 })),
+    (err) => err instanceof UploadRejected && err.code === "image_dimensions_refused",
+  );
+});
+
+test("claude argv scopes Read to the temp file and lists disallowed tools", () => {
+  const argv = claudeArgv({
+    tmpPath: "/tmp/guildops-ss-abc/file.png",
+    prompt: "read this",
+    schema: "{}",
+  });
+  assert.equal(argv.includes("--allowedTools"), true);
+  assert.equal(argv.includes("Read(//tmp/guildops-ss-abc/file.png)"), true);
+  assert.equal(argv.includes("--disallowedTools"), true);
+  assert.equal(argv.includes("Bash,Write,Edit,WebFetch,WebSearch"), true);
+});
+
 test("off backend makes no model call, writes no usage row, and says reading is off", async () => {
   const store = createFixtureStore();
   const before = JSON.stringify(store.dump().usageLogs || store.dump().usage || []);
@@ -427,4 +453,24 @@ test("off backend makes no model call, writes no usage row, and says reading is 
   assert.equal(result.rows.length, 0);
   assert.equal(result.usage, null);
   assert.equal(JSON.stringify(store.dump().usageLogs || store.dump().usage || []), before);
+});
+
+test("a CLI permission denial is a failed read, not an empty success", async () => {
+  const store = createFixtureStore();
+  const result = await readScreenshot({
+    bytes: SYNTHETIC_PNG,
+    mediaType: "image/png",
+    game: "zeus",
+    rosterNames: ROSTER,
+    kindHint: "participation",
+    store,
+    backend: "claude_cli",
+    runner: async () => ({
+      stdout: JSON.stringify({ is_error: false, result: "", structured_output: { kind: "unknown", game: "zeus", rows: [] }, usage: { input_tokens: 1, output_tokens: 1 }, permission_denials: [{ tool_name: "Read" }] }),
+      stderr: "",
+      code: 0,
+    }),
+  });
+  assert.equal(result.errorKind, "cli_permission_denied");
+  assert.equal(result.usage.ok, false);
 });

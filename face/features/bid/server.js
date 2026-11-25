@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 
 import { resolveGuildAccess } from "../../lib/data/access";
-import { COOKIE } from "../../lib/data/session";
+import { sessionCookieName } from "../../lib/data/session";
 import { BidView } from "./view";
 
 export async function BidArea({ guild, role, state }) {
@@ -9,7 +9,7 @@ export async function BidArea({ guild, role, state }) {
   const access = await resolveGuildAccess({
     guildId: guild,
     roleHint: role,
-    cookieValue: jar.get(COOKIE)?.value || "",
+    cookieValue: jar.get(sessionCookieName())?.value || "",
   });
   const userId = access.session?.userId || "";
   const packed =

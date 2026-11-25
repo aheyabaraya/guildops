@@ -5,7 +5,8 @@ import ExcelJS from "exceljs";
 
 import { ACTOR } from "../fixture.js";
 import { createFixtureStore } from "../data/fixture.js";
-import { MAX_UPLOAD_BYTES, parseWorkbook, rejectUpload, tabHash } from "./parse.js";
+import { MAX_ROWS, MAX_UPLOAD_BYTES, parseWorkbook, rejectUpload, tabHash } from "./parse.js";
+import { craftZipWithDeclaredSize, inspectZip } from "../zip.js";
 
 async function syntheticBook() {
   const workbook = new ExcelJS.Workbook();
@@ -77,4 +78,25 @@ test("fixture stores parsed cells and refuses unplaced commit and silent roster"
   });
   const committed = await store.commitIntake({ intakeId: preview.id, actorId: ACTOR.operator });
   assert.equal(committed.status, "committed");
+});
+
+test("zip with a 1GB declared entry is rejected before exceljs load", async () => {
+  const bomb = craftZipWithDeclaredSize({ uncompressedSize: 1073741824 });
+  assert.throws(
+    () => inspectZip(bomb),
+    (err) => err.code === "intake_file_rejected" && err.reason === "entry_too_large",
+  );
+  await assert.rejects(() => parseWorkbook(bomb), { code: "intake_file_rejected" });
+});
+
+test("a 6000-row sheet is stored at 5000 rows and marked truncated", async () => {
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet("tall");
+  for (let i = 1; i <= 6000; i += 1) {
+    sheet.getCell(i, 1).value = i;
+  }
+  const tabs = await parseWorkbook(Buffer.from(await workbook.xlsx.writeBuffer()));
+  assert.equal(tabs.length, 1);
+  assert.equal(tabs[0].rows.length, MAX_ROWS);
+  assert.equal(tabs[0].truncated, true);
 });

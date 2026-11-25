@@ -29,10 +29,12 @@ test("postgres store calls invoker split functions", () => {
 
 test("session and invite steps call definer functions and skip table grants", () => {
   assert.match(SRC, /guildops_v07\.find_session/);
-  assert.match(SRC, /guildops_v07\.insert_session/);
   assert.match(SRC, /guildops_v07\.revoke_session/);
-  assert.match(SRC, /guildops_v07\.redeem_invite/);
+  assert.match(SRC, /guildops_v07\.revoke_all_sessions/);
+  assert.match(SRC, /guildops_v07\.redeem_invite_create_session/);
   assert.match(SRC, /guildops_v07\.insert_invite/);
+  assert.equal(SRC.includes("insert_session"), false);
+  assert.equal(/guildops_v07\.redeem_invite\(/.test(SRC), false);
   assert.equal(/from\s+guildops_v07\.sessions/.test(SRC), false);
   assert.equal(/insert\s+into\s+guildops_v07\.sessions/.test(SRC), false);
   assert.equal(/from\s+guildops_v07\.invites/.test(SRC), false);

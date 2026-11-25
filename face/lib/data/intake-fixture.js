@@ -71,6 +71,7 @@ function publicTab(tab) {
     flags: asList(tab.flags),
     status: tab.status || "proposed",
     amountEffect: "none",
+    truncated: Boolean(tab.truncated),
   };
 }
 
@@ -145,6 +146,7 @@ export function intakeFixtureMethods(state) {
           flags: asList(tab.flags),
           status: tab.status || "proposed",
           amountEffect: "none",
+          truncated: Boolean(tab.truncated),
         };
         state.sheetTabs.push(row);
         storedTabs.push(row);
@@ -161,9 +163,11 @@ export function intakeFixtureMethods(state) {
       }
       return publicIntake(state.intakes.at(-1), state.sheetTabs, state.rosterProposals, state.intakeCharacters);
     },
-    async setIntakeArea({ intakeId, tabIndex, area, actorId }) {
-      const intake = state.intakes.find((row) => row.id === intakeId);
-      if (!intake) fail("intake_missing");
+    async setIntakeArea({ intakeId, tabIndex, area, actorId, guildId }) {
+      const intake = state.intakes.find(
+        (row) => row.id === intakeId && (!guildId || row.guildId === guildId),
+      );
+      if (!intake) fail("intake_not_found");
       requireOperator(state, intake.guildId, actorId);
       if (intake.status !== "preview") fail("intake_not_preview");
       if (!PLACED.has(area)) fail("intake_bad_area");
@@ -172,9 +176,11 @@ export function intakeFixtureMethods(state) {
       tab.area = area;
       return { ok: true, area: tab.area };
     },
-    async commitIntake({ intakeId, actorId }) {
-      const intake = state.intakes.find((row) => row.id === intakeId);
-      if (!intake) fail("intake_missing");
+    async commitIntake({ intakeId, actorId, guildId }) {
+      const intake = state.intakes.find(
+        (row) => row.id === intakeId && (!guildId || row.guildId === guildId),
+      );
+      if (!intake) fail("intake_not_found");
       requireOperator(state, intake.guildId, actorId);
       if (intake.status !== "preview") fail("intake_not_preview");
       const unplaced = state.sheetTabs.some((row) => row.intakeId === intakeId && row.area === "unplaced");
@@ -183,9 +189,11 @@ export function intakeFixtureMethods(state) {
       intake.committedAt = new Date().toISOString();
       return { ok: true, status: intake.status };
     },
-    async intakePreview(intakeId, userId) {
-      const intake = state.intakes.find((row) => row.id === intakeId);
-      if (!intake) fail("intake_missing");
+    async intakePreview(intakeId, userId, guildId) {
+      const intake = state.intakes.find(
+        (row) => row.id === intakeId && (!guildId || row.guildId === guildId),
+      );
+      if (!intake) fail("intake_not_found");
       const member = requireMember(state, intake.guildId, userId);
       if (intake.status !== "committed" && member.role !== "operator") fail("intake_forbidden");
       return publicIntake(intake, state.sheetTabs, state.rosterProposals, state.intakeCharacters);
@@ -219,15 +227,17 @@ export function intakeFixtureMethods(state) {
         cells: tab.cells.slice(0, 200),
       };
     },
-    async listRosterProposals(intakeId, userId) {
-      const intake = state.intakes.find((row) => row.id === intakeId);
-      if (!intake) fail("intake_missing");
+    async listRosterProposals(intakeId, userId, guildId) {
+      const intake = state.intakes.find(
+        (row) => row.id === intakeId && (!guildId || row.guildId === guildId),
+      );
+      if (!intake) fail("intake_not_found");
       requireOperator(state, intake.guildId, userId);
       return publicIntake(intake, state.sheetTabs, state.rosterProposals, state.intakeCharacters).roster;
     },
-    async decideRosterProposal({ id, accept, actorId }) {
+    async decideRosterProposal({ id, accept, actorId, guildId }) {
       const proposal = state.rosterProposals.find((row) => String(row.id) === String(id));
-      if (!proposal) fail("intake_roster_missing");
+      if (!proposal || (guildId && proposal.guildId !== guildId)) fail("intake_not_found");
       requireOperator(state, proposal.guildId, actorId);
       if (proposal.status !== "proposed") fail("intake_roster_decided");
       proposal.status = accept ? "accepted" : "rejected";

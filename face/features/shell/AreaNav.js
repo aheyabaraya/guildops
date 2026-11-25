@@ -6,7 +6,7 @@ export function AreaNav({ guild, role, state }) {
   const extras = Object.entries(AREAS).filter(([id, meta]) => !MAIN_AREAS.includes(id) && meta.roles.includes(role));
   return (
     <nav className="area-nav" id="area-nav">
-      <Link className="brand" href="/" prefetch data-nav="home">
+      <Link className="brand" href="/" data-nav="home">
         GuildOps
       </Link>
       {MAIN_AREAS.map((id) => (
@@ -14,7 +14,6 @@ export function AreaNav({ guild, role, state }) {
           key={id}
           className="nav-main"
           href={faceHref(guild, { ...state, area: id, tab: "", sort: "" })}
-          prefetch
           data-nav="area"
           aria-current={state.area === id ? "page" : undefined}
         >
@@ -28,7 +27,6 @@ export function AreaNav({ guild, role, state }) {
           key={id}
           className="nav-extra"
           href={faceHref(guild, { ...state, area: id, tab: "", sort: "" })}
-          prefetch
           data-nav="area"
           aria-current={state.area === id ? "page" : undefined}
         >

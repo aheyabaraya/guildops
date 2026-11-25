@@ -681,6 +681,72 @@ def invoker_on_conflict_reasons(sql: str) -> list[str]:
     return []
 
 
+INSERT_SESSION_GRANT_RE = re.compile(
+    r"^(grant|revoke)\s+(?:all|execute)\b.*\bon\s+function\s+"
+    r"(?:[A-Za-z_][A-Za-z0-9_]*\s*\.\s*)?insert_session\b",
+    re.IGNORECASE,
+)
+P_ACTOR_FIRST_RE = re.compile(
+    r"^if\s+nullif\s*\(\s*current_setting\s*\(\s*'app\.user_id'",
+    re.IGNORECASE,
+)
+
+
+def hardening_reasons(sql: str) -> list[str]:
+    """Require p_actor definers to bind app.user_id; insert_session not executable by app."""
+    reasons: list[str] = []
+    latest: dict[str, tuple[str, str, str]] = {}
+    text = strip_sql_comments(sql)
+    for match in CREATE_FN_RE.finditer(text):
+        rest = text[match.start() :]
+        name_match = CREATE_FN_NAME_RE.search(rest)
+        if not name_match:
+            continue
+        name = name_match.group(2).lower()
+        as_match = re.search(r"\bas\s+\$\$", rest, re.IGNORECASE)
+        if not as_match:
+            continue
+        header = rest[: as_match.start()]
+        body_start = as_match.end()
+        end = rest.find("$$", body_start)
+        if end < 0:
+            continue
+        body = rest[body_start:end]
+        security = (
+            "definer"
+            if re.search(r"security\s+definer", header, re.IGNORECASE)
+            else "invoker"
+        )
+        latest[name] = (header, security, body)
+    for header, security, body in latest.values():
+        if security != "definer":
+            continue
+        if not re.search(r"\bp_actor\b", header, re.IGNORECASE):
+            continue
+        begin_match = re.search(r"\bbegin\b", body, re.IGNORECASE)
+        if not begin_match:
+            reasons.append("p_actor_not_bound")
+            break
+        after = re.sub(r"\s+", " ", body[begin_match.end() :]).strip()
+        if not P_ACTOR_FIRST_RE.match(after):
+            reasons.append("p_actor_not_bound")
+            break
+        if "actor_mismatch" not in after.lower() or "p_actor" not in after.lower():
+            reasons.append("p_actor_not_bound")
+            break
+    granted = False
+    for stmt in _grant_revoke_statements(sql):
+        compact = re.sub(r"\s+", " ", stmt).strip()
+        if not INSERT_SESSION_GRANT_RE.match(compact):
+            continue
+        if not re.search(r"\bguildops_app\b", compact, re.IGNORECASE):
+            continue
+        granted = compact.lower().startswith("grant")
+    if granted:
+        reasons.append("insert_session_granted_to_app")
+    return _unique(reasons)
+
+
 def load_v07_sql_files() -> dict[str, str] | None:
     folder = ROOT / "schema" / "v07"
     try:
@@ -711,6 +777,7 @@ REQUIRED_V07_SQL = (
     "016_read_models.sql",
     "017_face_read.sql",
     "018_login_role_default.sql",
+    "019_hardening.sql",
 )
 
 RM_TABLES = frozenset(
@@ -750,6 +817,7 @@ def repo_reasons(files: dict[str, str] | None = None) -> list[str]:
     read_models_sql = files["016_read_models.sql"]
     face_read_sql = files["017_face_read.sql"]
     login_role_sql = files["018_login_role_default.sql"]
+    hardening_sql = files["019_hardening.sql"]
     reasons = evaluate(tenancy_sql, rls_sql, complete=True)
     reasons += seed_reasons(seed_sql)
     reasons += extra_reasons(extra_sql)
@@ -762,11 +830,15 @@ def repo_reasons(files: dict[str, str] | None = None) -> list[str]:
     reasons += extra_reasons(read_models_sql)
     reasons += extra_reasons(face_read_sql)
     reasons += extra_reasons(login_role_sql)
+    reasons += extra_reasons(hardening_sql)
     reasons += split_function_reasons(profiles_sql)
-    reasons += read_model_reasons(read_models_sql + "\n" + face_read_sql + "\n" + login_role_sql)
+    reasons += read_model_reasons(
+        read_models_sql + "\n" + face_read_sql + "\n" + login_role_sql + "\n" + hardening_sql
+    )
     combined = "\n".join(files[name] for name in sorted(files))
     reasons += privilege_reasons(combined)
     reasons += invoker_on_conflict_reasons(combined)
+    reasons += hardening_reasons(combined)
     return _unique(reasons)
 
 

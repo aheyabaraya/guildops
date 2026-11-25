@@ -381,6 +381,35 @@ export function createFixtureStore() {
       bump();
       return { ok: true, userId, guildId: invite.guildId, role: invite.role };
     },
+    async redeemInviteCreateSession({ inviteHash, sessionHash, expiresAt, ipHash }) {
+      const invite = state.invites.find((row) => sameHash(row.codeHash, inviteHash));
+      if (!invite) return { ok: false, reason: "invalid" };
+      if (invite.usedAt) return { ok: false, reason: "used" };
+      const expires = invite.expiresAt instanceof Date ? invite.expiresAt : new Date(invite.expiresAt);
+      if (expires.getTime() <= Date.now()) return { ok: false, reason: "expired" };
+      const userId = randomUUID();
+      state.users.push({ id: userId, displayName: "synthetic-invitee", isAdmin: false });
+      state.memberships.push({
+        userId,
+        guildId: invite.guildId,
+        role: invite.role,
+        characterId: invite.characterId || null,
+      });
+      invite.usedAt = new Date();
+      invite.usedBy = userId;
+      state.sessions.push({
+        id: randomUUID(),
+        userId,
+        tokenHash: sessionHash,
+        provider: "invite",
+        createdAt: new Date(),
+        expiresAt,
+        revokedAt: null,
+        ipHash: ipHash || null,
+      });
+      bump();
+      return { ok: true, userId, guildId: invite.guildId, role: invite.role, guild_slug: invite.guildId };
+    },
     async findSession(tokenHash) {
       const row = state.sessions.find((item) => sameHash(item.tokenHash, tokenHash));
       return row ? { ...row, tokenHash: row.tokenHash } : null;
@@ -401,6 +430,12 @@ export function createFixtureStore() {
     async revokeSession(id) {
       const row = state.sessions.find((item) => item.id === id);
       if (row) row.revokedAt = new Date();
+    },
+    async revokeAllSessions(userId) {
+      const now = new Date();
+      for (const row of state.sessions) {
+        if (row.userId === userId && !row.revokedAt) row.revokedAt = now;
+      }
     },
     async membership(userId, guildId) {
       const row = state.memberships.find((item) => item.userId === userId && item.guildId === guildId);

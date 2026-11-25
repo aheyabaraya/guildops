@@ -9,7 +9,7 @@ export function TabNav({ guild, state, tabs, current }) {
         <Link
           key={id}
           href={faceHref(guild, { ...state, tab: id })}
-          prefetch
+          prefetch={false}
           data-nav="tab"
           aria-current={current === id ? "page" : undefined}
         >

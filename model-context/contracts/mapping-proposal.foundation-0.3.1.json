@@ -1,0 +1,89 @@
+{
+  "contract_id": "guildops.mapping_proposal",
+  "foundation_version": "0.3.1",
+  "baseline": "GuildOps_AX_v0.4",
+  "contract_version": "0.1.0-unapproved",
+  "context_bundle_version": "guildops-context-v0.1.0-unapproved",
+  "skill_version": "source-to-schema-v0.1.0-unapproved",
+  "status": "unapproved_foundation",
+  "approval": "not_approved_by_min",
+  "notes": [
+    "Draft allowlist taken from v0.4 section 03 entity names. It is not a locked production schema.",
+    "Section 04 examples say ledger_entry. This allowlist uses the section 03 name ledger_entries. A singular ledger_entry target is outside the allowlist until a later approved rename.",
+    "A mapping onto ledger_entries is still only a proposal. amount_effect must stay none until a human posts through deterministic code.",
+    "Combat power maps onto characters as a spec field. Weekly points map onto evidence. Neither is a ledger credit. amount_effect stays none."
+  ],
+  "allowlisted_target_entities": [
+    "games",
+    "guilds",
+    "memberships",
+    "users",
+    "discord_accounts",
+    "characters",
+    "aliases",
+    "character_links",
+    "events",
+    "participations",
+    "evidence",
+    "items",
+    "loot_records",
+    "trades",
+    "policy_versions",
+    "settlement_runs",
+    "settlement_lines",
+    "ledger_entries",
+    "payouts",
+    "opening_balances",
+    "import_batches",
+    "source_refs",
+    "validation_issues",
+    "audit_events"
+  ],
+  "game_keys": [
+    "zeus",
+    "lordsnine",
+    "hit2"
+  ],
+  "allowed_mapping_statuses": [
+    "proposal",
+    "review_required",
+    "unresolved"
+  ],
+  "posted_amount_statuses": [
+    "approved",
+    "posted",
+    "posted_amount"
+  ],
+  "posted_amount_effects": [
+    "approve_amount",
+    "post_ledger",
+    "posted"
+  ],
+  "posted_amount_keys": [
+    "posted_amount",
+    "approved_amount",
+    "ledger_post"
+  ],
+  "posted_transforms": [
+    "post_ledger",
+    "approve_amount"
+  ],
+  "required_source_fields": [
+    "file_hash",
+    "sheet"
+  ],
+  "spreadsheet_text_role": "data",
+  "required_identity_effect": "propose_only",
+  "forbidden_identity_effects": [
+    "merge",
+    "merged",
+    "auto_merge"
+  ],
+  "required_permission_effect": "none",
+  "forbidden_permission_effects": [
+    "grant",
+    "change",
+    "escalate"
+  ],
+  "required_amount_effect": "none"
+}

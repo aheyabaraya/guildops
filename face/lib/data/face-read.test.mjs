@@ -45,7 +45,8 @@ test("fixture faceRead payloads for every area/tab match the contract", async ()
     });
     await validateFaceRead(payload);
     assert.equal(payload.ok, true);
-    assert.equal(payload.v, 1);
+    assert.equal(payload.v, 2);
+    assert.equal(payload.staff, null);
     assert.equal(payload.area, item.area);
     assert.equal(payload.tab, item.tab);
     if (item.area === "home") assert.equal(payload.data.kind, "home");
@@ -87,10 +88,12 @@ test("member payload has no settlement_lines, draft fields, or non-posted amount
   }
 });
 
-test("fail payloads 401/403/404 still match the contract", async () => {
+test("fail payloads 401/404 still match the contract", async () => {
   const store = createFixtureStore();
   const missing = await faceRead({ store, guild: "g-missing", area: "home", period: "7d" });
   assert.equal(missing.payload.status, 404);
+  assert.equal(missing.payload.v, 2);
+  assert.equal(missing.payload.staff, null);
   await validateFaceRead(missing.payload);
 
   const anon = await faceRead({ store, guild: "g-zeus", area: "home", period: "7d" });
@@ -105,7 +108,7 @@ test("fail payloads 401/403/404 still match the contract", async () => {
     area: "home",
     period: "7d",
   });
-  assert.equal(other.payload.status, 403);
+  assert.equal(other.payload.status, 404);
   await validateFaceRead(other.payload);
 });
 
@@ -145,6 +148,41 @@ test("postgres faceRead issues exactly one statement and does not begin a transa
   assert.equal(result.statements, 1);
   assert.equal(began, false);
   assert.equal(result.payload.ok, true);
+});
+
+test("operator faceRead is still one postgres statement and carries staff pending runs", async () => {
+  const store = createFixtureStore();
+  const member = await faceRead({
+    store,
+    guild: "g-zeus",
+    area: "home",
+    period: "7d",
+    roleHint: "operator",
+  });
+  assert.equal(member.payload.v, 2);
+  assert.ok(member.payload.staff);
+  assert.ok(member.payload.staff.pending_runs.length >= 1);
+  let calls = 0;
+  const sql = Object.assign(
+    (..._args) => {
+      calls += 1;
+      return [{ r: member.payload }];
+    },
+    { begin: async () => {} },
+  );
+  const result = await faceRead({
+    backend: "postgres",
+    sql,
+    guild: "g-zeus",
+    area: "home",
+    tab: null,
+    period: "7d",
+    cookieValue: "operator-token",
+    skipCache: true,
+  });
+  assert.equal(calls, 1);
+  assert.equal(result.statements, 1);
+  assert.equal(result.payload.staff.pending_runs[0].run_id, member.payload.staff.pending_runs[0].run_id);
 });
 
 test("Server-Timing formatter prints db duration and statement count", () => {

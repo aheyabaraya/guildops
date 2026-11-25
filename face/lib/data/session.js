@@ -1,7 +1,23 @@
 import { createHash, randomBytes } from "node:crypto";
 
+export const SESSION_MAX_AGE = 14 * 86400;
+export const INVITE_MAX_AGE = 10 * 60;
+export const IP_SALT_FALLBACK = "guildops-ip-salt";
+
+export function isProduction() {
+  return process.env.NODE_ENV === "production";
+}
+
+export function sessionCookieName() {
+  return isProduction() ? "__Host-go_session" : "go_session";
+}
+
+export function inviteCookieName() {
+  return isProduction() ? "__Host-go_invite" : "go_invite";
+}
+
+/** Non-production cookie name. Prefer sessionCookieName() for reads and writes. */
 export const COOKIE = "go_session";
-export const SESSION_MAX_AGE = 30 * 86400;
 
 export function hash(token) {
   return createHash("sha256").update(String(token || ""), "utf8").digest();
@@ -28,14 +44,32 @@ export function allowDevRoleOverride() {
   return true;
 }
 
-export function sessionCookieOptions() {
+function hostCookieOptions(maxAge) {
   return {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production" && process.env.GUILDOPS_FACE_DEV_ROLE !== "1",
+    secure: isProduction(),
     sameSite: "lax",
     path: "/",
-    maxAge: SESSION_MAX_AGE,
+    maxAge,
   };
+}
+
+export function sessionCookieOptions() {
+  return hostCookieOptions(SESSION_MAX_AGE);
+}
+
+export function inviteCookieOptions() {
+  return hostCookieOptions(INVITE_MAX_AGE);
+}
+
+export function clientIpHash(request) {
+  const forwarded = request?.headers?.get?.("x-forwarded-for") || "";
+  const ip =
+    forwarded.split(",")[0].trim() ||
+    request?.headers?.get?.("x-real-ip") ||
+    "0.0.0.0";
+  const salt = process.env.GUILDOPS_IP_SALT || IP_SALT_FALLBACK;
+  return hash(String(ip) + salt);
 }
 
 export async function createSession(store, userId, provider = "invite") {
@@ -47,6 +81,18 @@ export async function createSession(store, userId, provider = "invite") {
     expiresAt: new Date(Date.now() + SESSION_MAX_AGE * 1000),
   });
   return token;
+}
+
+export async function redeemInviteCreateSession(store, { inviteToken, expiresAt, ipHash }) {
+  const sessionToken = newToken();
+  const result = await store.redeemInviteCreateSession({
+    inviteHash: hash(inviteToken),
+    sessionHash: hash(sessionToken),
+    expiresAt: expiresAt || new Date(Date.now() + SESSION_MAX_AGE * 1000),
+    ipHash: ipHash || hash("0.0.0.0" + (process.env.GUILDOPS_IP_SALT || IP_SALT_FALLBACK)),
+  });
+  if (!result?.ok) return result;
+  return { ...result, sessionToken };
 }
 
 export async function readSession(store, cookieValue) {

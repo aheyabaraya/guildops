@@ -97,6 +97,7 @@ class PrDocsCheckTest(unittest.TestCase):
             "model-context/MODEL_CONTEXT.md",
             "model-context/contracts/mapping-proposal.v0.1.unapproved.json",
             "model-context/contracts/mapping-proposal.foundation-0.3.0.json",
+            "model-context/contracts/mapping-proposal.foundation-0.3.1.json",
             "ax-agent/model-context/SHARED.md",
             "goals/archive/README.md",
             "check/check_mapping_proposal.py",

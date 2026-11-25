@@ -11,6 +11,8 @@ import {
   readSession,
   requireGuildRole,
   revokeSession,
+  sessionCookieName,
+  sessionCookieOptions,
 } from "./session.js";
 
 function restoreEnv(key, value) {
@@ -214,6 +216,17 @@ test("no session on a non-demo guild is 401", async () => {
     store,
   });
   assert.equal(access.status, 401);
+});
+
+test("production cookie options stay secure even with GUILDOPS_FACE_DEV_ROLE=1", () => {
+  process.env.NODE_ENV = "production";
+  process.env.GUILDOPS_FACE_DEV_ROLE = "1";
+  const options = sessionCookieOptions();
+  assert.equal(options.secure, true);
+  assert.equal(options.httpOnly, true);
+  assert.equal(options.path, "/");
+  assert.equal("domain" in options, false);
+  assert.equal(sessionCookieName().startsWith("__Host-"), true);
 });
 
 test("same-origin CSRF accepts matching Origin and rejects a different host", () => {

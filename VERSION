@@ -1,9 +1,9 @@
-foundation_version=0.3.0
+foundation_version=0.3.1
 baseline=GuildOps_AX_v0.4
 design_addendum=GuildOps_AX_v0.5_service_face
 stack_addendum=GuildOps_AX_v0.6_next_sql
 direction_addendum=GuildOps_AX_v0.7_direction
-contract_file=model-context/contracts/mapping-proposal.foundation-0.3.0.json
+contract_file=model-context/contracts/mapping-proposal.foundation-0.3.1.json
 contract_version=0.1.0-unapproved
 context_bundle_version=guildops-context-v0.1.0-unapproved
 skill_version=source-to-schema-v0.1.0-unapproved

@@ -23,9 +23,14 @@ function storeError(err) {
   if (code === "intake_unplaced_tabs") return fail("intake_unplaced_tabs", 409);
   if (code === "intake_not_operator") return fail("intake_not_operator", 403);
   if (code === "intake_forbidden") return fail("intake_forbidden", 403);
+  if (code === "intake_not_found" || code === "intake_missing") return fail("intake_not_found", 404);
+  if (code === "intake_file_rejected") return fail("intake_file_rejected", 400);
   const text = String(err?.message || "");
   if (text.includes("intake_unplaced_tabs")) return fail("intake_unplaced_tabs", 409);
   if (text.includes("intake_not_operator")) return fail("intake_not_operator", 403);
+  if (text.includes("intake_not_found") || text.includes("intake_missing")) {
+    return fail("intake_not_found", 404);
+  }
   return fail(code || "intake_failed", 400);
 }
 
@@ -47,9 +52,12 @@ function classifyParsed(tabs) {
       formulaCells: row.formula_cells || 0,
       literalCells: row.literal_cells || 0,
       evidence: row.evidence || [],
-      flags: row.flags || [],
+      flags: tab.truncated && !(row.flags || []).includes("truncated")
+        ? [...(row.flags || []), "truncated"]
+        : row.flags || [],
       status: row.status || "proposed",
       amountEffect: row.amount_effect || "none",
+      truncated: Boolean(tab.truncated),
     };
   });
 }
@@ -69,7 +77,7 @@ export async function GET(request, context) {
   const userId = access.session?.userId;
   try {
     if (view === "preview") {
-      const preview = await access.store.intakePreview(url.searchParams.get("intake_id"), userId);
+      const preview = await access.store.intakePreview(url.searchParams.get("intake_id"), userId, guild);
       return json({ ok: true, preview });
     }
     if (view === "tab") {
@@ -77,7 +85,11 @@ export async function GET(request, context) {
       return json({ ok: true, tab });
     }
     if (view === "roster") {
-      const roster = await access.store.listRosterProposals(url.searchParams.get("intake_id"), userId);
+      const roster = await access.store.listRosterProposals(
+        url.searchParams.get("intake_id"),
+        userId,
+        guild,
+      );
       return json({ ok: true, roster });
     }
     const tabs = await access.store.listSourceTabs(guild, userId);
@@ -117,8 +129,9 @@ export async function POST(request, context) {
         tabIndex: Number(form.get("tab_index")),
         area: String(form.get("area") || ""),
         actorId,
+        guildId: guild,
       });
-      const preview = await access.store.intakePreview(String(form.get("intake_id") || ""), actorId);
+      const preview = await access.store.intakePreview(String(form.get("intake_id") || ""), actorId, guild);
       await invalidateGuild(guild);
       return json({ ok: true, preview });
     }
@@ -126,8 +139,9 @@ export async function POST(request, context) {
       await access.store.commitIntake({
         intakeId: String(form.get("intake_id") || ""),
         actorId,
+        guildId: guild,
       });
-      const preview = await access.store.intakePreview(String(form.get("intake_id") || ""), actorId);
+      const preview = await access.store.intakePreview(String(form.get("intake_id") || ""), actorId, guild);
       await invalidateGuild(guild);
       return json({ ok: true, preview });
     }
@@ -136,6 +150,7 @@ export async function POST(request, context) {
         id: String(form.get("proposal_id") || ""),
         accept: String(form.get("accept") || "") === "1",
         actorId,
+        guildId: guild,
       });
       await invalidateGuild(guild);
       return json({ ok: true, ...result });

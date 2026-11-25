@@ -12,18 +12,18 @@
 
 | 키 | 값 | 파일 |
 | --- | --- | --- |
-| 파운데이션 | `0.3.0` | `VERSION` (2026-11-24, v0.7 기능 PR #13) |
+| 파운데이션 | `0.3.1` | `VERSION` (2026-11-25, 플랜 21 보안 강화) |
 | 기준선 | GuildOps AX v0.4, 2026-11-20 | `sources/` |
 | 설계 추가본 | GuildOps AX v0.5 서비스 면 | `sources/implementation/GuildOps_AX_Service_Face_and_Graph_v0.5.md` |
 | 스택 추가본 | GuildOps AX v0.6 Next 면과 SQL | `sources/implementation/GuildOps_AX_Service_Face_Next_and_SQL_v0.6.md` |
 | 방향 추가본 | GuildOps AX v0.7 방향(2026-11-24, D50–D60, 채택) | `sources/implementation/GuildOps_AX_Direction_v0.7.md`, `VERSION`의 `direction_addendum` |
-| 계약 파일 | `model-context/contracts/mapping-proposal.foundation-0.3.0.json` | `VERSION`의 `contract_file`. 이전 파일 `mapping-proposal.v0.1.unapproved.json`은 0.2.8 기록 |
+| 계약 파일 | `model-context/contracts/mapping-proposal.foundation-0.3.1.json` | `VERSION`의 `contract_file`. 이전 파일 `mapping-proposal.v0.1.unapproved.json`은 0.2.8 기록 |
 | 매핑 계약 | `0.1.0-unapproved` | `model-context/contracts/mapping-proposal.foundation-0.3.0.json` |
 | 컨텍스트 번들 | `guildops-context-v0.1.0-unapproved` | 같은 계약과 `model-context/MODEL_CONTEXT.md` |
 | 스킬 | `source-to-schema-v0.1.0-unapproved` | `skills/source-to-schema/SKILL.md` |
 | 계약 상태 | `unapproved_foundation` | `VERSION`의 `contract_status` |
 
-칸·시트 현재본(기계 버전과 별개 이름): `sources/docs/DASHBOARD_SPEC.md`, `sources/docs/SHEET_MERGE.md`. 화면 설계는 `sources/docs/SCREEN_DESIGN.md`(2026-11-24 채택). 플랜 14가 `face/`를 그 화면에 맞췄다. DB 설계는 `sources/docs/DB_TENANCY_v0.7.md`. 플랜 16a SQL은 `schema/v07/`이다. 적용은 `./bin/guildops-v07-apply`다. 플랜 16 프로필·분배는 `007_profiles_and_splits.sql`과 `008_seed_profiles.sql`이다. 플랜 15a 세션·데이터 층은 `face/lib/data/`다. 플랜 15a2 앱 역할은 `schema/v07/005_app_role.sql`이다. 플랜 15b 사용량 화면은 `/admin/usage`다. 플랜 17 스크린샷 읽기는 `face/lib/screenshot/`과 `009_screenshot_writes.sql`이다. 플랜 20b는 `faceRead` 한 번 읽기와 `sin1` 캐시다. 열린 목표는 `goals/v0.7-direction.md`. 파운데이션은 `0.2.8`이다. D13·D47·D46은 철회. 지금 동작 문서: `sources/docs/FUNCTIONAL_SPEC.md`, `sources/docs/REQUIREMENTS.md`, `sources/docs/ARCHITECTURE.md`. v0.4·v0.5·v0.6 본문은 그대로다.
+칸·시트 현재본(기계 버전과 별개 이름): `sources/docs/DASHBOARD_SPEC.md`, `sources/docs/SHEET_MERGE.md`. 화면 설계는 `sources/docs/SCREEN_DESIGN.md`(2026-11-24 채택). 플랜 14가 `face/`를 그 화면에 맞췄다. DB 설계는 `sources/docs/DB_TENANCY_v0.7.md`. 플랜 16a SQL은 `schema/v07/`이다. 적용은 `./bin/guildops-v07-apply`다. 플랜 16 프로필·분배는 `007_profiles_and_splits.sql`과 `008_seed_profiles.sql`이다. 플랜 15a 세션·데이터 층은 `face/lib/data/`다. 플랜 15a2 앱 역할은 `schema/v07/005_app_role.sql`이다. 플랜 15b 사용량 화면은 `/admin/usage`다. 플랜 17 스크린샷 읽기는 `face/lib/screenshot/`과 `009_screenshot_writes.sql`이다. 플랜 20b는 `faceRead` 한 번 읽기와 `sin1` 캐시다. 플랜 21b는 면 경화(초대 확인, `__Host-` 쿠키, zip·이미지 상한, CSP, `face_read` v2). 열린 목표는 `goals/v0.7-direction.md`. 파운데이션은 `0.3.0`이다. D13·D47·D46은 철회. 지금 동작 문서: `sources/docs/FUNCTIONAL_SPEC.md`, `sources/docs/REQUIREMENTS.md`, `sources/docs/ARCHITECTURE.md`. v0.4·v0.5·v0.6 본문은 그대로다.
 
 ## 이력
 

@@ -20,7 +20,8 @@ python3 check/test_check_mapping_proposal.py
 
 ## 파일
 
-- `mapping-proposal.foundation-0.3.0.json` — 현재(2026-11-24, 파운데이션 0.3.0). 규칙은 0.1.0-unapproved 그대로.
+- `mapping-proposal.foundation-0.3.1.json` — 현재(2026-11-25, 파운데이션 0.3.1). 규칙은 0.1.0-unapproved 그대로.
+- `mapping-proposal.foundation-0.3.0.json` — 0.3.0 기록.
 - `mapping-proposal.v0.1.unapproved.json` — 0.2.8 때 파일. 지우지 않고 기록으로 둔다.
 
 어느 파일이 현재인지는 `VERSION`의 `contract_file`이 정한다. 검사기는 그 값을 읽는다.

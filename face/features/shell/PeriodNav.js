@@ -9,7 +9,7 @@ export function PeriodNav({ guild, state }) {
         <Link
           key={item.key}
           href={faceHref(guild, { ...state, period: item.key })}
-          prefetch
+          prefetch={false}
           data-nav="period"
           aria-current={state.period === item.key ? "true" : undefined}
         >
