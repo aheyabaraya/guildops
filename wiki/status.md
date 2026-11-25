@@ -1,6 +1,6 @@
 # 위키 상태
 
-갱신: 파운데이션 `0.3.0`. 목적과 분리된 구현 상태는 `STATUS.md`와 같다. 문서 지도는 `wiki/INDEX.md`다. 끝난 플랜은 `goals/archive/`다. `ax-guildops`에 `public` 표가 있다. v0.7 테넌트 SQL은 `schema/v07/`이다. 기본 `serve`는 SQLite다. `serve --remote`는 DualConn이다. 조회는 캐시, 쓰기는 원격이다.
+갱신: 파운데이션 `0.3.1`. 목적과 분리된 구현 상태는 `STATUS.md`와 같다. 문서 지도는 `wiki/INDEX.md`다. 끝난 플랜은 `goals/archive/`다. `ax-guildops`에 `public` 표가 있다. v0.7 테넌트 SQL은 `schema/v07/`이다. 기본 `serve`는 SQLite다. `serve --remote`는 DualConn이다. 조회는 캐시, 쓰기는 원격이다.
 
 ## 있는 것
 

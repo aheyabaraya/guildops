@@ -7,7 +7,7 @@
 ## 읽을 것
 
 - `ax-agent/model-context/applications/guildops-service.json`
-- `model-context/contracts/mapping-proposal.foundation-0.3.0.json`
+- `model-context/contracts/mapping-proposal.foundation-0.3.1.json`
 - `AGENTS.md`
 
 ## 읽지 말 것

@@ -12,12 +12,12 @@
 
 | 키 | 값 | 파일 |
 | --- | --- | --- |
-| 파운데이션 | `0.3.0` | `VERSION` (2026-11-24, v0.7 기능 PR #13) |
+| 파운데이션 | `0.3.1` | `VERSION` (2026-11-25, 플랜 21 보안 강화) |
 | 기준선 | GuildOps AX v0.4, 2026-11-20 | `sources/` |
 | 설계 추가본 | GuildOps AX v0.5 서비스 면 | `sources/implementation/GuildOps_AX_Service_Face_and_Graph_v0.5.md` |
 | 스택 추가본 | GuildOps AX v0.6 Next 면과 SQL | `sources/implementation/GuildOps_AX_Service_Face_Next_and_SQL_v0.6.md` |
 | 방향 추가본 | GuildOps AX v0.7 방향(2026-11-24, D50–D60, 채택) | `sources/implementation/GuildOps_AX_Direction_v0.7.md`, `VERSION`의 `direction_addendum` |
-| 계약 파일 | `model-context/contracts/mapping-proposal.foundation-0.3.0.json` | `VERSION`의 `contract_file`. 이전 파일 `mapping-proposal.v0.1.unapproved.json`은 0.2.8 기록 |
+| 계약 파일 | `model-context/contracts/mapping-proposal.foundation-0.3.1.json` | `VERSION`의 `contract_file`. 이전 파일 `mapping-proposal.v0.1.unapproved.json`은 0.2.8 기록 |
 | 매핑 계약 | `0.1.0-unapproved` | `model-context/contracts/mapping-proposal.foundation-0.3.0.json` |
 | 컨텍스트 번들 | `guildops-context-v0.1.0-unapproved` | 같은 계약과 `model-context/MODEL_CONTEXT.md` |
 | 스킬 | `source-to-schema-v0.1.0-unapproved` | `skills/source-to-schema/SKILL.md` |
