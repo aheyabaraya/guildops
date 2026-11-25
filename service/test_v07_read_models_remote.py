@@ -690,7 +690,7 @@ class V07ReadModelsRemoteTest(unittest.TestCase):
 
         other = self.payloads["other_guild"]
         self.assertFalse(other.get("ok"))
-        self.assertEqual(int(other.get("status")), 403)
+        self.assertEqual(int(other.get("status")), 404)  # v2: non-member gets 404 (D69, S16)
         self.assertIsNone(other.get("data"))
 
         unknown = self.payloads["unknown_guild"]

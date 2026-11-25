@@ -335,6 +335,75 @@ $$;
         reasons = self.mod.read_model_reasons(sql)
         self.assertIn("face_read_not_invoker", reasons)
 
+    def test_definer_p_actor_without_session_bind_is_rejected(self):
+        sql = HEADER + """
+create function guildops_v07.place_bid(p_auction uuid, p_actor uuid)
+returns void
+language plpgsql
+security definer
+set search_path = guildops_v07, pg_temp
+as $$
+begin
+  perform 1;
+end;
+$$;
+"""
+        reasons = self.mod.hardening_reasons(sql)
+        self.assertIn("p_actor_not_bound", reasons)
+
+    def test_definer_p_actor_null_guard_is_rejected(self):
+        sql = HEADER + """
+create function guildops_v07.close_auction(p_auction uuid, p_actor uuid)
+returns int
+language plpgsql
+security definer
+set search_path = guildops_v07, pg_temp
+as $$
+declare
+  v_session uuid;
+begin
+  v_session := nullif(current_setting('app.user_id', true), '')::uuid;
+  if v_session is not null and v_session is distinct from p_actor then
+    raise exception 'not_operator';
+  end if;
+  return 0;
+end;
+$$;
+"""
+        reasons = self.mod.hardening_reasons(sql)
+        self.assertIn("p_actor_not_bound", reasons)
+
+    def test_definer_p_actor_bound_to_session_is_accepted(self):
+        sql = HEADER + """
+create function guildops_v07.place_bid(p_auction uuid, p_actor uuid)
+returns void
+language plpgsql
+security definer
+set search_path = guildops_v07, pg_temp
+as $$
+begin
+  if nullif(current_setting('app.user_id', true), '')::uuid is distinct from p_actor then
+    raise exception 'actor_mismatch';
+  end if;
+end;
+$$;
+"""
+        self.assertEqual(self.mod.hardening_reasons(sql), [])
+
+    def test_insert_session_execute_grant_to_app_is_rejected(self):
+        sql = HEADER + """
+grant execute on function guildops_v07.insert_session(uuid, bytea, text, timestamptz) to guildops_app;
+"""
+        reasons = self.mod.hardening_reasons(sql)
+        self.assertIn("insert_session_granted_to_app", reasons)
+
+    def test_insert_session_revoke_after_grant_is_accepted(self):
+        sql = HEADER + """
+grant execute on function guildops_v07.insert_session(uuid, bytea, text, timestamptz) to guildops_app;
+revoke all on function guildops_v07.insert_session(uuid, bytea, text, timestamptz) from guildops_app;
+"""
+        self.assertEqual(self.mod.hardening_reasons(sql), [])
+
 
 RM_TABLES_SQL = """
 create table guildops_v07.rm_guild_version (
