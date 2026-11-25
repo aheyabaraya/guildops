@@ -1,6 +1,6 @@
 # Plan 21a — DB hardening and read cost (parallel run)
 
-**Status: open.** Implementer: Grok 4.6, implementation only. Structure fixed by the verifier. Source: `goals/reports/R04-optimization-security-audit.md` (on branch `docs/r03-r04-reports`; findings quoted below so you do not need it). Runs in worktree branch `feat/p21a-db` at the same time as plan 21b (face, main checkout). Decision D69.
+**Status: implemented-pending-apply.** Implementer: Grok 4.6, implementation only. Structure fixed by the verifier. Source: `goals/reports/R04-optimization-security-audit.md` (on branch `docs/r03-r04-reports`; findings quoted below so you do not need it). Runs in worktree branch `feat/p21a-db` at the same time as plan 21b (face, main checkout). Decision D69.
 
 ## Parallel-run contract
 

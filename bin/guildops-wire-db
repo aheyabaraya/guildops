@@ -39,6 +39,7 @@ begin
   end if;
 end \$\$;
 grant guildops_app to $ROLE;
+alter role $ROLE set role guildops_app;
 EOSQL
 supabase db query --linked --agent=yes --file "$SQL" >/dev/null
 rm -f "$SQL"
