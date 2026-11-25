@@ -4,6 +4,7 @@
 
 ## 있는 것
 
+- 2026-11-25 플랜 21b: 초대 확인 POST, `__Host-` 쿠키 14일, zip·이미지 상한, CSP, `face_read` v2 `staff`, 길드 읽기 404. D69는 기존 줄이다. 기계 버전은 `0.3.0` 그대로.
 - 2026-11-24 플랜 20b: Next 면 `/g/[guild]`는 `faceRead` 한 번, 영역 이동은 `next/link`, 함수 지역 `sin1`, 쓰기 뒤 길드 캐시 무효화. D68은 기존 줄이다.
 - 2026-11-24 v0.7 플랜 13–19 완료: 세션 권한, 관리자 사용량, 분배 방식 함수, 스샷 읽기, 입찰·추첨, 계산 역할 시트 넣기(D67). 배포 https://guildops-gray.vercel.app (합성 데모).
 
@@ -23,7 +24,7 @@
 - 칸 규격 `sources/docs/DASHBOARD_SPEC.md`, 병합 `sources/docs/SHEET_MERGE.md`
 - 지금 동작 `sources/docs/FUNCTIONAL_SPEC.md`, `sources/docs/REQUIREMENTS.md`, `sources/docs/ARCHITECTURE.md`. 로컬 확인 주소와 DualConn·표 묶음 다이어그램이 있다
 - 문서 원본은 `sources/`. 매핑 계약은 `model-context/contracts/`. 어댑터는 게임 패키지와 그 `test/`
-- 로컬 Next 면은 내 현황 메인과 길드관리·은행관리·기타메모다. 기간은 1일·7일·1달이다. 분류와 화면 JSON 진입점이 있다. 라이브 면은 `var/`를 읽는다. 테스트 면은 합성이다. 세션 쿠키 `go_session`과 초대 링크, 데모 길드 읽기는 플랜 15a. postgres 트랜잭션은 `guildops_app` 역할로 RLS를 탄다(15a2, `005_app_role.sql`은 저장소에만). 데이터 층은 `face/lib/data/`. 서비스 관리자만 `/admin/usage`를 본다(15b). SQL 분배와 게임 프로필 시드는 플랜 16(`007`/`008`은 이 변경에서 원격 적용하지 않았다). 스크린샷 읽기는 플랜 17(`009`는 저장소에만). 새 D##는 없다.
+- 로컬 Next 면은 내 현황 메인과 길드관리·은행관리·기타메모다. 기간은 1일·7일·1달이다. 분류와 화면 JSON 진입점이 있다. 라이브 면은 `var/`를 읽는다. 테스트 면은 합성이다. 배포 쿠키 `__Host-go_session`(로컬 `go_session`, 14일)과 초대 확인 POST, 데모 길드 읽기는 플랜 15a·21b. postgres 트랜잭션은 `guildops_app` 역할로 RLS를 탄다(15a2, `005_app_role.sql`은 저장소에만). 데이터 층은 `face/lib/data/`. 서비스 관리자만 `/admin/usage`를 본다(15b). SQL 분배와 게임 프로필 시드는 플랜 16(`007`/`008`은 이 변경에서 원격 적용하지 않았다). 스크린샷 읽기는 플랜 17(`009`는 저장소에만). 새 D##는 없다.
 - 채택 D14–D62. D26 한 시트 UI는 철회. D46 종이색은 철회. D47 캡처 구역은 철회(D57). D48은 Next 서버 경로와 입장. D49는 총무가 초안을 만들지 않고, 시트가 없으면 이 시스템에 참석을 적고, 시트가 있으면 로컬 워크북을 이 시스템으로 옮긴다. D44는 Next 면·SQL 정산·Python 어댑터. D45는 몫·은행·챗봇 / 명단 본문 / 줄 목록, 데스크톱 웹.
 - 비공개 소스 원격 `https://github.com/aheyabaraya/guildops`
 
@@ -42,4 +43,4 @@
 
 ## 다음으로 미룬 일
 
-다음 손은 `NEXT.md`다. 파운데이션 0.3.0, v0.7 플랜 13–20 완료. `guildops_v07` 001–018 적용(2026-11-24). `public` 표는 그대로.
+다음 손은 `NEXT.md`다. 파운데이션 0.3.0, v0.7 플랜 13–20 완료. 플랜 21b 면 경화는 이 변경. `guildops_v07` 001–018 적용(2026-11-24). `public` 표는 그대로.

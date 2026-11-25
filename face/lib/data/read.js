@@ -4,7 +4,11 @@ import { getSql, sqlCalls, wrapSql } from "./postgres.js";
 import { buildFixtureFaceRead } from "./face-read-fixture.js";
 import { validateFaceRead } from "./validate.js";
 import { markFaceTiming } from "./timing.js";
-import { guildCacheTag } from "../cache.js";
+import {
+  faceReadCacheKey,
+  readCachedPayload,
+  writeCachedPayload,
+} from "../cache.js";
 
 export async function postgresFaceRead({
   sql,
@@ -24,13 +28,18 @@ export async function postgresFaceRead({
 
 async function cachedPostgresRead(args) {
   const userKey = args.cookieValue ? hash(args.cookieValue).toString("hex") : "anon";
-  const { unstable_cache } = await import("next/cache");
-  const run = unstable_cache(
-    async () => postgresFaceRead(args),
-    ["face-read", args.guild, args.area, args.tab || "", args.period, userKey],
-    { tags: [guildCacheTag(args.guild)], revalidate: 60 },
-  );
-  return run();
+  const key = faceReadCacheKey({
+    guild: args.guild,
+    area: args.area,
+    tab: args.tab,
+    period: args.period,
+    userKey,
+  });
+  const hit = readCachedPayload(key);
+  if (hit) return hit;
+  const payload = await postgresFaceRead(args);
+  writeCachedPayload(key, payload);
+  return payload;
 }
 
 export async function faceRead(opts = {}) {

@@ -17,10 +17,10 @@
 1. **min:** Anthropic API 크레딧이 들어오면 Vercel의 `GUILDOPS_SCREENSHOT_BACKEND`(=off)를 지우고 미리보기를 다시 올려, 배포본 스샷 읽기(API 경로)를 한 번 실제로 돌린다. 그 전까지는 로컬 `claude -p`.
 2. **min:** 게임 프로필 세 개(`unverified`)를 실제 게임과 대조한다.
 3. **min:** 미리보기에서 실제 길드 시트를 시트 넣기로 올리고 초대 링크로 길드원을 들인다. `./bin/guildops-wire-db`는 실행할 때마다 비밀번호를 바꾸므로 그 뒤 다시 배포한다.
-4. R04 최적화·보안 점검 보고(`goals/reports/R04-optimization-security-audit.md`)의 상위 항목을 플랜으로 만든다.
+4. R04 점검의 면 쪽(플랜 21b)은 이 변경에 들어왔다. SQL 쪽(플랜 21a)은 다른 worktree다. 21a 원격 적용은 검증자.
 5. 남은 작은 일: 세션 없는 시트 넣기 POST가 401이 아니라 400, 미리보기 로그에서 `[face_read]` 줄 확인.
 6. Discord 로그인·멤버십은 백로그다(세션 표 provider `discord`).
-7. `wiki/decisions.md`는 D68까지다.
+7. `wiki/decisions.md`는 D69까지다. 이 변경에서 줄을 더하지 않는다.
 
 ## PR 확인
 

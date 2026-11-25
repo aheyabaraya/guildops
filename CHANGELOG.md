@@ -651,3 +651,14 @@
 파운데이션을 `0.2.8`에서 `0.3.0`으로 올린다. 매핑 계약 규칙은 `0.1.0-unapproved` 그대로다. 버전 표기를 담은 새 계약 파일 `model-context/contracts/mapping-proposal.foundation-0.3.0.json`을 두고, 이전 파일은 기록으로 남긴다(AGENTS.md: 숫자만 바꾸지 않는다). `VERSION`에 `contract_file`을 두어 검사기가 현재 계약 파일을 읽는다.
 
 이 버전에 들어간 것: 세션 권한·앱 DB 역할, 관리자 사용량, 분배 방식 함수, 스샷 읽기, 입찰·추첨·우선 룰, 계산 역할 시트 넣기, 읽기 모델과 한 번 읽기(`face_read`), SSR/CSR·캐시·싱가포르 지역, `guildops_v07` 001–018.
+
+## 0.3.0 기록 — 2026-11-25 — 플랜 21b 면 경화
+
+매핑 계약은 `0.1.0-unapproved`이다. 기계 버전은 올리지 않았다. D69는 이미 채택되어 있어 이 변경에서 줄을 더하지 않는다.
+
+- `GET /invite/[token]`은 확인만 하고 초대를 쓰지 않는다. `POST /invite`가 HttpOnly 초대 쿠키로 `redeem_invite_create_session`을 부른다.
+- 세션 14일. 배포 쿠키 `__Host-go_session` / `__Host-go_invite`. Secure는 `NODE_ENV === "production"`만 본다. `POST /logout-all`이 있다.
+- xlsx는 zip 중앙 디렉터리 한도와 시트 100/행 5000/열 200. 스크린샷은 매직 바이트와 화소 한도.
+- 모든 경로 CSP·nosniff·Permissions-Policy·HSTS. 초대는 `Referrer-Policy: no-referrer`.
+- `face_read` v2 `staff`. 길드 읽기 비멤버는 404. 캐시는 오류와 총무 묶음을 넣지 않는다. 총무 초대 폼은 구성원만, 관리자만 운영진 초대.
+- `next` 15.5.29 고정. `POST /connect`는 Vercel에서 404.

@@ -46,7 +46,7 @@ function characterName(store, characterId) {
 function failPayload({ status, area, tab, period }) {
   const periodKey = normalizePeriod(period);
   return {
-    v: 1,
+    v: 2,
     ok: false,
     status,
     role: null,
@@ -58,6 +58,26 @@ function failPayload({ status, area, tab, period }) {
     period: periodKey,
     range: rangeFor(periodKey),
     data: null,
+    staff: null,
+  };
+}
+
+function buildStaff(store, { guildId, role, userId }) {
+  if (role !== "operator" && role !== "approver") return null;
+  const policy = store.state.policies[guildId] || { splitMethod: "equal_split" };
+  const pending = (store.state.runs || []).filter((row) => row.guildId === guildId && row.status !== "posted");
+  return {
+    split_method_default: policy.splitMethod || "equal_split",
+    pending_runs: pending.slice(0, 50).map((row) => ({
+      run_id: String(row.id),
+      date: "2026-11-23",
+      boss: row.event || "침공",
+      method: row.method || policy.splitMethod || "equal_split",
+      state: row.status === "approved" ? "pending" : "calculated",
+      total_minor: Number(row.budget) || 0,
+      remainder_minor: Number(row.remainder) || 0,
+      created_by_me: Boolean(userId) && row.createdBy === userId,
+    })),
   };
 }
 
@@ -101,7 +121,13 @@ async function resolveRead(store, { cookieValue, guildId, roleHint }) {
   if (!session) return { status: 401, session: null, guild, role: null, characterId: null };
   const access = await requireGuildRole(store, session, guildId, ALL_ROLES);
   if (!access.ok) {
-    return { status: access.status, session, guild, role: null, characterId: null };
+    return {
+      status: access.status === 403 ? 404 : access.status,
+      session,
+      guild,
+      role: null,
+      characterId: null,
+    };
   }
   return {
     status: 200,
@@ -378,7 +404,7 @@ export async function buildFixtureFaceRead(store, opts = {}) {
 
   return {
     payload: {
-      v: 1,
+      v: 2,
       ok: true,
       status: 200,
       role: resolved.role,
@@ -390,6 +416,11 @@ export async function buildFixtureFaceRead(store, opts = {}) {
       period,
       range: rangeFor(period),
       data,
+      staff: buildStaff(store, {
+        guildId: opts.guild,
+        role: resolved.role,
+        userId: resolved.session?.userId,
+      }),
     },
     signedIn: Boolean(resolved.session),
     userKey: resolved.session?.userId || "anon",

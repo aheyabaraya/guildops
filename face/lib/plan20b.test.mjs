@@ -13,7 +13,7 @@ const FACE = join(dirname(fileURLToPath(import.meta.url)), "..");
 const WRITE_ROUTES = [
   "app/g/[guild]/tonight/route.js",
   "app/g/[guild]/approve/route.js",
-  "app/g/[guild]/connect/route.js",
+  "lib/connect-flow.js",
   "app/g/[guild]/intake/route.js",
   "app/g/[guild]/screenshot/confirm/route.js",
   "app/g/[guild]/bids/route.js",
@@ -48,6 +48,19 @@ test("area nav and tabs use next/link with data-nav markers", () => {
   assert.match(page, /faceRead/);
   assert.equal(page.includes("getFaceState"), false);
   assert.equal(page.includes("getGuild"), false);
+  assert.equal(page.includes("staffExtras"), false);
+});
+
+test("period and tab links disable prefetch; area links do not force true", () => {
+  const period = readFace("features/shell/PeriodNav.js");
+  const tabs = readFace("features/shell/TabNav.js");
+  const area = readFace("features/shell/AreaNav.js");
+  const top = readFace("features/shell/view.js");
+  assert.match(period, /prefetch=\{false\}/);
+  assert.match(tabs, /prefetch=\{false\}/);
+  assert.equal(/prefetch=\{true\}/.test(area), false);
+  assert.equal(/\sprefetch[\s/>]/.test(area), false);
+  assert.equal(/prefetch=\{true\}/.test(top), false);
 });
 
 test("write routes call revalidateTag via invalidateGuild", async () => {
@@ -92,4 +105,9 @@ test("router cache staleTimes and authenticated HTML headers are set", () => {
   assert.match(config, /staleTimes:\s*\{\s*dynamic:\s*30,\s*static:\s*180/);
   assert.match(config, /Cache-Control[\s\S]*no-store/);
   assert.match(config, /private, no-store/);
+  assert.equal(config.includes("serverActions"), false);
+  assert.match(config, /frame-ancestors 'none'/);
+  assert.match(config, /X-Content-Type-Options/);
+  assert.match(config, /Permissions-Policy/);
+  assert.match(config, /Strict-Transport-Security/);
 });

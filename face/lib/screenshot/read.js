@@ -68,24 +68,30 @@ function isLoginRequired({ stdout, stderr, claudeJson }) {
   return false;
 }
 
+export function claudeArgv({ tmpPath, prompt, schema, model = SCREENSHOT_MODEL }) {
+  return [
+    "-p",
+    "--model",
+    model,
+    "--output-format",
+    "json",
+    "--json-schema",
+    schema,
+    "--allowedTools",
+    // Claude Code permission rules: "//" prefixes an absolute path ("/x" would be project-relative).
+    `Read(/${tmpPath})`,
+    "--disallowedTools",
+    "Bash,Write,Edit,WebFetch,WebSearch",
+    "--",
+    prompt,
+  ];
+}
+
 function spawnClaude({ tmpPath, prompt, schema }) {
   return new Promise((resolve, reject) => {
     const child = spawn(
       "claude",
-      [
-        "-p",
-        "--model",
-        SCREENSHOT_MODEL,
-        "--output-format",
-        "json",
-        "--json-schema",
-        schema,
-        "--allowedTools",
-        "Read",
-        // --allowedTools is variadic: without "--" the CLI eats the prompt as a tool name.
-        "--",
-        prompt,
-      ],
+      claudeArgv({ tmpPath, prompt, schema }),
       { stdio: ["ignore", "pipe", "pipe"] },
     );
     let stdout = "";
@@ -165,7 +171,7 @@ async function removeTemp(tmp) {
 
 export async function readScreenshot({
   bytes,
-  mediaType,
+  mediaType: mediaTypeHint,
   game,
   rosterNames,
   kindHint,
@@ -177,11 +183,13 @@ export async function readScreenshot({
 } = {}) {
   const started = Date.now();
   const chosen = backend || screenshotBackend();
+  let mediaType = mediaTypeHint;
   const names = Array.isArray(rosterNames) ? rosterNames.map((name) => String(name)) : [];
   const profile = loadGameProfile(game);
   if (chosen === "off") {
     // Reading is switched off for this deployment: no model call, no usage row, image untouched.
-    assertUpload({ bytes, mediaType, count: 1 });
+    const sniffedOff = assertUpload({ bytes, count: 1 });
+    mediaType = sniffedOff.mediaType;
     return { ...emptyResult(profile), usage: null, loginRequired: false, readDisabled: true, errorKind: "read_disabled" };
   }
   const prompt = buildPrompt({ profile, rosterNames: names, tmpPath: null, kindHint });
@@ -194,7 +202,8 @@ export async function readScreenshot({
   let loginRequired = false;
 
   try {
-    assertUpload({ bytes, mediaType, count: 1 });
+    const sniffed = assertUpload({ bytes, count: 1 });
+    mediaType = sniffed.mediaType;
 
     if (chosen === "fake") {
       output = validateOutput(fakeReadResult({ kindHint, rosterNames: names, game: profile.game }), {
@@ -249,6 +258,11 @@ export async function readScreenshot({
         output = validateOutput(parsed.output, { profile, rosterNames: names });
         usageOk = !claudeJson.is_error;
         if (claudeJson.is_error) errorKind = "claude_error";
+        // The CLI blocked a tool (e.g. the image Read): the read did not happen.
+        if (usageOk && Array.isArray(parsed.claudeJson?.permission_denials) && parsed.claudeJson.permission_denials.length) {
+          usageOk = false;
+          errorKind = "cli_permission_denied";
+        }
         // A run with no parseable JSON (bad flags, CLI error text) is a failure, not an empty read.
         if (usageOk && !parsed.claudeJson?.usage && !res?.stdout?.trim()?.startsWith("{")) {
           usageOk = false;

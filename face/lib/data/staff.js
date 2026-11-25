@@ -1,20 +1,28 @@
-import { resolveGuildAccess } from "./access.js";
-
-const STAFF_AREAS = new Set(["raid", "approve", "power"]);
-
-export async function staffExtras({ cookieValue, guild, roleHint, area, role } = {}) {
-  if (!STAFF_AREAS.has(area)) return {};
-  if (role !== "operator" && role !== "approver") return {};
-  const access = await resolveGuildAccess({
-    guildId: guild,
-    roleHint,
-    cookieValue,
-  });
-  if (!access.ok) return {};
-  if (typeof access.store.getFaceState !== "function") return {};
-  return access.store.getFaceState({
-    guildId: guild,
-    userId: access.session?.userId,
-    role: access.role,
-  });
+export async function extrasFromStaff(payload, { store, guild } = {}) {
+  const extras = {};
+  const staff = payload?.staff;
+  if (staff) {
+    extras.splitMethod = staff.split_method_default;
+    extras.pendingRuns = (staff.pending_runs || []).map((run) => ({
+      id: run.run_id,
+      runId: run.run_id,
+      run_id: run.run_id,
+      status: run.state === "pending" ? "approved" : "draft",
+      method: run.method,
+      createdBy: run.created_by_me ? "me" : "other",
+    }));
+  }
+  if (store?.name === "fixture" && typeof store.getFaceState === "function") {
+    const state = await store.getFaceState({ guildId: guild, userId: "", role: payload?.role });
+    extras.roster = state.roster;
+    extras.powerSnapshots = state.powerSnapshots;
+    extras.splitPreview = state.splitPreview;
+    extras.splitMethod = extras.splitMethod || state.splitMethod;
+    extras.powers = state.powers;
+    extras.pendingRuns = extras.pendingRuns || state.pendingRuns;
+    extras.isAdmin = false;
+    extras.game = state.game;
+    extras.userId = state.userId;
+  }
+  return extras;
 }

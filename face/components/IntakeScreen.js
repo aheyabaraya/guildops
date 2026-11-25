@@ -223,6 +223,7 @@ export function IntakeScreen({ guild, role }) {
                       {hasConflict(tab) ? (
                         <p className={styles.conflict}>이름은 메모인데 계산에 쓰여요</p>
                       ) : null}
+                      {tab.truncated ? <p className={styles.hint}>이 탭은 앞에서 잘랐어요</p> : null}
                       {tab.area === "unplaced" ? <p className={styles.hint}>자리를 골라 주세요</p> : null}
                     </li>
                   ))}

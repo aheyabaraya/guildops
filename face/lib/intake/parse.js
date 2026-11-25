@@ -2,9 +2,15 @@ import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { PassThrough } from "node:stream";
+
+import { inspectZip, reorderXlsxForStream } from "../zip.js";
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 export const MAX_REQUEST_BYTES = MAX_UPLOAD_BYTES + 512 * 1024;
+export const MAX_SHEETS = 100;
+export const MAX_ROWS = 5000;
+export const MAX_COLS = 200;
 
 function loadExcelJS() {
   const spec = ["excel", "js"].join("");
@@ -80,30 +86,40 @@ function asCell(cell) {
   return { v: cachedValueOf(cell, f), f };
 }
 
-function usedBounds(worksheet) {
-  let maxRow = 0;
-  let maxCol = 0;
-  worksheet.eachRow({ includeEmpty: false }, (row, rowNumber) => {
-    maxRow = Math.max(maxRow, rowNumber);
-    row.eachCell({ includeEmpty: false }, (_cell, colNumber) => {
-      maxCol = Math.max(maxCol, colNumber);
-    });
-  });
-  return { maxRow, maxCol };
+function bufferToStream(buffer) {
+  const stream = new PassThrough();
+  stream.end(Buffer.from(buffer));
+  return stream;
 }
 
-function rowsOf(worksheet) {
-  const { maxRow, maxCol } = usedBounds(worksheet);
-  if (!maxRow || !maxCol) return [];
-  const rows = [];
-  for (let r = 1; r <= maxRow; r += 1) {
-    const row = [];
-    for (let c = 1; c <= maxCol; c += 1) {
-      row.push(asCell(worksheet.getCell(r, c)));
-    }
-    rows.push(row);
+async function drain(iterable) {
+  for await (const _item of iterable) {
+    /* consume so unzipper does not hang */
   }
-  return rows;
+}
+
+function rowCells(row) {
+  const cells = [];
+  let truncated = false;
+  if (typeof row.eachCell === "function") {
+    row.eachCell({ includeEmpty: false }, (cell, colNumber) => {
+      if (colNumber > MAX_COLS) {
+        truncated = true;
+        return;
+      }
+      while (cells.length < colNumber - 1) cells.push({ v: null, f: null });
+      cells[colNumber - 1] = asCell(cell);
+    });
+    return { cells, truncated };
+  }
+  const values = Array.isArray(row.values) ? row.values : [];
+  const last = values.length - 1;
+  if (last > MAX_COLS) truncated = true;
+  const end = Math.min(Math.max(last, 0), MAX_COLS);
+  for (let c = 1; c <= end; c += 1) {
+    cells.push(asCell({ value: values[c] }));
+  }
+  return { cells, truncated };
 }
 
 export function tabHash(name, rows) {
@@ -112,19 +128,45 @@ export function tabHash(name, rows) {
 }
 
 export async function parseWorkbook(buffer) {
+  inspectZip(buffer);
+  const ordered = reorderXlsxForStream(buffer);
   const ExcelJS = loadExcelJS();
-  const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(buffer);
+  const reader = new ExcelJS.stream.xlsx.WorkbookReader(bufferToStream(ordered), {
+    worksheets: "emit",
+    sharedStrings: "cache",
+    styles: "cache",
+    hyperlinks: "ignore",
+    entries: "ignore",
+  });
   const tabs = [];
-  workbook.eachSheet((worksheet) => {
-    const name = worksheet.name || "";
-    const rows = rowsOf(worksheet);
+  let sheetCount = 0;
+  for await (const worksheetReader of reader) {
+    sheetCount += 1;
+    if (sheetCount > MAX_SHEETS) {
+      await drain(worksheetReader);
+      continue;
+    }
+    const name = worksheetReader.name || "";
+    const rows = [];
+    let truncated = false;
+    let rowCount = 0;
+    for await (const row of worksheetReader) {
+      rowCount += 1;
+      if (rowCount > MAX_ROWS) {
+        truncated = true;
+        continue;
+      }
+      const parsed = rowCells(row);
+      if (parsed.truncated) truncated = true;
+      rows.push(parsed.cells);
+    }
     tabs.push({
       name,
       rows,
       hash: tabHash(name, rows),
+      truncated,
     });
-  });
+  }
   return tabs;
 }
 

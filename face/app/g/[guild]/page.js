@@ -1,10 +1,11 @@
 import { cookies } from "next/headers";
-import { forbidden, notFound, unauthorized } from "next/navigation";
+import { notFound, unauthorized } from "next/navigation";
 
 import { GuildFace } from "../../../features/shell/view";
-import { COOKIE } from "../../../lib/data/session";
+import { getStore } from "../../../lib/data";
+import { sessionCookieName } from "../../../lib/data/session";
 import { faceRead } from "../../../lib/data/read";
-import { staffExtras } from "../../../lib/data/staff";
+import { extrasFromStaff } from "../../../lib/data/staff";
 import { enterFaceTiming } from "../../../lib/data/timing";
 import { one } from "../../../lib/fixture";
 import { loadFrame } from "../../../lib/frame";
@@ -39,9 +40,14 @@ export default async function GuildPage({ params, searchParams }) {
   const { guild } = await params;
   const query = await searchParams;
   const jar = await cookies();
-  const cookieValue = jar.get(COOKIE)?.value || "";
+  const cookieValue =
+    jar.get(sessionCookieName())?.value ||
+    jar.get("go_session")?.value ||
+    jar.get("__Host-go_session")?.value ||
+    "";
   const roleHint = one(query.role);
   const requested = contractAreaTab(query);
+  const store = getStore();
   const { payload, signedIn } = await faceRead({
     cookieValue,
     guild,
@@ -49,20 +55,14 @@ export default async function GuildPage({ params, searchParams }) {
     tab: requested.tab,
     period: requested.period,
     roleHint,
+    store,
   });
   if (!payload.ok) {
     if (payload.status === 401) unauthorized();
-    if (payload.status === 404) notFound();
-    forbidden();
+    notFound();
   }
   const view = resolveView(query, payload.role, null);
-  const extras = await staffExtras({
-    cookieValue,
-    guild,
-    roleHint,
-    area: view.area,
-    role: payload.role,
-  });
+  const extras = await extrasFromStaff(payload, { store, guild });
   const frame = maybeLoadFrame(guild, query);
   return (
     <GuildFace

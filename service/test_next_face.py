@@ -169,7 +169,7 @@ class NextFaceTest(unittest.TestCase):
             err.close()
             return err.code, body
 
-    def _session_cookie(self, headers) -> str:
+    def _cookie_named(self, headers, names: tuple[str, ...]) -> str:
         raw = []
         if hasattr(headers, "get_all"):
             raw = headers.get_all("Set-Cookie") or headers.get_all("set-cookie") or []
@@ -179,21 +179,46 @@ class NextFaceTest(unittest.TestCase):
         for item in raw:
             for part in item.split(";"):
                 piece = part.strip()
-                if piece.startswith("go_session="):
+                if any(piece.startswith(name + "=") for name in names):
                     return piece
         return ""
 
+    def _session_cookie(self, headers) -> str:
+        return self._cookie_named(headers, ("go_session", "__Host-go_session"))
+
+    def _invite_cookie(self, headers) -> str:
+        return self._cookie_named(headers, ("go_invite", "__Host-go_invite"))
+
     def redeem_invite(self, token: str) -> tuple[int, str, str]:
-        request = urllib.request.Request(self.base + "/invite/" + token)
         opener = urllib.request.build_opener(_NoRedirect)
+        get_req = urllib.request.Request(self.base + "/invite/" + token)
         try:
-            with opener.open(request, timeout=10) as res:
+            with opener.open(get_req, timeout=10) as res:
+                get_body = res.read().decode()
+                get_headers = res.headers
+        except urllib.error.HTTPError as err:
+            get_body = err.read().decode()
+            get_headers = err.headers
+            err.close()
+        self.assertNotIn(token, get_body)
+        invite_cookie = self._invite_cookie(get_headers)
+        headers = self._headers("/invite")
+        if invite_cookie:
+            headers["Cookie"] = invite_cookie
+        post_req = urllib.request.Request(
+            self.base + "/invite",
+            data=urllib.parse.urlencode({}).encode(),
+            headers=headers,
+        )
+        try:
+            with opener.open(post_req, timeout=10) as res:
                 return res.status, self._session_cookie(res.headers), res.headers.get("Location") or ""
         except urllib.error.HTTPError as err:
             cookie = self._session_cookie(err.headers)
             location = err.headers.get("Location") or ""
+            code = err.code
             err.close()
-            return err.code, cookie, location
+            return code, cookie, location
 
     def post(self, path: str, form: dict) -> str:
         data = urllib.parse.urlencode(form, doseq=True).encode()
@@ -738,14 +763,23 @@ class NextFaceTest(unittest.TestCase):
         token = match.group(1)
         code, cookie, location = self.redeem_invite(token)
         self.assertIn(code, {302, 303, 307})
-        self.assertTrue(cookie.startswith("go_session="), cookie)
+        self.assertTrue(
+            cookie.startswith("go_session=") or cookie.startswith("__Host-go_session="),
+            cookie,
+        )
         self.assertNotIn(token, cookie)
         self.assertNotIn(token, location)
         self.assertTrue("/g/g-zeus" in location, location)
         code, body = self.get_status("/invite/" + token)
-        self.assertEqual(code, 403)
+        self.assertEqual(code, 200)
         self.assertNotIn(token, body)
-        self.assertNotIn('id="my-chips"', body)
+        self.assertIn("이 길드에 들어가요", body)
+        refused, refused_body = self.post_status("/invite", {})
+        self.assertEqual(refused, 403)
+        self.assertNotIn(token, refused_body)
+        code, cookie2, _location = self.redeem_invite(token)
+        self.assertEqual(code, 403)
+        self.assertFalse(cookie2)
 
     def test_session_cookie_cannot_read_another_guild(self):
         created = self.post(
@@ -755,10 +789,13 @@ class NextFaceTest(unittest.TestCase):
         token = re.search(r"/invite/([A-Za-z0-9_-]+)", created).group(1)
         code, cookie, location = self.redeem_invite(token)
         self.assertIn(code, {302, 303, 307})
-        self.assertTrue(cookie.startswith("go_session="), cookie)
+        self.assertTrue(
+            cookie.startswith("go_session=") or cookie.startswith("__Host-go_session="),
+            cookie,
+        )
         self.assertTrue("/g/g-zeus" in location, location)
         code, body = self.get_status("/g/g-lords", cookie=cookie)
-        self.assertEqual(code, 403)
+        self.assertEqual(code, 404)
         self.assertNotIn("33", body)
         self.assertNotIn("120", body)
         self.assertNotIn('id="my-chips"', body)
@@ -771,7 +808,10 @@ class NextFaceTest(unittest.TestCase):
         token = re.search(r"/invite/([A-Za-z0-9_-]+)", created).group(1)
         code, cookie, location = self.redeem_invite(token)
         self.assertIn(code, {302, 303, 307})
-        self.assertTrue(cookie.startswith("go_session="), cookie)
+        self.assertTrue(
+            cookie.startswith("go_session=") or cookie.startswith("__Host-go_session="),
+            cookie,
+        )
         data = urllib.parse.urlencode({}).encode()
         headers = self._headers("/logout")
         headers["Cookie"] = cookie
@@ -792,6 +832,19 @@ class NextFaceTest(unittest.TestCase):
         else:
             self.assertNotIn('id="my-chips"', body)
             self.assertNotIn("33", body)
+
+    def test_security_headers_and_period_prefetch(self):
+        with urllib.request.urlopen(self.base + "/g/g-demo", timeout=10) as res:
+            headers = {k.lower(): v for k, v in res.headers.items()}
+            body = res.read().decode()
+        self.assertIn("frame-ancestors 'none'", headers.get("content-security-policy", ""))
+        self.assertEqual(headers.get("x-content-type-options"), "nosniff")
+        self.assertIn("camera=()", headers.get("permissions-policy", ""))
+        self.assertIn("max-age=63072000", headers.get("strict-transport-security", ""))
+        self.assertTrue(
+            '"prefetch":false' in body or '\\"prefetch\\":false' in body,
+            "period/tab links should carry prefetch false in the RSC payload",
+        )
 
     def test_shipped_css_uses_v07_tokens(self):
         member = self.get("/g/g-zeus?role=member")

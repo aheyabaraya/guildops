@@ -24,7 +24,10 @@ import { BidArea } from "../bid/server";
 import { IntakeArea } from "../intake/view";
 import { ApproveArea, PlaceholderArea, PowerArea, RaidArea } from "../staff/view";
 import { AreaNav } from "./AreaNav";
+import { InviteForm } from "./InviteForm";
 import { PeriodNav } from "./PeriodNav";
+
+export { InviteForm };
 
 function TopBar({ guild, role, state, gameLabel, character, signedIn, rangeText }) {
   const extras = Object.entries(AREAS).filter(([id, meta]) => !MAIN_AREAS.includes(id) && meta.roles.includes(role));
@@ -44,7 +47,7 @@ function TopBar({ guild, role, state, gameLabel, character, signedIn, rangeText 
       {extras.length ? (
         <span className="top-extra">
           {extras.map(([id, meta]) => (
-            <Link key={id} className="pill" href={faceHref(guild, { ...state, area: id, tab: "", sort: "" })} prefetch data-nav="area">
+            <Link key={id} className="pill" href={faceHref(guild, { ...state, area: id, tab: "", sort: "" })} data-nav="area">
               {meta.label}
             </Link>
           ))}
@@ -89,25 +92,6 @@ function EmptyGuild() {
         </p>
       </main>
     </div>
-  );
-}
-
-function InviteForm({ guild, role }) {
-  return (
-    <form className="invite-form" method="post" action={`/g/${guild}/invites`}>
-      <input type="hidden" name="role" value={role} />
-      <label>
-        초대 역할
-        <select name="invite_role" defaultValue="member">
-          <option value="member">구성원</option>
-          <option value="approver">승인자</option>
-          <option value="operator">총무</option>
-        </select>
-      </label>
-      <button className="btn" type="submit">
-        초대 링크 만들기
-      </button>
-    </form>
   );
 }
 
@@ -185,7 +169,7 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
             emptyFrame={emptyFrame}
             people={people}
           />
-          {role === "operator" ? <InviteForm guild={guild} role={role} /> : null}
+          {role === "operator" ? <InviteForm guild={guild} role={role} isAdmin={Boolean(extras?.isAdmin)} /> : null}
         </main>
       </div>
       <ChatLauncher

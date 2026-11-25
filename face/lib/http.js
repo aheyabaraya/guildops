@@ -1,8 +1,24 @@
-import { NextResponse } from "next/server";
-
 import { resolveWriteAccess } from "./data/access.js";
 import { sameOrigin } from "./data/csrf.js";
-import { COOKIE, sessionCookieOptions } from "./data/session.js";
+import {
+  inviteCookieName,
+  inviteCookieOptions,
+  sessionCookieName,
+  sessionCookieOptions,
+} from "./data/session.js";
+
+function serializeCookie(name, value, options = {}) {
+  const parts = [`${name}=${encodeURIComponent(value)}`];
+  parts.push(`Path=${options.path || "/"}`);
+  if (options.maxAge != null) parts.push(`Max-Age=${options.maxAge}`);
+  if (options.httpOnly) parts.push("HttpOnly");
+  if (options.secure) parts.push("Secure");
+  if (options.sameSite) {
+    const flag = String(options.sameSite);
+    parts.push(`SameSite=${flag.charAt(0).toUpperCase()}${flag.slice(1)}`);
+  }
+  return parts.join("; ");
+}
 
 function page(status, body) {
   const html = `<!DOCTYPE html>
@@ -60,22 +76,94 @@ export function inviteCreatedResponse(link) {
   );
 }
 
+export function inviteConfirmPage() {
+  const response = page(
+    200,
+    `<main class="invite-confirm" id="invite-confirm">
+      <h1>길드에 들어가요</h1>
+      <p>미리보기 화면이 초대를 쓰지 않게, 한 번 더 확인해요.</p>
+      <form method="post" action="/invite">
+        <button class="btn" type="submit">이 길드에 들어가요</button>
+      </form>
+    </main>`,
+  );
+  response.headers.set("Referrer-Policy", "no-referrer");
+  return response;
+}
+
 export function csrfRejected() {
   return deniedResponse("이 요청은 같은 화면에서만 보낼 수 있어요.");
 }
 
 export function attachSessionCookie(response, token) {
-  response.cookies.set(COOKIE, token, sessionCookieOptions());
+  response.headers.append(
+    "Set-Cookie",
+    serializeCookie(sessionCookieName(), token, sessionCookieOptions()),
+  );
   return response;
 }
 
 export function clearSessionCookie(response) {
-  response.cookies.set(COOKIE, "", { ...sessionCookieOptions(), maxAge: 0 });
+  response.headers.append(
+    "Set-Cookie",
+    serializeCookie(sessionCookieName(), "", { ...sessionCookieOptions(), maxAge: 0 }),
+  );
   return response;
 }
 
+export function attachInviteCookie(response, token) {
+  response.headers.append(
+    "Set-Cookie",
+    serializeCookie(inviteCookieName(), token, inviteCookieOptions()),
+  );
+  return response;
+}
+
+export function clearInviteCookie(response) {
+  response.headers.append(
+    "Set-Cookie",
+    serializeCookie(inviteCookieName(), "", { ...inviteCookieOptions(), maxAge: 0 }),
+  );
+  return response;
+}
+
+function cookieFromHeader(request, name) {
+  const header = request?.headers?.get?.("cookie") || "";
+  for (const part of header.split(";")) {
+    const idx = part.indexOf("=");
+    if (idx < 0) continue;
+    const key = part.slice(0, idx).trim();
+    if (key !== name) continue;
+    const raw = part.slice(idx + 1).trim();
+    try {
+      return decodeURIComponent(raw);
+    } catch {
+      return raw;
+    }
+  }
+  return "";
+}
+
+function cookieFrom(request, names) {
+  if (request?.cookies && typeof request.cookies.get === "function") {
+    for (const name of names) {
+      const hit = request.cookies.get(name);
+      if (hit?.value) return hit.value;
+    }
+  }
+  for (const name of names) {
+    const hit = cookieFromHeader(request, name);
+    if (hit) return hit;
+  }
+  return "";
+}
+
 export function cookieValue(request) {
-  return request.cookies.get(COOKIE)?.value || "";
+  return cookieFrom(request, [sessionCookieName(), "go_session", "__Host-go_session"]);
+}
+
+export function inviteCookieValue(request) {
+  return cookieFrom(request, [inviteCookieName(), "go_invite", "__Host-go_invite"]);
 }
 
 export function requireSameOrigin(request) {
@@ -143,5 +231,5 @@ export function redirectFace(request, guild, params) {
   for (const [key, value] of Object.entries(params)) {
     if (value) dest.searchParams.set(key, value);
   }
-  return NextResponse.redirect(dest, 303);
+  return new Response(null, { status: 303, headers: { Location: dest.href } });
 }

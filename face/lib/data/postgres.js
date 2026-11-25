@@ -524,22 +524,30 @@ export function createPostgresStore() {
       });
       return { token, path: `/invite/${token}` };
     },
-    async redeemInvite(token) {
-      const codeHash = hash(token);
+    async redeemInviteCreateSession({ inviteHash, sessionHash, expiresAt, ipHash }) {
       return asUser("", async (tx) => {
         const rows = await tx`
-          select ok, reason, user_id, guild_id, role
-          from guildops_v07.redeem_invite(${codeHash})
+          select guildops_v07.redeem_invite_create_session(
+            ${inviteHash},
+            ${sessionHash},
+            ${expiresAt},
+            ${ipHash}
+          ) as r
         `;
-        const row = rows[0];
-        if (!row || !row.ok) {
-          return { ok: false, reason: row?.reason || "invalid" };
+        const raw = rows[0]?.r ?? rows[0];
+        const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+        if (!parsed || parsed.ok === false) {
+          return { ok: false, reason: parsed?.reason || "invalid" };
         }
+        const guildId = parsed.guild_slug || parsed.guild_id;
+        const userId = parsed.user_id;
+        if (!guildId || !userId) return { ok: false, reason: parsed?.reason || "invalid" };
         return {
           ok: true,
-          userId: String(row.user_id),
-          guildId: String(row.guild_id),
-          role: row.role,
+          userId: String(userId),
+          guildId: String(guildId),
+          guild_slug: String(guildId),
+          role: parsed.role || "member",
         };
       });
     },
@@ -552,23 +560,14 @@ export function createPostgresStore() {
         return asSession(rows[0]);
       });
     },
-    async insertSession({ userId, tokenHash, provider, expiresAt }) {
-      return asUser(userId, async (tx) => {
-        const rows = await tx`
-          select id
-          from guildops_v07.insert_session(
-            ${userId || null}::uuid,
-            ${tokenHash},
-            ${provider || "invite"},
-            ${expiresAt}
-          )
-        `;
-        return { id: String(rows[0].id) };
-      });
-    },
     async revokeSession(id) {
       return asUser("", async (tx) => {
         await tx`select guildops_v07.revoke_session(${id}::uuid)`;
+      });
+    },
+    async revokeAllSessions(userId) {
+      return asUser(userId || "", async (tx) => {
+        await tx`select guildops_v07.revoke_all_sessions()`;
       });
     },
     async membership(userId, guildId) {
