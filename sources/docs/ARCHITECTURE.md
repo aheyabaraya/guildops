@@ -238,6 +238,10 @@ flowchart LR
 
 `IntakeScreen`은 기존 preview, 미배치 수, 요청 중 상태에 따라 업로드·배치·확정 화면을 그린다. 영역 버튼은 기존 intake 배치 요청을 쓴다.
 
+## 2차 시트 그대로 (F0)
+
+워크북 → `service.sheet_inventory`(표준 라이브러리 zip·XML, 값 없음) → `var/sheet-inventory.json` → `check_node_output.py --artifact sheet_inventory`. 이 산출물이 `evidence` 노드의 work_unit `sheet_inventory`이고, 다음은 F1 검사기(`findings`)다. 계산 엔진은 저장소 안 자체 구현(D78)이다.
+
 ## v0.7 목표 흐름
 
 2026-11-24 D50–D65. 위 절들은 지금 코드다. Next 면은 플랜 14 화면(D57), 플랜 15a 세션, 플랜 17 스크린샷 읽기다. 아래 그림의 올리기→확인→참석·전리품·전투력 스냅샷은 지금 코드다. 입찰·추첨과 Vercel 배포는 아직 코드가 아니다. Vercel 프로젝트는 플랜 15에서 만든다(D56).

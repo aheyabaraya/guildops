@@ -95,6 +95,8 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 
 `python3 -m service.workbook_index`는 로컬 워크북의 시트 수와 해시만 `var/`에 적는다. 워크북 파일은 저장소에 없다.
 
+`python3 -m service.sheet_inventory`(2차 F0)는 워크북마다 탭·숨김 탭·수식 칸·공유/배열 수식·캐시 없는 수식·오류 값·시트 간/외부 참조·함수 이름별 칸 수·병합·드롭다운·조건부 서식·피벗·차트·매크로를 세고, 탭마다 `calc_graph` 역할과 `SHEET_MERGE` 배치를 붙여 `var/sheet-inventory.json`에 쓴다. 자리가 없는 비어 있지 않은 탭은 `unread`다. 값·이름·수식 글은 쓰지 않는다. `ax-agent/check_node_output.py --artifact sheet_inventory`가 그 산출물을 `ax-agent/harness/nodes/sheet_inventory.schema.json`으로 검사한다. 인자가 없으면 `workbook_index`의 세 기본 파일을 읽는다.
+
 `schema/draft/scenario_month.sql`은 `service.test_scenario_month`와 기본 `./bin/guildops serve`가 읽는다. `./bin/guildops serve --remote`는 `ax-guildops`를 읽기 캐시로 들고, 보탐·반영 POST는 원격에 남긴다. Discord 로그인은 없다. 표 이름은 SQLite·Prisma·적용 SQL이 같다. RLS가 켜져 있고 anon은 표를 못 읽는다.
 
 ## 대시보드

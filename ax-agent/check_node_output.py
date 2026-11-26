@@ -277,6 +277,75 @@ def _evidence_ids(value) -> list[str] | None:
     return ids
 
 
+FORBIDDEN_ARTIFACT_KEYS = {
+    "value",
+    "values",
+    "formula",
+    "formula_text",
+    "text",
+    "amount",
+    "nickname",
+    "cells",
+}
+COUNT_MAP_KEYS = {"functions", "error_cells"}
+
+
+def _check_count_maps(value, reasons: list[str], parent_key: str = "") -> None:
+    if isinstance(value, dict):
+        if parent_key in COUNT_MAP_KEYS:
+            for key, item in value.items():
+                if not isinstance(key, str) or not key:
+                    reasons.append(f"count:{parent_key}")
+                if not isinstance(item, int) or isinstance(item, bool) or item < 0:
+                    reasons.append(f"count:{parent_key}")
+            return
+        for key, item in value.items():
+            if isinstance(item, int) and not isinstance(item, bool) and item < 0:
+                reasons.append(f"count:{key}")
+            _check_count_maps(item, reasons, key)
+    elif isinstance(value, list):
+        for item in value:
+            _check_count_maps(item, reasons, parent_key)
+
+
+def _check_placement(value, reasons: list[str]) -> None:
+    if isinstance(value, dict):
+        placement = value.get("placement")
+        if "placement" in value and placement is not None:
+            if not isinstance(placement, dict):
+                reasons.append("type:placement")
+            else:
+                extra = [key for key in placement if key not in {"cluster", "destination"}]
+                if extra:
+                    reasons.append("additional:placement")
+                for key in ("cluster", "destination"):
+                    item = placement.get(key)
+                    if not isinstance(item, str) or not item:
+                        reasons.append(f"type:placement.{key}")
+        for item in value.values():
+            _check_placement(item, reasons)
+    elif isinstance(value, list):
+        for item in value:
+            _check_placement(item, reasons)
+
+
+def check_artifact(kind: str, doc: dict) -> list[str]:
+    if kind != "sheet_inventory":
+        return ["unknown_artifact"]
+    path = SCHEMAS / "sheet_inventory.schema.json"
+    schema = json.loads(path.read_text(encoding="utf-8"))
+    reasons: list[str] = []
+    if not isinstance(doc, dict):
+        return ["type:root"]
+    _validate(doc, schema, "", reasons)
+    for key in _walk_keys(doc):
+        if key in FORBIDDEN_ARTIFACT_KEYS:
+            reasons.append(f"forbidden_key:{key}")
+    _check_count_maps(doc, reasons)
+    _check_placement(doc, reasons)
+    return list(dict.fromkeys(reasons))
+
+
 def evaluate(payload: dict, schema: dict | None = None, graph: dict | None = None) -> list[str]:
     graph = graph if graph is not None else load_graph()
     depth = load_depth()
@@ -458,11 +527,21 @@ def evaluate(payload: dict, schema: dict | None = None, graph: dict | None = Non
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 2:
+    if len(argv) >= 2 and argv[1] == "--artifact":
+        if len(argv) != 4:
+            print(
+                "usage: python3 ax-agent/check_node_output.py --artifact KIND FILE.json",
+                file=sys.stderr,
+            )
+            return 2
+        payload = json.loads(Path(argv[3]).read_text(encoding="utf-8"))
+        reasons = check_artifact(argv[2], payload)
+    elif len(argv) != 2:
         print("usage: python3 ax-agent/check_node_output.py OUTPUT.json", file=sys.stderr)
         return 2
-    payload = json.loads(Path(argv[1]).read_text(encoding="utf-8"))
-    reasons = evaluate(payload)
+    else:
+        payload = json.loads(Path(argv[1]).read_text(encoding="utf-8"))
+        reasons = evaluate(payload)
     if reasons:
         print("REJECT")
         for reason in reasons:

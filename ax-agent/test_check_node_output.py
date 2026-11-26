@@ -317,6 +317,88 @@ class NodeOutputTest(unittest.TestCase):
             reasons = self.check.evaluate(sufficient_payload(node_id))
             self.assertEqual(reasons, [], node_id)
 
+    def _minimal_inventory(self):
+        tab = {
+            "array_formula_cells": 0,
+            "calc_role": "none",
+            "conditional_formats": 0,
+            "cross_sheet_ref_cells": 0,
+            "data_table_cells": 0,
+            "data_validations": 0,
+            "error_cells": {},
+            "external_ref_cells": 0,
+            "formula_cells": 0,
+            "formula_without_cache": 0,
+            "functions": {},
+            "merged_ranges": 0,
+            "name": "SynthTab",
+            "nonempty_cells": 0,
+            "placement": None,
+            "position": 1,
+            "shared_formula_cells": 0,
+            "sheets_only_function_cells": 0,
+            "state": "visible",
+            "unread": False,
+        }
+        totals = {
+            "array_formula_cells": 0,
+            "charts": 0,
+            "conditional_formats": 0,
+            "cross_sheet_ref_cells": 0,
+            "data_table_cells": 0,
+            "data_validations": 0,
+            "defined_names": 0,
+            "error_cells": 0,
+            "external_links": 0,
+            "external_ref_cells": 0,
+            "formula_cells": 0,
+            "formula_without_cache": 0,
+            "future_function_cells": 0,
+            "hidden_tabs": 0,
+            "merged_ranges": 0,
+            "nonempty_cells": 0,
+            "pivot_tables": 0,
+            "shared_formula_cells": 0,
+            "sheets_only_function_cells": 0,
+            "tabs": 1,
+            "very_hidden_tabs": 0,
+        }
+        return {
+            "inventory_hash": "a",
+            "kind": "sheet_inventory",
+            "schema_version": "1",
+            "workbooks": [
+                {
+                    "functions": {},
+                    "game": "zeus",
+                    "index": 1,
+                    "macro_present": False,
+                    "sha256": "b",
+                    "tabs": [tab],
+                    "totals": totals,
+                    "unread_tabs": 0,
+                }
+            ],
+        }
+
+    def test_artifact_check_rejects_value_keys(self):
+        doc = self._minimal_inventory()
+        self.assertEqual(self.check.check_artifact("sheet_inventory", doc), [])
+        doc["workbooks"][0]["tabs"][0]["values"] = {"A1": "x"}
+        reasons = self.check.check_artifact("sheet_inventory", doc)
+        self.assertTrue(reasons)
+        self.assertTrue(
+            any(reason in {"forbidden_key:values", "additional:values"} for reason in reasons),
+            reasons,
+        )
+
+    def test_artifact_check_rejects_negative_counts(self):
+        doc = self._minimal_inventory()
+        doc["workbooks"][0]["functions"]["SUM"] = -1
+        reasons = self.check.check_artifact("sheet_inventory", doc)
+        self.assertTrue(any(reason.startswith("count:") for reason in reasons), reasons)
+
 
 if __name__ == "__main__":
     unittest.main()
+

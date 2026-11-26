@@ -710,3 +710,5 @@ R04 점검의 높음 3건과 중간 대부분을 고쳤다. 초대는 확인 화
 
 - 2차 플랜에 흐름 원칙을 더했다. 하네스는 순차·결정론으로 서비스에 들어가고, 사람 정지점은 엑셀을 모두 받은 뒤 최종 매칭 직전 한 번뿐이며 그 뒤는 바로 적재한다. ax-agent 하네스 스키마 추가(전수 조사, 검사 결과, 계산 정의, 서비스 바인딩), 노드 스크립트 연결, 레이아웃 고정을 적었다. 1차 결과를 Vercel 미리보기로 올렸다. 코드는 아직 바꾸지 않았다.
 - 세션 인계 문서 `goals/v2-handoff.md`를 두었다(읽는 순서, 핵심 원칙, 대기 결정, 일하는 방식, 실행·배포 메모, gap).
+- min이 잠금 변경 R11·R19·R20·R23·G45를 채택했다(D71–D75). 출금은 총무 처리 + 다른 승인자 사후 확인(D76), 사진 임시 보관은 비공개 표(D77, D70 위치 개정), 계산 엔진은 자체 구현(D78). `REQUIREMENTS.md`의 네 줄과 `SERVICE_GAPS.md` G45에 바뀐 목표를 적었다. 그 진입점의 코드는 아직 이전 동작이다.
+- F0 전수 조사: `python3 -m service.sheet_inventory`(표준 라이브러리, 값·이름·수식 글 없음)와 `ax-agent/harness/nodes/sheet_inventory.schema.json`, `check_node_output.py --artifact sheet_inventory`, `graph.yaml` work_unit `sheet_inventory`(노드 9개 그대로). Grok 구현 뒤 감독자가 겹친 `_xlfn._xlws.` 접두사, 구글 시트 `DUMMYFUNCTION` 안 함수, 칸 역할 분류의 조용한 실패를 고치게 했다. 테스트 `service.test_sheet_inventory` 15개, ax-agent 48개. 세 실제 워크북 결과는 `var/`에만 두고 개수만 `wiki/findings.md`에 옮겼다. 기계 버전은 올리지 않았다.

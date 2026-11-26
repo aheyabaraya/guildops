@@ -16,7 +16,7 @@
 | R8 | 정정은 원래 `credit` 행의 금액을 유지하고 `adjustment` 행을 더한다. | `correct_posted` |
 | R9 | 길드 멤버십이 없는 조회는 거절된다. 다른 길드 구성원도 같다. | `read_guild` |
 | R10 | 제우스 문구와 입력 칸이 다르면 입력 칸을 채택 값으로 남기고 문구는 이슈로 남긴다. 그 가중치를 새 이벤트의 정산 정책으로 쓰지 않는다. **v0.7(D52)에서 바뀜:** 입력 칸 채택(D14)은 유지하고, 그 칸의 공식을 그 길드의 정산 정책으로 쓴다. 목표 V6. | `adapters/zeus`, 시드의 `equal_split` |
-| R11 | 수식 글은 계산하지 않는다. 적힌 합계와 줄 합이 다르면 둘 다 그대로 두고 이슈로 남긴다. `FALSE` 참여는 `present`가 아니다. | `adapters/hit2`, `adapters/lordsnine` |
+| R11 | 수식 글은 계산하지 않는다. 적힌 합계와 줄 합이 다르면 둘 다 그대로 두고 이슈로 남긴다. `FALSE` 참여는 `present`가 아니다. **D71(2026-11-26 채택)로 바뀜:** 길드 계산 정의의 수식은 결정론적 엔진이 계산하고, 미지원 함수는 검사기 불일치로 남긴다. 지금 코드는 아직 이전 동작이고 2차 F1·F2에서 바뀐다. | `adapters/hit2`, `adapters/lordsnine` |
 | R12 | 동명이인은 한 사람으로 합치지 않는다. | `approve_mapping` |
 | R13 | 로컬 화면은 이 컴퓨터의 `127.0.0.1:8765`이고, 테스트가 `GET /health`와 길드 조회를 호출한다. `GET /`는 금액을 나열하지 않는다. | `service/web.py`, `./bin/guildops serve` |
 | R14 | 실제 워크북 셀과 닉네임 원장은 저장소에 두지 않는다. 집계 출력은 `var/`이다. | `service/workbook_index.py`, `.gitignore` |
@@ -24,11 +24,11 @@
 | R16 | 로컬 화면은 한 달 시나리오를 `dashboard_view`로 읽고, 구성원 화면에는 입력 폼과 반영 전 초안이 없다. 다른 길드와 길드 밖은 금액 없이 거절된다. | `service/web.py`, `service.test_local_service` |
 | R17 | 작성자가 자기 정산 초안을 승인하면 화면 문장은 “초안을 만든 사람은 승인할 수 없습니다.”이고 상태는 `draft`다. | `POST /runs/{run_id}/approve` |
 | R18 | 참여의 `absent`는 거절된다. `unmarked`는 참석이 아니다. | `record_participation` |
-| R19 | 세금과 공성 풀은 캐릭터 지급이 아니다. 금액과 캐릭터는 비어 있고 unresolved다. | `refuse_pool_character_payout` |
-| R20 | 등급·세율·수식·기초잔액 칸 찾기는 시트와 칸만 돌려주고 값은 돌려주지 않는다. 없는 칸은 unresolved다. | `adapters/common.py` `locate_labeled_cells` |
+| R19 | 세금과 공성 풀은 캐릭터 지급이 아니다. 금액과 캐릭터는 비어 있고 unresolved다. **D72(2026-11-26 채택)로 바뀜:** 시트에 공성·세금 기준이 있으면 그 기준 그대로 계산하고, 없으면 지금처럼 비운다. 지금 코드는 아직 이전 동작이고 2차 F2에서 바뀐다. | `refuse_pool_character_payout` |
+| R20 | 등급·세율·수식·기초잔액 칸 찾기는 시트와 칸만 돌려주고 값은 돌려주지 않는다. 없는 칸은 unresolved다. **D73(2026-11-26 채택)로 바뀜:** 등급표·세율표는 길드 계산 정의의 기준표 데이터로 테넌트 DB에 옮긴다(저장소·모델 예시는 합성 값). 지금 코드는 아직 이전 동작이고 2차 F2에서 바뀐다. | `adapters/common.py` `locate_labeled_cells` |
 | R21 | 총무와 구성원은 7일 대시보드에서 몫·은행·전투력·이번 주를 본다. 총무만 오늘 보탐 초안 칸이 있다. `POST /login`은 쿠키로 입장하고, Discord OAuth는 붙지 않는다. | `service/web.py` `_face_page` |
 | R22 | 구성원, 다른 길드, 승인자의 일정 추가와 구성원의 분배 초안 POST는 403이고 금액 표를 돌려주지 않는다. | `require_role` |
-| R23 | 검토 행은 제우스 문구 불일치, 로드나인 합계 차이, 히트2 수식을 보여 주고 그 항목의 계산 금액을 만들지 않는다. | `dashboard_view`, `service/samples.py` |
+| R23 | 검토 행은 제우스 문구 불일치, 로드나인 합계 차이, 히트2 수식을 보여 주고 그 항목의 계산 금액을 만들지 않는다. **D74(2026-11-26 채택)로 바뀜:** 계산하되 검사기가 시트와 다르다고 하면 그 금액은 적용하지 않고 검토로 보낸다. 지금 코드는 아직 이전 동작이고 2차 F1·F2에서 바뀐다. | `dashboard_view`, `service/samples.py` |
 | R24 | 우선 source 시트만 메모리 DB에 들인다. 계산 시트는 건너뛰고 xlsx는 저장소에 두지 않는다. | `service/sheet_records.py` |
 | R25 | AX 노드 순서는 아홉 개이고 `human_packet`이 `implement`보다 앞이다. `work_units`의 `sheet_merge`, `remainder_clusters`, `game_essentials`는 노드가 아니다. 1차 목록 밖 묶음의 목적지는 명단·이번 주·기여·은행·검토 안이다. | `ax-agent/graph.yaml`, `python3 -m unittest ax-agent.test_check_node_output` |
 | R26 | 노드 출력 검사는 모델을 호출하지 않는다. 판단 누락, 근거 누락, 한 문장, 승인된 금액 상태는 거부한다. | `python3 ax-agent/check_node_output.py` |
@@ -68,6 +68,7 @@
 | R60 | 모든 경로에 CSP(`default-src 'self'`, `script-src 'self' 'unsafe-inline'`, `frame-ancestors 'none'` 포함), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()`, `Strict-Transport-Security: max-age=63072000; includeSubDomains`가 붙는다. 초대 화면은 `Referrer-Policy: no-referrer`. 로컬 `claude -p`는 `--allowedTools Read(<임시파일>)`과 `--disallowedTools Bash,Write,Edit,WebFetch,WebSearch`다. `POST /g/[guild]/connect`는 `VERCEL`이면 404이고, 로컬 spawn 환경은 `PATH`·`HOME`·`PYTHONPATH`·`GUILDOPS_*`만 둔다. `next`는 `15.5.29` 고정. | `face/next.config.mjs`, `face/lib/screenshot/read.js`, `face/app/g/[guild]/connect/route.js`, `cd face && node --test lib/`, `python3 -m unittest service.test_next_face` |
 | R61 | `face_read` 계약 v2. `staff`는 총무·승인자에게만 있고 구성원은 `null`. `/g/[guild]` postgres는 역할마다 한 문장이다. 다른 길드 멤버의 길드 읽기는 404이고 403 페이지는 없다. 메모리 캐시 키는 세션 해시이고 `status !== 200`과 `staff` 묶음은 넣지 않는다. `intake_id` 작업은 URL 길드와 같아야 하고 아니면 404다. | `face/lib/contract/face_read.schema.json`, `face/lib/data/read.js`, `face/lib/cache.js`, `face/lib/data/intake-postgres.js`, `cd face && node --test lib/` |
 | R62 | 총무 초대 폼은 구성원 역할만 보여 준다. 관리자만 승인자·총무 초대를 만들고, POST도 막는다. | `face/lib/invite-roles.js`, `face/app/g/[guild]/invites/route.js`, `cd face && node --test lib/` |
+| R63 | 시트 전수 조사는 값·이름·수식 글·정의된 이름 글을 쓰지 않고 개수와 함수 이름만 `var/`에 쓴다. 화면 출력은 순번과 숫자뿐이다. 같은 파일은 같은 바이트를 낸다. 겹친 `_xlfn._xlws.` 접두사와 구글 시트 `__xludf.DUMMYFUNCTION` 안의 함수를 센다. 칸 역할 분류 실패, 크기 초과(항목 200MB·합 500MB), xlsx 아님은 종료 코드 1이다. 산출물에 값 키가 있으면 거부한다. | `python3 -m service.sheet_inventory`, `python3 ax-agent/check_node_output.py --artifact sheet_inventory`, `service.test_sheet_inventory` |
 
 ### 화면 스타일
 

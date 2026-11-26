@@ -38,3 +38,4 @@ work_units:
   - supabase
   - sheets_mcp
   - graph_handoff
+  - sheet_inventory
