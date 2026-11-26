@@ -134,11 +134,11 @@ function EmptyGuild() {
   );
 }
 
-function WorkBody({ guild, role, view, state, data, frame, extras, emptyFrame, people }) {
+function WorkBody({ guild, role, view, state, data, frame, extras, emptyFrame, people, noticeCode, auctionFailed }) {
   if (view.area === "guild") return <GuildArea guild={guild} state={state} data={data} tab={view.tab} />;
   if (view.area === "bank") return <BankArea guild={guild} state={state} data={data} tab={view.tab} frame={frame} />;
   if (view.area === "memo") return <MemoArea data={data} role={role} />;
-  if (view.area === "raid") return <RaidArea guild={guild} role={role} people={people} extras={{ ...extras, period: state.period }} />;
+  if (view.area === "raid") return <RaidArea guild={guild} role={role} people={people} extras={{ ...extras, period: state.period, notice: noticeCode, auctionFailed }} />;
   if (view.area === "intake") return <IntakeArea guild={guild} role={role} />;
   if (view.area === "rules") return <PlaceholderArea title="길드 규칙" />;
   if (view.area === "power") return <PowerArea guild={guild} role={role} extras={{ ...extras, period: state.period }} />;
@@ -209,6 +209,8 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
             extras={extras || {}}
             emptyFrame={emptyFrame}
             people={people}
+            noticeCode={one(query.notice)}
+            auctionFailed={one(query.auction_failed)}
           />
           {role === "operator" ? <InviteForm guild={guild} role={role} isAdmin={Boolean(extras?.isAdmin)} /> : null}
         </main>

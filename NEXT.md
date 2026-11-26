@@ -12,7 +12,7 @@
 
 ## 다음 손
 
-**화면 업데이트.** [UI 마스터 플랜](goals/ui-redesign-master.md)의 UI-01–09를 검증했다. UI-10 입찰·승인·질문 화면은 코드와 자동 테스트가 통과했고 브라우저 시각 확인(375px, 라이트·다크)은 사람이 진행 중이다. 그 확인 뒤 UI-11로 간다. 참고: `./bin/guildops-face dev`는 Node 26에서 스키마 경로 오류로 500이 난다. 화면 확인은 `npm run build` 뒤 `./bin/guildops-face start`로 한다. 아래 운영 과제도 열린 상태다.
+**2차: 시트 그대로.** 1차 화면 업데이트(UI-01~10, 04b, 14, 15a, 15b)는 PR #17로 합쳤다. 다음은 [2차 마스터 플랜](goals/v2-sheet-fidelity.md)의 F0 전수 조사 → F1 검사기 → F2 길드별 계산 정의 → F3 개인 은행·출금 요청 → F4 기능 분류 → F5 배포 가능이다. 시작 PR에서 min "채택" 뒤 R11·R19·R20·R23·G45를 고친다(D71~). 열린 화면 일: UI-16 임시 사진(D70, 저장 방식 확인 필요), UI-11·12. UI-17은 F3에 흡수(보류). 화면 확인은 `npm run build` 뒤 `./bin/guildops-face start`(dev는 Node 26에서 500).
 
 파운데이션 0.3.0. v0.7 플랜 13–20은 2026-11-24 끝났다. Vercel 프로젝트 `guildops`(root `face`, 지역 `sin1`). 운영 공개 주소는 2026-11-24 min 지시로 내렸고 미리보기만 있다(Vercel 로그인 필요). 공개 서비스 URL은 없다. `guildops_v07` 001–018 적용(2026-11-24). `public` 표는 그대로.
 
@@ -22,7 +22,7 @@
 4. R04 점검의 면 쪽(플랜 21b)은 이 변경에 들어왔다. SQL 쪽(플랜 21a)은 다른 worktree다. 21a 원격 적용은 검증자.
 5. 남은 작은 일: 세션 없는 시트 넣기 POST가 401이 아니라 400, 미리보기 로그에서 `[face_read]` 줄 확인.
 6. Discord 로그인·멤버십은 백로그다(세션 표 provider `discord`).
-7. `wiki/decisions.md`는 D69까지다. 이 변경에서 줄을 더하지 않는다.
+7. `wiki/decisions.md`는 D70까지다(D70: 스샷 임시 보관 24시간, D61 개정). 임시 보관 구현은 `goals/plans/ui-16-temp-image-storage.md`(미실행)다.
 
 ## PR 확인
 

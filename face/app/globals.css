@@ -344,7 +344,8 @@ h2 { font-size: 13px; margin: 0; font-weight: 650; }
 }
 
 #my-chips {
-  grid-template-columns: 2fr 1fr 1fr;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
   margin-bottom: 16px;
 }
@@ -360,25 +361,89 @@ h2 { font-size: 13px; margin: 0; font-weight: 650; }
   color: var(--muted);
 }
 
+.home-board {
+  min-width: 0;
+}
+
+.home-group-tabs {
+  display: none;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.home-group-tab {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--touch);
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-group-tab[aria-selected="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
+.home-activity {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.home-activity-bank,
+.home-activity-raids,
+.home-activity-items,
+.home-group {
+  min-width: 0;
+}
+
+.home-activity .home-group,
+.home-activity .card {
+  margin-bottom: 0;
+  height: 100%;
+}
+
+.home-group-metric {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.home-group .chip {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+
 .home-balance .v {
-  font-size: 28px;
-  line-height: 1.3;
+  font-size: 22px;
+  line-height: 1.2;
 }
 
 .home-share {
-  margin-top: 12px;
-  padding-top: 12px;
+  margin-top: 8px;
+  padding-top: 8px;
   border-top: 1px solid var(--line);
 }
 
 .home-share .v {
-  font-size: 20px;
+  font-size: 18px;
 }
 
 .home-bid-cta {
   display: inline-flex;
   align-items: center;
-  margin-top: 8px;
+  margin-top: 4px;
   min-height: 36px;
   color: var(--accent-ink);
   font-weight: 600;
@@ -389,30 +454,32 @@ h2 { font-size: 13px; margin: 0; font-weight: 650; }
   text-decoration: underline;
 }
 
-.home-activity {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 16px;
+.home-activity .row {
+  min-height: 36px;
 }
 
-.home-activity-raids {
-  grid-column: span 7;
-  min-width: 0;
+.home-more {
+  border-top: 1px solid var(--line);
 }
 
-.home-activity-items {
-  grid-column: span 5;
-  min-width: 0;
+.home-more summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding: 0 14px;
+  cursor: pointer;
+  color: var(--accent-ink);
+  font-weight: 600;
 }
 
-.home-activity-bank {
-  grid-column: 1 / -1;
-  min-width: 0;
-}
-
-.home-activity .card {
-  margin-bottom: 0;
-  height: 100%;
+@media (min-width: 761px) and (max-width: 1099px) {
+  #my-chips,
+  .home-activity {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .home-activity-bank {
+    grid-column: 1 / -1;
+  }
 }
 
 .card {
@@ -639,6 +706,152 @@ th {
   padding: 2px 8px;
   color: var(--muted);
   font-size: 12px;
+}
+
+.raid-area {
+  overflow-x: hidden;
+  min-width: 0;
+}
+
+.raid-area .raid-wizard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.raid-area .raid-wizard-panel {
+  min-width: 0;
+}
+
+.raid-area .raid-wizard-shot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.raid-area .raid-wizard-toggle {
+  position: relative;
+  display: flex;
+  width: 100%;
+  max-width: 420px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-ctl);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.raid-area .raid-wizard-toggle label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  margin: 0;
+  padding: 0 var(--space-3);
+  cursor: pointer;
+  color: var(--text);
+}
+
+.raid-area .raid-wizard-toggle input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.raid-area .raid-wizard-toggle label.is-selected {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.raid-area .raid-wizard-dropzone {
+  min-height: 40vh;
+  width: 100%;
+  margin-bottom: 0;
+}
+
+.raid-area .raid-wizard-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.raid-area .raid-wizard-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.raid-area .raid-wizard-message {
+  color: var(--warn-ink);
+  margin: 0;
+}
+
+.raid-area .raid-wizard-list {
+  max-height: min(48vh, 420px);
+  overflow: auto;
+  min-width: 0;
+}
+
+.raid-area .raid-wizard-group {
+  margin-bottom: var(--space-4);
+}
+
+.raid-area .raid-wizard-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto auto;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: var(--touch);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.raid-area .raid-wizard-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-3) 0 calc(var(--touch) + 24px);
+  background: var(--bg);
+}
+
+.raid-area .raid-wizard-split,
+.raid-area .tonight-manual {
+  margin: var(--space-3) 0;
+}
+
+.raid-area .raid-wizard-split > summary,
+.raid-area .tonight-manual > summary {
+  min-height: var(--touch);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.raid-area .raid-wizard-hint {
+  color: var(--muted);
+  margin: 0 0 var(--space-3);
+}
+
+.raid-area .raid-wizard-form label,
+.raid-area .raid-wizard-row label {
+  min-width: 0;
 }
 
 .notice {
@@ -954,9 +1167,32 @@ textarea {
 
 .ui-empty { margin: 12px 14px; }
 
-.memo-group-label {
+.memo-sheet-group {
+  margin: 0 0 8px;
+}
+
+.memo-sheet-title {
   margin: 0;
   padding: 10px 14px 4px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.memo-area .row .main {
+  white-space: normal;
+  overflow: hidden;
+  text-overflow: unset;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.memo-item-source {
+  margin: 0;
+  padding: 0 14px 10px;
   color: var(--muted);
   font-size: 12px;
 }
@@ -968,6 +1204,19 @@ textarea {
   font-size: 14px;
   line-height: 1.5;
   white-space: pre-wrap;
+}
+
+.memo-more {
+  margin: 0 8px 8px;
+}
+
+.memo-more summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+  cursor: pointer;
+  color: var(--accent-ink);
+  font-size: 13px;
 }
 
 .review-list {
@@ -1403,6 +1652,15 @@ textarea {
 }
 
 @media (max-width: 760px) {
+  .raid-area .raid-wizard-dropzone {
+    min-height: 30vh;
+  }
+  .raid-area .raid-wizard-row {
+    grid-template-columns: 1fr;
+  }
+  .raid-area .raid-wizard-toggle {
+    max-width: none;
+  }
   .intake-area .intake-tab-row {
     display: flex;
     flex-direction: column;
@@ -1484,12 +1742,16 @@ textarea {
   }
   .chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid2 { grid-template-columns: 1fr; }
-  #my-chips {
-    grid-template-columns: 1fr 1fr;
+  .home-dashboard {
+    padding-bottom: calc(var(--touch) + 24px);
   }
-  #my-chips .home-balance {
-    grid-column: 1 / -1;
+  .home-group-tabs {
+    display: flex;
   }
+  .home-group-tab {
+    min-height: var(--touch);
+  }
+  #my-chips,
   .home-activity {
     grid-template-columns: 1fr;
   }
@@ -1498,12 +1760,24 @@ textarea {
   .home-activity-bank {
     grid-column: auto;
   }
+  .home-activity[data-home-active="bank"] > [data-group]:not([data-group="bank"]),
+  .home-activity[data-home-active="attend"] > [data-group]:not([data-group="attend"]),
+  .home-activity[data-home-active="bids"] > [data-group]:not([data-group="bids"]) {
+    display: none;
+  }
+  .home-balance .v {
+    font-size: 22px;
+  }
   .home-activity .row,
   .memo-area .row,
-  .review-list .row {
+  .review-list .row,
+  .memo-more summary {
     min-height: 52px;
   }
   .home-bid-cta {
+    min-height: var(--touch);
+  }
+  .home-more summary {
     min-height: var(--touch);
   }
   .ui-hide-mobile { display: none; }
@@ -1589,6 +1863,10 @@ textarea {
 }
 
 @media (max-width: 375px) {
+  .home-dashboard {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
   .intake-area #intake-file,
   .intake-area .intake-area-btn,
   .intake-area #intake-commit,
@@ -1603,6 +1881,27 @@ textarea {
     flex-direction: column;
     align-items: stretch;
     width: 100%;
+  }
+  .raid-area .raid-wizard,
+  .raid-area .raid-wizard-panel,
+  .raid-area .raid-wizard-shot,
+  .raid-area .raid-wizard-dropzone,
+  .raid-area .raid-wizard-toggle,
+  .raid-area .raid-wizard-row,
+  .raid-area .raid-wizard-actions,
+  .raid-area .raid-wizard-form {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .raid-area .raid-wizard-dropzone {
+    min-height: 30vh;
+  }
+  .raid-area .raid-wizard-actions {
+    padding-bottom: calc(var(--touch) + 72px);
+  }
+  .raid-area .raid-wizard-row {
+    grid-template-columns: 1fr;
   }
   .ui-steps {
     grid-template-columns: 1fr;
@@ -1648,11 +1947,14 @@ textarea {
   .top-extra summary {
     min-height: 44px;
   }
+  .home-group-tab,
+  .home-more summary,
   .home-bid-cta,
   .entry-row,
   .entry-row a,
   .memo-area .row,
   .review-list .row,
+  .memo-more summary,
   .denied .btn,
   .logged-out .btn {
     min-height: 44px;

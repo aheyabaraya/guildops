@@ -340,6 +340,8 @@ function buildMemo({ guildId }) {
     kind: "memo",
     notes: MEMOS.map((row) => ({
       title: row.title,
+      date: row.day || "",
+      source: row.sheet || "",
       visibility: row.visibility === "운영진" ? "staff" : "public",
     })),
     reviews: REVIEWS.map((title, index) => ({

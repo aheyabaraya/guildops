@@ -15,7 +15,7 @@
 | 전용 데이터베이스 | 조직 `guildops`의 프로젝트 `ax-guildops`. `public` 표 26개. v0.7 테넌트 스키마 `guildops_v07`(표 25개, RLS, 합성 시드)을 2026-11-24 적용했다. SQL은 `schema/v07/`, 적용은 `./bin/guildops-v07-apply`. `007`/`008`/`009`는 저장소에 있고 이 변경에서 원격 적용하지 않았다. 앱 `serve`는 아직 `public`을 쓴다. Next 면 postgres 백엔드는 `guildops_v07`만 읽는다. 트랜잭션은 `guildops_app` 역할로 RLS를 탄다. 기본 `serve`는 SQLite. `serve --remote`는 원격 `public`이 진실이고 조회는 캐시다. `aheyabaraya_prod`는 쓰지 않았다. G1–G2는 열린다. G3·G4는 진행. G17은 zip·이미지 상한만 부분 닫힘. G41·G42는 닫혔다. `guildops_v07` 001–018 적용(2026-11-24). `public` 표는 그대로. |
 | 끝난 플랜 | 01–09는 `goals/archive/plans/`. 면·엔진·그래프 목표 원문은 `goals/archive/`. |
 | 열린 플랜 | `goals/v0.7-direction.md` 플랜 13–20 완료. 점검 보고 `goals/reports/`(R03 병합 시험, R04 최적화·보안). |
-| 화면 업데이트 | `goals/ui-redesign-master.md`. UI-01 기준선 캡처 150개. UI-02–09 합성 화면 매트릭스 캡처 252개. Python 테스트 63개와 JavaScript 테스트 109개 통과. UI-10은 코드와 자동 테스트(`service.test_next_face`·`service.test_face_bids` 162개, JavaScript 109개) 통과, 브라우저 시각 확인은 미완료. |
+| 화면 업데이트 | `goals/ui-redesign-master.md`. UI-01 기준선 캡처 150개. UI-02–09 합성 화면 매트릭스 캡처 252개. Python 테스트 63개와 JavaScript 테스트 109개 통과. UI-10은 코드와 자동 테스트(`service.test_next_face`·`service.test_face_bids` 162개, JavaScript 109개) 통과, 브라우저 시각 확인은 미완료. 이후 UI-04b(홈 묶음), UI-14(보탐 단계형), UI-15a(메모·시트·전투력 문구), UI-15b(입찰 간소화·확정 시 경매 자동 열기)를 더했다. `service.test_next_face`·`test_face_bids`·`test_face_intake` 348개, JavaScript 133개 통과. 다음은 2차 `goals/v2-sheet-fidelity.md`. |
 
 `schema/draft/schema.sql`은 로컬 슬라이스가 쓰는 초안이다. min이 승인한 Phase 0 잠금이 아니다. `DATA_DICTIONARY`, `POLICY_CATALOG`, `ERD`, `SOURCE_MAPPING` 확정본은 아직 없다.
 

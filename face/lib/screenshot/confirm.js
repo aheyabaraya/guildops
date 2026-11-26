@@ -1,3 +1,5 @@
+import { autoOpenGradedLoot } from "../bids/auto-open.js";
+
 function rosterMap(roster) {
   const byName = new Map();
   const byId = new Map();
@@ -64,6 +66,43 @@ export async function confirmRead({
     return { ok: true, kind, snapshots, skipped: list.length - snapshots.length };
   }
 
+  if (kind === "raid") {
+    const participants = [];
+    const loot = [];
+    for (const row of list) {
+      if (row?.row_kind === "loot") {
+        const character = knownCharacter(row, maps);
+        loot.push({
+          itemName: row.text || row.item_name || "",
+          grade: row.item_grade || null,
+          category: row.item_category || null,
+          quantity: row.quantity == null ? 1 : Number(row.quantity) || 1,
+          saleMinor: row.sale_minor ?? row.saleMinor ?? "",
+          characterId: character ? character.id : null,
+          status: row.item_grade ? "recorded" : "unresolved",
+        });
+        continue;
+      }
+      if (row?.row_kind !== "participation") continue;
+      const character = knownCharacter(row, maps);
+      if (character && !participants.includes(character.id)) participants.push(character.id);
+    }
+    const attendance = await store.recordAttendance({
+      guildId,
+      actorId,
+      boss: boss || "",
+      participants,
+      saleMinor: saleOf(
+        list.filter((row) => row?.row_kind === "loot"),
+        saleMinor,
+      ),
+      splitMethod,
+      splitPcts,
+      loot,
+    });
+    return finishConfirm({ store, guildId, actorId, kind, attendance, participants, loot });
+  }
+
   const participants = [];
   const loot = [];
   for (const row of list) {
@@ -94,7 +133,26 @@ export async function confirmRead({
     splitPcts,
     loot,
   });
-  return { ok: true, kind, ...attendance, participantCount: participants.length, lootCount: loot.length };
+  return finishConfirm({ store, guildId, actorId, kind, attendance, participants, loot });
+}
+
+async function finishConfirm({ store, guildId, actorId, kind, attendance, participants, loot }) {
+  const auto = await autoOpenGradedLoot({
+    store,
+    guildId,
+    actorId,
+    eventId: attendance?.eventId,
+    items: attendance?.loot || [],
+  });
+  return {
+    ok: true,
+    kind,
+    ...attendance,
+    participantCount: participants.length,
+    lootCount: loot.length,
+    auctionOpened: auto.opened,
+    auctionFailed: auto.failed,
+  };
 }
 
 export function rowsFromForm(fields) {
@@ -111,6 +169,7 @@ export function rowsFromForm(fields) {
       combat_power: (fields.row_power || [])[index] || null,
       confidence: (fields.row_confidence || [])[index] || "unsure",
       sale_minor: (fields.row_sale || [])[index] || "",
+      row_kind: (fields.row_kind || [])[index] || null,
     });
   }
   return rows;

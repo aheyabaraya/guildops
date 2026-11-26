@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 
-function countdown(closesAt) {
-  if (!closesAt) return "마감 시간이 아직 없어요.";
+export function remainingLabel(closesAt) {
+  if (!closesAt) return "—";
   const ms = new Date(closesAt).getTime() - Date.now();
   if (Number.isNaN(ms) || ms <= 0) return "마감했어요.";
   const hours = Math.floor(ms / 3600000);
@@ -11,7 +11,7 @@ function countdown(closesAt) {
   return `${hours}시간 ${minutes}분 남았어요.`;
 }
 
-export function BidLive({ guild, auctionId, initial }) {
+export function BidLive({ guild, auctionId, initial, compact, className }) {
   const [live, setLive] = useState(initial || {});
   const [error, setError] = useState(false);
   useEffect(() => {
@@ -41,9 +41,13 @@ export function BidLive({ guild, auctionId, initial }) {
   }, [guild, auctionId, live.status, live.closed]);
   const closed = live.status === "closed" || live.closed;
   const mine = live.my_bid || live.myBid;
+  const text = closed ? "마감했어요." : remainingLabel(live.closes_at || live.closesAt);
+  if (compact) {
+    return <p className={className || "sub"}>{text}</p>;
+  }
   return (
     <div className="bid-live">
-      <p className="sub">{closed ? "마감했어요." : countdown(live.closes_at || live.closesAt)}</p>
+      <p className="sub">{text}</p>
       {mine ? <p className="sub">{`내 입찰 ${mine.min}–${mine.max}`}</p> : null}
       {error ? <p className="sub">지금 마감 시각을 다시 못 읽었어요.</p> : null}
     </div>

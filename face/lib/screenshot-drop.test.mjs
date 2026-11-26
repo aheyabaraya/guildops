@@ -34,19 +34,22 @@ test("screenshot drop keeps native multipart post and immediate submit", () => {
 test("raid and power keep layout titles and native drop forms", () => {
   assert.match(STAFF, /id="screenshot-drop"/);
   assert.match(STAFF, /id="tonight"/);
+  assert.match(STAFF, /id="tonight-manual"/);
   assert.match(STAFF, /id="split-preview"/);
   assert.match(STAFF, /id="power-snapshots"/);
-  assert.match(STAFF, /kindHint="participation"/);
-  assert.match(STAFF, /kindHint="loot"/);
   assert.match(STAFF, /kindHint="combat_power"/);
-  assert.match(STAFF, /title="참여 사진"/);
-  assert.match(STAFF, /title="아이템 사진"/);
   assert.match(STAFF, /title="전투력 사진"/);
+  assert.equal(/kindHint="participation"/.test(STAFF), false);
+  assert.equal(/kindHint="loot"/.test(STAFF), false);
+  assert.equal(/title="참여 사진"/.test(STAFF), false);
+  assert.equal(/title="아이템 사진"/.test(STAFF), false);
   assert.match(STAFF, /보탐 기록/);
   assert.match(STAFF, /전투력 올리기/);
+  assert.match(STAFF, /RaidWizard/);
   assert.match(CSS, /\.shot-form/);
   assert.match(CSS, /\.drop-zone/);
   assert.match(CSS, /\.row\.unsure/);
+  assert.match(CSS, /\.raid-area \.raid-wizard/);
   assert.equal(/shot-workspace/.test(CSS), false);
   assert.equal(/shot-original/.test(CSS), false);
   assert.equal(/shot-preview-image/.test(CSS), false);

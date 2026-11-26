@@ -225,6 +225,7 @@ export async function readForm(request) {
     row_power: form.getAll("row_power").map((value) => String(value)),
     row_confidence: form.getAll("row_confidence").map((value) => String(value)),
     row_sale: form.getAll("row_sale").map((value) => String(value)),
+    row_kind: form.getAll("row_kind").map((value) => String(value)),
     form,
   };
 }

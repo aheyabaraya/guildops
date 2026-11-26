@@ -101,7 +101,9 @@ export function liveAreaData(frame, view) {
       kind: "memo",
       notes: (model.memos || []).map((row) => ({
         title: row.title,
-        visibility: row.visibility === "운영진" ? "staff" : "public",
+        date: row.day || row.date || "",
+        source: row.sheet || row.source || "",
+        visibility: row.visibility === "운영진" || row.visibility === "staff" ? "staff" : "public",
       })),
       reviews: (model.gaps || []).map((title) => ({ title, severity: "info" })),
     };

@@ -35,6 +35,16 @@ function clone(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
+function nextLootId(state) {
+  if (!state.lootSeq) {
+    const ids = [...(state.loot || []), ...(state.lootRecords || [])]
+      .map((row) => Number(row.id))
+      .filter((n) => Number.isFinite(n));
+    state.lootSeq = (ids.length ? Math.max(...ids) : 0) + 1;
+  }
+  return state.lootSeq++;
+}
+
 function sameHash(left, right) {
   if (!left || !right) return false;
   const a = Buffer.isBuffer(left) ? left : Buffer.from(left);
@@ -206,9 +216,10 @@ export function createFixtureStore() {
         saleMinor: saleMinor || "",
         at: new Date().toISOString(),
       });
+      const recordedLoot = [];
       for (const item of loot || []) {
-        state.lootRecords.push({
-          id: randomUUID(),
+        const recorded = {
+          id: nextLootId(state),
           guildId,
           eventId,
           itemName: item.itemName || "",
@@ -219,9 +230,23 @@ export function createFixtureStore() {
           characterId: item.characterId || null,
           status: item.status || (item.grade ? "recorded" : "unresolved"),
           source: "screenshot_read",
+        };
+        state.lootRecords.push(recorded);
+        state.loot = state.loot || [];
+        state.loot.push({
+          id: recorded.id,
+          guildId,
+          eventId,
+          itemName: recorded.itemName,
+          grade: recorded.grade,
+          category: recorded.category,
+          quantity: recorded.quantity,
+          saleMinor: recorded.saleMinor,
+          status: recorded.status,
         });
+        recordedLoot.push(recorded);
       }
-      if (!ids.length) return { ok: true, eventId };
+      if (!ids.length) return { ok: true, eventId, loot: recordedLoot };
       const method = splitMethod || state.policies[guildId]?.splitMethod || "equal_split";
       const budget = BigInt(String(saleMinor || "0") || "0");
       let result;
@@ -269,7 +294,7 @@ export function createFixtureStore() {
       };
       state.runs.push(run);
       bump();
-      return { ok: true, runId: run.id, eventId };
+      return { ok: true, runId: run.id, eventId, loot: recordedLoot };
     },
     async getFaceState({ guildId, userId, role }) {
       const policy = state.policies[guildId] || { splitMethod: "equal_split", params: {} };

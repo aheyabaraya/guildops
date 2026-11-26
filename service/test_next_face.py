@@ -181,6 +181,13 @@ def _chunk(html: str, element_id: str) -> str:
     return html[open_idx:]
 
 
+def _home_metrics(page: str) -> str:
+    return "".join(
+        _chunk(page, name)
+        for name in ("home-metric-bank", "home-metric-attend", "home-metric-bids")
+    )
+
+
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -555,6 +562,102 @@ class NextFaceTest(unittest.TestCase):
         self.assertNotIn("33", _chunk(operator, "review"))
         self.assertNotIn("100", _chunk(approver, "review"))
 
+    def test_ui_memo_rows_show_source_and_date(self):
+        memo = _visible(self.get("/g/g-zeus?role=member&area=memo"))
+        listing = _chunk(memo, "memo-list")
+        self.assertIn("연합 규칙 · 2026-11-23", listing)
+        self.assertRegex(listing, r"연합 규칙 · 2026-11-23[\s\S]{0,240}합성 일정")
+        self.assertIn("11.24 점검 · 2026-11-20", listing)
+        self.assertIn("13:20 시작 · 2026-11-19", listing)
+        item = listing.split("연합 규칙 · 2026-11-23", 1)[1][:400]
+        self.assertIn("합성 일정", item)
+        self.assertNotEqual(listing.strip(), "연합 규칙")
+
+    def test_ui_memo_grouped_by_sheet_and_folded(self):
+        memo = _visible(self.get("/g/g-zeus?role=member&area=memo"))
+        listing = _chunk(memo, "memo-list")
+        schedule = _chunk(listing, "memo-group-합성-일정")
+        self.assertTrue(schedule)
+        self.assertIn("합성 일정 7", schedule)
+        self.assertIn("더 보기 (2)", schedule)
+        visible, folded = schedule.split("<details", 1)
+        self.assertIn("연합 규칙", visible)
+        self.assertIn("보스 탈것 현황", visible)
+        self.assertIn("11.24 점검", visible)
+        self.assertIn("13:20 시작", visible)
+        self.assertIn("이름 3", visible)
+        self.assertNotIn("주간 안내", visible)
+        self.assertNotIn("월요일 메모", visible)
+        self.assertIn("주간 안내", folded)
+        self.assertIn("월요일 메모", folded)
+        self.assertNotIn("날짜 없는 줄", schedule)
+        self.assertNotIn("이름 없는 줄", schedule)
+        self.assertNotIn("운영 메모장", schedule)
+        self.assertFalse(_chunk(listing, "memo-group-합성-운영"))
+        none = _chunk(listing, "memo-group-none")
+        self.assertIn("날짜 없는 줄", none)
+        self.assertNotIn("연합 규칙", none)
+        other = _chunk(listing, "memo-group-합성-기타")
+        self.assertIn("이름 없는 줄", other)
+        self.assertNotIn("연합 규칙", other)
+        self.assertNotIn("날짜 없는 줄", other)
+
+    def test_ui_memo_id_like_title_not_shown(self):
+        listing = _chunk(_visible(self.get("/g/g-zeus?role=member&area=memo")), "memo-list")
+        self.assertIn("이름 없는 줄", listing)
+        self.assertNotIn("synmemo01", listing)
+
+    def test_ui_memo_no_amount_and_staff_hidden(self):
+        memo = _visible(self.get("/g/g-zeus?role=member&area=memo"))
+        listing = _chunk(memo, "memo-list")
+        self.assertIn("금액은 없어요.", memo)
+        self.assertIn("연합 규칙", listing)
+        self.assertNotIn("운영 메모장", listing)
+        self.assertNotIn("33", listing)
+        self.assertNotIn("120", listing)
+        self.assertNotIn("100", listing)
+        self.assertNotIn("내판가", listing)
+        self.assertNotIn("amount", listing.lower())
+        operator = _chunk(_visible(self.get("/g/g-zeus?role=operator&area=memo")), "memo-list")
+        self.assertIn("운영 메모장", operator)
+        self.assertNotIn("33", operator)
+        self.assertNotIn("120", operator)
+        self.assertNotIn("100", operator)
+
+    def test_ui_power_intake_copy_trimmed(self):
+        intake = _visible(self.get("/g/g-zeus?role=operator&area=intake"))
+        box = _chunk(intake, "connect")
+        self.assertNotIn("올리면 탭을 모두 읽어요. 원본 칸은 바꾸지 않아요.", box)
+        self.assertNotIn("원본 칸은 바꾸지 않아요", box)
+        self.assertNotIn("파일은 저장하지 않아요.", box)
+        self.assertNotIn("자리 없는 탭이 있으면 넣지 않아요.", box)
+        self.assertNotIn("자리는 길드관리, 은행관리, 기타메모, 원본 보기만 있어요.", box)
+        self.assertIn("파일을 올리면 탭을 읽어요.", box)
+        self.assertIn("자리 없는 탭 0개", box)
+        self.assertIn("아직 연결 전", _chunk(intake, "intake-empty"))
+        scripts = "".join(
+            self.get(src) for src in re.findall(r'src="(/_next/static/[^"]+\.js)"', intake)
+        )
+        intake_copy = box + scripts
+        self.assertIn("이 파일은 xlsx가 아니거나 올리지 못해요.", intake_copy)
+        self.assertIn("자리 없는 탭이 있어 넣지 못해요.", intake_copy)
+        csv_code, csv_body = self.post_multipart_status(
+            "/g/g-zeus/intake",
+            {"role": "operator"},
+            {"file": ("sheet.csv", b"a,b\n1,2\n", "text/csv")},
+        )
+        self.assertEqual(csv_code, 400, csv_body)
+        self.assertIn("intake_file_rejected", csv_body)
+        power = _visible(self.get("/g/g-zeus?role=operator&area=power"))
+        area = _chunk(power, "power-area")
+        self.assertTrue(area)
+        self.assertNotIn("사진을 올리면 줄로 읽어 보여 줘요.", area)
+        self.assertNotIn("확인한 줄만 스냅샷으로 남기고 사진은 저장하지 않아요.", area)
+        self.assertNotIn("사진은 저장하지 않아요.", area)
+        self.assertIn("사진을 올리면 줄로 읽어요.", area)
+        self.assertIn("스냅샷 확인", area)
+        self.assertIn("아직 연결 전", _chunk(area, "power-empty"))
+
     def test_period_switch_keeps_posted_chip_and_filters_rows(self):
         d7 = _visible(self.get("/g/g-zeus?role=member&period=7d"))
         d1 = _visible(self.get("/g/g-zeus?role=member&period=1d"))
@@ -583,9 +686,12 @@ class NextFaceTest(unittest.TestCase):
         operator = self.get("/g/g-zeus?role=operator&area=raid")
         self._assert_chrome(operator)
         self.assertIn('id="tonight"', operator)
+        self.assertIn('id="tonight-manual"', operator)
         self.assertIn('id="screenshot-drop"', operator)
-        self.assertIn("참여 사진", operator)
-        self.assertIn("아이템 사진", operator)
+        self.assertIn("참여 명단", operator)
+        self.assertIn("아이템", operator)
+        self.assertNotIn("참여 사진", _chunk(operator, "raid-area"))
+        self.assertNotIn("아이템 사진", _chunk(operator, "raid-area"))
         self.assertIn("사진 올리기", operator)
         self.assertIn('name="image"', operator)
         self.assertIn('accept="image/*"', operator)
@@ -614,7 +720,7 @@ class NextFaceTest(unittest.TestCase):
         tonight = _chunk(body, "tonight")
         self.assertTrue(tonight)
         self.assertIn("계산됨 · 승인 전", body)
-        self.assertIn("50", tonight)
+        self.assertIn("50", _chunk(body, "split-preview"))
         self.assertIn("은행에 넣지 않아요", body)
 
     def test_member_tonight_post_is_refused_without_amounts(self):
@@ -628,7 +734,7 @@ class NextFaceTest(unittest.TestCase):
     def test_unconnected_operator_sees_connect_not_tonight(self):
         page = self.get("/g/g-zeus?role=operator&sheet=off")
         self.assertIn('id="connect"', page)
-        self.assertIn("원본 칸은 바꾸지 않아요", page)
+        self.assertIn("파일을 올리면 탭을 읽어요.", page)
         self.assertNotIn('id="tonight"', page)
         member = self.get("/g/g-zeus?role=member&sheet=off")
         self.assertNotIn('id="connect"', member)
@@ -771,12 +877,10 @@ class NextFaceTest(unittest.TestCase):
         self.assertNotIn('"ok": true', page)
         raid = _visible(self.get("/g/g-zeus?role=operator&area=raid"))
         drop = _chunk(raid, "screenshot-drop")
-        self.assertIn('method="post"', drop)
-        self.assertIn("/g/g-zeus/screenshot", drop)
-        self.assertIn("multipart/form-data", drop)
         self.assertIn('name="image"', drop)
         self.assertIn('name="kind_hint"', drop)
-        self.assertIn("이 사진을 읽어요", drop)
+        self.assertIn("참여 명단", drop)
+        self.assertNotIn("이 사진을 읽어요", drop)
         self.assertNotIn("고른 사진은 이 화면에서만 보여요", drop)
         self.assertNotIn("shot-workspace", drop)
         self.assertNotIn("shot-original", drop)
@@ -811,17 +915,18 @@ class NextFaceTest(unittest.TestCase):
             raid = res.read().decode()
         self.assertIn("no-store", cache)
         drop = _chunk(raid, "screenshot-drop")
-        self.assertIn('method="post"', drop)
-        self.assertIn("/g/g-zeus/screenshot", drop)
-        self.assertIn("multipart/form-data", drop)
         self.assertIn('name="image"', drop)
         self.assertIn('accept="image/*"', drop)
         self.assertIn("multiple", drop)
         self.assertIn('name="kind_hint"', drop)
-        self.assertIn("이 사진을 읽어요", drop)
-        self.assertIn("줄 확인", raid)
-        self.assertIn("등급·내판가·분배", raid)
+        self.assertIn("참여 명단", drop)
+        self.assertNotIn("이 사진을 읽어요", drop)
+        self.assertIn("사진 올리기", raid)
+        self.assertIn("정리 결과", raid)
+        self.assertIn("내판가", raid)
         self.assertIn("결과 확인", raid)
+        self.assertNotIn("줄 확인", raid)
+        self.assertNotIn("등급·내판가·분배", raid)
         self.assertNotIn("shot-workspace", raid)
         self.assertNotIn("shot-original", raid)
         self.assertNotIn("고른 사진은 이 화면에서만 보여요", raid)
@@ -850,6 +955,170 @@ class NextFaceTest(unittest.TestCase):
         self.assertNotIn('name="sale_minor"', power)
         self.assertNotIn("<canvas", power)
         self.assertNotIn("shot-workspace", power)
+
+    def test_ui_raid_wizard_single_drop_and_toggle(self):
+        raid = self.get("/g/g-zeus?role=operator&area=raid")
+        area = _chunk(raid, "raid-area")
+        drop = _chunk(raid, "screenshot-drop")
+        self.assertTrue(drop)
+        self.assertEqual(len(re.findall(r'type="file"', area)), 1)
+        self.assertEqual(len(re.findall(r'type="radio"', drop)), 2)
+        self.assertIn('role="radiogroup"', drop)
+        self.assertIn("참여 명단", drop)
+        self.assertIn("아이템", drop)
+        self.assertRegex(
+            drop,
+            r'value="participation"[^>]*checked|checked[^>]*value="participation"',
+        )
+        self.assertNotIn("참여 사진", area)
+        self.assertNotIn("아이템 사진", area)
+        manual = _chunk(raid, "tonight-manual")
+        self.assertIn('id="tonight"', manual)
+        self.assertIn('name="participant"', manual)
+        self.assertIn('name="split_method"', manual)
+        self.assertIn('name="image"', drop)
+        self.assertIn('accept="image/*"', drop)
+        self.assertIn("multiple", drop)
+
+    def test_ui_raid_wizard_steps_and_hidden_backend_fields(self):
+        raid = self.get("/g/g-zeus?role=operator&area=raid")
+        wizard = _chunk(raid, "raid-wizard")
+        self.assertTrue(wizard)
+        self.assertIn("사진 올리기", wizard)
+        self.assertIn("정리 결과", raid)
+        self.assertIn("내판가", raid)
+        self.assertIn("결과 확인", raid)
+        self.assertNotIn("보스", wizard)
+        self.assertNotIn("비율", wizard)
+        self.assertNotIn("분배 방식", wizard)
+        self.assertNotIn('name="boss_name"', wizard)
+        self.assertNotIn('name="split_pcts"', wizard)
+        self.assertNotIn('name="split_method"', wizard)
+        manual = _chunk(raid, "tonight-manual")
+        self.assertIn("보스", manual)
+        self.assertIn("비율", manual)
+        self.assertIn("분배 방식", manual)
+        self.assertIn('name="boss_name"', manual)
+        self.assertIn('name="split_pcts"', manual)
+        self.assertIn('name="split_method"', manual)
+        hrefs = re.findall(r'href="(/_next/static/[^"]+\.css)"', raid)
+        self.assertTrue(hrefs)
+        css = "".join(self.get(href) for href in hrefs)
+        compact = _compact_css(css)
+        self.assertIn(".raid-wizard", compact)
+        self.assertIn(".raid-wizard-dropzone", compact)
+        narrow = _css_brace_block(compact, "@media(max-width:375px)")
+        self.assertIn(".raid-wizard", narrow)
+
+    def test_ui_raid_combined_confirm_makes_one_draft(self):
+        before = self.get("/g/g-zeus?role=approver&area=approve")
+        before_n = before.count('class="approve-item')
+        body = self.post(
+            "/g/g-zeus/screenshot/confirm",
+            {
+                "role": "operator",
+                "kind": "raid",
+                "row_kind": ["participation", "participation", "loot", "loot"],
+                "row_text": ["synthetic-alpha", "synthetic-bravo", "synthetic-ring", "synthetic-gem"],
+                "row_name": ["synthetic-alpha", "synthetic-bravo", "", ""],
+                "row_sale": ["", "", "40", "60"],
+                "row_grade": ["", "", "영웅", "영웅"],
+                "row_confidence": ["sure", "sure", "sure", "sure"],
+                "split_method": "equal_split",
+                "boss_name": "침공",
+            },
+        )
+        self.assertIn("계산됨 · 승인 전", body)
+        self.assertIn('id="draft-note"', body)
+        self.assertIn("다른 승인자가 승인하면 은행에 반영돼요", body)
+        self.assertIn("새 사진 올리기", body)
+        preview = _chunk(body, "split-preview")
+        amounts = [int(value) for value in re.findall(r'class="num"[^>]*>([^<]+)', preview)]
+        self.assertEqual(len(amounts), 2)
+        self.assertEqual(sum(amounts), 100)
+        after = self.get("/g/g-zeus?role=approver&area=approve")
+        self.assertEqual(after.count('class="approve-item'), before_n + 1)
+
+    def test_ui_raid_combined_confirm_member_refused(self):
+        form = {
+            "kind": "raid",
+            "row_kind": ["participation"],
+            "row_text": ["synthetic-alpha"],
+            "row_name": ["synthetic-alpha"],
+            "sale_minor": "80",
+        }
+        for role in ("member", "approver"):
+            code, body = self.post_status(
+                "/g/g-zeus/screenshot/confirm",
+                {**form, "role": role},
+            )
+            self.assertEqual(code, 403)
+            self.assertIn("이 세션은 이 작업을 할 수 없어요", body)
+            self.assertNotIn("내 몫", body)
+
+    def test_ui_raid_combined_confirm_unknown_name_not_invented(self):
+        body = self.post(
+            "/g/g-zeus/screenshot/confirm",
+            {
+                "role": "operator",
+                "kind": "raid",
+                "row_kind": ["participation", "participation"],
+                "row_text": ["synthetic-alpha", "synthetic-unknown-nick"],
+                "row_name": ["synthetic-alpha", "synthetic-unknown-nick"],
+                "sale_minor": "77",
+                "split_method": "equal_split",
+            },
+        )
+        self.assertNotIn("synthetic-unknown-nick", body)
+        preview = _chunk(body, "split-preview")
+        amounts = [int(value) for value in re.findall(r'class="num"[^>]*>([^<]+)', preview)]
+        self.assertEqual(len(amounts), 1)
+        self.assertEqual(amounts[0], 77)
+        guild = self.get("/g/g-zeus?role=operator&area=guild")
+        self.assertNotIn("synthetic-unknown-nick", guild)
+
+    def test_ui_raid_combined_keeps_legacy_confirm(self):
+        participation = self.post(
+            "/g/g-zeus/screenshot/confirm",
+            {
+                "role": "operator",
+                "kind": "participation",
+                "row_text": ["synthetic-alpha"],
+                "row_name": ["synthetic-bravo"],
+                "row_confidence": ["sure"],
+                "sale_minor": "20",
+                "split_method": "equal_split",
+                "boss_name": "침공",
+            },
+        )
+        self.assertIn("확인한 줄만 남겼어요", participation)
+        loot = self.post(
+            "/g/g-zeus/screenshot/confirm",
+            {
+                "role": "operator",
+                "kind": "loot",
+                "row_text": ["synthetic-ring"],
+                "row_name": ["synthetic-alpha"],
+                "row_grade": ["영웅"],
+                "row_sale": ["30"],
+                "row_confidence": ["sure"],
+            },
+        )
+        self.assertIn("확인한 줄만 남겼어요", loot)
+        power = self.post(
+            "/g/g-zeus/screenshot/confirm",
+            {
+                "role": "operator",
+                "kind": "combat_power",
+                "row_text": ["synthetic-alpha 131"],
+                "row_name": ["synthetic-alpha"],
+                "row_power": ["131"],
+                "row_confidence": ["sure"],
+            },
+        )
+        self.assertIn("전투력 스냅샷을 남겼어요", power)
+        power_page = self.get("/g/g-zeus?role=operator&area=power")
+        self.assertIn("131", power_page)
 
     def test_ui_no_draft_for_member(self):
         for path in (
@@ -1398,13 +1667,14 @@ class NextFaceTest(unittest.TestCase):
         self.assertIn("2회", chips)
         self.assertIn("1건", chips)
         self.assertEqual(chips.count("120"), 1)
-        self.assertEqual(chips.count("33"), 1)
+        metrics = _home_metrics(member)
+        self.assertEqual(metrics.count("33"), 1)
         self.assertNotIn("100", chips)
         self.assertNotIn("100", raids)
         self.assertNotIn("100", bank)
         self.assertNotIn("%", chips)
         self.assertNotIn("전주", chips)
-        self.assertNotRegex(chips, r"[+-]\d")
+        self.assertNotRegex(metrics, r"[+-]\d")
         self.assertNotIn("<canvas", member)
         self.assertNotIn("sparkline", member.lower())
         self.assertIn("입찰해요", chips)
@@ -1457,9 +1727,7 @@ class NextFaceTest(unittest.TestCase):
         self.assertIn("#my-chips", compact)
         self.assertIn("2fr1fr1fr", compact)
         self.assertIn(".home-activity", compact)
-        self.assertIn("repeat(12,minmax(0,1fr))", compact)
-        self.assertIn("span7", compact)
-        self.assertIn("span5", compact)
+        self.assertIn("repeat(3,minmax(0,1fr))", compact)
         self.assertIn("1/-1", compact)
         mobile = _css_brace_block(compact, "@media(max-width:760px)")
         self.assertTrue(mobile)
@@ -1473,6 +1741,72 @@ class NextFaceTest(unittest.TestCase):
         self.assertTrue(narrow)
         self.assertIn(".home-bid-cta", narrow)
         self.assertIn("min-height:44px", narrow)
+
+    def test_ui_home_groups_bundle_metric_and_list(self):
+        member = _visible(self.get("/g/g-zeus?role=member"))
+        bank = _chunk(member, "home-group-bank")
+        attend = _chunk(member, "home-group-attend")
+        bids = _chunk(member, "home-group-bids")
+        self.assertTrue(bank)
+        self.assertTrue(attend)
+        self.assertTrue(bids)
+        self.assertIn("내 은행", bank)
+        self.assertIn("기간 내 몫", bank)
+        self.assertIn('id="my-bank"', bank)
+        self.assertNotIn('id="my-raids"', bank)
+        self.assertNotIn('id="my-items"', bank)
+        self.assertIn("기간 내 참여", attend)
+        self.assertIn('id="my-raids"', attend)
+        self.assertNotIn('id="my-bank"', attend)
+        self.assertNotIn('id="my-items"', attend)
+        self.assertIn("진행 중 입찰", bids)
+        self.assertIn("입찰해요", bids)
+        self.assertIn('id="my-items"', bids)
+        self.assertNotIn('id="my-bank"', bids)
+        self.assertNotIn('id="my-raids"', bids)
+
+    def test_ui_home_tabs_present_and_all_groups_rendered(self):
+        member = _visible(self.get("/g/g-zeus?role=member"))
+        self.assertIn('role="tablist"', member)
+        self.assertIn('id="home-tab-bank"', member)
+        self.assertIn('id="home-tab-attend"', member)
+        self.assertIn('id="home-tab-bids"', member)
+        self.assertIn('aria-controls="home-group-bank"', member)
+        self.assertIn('aria-controls="home-group-attend"', member)
+        self.assertIn('aria-controls="home-group-bids"', member)
+        self.assertIn('id="home-group-bank"', member)
+        self.assertIn('id="home-group-attend"', member)
+        self.assertIn('id="home-group-bids"', member)
+        self.assertIn('id="my-bank"', member)
+        self.assertIn('id="my-raids"', member)
+        self.assertIn('id="my-items"', member)
+        self.assertIn("은행 120", member)
+        self.assertIn("참여 2회", member)
+        self.assertIn("입찰 1건", member)
+        self.assertIn('data-home-active="bank"', member)
+        hrefs = re.findall(r'href="(/_next/static/[^"]+\.css)"', member)
+        self.assertTrue(hrefs)
+        css = "".join(self.get(href) for href in hrefs)
+        compact = _compact_css(css)
+        self.assertIn(".home-group-tabs{display:none", compact)
+        mobile = _css_brace_block(compact, "@media(max-width:760px)")
+        self.assertTrue(mobile)
+        self.assertIn(".home-group-tabs", mobile)
+        self.assertIn("display:flex", mobile)
+        self.assertIn("display:none", mobile)
+
+    def test_ui_home_member_safe_unchanged(self):
+        member = _visible(self.get("/g/g-zeus?role=member"))
+        self._assert_member_safe(member)
+        self.assertNotIn('name="sale_minor"', member)
+        self.assertNotIn('name="split_method"', member)
+        self.assertNotIn('id="split-preview"', member)
+        self.assertNotIn('id="tonight"', member)
+        self.assertNotIn("<input", _chunk(member, "my-bank"))
+        self.assertNotIn("<input", _chunk(member, "my-raids"))
+        self.assertNotIn("<input", _chunk(member, "my-items"))
+        self.assertNotIn("<form", _chunk(member, "my-bank"))
+        self.assertNotIn("<form", _chunk(member, "home-group-bank"))
 
     def test_ui_roster_filter_does_not_change_values(self):
         roster = _visible(self.get("/g/g-zeus?role=member&area=guild&tab=roster"))
@@ -1545,7 +1879,6 @@ class NextFaceTest(unittest.TestCase):
         source = _visible(self.get("/g/g-zeus?role=member&area=guild&tab=source"))
         sheets = _chunk(source, "source-sheets")
         self.assertTrue(sheets)
-        self.assertIn("원본 칸은 바꾸지 않아요", sheets)
         self.assertIn("합성 명단", sheets)
         self.assertIn("합성 참여", sheets)
         self.assertIn("합성 은행", sheets)
@@ -1771,7 +2104,7 @@ writeFileSync(process.argv[1], Buffer.from(await workbook.xlsx.writeBuffer()));
         page = _visible(self.get("/g/g-zeus?role=operator&area=intake"))
         box = _chunk(page, "connect")
         self.assertTrue(box)
-        self.assertIn("올리면 탭을 모두 읽어요. 원본 칸은 바꾸지 않아요.", box)
+        self.assertIn("파일을 올리면 탭을 읽어요.", box)
         self.assertIn("자리 없는 탭 0개", box)
         self.assertIn("아직 연결 전", _chunk(page, "intake-empty"))
         self.assertIn('data-intake-step="0"', page)
@@ -1780,10 +2113,14 @@ writeFileSync(process.argv[1], Buffer.from(await workbook.xlsx.writeBuffer()));
         self.assertIn("시트 목록", box)
         self.assertIn("자리 확인", box)
         self.assertIn("넣기", box)
-        self.assertIn("길드관리", box)
-        self.assertIn("은행관리", box)
-        self.assertIn("기타메모", box)
-        self.assertIn("원본 보기", box)
+        scripts = "".join(
+            self.get(src) for src in re.findall(r'src="(/_next/static/[^"]+\.js)"', page)
+        )
+        labels = box + scripts
+        self.assertIn("길드관리", labels)
+        self.assertIn("은행관리", labels)
+        self.assertIn("기타메모", labels)
+        self.assertIn("원본 보기", labels)
         self.assertIn('id="calc-used"', box)
         self.assertIn('id="calc-result"', box)
         self.assertIn('id="calc-unused"', box)
@@ -1845,9 +2182,6 @@ writeFileSync(process.argv[1], Buffer.from(await workbook.xlsx.writeBuffer()));
     def test_ui_import_preserves_source_and_denies_member(self):
         page = _visible(self.get("/g/g-zeus?role=operator&area=intake"))
         box = _chunk(page, "connect")
-        self.assertEqual(box.count("원본 칸은 바꾸지 않아요."), 3)
-        self.assertIn("파일은 저장하지 않아요.", box)
-        self.assertIn("자리 없는 탭이 있으면 넣지 않아요.", box)
         self.assertIn('id="intake-file"', box)
         self.assertIn('id="intake-template"', box)
         self.assertIn("기본 틀로 시작해요", box)

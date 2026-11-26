@@ -5,6 +5,11 @@ import { PageHeader } from "../../components/ui/PageHeader";
 import { StepIndicator } from "../../components/ui/StepIndicator";
 import { ACTOR, DRAFT_SALE } from "../../lib/fixture";
 import { SPLIT_METHODS } from "../../lib/data/splits";
+import { RAID_STEPS } from "../../lib/raid-wizard.js";
+import { screenshotBackend } from "../../lib/screenshot/limits.js";
+import { GAMES, categoryNames, gradeNames, loadGameProfile } from "../../lib/screenshot/profile.js";
+import { faceHref } from "../../lib/query";
+import { RaidWizard } from "./client/RaidWizard";
 
 export function PlaceholderArea({ title }) {
   return (
@@ -16,84 +21,124 @@ export function PlaceholderArea({ title }) {
   );
 }
 
+function raidProfile(game) {
+  const slug = GAMES.has(game) ? game : "zeus";
+  return loadGameProfile(slug);
+}
+
+function SplitPreviewBlock({ preview }) {
+  if (!preview) return null;
+  return (
+    <EvidencePanel title="계산 결과" source="계산됨 · 승인 전">
+      <div id="split-preview" className="split-preview">
+        <p>계산됨 · 승인 전</p>
+        {preview.lines
+          .filter((line) => line.kind === "credit")
+          .map((line, index) => (
+            <div className="row" key={`${line.characterId || "row"}-${index}`}>
+              <span className="main">몫</span>
+              <span className="num">{line.amount}</span>
+            </div>
+          ))}
+        <p className="dim">{`길드 잔여 ${preview.remainder}`}</p>
+      </div>
+    </EvidencePanel>
+  );
+}
+
 export function RaidArea({ guild, role, people, extras }) {
   const splitMethod = extras?.splitMethod || "equal_split";
   const preview = extras?.splitPreview;
   const period = extras?.period || "7d";
   const rows = people || extras?.roster || [];
+  const isResult = extras?.notice === "draft-preview";
+  const profile = raidProfile(extras?.game);
+  const readDisabled = screenshotBackend() === "off";
   return (
-    <section className="raid-area">
+    <section id="raid-area" className="raid-area">
       <PageHeader title="보탐 기록" description="총무는 사진을 올리고 줄을 확인한 뒤 등급과 내판가만 적어요. 몫은 시스템이 계산하고 은행에는 넣지 않아요." />
-      <StepIndicator steps={["사진 올리기", "줄 확인", "등급·내판가·분배", "결과 확인"]} current={0} />
-      <div id="screenshot-drop" className="drops">
-        <ScreenshotDrop guild={guild} role={role} kindHint="participation" title="참여 사진" period={period} />
-        <ScreenshotDrop guild={guild} role={role} kindHint="loot" title="아이템 사진" period={period} />
-      </div>
-      <section id="tonight" className="card">
-        <p className="sr-only">참석 명단이 본문</p>
-        <form method="post" action={`/g/${guild}/tonight`}>
-          <input type="hidden" name="role" value={role} />
-          <input type="hidden" name="actor" value={ACTOR.operator} />
-          <div className="actionbar">
-            <label>
-              보스
-              <input type="text" name="boss_name" defaultValue="침공" />
-            </label>
-            <label>
-              내판가
-              <input type="text" name="sale_minor" defaultValue={DRAFT_SALE} />
-            </label>
-            <label>
-              분배 방식
-              <select name="split_method" defaultValue={splitMethod}>
-                {SPLIT_METHODS.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              비율
-              <input type="text" name="split_pcts" placeholder="40,40,20" />
-            </label>
-            <PrimaryButton type="submit">이 시스템에 참석을 적어요</PrimaryButton>
-          </div>
-          <div className="people">
-            {rows.length ? (
-              rows.map((row) => (
-                <div className="person-row" key={row.id}>
-                  <label>
-                    <input type="checkbox" name="participant" value={row.id} /> {row.name}
-                  </label>
-                  <span className="dim">{row.attend || ""}</span>
-                </div>
-              ))
-            ) : (
-              <p>명단에 적힌 이름이 아직 없어요.</p>
-            )}
-          </div>
-        </form>
-        {preview ? (
-          <EvidencePanel title="계산 결과" source="계산됨 · 승인 전">
-            <div id="split-preview" className="split-preview">
-              <p>계산됨 · 승인 전</p>
-              {preview.lines
-                .filter((line) => line.kind === "credit")
-                .map((line, index) => (
-                  <div className="row" key={`${line.characterId || "row"}-${index}`}>
-                    <span className="main">몫</span>
-                    <span className="num">{line.amount}</span>
-                  </div>
-                ))}
-              <p className="dim">{`길드 잔여 ${preview.remainder}`}</p>
+      {isResult ? (
+        <>
+          <StepIndicator steps={RAID_STEPS} current={3} />
+          <SplitPreviewBlock preview={preview} />
+          <p id="draft-note" className="draft-note">
+            계산됨 · 승인 전. 은행에 넣지 않아요.
+          </p>
+          {Number(extras?.auctionFailed) > 0 ? (
+            <p id="auction-open-failed">{`경매를 열지 못한 아이템 ${Number(extras.auctionFailed)}개`}</p>
+          ) : null}
+          <p className="raid-wizard-hint">다른 승인자가 승인하면 은행에 반영돼요</p>
+          <p>
+            <a href={faceHref(guild, { role, area: "raid", period })}>새 사진 올리기</a>
+          </p>
+        </>
+      ) : (
+        <RaidWizard
+          guild={guild}
+          role={role}
+          period={period}
+          people={rows}
+          splitMethod={splitMethod}
+          grades={gradeNames(profile)}
+          categories={categoryNames(profile)}
+          readDisabled={readDisabled}
+        />
+      )}
+      <details id="tonight-manual" className="tonight-manual">
+        <summary>사진 없이 직접 적기</summary>
+        <section id="tonight" className="card">
+          <p className="sr-only">참석 명단이 본문</p>
+          <form method="post" action={`/g/${guild}/tonight`}>
+            <input type="hidden" name="role" value={role} />
+            <input type="hidden" name="actor" value={ACTOR.operator} />
+            <div className="actionbar">
+              <label>
+                보스
+                <input type="text" name="boss_name" defaultValue="침공" />
+              </label>
+              <label>
+                내판가
+                <input type="text" name="sale_minor" defaultValue={DRAFT_SALE} />
+              </label>
+              <label>
+                분배 방식
+                <select name="split_method" defaultValue={splitMethod}>
+                  {SPLIT_METHODS.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                비율
+                <input type="text" name="split_pcts" placeholder="40,40,20" />
+              </label>
+              <PrimaryButton type="submit">이 시스템에 참석을 적어요</PrimaryButton>
             </div>
-          </EvidencePanel>
-        ) : null}
-        <p id="draft-note" className="draft-note">
-          계산됨 · 승인 전. 은행에 넣지 않아요.
-        </p>
-      </section>
+            <div className="people">
+              {rows.length ? (
+                rows.map((row) => (
+                  <div className="person-row" key={row.id}>
+                    <label>
+                      <input type="checkbox" name="participant" value={row.id} /> {row.name}
+                    </label>
+                    <span className="dim">{row.attend || ""}</span>
+                  </div>
+                ))
+              ) : (
+                <p>명단에 적힌 이름이 아직 없어요.</p>
+              )}
+            </div>
+          </form>
+          {isResult ? null : <SplitPreviewBlock preview={preview} />}
+          {isResult ? null : (
+            <p id="draft-note" className="draft-note">
+              계산됨 · 승인 전. 은행에 넣지 않아요.
+            </p>
+          )}
+        </section>
+      </details>
     </section>
   );
 }
@@ -104,8 +149,8 @@ export function PowerArea({ guild, role, extras }) {
   const roster = extras?.roster || [];
   const names = Object.fromEntries(roster.map((row) => [row.id, row.name]));
   return (
-    <section className="power-area">
-      <PageHeader title="전투력 올리기" description="사진을 올리면 줄로 읽어 보여 줘요. 확인한 줄만 스냅샷으로 남기고 사진은 저장하지 않아요." />
+    <section className="power-area" id="power-area">
+      <PageHeader title="전투력 올리기" description="사진을 올리면 줄로 읽어요." />
       <StepIndicator steps={["사진 올리기", "줄 확인", "스냅샷 확인"]} current={0} />
       <div id="screenshot-drop" className="drops">
         <ScreenshotDrop guild={guild} role={role} kindHint="combat_power" title="전투력 사진" period={period} />
@@ -121,9 +166,10 @@ export function PowerArea({ guild, role, extras }) {
             ))}
           </div>
         </EvidencePanel>
-      ) : (
-        <p className="sub">아직 연결 전</p>
-      )}
+      ) : null}
+      <p className="sub" id="power-empty" hidden={snapshots.length > 0}>
+        아직 연결 전
+      </p>
     </section>
   );
 }

@@ -730,6 +730,12 @@
                   "public",
                   "staff"
                 ]
+              },
+              "date": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
               }
             }
           }

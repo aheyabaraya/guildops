@@ -1,7 +1,9 @@
 import { EmptyState } from "../../components/ui/EmptyState";
 import { PageHeader } from "../../components/ui/PageHeader";
 import {
-  isStaffNote,
+  groupMemoNotes,
+  memoHeadline,
+  memoSourceLabel,
   noteBody,
   reviewBadgeClass,
   reviewKindLabel,
@@ -10,59 +12,66 @@ import {
   visibleMemoNotes,
 } from "../../lib/display";
 
+function sheetGroupId(source) {
+  const key = String(source || "").trim();
+  if (!key) return "memo-group-none";
+  return `memo-group-${key.replace(/\s+/g, "-")}`;
+}
+
 function NoteRow({ row }) {
   const body = noteBody(row);
   return (
     <article className="memo-item">
       <div className="row">
-        <span className="main">{row.title}</span>
+        <span className="main">{memoHeadline(row)}</span>
         <span className="badge b-acc">{visibilityLabel(row.visibility)}</span>
       </div>
+      <p className="memo-item-source">{memoSourceLabel(row)}</p>
       {body ? <p className="memo-item-body">{body}</p> : null}
     </article>
   );
 }
 
-function NoteGroup({ label, rows }) {
-  if (!rows.length) return null;
+function SheetGroup({ group }) {
+  const more = group.folded.length;
   return (
-    <div className="memo-group">
-      <p className="memo-group-label">{label}</p>
-      {rows.map((row) => (
-        <NoteRow key={row.title} row={row} />
+    <section className="memo-sheet-group" id={sheetGroupId(group.source)} data-source={group.label}>
+      <h3 className="memo-sheet-title">{group.heading}</h3>
+      {group.visible.map((row, index) => (
+        <NoteRow key={`visible-${index}`} row={row} />
       ))}
-    </div>
+      {more ? (
+        <details className="memo-more">
+          <summary>더 보기 ({more})</summary>
+          {group.folded.map((row, index) => (
+            <NoteRow key={`folded-${index}`} row={row} />
+          ))}
+        </details>
+      ) : null}
+    </section>
   );
 }
 
 export function MemoArea({ data, role }) {
   const notes = visibleMemoNotes(data?.notes, role);
-  const publicNotes = notes.filter((row) => !isStaffNote(row));
-  const staffNotes = notes.filter((row) => isStaffNote(row));
+  const groups = groupMemoNotes(notes);
   const reviews = data?.reviews || [];
   return (
     <section className="memo-area" id="memo-area">
       <PageHeader title="기타메모" description="금액은 없어요." />
       <div className="grid2">
         <div className="card">
-          <h2>
-            메모 <span>공개 범위</span>
-          </h2>
+          <h2>메모</h2>
           <div id="memo-list">
-            {notes.length ? (
-              <>
-                <NoteGroup label="공개" rows={publicNotes} />
-                <NoteGroup label="운영진" rows={staffNotes} />
-              </>
+            {groups.length ? (
+              groups.map((group) => <SheetGroup key={group.label} group={group} />)
             ) : (
               <EmptyState>메모가 아직 없어요.</EmptyState>
             )}
           </div>
         </div>
         <section id="review" className="card">
-          <h2>
-            검토 <span>출처만 보여 줘요</span>
-          </h2>
+          <h2>검토</h2>
           {reviews.length ? (
             <ul className="review-list">
               {reviews.map((item) => {

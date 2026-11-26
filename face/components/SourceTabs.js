@@ -82,7 +82,6 @@ export function SourceTabs({ guild, tabs: initialTabs = [] }) {
 
   return (
     <div id="source-sheets" className={styles.wrap}>
-      <p className="sub">원본 칸은 바꾸지 않아요. 이름과 칸은 받은 값만 보여 줘요.</p>
       {tabs.length ? (
         <ul className={styles.tabList}>
           {tabs.map((tab) => (

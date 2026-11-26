@@ -131,6 +131,8 @@ export function liveModel(frame, view) {
     sources: frame.sheets || [],
     memos: (frame.memo || []).map((row) => ({
       title: row.label,
+      day: row.day || "",
+      sheet: row.sheet || "",
       visibility: "공개",
     })),
     splits: bankRows.map((row) => ({

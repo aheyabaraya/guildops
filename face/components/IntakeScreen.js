@@ -259,8 +259,7 @@ export function IntakeScreen({ guild, role }) {
       data-intake-step={String(step)}
       data-intake-status={preview?.status || "empty"}
     >
-      <PageHeader title="시트 넣기" description="올리면 탭을 모두 읽어요. 원본 칸은 바꾸지 않아요." />
-      <p className={styles.preserve}>원본 칸은 바꾸지 않아요. 파일은 저장하지 않아요.</p>
+      <PageHeader title="시트 넣기" description="파일을 올리면 탭을 읽어요." />
       <StepIndicator steps={STEPS} current={step} />
       <form className={styles.fileRow} onSubmit={onUpload}>
         <Field label="xlsx 파일">
@@ -270,7 +269,6 @@ export function IntakeScreen({ guild, role }) {
           올려요
         </PrimaryButton>
       </form>
-      <p className={styles.help}>자리는 길드관리, 은행관리, 기타메모, 원본 보기만 있어요.</p>
       <p
         id="unplaced-count"
         className={`${styles.counter} ${unplaced > 0 ? styles.counterWarn : ""}`}
@@ -312,7 +310,6 @@ export function IntakeScreen({ guild, role }) {
         })}
       </div>
       <div className={styles.confirm}>
-        <p className={styles.preserve}>원본 칸은 바꾸지 않아요. 자리 없는 탭이 있으면 넣지 않아요.</p>
         {committed ? (
           <p id="intake-done" className={styles.done}>
             넣었어요.

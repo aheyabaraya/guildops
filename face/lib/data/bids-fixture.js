@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 import { applyCancel, checkPlaceBid, decideAuction } from "../bids/rules.js";
+import { listedLoot } from "../bids/auto-open.js";
 import { ACTOR } from "../fixture.js";
 
 function fail(code) {
@@ -60,6 +61,10 @@ function ensure(state) {
     grade: "희귀",
     category: "장신구",
   });
+  state.itemCategoryRules = state.itemCategoryRules || [
+    { guildId: "g-zeus", category: "synthetic-class-cat", rule: "class", ruleClasses: ["딜러"] },
+  ];
+  state.lootSeq = state.lootSeq || 2;
   const openSeed = randomBytes(32);
   state.auctions.push(
     {
@@ -68,6 +73,7 @@ function ensure(state) {
       eventId: "e-open",
       itemName: "synthetic-open-item",
       grade: "희귀",
+      category: "장신구",
       startMinor: 2000,
       qty: 1,
       unitMinor: 100,
@@ -87,6 +93,7 @@ function ensure(state) {
       eventId: "e-sealed",
       itemName: "synthetic-sealed-item",
       grade: "영웅",
+      category: "무기",
       startMinor: 2000,
       qty: 1,
       unitMinor: 100,
@@ -106,6 +113,7 @@ function ensure(state) {
       eventId: "e-open",
       itemName: "synthetic-closed-item",
       grade: "희귀",
+      category: "장신구",
       startMinor: 2000,
       qty: 1,
       unitMinor: 100,
@@ -206,6 +214,24 @@ function linksOf(state, guildId) {
   return (state.links || []).filter((row) => row.guildId === guildId).map((row) => [row.mainId, row.altId]);
 }
 
+function findLoot(state, lootId) {
+  if (lootId == null || lootId === "") return null;
+  return (
+    (state.loot || []).find((row) => String(row.id) === String(lootId)) ||
+    (state.lootRecords || []).find((row) => String(row.id) === String(lootId)) ||
+    null
+  );
+}
+
+function guildLoot(state, guildId) {
+  const byId = new Map();
+  for (const row of [...(state.loot || []), ...(state.lootRecords || [])]) {
+    if (row.guildId !== guildId) continue;
+    if (!byId.has(String(row.id))) byId.set(String(row.id), { ...row });
+  }
+  return [...byId.values()];
+}
+
 function packAuction(state, auction, userId) {
   const closed = Boolean(auction.closedAt) || auction.status === "closed";
   const mine = ownedIds(state, userId, auction.guildId);
@@ -218,6 +244,7 @@ function packAuction(state, auction, userId) {
     id: auction.id,
     item: auction.itemName,
     grade: auction.grade || "",
+    category: auction.category || "",
     startMinor: auction.startMinor,
     qty: auction.qty,
     unitMinor: auction.unitMinor,
@@ -265,9 +292,7 @@ export function bidsFixtureMethods(state) {
       const role = roleOf(state, userId, guildId);
       const auctions = state.auctions.filter((row) => row.guildId === guildId).map((row) => packAuction(state, row, userId));
       const loot =
-        role === "operator"
-          ? state.loot.filter((row) => row.guildId === guildId).map((row) => ({ ...row }))
-          : [];
+        role === "operator" ? listedLoot(guildLoot(state, guildId), auctions) : [];
       const characterId = state.memberships.find((row) => row.userId === userId && row.guildId === guildId)?.characterId || "";
       return { auctions, loot, characterId };
     },
@@ -279,6 +304,13 @@ export function bidsFixtureMethods(state) {
     async openAuction({ guildId, eventId, lootId, item, category, qty, startMinor, actorId }) {
       if (roleOf(state, actorId, guildId) !== "operator") fail("not_operator");
       const policy = state.policies[guildId] || {};
+      const loot = findLoot(state, lootId);
+      const itemName = item || loot?.itemName || "";
+      if (itemName === "synthetic-fail-open") fail("open_failed");
+      if (lootId) {
+        const existing = state.auctions.find((row) => String(row.lootId) === String(lootId));
+        if (existing) return { ok: true, id: existing.id, duplicate: true };
+      }
       let rule = "none";
       let ruleClasses = [];
       const found = (state.itemCategoryRules || []).find((row) => row.guildId === guildId && row.category === category);
@@ -289,13 +321,13 @@ export function bidsFixtureMethods(state) {
         rule = "combat_power";
       }
       const seed = randomBytes(32);
-      const loot = state.loot.find((row) => String(row.id) === String(lootId));
       const row = {
         id: randomUUID(),
         guildId,
         eventId: eventId || loot?.eventId || "e-open",
-        itemName: item || loot?.itemName || "",
+        itemName,
         grade: loot?.grade || "",
+        category: category || loot?.category || "",
         startMinor: Number(startMinor) || 0,
         qty: Number(qty) || 1,
         unitMinor: 100,

@@ -97,9 +97,16 @@ export const SPLITS = [
 export const ITEMS = [{ name: "합성 반지", state: "open", note: "진행 중" }];
 
 export const MEMOS = [
-  { title: "연합 규칙", visibility: "공개" },
-  { title: "보스 탈것 현황", visibility: "공개" },
-  { title: "운영 메모장", visibility: "운영진" },
+  { title: "연합 규칙", visibility: "공개", day: "2026-11-23", sheet: "합성 일정" },
+  { title: "보스 탈것 현황", visibility: "공개", day: "2026-11-22", sheet: "합성 일정" },
+  { title: "운영 메모장", visibility: "운영진", day: "2026-11-21", sheet: "합성 운영" },
+  { title: "11.24 점검", visibility: "공개", day: "2026-11-20", sheet: "합성 일정" },
+  { title: "13:20 시작", visibility: "공개", day: "2026-11-19", sheet: "합성 일정" },
+  { title: "이름 3", visibility: "공개", day: "2026-11-18", sheet: "합성 일정" },
+  { title: "주간 안내", visibility: "공개", day: "2026-11-17", sheet: "합성 일정" },
+  { title: "월요일 메모", visibility: "공개", day: "2026-11-16", sheet: "합성 일정" },
+  { title: "synmemo01", visibility: "공개", day: "2026-11-15", sheet: "합성 기타" },
+  { title: "날짜 없는 줄", visibility: "공개", day: "", sheet: "" },
 ];
 
 export const SOURCE_SHEETS = ["합성 명단", "합성 참여", "합성 은행"];

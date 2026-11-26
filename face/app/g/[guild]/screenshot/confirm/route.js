@@ -13,7 +13,7 @@ export async function POST(request, context) {
     return access.status === 401 ? unauthorizedResponse() : deniedResponse();
   }
   const kind = fields.kind || "unknown";
-  await confirmRead({
+  const confirmed = await confirmRead({
     store: access.store,
     guildId: guild,
     actorId: access.session?.userId,
@@ -26,11 +26,20 @@ export async function POST(request, context) {
   });
   await invalidateGuild(guild);
   const area = kind === "combat_power" ? "power" : "raid";
-  const notice = kind === "combat_power" ? "power-saved" : kind === "loot" || kind === "participation" ? "screenshot-saved" : "screenshot-saved";
+  const notice =
+    kind === "combat_power"
+      ? "power-saved"
+      : kind === "raid"
+        ? "draft-preview"
+        : kind === "loot" || kind === "participation"
+          ? "screenshot-saved"
+          : "screenshot-saved";
+  const failed = Number(confirmed?.auctionFailed) || 0;
   return redirectFace(request, guild, {
     role: access.role,
     area,
     period: fields.period,
     notice,
+    auction_failed: failed > 0 ? String(failed) : "",
   });
 }

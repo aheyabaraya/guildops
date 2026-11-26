@@ -4,6 +4,11 @@
 
 ## 있는 것
 
+- 2026-11-26 2차 방향 `goals/v2-sheet-fidelity.md`(미실행). D70 임시 사진 보관 채택.
+- UI-15b 입찰 간소화와 확정 시 경매 자동 열기(`goals/plans/ui-15b-bid-simplify-and-hours.md`)는 자동 테스트까지 통과했다. 시각 확인은 미완료다.
+- UI-15a 기타메모 묶음·시트 넣기·전투력 문구 정리(`goals/plans/ui-15a-memo-intake-power-cleanup.md`)는 자동 테스트까지 통과했다. 시각 확인은 미완료다.
+- UI-14 보탐 기록 단계형 입력(`goals/plans/ui-14-raid-wizard.md`)은 자동 테스트까지 통과했다. 시각 확인은 미완료다.
+- UI-04b 내 현황 묶음 배치(`goals/plans/ui-04b-home-groups.md`)는 자동 테스트까지 통과했다. 시각 확인은 미완료다.
 - UI-10 입찰·승인·질문 패널은 합성 fixture 테스트까지 통과했다. 시각 확인은 미완료다.
 
 - UI-09 시트 가져오기와 구성원 원본 보기를 합성 브라우저에서 검증했다.
