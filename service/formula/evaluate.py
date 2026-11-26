@@ -30,6 +30,7 @@ from service.formula.values import (
     Range,
     Unsupported,
     a1,
+    cell_read_value,
     first_error,
     is_error,
     is_unsupported,
@@ -69,6 +70,7 @@ class Context:
         self._fn_cache: dict = {}
         self._sheet_names = None
         self._sheet_resolve: dict = {}
+        self.array_context = False
 
     def eval(self, node):
         return eval_node(node, self)
@@ -117,18 +119,24 @@ class Context:
     def cell_value(self, sheet: str, col: int, row: int):
         key = (sheet, col, row)
         if key in self.memo:
-            return self.memo[key]
+            return cell_read_value(self.memo[key])
         if key in self.formulas:
             if key in self.visiting:
                 return Unsupported("circular")
             raise NeedCell(sheet, col, row)
         values = self.inputs.get(sheet) or {}
         if (col, row) in values:
-            return values[(col, row)]
+            return cell_read_value(values[(col, row)])
         addr = a1(col, row)
         if addr in values:
-            return values[addr]
+            return cell_read_value(values[addr])
         return BLANK
+
+    def range_cell(self, sheet: str, col: int, row: int):
+        value = self.cell_value(sheet, col, row)
+        if isinstance(value, Array):
+            raise AssertionError(f"range matrix contains Array at {sheet}!{a1(col, row)}")
+        return value
 
     def range_matrix(self, rng: Range):
         key = (rng.sheet, rng.c1, rng.r1, rng.c2, rng.r2)
@@ -139,7 +147,7 @@ class Context:
         for row in range(rng.r1, rng.r2 + 1):
             items = []
             for col in range(rng.c1, rng.c2 + 1):
-                items.append(self.cell_value(rng.sheet, col, row))
+                items.append(self.range_cell(rng.sheet, col, row))
             rows.append(items)
         self._range_cache[key] = rows
         return rows

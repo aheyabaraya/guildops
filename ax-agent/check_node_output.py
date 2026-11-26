@@ -289,7 +289,7 @@ FORBIDDEN_ARTIFACT_KEYS = {
     "cells",
 }
 FIDELITY_FORBIDDEN_KEYS = FORBIDDEN_ARTIFACT_KEYS | {"cached", "computed"}
-COUNT_MAP_KEYS = {"functions", "error_cells", "unsupported_reasons", "mismatch_by_function"}
+COUNT_MAP_KEYS = {"functions", "error_cells", "unsupported_reasons", "mismatch_by_function", "coverage"}
 CELL_ADDR_RE = re.compile(r"^[A-Z]{1,3}[0-9]{1,7}$")
 STATUS_COUNT_KEYS = ("match", "mismatch", "unsupported", "uncomparable", "display_only", "spill_of")
 

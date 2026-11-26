@@ -408,6 +408,12 @@ class NodeOutputTest(unittest.TestCase):
             "uncomparable": 0,
             "unsupported": 0,
         }
+        coverage = {
+            "blocked": 0,
+            "display_only": 0,
+            "formula_cells": 1,
+            "verified": 1,
+        }
         return {
             "engine_functions": ["SUM"],
             "kind": "fidelity_report",
@@ -416,11 +422,16 @@ class NodeOutputTest(unittest.TestCase):
             "workbooks": [
                 {
                     "by_function": {"SUM": {"match": 1}},
+                    "complete": True,
+                    "coverage": dict(coverage),
+                    "dialect": "excel",
                     "game": "zeus",
                     "index": 1,
                     "sha256": "b",
                     "tabs": [
                         {
+                            "complete": True,
+                            "coverage": dict(coverage),
                             "fully_matched": True,
                             "mismatch_by_function": {},
                             "mismatch_cells": [],

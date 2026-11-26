@@ -1,0 +1,4417 @@
+{
+  "cases": [
+    {
+      "expect": 10,
+      "formula": "=IF(In!A1=1,10,20)",
+      "id": "if-true"
+    },
+    {
+      "expect": 20,
+      "formula": "=IF(In!A1=2,10,20)",
+      "id": "if-false"
+    },
+    {
+      "expect": 1,
+      "formula": "=IF(In!A1,1,0)",
+      "id": "if-num"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=IF(In!F1,1,0)",
+      "id": "if-numtext"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=IF(In!F2,1,0)",
+      "id": "if-numtext_space"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=IF(In!F3,1,0)",
+      "id": "if-numtext_comma"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=IF(In!F4,1,0)",
+      "id": "if-numtext_exp"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=IF(In!F5,1,0)",
+      "id": "if-numtext_pct"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=IF(In!C1,1,0)",
+      "id": "if-text"
+    },
+    {
+      "expect": 1,
+      "formula": "=IF(In!D1,1,0)",
+      "id": "if-bool"
+    },
+    {
+      "expect": 0,
+      "formula": "=IF(In!ZZ99,1,0)",
+      "id": "if-blank"
+    },
+    {
+      "expect": 0,
+      "formula": "=IF(In!K1,1,0)",
+      "id": "if-empty"
+    },
+    {
+      "expect": 0,
+      "formula": "=IF(IF(TRUE,\"\",\"\"),1,0)",
+      "id": "if-empty_formula"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=IF(In!G1,1,0)",
+      "id": "if-err_na"
+    },
+    {
+      "expect": {
+        "error": "#DIV/0!"
+      },
+      "formula": "=IF(In!G2,1,0)",
+      "id": "if-err_div"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=IF(In!H1,1,0)",
+      "id": "if-date"
+    },
+    {
+      "expect": "",
+      "formula": "=IF(In!A1,,)",
+      "id": "if-omitted"
+    },
+    {
+      "expect": 5,
+      "formula": "=IF(In!A1=99,,5)",
+      "id": "if-omitted-false"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=IF(In!A1:A3>1,1,0)",
+      "id": "if-range"
+    },
+    {
+      "expect": 1,
+      "formula": "=IFERROR(In!A1,99)",
+      "id": "iferror-ok"
+    },
+    {
+      "expect": 99,
+      "formula": "=IFERROR(In!G1,99)",
+      "id": "iferror-na"
+    },
+    {
+      "expect": 1,
+      "formula": "=IFERROR(In!A1,9)",
+      "id": "iferror-num"
+    },
+    {
+      "expect": "12",
+      "formula": "=IFERROR(In!F1,9)",
+      "id": "iferror-numtext"
+    },
+    {
+      "expect": " 12 ",
+      "formula": "=IFERROR(In!F2,9)",
+      "id": "iferror-numtext_space"
+    },
+    {
+      "expect": "1,000",
+      "formula": "=IFERROR(In!F3,9)",
+      "id": "iferror-numtext_comma"
+    },
+    {
+      "expect": "1e3",
+      "formula": "=IFERROR(In!F4,9)",
+      "id": "iferror-numtext_exp"
+    },
+    {
+      "expect": "12%",
+      "formula": "=IFERROR(In!F5,9)",
+      "id": "iferror-numtext_pct"
+    },
+    {
+      "expect": "a",
+      "formula": "=IFERROR(In!C1,9)",
+      "id": "iferror-text"
+    },
+    {
+      "expect": true,
+      "formula": "=IFERROR(In!D1,9)",
+      "id": "iferror-bool"
+    },
+    {
+      "expect": "",
+      "formula": "=IFERROR(In!ZZ99,9)",
+      "id": "iferror-blank"
+    },
+    {
+      "expect": "",
+      "formula": "=IFERROR(In!K1,9)",
+      "id": "iferror-empty"
+    },
+    {
+      "expect": "",
+      "formula": "=IFERROR(IF(TRUE,\"\",\"\"),9)",
+      "id": "iferror-empty_formula"
+    },
+    {
+      "expect": 9,
+      "formula": "=IFERROR(In!G1,9)",
+      "id": "iferror-err_na"
+    },
+    {
+      "expect": 9,
+      "formula": "=IFERROR(In!G2,9)",
+      "id": "iferror-err_div"
+    },
+    {
+      "expect": "2026-11-26",
+      "formula": "=IFERROR(In!H1,9)",
+      "id": "iferror-date"
+    },
+    {
+      "expect": 5,
+      "formula": "=IFERROR(1/0,5)",
+      "id": "iferror-div-lit"
+    },
+    {
+      "expect": true,
+      "formula": "=AND(TRUE,TRUE,1)",
+      "id": "and-true"
+    },
+    {
+      "expect": false,
+      "formula": "=AND(TRUE,FALSE)",
+      "id": "and-false"
+    },
+    {
+      "expect": true,
+      "formula": "=AND(In!A1)",
+      "id": "and-num"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=AND(In!F1)",
+      "id": "and-numtext"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=AND(In!F2)",
+      "id": "and-numtext_space"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=AND(In!F3)",
+      "id": "and-numtext_comma"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=AND(In!F4)",
+      "id": "and-numtext_exp"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=AND(In!F5)",
+      "id": "and-numtext_pct"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=AND(In!C1)",
+      "id": "and-text"
+    },
+    {
+      "expect": true,
+      "formula": "=AND(In!D1)",
+      "id": "and-bool"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=AND(In!ZZ99)",
+      "id": "and-blank"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=AND(In!K1)",
+      "id": "and-empty"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=AND(IF(TRUE,\"\",\"\"))",
+      "id": "and-empty_formula"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=AND(In!G1)",
+      "id": "and-err_na"
+    },
+    {
+      "expect": {
+        "error": "#DIV/0!"
+      },
+      "formula": "=AND(In!G2)",
+      "id": "and-err_div"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=AND(In!H1)",
+      "id": "and-date"
+    },
+    {
+      "expect": false,
+      "formula": "=AND(In!N1:N3)",
+      "id": "and-range"
+    },
+    {
+      "expect": true,
+      "formula": "=AND(In!A1:A5)",
+      "id": "and-range-mixed"
+    },
+    {
+      "expect": true,
+      "formula": "=OR(FALSE,TRUE)",
+      "id": "or-true"
+    },
+    {
+      "expect": false,
+      "formula": "=OR(FALSE,0)",
+      "id": "or-false"
+    },
+    {
+      "expect": true,
+      "formula": "=OR(In!A1)",
+      "id": "or-num"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=OR(In!F1)",
+      "id": "or-numtext"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=OR(In!F2)",
+      "id": "or-numtext_space"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=OR(In!F3)",
+      "id": "or-numtext_comma"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=OR(In!F4)",
+      "id": "or-numtext_exp"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=OR(In!F5)",
+      "id": "or-numtext_pct"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=OR(In!C1)",
+      "id": "or-text"
+    },
+    {
+      "expect": true,
+      "formula": "=OR(In!D1)",
+      "id": "or-bool"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=OR(In!ZZ99)",
+      "id": "or-blank"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=OR(In!K1)",
+      "id": "or-empty"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=OR(IF(TRUE,\"\",\"\"))",
+      "id": "or-empty_formula"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=OR(In!G1)",
+      "id": "or-err_na"
+    },
+    {
+      "expect": {
+        "error": "#DIV/0!"
+      },
+      "formula": "=OR(In!G2)",
+      "id": "or-err_div"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=OR(In!H1)",
+      "id": "or-date"
+    },
+    {
+      "expect": true,
+      "formula": "=OR(In!N1:N3)",
+      "id": "or-range"
+    },
+    {
+      "expect": true,
+      "formula": "=NOT(FALSE)",
+      "id": "not-true"
+    },
+    {
+      "expect": false,
+      "formula": "=NOT(1)",
+      "id": "not-false"
+    },
+    {
+      "expect": false,
+      "formula": "=NOT(In!A1)",
+      "id": "not-num"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=NOT(In!F1)",
+      "id": "not-numtext"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=NOT(In!F2)",
+      "id": "not-numtext_space"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=NOT(In!F3)",
+      "id": "not-numtext_comma"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=NOT(In!F4)",
+      "id": "not-numtext_exp"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=NOT(In!F5)",
+      "id": "not-numtext_pct"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=NOT(In!C1)",
+      "id": "not-text"
+    },
+    {
+      "expect": false,
+      "formula": "=NOT(In!D1)",
+      "id": "not-bool"
+    },
+    {
+      "expect": true,
+      "formula": "=NOT(In!ZZ99)",
+      "id": "not-blank"
+    },
+    {
+      "expect": true,
+      "formula": "=NOT(In!K1)",
+      "id": "not-empty"
+    },
+    {
+      "expect": true,
+      "formula": "=NOT(IF(TRUE,\"\",\"\"))",
+      "id": "not-empty_formula"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=NOT(In!G1)",
+      "id": "not-err_na"
+    },
+    {
+      "expect": {
+        "error": "#DIV/0!"
+      },
+      "formula": "=NOT(In!G2)",
+      "id": "not-err_div"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=NOT(In!H1)",
+      "id": "not-date"
+    },
+    {
+      "expect": true,
+      "formula": "=ISNUMBER(In!A1)",
+      "id": "isnumber-num"
+    },
+    {
+      "expect": false,
+      "formula": "=ISNUMBER(In!F1)",
+      "id": "isnumber-numtext"
+    },
+    {
+      "expect": false,
+      "formula": "=ISNUMBER(In!F2)",
+      "id": "isnumber-numtext_space"
+    },
+    {
+      "expect": false,
+      "formula": "=ISNUMBER(In!F3)",
+      "id": "isnumber-numtext_comma"
+    },
+    {
+      "expect": false,
+      "formula": "=ISNUMBER(In!F4)",
+      "id": "isnumber-numtext_exp"
+    },
+    {
+      "expect": false,
+      "formula": "=ISNUMBER(In!F5)",
+      "id": "isnumber-numtext_pct"
+    },
+    {
+      "expect": false,
+      "formula": "=ISNUMBER(In!C1)",
+      "id": "isnumber-text"
+    },
+    {
+      "expect": false,
+      "formula": "=ISNUMBER(In!D1)",
+      "id": "isnumber-bool"
+    },
+    {
+      "expect": false,
+      "formula": "=ISNUMBER(In!ZZ99)",
+      "id": "isnumber-blank"
+    },
+    {
+      "expect": false,
+      "formula": "=ISNUMBER(In!K1)",
+      "id": "isnumber-empty"
+    },
+    {
+      "expect": false,
+      "formula": "=ISNUMBER(IF(TRUE,\"\",\"\"))",
+      "id": "isnumber-empty_formula"
+    },
+    {
+      "expect": false,
+      "formula": "=ISNUMBER(In!G1)",
+      "id": "isnumber-err_na"
+    },
+    {
+      "expect": false,
+      "formula": "=ISNUMBER(In!G2)",
+      "id": "isnumber-err_div"
+    },
+    {
+      "expect": false,
+      "formula": "=ISNUMBER(In!H1)",
+      "id": "isnumber-date"
+    },
+    {
+      "expect": true,
+      "formula": "=ISNUMBER(In!A1)",
+      "id": "isnumber-ok"
+    },
+    {
+      "expect": false,
+      "formula": "=ISNUMBER(In!C1)",
+      "id": "isnumber-plain-text"
+    },
+    {
+      "expect": 3,
+      "formula": "=COUNTA(In!A1:A3)",
+      "id": "counta-nums"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTA(In!K1,In!ZZ99)",
+      "id": "counta-blank-and-empty"
+    },
+    {
+      "expect": 1,
+      "formula": "=COUNTA(In!A1)",
+      "id": "counta-num"
+    },
+    {
+      "expect": 1,
+      "formula": "=COUNTA(In!F1)",
+      "id": "counta-numtext"
+    },
+    {
+      "expect": 1,
+      "formula": "=COUNTA(In!F2)",
+      "id": "counta-numtext_space"
+    },
+    {
+      "expect": 1,
+      "formula": "=COUNTA(In!F3)",
+      "id": "counta-numtext_comma"
+    },
+    {
+      "expect": 1,
+      "formula": "=COUNTA(In!F4)",
+      "id": "counta-numtext_exp"
+    },
+    {
+      "expect": 1,
+      "formula": "=COUNTA(In!F5)",
+      "id": "counta-numtext_pct"
+    },
+    {
+      "expect": 1,
+      "formula": "=COUNTA(In!C1)",
+      "id": "counta-text"
+    },
+    {
+      "expect": 1,
+      "formula": "=COUNTA(In!D1)",
+      "id": "counta-bool"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTA(In!ZZ99)",
+      "id": "counta-blank"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTA(In!K1)",
+      "id": "counta-empty"
+    },
+    {
+      "expect": 1,
+      "formula": "=COUNTA(IF(TRUE,\"\",\"\"))",
+      "id": "counta-empty_formula"
+    },
+    {
+      "expect": 1,
+      "formula": "=COUNTA(In!G1)",
+      "id": "counta-err_na"
+    },
+    {
+      "expect": 1,
+      "formula": "=COUNTA(In!G2)",
+      "id": "counta-err_div"
+    },
+    {
+      "expect": 1,
+      "formula": "=COUNTA(In!H1)",
+      "id": "counta-date"
+    },
+    {
+      "expect": 6,
+      "formula": "=COUNTA(In!E1:E8)",
+      "id": "counta-range-mixed"
+    },
+    {
+      "expect": 10,
+      "formula": "=COUNTA(In!A:A)",
+      "id": "counta-range-whole_col"
+    },
+    {
+      "expect": 1,
+      "formula": "=COUNTA(In!A1:A1)",
+      "google_formula": "=COUNTA(In!A1)",
+      "id": "counta-range-one_cell"
+    },
+    {
+      "expect": 4,
+      "formula": "=COUNTA(In2!A1:A4)",
+      "google_formula": "=COUNTA('In2'!A1:A4)",
+      "id": "counta-range-other_tab"
+    },
+    {
+      "expect": 8,
+      "formula": "=COUNTA(In!A1:A8)",
+      "id": "counta-range-nums"
+    },
+    {
+      "expect": 6,
+      "formula": "=SUM(In!A1:A3)",
+      "id": "sum-basic"
+    },
+    {
+      "expect": 6,
+      "formula": "=SUM(1,2,3)",
+      "id": "sum-direct"
+    },
+    {
+      "expect": 1,
+      "formula": "=SUM(In!A1)",
+      "id": "sum-num"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUM(In!F1)",
+      "id": "sum-numtext"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUM(In!F2)",
+      "id": "sum-numtext_space"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUM(In!F3)",
+      "id": "sum-numtext_comma"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUM(In!F4)",
+      "id": "sum-numtext_exp"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUM(In!F5)",
+      "id": "sum-numtext_pct"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUM(In!C1)",
+      "id": "sum-text"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUM(In!D1)",
+      "id": "sum-bool"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUM(In!ZZ99)",
+      "id": "sum-blank"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUM(In!K1)",
+      "id": "sum-empty"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=SUM(IF(TRUE,\"\",\"\"))",
+      "id": "sum-empty_formula"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=SUM(In!G1)",
+      "id": "sum-err_na"
+    },
+    {
+      "expect": {
+        "error": "#DIV/0!"
+      },
+      "formula": "=SUM(In!G2)",
+      "id": "sum-err_div"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUM(In!H1)",
+      "id": "sum-date"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=SUM(In!E1:E8)",
+      "id": "sum-range-mixed"
+    },
+    {
+      "expect": 55,
+      "formula": "=SUM(In!A:A)",
+      "id": "sum-range-whole_col"
+    },
+    {
+      "expect": 1,
+      "formula": "=SUM(In!A1:A1)",
+      "google_formula": "=SUM(In!A1)",
+      "id": "sum-range-one_cell"
+    },
+    {
+      "expect": 1000,
+      "formula": "=SUM(In2!A1:A4)",
+      "google_formula": "=SUM('In2'!A1:A4)",
+      "id": "sum-range-other_tab"
+    },
+    {
+      "expect": 36,
+      "formula": "=SUM(In!A1:A8)",
+      "id": "sum-range-nums"
+    },
+    {
+      "expect": 0.3,
+      "formula": "=SUM(0.1,0.2)",
+      "id": "sum-float"
+    },
+    {
+      "expect": 1e+16,
+      "formula": "=SUM(In!T1)",
+      "id": "sum-large"
+    },
+    {
+      "expect": -4.5,
+      "formula": "=SUM(In!U1,In!B7)",
+      "id": "sum-neg"
+    },
+    {
+      "expect": 1,
+      "formula": "=COUNTIF(In!A1:A8,3)",
+      "id": "countif-num"
+    },
+    {
+      "expect": 3,
+      "formula": "=COUNTIF(In!A1:A8,\">5\")",
+      "id": "countif-gt"
+    },
+    {
+      "expect": 4,
+      "formula": "=COUNTIF(In!A1:A8,\">=5\")",
+      "id": "countif-gte"
+    },
+    {
+      "expect": 4,
+      "formula": "=COUNTIF(In!A1:A8,\"<5\")",
+      "id": "countif-lt"
+    },
+    {
+      "expect": 7,
+      "formula": "=COUNTIF(In!A1:A8,\"<>5\")",
+      "id": "countif-neq"
+    },
+    {
+      "expect": 1,
+      "formula": "=COUNTIF(In!A1:A8,\"5\")",
+      "id": "countif-eq-text"
+    },
+    {
+      "expect": 1,
+      "formula": "=COUNTIF(In!A1:A8,5)",
+      "id": "countif-eq-num"
+    },
+    {
+      "expect": 1,
+      "formula": "=COUNTIF(In!A1:A8,\"=5\")",
+      "id": "countif-eq-op"
+    },
+    {
+      "expect": 8,
+      "formula": "=COUNTIF(In!A1:A8,\"<>\")",
+      "id": "countif-nonblank"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIF(In!A1:A8,\"=\")",
+      "id": "countif-blank-op"
+    },
+    {
+      "expect": 2,
+      "formula": "=COUNTIF(In!E1:E8,\"\")",
+      "id": "countif-empty-lit"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIF(In!A1:A8,In!ZZ99)",
+      "id": "countif-blank-ref"
+    },
+    {
+      "expect": 4,
+      "formula": "=COUNTIF(In!C1:C8,\"a*\")",
+      "id": "countif-star"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIF(In!S1:S3,\"?b\")",
+      "id": "countif-q"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIF(In!S1:S4,\"~*\")",
+      "id": "countif-tilde"
+    },
+    {
+      "expect": 2,
+      "formula": "=COUNTIF(In!C1:C8,\"A\")",
+      "id": "countif-case"
+    },
+    {
+      "expect": 1,
+      "formula": "=COUNTIF(In!A1:A8,\"5\")",
+      "id": "countif-numtext-vs-num"
+    },
+    {
+      "expect": 1,
+      "formula": "=COUNTIF(In!H1:H1,\"2026-11-26\")",
+      "google_formula": "=COUNTIF(In!H1,\"2026-11-26\")",
+      "id": "countif-date"
+    },
+    {
+      "expect": 2,
+      "formula": "=COUNTIF(In!D1:D4,TRUE)",
+      "id": "countif-bool"
+    },
+    {
+      "expect": 2,
+      "formula": "=COUNTIF(In!D1:D4,\"TRUE\")",
+      "id": "countif-bool-text"
+    },
+    {
+      "expect": 1,
+      "formula": "=COUNTIF(In!A1:A8,In!A1)",
+      "id": "countif-crit-num"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIF(In!A1:A8,In!F1)",
+      "id": "countif-crit-numtext"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIF(In!A1:A8,In!F2)",
+      "id": "countif-crit-numtext_space"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIF(In!A1:A8,In!F3)",
+      "id": "countif-crit-numtext_comma"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIF(In!A1:A8,In!F4)",
+      "id": "countif-crit-numtext_exp"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIF(In!A1:A8,In!F5)",
+      "id": "countif-crit-numtext_pct"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIF(In!A1:A8,In!C1)",
+      "id": "countif-crit-text"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIF(In!A1:A8,In!D1)",
+      "id": "countif-crit-bool"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIF(In!A1:A8,In!ZZ99)",
+      "id": "countif-crit-blank"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIF(In!A1:A8,In!K1)",
+      "id": "countif-crit-empty"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIF(In!A1:A8,IF(TRUE,\"\",\"\"))",
+      "id": "countif-crit-empty_formula"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIF(In!A1:A8,In!G1)",
+      "id": "countif-crit-err_na"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIF(In!A1:A8,In!G2)",
+      "id": "countif-crit-err_div"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIF(In!A1:A8,In!H1)",
+      "id": "countif-crit-date"
+    },
+    {
+      "expect": 1,
+      "formula": "=COUNTIF(In!E1:E8,\">0\")",
+      "id": "countif-mixed-range"
+    },
+    {
+      "expect": 1,
+      "formula": "=COUNTIF(In!A:A,1)",
+      "id": "countif-whole-col"
+    },
+    {
+      "expect": 1,
+      "formula": "=COUNTIF(In!A1:A1,1)",
+      "google_formula": "=COUNTIF(In!A1,1)",
+      "id": "countif-one-cell"
+    },
+    {
+      "expect": 1,
+      "formula": "=COUNTIF(In2!A1:A4,100)",
+      "google_formula": "=COUNTIF('In2'!A1:A4,100)",
+      "id": "countif-other-tab"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIF(In!A1:A8,In!G1)",
+      "id": "countif-err"
+    },
+    {
+      "expect": 3,
+      "formula": "=COUNTIFS(In!A1:A8,\">=2\",In!A1:A8,\"<=4\")",
+      "id": "countifs-two"
+    },
+    {
+      "expect": 3,
+      "formula": "=COUNTIFS(In!A1:A8,\">5\")",
+      "id": "countifs-gt"
+    },
+    {
+      "expect": 4,
+      "formula": "=COUNTIFS(In!A1:A8,\">=5\")",
+      "id": "countifs-gte"
+    },
+    {
+      "expect": 4,
+      "formula": "=COUNTIFS(In!A1:A8,\"<5\")",
+      "id": "countifs-lt"
+    },
+    {
+      "expect": 7,
+      "formula": "=COUNTIFS(In!A1:A8,\"<>5\")",
+      "id": "countifs-neq"
+    },
+    {
+      "expect": 1,
+      "formula": "=COUNTIFS(In!A1:A8,\"5\")",
+      "id": "countifs-eq-text"
+    },
+    {
+      "expect": 1,
+      "formula": "=COUNTIFS(In!A1:A8,5)",
+      "id": "countifs-eq-num"
+    },
+    {
+      "expect": 1,
+      "formula": "=COUNTIFS(In!A1:A8,\"=5\")",
+      "id": "countifs-eq-op"
+    },
+    {
+      "expect": 8,
+      "formula": "=COUNTIFS(In!A1:A8,\"<>\")",
+      "id": "countifs-nonblank"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIFS(In!A1:A8,\"=\")",
+      "id": "countifs-blank-op"
+    },
+    {
+      "expect": 2,
+      "formula": "=COUNTIFS(In!E1:E8,\"\")",
+      "id": "countifs-empty-lit"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIFS(In!A1:A8,In!ZZ99)",
+      "id": "countifs-blank-ref"
+    },
+    {
+      "expect": 4,
+      "formula": "=COUNTIFS(In!C1:C8,\"a*\")",
+      "id": "countifs-star"
+    },
+    {
+      "expect": 2,
+      "formula": "=COUNTIFS(In!S1:S3,\"a?c\")",
+      "id": "countifs-q"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIFS(In!S1:S4,\"~*\")",
+      "id": "countifs-tilde"
+    },
+    {
+      "expect": 2,
+      "formula": "=COUNTIFS(In!C1:C8,\"A\")",
+      "id": "countifs-case"
+    },
+    {
+      "expect": 2,
+      "formula": "=COUNTIFS(In!Q1:Q2,\"5\")",
+      "id": "countifs-numtext"
+    },
+    {
+      "expect": 1,
+      "formula": "=COUNTIFS(In!H1:H1,\"2026-11-26\")",
+      "google_formula": "=COUNTIFS(In!H1,\"2026-11-26\")",
+      "id": "countifs-date"
+    },
+    {
+      "expect": 2,
+      "formula": "=COUNTIFS(In!D1:D4,TRUE)",
+      "id": "countifs-bool"
+    },
+    {
+      "expect": 2,
+      "formula": "=COUNTIFS(In!D1:D4,\"TRUE\")",
+      "id": "countifs-bool-text"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=COUNTIFS(In!A1:A8,\">1\",In!B1:B3,\">0\")",
+      "id": "countifs-size-mismatch"
+    },
+    {
+      "expect": 3,
+      "formula": "=COUNTIFS(In2!A1:A4,\">=200\")",
+      "google_formula": "=COUNTIFS('In2'!A1:A4,\">=200\")",
+      "id": "countifs-other-tab"
+    },
+    {
+      "expect": 1,
+      "formula": "=COUNTIFS(In!A1:A1,1)",
+      "google_formula": "=COUNTIFS(In!A1,1)",
+      "id": "countifs-one-cell"
+    },
+    {
+      "expect": 1,
+      "formula": "=COUNTIFS(In!A:A,1)",
+      "id": "countifs-whole-col"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIFS(In!A1:A8,In!G1)",
+      "id": "countifs-err"
+    },
+    {
+      "expect": 1,
+      "formula": "=COUNTIFS(In!A1:A8,In!A1)",
+      "id": "countifs-crit-num"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIFS(In!A1:A8,In!F1)",
+      "id": "countifs-crit-numtext"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIFS(In!A1:A8,In!F2)",
+      "id": "countifs-crit-numtext_space"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIFS(In!A1:A8,In!F3)",
+      "id": "countifs-crit-numtext_comma"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIFS(In!A1:A8,In!F4)",
+      "id": "countifs-crit-numtext_exp"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIFS(In!A1:A8,In!F5)",
+      "id": "countifs-crit-numtext_pct"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIFS(In!A1:A8,In!C1)",
+      "id": "countifs-crit-text"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIFS(In!A1:A8,In!D1)",
+      "id": "countifs-crit-bool"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIFS(In!A1:A8,In!ZZ99)",
+      "id": "countifs-crit-blank"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIFS(In!A1:A8,In!K1)",
+      "id": "countifs-crit-empty"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIFS(In!A1:A8,IF(TRUE,\"\",\"\"))",
+      "id": "countifs-crit-empty_formula"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIFS(In!A1:A8,In!G1)",
+      "id": "countifs-crit-err_na"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIFS(In!A1:A8,In!G2)",
+      "id": "countifs-crit-err_div"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIFS(In!A1:A8,In!H1)",
+      "id": "countifs-crit-date"
+    },
+    {
+      "expect": 33,
+      "formula": "=SUMIF(In!A1:A8,\">=3\")",
+      "id": "sumif-basic"
+    },
+    {
+      "expect": 140.675,
+      "formula": "=SUMIF(In!A1:A8,\">=2\",In!B1:B8)",
+      "id": "sumif-sum-range"
+    },
+    {
+      "expect": 21,
+      "formula": "=SUMIF(In!A1:A8,\">5\")",
+      "id": "sumif-gt"
+    },
+    {
+      "expect": 26,
+      "formula": "=SUMIF(In!A1:A8,\">=5\")",
+      "id": "sumif-gte"
+    },
+    {
+      "expect": 10,
+      "formula": "=SUMIF(In!A1:A8,\"<5\")",
+      "id": "sumif-lt"
+    },
+    {
+      "expect": 31,
+      "formula": "=SUMIF(In!A1:A8,\"<>5\")",
+      "id": "sumif-neq"
+    },
+    {
+      "expect": 5,
+      "formula": "=SUMIF(In!A1:A8,\"5\")",
+      "id": "sumif-eq-text"
+    },
+    {
+      "expect": 5,
+      "formula": "=SUMIF(In!A1:A8,5)",
+      "id": "sumif-eq-num"
+    },
+    {
+      "expect": 5,
+      "formula": "=SUMIF(In!A1:A8,\"=5\")",
+      "id": "sumif-eq-op"
+    },
+    {
+      "expect": 36,
+      "formula": "=SUMIF(In!A1:A8,\"<>\")",
+      "id": "sumif-nonblank"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIF(In!A1:A8,\"=\")",
+      "id": "sumif-blank-op"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIF(In!E1:E8,\"\")",
+      "id": "sumif-empty-lit"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIF(In!A1:A8,In!ZZ99)",
+      "id": "sumif-blank-ref"
+    },
+    {
+      "expect": 13,
+      "formula": "=SUMIF(In!C1:C8,\"a*\",In!A1:A8)",
+      "id": "sumif-star"
+    },
+    {
+      "expect": 3,
+      "formula": "=SUMIF(In!S1:S3,\"a?c\",In!A1:A3)",
+      "id": "sumif-q"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIF(In!S1:S4,\"~*\",In!A1:A4)",
+      "id": "sumif-tilde"
+    },
+    {
+      "expect": 4,
+      "formula": "=SUMIF(In!C1:C8,\"A\",In!A1:A8)",
+      "id": "sumif-case"
+    },
+    {
+      "expect": 3,
+      "formula": "=SUMIF(In!Q1:Q2,5,In!A1:A2)",
+      "id": "sumif-numtext"
+    },
+    {
+      "expect": 1,
+      "formula": "=SUMIF(In!H1:H1,\"2026-11-26\",In!A1:A1)",
+      "google_formula": "=SUMIF(In!H1,\"2026-11-26\",In!A1)",
+      "id": "sumif-date"
+    },
+    {
+      "expect": 4,
+      "formula": "=SUMIF(In!D1:D4,TRUE,In!A1:A4)",
+      "id": "sumif-bool"
+    },
+    {
+      "expect": 4,
+      "formula": "=SUMIF(In!D1:D4,\"TRUE\",In!A1:A4)",
+      "id": "sumif-bool-text"
+    },
+    {
+      "expect": 900,
+      "formula": "=SUMIF(In2!A1:A4,\">=200\")",
+      "google_formula": "=SUMIF('In2'!A1:A4,\">=200\")",
+      "id": "sumif-other-tab"
+    },
+    {
+      "expect": 1,
+      "formula": "=SUMIF(In!A1:A1,1)",
+      "google_formula": "=SUMIF(In!A1,1)",
+      "id": "sumif-one-cell"
+    },
+    {
+      "expect": 1,
+      "formula": "=SUMIF(In!A:A,1)",
+      "id": "sumif-whole-col"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIF(In!A1:A8,In!G1)",
+      "id": "sumif-err"
+    },
+    {
+      "expect": 1,
+      "formula": "=SUMIF(In!A1:A8,In!A1)",
+      "id": "sumif-crit-num"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIF(In!A1:A8,In!F1)",
+      "id": "sumif-crit-numtext"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIF(In!A1:A8,In!F2)",
+      "id": "sumif-crit-numtext_space"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIF(In!A1:A8,In!F3)",
+      "id": "sumif-crit-numtext_comma"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIF(In!A1:A8,In!F4)",
+      "id": "sumif-crit-numtext_exp"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIF(In!A1:A8,In!F5)",
+      "id": "sumif-crit-numtext_pct"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIF(In!A1:A8,In!C1)",
+      "id": "sumif-crit-text"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIF(In!A1:A8,In!D1)",
+      "id": "sumif-crit-bool"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIF(In!A1:A8,In!ZZ99)",
+      "id": "sumif-crit-blank"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIF(In!A1:A8,In!K1)",
+      "id": "sumif-crit-empty"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIF(In!A1:A8,IF(TRUE,\"\",\"\"))",
+      "id": "sumif-crit-empty_formula"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIF(In!A1:A8,In!G1)",
+      "id": "sumif-crit-err_na"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIF(In!A1:A8,In!G2)",
+      "id": "sumif-crit-err_div"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIF(In!A1:A8,In!H1)",
+      "id": "sumif-crit-date"
+    },
+    {
+      "expect": 90,
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,\">=2\",In!A1:A8,\"<=4\")",
+      "id": "sumifs-two"
+    },
+    {
+      "expect": 0.675,
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,\">5\")",
+      "id": "sumifs-gt"
+    },
+    {
+      "expect": 50.675,
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,\">=5\")",
+      "id": "sumifs-gte"
+    },
+    {
+      "expect": 100,
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,\"<5\")",
+      "id": "sumifs-lt"
+    },
+    {
+      "expect": 100.675,
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,\"<>5\")",
+      "id": "sumifs-neq"
+    },
+    {
+      "expect": 50,
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,\"5\")",
+      "id": "sumifs-eq-text"
+    },
+    {
+      "expect": 50,
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,5)",
+      "id": "sumifs-eq-num"
+    },
+    {
+      "expect": 50,
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,\"=5\")",
+      "id": "sumifs-eq-op"
+    },
+    {
+      "expect": 150.675,
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,\"<>\")",
+      "id": "sumifs-nonblank"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,\"=\")",
+      "id": "sumifs-blank-op"
+    },
+    {
+      "expect": 9,
+      "formula": "=SUMIFS(In!A1:A8,In!E1:E8,\"\")",
+      "id": "sumifs-empty-lit"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,In!ZZ99)",
+      "id": "sumifs-blank-ref"
+    },
+    {
+      "expect": 13,
+      "formula": "=SUMIFS(In!A1:A8,In!C1:C8,\"a*\")",
+      "id": "sumifs-star"
+    },
+    {
+      "expect": 3,
+      "formula": "=SUMIFS(In!A1:A3,In!S1:S3,\"a?c\")",
+      "id": "sumifs-q"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIFS(In!A1:A4,In!S1:S4,\"~*\")",
+      "id": "sumifs-tilde"
+    },
+    {
+      "expect": 4,
+      "formula": "=SUMIFS(In!A1:A8,In!C1:C8,\"A\")",
+      "id": "sumifs-case"
+    },
+    {
+      "expect": 3,
+      "formula": "=SUMIFS(In!A1:A2,In!Q1:Q2,\"5\")",
+      "id": "sumifs-numtext"
+    },
+    {
+      "expect": 1,
+      "formula": "=SUMIFS(In!A1:A1,In!H1:H1,\"2026-11-26\")",
+      "google_formula": "=SUMIFS(In!A1,In!H1,\"2026-11-26\")",
+      "id": "sumifs-date"
+    },
+    {
+      "expect": 4,
+      "formula": "=SUMIFS(In!A1:A4,In!D1:D4,TRUE)",
+      "id": "sumifs-bool"
+    },
+    {
+      "expect": 4,
+      "formula": "=SUMIFS(In!A1:A4,In!D1:D4,\"TRUE\")",
+      "id": "sumifs-bool-text"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A3,\">1\")",
+      "id": "sumifs-size-mismatch"
+    },
+    {
+      "expect": 900,
+      "formula": "=SUMIFS(In2!A1:A4,In2!A1:A4,\">=200\")",
+      "google_formula": "=SUMIFS('In2'!A1:A4,'In2'!A1:A4,\">=200\")",
+      "id": "sumifs-other-tab"
+    },
+    {
+      "expect": 1,
+      "formula": "=SUMIFS(In!A1:A1,In!A1:A1,1)",
+      "google_formula": "=SUMIFS(In!A1,In!A1,1)",
+      "id": "sumifs-one-cell"
+    },
+    {
+      "expect": 1,
+      "formula": "=SUMIFS(In!A:A,In!A:A,1)",
+      "id": "sumifs-whole-col"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,In!G1)",
+      "id": "sumifs-err"
+    },
+    {
+      "expect": 10,
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,In!A1)",
+      "id": "sumifs-crit-num"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,In!F1)",
+      "id": "sumifs-crit-numtext"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,In!F2)",
+      "id": "sumifs-crit-numtext_space"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,In!F3)",
+      "id": "sumifs-crit-numtext_comma"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,In!F4)",
+      "id": "sumifs-crit-numtext_exp"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,In!F5)",
+      "id": "sumifs-crit-numtext_pct"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,In!C1)",
+      "id": "sumifs-crit-text"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,In!D1)",
+      "id": "sumifs-crit-bool"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,In!ZZ99)",
+      "id": "sumifs-crit-blank"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,In!K1)",
+      "id": "sumifs-crit-empty"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,IF(TRUE,\"\",\"\"))",
+      "id": "sumifs-crit-empty_formula"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,In!G1)",
+      "id": "sumifs-crit-err_na"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,In!G2)",
+      "id": "sumifs-crit-err_div"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,In!H1)",
+      "id": "sumifs-crit-date"
+    },
+    {
+      "expect": "b",
+      "formula": "=VLOOKUP(3,In!I1:J5,2,FALSE)",
+      "id": "vlookup-exact"
+    },
+    {
+      "expect": "c",
+      "formula": "=VLOOKUP(6,In!I1:J5,2,TRUE)",
+      "id": "vlookup-approx"
+    },
+    {
+      "expect": 2,
+      "formula": "=VLOOKUP(4,In!M1:M4,1,TRUE)",
+      "id": "vlookup-approx-unsorted"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=VLOOKUP(In!ZZ99,In!I1:J5,2,FALSE)",
+      "id": "vlookup-blank-key"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=VLOOKUP(\"5\",In!I1:J5,2,FALSE)",
+      "id": "vlookup-num-vs-text"
+    },
+    {
+      "expect": 5,
+      "formula": "=VLOOKUP(5,In!Q1:Q2,1,FALSE)",
+      "id": "vlookup-text-vs-num"
+    },
+    {
+      "expect": "c",
+      "formula": "=VLOOKUP(\"C\",In!J1:J5,1,FALSE)",
+      "id": "vlookup-case"
+    },
+    {
+      "expect": "a",
+      "formula": "=VLOOKUP(\"a*\",In!J1:J5,1,FALSE)",
+      "id": "vlookup-wild"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=VLOOKUP(1,In!I1:J5,0,FALSE)",
+      "id": "vlookup-col0"
+    },
+    {
+      "expect": {
+        "error": "#REF!"
+      },
+      "formula": "=VLOOKUP(1,In!I1:J5,9,FALSE)",
+      "id": "vlookup-col-out"
+    },
+    {
+      "expect": "a",
+      "formula": "=VLOOKUP(1,In!I1:J5,2.9,FALSE)",
+      "id": "vlookup-col-frac"
+    },
+    {
+      "expect": 1,
+      "formula": "=VLOOKUP(1,In!R1:R4,1,FALSE)",
+      "id": "vlookup-dup"
+    },
+    {
+      "expect": "p",
+      "formula": "=VLOOKUP(100,In2!A1:B4,2,FALSE)",
+      "google_formula": "=VLOOKUP(100,'In2'!A1:B4,2,FALSE)",
+      "id": "vlookup-other-tab"
+    },
+    {
+      "expect": 1,
+      "formula": "=VLOOKUP(1,In!A1:A1,1,FALSE)",
+      "google_formula": "=VLOOKUP(1,In!A1,1,FALSE)",
+      "id": "vlookup-one-cell"
+    },
+    {
+      "expect": 10,
+      "formula": "=VLOOKUP(1,In!A:B,2,FALSE)",
+      "id": "vlookup-whole-col"
+    },
+    {
+      "expect": "a",
+      "formula": "=VLOOKUP(In!A1,In!I1:J5,2,FALSE)",
+      "id": "vlookup-key-num"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=VLOOKUP(In!F1,In!I1:J5,2,FALSE)",
+      "id": "vlookup-key-numtext"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=VLOOKUP(In!F2,In!I1:J5,2,FALSE)",
+      "id": "vlookup-key-numtext_space"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=VLOOKUP(In!F3,In!I1:J5,2,FALSE)",
+      "id": "vlookup-key-numtext_comma"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=VLOOKUP(In!F4,In!I1:J5,2,FALSE)",
+      "id": "vlookup-key-numtext_exp"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=VLOOKUP(In!F5,In!I1:J5,2,FALSE)",
+      "id": "vlookup-key-numtext_pct"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=VLOOKUP(In!C1,In!I1:J5,2,FALSE)",
+      "id": "vlookup-key-text"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=VLOOKUP(In!D1,In!I1:J5,2,FALSE)",
+      "id": "vlookup-key-bool"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=VLOOKUP(In!ZZ99,In!I1:J5,2,FALSE)",
+      "id": "vlookup-key-blank"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=VLOOKUP(In!K1,In!I1:J5,2,FALSE)",
+      "id": "vlookup-key-empty"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=VLOOKUP(IF(TRUE,\"\",\"\"),In!I1:J5,2,FALSE)",
+      "id": "vlookup-key-empty_formula"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=VLOOKUP(In!G1,In!I1:J5,2,FALSE)",
+      "id": "vlookup-key-err_na"
+    },
+    {
+      "expect": {
+        "error": "#DIV/0!"
+      },
+      "formula": "=VLOOKUP(In!G2,In!I1:J5,2,FALSE)",
+      "id": "vlookup-key-err_div"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=VLOOKUP(In!H1,In!I1:J5,2,FALSE)",
+      "id": "vlookup-key-date"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=VLOOKUP(In!G1,In!I1:J5,2,FALSE)",
+      "id": "vlookup-err"
+    },
+    {
+      "expect": "b",
+      "formula": "=XLOOKUP(3,In!I1:I5,In!J1:J5)",
+      "google_formula": "=_xlfn.XLOOKUP(3,In!I1:I5,In!J1:J5)",
+      "id": "xlookup-exact"
+    },
+    {
+      "expect": "b",
+      "formula": "=XLOOKUP(4,In!I1:I5,In!J1:J5,,-1)",
+      "google_formula": "=_xlfn.XLOOKUP(4,In!I1:I5,In!J1:J5,,-1)",
+      "id": "xlookup-approx"
+    },
+    {
+      "expect": 3,
+      "formula": "=XLOOKUP(4,In!M1:M4,In!M1:M4,,-1)",
+      "google_formula": "=_xlfn.XLOOKUP(4,In!M1:M4,In!M1:M4,,-1)",
+      "id": "xlookup-unsorted-approx"
+    },
+    {
+      "expect": "nf",
+      "formula": "=XLOOKUP(In!ZZ99,In!I1:I5,In!J1:J5,\"nf\")",
+      "google_formula": "=_xlfn.XLOOKUP(In!ZZ99,In!I1:I5,In!J1:J5,\"nf\")",
+      "id": "xlookup-blank-key"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=XLOOKUP(\"5\",In!I1:I5,In!J1:J5)",
+      "google_formula": "=_xlfn.XLOOKUP(\"5\",In!I1:I5,In!J1:J5)",
+      "id": "xlookup-num-vs-text"
+    },
+    {
+      "expect": 5,
+      "formula": "=XLOOKUP(5,In!Q1:Q2,In!Q1:Q2)",
+      "google_formula": "=_xlfn.XLOOKUP(5,In!Q1:Q2,In!Q1:Q2)",
+      "id": "xlookup-text-vs-num"
+    },
+    {
+      "expect": 5,
+      "formula": "=XLOOKUP(\"C\",In!J1:J5,In!I1:I5)",
+      "google_formula": "=_xlfn.XLOOKUP(\"C\",In!J1:J5,In!I1:I5)",
+      "id": "xlookup-case"
+    },
+    {
+      "expect": 1,
+      "formula": "=XLOOKUP(\"a*\",In!J1:J5,In!I1:I5,,2)",
+      "google_formula": "=_xlfn.XLOOKUP(\"a*\",In!J1:J5,In!I1:I5,,2)",
+      "id": "xlookup-wild"
+    },
+    {
+      "expect": "b",
+      "formula": "=XLOOKUP(3,In!I1:I5,In!J1:J5,,0)",
+      "google_formula": "=_xlfn.XLOOKUP(3,In!I1:I5,In!J1:J5,,0)",
+      "id": "xlookup-mode0"
+    },
+    {
+      "expect": "c",
+      "formula": "=XLOOKUP(6,In!I1:I5,In!J1:J5,,-1)",
+      "google_formula": "=_xlfn.XLOOKUP(6,In!I1:I5,In!J1:J5,,-1)",
+      "id": "xlookup-mode-1"
+    },
+    {
+      "expect": "d",
+      "formula": "=XLOOKUP(6,In!I1:I5,In!J1:J5,,1)",
+      "google_formula": "=_xlfn.XLOOKUP(6,In!I1:I5,In!J1:J5,,1)",
+      "id": "xlookup-mode1"
+    },
+    {
+      "expect": 1,
+      "formula": "=XLOOKUP(\"a*\",In!J1:J5,In!I1:I5,,2)",
+      "google_formula": "=_xlfn.XLOOKUP(\"a*\",In!J1:J5,In!I1:I5,,2)",
+      "id": "xlookup-mode2"
+    },
+    {
+      "expect": 1,
+      "formula": "=XLOOKUP(1,In!R1:R4,In!R1:R4,,0,1)",
+      "google_formula": "=_xlfn.XLOOKUP(1,In!R1:R4,In!R1:R4,,0,1)",
+      "id": "xlookup-search1"
+    },
+    {
+      "expect": 1,
+      "formula": "=XLOOKUP(1,In!R1:R4,In!R1:R4,,0,-1)",
+      "google_formula": "=_xlfn.XLOOKUP(1,In!R1:R4,In!R1:R4,,0,-1)",
+      "id": "xlookup-search-1"
+    },
+    {
+      "expect": "missing",
+      "formula": "=XLOOKUP(99,In!I1:I5,In!J1:J5,\"missing\")",
+      "google_formula": "=_xlfn.XLOOKUP(99,In!I1:I5,In!J1:J5,\"missing\")",
+      "id": "xlookup-notfound"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=XLOOKUP(99,In!I1:I5,In!J1:J5)",
+      "google_formula": "=_xlfn.XLOOKUP(99,In!I1:I5,In!J1:J5)",
+      "id": "xlookup-notfound-na"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            1,
+            "a"
+          ]
+        ]
+      },
+      "formula": "=XLOOKUP(1,In!I1:I5,In!I1:J5)",
+      "google_formula": "=_xlfn.XLOOKUP(1,In!I1:I5,In!I1:J5)",
+      "id": "xlookup-return-2d"
+    },
+    {
+      "expect": "p",
+      "formula": "=XLOOKUP(100,In2!A1:A4,In2!B1:B4)",
+      "google_formula": "=_xlfn.XLOOKUP(100,'In2'!A1:A4,'In2'!B1:B4)",
+      "id": "xlookup-other-tab"
+    },
+    {
+      "expect": 1,
+      "formula": "=XLOOKUP(1,In!A1:A1,In!A1:A1)",
+      "google_formula": "=_xlfn.XLOOKUP(1,In!A1,In!A1)",
+      "id": "xlookup-one-cell"
+    },
+    {
+      "expect": "a",
+      "formula": "=XLOOKUP(In!A1,In!I1:I5,In!J1:J5)",
+      "google_formula": "=_xlfn.XLOOKUP(In!A1,In!I1:I5,In!J1:J5)",
+      "id": "xlookup-key-num"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=XLOOKUP(In!F1,In!I1:I5,In!J1:J5)",
+      "google_formula": "=_xlfn.XLOOKUP(In!F1,In!I1:I5,In!J1:J5)",
+      "id": "xlookup-key-numtext"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=XLOOKUP(In!F2,In!I1:I5,In!J1:J5)",
+      "google_formula": "=_xlfn.XLOOKUP(In!F2,In!I1:I5,In!J1:J5)",
+      "id": "xlookup-key-numtext_space"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=XLOOKUP(In!F3,In!I1:I5,In!J1:J5)",
+      "google_formula": "=_xlfn.XLOOKUP(In!F3,In!I1:I5,In!J1:J5)",
+      "id": "xlookup-key-numtext_comma"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=XLOOKUP(In!F4,In!I1:I5,In!J1:J5)",
+      "google_formula": "=_xlfn.XLOOKUP(In!F4,In!I1:I5,In!J1:J5)",
+      "id": "xlookup-key-numtext_exp"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=XLOOKUP(In!F5,In!I1:I5,In!J1:J5)",
+      "google_formula": "=_xlfn.XLOOKUP(In!F5,In!I1:I5,In!J1:J5)",
+      "id": "xlookup-key-numtext_pct"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=XLOOKUP(In!C1,In!I1:I5,In!J1:J5)",
+      "google_formula": "=_xlfn.XLOOKUP(In!C1,In!I1:I5,In!J1:J5)",
+      "id": "xlookup-key-text"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=XLOOKUP(In!D1,In!I1:I5,In!J1:J5)",
+      "google_formula": "=_xlfn.XLOOKUP(In!D1,In!I1:I5,In!J1:J5)",
+      "id": "xlookup-key-bool"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=XLOOKUP(In!ZZ99,In!I1:I5,In!J1:J5)",
+      "google_formula": "=_xlfn.XLOOKUP(In!ZZ99,In!I1:I5,In!J1:J5)",
+      "id": "xlookup-key-blank"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=XLOOKUP(In!K1,In!I1:I5,In!J1:J5)",
+      "google_formula": "=_xlfn.XLOOKUP(In!K1,In!I1:I5,In!J1:J5)",
+      "id": "xlookup-key-empty"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=XLOOKUP(IF(TRUE,\"\",\"\"),In!I1:I5,In!J1:J5)",
+      "google_formula": "=_xlfn.XLOOKUP(IF(TRUE,\"\",\"\"),In!I1:I5,In!J1:J5)",
+      "id": "xlookup-key-empty_formula"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=XLOOKUP(In!G1,In!I1:I5,In!J1:J5)",
+      "google_formula": "=_xlfn.XLOOKUP(In!G1,In!I1:I5,In!J1:J5)",
+      "id": "xlookup-key-err_na"
+    },
+    {
+      "expect": {
+        "error": "#DIV/0!"
+      },
+      "formula": "=XLOOKUP(In!G2,In!I1:I5,In!J1:J5)",
+      "google_formula": "=_xlfn.XLOOKUP(In!G2,In!I1:I5,In!J1:J5)",
+      "id": "xlookup-key-err_div"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=XLOOKUP(In!H1,In!I1:I5,In!J1:J5)",
+      "google_formula": "=_xlfn.XLOOKUP(In!H1,In!I1:I5,In!J1:J5)",
+      "id": "xlookup-key-date"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=XLOOKUP(In!G1,In!I1:I5,In!J1:J5)",
+      "google_formula": "=_xlfn.XLOOKUP(In!G1,In!I1:I5,In!J1:J5)",
+      "id": "xlookup-err"
+    },
+    {
+      "expect": 2,
+      "formula": "=TRUNC(In!B8)",
+      "id": "trunc-int"
+    },
+    {
+      "expect": 2.67,
+      "formula": "=TRUNC(In!V1,2)",
+      "id": "trunc-places"
+    },
+    {
+      "expect": -2,
+      "formula": "=TRUNC(In!U1)",
+      "id": "trunc-neg-num"
+    },
+    {
+      "expect": 1200,
+      "formula": "=TRUNC(1234,-2)",
+      "id": "trunc-neg-digits"
+    },
+    {
+      "expect": 0.3,
+      "formula": "=TRUNC(0.1+0.2,1)",
+      "id": "trunc-float"
+    },
+    {
+      "expect": 1e+16,
+      "formula": "=TRUNC(In!T1)",
+      "id": "trunc-large"
+    },
+    {
+      "expect": 1,
+      "formula": "=TRUNC(In!A1)",
+      "id": "trunc-num"
+    },
+    {
+      "expect": 12,
+      "formula": "=TRUNC(In!F1)",
+      "id": "trunc-numtext"
+    },
+    {
+      "expect": 12,
+      "formula": "=TRUNC(In!F2)",
+      "id": "trunc-numtext_space"
+    },
+    {
+      "expect": 1000,
+      "formula": "=TRUNC(In!F3)",
+      "id": "trunc-numtext_comma"
+    },
+    {
+      "expect": 1000,
+      "formula": "=TRUNC(In!F4)",
+      "id": "trunc-numtext_exp"
+    },
+    {
+      "expect": 0,
+      "formula": "=TRUNC(In!F5)",
+      "id": "trunc-numtext_pct"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=TRUNC(In!C1)",
+      "id": "trunc-text"
+    },
+    {
+      "expect": 1,
+      "formula": "=TRUNC(In!D1)",
+      "id": "trunc-bool"
+    },
+    {
+      "expect": 0,
+      "formula": "=TRUNC(In!ZZ99)",
+      "id": "trunc-blank"
+    },
+    {
+      "expect": 0,
+      "formula": "=TRUNC(In!K1)",
+      "id": "trunc-empty"
+    },
+    {
+      "expect": 0,
+      "formula": "=TRUNC(IF(TRUE,\"\",\"\"))",
+      "id": "trunc-empty_formula"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=TRUNC(In!G1)",
+      "id": "trunc-err_na"
+    },
+    {
+      "expect": {
+        "error": "#DIV/0!"
+      },
+      "formula": "=TRUNC(In!G2)",
+      "id": "trunc-err_div"
+    },
+    {
+      "expect": 46352,
+      "formula": "=TRUNC(In!H1)",
+      "id": "trunc-date"
+    },
+    {
+      "expect": 2.67,
+      "formula": "=ROUNDDOWN(2.675,2)",
+      "id": "rounddown-places"
+    },
+    {
+      "expect": -2.67,
+      "formula": "=ROUNDDOWN(-2.675,2)",
+      "id": "rounddown-neg-num"
+    },
+    {
+      "expect": 1200,
+      "formula": "=ROUNDDOWN(1234,-2)",
+      "id": "rounddown-neg-digits"
+    },
+    {
+      "expect": 0.3,
+      "formula": "=ROUNDDOWN(0.1+0.2,1)",
+      "id": "rounddown-float"
+    },
+    {
+      "expect": 1e+16,
+      "formula": "=ROUNDDOWN(In!T1,0)",
+      "id": "rounddown-large"
+    },
+    {
+      "expect": 1,
+      "formula": "=ROUNDDOWN(In!A1,0)",
+      "id": "rounddown-num"
+    },
+    {
+      "expect": 12,
+      "formula": "=ROUNDDOWN(In!F1,0)",
+      "id": "rounddown-numtext"
+    },
+    {
+      "expect": 12,
+      "formula": "=ROUNDDOWN(In!F2,0)",
+      "id": "rounddown-numtext_space"
+    },
+    {
+      "expect": 1000,
+      "formula": "=ROUNDDOWN(In!F3,0)",
+      "id": "rounddown-numtext_comma"
+    },
+    {
+      "expect": 1000,
+      "formula": "=ROUNDDOWN(In!F4,0)",
+      "id": "rounddown-numtext_exp"
+    },
+    {
+      "expect": 0,
+      "formula": "=ROUNDDOWN(In!F5,0)",
+      "id": "rounddown-numtext_pct"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=ROUNDDOWN(In!C1,0)",
+      "id": "rounddown-text"
+    },
+    {
+      "expect": 1,
+      "formula": "=ROUNDDOWN(In!D1,0)",
+      "id": "rounddown-bool"
+    },
+    {
+      "expect": 0,
+      "formula": "=ROUNDDOWN(In!ZZ99,0)",
+      "id": "rounddown-blank"
+    },
+    {
+      "expect": 0,
+      "formula": "=ROUNDDOWN(In!K1,0)",
+      "id": "rounddown-empty"
+    },
+    {
+      "expect": 0,
+      "formula": "=ROUNDDOWN(IF(TRUE,\"\",\"\"),0)",
+      "id": "rounddown-empty_formula"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=ROUNDDOWN(In!G1,0)",
+      "id": "rounddown-err_na"
+    },
+    {
+      "expect": {
+        "error": "#DIV/0!"
+      },
+      "formula": "=ROUNDDOWN(In!G2,0)",
+      "id": "rounddown-err_div"
+    },
+    {
+      "expect": 46352,
+      "formula": "=ROUNDDOWN(In!H1,0)",
+      "id": "rounddown-date"
+    },
+    {
+      "expect": 1,
+      "formula": "=VALUE(In!A1)",
+      "id": "value-number"
+    },
+    {
+      "expect": 0,
+      "formula": "=VALUE(\"\")",
+      "id": "value-empty-lit"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=VALUE(\"abc\")",
+      "id": "value-abc"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=VALUE(TRUE)",
+      "id": "value-true"
+    },
+    {
+      "expect": 1000,
+      "formula": "=VALUE(\"1,000\")",
+      "id": "value-comma"
+    },
+    {
+      "expect": 1000,
+      "formula": "=VALUE(\"1e3\")",
+      "id": "value-exp"
+    },
+    {
+      "expect": 0.12,
+      "formula": "=VALUE(\"12%\")",
+      "id": "value-pct"
+    },
+    {
+      "expect": 12,
+      "formula": "=VALUE(\" 12 \")",
+      "id": "value-space"
+    },
+    {
+      "expect": 46352,
+      "formula": "=VALUE(\"2026-11-26\")",
+      "id": "value-date-lit"
+    },
+    {
+      "expect": 1,
+      "formula": "=VALUE(In!A1)",
+      "id": "value-num"
+    },
+    {
+      "expect": 12,
+      "formula": "=VALUE(In!F1)",
+      "id": "value-numtext"
+    },
+    {
+      "expect": 12,
+      "formula": "=VALUE(In!F2)",
+      "id": "value-numtext_space"
+    },
+    {
+      "expect": 1000,
+      "formula": "=VALUE(In!F3)",
+      "id": "value-numtext_comma"
+    },
+    {
+      "expect": 1000,
+      "formula": "=VALUE(In!F4)",
+      "id": "value-numtext_exp"
+    },
+    {
+      "expect": 0.12,
+      "formula": "=VALUE(In!F5)",
+      "id": "value-numtext_pct"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=VALUE(In!C1)",
+      "id": "value-text"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=VALUE(In!D1)",
+      "id": "value-bool"
+    },
+    {
+      "expect": 0,
+      "formula": "=VALUE(In!ZZ99)",
+      "id": "value-blank"
+    },
+    {
+      "expect": 0,
+      "formula": "=VALUE(In!K1)",
+      "id": "value-empty"
+    },
+    {
+      "expect": 0,
+      "formula": "=VALUE(IF(TRUE,\"\",\"\"))",
+      "id": "value-empty_formula"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=VALUE(In!G1)",
+      "id": "value-err_na"
+    },
+    {
+      "expect": {
+        "error": "#DIV/0!"
+      },
+      "formula": "=VALUE(In!G2)",
+      "id": "value-err_div"
+    },
+    {
+      "expect": 46352,
+      "formula": "=VALUE(In!H1)",
+      "id": "value-date"
+    },
+    {
+      "expect": "z-z",
+      "formula": "=SUBSTITUTE(\"xa-xa\",\"xa\",\"z\")",
+      "id": "substitute-all"
+    },
+    {
+      "expect": "xa-z",
+      "formula": "=SUBSTITUTE(\"xa-xa\",\"xa\",\"z\",2)",
+      "id": "substitute-nth"
+    },
+    {
+      "expect": "abc",
+      "formula": "=SUBSTITUTE(\"abc\",\"\",\"z\")",
+      "id": "substitute-empty-old"
+    },
+    {
+      "expect": "abc",
+      "formula": "=SUBSTITUTE(\"abc\",\"z\",\"q\")",
+      "id": "substitute-missing"
+    },
+    {
+      "expect": "ba",
+      "formula": "=SUBSTITUTE(\"aaa\",\"aa\",\"b\")",
+      "id": "substitute-overlap"
+    },
+    {
+      "expect": "92",
+      "formula": "=SUBSTITUTE(12,1,9)",
+      "id": "substitute-num-lit"
+    },
+    {
+      "expect": "",
+      "formula": "=SUBSTITUTE(In!ZZ99,\"a\",\"b\")",
+      "id": "substitute-blank-old"
+    },
+    {
+      "expect": "1",
+      "formula": "=SUBSTITUTE(In!A1,\"a\",\"b\")",
+      "id": "substitute-num"
+    },
+    {
+      "expect": "12",
+      "formula": "=SUBSTITUTE(In!F1,\"a\",\"b\")",
+      "id": "substitute-numtext"
+    },
+    {
+      "expect": " 12 ",
+      "formula": "=SUBSTITUTE(In!F2,\"a\",\"b\")",
+      "id": "substitute-numtext_space"
+    },
+    {
+      "expect": "1,000",
+      "formula": "=SUBSTITUTE(In!F3,\"a\",\"b\")",
+      "id": "substitute-numtext_comma"
+    },
+    {
+      "expect": "1e3",
+      "formula": "=SUBSTITUTE(In!F4,\"a\",\"b\")",
+      "id": "substitute-numtext_exp"
+    },
+    {
+      "expect": "12%",
+      "formula": "=SUBSTITUTE(In!F5,\"a\",\"b\")",
+      "id": "substitute-numtext_pct"
+    },
+    {
+      "expect": "b",
+      "formula": "=SUBSTITUTE(In!C1,\"a\",\"b\")",
+      "id": "substitute-text"
+    },
+    {
+      "expect": "TRUE",
+      "formula": "=SUBSTITUTE(In!D1,\"a\",\"b\")",
+      "id": "substitute-bool"
+    },
+    {
+      "expect": "",
+      "formula": "=SUBSTITUTE(In!ZZ99,\"a\",\"b\")",
+      "id": "substitute-blank"
+    },
+    {
+      "expect": "",
+      "formula": "=SUBSTITUTE(In!K1,\"a\",\"b\")",
+      "id": "substitute-empty"
+    },
+    {
+      "expect": "",
+      "formula": "=SUBSTITUTE(IF(TRUE,\"\",\"\"),\"a\",\"b\")",
+      "id": "substitute-empty_formula"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=SUBSTITUTE(In!G1,\"a\",\"b\")",
+      "id": "substitute-err_na"
+    },
+    {
+      "expect": {
+        "error": "#DIV/0!"
+      },
+      "formula": "=SUBSTITUTE(In!G2,\"a\",\"b\")",
+      "id": "substitute-err_div"
+    },
+    {
+      "expect": "2026-11-26",
+      "formula": "=SUBSTITUTE(In!H1,\"a\",\"b\")",
+      "id": "substitute-date"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            3
+          ],
+          [
+            4
+          ],
+          [
+            5
+          ],
+          [
+            6
+          ],
+          [
+            7
+          ],
+          [
+            8
+          ]
+        ]
+      },
+      "formula": "=FILTER(In!A1:A8,In!A1:A8>2)",
+      "id": "filter-basic"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=FILTER(In!A1:A8,In!A1:A8>99)",
+      "id": "filter-empty"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=FILTER(In!A1:A8,In!A1:A8>99,\"none\")",
+      "id": "filter-if-empty"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            3
+          ],
+          [
+            4
+          ],
+          [
+            5
+          ],
+          [
+            6
+          ],
+          [
+            7
+          ]
+        ]
+      },
+      "formula": "=FILTER(In!A1:A8,(In!A1:A8>2)*(In!A1:A8<8))",
+      "id": "filter-and"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            1
+          ],
+          [
+            true
+          ],
+          [
+            null
+          ],
+          [
+            {
+              "error": "#N/A"
+            }
+          ],
+          [
+            "12"
+          ]
+        ]
+      },
+      "formula": "=FILTER(In!E1:E8,In!AC1:AC8)",
+      "id": "filter-mixed"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            200
+          ],
+          [
+            300
+          ],
+          [
+            400
+          ]
+        ]
+      },
+      "formula": "=FILTER(In2!A1:A4,In2!A1:A4>150)",
+      "google_formula": "=FILTER('In2'!A1:A4,'In2'!A1:A4>150)",
+      "id": "filter-other-tab"
+    },
+    {
+      "expect": 1,
+      "formula": "=FILTER(In!A1:A1,In!A1:A1>0)",
+      "google_formula": "=FILTER(In!A1,In!A1>0)",
+      "id": "filter-one-cell"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=FILTER(In!A1:A8,In!B1:B3)",
+      "id": "filter-size-mismatch"
+    },
+    {
+      "expect": 1,
+      "formula": "=FILTER(In!A1:A1,In!A1)",
+      "google_formula": "=FILTER(In!A1,In!A1)",
+      "id": "filter-include-num"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=FILTER(In!A1:A1,In!F1)",
+      "google_formula": "=FILTER(In!A1,In!F1)",
+      "id": "filter-include-numtext"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=FILTER(In!A1:A1,In!F2)",
+      "google_formula": "=FILTER(In!A1,In!F2)",
+      "id": "filter-include-numtext_space"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=FILTER(In!A1:A1,In!F3)",
+      "google_formula": "=FILTER(In!A1,In!F3)",
+      "id": "filter-include-numtext_comma"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=FILTER(In!A1:A1,In!F4)",
+      "google_formula": "=FILTER(In!A1,In!F4)",
+      "id": "filter-include-numtext_exp"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=FILTER(In!A1:A1,In!F5)",
+      "google_formula": "=FILTER(In!A1,In!F5)",
+      "id": "filter-include-numtext_pct"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=FILTER(In!A1:A1,In!C1)",
+      "google_formula": "=FILTER(In!A1,In!C1)",
+      "id": "filter-include-text"
+    },
+    {
+      "expect": 1,
+      "formula": "=FILTER(In!A1:A1,In!D1)",
+      "google_formula": "=FILTER(In!A1,In!D1)",
+      "id": "filter-include-bool"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=FILTER(In!A1:A1,In!ZZ99)",
+      "google_formula": "=FILTER(In!A1,In!ZZ99)",
+      "id": "filter-include-blank"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=FILTER(In!A1:A1,In!K1)",
+      "google_formula": "=FILTER(In!A1,In!K1)",
+      "id": "filter-include-empty"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=FILTER(In!A1:A1,IF(TRUE,\"\",\"\"))",
+      "google_formula": "=FILTER(In!A1,IF(TRUE,\"\",\"\"))",
+      "id": "filter-include-empty_formula"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=FILTER(In!A1:A1,In!G1)",
+      "google_formula": "=FILTER(In!A1,In!G1)",
+      "id": "filter-include-err_na"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=FILTER(In!A1:A1,In!G2)",
+      "google_formula": "=FILTER(In!A1,In!G2)",
+      "id": "filter-include-err_div"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=FILTER(In!A1:A1,In!H1)",
+      "google_formula": "=FILTER(In!A1,In!H1)",
+      "id": "filter-include-date"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=FILTER(In!A1:A8,In!G1)",
+      "id": "filter-err"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            5
+          ]
+        ]
+      },
+      "formula": "=SORT(In!M1:M4)",
+      "id": "sort-asc"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            5
+          ]
+        ]
+      },
+      "formula": "=SORT(In!M1:M4,1,-1)",
+      "id": "sort-desc"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            1,
+            "a"
+          ],
+          [
+            3,
+            "b"
+          ],
+          [
+            5,
+            "c"
+          ]
+        ]
+      },
+      "formula": "=SORT(In!I1:J3,1,-1)",
+      "id": "sort-2d"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            "three"
+          ],
+          [
+            "two"
+          ],
+          [
+            true
+          ]
+        ]
+      },
+      "formula": "=SORT(In!X1:X6)",
+      "id": "sort-text-num"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            100
+          ],
+          [
+            200
+          ],
+          [
+            300
+          ],
+          [
+            400
+          ]
+        ]
+      },
+      "formula": "=SORT(In2!A1:A4,1,-1)",
+      "google_formula": "=SORT('In2'!A1:A4,1,-1)",
+      "id": "sort-other-tab"
+    },
+    {
+      "expect": 1,
+      "formula": "=SORT(In!A1:A1)",
+      "google_formula": "=SORT(In!A1)",
+      "id": "sort-one-cell"
+    },
+    {
+      "expect": 1,
+      "formula": "=SORT(In!A1)",
+      "id": "sort-num"
+    },
+    {
+      "expect": "12",
+      "formula": "=SORT(In!F1)",
+      "id": "sort-numtext"
+    },
+    {
+      "expect": " 12 ",
+      "formula": "=SORT(In!F2)",
+      "id": "sort-numtext_space"
+    },
+    {
+      "expect": "1,000",
+      "formula": "=SORT(In!F3)",
+      "id": "sort-numtext_comma"
+    },
+    {
+      "expect": "1e3",
+      "formula": "=SORT(In!F4)",
+      "id": "sort-numtext_exp"
+    },
+    {
+      "expect": "12%",
+      "formula": "=SORT(In!F5)",
+      "id": "sort-numtext_pct"
+    },
+    {
+      "expect": "a",
+      "formula": "=SORT(In!C1)",
+      "id": "sort-text"
+    },
+    {
+      "expect": true,
+      "formula": "=SORT(In!D1)",
+      "id": "sort-bool"
+    },
+    {
+      "expect": "",
+      "formula": "=SORT(In!ZZ99)",
+      "id": "sort-blank"
+    },
+    {
+      "expect": "",
+      "formula": "=SORT(In!K1)",
+      "id": "sort-empty"
+    },
+    {
+      "expect": "",
+      "formula": "=SORT(IF(TRUE,\"\",\"\"))",
+      "id": "sort-empty_formula"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=SORT(In!G1)",
+      "id": "sort-err_na"
+    },
+    {
+      "expect": {
+        "error": "#DIV/0!"
+      },
+      "formula": "=SORT(In!G2)",
+      "id": "sort-err_div"
+    },
+    {
+      "expect": "2026-11-26",
+      "formula": "=SORT(In!H1)",
+      "id": "sort-date"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            {
+              "error": "#N/A"
+            }
+          ],
+          [
+            {
+              "error": "#DIV/0!"
+            }
+          ]
+        ]
+      },
+      "formula": "=SORT(In!G1:G2)",
+      "id": "sort-err"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            false
+          ],
+          [
+            false
+          ],
+          [
+            true
+          ],
+          [
+            true
+          ]
+        ]
+      },
+      "formula": "=SORT(In!D1:D4)",
+      "id": "sort-bools"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ]
+        ]
+      },
+      "formula": "=SEQUENCE(3)",
+      "google_formula": "=SEQUENCE(3,1)",
+      "id": "sequence-rows"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            5,
+            7,
+            9
+          ],
+          [
+            11,
+            13,
+            15
+          ]
+        ]
+      },
+      "formula": "=SEQUENCE(2,3,5,2)",
+      "id": "sequence-grid"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            5
+          ],
+          [
+            4
+          ],
+          [
+            3
+          ]
+        ]
+      },
+      "formula": "=SEQUENCE(3,1,5,-1)",
+      "id": "sequence-neg-step"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            1
+          ],
+          [
+            1.5
+          ],
+          [
+            2
+          ]
+        ]
+      },
+      "formula": "=SEQUENCE(3,1,1,0.5)",
+      "id": "sequence-frac-step"
+    },
+    {
+      "expect": {
+        "error": "#NUM!"
+      },
+      "formula": "=SEQUENCE(0)",
+      "google_formula": "=SEQUENCE(0,1)",
+      "id": "sequence-bad"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            1
+          ],
+          [
+            2
+          ]
+        ]
+      },
+      "formula": "=SEQUENCE(2,1,In!A1)",
+      "id": "sequence-num"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            12
+          ],
+          [
+            13
+          ]
+        ]
+      },
+      "formula": "=SEQUENCE(2,1,In!F1)",
+      "id": "sequence-numtext"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            12
+          ],
+          [
+            13
+          ]
+        ]
+      },
+      "formula": "=SEQUENCE(2,1,In!F2)",
+      "id": "sequence-numtext_space"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            1000
+          ],
+          [
+            1001
+          ]
+        ]
+      },
+      "formula": "=SEQUENCE(2,1,In!F3)",
+      "id": "sequence-numtext_comma"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            1000
+          ],
+          [
+            1001
+          ]
+        ]
+      },
+      "formula": "=SEQUENCE(2,1,In!F4)",
+      "id": "sequence-numtext_exp"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            0.12
+          ],
+          [
+            1.12
+          ]
+        ]
+      },
+      "formula": "=SEQUENCE(2,1,In!F5)",
+      "id": "sequence-numtext_pct"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=SEQUENCE(2,1,In!C1)",
+      "id": "sequence-text"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            1
+          ],
+          [
+            2
+          ]
+        ]
+      },
+      "formula": "=SEQUENCE(2,1,In!D1)",
+      "id": "sequence-bool"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            0
+          ],
+          [
+            1
+          ]
+        ]
+      },
+      "formula": "=SEQUENCE(2,1,In!ZZ99)",
+      "id": "sequence-blank"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            0
+          ],
+          [
+            1
+          ]
+        ]
+      },
+      "formula": "=SEQUENCE(2,1,In!K1)",
+      "id": "sequence-empty"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            0
+          ],
+          [
+            1
+          ]
+        ]
+      },
+      "formula": "=SEQUENCE(2,1,IF(TRUE,\"\",\"\"))",
+      "id": "sequence-empty_formula"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=SEQUENCE(2,1,In!G1)",
+      "id": "sequence-err_na"
+    },
+    {
+      "expect": {
+        "error": "#DIV/0!"
+      },
+      "formula": "=SEQUENCE(2,1,In!G2)",
+      "id": "sequence-err_div"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            46352
+          ],
+          [
+            46353
+          ]
+        ]
+      },
+      "formula": "=SEQUENCE(2,1,In!H1)",
+      "id": "sequence-date"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=SEQUENCE(In!G1)",
+      "google_formula": "=SEQUENCE(In!G1,1)",
+      "id": "sequence-err"
+    },
+    {
+      "expect": 6,
+      "formula": "=ARRAYFORMULA(SUM(In!A1:A3))",
+      "google_formula": "=SUM(In!A1:A3)",
+      "id": "arrayformula-sum"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            10
+          ],
+          [
+            20
+          ],
+          [
+            30
+          ]
+        ]
+      },
+      "formula": "=ARRAYFORMULA(In!A1:A3*10)",
+      "google_formula": "=In!A1:A3*10",
+      "id": "arrayformula-mul"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            0
+          ],
+          [
+            0
+          ],
+          [
+            1
+          ]
+        ]
+      },
+      "formula": "=ARRAYFORMULA(IF(In!A1:A3>2,1,0))",
+      "google_formula": "=IF(In!A1:A3>2,1,0)",
+      "id": "arrayformula-if"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            11
+          ],
+          [
+            22
+          ],
+          [
+            33
+          ]
+        ]
+      },
+      "formula": "=ARRAYFORMULA(In!A1:A3+In!B1:B3)",
+      "google_formula": "=In!A1:A3+In!B1:B3",
+      "id": "arrayformula-op"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            "z"
+          ],
+          [
+            "b"
+          ],
+          [
+            "A"
+          ]
+        ]
+      },
+      "formula": "=ARRAYFORMULA(SUBSTITUTE(In!C1:C3,\"a\",\"z\"))",
+      "google_formula": "=SUBSTITUTE(In!C1:C3,\"a\",\"z\")",
+      "id": "arrayformula-sub"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            12
+          ],
+          [
+            12
+          ]
+        ]
+      },
+      "formula": "=ARRAYFORMULA(VALUE(In!F1:F2))",
+      "google_formula": "=VALUE(In!F1:F2)",
+      "id": "arrayformula-value"
+    },
+    {
+      "expect": 1,
+      "formula": "=ARRAYFORMULA(In!A1)",
+      "google_formula": "=In!A1",
+      "id": "arrayformula-num"
+    },
+    {
+      "expect": "12",
+      "formula": "=ARRAYFORMULA(In!F1)",
+      "google_formula": "=In!F1",
+      "id": "arrayformula-numtext"
+    },
+    {
+      "expect": " 12 ",
+      "formula": "=ARRAYFORMULA(In!F2)",
+      "google_formula": "=In!F2",
+      "id": "arrayformula-numtext_space"
+    },
+    {
+      "expect": "1,000",
+      "formula": "=ARRAYFORMULA(In!F3)",
+      "google_formula": "=In!F3",
+      "id": "arrayformula-numtext_comma"
+    },
+    {
+      "expect": "1e3",
+      "formula": "=ARRAYFORMULA(In!F4)",
+      "google_formula": "=In!F4",
+      "id": "arrayformula-numtext_exp"
+    },
+    {
+      "expect": "12%",
+      "formula": "=ARRAYFORMULA(In!F5)",
+      "google_formula": "=In!F5",
+      "id": "arrayformula-numtext_pct"
+    },
+    {
+      "expect": "a",
+      "formula": "=ARRAYFORMULA(In!C1)",
+      "google_formula": "=In!C1",
+      "id": "arrayformula-text"
+    },
+    {
+      "expect": true,
+      "formula": "=ARRAYFORMULA(In!D1)",
+      "google_formula": "=In!D1",
+      "id": "arrayformula-bool"
+    },
+    {
+      "expect": "",
+      "formula": "=ARRAYFORMULA(In!ZZ99)",
+      "google_formula": "=In!ZZ99",
+      "id": "arrayformula-blank"
+    },
+    {
+      "expect": "",
+      "formula": "=ARRAYFORMULA(In!K1)",
+      "google_formula": "=In!K1",
+      "id": "arrayformula-empty"
+    },
+    {
+      "expect": "",
+      "formula": "=ARRAYFORMULA(IF(TRUE,\"\",\"\"))",
+      "google_formula": "=IF(TRUE,\"\",\"\")",
+      "id": "arrayformula-empty_formula"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=ARRAYFORMULA(In!G1)",
+      "google_formula": "=In!G1",
+      "id": "arrayformula-err_na"
+    },
+    {
+      "expect": {
+        "error": "#DIV/0!"
+      },
+      "formula": "=ARRAYFORMULA(In!G2)",
+      "google_formula": "=In!G2",
+      "id": "arrayformula-err_div"
+    },
+    {
+      "expect": "2026-11-26",
+      "formula": "=ARRAYFORMULA(In!H1)",
+      "google_formula": "=In!H1",
+      "id": "arrayformula-date"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=ARRAYFORMULA(In!G1+1)",
+      "google_formula": "=In!G1+1",
+      "id": "arrayformula-err"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            1,
+            10,
+            "a"
+          ],
+          [
+            2,
+            20,
+            "b"
+          ],
+          [
+            3,
+            30,
+            "A"
+          ],
+          [
+            4,
+            40,
+            "abc"
+          ]
+        ]
+      },
+      "formula": "=QUERY(In!A1:C4,\"select *\",0)",
+      "id": "query-select-star"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ]
+        ]
+      },
+      "formula": "=QUERY(In!A1:C4,\"select A\",0)",
+      "id": "query-select-a"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            1,
+            "a"
+          ],
+          [
+            2,
+            "b"
+          ],
+          [
+            3,
+            "A"
+          ],
+          [
+            4,
+            "abc"
+          ]
+        ]
+      },
+      "formula": "=QUERY(In!A1:C4,\"select A, C\",0)",
+      "id": "query-select-ac"
+    },
+    {
+      "expect": 3,
+      "formula": "=QUERY(In!A1:C8,\"select A where A = 3\",0)",
+      "id": "query-where-eq"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            4
+          ],
+          [
+            5
+          ],
+          [
+            6
+          ],
+          [
+            7
+          ],
+          [
+            8
+          ]
+        ]
+      },
+      "formula": "=QUERY(In!A1:C8,\"select A where A != 3\",0)",
+      "id": "query-where-neq"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            4
+          ],
+          [
+            5
+          ],
+          [
+            6
+          ],
+          [
+            7
+          ],
+          [
+            8
+          ]
+        ]
+      },
+      "formula": "=QUERY(In!A1:C8,\"select A where A <> 3\",0)",
+      "id": "query-where-ltgt"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            1
+          ],
+          [
+            2
+          ]
+        ]
+      },
+      "formula": "=QUERY(In!A1:C8,\"select A where A < 3\",0)",
+      "id": "query-where-lt"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ]
+        ]
+      },
+      "formula": "=QUERY(In!A1:C8,\"select A where A <= 3\",0)",
+      "id": "query-where-lte"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            4
+          ],
+          [
+            5
+          ],
+          [
+            6
+          ],
+          [
+            7
+          ],
+          [
+            8
+          ]
+        ]
+      },
+      "formula": "=QUERY(In!A1:C8,\"select A where A > 3\",0)",
+      "id": "query-where-gt"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            3
+          ],
+          [
+            4
+          ],
+          [
+            5
+          ],
+          [
+            6
+          ],
+          [
+            7
+          ],
+          [
+            8
+          ]
+        ]
+      },
+      "formula": "=QUERY(In!A1:C8,\"select A where A >= 3\",0)",
+      "id": "query-where-gte"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            3
+          ],
+          [
+            4
+          ],
+          [
+            5
+          ]
+        ]
+      },
+      "formula": "=QUERY(In!A1:C8,\"select A where A > 2 and A < 6\",0)",
+      "id": "query-where-and"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            1
+          ],
+          [
+            8
+          ]
+        ]
+      },
+      "formula": "=QUERY(In!A1:C8,\"select A where A = 1 or A = 8\",0)",
+      "id": "query-where-or"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ],
+          [
+            5
+          ],
+          [
+            6
+          ],
+          [
+            7
+          ],
+          [
+            8
+          ]
+        ]
+      },
+      "formula": "=QUERY(In!A1:C8,\"select A where not A = 1\",0)",
+      "id": "query-where-not"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            1
+          ],
+          [
+            2
+          ]
+        ]
+      },
+      "formula": "=QUERY(In!A1:C8,\"select A where (A = 1 or A = 2) and A < 5\",0)",
+      "id": "query-where-paren"
+    },
+    {
+      "expect": "",
+      "formula": "=QUERY(In!Y1:Y4,\"select Y where Y is null\",0)",
+      "id": "query-where-is-null"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            10
+          ],
+          [
+            30
+          ],
+          [
+            20
+          ]
+        ]
+      },
+      "formula": "=QUERY(In!Y1:Y4,\"select Y where Y is not null\",0)",
+      "id": "query-where-is-not-null"
+    },
+    {
+      "expect": "a",
+      "formula": "=QUERY(In!C1:C8,\"select C where C = 'a'\",0)",
+      "id": "query-where-str"
+    },
+    {
+      "expect": "a",
+      "formula": "=QUERY(In!C1:C8,\"select C where C = \"\"a\"\"\",0)",
+      "id": "query-where-str-dq"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            true
+          ],
+          [
+            true
+          ]
+        ]
+      },
+      "formula": "=QUERY(In!D1:D4,\"select D where D = true\",0)",
+      "id": "query-where-bool"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            5
+          ]
+        ]
+      },
+      "formula": "=QUERY(In!M1:M4,\"select M order by M\",0)",
+      "id": "query-order-asc"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            5
+          ],
+          [
+            3
+          ],
+          [
+            2
+          ],
+          [
+            1
+          ]
+        ]
+      },
+      "formula": "=QUERY(In!M1:M4,\"select M order by M desc\",0)",
+      "id": "query-order-desc"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            ""
+          ],
+          [
+            10
+          ],
+          [
+            20
+          ],
+          [
+            30
+          ]
+        ]
+      },
+      "formula": "=QUERY(In!Y1:Y4,\"select Y order by Y\",0)",
+      "id": "query-order-nulls-asc"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            30
+          ],
+          [
+            20
+          ],
+          [
+            10
+          ]
+        ]
+      },
+      "formula": "=QUERY(In!Y1:Y4,\"select Y order by Y desc\",0)",
+      "id": "query-order-nulls-desc"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            "a"
+          ],
+          [
+            "B"
+          ],
+          [
+            "C"
+          ]
+        ]
+      },
+      "formula": "=QUERY(In!Z1:Z3,\"select Z order by Z\",0)",
+      "id": "query-order-case"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            8
+          ],
+          [
+            7
+          ],
+          [
+            6
+          ]
+        ]
+      },
+      "formula": "=QUERY(In!A1:A8,\"select A order by A desc limit 3\",0)",
+      "id": "query-limit"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            3
+          ],
+          [
+            4
+          ]
+        ]
+      },
+      "formula": "=QUERY(In!A1:A8,\"select A order by A limit 2 offset 2\",0)",
+      "id": "query-offset"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=QUERY(In!A1:A8,\"select A where A > 99\",0)",
+      "id": "query-empty"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            1,
+            10
+          ],
+          [
+            2,
+            20
+          ],
+          [
+            3,
+            30
+          ]
+        ]
+      },
+      "formula": "=QUERY(In!A1:B3,\"select A, B\",0)",
+      "id": "query-headers-0"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            "1",
+            "10"
+          ],
+          [
+            2,
+            20
+          ],
+          [
+            3,
+            30
+          ]
+        ]
+      },
+      "formula": "=QUERY(In!A1:B3,\"select A, B\",1)",
+      "id": "query-headers-1"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            1
+          ],
+          [
+            null
+          ],
+          [
+            null
+          ],
+          [
+            2
+          ],
+          [
+            null
+          ],
+          [
+            3
+          ]
+        ]
+      },
+      "formula": "=QUERY(In!X1:X6,\"select X\",0)",
+      "id": "query-mixed-type"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ]
+        ]
+      },
+      "formula": "=QUERY({In!A1:A4,In!B1:B4},\"select Col1 where Col2 > 15\",0)",
+      "id": "query-array-coln"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            200,
+            "q"
+          ],
+          [
+            300,
+            "r"
+          ],
+          [
+            400,
+            "s"
+          ]
+        ]
+      },
+      "formula": "=QUERY(In2!A1:B4,\"select A, B where A >= 200\",0)",
+      "google_formula": "=QUERY('In2'!A1:B4,\"select A, B where A >= 200\",0)",
+      "id": "query-other-tab"
+    },
+    {
+      "expect": 1,
+      "formula": "=QUERY(In!A1:A1,\"select A\",0)",
+      "google_formula": "=QUERY(In!A1,\"select A\",0)",
+      "id": "query-one-cell"
+    },
+    {
+      "expect": 1,
+      "formula": "=QUERY(In!A1:A8,\"select A where A = 1\",0)",
+      "id": "query-whole-col"
+    },
+    {
+      "expect": 1,
+      "formula": "=QUERY(In!A1,\"select *\",0)",
+      "id": "query-data-num"
+    },
+    {
+      "expect": "12",
+      "formula": "=QUERY(In!F1,\"select *\",0)",
+      "id": "query-data-numtext"
+    },
+    {
+      "expect": " 12 ",
+      "formula": "=QUERY(In!F2,\"select *\",0)",
+      "id": "query-data-numtext_space"
+    },
+    {
+      "expect": "1,000",
+      "formula": "=QUERY(In!F3,\"select *\",0)",
+      "id": "query-data-numtext_comma"
+    },
+    {
+      "expect": "1e3",
+      "formula": "=QUERY(In!F4,\"select *\",0)",
+      "id": "query-data-numtext_exp"
+    },
+    {
+      "expect": "12%",
+      "formula": "=QUERY(In!F5,\"select *\",0)",
+      "id": "query-data-numtext_pct"
+    },
+    {
+      "expect": "a",
+      "formula": "=QUERY(In!C1,\"select *\",0)",
+      "id": "query-data-text"
+    },
+    {
+      "expect": true,
+      "formula": "=QUERY(In!D1,\"select *\",0)",
+      "id": "query-data-bool"
+    },
+    {
+      "expect": "",
+      "formula": "=QUERY(In!ZZ99,\"select *\",0)",
+      "id": "query-data-blank"
+    },
+    {
+      "expect": "",
+      "formula": "=QUERY(In!K1,\"select *\",0)",
+      "id": "query-data-empty"
+    },
+    {
+      "expect": "",
+      "formula": "=QUERY(IF(TRUE,\"\",\"\"),\"select *\",0)",
+      "id": "query-data-empty_formula"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=QUERY(In!G1,\"select *\",0)",
+      "id": "query-data-err_na"
+    },
+    {
+      "expect": {
+        "error": "#DIV/0!"
+      },
+      "formula": "=QUERY(In!G2,\"select *\",0)",
+      "id": "query-data-err_div"
+    },
+    {
+      "expect": "2026-11-26",
+      "formula": "=QUERY(In!H1,\"select *\",0)",
+      "id": "query-data-date"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            {
+              "error": "#N/A"
+            }
+          ],
+          [
+            {
+              "error": "#DIV/0!"
+            }
+          ]
+        ]
+      },
+      "formula": "=QUERY(In!G1:G2,\"select G\",0)",
+      "id": "query-err"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ]
+        ]
+      },
+      "formula": "=QUERY(In!A1:A3,\"select A\")",
+      "id": "query-headers-omitted"
+    },
+    {
+      "expect": 4,
+      "formula": "=-2^2",
+      "id": "op-prec-pow"
+    },
+    {
+      "expect": 14,
+      "formula": "=2+3*4",
+      "id": "op-prec-mul-add"
+    },
+    {
+      "expect": "14x",
+      "formula": "=2+3*4&\"x\"",
+      "id": "op-prec-concat"
+    },
+    {
+      "expect": 1,
+      "formula": "=50%*2",
+      "id": "op-percent"
+    },
+    {
+      "expect": "0.333333333333333",
+      "formula": "=1/3&\"\"",
+      "id": "op-concat-third"
+    },
+    {
+      "expect": "100000000000000000000",
+      "formula": "=1E+20&\"\"",
+      "google_formula": "=100000000000000000000&\"\"",
+      "id": "op-concat-exp"
+    },
+    {
+      "expect": "0.3",
+      "formula": "=0.1+0.2&\"\"",
+      "id": "op-concat-float"
+    },
+    {
+      "expect": true,
+      "formula": "=\"x\"=\"X\"",
+      "id": "op-str-case"
+    },
+    {
+      "expect": true,
+      "formula": "=\"a\"<\"B\"",
+      "id": "op-str-lt"
+    },
+    {
+      "expect": true,
+      "formula": "=\"a\">1",
+      "id": "op-str-gt-num"
+    },
+    {
+      "expect": true,
+      "formula": "=In!ZZ99=0",
+      "id": "op-blank-eq-zero"
+    },
+    {
+      "expect": true,
+      "formula": "=In!ZZ99=\"\"",
+      "id": "op-blank-eq-empty"
+    },
+    {
+      "expect": true,
+      "formula": "=In!K1=\"\"",
+      "id": "op-empty-eq"
+    },
+    {
+      "expect": 1,
+      "formula": "=+In!A1",
+      "id": "op-unary-plus"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=In!G1+1",
+      "id": "op-err"
+    },
+    {
+      "expect": 1,
+      "formula": "=IF(In!A1>0,IF(In!A2>0,1,0),0)",
+      "id": "if-nested"
+    },
+    {
+      "expect": 0,
+      "formula": "=IFERROR(IFERROR(In!G1,In!G2),0)",
+      "id": "iferror-nested"
+    },
+    {
+      "expect": true,
+      "formula": "=AND(In!A1,In!A2,In!D1)",
+      "id": "and-three"
+    },
+    {
+      "expect": true,
+      "formula": "=OR(In!D2,In!A1,FALSE)",
+      "id": "or-three"
+    },
+    {
+      "expect": 306,
+      "formula": "=SUM(In!A1:A3,In2!A1:A2)",
+      "google_formula": "=SUM(In!A1:A3,'In2'!A1:A2)",
+      "id": "sum-cross"
+    },
+    {
+      "expect": 5,
+      "formula": "=COUNTA(In!C1:C3,In2!B1:B2)",
+      "google_formula": "=COUNTA(In!C1:C3,'In2'!B1:B2)",
+      "id": "counta-cross"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            3,
+            30
+          ],
+          [
+            4,
+            40
+          ]
+        ]
+      },
+      "formula": "=FILTER(In!A1:B4,In!A1:A4>2)",
+      "id": "filter-2d"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            1,
+            10
+          ],
+          [
+            2,
+            20
+          ],
+          [
+            3,
+            30
+          ],
+          [
+            4,
+            40
+          ]
+        ]
+      },
+      "formula": "=SORT(In!A1:B4,2,-1)",
+      "id": "sort-col2"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            10,
+            13
+          ],
+          [
+            16,
+            19
+          ]
+        ]
+      },
+      "formula": "=SEQUENCE(2,2,10,3)",
+      "id": "sequence-start"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ]
+        ]
+      },
+      "formula": "=ARRAYFORMULA(SEQUENCE(2,2))",
+      "google_formula": "=SEQUENCE(2,2)",
+      "id": "arrayformula-seq"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=VLOOKUP(0,In!I1:J5,2,TRUE)",
+      "id": "vlookup-approx-low"
+    },
+    {
+      "expect": "a",
+      "formula": "=XLOOKUP(1,In!I1:I5,In!J1:J5,,0,2)",
+      "google_formula": "=_xlfn.XLOOKUP(1,In!I1:I5,In!J1:J5,,0,2)",
+      "id": "xlookup-mode-bad"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            4,
+            40
+          ],
+          [
+            3,
+            30
+          ],
+          [
+            2,
+            20
+          ],
+          [
+            1,
+            10
+          ]
+        ]
+      },
+      "formula": "=QUERY(In!A1:B4,\"select A, B order by B desc, A\",0)",
+      "id": "query-order-two"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ]
+        ]
+      },
+      "formula": "=QUERY(In!A1:A8,\"select A limit 3 offset 1\",0)",
+      "id": "query-limit-offset"
+    },
+    {
+      "expect": "12",
+      "formula": "=QUERY(In!F1:F8,\"select F where F = '12'\",0)",
+      "id": "query-where-numtext"
+    },
+    {
+      "expect": 900,
+      "formula": "=SUMIFS(In2!A1:A4,In2!A1:A4,\">100\")",
+      "google_formula": "=SUMIFS('In2'!A1:A4,'In2'!A1:A4,\">100\")",
+      "id": "sumifs-cross"
+    },
+    {
+      "expect": 1,
+      "formula": "=COUNTIFS(In2!B1:B4,\"q\")",
+      "google_formula": "=COUNTIFS('In2'!B1:B4,\"q\")",
+      "id": "countifs-cross"
+    },
+    {
+      "expect": 0,
+      "formula": "=VALUE(In!ZZ99)",
+      "id": "value-missing-cell"
+    },
+    {
+      "expect": 0.12,
+      "formula": "=TRUNC(12%,2)",
+      "id": "trunc-pct"
+    },
+    {
+      "expect": 0.12,
+      "formula": "=ROUNDDOWN(12%,2)",
+      "id": "rounddown-pct"
+    },
+    {
+      "expect": "abc",
+      "formula": "=SUBSTITUTE(\"abc\",\"z\",\"q\",2)",
+      "id": "substitute-nth-missing"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            1
+          ],
+          [
+            3
+          ]
+        ]
+      },
+      "formula": "=FILTER(In!A1:A4,In!D1:D4)",
+      "id": "filter-bool-mask"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            2,
+            "b"
+          ],
+          [
+            4,
+            "abc"
+          ]
+        ]
+      },
+      "formula": "=QUERY(In!A1:C4,\"select A, C where B >= 10 order by C desc limit 2\",0)",
+      "id": "query-select-where-order-limit"
+    }
+  ],
+  "version": "1"
+}

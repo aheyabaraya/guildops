@@ -22,6 +22,7 @@ from service.formula.values import (
     Range,
     Unsupported,
     a1,
+    cell_read_value,
     col_num,
     fidelity_match,
     is_unsupported,
@@ -261,7 +262,20 @@ def read_xlsx(path: Path, index: int) -> dict:
                     "cells": _read_sheet(book, names, part, strings) if part else {},
                 }
             )
-        return {"sha256": digest, "tabs": tabs}
+        dialect = _detect_dialect(names, tabs)
+        return {"sha256": digest, "tabs": tabs, "dialect": dialect}
+
+
+def _detect_dialect(names: set[str], tabs: list[dict]) -> str:
+    has_app = "docProps/app.xml" in names
+    if not has_app:
+        return "google_sheets"
+    for tab in tabs:
+        for cell in tab["cells"].values():
+            formula = cell.get("formula") or ""
+            if "__xludf" in formula.lower():
+                return "google_sheets"
+    return "excel"
 
 
 def _read_sheet(book: zipfile.ZipFile, names: set[str], part: str, strings: list[str]) -> dict:
@@ -298,7 +312,7 @@ def _read_sheet(book: zipfile.ZipFile, names: set[str], part: str, strings: list
                     shared_parents[si] = {"formula": formula_text, "addr": addr, "col": col, "row": row_n}
             inline_text = _text(inline) if inline is not None else ""
             value_text = _text(value_el) if value_el is not None else ""
-            has_value = bool(value_text.strip()) or inline is not None
+            has_value = value_el is not None or inline is not None
             cell_type = cell.attrib.get("t") or ""
             cache, cache_kind, has_cache = parse_cache(
                 cell_type, value_text, inline_text, strings, has_value
@@ -482,7 +496,7 @@ def _nearest_anchor(sheet_work: dict, col: int, row: int):
 
 
 def _kept_reason(reason: str) -> str:
-    if reason.startswith("function:") or reason in UNSUPPORTED_KEEP:
+    if reason.startswith("function:") or reason.startswith("query:") or reason in UNSUPPORTED_KEEP:
         return reason
     return "depends_on_unsupported"
 
@@ -549,7 +563,7 @@ class FidelityContext(Context):
         for row in range(rng.r1, rng.r2 + 1):
             items = []
             for col in range(rng.c1, rng.c2 + 1):
-                items.append(self.cell_value(rng.sheet, col, row))
+                items.append(self.range_cell(rng.sheet, col, row))
             rows.append(items)
         self._range_cache[key] = rows
         return rows
@@ -563,7 +577,7 @@ def _eval_ast(ast, ctx: FidelityContext):
     return normalize_result(result)
 
 
-def _compute_workbook(prepared: list[dict]) -> dict:
+def _compute_workbook(prepared: list[dict], dialect: str = "excel") -> dict:
     dims = {tab["name"]: (tab["max_col"], tab["max_row"]) for tab in prepared}
     inputs = {tab["name"]: tab["inputs"] for tab in prepared}
     formula_by_col: dict[tuple, list] = defaultdict(list)
@@ -737,12 +751,17 @@ def _compute_workbook(prepared: list[dict]) -> dict:
         if info["ast"] is None:
             return Unsupported(info["parse_reason"] or "parse")
         ctx.current_sheet = sheet
+        previous = getattr(ctx, "array_context", False)
+        if info["item"].get("formula_type") == "array":
+            ctx.array_context = True
         try:
             result = _eval_ast(info["ast"], ctx)
         except NeedCell as exc:
             dep = (exc.sheet, exc.col, exc.row)
             ensure(dep)
             result = _eval_ast(info["ast"], ctx)
+        finally:
+            ctx.array_context = previous
         full[key] = result
         if isinstance(result, Array):
             return result
@@ -754,10 +773,10 @@ def _compute_workbook(prepared: list[dict]) -> dict:
         key = (sheet, col, row)
         if key in work_by_key:
             if key in memo:
-                return memo[key]
+                return cell_read_value(memo[key])
             if key in visiting:
                 return Unsupported("circular")
-            return ensure(key)
+            return cell_read_value(ensure(key))
         return original_cell_value(self, sheet, col, row)
 
     FidelityContext.cell_value = cell_value
@@ -798,27 +817,31 @@ def _compute_workbook(prepared: list[dict]) -> dict:
             compare_value = value.top_left()
             full[key] = value
         if info["kind"] == "spill":
-            if not item["has_cache"]:
-                status[key] = "uncomparable"
-                continue
-            if fidelity_match(compare_value, item["cache"], item["cache_kind"]):
-                status[key] = "spill_of"
-            else:
-                status[key] = "mismatch"
+            status[key] = _compare_status(item, compare_value, dialect, spill=True)
             continue
-        if not item["has_cache"]:
-            status[key] = "uncomparable"
-            continue
-        if fidelity_match(compare_value, item["cache"], item["cache_kind"]):
-            status[key] = "match"
-        else:
-            status[key] = "mismatch"
+        status[key] = _compare_status(item, compare_value, dialect, spill=False)
     return {
         "status": status,
         "reasons": reasons,
         "work_by_key": work_by_key,
         "prepared": prepared,
+        "dialect": dialect,
     }
+
+
+def _compare_status(item: dict, compare_value, dialect: str, *, spill: bool) -> str:
+    has_cache = item["has_cache"]
+    cache = item["cache"]
+    cache_kind = item["cache_kind"]
+    if not has_cache:
+        if dialect == "google_sheets":
+            cache, cache_kind = "", "string"
+        else:
+            return "uncomparable"
+    matched = fidelity_match(compare_value, cache, cache_kind)
+    if spill:
+        return "spill_of" if matched else "mismatch"
+    return "match" if matched else "mismatch"
 
 
 def _spill_value(anchor_val, dcol: int, drow: int):
@@ -848,10 +871,46 @@ def _sort_addrs(addrs: list[str]) -> list[str]:
     return sorted(addrs, key=key)
 
 
+def _coverage_from_totals(totals: dict) -> dict:
+    formula_cells = int(totals.get("formula_cells") or 0)
+    verified = int(totals.get("match") or 0) + int(totals.get("spill_of") or 0)
+    display_only = int(totals.get("display_only") or 0)
+    blocked = (
+        int(totals.get("mismatch") or 0)
+        + int(totals.get("unsupported") or 0)
+        + int(totals.get("uncomparable") or 0)
+    )
+    if verified + display_only + blocked != formula_cells:
+        raise RuntimeError("coverage_sum")
+    return {
+        "blocked": blocked,
+        "display_only": display_only,
+        "formula_cells": formula_cells,
+        "verified": verified,
+    }
+
+
+def _complete_from_totals(totals: dict) -> bool:
+    return (
+        int(totals.get("mismatch") or 0) == 0
+        and int(totals.get("unsupported") or 0) == 0
+        and int(totals.get("uncomparable") or 0) == 0
+        and int(totals.get("formula_cells") or 0) >= 0
+    )
+
+
+def _status_totals(counts: dict) -> dict:
+    return {
+        k: int(counts[k])
+        for k in ["display_only", "formula_cells", "match", "mismatch", "spill_of", "uncomparable", "unsupported"]
+    }
+
+
 def fidelity_workbook(path: Path, game: str, index: int) -> dict:
     raw = read_xlsx(path, index)
     prepared = [_prepare_tab(tab) for tab in raw["tabs"]]
-    result = _compute_workbook(prepared)
+    dialect = raw.get("dialect") or "excel"
+    result = _compute_workbook(prepared, dialect)
     status_map = result["status"]
     reasons_map = result["reasons"]
     work_by_key = result["work_by_key"]
@@ -884,14 +943,17 @@ def fidelity_workbook(path: Path, game: str, index: int) -> dict:
         fully = tab_totals["mismatch"] == 0 and tab_totals["unsupported"] == 0 and (
             comparable >= 1 or tab_totals["formula_cells"] == 0
         )
+        tab_totals_out = _status_totals(tab_totals)
         tabs_out.append(
             {
+                "complete": _complete_from_totals(tab_totals_out),
+                "coverage": _coverage_from_totals(tab_totals_out),
                 "fully_matched": fully,
                 "mismatch_by_function": {k: int(v) for k, v in sorted(mismatch_by_function.items()) if v},
                 "mismatch_cells": mismatch_cells[:200],
                 "mismatch_cells_truncated": truncated,
                 "name": sheet,
-                "totals": {k: int(tab_totals[k]) for k in ["display_only", "formula_cells", "match", "mismatch", "spill_of", "uncomparable", "unsupported"]},
+                "totals": tab_totals_out,
             }
         )
     by_function_out = {}
@@ -899,16 +961,17 @@ def fidelity_workbook(path: Path, game: str, index: int) -> dict:
         by_function_out[fn] = {k: int(counter[k]) for k in STATUSES if counter[k]}
         if not by_function_out[fn]:
             by_function_out[fn] = {}
+    totals_out = _status_totals(totals)
     return {
         "by_function": by_function_out,
+        "complete": _complete_from_totals(totals_out),
+        "coverage": _coverage_from_totals(totals_out),
+        "dialect": dialect,
         "game": game,
         "index": index,
         "sha256": raw["sha256"],
         "tabs": tabs_out,
-        "totals": {
-            k: int(totals[k])
-            for k in ["display_only", "formula_cells", "match", "mismatch", "spill_of", "uncomparable", "unsupported"]
-        },
+        "totals": totals_out,
         "unsupported_reasons": {k: int(v) for k, v in sorted(unsupported_reasons.items()) if v},
     }
 
@@ -1005,6 +1068,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="service.sheet_fidelity")
     parser.add_argument("--game", action="append", choices=list(GAMES))
     parser.add_argument("--out", default=str(DEFAULT_OUT))
+    parser.add_argument("--strict", action="store_true")
     parser.add_argument("files", nargs="*")
     args = parser.parse_args(argv)
     try:
@@ -1020,6 +1084,10 @@ def main(argv: list[str] | None = None) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(dumps_fidelity(doc), encoding="utf-8")
     sys.stdout.write(render_summary(doc, out))
+    if args.strict:
+        ok = all(bool(book.get("complete")) for book in doc.get("workbooks") or [])
+        sys.stdout.write("strict: PASS\n" if ok else "strict: FAIL\n")
+        return 0 if ok else 1
     return 0
 
 

@@ -75,3 +75,126 @@ python3 check/formula_oracle.py verify [--oracle ax-agent/oracle/google_oracle.j
 - 네트워크·드라이브 호출, 실제 워크북·`var/` 읽기(쓰기는 `var/oracle/`만), 외부 패키지.
 - 정답 벡터를 손으로 만들거나 추측으로 채우기(`google_oracle.json`은 감독자만).
 - 기존 테스트 단언 약화, 문서 수정, `VERSION`·계약·`schema/`·`face/`·`adapters/` 수정, 커밋·푸시.
+
+## 추가 수정 1 (구글 정답 대조 뒤, 2026-11-26)
+감독자가 `var/oracle/cases.xlsx`를 구글 시트에 올려 계산하고 내려받아 `ax-agent/oracle/google_oracle.json`을 만들었다(625건, **이 파일은 정답이다. 고치지 않는다**). `python3 check/formula_oracle.py verify` 결과 pass 546, fail 77, unsupported 2. 아래 목록이 전부다(합성 값). 엔진을 **구글 시트 규칙**으로 고쳐 fail 0을 만든다. 기존 `formula_vectors.json`의 기대값이 구글 결과와 부딪히면 구글 쪽으로 고치고 바꾼 id를 보고한다(벡터 기대값은 추측이었고 정답 벡터가 이긴다).
+
+### 고칠 규칙 (원인별)
+1. **추출 도구 버그 — 펼친 결과.** `SORT` 같은 네이티브 배열 결과는 구글이 앵커 칸에만 수식을 두고 옆 칸에 값만 둔다. extract가 앵커 값만 잡아 `google: 1`이 되었다. extract는 사례 칸부터 다음 사례 칸 전까지(10줄)·A~H 열 블록의 값을 모아, 값이 둘 이상이면 `{"array": ...}`(뒤쪽 빈 줄·열은 잘라냄)로 쓴다. 고친 뒤 감독자가 extract를 다시 돈다 — **너는 `google_oracle.json`을 다시 만들지 말고**, 같은 xlsx가 없으므로 extract 로직 테스트는 합성 파일로 한다(`test_extract_collects_native_spill`).
+2. **빈 결과 `""`는 숫자 문맥에서 0, 논리 문맥에서 FALSE.** (`IF(In!K1…)`, `NOT`, `TRUNC`, `ROUNDDOWN`, `VALUE("")`, `SEQUENCE(…, start="")` → 0/FALSE)
+3. **참조 인수는 범위 규칙.** `SUM(In!F1)`처럼 칸 참조로 들어온 글·불리언·`""`·날짜 글은 무시(0). 리터럴만 형변환한다.
+4. **COUNTA는 `""`를 세지 않는다.**
+5. **조건이 오류면 일치 없음(0).** COUNTIF·COUNTIFS·SUMIF·SUMIFS의 조건 인수가 오류 값이면 오류를 전파하지 않고 아무것도 일치하지 않는다.
+6. **정확 일치 조회는 타입을 구분한다.** VLOOKUP(FALSE)·XLOOKUP: `"5"`(글)와 `5`(숫자)는 다르다. VLOOKUP 열 번호 < 1은 `#VALUE!`.
+7. **날짜 글.** 숫자 문맥(TRUNC, ROUNDDOWN, VALUE, SEQUENCE 시작값)에서 `YYYY-MM-DD` 글은 날짜 일련번호(1899-12-30 기준, `2026-11-26`→46352)로 바꾼다. 다른 날짜 모양(`/`, 월 이름, 시각 포함)은 계산하지 않고 `unsupported`(이유 `date_text_format`) — 로캘에 따라 달라서 추측하지 않는다. 참조 인수로 들어온 날짜 글은 3번(무시) 규칙.
+8. **배열 문맥.** 최상위 수식이 배열 수식(`t="array"`)·ARRAYFORMULA·FILTER/SORT/SEQUENCE/QUERY 인수가 아닌 곳에서 범위를 단일 값 자리(IF 조건, 비교 등)에 쓰면 `#VALUE!`(`IF(In!A1:A3>1,1,0)` → `#VALUE!`). AND/OR의 인수가 모두 빈 칸이면 `#VALUE!`.
+9. **ARRAYFORMULA는 스칼라 함수를 원소별로 펼친다**(SUBSTITUTE, VALUE, IF, TRUNC, ROUNDDOWN, 산술·비교·`&`).
+10. **구글 FILTER.** 세 번째 이후 인수도 조건이다(엑셀의 if_empty 없음). 일치 0건·조건 크기 불일치·조건이 숫자 아닌 글·조건 오류 → 모두 `#N/A`.
+11. **구글 SORT(range, sort_column, is_ascending, …).** 세 번째 인수는 오름차순 여부(0/FALSE만 내림차순, `-1` 포함 그 밖은 오름차순). 짝으로 여러 열. 데이터에 오류 칸이 있으면 `#N/A`가 아니라 정답 벡터대로(`sort-err` → `#N/A`).
+12. **SEQUENCE(0)** → `#NUM!`.
+13. **QUERY.** (a) 데이터의 모든 열이 빈 줄은 처리 전에 버린다. (b) 문자열 정렬은 대소문자 무시. (c) `headers=1`이면 첫 줄을 머리줄로 내보내고 그 값은 글로 바꾼다(`1`→`"1"`). 머리줄이 여러 줄이면 열마다 공백으로 이어 붙인다. (d) 데이터에 오류 칸이 있으면: 데이터가 칸 하나면 그 오류, 열에 섞이면 결과 칸에 그 오류를 그대로 둔다.
+14. **숫자를 글로(`&`).** 정수이고 절댓값 < 1e21이면 지수 없이 모든 자리(`1E+20&""` → `"100000000000000000000"`). 그 밖은 지금 규칙 유지, 단 정답 벡터 다른 사례가 깨지지 않게.
+15. **엔진이 계산을 거절하는 사례.** `query-headers-omitted`(머리줄 추정), `xlookup-mode-bad`(search_mode 2 이진 탐색)는 계속 `unsupported`로 둔다. 거절은 틀린 값이 아니며 실제 시트에서 나오면 엄격 관문이 그 길드를 막는다. `cases.json`의 두 사례에 `"engine_declines": true`를 두고, verify는 이 표시가 있는 사례의 `unsupported`만 허용한다(표시 없는 unsupported는 실패). 출력 `oracle: N cases, pass P, fail F, declined D, unsupported U`.
+
+### 실패 목록 (원문)
+```
+fail if-empty | =IF(In!K1,1,0) | google: 0 | engine: {"error": "#VALUE!"}
+fail if-empty_formula | =IF(IF(TRUE,"",""),1,0) | google: 0 | engine: {"error": "#VALUE!"}
+fail if-range | =IF(In!A1:A3>1,1,0) | google: {"error": "#VALUE!"} | engine: {"array": [[0], [1], [1]]}
+fail and-blank | =AND(In!ZZ99) | google: {"error": "#VALUE!"} | engine: true
+fail or-blank | =OR(In!ZZ99) | google: {"error": "#VALUE!"} | engine: false
+fail not-empty | =NOT(In!K1) | google: true | engine: {"error": "#VALUE!"}
+fail not-empty_formula | =NOT(IF(TRUE,"","")) | google: true | engine: {"error": "#VALUE!"}
+fail counta-blank-and-empty | =COUNTA(In!K1,In!ZZ99) | google: 0 | engine: 1
+fail counta-empty | =COUNTA(In!K1) | google: 0 | engine: 1
+fail counta-range-mixed | =COUNTA(In!E1:E8) | google: 6 | engine: 7
+fail sum-numtext | =SUM(In!F1) | google: 0 | engine: 12
+fail sum-numtext_space | =SUM(In!F2) | google: 0 | engine: 12
+fail sum-numtext_comma | =SUM(In!F3) | google: 0 | engine: 1000
+fail sum-numtext_exp | =SUM(In!F4) | google: 0 | engine: 1000
+fail sum-numtext_pct | =SUM(In!F5) | google: 0 | engine: 0.12
+fail sum-text | =SUM(In!C1) | google: 0 | engine: {"error": "#VALUE!"}
+fail sum-bool | =SUM(In!D1) | google: 0 | engine: 1
+fail sum-empty | =SUM(In!K1) | google: 0 | engine: {"error": "#VALUE!"}
+fail sum-date | =SUM(In!H1) | google: 0 | engine: {"error": "#VALUE!"}
+fail countif-crit-err_na | =COUNTIF(In!A1:A8,In!G1) | google: 0 | engine: {"error": "#N/A"}
+fail countif-crit-err_div | =COUNTIF(In!A1:A8,In!G2) | google: 0 | engine: {"error": "#DIV/0!"}
+fail countif-err | =COUNTIF(In!A1:A8,In!G1) | google: 0 | engine: {"error": "#N/A"}
+fail countifs-err | =COUNTIFS(In!A1:A8,In!G1) | google: 0 | engine: {"error": "#N/A"}
+fail countifs-crit-err_na | =COUNTIFS(In!A1:A8,In!G1) | google: 0 | engine: {"error": "#N/A"}
+fail countifs-crit-err_div | =COUNTIFS(In!A1:A8,In!G2) | google: 0 | engine: {"error": "#DIV/0!"}
+fail sumif-err | =SUMIF(In!A1:A8,In!G1) | google: 0 | engine: {"error": "#N/A"}
+fail sumif-crit-err_na | =SUMIF(In!A1:A8,In!G1) | google: 0 | engine: {"error": "#N/A"}
+fail sumif-crit-err_div | =SUMIF(In!A1:A8,In!G2) | google: 0 | engine: {"error": "#DIV/0!"}
+fail sumifs-err | =SUMIFS(In!B1:B8,In!A1:A8,In!G1) | google: 0 | engine: {"error": "#N/A"}
+fail sumifs-crit-err_na | =SUMIFS(In!B1:B8,In!A1:A8,In!G1) | google: 0 | engine: {"error": "#N/A"}
+fail sumifs-crit-err_div | =SUMIFS(In!B1:B8,In!A1:A8,In!G2) | google: 0 | engine: {"error": "#DIV/0!"}
+fail vlookup-num-vs-text | =VLOOKUP("5",In!I1:J5,2,FALSE) | google: {"error": "#N/A"} | engine: "c"
+fail vlookup-col0 | =VLOOKUP(1,In!I1:J5,0,FALSE) | google: {"error": "#VALUE!"} | engine: {"error": "#REF!"}
+fail xlookup-num-vs-text | =XLOOKUP("5",In!I1:I5,In!J1:J5) | google: {"error": "#N/A"} | engine: "c"
+fail trunc-empty | =TRUNC(In!K1) | google: 0 | engine: {"error": "#VALUE!"}
+fail trunc-empty_formula | =TRUNC(IF(TRUE,"","")) | google: 0 | engine: {"error": "#VALUE!"}
+fail trunc-date | =TRUNC(In!H1) | google: 46352 | engine: {"error": "#VALUE!"}
+fail rounddown-empty | =ROUNDDOWN(In!K1,0) | google: 0 | engine: {"error": "#VALUE!"}
+fail rounddown-empty_formula | =ROUNDDOWN(IF(TRUE,"",""),0) | google: 0 | engine: {"error": "#VALUE!"}
+fail rounddown-date | =ROUNDDOWN(In!H1,0) | google: 46352 | engine: {"error": "#VALUE!"}
+fail value-empty-lit | =VALUE("") | google: 0 | engine: {"error": "#VALUE!"}
+fail value-date-lit | =VALUE("2026-11-26") | google: 46352 | engine: {"error": "#VALUE!"}
+fail value-empty | =VALUE(In!K1) | google: 0 | engine: {"error": "#VALUE!"}
+fail value-empty_formula | =VALUE(IF(TRUE,"","")) | google: 0 | engine: {"error": "#VALUE!"}
+fail value-date | =VALUE(In!H1) | google: 46352 | engine: {"error": "#VALUE!"}
+fail filter-empty | =FILTER(In!A1:A8,In!A1:A8>99) | google: {"error": "#N/A"} | engine: {"error": "#CALC!"}
+fail filter-if-empty | =FILTER(In!A1:A8,In!A1:A8>99,"none") | google: {"error": "#N/A"} | engine: "none"
+fail filter-size-mismatch | =FILTER(In!A1:A8,In!B1:B3) | google: {"error": "#N/A"} | engine: {"error": "#VALUE!"}
+fail filter-include-numtext | =FILTER(In!A1:A1,In!F1) | google: {"error": "#N/A"} | engine: {"error": "#VALUE!"}
+fail filter-include-numtext_space | =FILTER(In!A1:A1,In!F2) | google: {"error": "#N/A"} | engine: {"error": "#VALUE!"}
+fail filter-include-numtext_comma | =FILTER(In!A1:A1,In!F3) | google: {"error": "#N/A"} | engine: {"error": "#VALUE!"}
+fail filter-include-numtext_exp | =FILTER(In!A1:A1,In!F4) | google: {"error": "#N/A"} | engine: {"error": "#VALUE!"}
+fail filter-include-numtext_pct | =FILTER(In!A1:A1,In!F5) | google: {"error": "#N/A"} | engine: {"error": "#VALUE!"}
+fail filter-include-text | =FILTER(In!A1:A1,In!C1) | google: {"error": "#N/A"} | engine: {"error": "#VALUE!"}
+fail filter-include-blank | =FILTER(In!A1:A1,In!ZZ99) | google: {"error": "#N/A"} | engine: {"error": "#CALC!"}
+fail filter-include-empty | =FILTER(In!A1:A1,In!K1) | google: {"error": "#N/A"} | engine: {"error": "#VALUE!"}
+fail filter-include-empty_formula | =FILTER(In!A1:A1,IF(TRUE,"","")) | google: {"error": "#N/A"} | engine: {"error": "#VALUE!"}
+fail filter-include-err_div | =FILTER(In!A1:A1,In!G2) | google: {"error": "#N/A"} | engine: {"error": "#DIV/0!"}
+fail filter-include-date | =FILTER(In!A1:A1,In!H1) | google: {"error": "#N/A"} | engine: {"error": "#VALUE!"}
+fail sort-desc | =SORT(In!M1:M4,1,-1) | google: 1 | engine: {"array": [[5], [3], [2], [1]]}
+fail sort-2d | =SORT(In!I1:J3,1,-1) | google: 1 | engine: {"array": [[5, "c"], [3, "b"], [1, "a"]]}
+fail sort-other-tab | =SORT(In2!A1:A4,1,-1) | google: 100 | engine: {"array": [[400], [300], [200], [100]]}
+fail sort-err | =SORT(In!G1:G2) | google: {"error": "#N/A"} | engine: {"array": [[{"error": "#DIV/0!"}], [{"error": "#N/A"}]]}
+fail sequence-bad | =SEQUENCE(0) | google: {"error": "#NUM!"} | engine: {"error": "#VALUE!"}
+fail sequence-empty | =SEQUENCE(2,1,In!K1) | google: 0 | engine: {"error": "#VALUE!"}
+fail sequence-empty_formula | =SEQUENCE(2,1,IF(TRUE,"","")) | google: 0 | engine: {"error": "#VALUE!"}
+fail sequence-date | =SEQUENCE(2,1,In!H1) | google: 46352 | engine: {"error": "#VALUE!"}
+fail arrayformula-sub | =ARRAYFORMULA(SUBSTITUTE(In!C1:C3,"a","z")) | google: "z" | engine: {"error": "#VALUE!"}
+fail arrayformula-value | =ARRAYFORMULA(VALUE(In!F1:F2)) | google: 12 | engine: {"error": "#VALUE!"}
+fail query-order-nulls-desc | =QUERY(In!Y1:Y4,"select Y order by Y desc",0) | google: {"array": [[30], [20], [10]]} | engine: {"array": [[30], [20], [10], [null]]}
+fail query-order-case | =QUERY(In!Z1:Z3,"select Z order by Z",0) | google: {"array": [["a"], ["B"], ["C"]]} | engine: {"array": [["B"], ["C"], ["a"]]}
+fail query-headers-1 | =QUERY(In!A1:B3,"select A, B",1) | google: {"array": [["1", "10"], [2, 20], [3, 30]]} | engine: {"array": [[2, 20], [3, 30]]}
+fail query-data-err_na | =QUERY(In!G1,"select *",0) | google: {"error": "#N/A"} | engine: {"array": [[null]]}
+fail query-data-err_div | =QUERY(In!G2,"select *",0) | google: {"error": "#DIV/0!"} | engine: {"array": [[null]]}
+fail query-err | =QUERY(In!G1:G2,"select G",0) | google: {"array": [[{"error": "#N/A"}], [{"error": "#DIV/0!"}]]} | engine: {"array": [[null], [null]]}
+unsupported query-headers-omitted | =QUERY(In!A1:A3,"select A") | google: {"array": [[1], [2], [3]]} | engine: {"unsupported": "query:headers_omitted"}
+fail op-concat-exp | =1E+20&"" | google: "100000000000000000000" | engine: "1e+20"
+fail sort-col2 | =SORT(In!A1:B4,2,-1) | google: 1 | engine: {"array": [[4, 40], [3, 30], [2, 20], [1, 10]]}
+unsupported xlookup-mode-bad | =XLOOKUP(1,In!I1:I5,In!J1:J5,,0,2) | google: "a" | engine: {"unsupported": "xlookup_mode"}
+```
+
+### 완료 조건
+- `python3 check/formula_oracle.py verify` → fail 0, unsupported 0(declined 2 허용). 1번(추출) 때문에 SORT 사례는 감독자가 extract를 다시 돌린 뒤에 확정된다 — 너는 extract 로직을 고치고, 그 사례들은 지금 정답 파일 기준으로는 실패해도 된다고 보고에 적는다.
+- 나머지 통과 명령은 위와 같다. 기존 단언 약화 금지(구글 정답과 부딪힌 벡터만 예외, 목록 보고).
+
+## 추가 수정 2 (감독자 재추출 뒤, 2026-11-26)
+감독자가 고친 extract로 구글 원본 내보내기에서 `google_oracle.json`을 다시 뽑았다(이 파일이 정답, 고치지 않는다). verify: pass 621, fail 2, declined 2. 남은 두 건만 고친다.
+1. `xlookup-return-2d` | `=XLOOKUP(1,In!I1:I5,In!I1:J5)` | 구글 `{"array":[[1,"a"]]}` | 엔진 `[[1],[3],[5],[7],[9]]`. 세로 찾기 범위에 반환 범위가 여러 열이면 찾은 **행**의 가로 배열을 돌려준다(가로 찾기 범위면 찾은 열의 세로 배열).
+2. `sort-err` | `=SORT(In!G1:G2)` | 구글 `{"array":[[{"error":"#N/A"}],[{"error":"#DIV/0!"}]]}` | 엔진 `#N/A`. 추가 수정 1의 11번 끝 문장("sort-err → #N/A")은 잘못된 추출에서 나온 것이라 **철회**한다. SORT는 오류 칸을 버리지 않고 값으로 두고 정렬한다. 이 사례에서 구글 순서는 `#N/A`, `#DIV/0!`(입력 순서 그대로)이므로 오류끼리는 안정 정렬로 순서를 유지하고, 숫자·글·불리언과 섞이면 오류는 맨 뒤에 둔다.
+완료: `python3 check/formula_oracle.py verify` → fail 0, unsupported 0, declined 2. 나머지 명령 통과. `google_oracle.json`을 쓰거나 고치지 않는다.
+
+## 추가 수정 3 (실제 워크북 엄격 실행 뒤, 2026-11-26)
+정답 벡터는 fail 0이다(재추출 확인). 실제 워크북 엄격 실행에서 제우스 한 탭 12칸이 틀렸고, 감독자가 원인을 찾았다: **배열을 내는 수식의 시작 칸(앵커)을 다른 수식이 칸·범위로 읽으면, 그 칸의 값(배열의 왼쪽 위) 대신 배열 객체 전체가 들어간다.** QUERY 결과(C5 앵커, H5 앵커)를 다시 `QUERY(C5:H1001, …)`가 읽을 때 C열·H열 첫 칸이 `Array`였다(종류 집계: `col C {'Array': 1, 'str': 108, …}`). 그 결과 정렬·선택이 어긋났다.
+1. `FidelityContext`(와 엔진 `Context`)의 칸 읽기·범위 읽기는 수식 칸의 계산 결과가 `Array`면 그 칸 자리의 값만 돌려준다: 앵커는 `[0][0]`, 배열 수식 `ref` 범위·펼친 칸은 자기 위치 값. 배열 전체는 펼침 계산(`_spill_value`)에서만 쓴다. 범위 캐시에 `Array`가 원소로 들어가지 않게 한다.
+2. 단언을 코드에 둔다: 범위 행렬 원소가 `Array`면 예외(`AssertionError`)로 끝낸다 — 조용히 넘어가지 않는다.
+3. 테스트(합성 xlsx, 진입점 호출):
+   - `test_fidelity_reads_anchor_cell_as_top_left` — `A1: =IFERROR(__xludf.DUMMYFUNCTION("SORT(D1:D3)"),1)`와 펼친 칸 A2·A3(COMPUTED_VALUE), `B1: =SUM(A1:A3)`, `C1: =A1*10`, 그리고 `E1: =IFERROR(__xludf.DUMMYFUNCTION("QUERY(A1:A3,""select A order by A desc"",0)"),…)`와 펼친 칸. 캐시가 맞으면 전부 match, A1 캐시만 틀리면 A1만 mismatch.
+   - `test_fidelity_array_formula_anchor_read_by_other_formula` — `t="array" ref="C1:C3"` 결과를 `D1: =SUM(C1:C3)`가 읽는다.
+4. 고친 뒤 감독자가 실제 워크북에 다시 돈다. 너는 실제 워크북을 읽지 않는다.
+통과 명령은 위와 같고 `python3 check/formula_oracle.py verify`도 fail 0을 유지한다.

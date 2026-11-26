@@ -35,6 +35,9 @@
           "index",
           "game",
           "sha256",
+          "dialect",
+          "complete",
+          "coverage",
           "totals",
           "by_function",
           "unsupported_reasons",
@@ -54,6 +57,39 @@
           "sha256": {
             "type": "string",
             "minLength": 1
+          },
+          "dialect": {
+            "enum": [
+              "google_sheets",
+              "excel"
+            ]
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "coverage": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "blocked",
+              "display_only",
+              "formula_cells",
+              "verified"
+            ],
+            "properties": {
+              "blocked": {
+                "type": "integer"
+              },
+              "display_only": {
+                "type": "integer"
+              },
+              "formula_cells": {
+                "type": "integer"
+              },
+              "verified": {
+                "type": "integer"
+              }
+            }
           },
           "totals": {
             "type": "object",
@@ -104,6 +140,8 @@
               "additionalProperties": false,
               "required": [
                 "name",
+                "complete",
+                "coverage",
                 "totals",
                 "fully_matched",
                 "mismatch_cells",
@@ -114,6 +152,33 @@
                 "name": {
                   "type": "string",
                   "minLength": 1
+                },
+                "complete": {
+                  "type": "boolean"
+                },
+                "coverage": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "blocked",
+                    "display_only",
+                    "formula_cells",
+                    "verified"
+                  ],
+                  "properties": {
+                    "blocked": {
+                      "type": "integer"
+                    },
+                    "display_only": {
+                      "type": "integer"
+                    },
+                    "formula_cells": {
+                      "type": "integer"
+                    },
+                    "verified": {
+                      "type": "integer"
+                    }
+                  }
                 },
                 "totals": {
                   "type": "object",

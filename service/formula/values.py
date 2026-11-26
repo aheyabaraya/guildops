@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 import re
 import unicodedata
+from datetime import date
 from decimal import Decimal, ROUND_DOWN
 
 NEAR_INT = 1e-9
@@ -37,6 +38,16 @@ CACHE_ERROR_TEXTS = (
 _ADDR_RE = re.compile(r"^(\$?)([A-Za-z]{1,3})(\$?)([0-9]{1,7})$")
 _COL_RE = re.compile(r"^(\$?)([A-Za-z]{1,3})$")
 _ROW_RE = re.compile(r"^(\$?)([0-9]{1,7})$")
+_ISO_DATE_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
+_OTHER_DATE_RE = re.compile(
+    r"(?ix)("
+    r"\d{1,4}/\d{1,2}/\d{1,4}"
+    r"|\d{1,2}:\d{2}"
+    r"|\d{4}-\d{2}-\d{2}[T ]"
+    r"|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b"
+    r")"
+)
+_EXCEL_EPOCH = date(1899, 12, 30)
 
 
 class ExcelError:
@@ -115,6 +126,12 @@ class Array:
 
     def __repr__(self):
         return f"Array({self.rows!r})"
+
+
+def cell_read_value(value):
+    if isinstance(value, Array):
+        return value.top_left()
+    return value
 
 
 class Range:
@@ -326,15 +343,42 @@ def to_number(value, *, blank_as_zero: bool = True):
     return ExcelError("#VALUE!")
 
 
+def parse_iso_date_serial(text: str):
+    match = _ISO_DATE_RE.fullmatch(text or "")
+    if not match:
+        return None
+    year, month, day = int(match.group(1)), int(match.group(2)), int(match.group(3))
+    try:
+        parsed = date(year, month, day)
+    except ValueError:
+        return None
+    return float((parsed - _EXCEL_EPOCH).days)
+
+
+def looks_like_other_date(text: str) -> bool:
+    raw = text or ""
+    if _ISO_DATE_RE.fullmatch(raw):
+        return False
+    return _OTHER_DATE_RE.search(raw) is not None
+
+
 def parse_number_text(text: str):
-    raw = (text or "").strip()
-    if raw == "":
-        return ExcelError("#VALUE!")
+    original = (text or "").strip()
+    if original == "":
+        return 0.0
+    iso = parse_iso_date_serial(original)
+    if iso is not None:
+        return iso
+    if looks_like_other_date(original):
+        return Unsupported("date_text_format")
+    raw = original
     pct = raw.endswith("%")
     if pct:
         raw = raw[:-1].strip()
     if raw == "":
         return ExcelError("#VALUE!")
+    if re.fullmatch(r"[+-]?\d{1,3}(,\d{3})+(\.\d+)?([eE][+-]?\d+)?", raw):
+        raw = raw.replace(",", "")
     try:
         number = float(raw)
     except ValueError:
@@ -357,6 +401,8 @@ def to_bool(value):
         return value
     if is_number(value):
         return value != 0
+    if is_empty_string(value):
+        return False
     if is_text(value):
         return ExcelError("#VALUE!")
     return ExcelError("#VALUE!")
@@ -379,10 +425,9 @@ def to_text(value) -> str | ExcelError | Unsupported:
 
 
 def number_to_text(value: float) -> str:
-    if abs(value - round(value)) < 1e-12 and abs(value) < 1e15:
-        return str(int(round(value)))
-    text = format(value, ".15g")
-    return text
+    if is_near_int(value) and abs(value) < 1e21:
+        return format(value, ".0f")
+    return format(value, ".15g")
 
 
 def as_python_number(value: float):

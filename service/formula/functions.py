@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 
+from service.formula.parser import Ref
 from service.formula.values import (
     MISSING,
     Array,
@@ -50,6 +51,7 @@ SUPPORTED = (
     "SORT",
     "SEQUENCE",
     "ARRAYFORMULA",
+    "QUERY",
 )
 DISPLAY_ONLY = ("SPARKLINE",)
 SUPPORTED_SET = set(SUPPORTED)
@@ -93,18 +95,74 @@ def matrix_to_array(rows):
     return Array([list(row) for row in rows])
 
 
-def fn_if(args, ctx):
-    if not args:
-        return ExcelError("#VALUE!")
-    cond = ctx.eval(args[0])
+def in_array_context(ctx) -> bool:
+    return bool(getattr(ctx, "array_context", False))
+
+
+def _is_multi(value) -> bool:
+    if isinstance(value, Range):
+        return value.width > 1 or value.height > 1
+    if isinstance(value, Array):
+        return value.width > 1 or value.height > 1
+    return False
+
+
+def _as_array_value(value, ctx):
+    if isinstance(value, Range):
+        return matrix_to_array(ctx.range_matrix(value))
+    return value
+
+
+def _broadcast_apply(values, ctx, impl):
+    arrs = []
+    for value in values:
+        if value is MISSING:
+            arrs.append(MISSING)
+        else:
+            arrs.append(_as_array_value(value, ctx))
+    shapes = []
+    for value in arrs:
+        if isinstance(value, Array) and (value.height > 1 or value.width > 1):
+            shapes.append((value.height, value.width))
+    if not shapes:
+        scalars = []
+        for value in arrs:
+            if value is MISSING:
+                scalars.append(MISSING)
+            elif isinstance(value, Array):
+                scalars.append(value.top_left())
+            else:
+                scalars.append(value)
+        return impl(scalars)
+    height = max(item[0] for item in shapes)
+    width = max(item[1] for item in shapes)
+    for shape in shapes:
+        if shape[0] not in {1, height} or shape[1] not in {1, width}:
+            return ExcelError("#VALUE!")
+    rows = []
+    for r in range(height):
+        row = []
+        for c in range(width):
+            scalars = []
+            for value in arrs:
+                if value is MISSING:
+                    scalars.append(MISSING)
+                elif isinstance(value, Array):
+                    rr = 0 if value.height == 1 else r
+                    cc = 0 if value.width == 1 else c
+                    scalars.append(value.at(rr, cc))
+                else:
+                    scalars.append(value)
+            row.append(impl(scalars))
+        rows.append(row)
+    return matrix_to_array(rows)
+
+
+def _if_from_values(cond, then_val, else_val, ctx):
     if is_unsupported(cond) or is_error(cond):
         return cond
-    if isinstance(cond, (Array, Range)):
+    if _is_multi(cond):
         matrix = as_matrix(cond, ctx)
-        then_node = args[1] if len(args) > 1 else None
-        else_node = args[2] if len(args) > 2 else None
-        then_val = ctx.eval(then_node) if then_node is not None else True
-        else_val = ctx.eval(else_node) if else_node is not None else False
         then_m = as_matrix(then_val, ctx)
         else_m = as_matrix(else_val, ctx)
         rows = []
@@ -124,7 +182,30 @@ def fn_if(args, ctx):
                 out_row.append(chosen[rr][cc] if chosen and chosen[rr] else BLANK)
             rows.append(out_row)
         return matrix_to_array(rows)
-    flag = to_bool(cond)
+    flag = to_bool(cond if not isinstance(cond, Array) else cond.top_left())
+    if is_unsupported(flag) or is_error(flag):
+        return flag
+    chosen = then_val if flag else else_val
+    if isinstance(chosen, Array) and chosen.height == 1 and chosen.width == 1:
+        return chosen.top_left()
+    return chosen
+
+
+def fn_if(args, ctx):
+    if not args:
+        return ExcelError("#VALUE!")
+    cond = ctx.eval(args[0])
+    if is_unsupported(cond) or is_error(cond):
+        return cond
+    if _is_multi(cond) and not in_array_context(ctx):
+        return ExcelError("#VALUE!")
+    if _is_multi(cond):
+        then_node = args[1] if len(args) > 1 else None
+        else_node = args[2] if len(args) > 2 else None
+        then_val = ctx.eval(then_node) if then_node is not None else True
+        else_val = ctx.eval(else_node) if else_node is not None else False
+        return _if_from_values(cond, then_val, else_val, ctx)
+    flag = to_bool(cond if not isinstance(cond, Array) else cond.top_left())
     if is_unsupported(flag) or is_error(flag):
         return flag
     if flag:
@@ -184,8 +265,8 @@ def _logical_reduce(args, ctx, want_and: bool):
                 result = result and flag
             else:
                 result = result or flag
-    if not saw and not want_and:
-        return False
+    if not saw:
+        return ExcelError("#VALUE!")
     return result
 
 
@@ -218,22 +299,41 @@ def fn_isnumber(args, ctx):
     return is_number(value)
 
 
+def _counta_present(item, *, range_like: bool) -> bool:
+    if is_blank(item):
+        return False
+    if range_like and is_empty_string(item):
+        return False
+    return True
+
+
 def fn_counta(args, ctx):
     total = 0
     for arg in args:
+        if isinstance(arg, Ref):
+            rng = ctx.clip_ref(arg)
+            if is_unsupported(rng) or is_error(rng):
+                return rng
+            items = ctx.range_flat(rng) if isinstance(rng, Range) else [rng]
+            for item in items:
+                if is_unsupported(item):
+                    return item
+                if _counta_present(item, range_like=True):
+                    total += 1
+            continue
         value = ctx.eval(arg)
         if is_unsupported(value):
             return value
         if isinstance(value, Range):
             for item in ctx.range_flat(value):
-                if not is_blank(item):
+                if _counta_present(item, range_like=True):
                     total += 1
         elif isinstance(value, Array):
             for item in [cell for row in value.rows for cell in row]:
-                if not is_blank(item):
+                if _counta_present(item, range_like=True):
                     total += 1
         else:
-            if not is_blank(value):
+            if _counta_present(value, range_like=False):
                 total += 1
     return float(total)
 
@@ -246,6 +346,8 @@ def _sum_item(item, *, direct: bool):
     if is_blank(item):
         return 0.0
     if direct:
+        if is_empty_string(item):
+            return ExcelError("#VALUE!")
         number = to_number(item)
         if is_unsupported(number) or is_error(number):
             return number
@@ -255,29 +357,41 @@ def _sum_item(item, *, direct: bool):
     return 0.0
 
 
+def _sum_values(items, *, direct: bool):
+    total = 0.0
+    for item in items:
+        part = _sum_item(item, direct=direct)
+        if is_unsupported(part) or is_error(part):
+            return part
+        total += part
+    return total
+
+
 def fn_sum(args, ctx):
     total = 0.0
     for arg in args:
+        if isinstance(arg, Ref):
+            rng = ctx.clip_ref(arg)
+            if is_unsupported(rng) or is_error(rng):
+                return rng
+            items = ctx.range_flat(rng) if isinstance(rng, Range) else [rng]
+            part = _sum_values(items, direct=False)
+            if is_unsupported(part) or is_error(part):
+                return part
+            total += part
+            continue
         value = ctx.eval(arg)
         if is_unsupported(value):
             return value
         if isinstance(value, Range):
-            for item in ctx.range_flat(value):
-                part = _sum_item(item, direct=False)
-                if is_unsupported(part) or is_error(part):
-                    return part
-                total += part
+            part = _sum_values(ctx.range_flat(value), direct=False)
         elif isinstance(value, Array):
-            for item in [cell for row in value.rows for cell in row]:
-                part = _sum_item(item, direct=False)
-                if is_unsupported(part) or is_error(part):
-                    return part
-                total += part
+            part = _sum_values([cell for row in value.rows for cell in row], direct=False)
         else:
             part = _sum_item(value, direct=True)
-            if is_unsupported(part) or is_error(part):
-                return part
-            total += part
+        if is_unsupported(part) or is_error(part):
+            return part
+        total += part
     return total
 
 
@@ -463,9 +577,9 @@ def fn_countif(args, ctx):
     criteria = ctx.eval(args[1])
     if is_unsupported(rng):
         return rng
-    if is_unsupported(criteria) or is_error(criteria):
+    if is_unsupported(criteria):
         return criteria
-    if is_blank(criteria):
+    if is_error(criteria) or is_blank(criteria):
         return 0.0
     key = ("COUNTIF", _range_key(rng), _crit_key(criteria))
     cached = ctx._fn_cache.get(key)
@@ -489,9 +603,7 @@ def fn_countifs(args, ctx):
         criteria = ctx.eval(args[i + 1])
         if is_unsupported(rng) or is_unsupported(criteria):
             return rng if is_unsupported(rng) else criteria
-        if is_error(criteria):
-            return criteria
-        if is_blank(criteria):
+        if is_error(criteria) or is_blank(criteria):
             blank_criteria = True
             continue
         if blank_criteria:
@@ -530,9 +642,7 @@ def fn_sumif(args, ctx):
     sum_rng = ctx.eval(args[2]) if len(args) > 2 else rng
     if is_unsupported(rng) or is_unsupported(criteria) or is_unsupported(sum_rng):
         return next(item for item in (rng, criteria, sum_rng) if is_unsupported(item))
-    if is_error(criteria):
-        return criteria
-    if is_blank(criteria):
+    if is_error(criteria) or is_blank(criteria):
         return 0.0
     key = ("SUMIF", _range_key(rng), _crit_key(criteria), _range_key(sum_rng))
     cached = ctx._fn_cache.get(key)
@@ -565,9 +675,7 @@ def fn_sumifs(args, ctx):
         criteria = ctx.eval(args[i + 1])
         if is_unsupported(rng) or is_unsupported(criteria):
             return rng if is_unsupported(rng) else criteria
-        if is_error(criteria):
-            return criteria
-        if is_blank(criteria):
+        if is_error(criteria) or is_blank(criteria):
             blank_criteria = True
             continue
         if blank_criteria:
@@ -621,7 +729,9 @@ def fn_vlookup(args, ctx):
     if not matrix:
         return ExcelError("#N/A")
     width = len(matrix[0]) if matrix else 0
-    if col_i < 1 or col_i > width:
+    if col_i < 1:
+        return ExcelError("#VALUE!")
+    if col_i > width:
         return ExcelError("#REF!")
     first = [row[0] if row else BLANK for row in matrix]
     if approx:
@@ -685,12 +795,6 @@ def _lookup_equal(key, lookup) -> bool:
         return key.casefold() == lookup.casefold()
     if is_bool(lookup) and is_bool(key):
         return key is lookup
-    if is_number(lookup) and is_text(key):
-        number = parse_number_text(key)
-        return is_number(number) and numbers_equal(float(number), float(lookup))
-    if is_text(lookup) and is_number(key):
-        number = parse_number_text(lookup)
-        return is_number(number) and numbers_equal(float(key), float(number))
     if is_blank(key) and is_blank(lookup):
         return True
     return False
@@ -734,16 +838,16 @@ def fn_xlookup(args, ctx):
     keys_m = as_matrix(lookup_rng, ctx)
     rets_m = as_matrix(return_rng, ctx)
     keys = [cell for row in keys_m for cell in row]
-    if len(rets_m) == 1 and len(keys_m) != 1:
+    lookup_h = len(keys_m)
+    lookup_w = len(keys_m[0]) if keys_m else 0
+    ret_h = len(rets_m)
+    ret_w = len(rets_m[0]) if rets_m else 0
+    if ret_h == 1 and lookup_h != 1:
         rets = [rets_m[0][i] if i < len(rets_m[0]) else BLANK for i in range(len(keys))]
-        ret_is_row = True
-    elif len(rets_m[0]) == 1 if rets_m else False:
+    elif ret_w == 1:
         rets = [rets_m[i][0] if i < len(rets_m) else BLANK for i in range(len(keys))]
-        ret_is_row = False
     else:
-        flat = [cell for row in rets_m for cell in row]
-        rets = flat
-        ret_is_row = len(rets_m) == 1
+        rets = [cell for row in rets_m for cell in row]
     if len(rets) < len(keys):
         rets = rets + [BLANK] * (len(keys) - len(rets))
     indices = range(len(keys)) if search_mode == 1 else range(len(keys) - 1, -1, -1)
@@ -790,20 +894,22 @@ def fn_xlookup(args, ctx):
             return ctx.eval(if_not_found)
         return ExcelError("#N/A")
     value = rets[found]
-    if len(rets_m) > 1 and len(rets_m[0]) > 1:
-        if ret_is_row:
-            return matrix_to_array([rets_m[found] if found < len(rets_m) else [BLANK]])
-        return matrix_to_array([[row[found] if found < len(row) else BLANK] for row in rets_m])
+    if ret_h > 1 and ret_w > 1:
+        if lookup_w == 1:
+            row = list(rets_m[found]) if found < ret_h else [BLANK] * ret_w
+            return matrix_to_array([row])
+        if lookup_h == 1:
+            return matrix_to_array(
+                [[row[found] if found < len(row) else BLANK] for row in rets_m]
+            )
     return value
 
 
-def fn_trunc(args, ctx):
-    if not args:
-        return ExcelError("#VALUE!")
-    value = scalarize(ctx.eval(args[0]))
+def _trunc_scalar(vals):
+    value = scalarize(vals[0])
     digits = 0
-    if len(args) > 1 and args[1] is not MISSING:
-        raw = scalarize(ctx.eval(args[1]))
+    if len(vals) > 1 and vals[1] is not MISSING:
+        raw = scalarize(vals[1])
         if is_unsupported(raw) or is_error(raw):
             return raw
         number = to_number(raw)
@@ -812,10 +918,21 @@ def fn_trunc(args, ctx):
         digits = int(number)
     if is_unsupported(value) or is_error(value):
         return value
+    if isinstance(value, Range):
+        return ExcelError("#VALUE!")
     number = to_number(value)
     if is_error(number) or is_unsupported(number):
         return number
     return trunc_decimal(float(number), digits)
+
+
+def fn_trunc(args, ctx):
+    if not args:
+        return ExcelError("#VALUE!")
+    values = [ctx.eval(arg) if arg is not MISSING else MISSING for arg in args]
+    if in_array_context(ctx):
+        return _broadcast_apply(values, ctx, _trunc_scalar)
+    return _trunc_scalar([scalarize(item) if item is not MISSING else MISSING for item in values])
 
 
 def fn_rounddown(args, ctx):
@@ -824,15 +941,13 @@ def fn_rounddown(args, ctx):
     return fn_trunc(args, ctx)
 
 
-def fn_substitute(args, ctx):
-    if len(args) < 3:
-        return ExcelError("#VALUE!")
-    text = scalarize(ctx.eval(args[0]))
-    old = scalarize(ctx.eval(args[1]))
-    new = scalarize(ctx.eval(args[2]))
+def _substitute_scalar(vals):
+    text = scalarize(vals[0])
+    old = scalarize(vals[1])
+    new = scalarize(vals[2])
     instance = None
-    if len(args) > 3 and args[3] is not MISSING:
-        raw = scalarize(ctx.eval(args[3]))
+    if len(vals) > 3 and vals[3] is not MISSING:
+        raw = scalarize(vals[3])
         if is_unsupported(raw) or is_error(raw):
             return raw
         number = to_number(raw)
@@ -844,6 +959,8 @@ def fn_substitute(args, ctx):
     err = first_error(text, old, new)
     if err is not None:
         return err
+    if isinstance(text, Range) or isinstance(old, Range) or isinstance(new, Range):
+        return ExcelError("#VALUE!")
     text_s = to_text(text)
     old_s = to_text(old)
     new_s = to_text(new)
@@ -857,16 +974,24 @@ def fn_substitute(args, ctx):
     parts = text_s.split(old_s)
     if len(parts) - 1 < instance:
         return text_s
-    rebuilt = old_s.join(parts[:instance]) + new_s + old_s.join(parts[instance:])
-    return rebuilt
+    return old_s.join(parts[:instance]) + new_s + old_s.join(parts[instance:])
 
 
-def fn_value(args, ctx):
-    if not args:
+def fn_substitute(args, ctx):
+    if len(args) < 3:
         return ExcelError("#VALUE!")
-    value = scalarize(ctx.eval(args[0]))
+    values = [ctx.eval(arg) if arg is not MISSING else MISSING for arg in args]
+    if in_array_context(ctx):
+        return _broadcast_apply(values, ctx, _substitute_scalar)
+    return _substitute_scalar([scalarize(item) if item is not MISSING else MISSING for item in values])
+
+
+def _value_scalar(value):
+    value = scalarize(value)
     if is_unsupported(value) or is_error(value):
         return value
+    if isinstance(value, Range):
+        return ExcelError("#VALUE!")
     if is_number(value):
         return float(value)
     if is_blank(value):
@@ -878,55 +1003,101 @@ def fn_value(args, ctx):
     return ExcelError("#VALUE!")
 
 
+def fn_value(args, ctx):
+    if not args:
+        return ExcelError("#VALUE!")
+    value = ctx.eval(args[0])
+    if in_array_context(ctx):
+        return _broadcast_apply([value], ctx, lambda vals: _value_scalar(vals[0]))
+    return _value_scalar(value)
+
+
+def _filter_flag(value):
+    if is_unsupported(value) or is_error(value):
+        return None
+    if is_bool(value):
+        return bool(value)
+    if is_number(value):
+        return float(value) != 0
+    return None
+
+
 def fn_filter(args, ctx):
     if len(args) < 2:
         return ExcelError("#VALUE!")
     array = ctx.eval(args[0])
-    include = ctx.eval(args[1])
-    if_empty = args[2] if len(args) > 2 and args[2] is not MISSING else None
-    if is_unsupported(array) or is_unsupported(include):
-        return array if is_unsupported(array) else include
+    if is_unsupported(array):
+        return array
     matrix = as_matrix(array, ctx)
-    mask_m = as_matrix(include, ctx)
     if not matrix:
-        return ExcelError("#CALC!")
+        return ExcelError("#N/A")
     height = len(matrix)
     width = len(matrix[0]) if matrix else 0
-    mask_h = len(mask_m)
-    mask_w = len(mask_m[0]) if mask_m else 0
+    masks = []
+    for arg in args[1:]:
+        if arg is MISSING:
+            continue
+        include = ctx.eval(arg)
+        if is_unsupported(include):
+            return include
+        mask_m = as_matrix(include, ctx)
+        mask_h = len(mask_m)
+        mask_w = len(mask_m[0]) if mask_m else 0
+        if mask_w == 1 and mask_h == height:
+            masks.append(("row", mask_m))
+        elif mask_h == 1 and mask_w == width:
+            masks.append(("col", mask_m))
+        else:
+            return ExcelError("#N/A")
+    if not masks:
+        return ExcelError("#N/A")
+    kinds = {item[0] for item in masks}
+    if len(kinds) > 1:
+        return ExcelError("#N/A")
+    kind = next(iter(kinds))
     rows_out = []
-    if mask_w == 1 and mask_h == height:
+    if kind == "row":
         for r in range(height):
-            flag = mask_m[r][0] if mask_m[r] else BLANK
-            if is_unsupported(flag) or is_error(flag):
-                return flag
-            truth = to_bool(flag)
-            if is_error(truth) or is_unsupported(truth):
-                return truth
-            if truth:
+            keep = True
+            for _, mask_m in masks:
+                flag = mask_m[r][0] if mask_m[r] else BLANK
+                truth = _filter_flag(flag)
+                if truth is None:
+                    return ExcelError("#N/A")
+                if not truth:
+                    keep = False
+            if keep:
                 rows_out.append(list(matrix[r]))
-    elif mask_h == 1 and mask_w == width:
-        keep = []
-        for c in range(width):
-            flag = mask_m[0][c] if c < len(mask_m[0]) else BLANK
-            if is_unsupported(flag) or is_error(flag):
-                return flag
-            truth = to_bool(flag)
-            if is_error(truth) or is_unsupported(truth):
-                return truth
-            keep.append(bool(truth))
-        for row in matrix:
-            rows_out.append([row[c] for c in range(width) if keep[c]])
-        rows_out = [row for row in rows_out if True]
-        if rows_out and not any(keep):
-            rows_out = []
     else:
-        return ExcelError("#VALUE!")
+        keep_cols = []
+        for c in range(width):
+            keep = True
+            for _, mask_m in masks:
+                flag = mask_m[0][c] if c < len(mask_m[0]) else BLANK
+                truth = _filter_flag(flag)
+                if truth is None:
+                    return ExcelError("#N/A")
+                if not truth:
+                    keep = False
+            keep_cols.append(keep)
+        if not any(keep_cols):
+            return ExcelError("#N/A")
+        for row in matrix:
+            rows_out.append([row[c] for c in range(width) if keep_cols[c]])
     if not rows_out:
-        if if_empty is not None:
-            return ctx.eval(if_empty)
-        return ExcelError("#CALC!")
+        return ExcelError("#N/A")
     return matrix_to_array(rows_out)
+
+
+def _sort_is_ascending(raw):
+    if is_unsupported(raw) or is_error(raw):
+        return raw
+    if is_bool(raw):
+        return bool(raw)
+    number = to_number(raw)
+    if is_error(number) or is_unsupported(number):
+        return number
+    return float(number) != 0
 
 
 def fn_sort(args, ctx):
@@ -935,58 +1106,70 @@ def fn_sort(args, ctx):
     array = ctx.eval(args[0])
     if is_unsupported(array):
         return array
-    index = 1
-    order = 1
-    by_col = False
-    if len(args) > 1 and args[1] is not MISSING:
-        raw = scalarize(ctx.eval(args[1]))
-        if is_unsupported(raw) or is_error(raw):
-            return raw
-        number = to_number(raw)
-        if is_error(number) or is_unsupported(number):
-            return number
-        index = int(number)
-    if len(args) > 2 and args[2] is not MISSING:
-        raw = scalarize(ctx.eval(args[2]))
-        if is_unsupported(raw) or is_error(raw):
-            return raw
-        number = to_number(raw)
-        if is_error(number) or is_unsupported(number):
-            return number
-        order = int(number)
-    if len(args) > 3 and args[3] is not MISSING:
-        raw = scalarize(ctx.eval(args[3]))
-        if is_unsupported(raw) or is_error(raw):
-            return raw
-        flag = to_bool(raw)
-        if is_error(flag) or is_unsupported(flag):
-            return flag
-        by_col = bool(flag)
     matrix = as_matrix(array, ctx)
     if not matrix:
         return matrix_to_array(matrix)
-    if by_col:
-        width = len(matrix[0]) if matrix else 0
-        if index < 1 or index > len(matrix):
-            return ExcelError("#VALUE!")
-        cols = list(range(width))
-
-        def key_col(c):
-            return _sort_key(matrix[index - 1][c] if c < len(matrix[index - 1]) else BLANK)
-
-        cols.sort(key=key_col, reverse=(order == -1))
-        out = []
-        for row in matrix:
-            out.append([row[c] if c < len(row) else BLANK for c in cols])
-        return matrix_to_array(out)
+    if len(matrix) == 1 and len(matrix[0]) == 1:
+        only = matrix[0][0]
+        if is_unsupported(only) or is_error(only):
+            return only
+    for row in matrix:
+        for item in row:
+            if is_unsupported(item):
+                return item
     width = len(matrix[0]) if matrix else 0
-    if index < 1 or index > width:
-        return ExcelError("#VALUE!")
+    specs = []
+    rest = args[1:]
+    if not rest:
+        specs.append((1, True))
+    else:
+        index = 0
+        while index < len(rest):
+            if rest[index] is MISSING:
+                index += 1
+                continue
+            raw = scalarize(ctx.eval(rest[index]))
+            if is_unsupported(raw) or is_error(raw):
+                return raw
+            number = to_number(raw)
+            if is_error(number) or is_unsupported(number):
+                return number
+            col_i = int(number)
+            ascending = True
+            if index + 1 < len(rest) and rest[index + 1] is not MISSING:
+                asc_raw = scalarize(ctx.eval(rest[index + 1]))
+                flag = _sort_is_ascending(asc_raw)
+                if is_error(flag) or is_unsupported(flag):
+                    return flag
+                ascending = bool(flag)
+                index += 2
+            else:
+                index += 1
+            specs.append((col_i, ascending))
+    if not specs:
+        specs.append((1, True))
+    out = [list(row) for row in matrix]
+    for col_i, ascending in reversed(specs):
+        if col_i < 1 or col_i > width:
+            return ExcelError("#VALUE!")
+        col = col_i - 1
 
-    def key_row(row):
-        return _sort_key(row[index - 1] if index - 1 < len(row) else BLANK)
+        def value_of(row, c=col):
+            return row[c] if c < len(row) else BLANK
 
-    out = sorted(matrix, key=key_row, reverse=(order == -1))
+        values = []
+        errors = []
+        for row in out:
+            if is_error(value_of(row)):
+                errors.append(row)
+            else:
+                values.append(row)
+
+        def key_row(row, c=col):
+            return _sort_key(row[c] if c < len(row) else BLANK)
+
+        values.sort(key=key_row, reverse=not ascending)
+        out = values + errors
     return matrix_to_array(out)
 
 
@@ -1043,7 +1226,7 @@ def fn_sequence(args, ctx):
     height = int(rows_n)
     width = int(cols)
     if height < 1 or width < 1:
-        return ExcelError("#VALUE!")
+        return ExcelError("#NUM!")
     out = []
     current = start
     for _r in range(height):
@@ -1058,7 +1241,18 @@ def fn_sequence(args, ctx):
 def fn_arrayformula(args, ctx):
     if not args:
         return ExcelError("#VALUE!")
-    return ctx.eval(args[0])
+    previous = getattr(ctx, "array_context", False)
+    ctx.array_context = True
+    try:
+        return ctx.eval(args[0])
+    finally:
+        ctx.array_context = previous
+
+
+def fn_query(args, ctx):
+    from service.formula.query import evaluate_query
+
+    return evaluate_query(args, ctx)
 
 
 DISPATCH = {
@@ -1084,4 +1278,5 @@ DISPATCH = {
     "SORT": fn_sort,
     "SEQUENCE": fn_sequence,
     "ARRAYFORMULA": fn_arrayformula,
+    "QUERY": fn_query,
 }

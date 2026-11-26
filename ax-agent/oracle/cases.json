@@ -1,0 +1,3909 @@
+{
+  "cases": [
+    {
+      "id": "if-true",
+      "tab": "Cases",
+      "formula": "=IF(In!A1=1,10,20)",
+      "cell": "A1"
+    },
+    {
+      "id": "if-false",
+      "tab": "Cases",
+      "formula": "=IF(In!A1=2,10,20)",
+      "cell": "A11"
+    },
+    {
+      "id": "if-num",
+      "tab": "Cases",
+      "formula": "=IF(In!A1,1,0)",
+      "cell": "A21"
+    },
+    {
+      "id": "if-numtext",
+      "tab": "Cases",
+      "formula": "=IF(In!F1,1,0)",
+      "cell": "A31"
+    },
+    {
+      "id": "if-numtext_space",
+      "tab": "Cases",
+      "formula": "=IF(In!F2,1,0)",
+      "cell": "A41"
+    },
+    {
+      "id": "if-numtext_comma",
+      "tab": "Cases",
+      "formula": "=IF(In!F3,1,0)",
+      "cell": "A51"
+    },
+    {
+      "id": "if-numtext_exp",
+      "tab": "Cases",
+      "formula": "=IF(In!F4,1,0)",
+      "cell": "A61"
+    },
+    {
+      "id": "if-numtext_pct",
+      "tab": "Cases",
+      "formula": "=IF(In!F5,1,0)",
+      "cell": "A71"
+    },
+    {
+      "id": "if-text",
+      "tab": "Cases",
+      "formula": "=IF(In!C1,1,0)",
+      "cell": "A81"
+    },
+    {
+      "id": "if-bool",
+      "tab": "Cases",
+      "formula": "=IF(In!D1,1,0)",
+      "cell": "A91"
+    },
+    {
+      "id": "if-blank",
+      "tab": "Cases",
+      "formula": "=IF(In!ZZ99,1,0)",
+      "cell": "A101"
+    },
+    {
+      "id": "if-empty",
+      "tab": "Cases",
+      "formula": "=IF(In!K1,1,0)",
+      "cell": "A111"
+    },
+    {
+      "id": "if-empty_formula",
+      "tab": "Cases",
+      "formula": "=IF(IF(TRUE,\"\",\"\"),1,0)",
+      "cell": "A121"
+    },
+    {
+      "id": "if-err_na",
+      "tab": "Cases",
+      "formula": "=IF(In!G1,1,0)",
+      "cell": "A131"
+    },
+    {
+      "id": "if-err_div",
+      "tab": "Cases",
+      "formula": "=IF(In!G2,1,0)",
+      "cell": "A141"
+    },
+    {
+      "id": "if-date",
+      "tab": "Cases",
+      "formula": "=IF(In!H1,1,0)",
+      "cell": "A151"
+    },
+    {
+      "id": "if-omitted",
+      "tab": "Cases",
+      "formula": "=IF(In!A1,,)",
+      "cell": "A161"
+    },
+    {
+      "id": "if-omitted-false",
+      "tab": "Cases",
+      "formula": "=IF(In!A1=99,,5)",
+      "cell": "A171"
+    },
+    {
+      "id": "if-range",
+      "tab": "Cases",
+      "formula": "=IF(In!A1:A3>1,1,0)",
+      "cell": "A181"
+    },
+    {
+      "id": "iferror-ok",
+      "tab": "Cases",
+      "formula": "=IFERROR(In!A1,99)",
+      "cell": "A191"
+    },
+    {
+      "id": "iferror-na",
+      "tab": "Cases",
+      "formula": "=IFERROR(In!G1,99)",
+      "cell": "A201"
+    },
+    {
+      "id": "iferror-num",
+      "tab": "Cases",
+      "formula": "=IFERROR(In!A1,9)",
+      "cell": "A211"
+    },
+    {
+      "id": "iferror-numtext",
+      "tab": "Cases",
+      "formula": "=IFERROR(In!F1,9)",
+      "cell": "A221"
+    },
+    {
+      "id": "iferror-numtext_space",
+      "tab": "Cases",
+      "formula": "=IFERROR(In!F2,9)",
+      "cell": "A231"
+    },
+    {
+      "id": "iferror-numtext_comma",
+      "tab": "Cases",
+      "formula": "=IFERROR(In!F3,9)",
+      "cell": "A241"
+    },
+    {
+      "id": "iferror-numtext_exp",
+      "tab": "Cases",
+      "formula": "=IFERROR(In!F4,9)",
+      "cell": "A251"
+    },
+    {
+      "id": "iferror-numtext_pct",
+      "tab": "Cases",
+      "formula": "=IFERROR(In!F5,9)",
+      "cell": "A261"
+    },
+    {
+      "id": "iferror-text",
+      "tab": "Cases",
+      "formula": "=IFERROR(In!C1,9)",
+      "cell": "A271"
+    },
+    {
+      "id": "iferror-bool",
+      "tab": "Cases",
+      "formula": "=IFERROR(In!D1,9)",
+      "cell": "A281"
+    },
+    {
+      "id": "iferror-blank",
+      "tab": "Cases",
+      "formula": "=IFERROR(In!ZZ99,9)",
+      "cell": "A291"
+    },
+    {
+      "id": "iferror-empty",
+      "tab": "Cases",
+      "formula": "=IFERROR(In!K1,9)",
+      "cell": "A301"
+    },
+    {
+      "id": "iferror-empty_formula",
+      "tab": "Cases",
+      "formula": "=IFERROR(IF(TRUE,\"\",\"\"),9)",
+      "cell": "A311"
+    },
+    {
+      "id": "iferror-err_na",
+      "tab": "Cases",
+      "formula": "=IFERROR(In!G1,9)",
+      "cell": "A321"
+    },
+    {
+      "id": "iferror-err_div",
+      "tab": "Cases",
+      "formula": "=IFERROR(In!G2,9)",
+      "cell": "A331"
+    },
+    {
+      "id": "iferror-date",
+      "tab": "Cases",
+      "formula": "=IFERROR(In!H1,9)",
+      "cell": "A341"
+    },
+    {
+      "id": "iferror-div-lit",
+      "tab": "Cases",
+      "formula": "=IFERROR(1/0,5)",
+      "cell": "A351"
+    },
+    {
+      "id": "and-true",
+      "tab": "Cases",
+      "formula": "=AND(TRUE,TRUE,1)",
+      "cell": "A361"
+    },
+    {
+      "id": "and-false",
+      "tab": "Cases",
+      "formula": "=AND(TRUE,FALSE)",
+      "cell": "A371"
+    },
+    {
+      "id": "and-num",
+      "tab": "Cases",
+      "formula": "=AND(In!A1)",
+      "cell": "A381"
+    },
+    {
+      "id": "and-numtext",
+      "tab": "Cases",
+      "formula": "=AND(In!F1)",
+      "cell": "A391"
+    },
+    {
+      "id": "and-numtext_space",
+      "tab": "Cases",
+      "formula": "=AND(In!F2)",
+      "cell": "A401"
+    },
+    {
+      "id": "and-numtext_comma",
+      "tab": "Cases",
+      "formula": "=AND(In!F3)",
+      "cell": "A411"
+    },
+    {
+      "id": "and-numtext_exp",
+      "tab": "Cases",
+      "formula": "=AND(In!F4)",
+      "cell": "A421"
+    },
+    {
+      "id": "and-numtext_pct",
+      "tab": "Cases",
+      "formula": "=AND(In!F5)",
+      "cell": "A431"
+    },
+    {
+      "id": "and-text",
+      "tab": "Cases",
+      "formula": "=AND(In!C1)",
+      "cell": "A441"
+    },
+    {
+      "id": "and-bool",
+      "tab": "Cases",
+      "formula": "=AND(In!D1)",
+      "cell": "A451"
+    },
+    {
+      "id": "and-blank",
+      "tab": "Cases",
+      "formula": "=AND(In!ZZ99)",
+      "cell": "A461"
+    },
+    {
+      "id": "and-empty",
+      "tab": "Cases",
+      "formula": "=AND(In!K1)",
+      "cell": "A471"
+    },
+    {
+      "id": "and-empty_formula",
+      "tab": "Cases",
+      "formula": "=AND(IF(TRUE,\"\",\"\"))",
+      "cell": "A481"
+    },
+    {
+      "id": "and-err_na",
+      "tab": "Cases",
+      "formula": "=AND(In!G1)",
+      "cell": "A491"
+    },
+    {
+      "id": "and-err_div",
+      "tab": "Cases",
+      "formula": "=AND(In!G2)",
+      "cell": "A501"
+    },
+    {
+      "id": "and-date",
+      "tab": "Cases",
+      "formula": "=AND(In!H1)",
+      "cell": "A511"
+    },
+    {
+      "id": "and-range",
+      "tab": "Cases",
+      "formula": "=AND(In!N1:N3)",
+      "cell": "A521"
+    },
+    {
+      "id": "and-range-mixed",
+      "tab": "Cases",
+      "formula": "=AND(In!A1:A5)",
+      "cell": "A531"
+    },
+    {
+      "id": "or-true",
+      "tab": "Cases",
+      "formula": "=OR(FALSE,TRUE)",
+      "cell": "A541"
+    },
+    {
+      "id": "or-false",
+      "tab": "Cases",
+      "formula": "=OR(FALSE,0)",
+      "cell": "A551"
+    },
+    {
+      "id": "or-num",
+      "tab": "Cases",
+      "formula": "=OR(In!A1)",
+      "cell": "A561"
+    },
+    {
+      "id": "or-numtext",
+      "tab": "Cases",
+      "formula": "=OR(In!F1)",
+      "cell": "A571"
+    },
+    {
+      "id": "or-numtext_space",
+      "tab": "Cases",
+      "formula": "=OR(In!F2)",
+      "cell": "A581"
+    },
+    {
+      "id": "or-numtext_comma",
+      "tab": "Cases",
+      "formula": "=OR(In!F3)",
+      "cell": "A591"
+    },
+    {
+      "id": "or-numtext_exp",
+      "tab": "Cases",
+      "formula": "=OR(In!F4)",
+      "cell": "A601"
+    },
+    {
+      "id": "or-numtext_pct",
+      "tab": "Cases",
+      "formula": "=OR(In!F5)",
+      "cell": "A611"
+    },
+    {
+      "id": "or-text",
+      "tab": "Cases",
+      "formula": "=OR(In!C1)",
+      "cell": "A621"
+    },
+    {
+      "id": "or-bool",
+      "tab": "Cases",
+      "formula": "=OR(In!D1)",
+      "cell": "A631"
+    },
+    {
+      "id": "or-blank",
+      "tab": "Cases",
+      "formula": "=OR(In!ZZ99)",
+      "cell": "A641"
+    },
+    {
+      "id": "or-empty",
+      "tab": "Cases",
+      "formula": "=OR(In!K1)",
+      "cell": "A651"
+    },
+    {
+      "id": "or-empty_formula",
+      "tab": "Cases",
+      "formula": "=OR(IF(TRUE,\"\",\"\"))",
+      "cell": "A661"
+    },
+    {
+      "id": "or-err_na",
+      "tab": "Cases",
+      "formula": "=OR(In!G1)",
+      "cell": "A671"
+    },
+    {
+      "id": "or-err_div",
+      "tab": "Cases",
+      "formula": "=OR(In!G2)",
+      "cell": "A681"
+    },
+    {
+      "id": "or-date",
+      "tab": "Cases",
+      "formula": "=OR(In!H1)",
+      "cell": "A691"
+    },
+    {
+      "id": "or-range",
+      "tab": "Cases",
+      "formula": "=OR(In!N1:N3)",
+      "cell": "A701"
+    },
+    {
+      "id": "not-true",
+      "tab": "Cases",
+      "formula": "=NOT(FALSE)",
+      "cell": "A711"
+    },
+    {
+      "id": "not-false",
+      "tab": "Cases",
+      "formula": "=NOT(1)",
+      "cell": "A721"
+    },
+    {
+      "id": "not-num",
+      "tab": "Cases",
+      "formula": "=NOT(In!A1)",
+      "cell": "A731"
+    },
+    {
+      "id": "not-numtext",
+      "tab": "Cases",
+      "formula": "=NOT(In!F1)",
+      "cell": "A741"
+    },
+    {
+      "id": "not-numtext_space",
+      "tab": "Cases",
+      "formula": "=NOT(In!F2)",
+      "cell": "A751"
+    },
+    {
+      "id": "not-numtext_comma",
+      "tab": "Cases",
+      "formula": "=NOT(In!F3)",
+      "cell": "A761"
+    },
+    {
+      "id": "not-numtext_exp",
+      "tab": "Cases",
+      "formula": "=NOT(In!F4)",
+      "cell": "A771"
+    },
+    {
+      "id": "not-numtext_pct",
+      "tab": "Cases",
+      "formula": "=NOT(In!F5)",
+      "cell": "A781"
+    },
+    {
+      "id": "not-text",
+      "tab": "Cases",
+      "formula": "=NOT(In!C1)",
+      "cell": "A791"
+    },
+    {
+      "id": "not-bool",
+      "tab": "Cases",
+      "formula": "=NOT(In!D1)",
+      "cell": "A801"
+    },
+    {
+      "id": "not-blank",
+      "tab": "Cases",
+      "formula": "=NOT(In!ZZ99)",
+      "cell": "A811"
+    },
+    {
+      "id": "not-empty",
+      "tab": "Cases",
+      "formula": "=NOT(In!K1)",
+      "cell": "A821"
+    },
+    {
+      "id": "not-empty_formula",
+      "tab": "Cases",
+      "formula": "=NOT(IF(TRUE,\"\",\"\"))",
+      "cell": "A831"
+    },
+    {
+      "id": "not-err_na",
+      "tab": "Cases",
+      "formula": "=NOT(In!G1)",
+      "cell": "A841"
+    },
+    {
+      "id": "not-err_div",
+      "tab": "Cases",
+      "formula": "=NOT(In!G2)",
+      "cell": "A851"
+    },
+    {
+      "id": "not-date",
+      "tab": "Cases",
+      "formula": "=NOT(In!H1)",
+      "cell": "A861"
+    },
+    {
+      "id": "isnumber-num",
+      "tab": "Cases",
+      "formula": "=ISNUMBER(In!A1)",
+      "cell": "A871"
+    },
+    {
+      "id": "isnumber-numtext",
+      "tab": "Cases",
+      "formula": "=ISNUMBER(In!F1)",
+      "cell": "A881"
+    },
+    {
+      "id": "isnumber-numtext_space",
+      "tab": "Cases",
+      "formula": "=ISNUMBER(In!F2)",
+      "cell": "A891"
+    },
+    {
+      "id": "isnumber-numtext_comma",
+      "tab": "Cases",
+      "formula": "=ISNUMBER(In!F3)",
+      "cell": "A901"
+    },
+    {
+      "id": "isnumber-numtext_exp",
+      "tab": "Cases",
+      "formula": "=ISNUMBER(In!F4)",
+      "cell": "A911"
+    },
+    {
+      "id": "isnumber-numtext_pct",
+      "tab": "Cases",
+      "formula": "=ISNUMBER(In!F5)",
+      "cell": "A921"
+    },
+    {
+      "id": "isnumber-text",
+      "tab": "Cases",
+      "formula": "=ISNUMBER(In!C1)",
+      "cell": "A931"
+    },
+    {
+      "id": "isnumber-bool",
+      "tab": "Cases",
+      "formula": "=ISNUMBER(In!D1)",
+      "cell": "A941"
+    },
+    {
+      "id": "isnumber-blank",
+      "tab": "Cases",
+      "formula": "=ISNUMBER(In!ZZ99)",
+      "cell": "A951"
+    },
+    {
+      "id": "isnumber-empty",
+      "tab": "Cases",
+      "formula": "=ISNUMBER(In!K1)",
+      "cell": "A961"
+    },
+    {
+      "id": "isnumber-empty_formula",
+      "tab": "Cases",
+      "formula": "=ISNUMBER(IF(TRUE,\"\",\"\"))",
+      "cell": "A971"
+    },
+    {
+      "id": "isnumber-err_na",
+      "tab": "Cases",
+      "formula": "=ISNUMBER(In!G1)",
+      "cell": "A981"
+    },
+    {
+      "id": "isnumber-err_div",
+      "tab": "Cases",
+      "formula": "=ISNUMBER(In!G2)",
+      "cell": "A991"
+    },
+    {
+      "id": "isnumber-date",
+      "tab": "Cases",
+      "formula": "=ISNUMBER(In!H1)",
+      "cell": "A1001"
+    },
+    {
+      "id": "isnumber-ok",
+      "tab": "Cases",
+      "formula": "=ISNUMBER(In!A1)",
+      "cell": "A1011"
+    },
+    {
+      "id": "isnumber-plain-text",
+      "tab": "Cases",
+      "formula": "=ISNUMBER(In!C1)",
+      "cell": "A1021"
+    },
+    {
+      "id": "counta-nums",
+      "tab": "Cases",
+      "formula": "=COUNTA(In!A1:A3)",
+      "cell": "A1031"
+    },
+    {
+      "id": "counta-blank-and-empty",
+      "tab": "Cases",
+      "formula": "=COUNTA(In!K1,In!ZZ99)",
+      "cell": "A1041"
+    },
+    {
+      "id": "counta-num",
+      "tab": "Cases",
+      "formula": "=COUNTA(In!A1)",
+      "cell": "A1051"
+    },
+    {
+      "id": "counta-numtext",
+      "tab": "Cases",
+      "formula": "=COUNTA(In!F1)",
+      "cell": "A1061"
+    },
+    {
+      "id": "counta-numtext_space",
+      "tab": "Cases",
+      "formula": "=COUNTA(In!F2)",
+      "cell": "A1071"
+    },
+    {
+      "id": "counta-numtext_comma",
+      "tab": "Cases",
+      "formula": "=COUNTA(In!F3)",
+      "cell": "A1081"
+    },
+    {
+      "id": "counta-numtext_exp",
+      "tab": "Cases",
+      "formula": "=COUNTA(In!F4)",
+      "cell": "A1091"
+    },
+    {
+      "id": "counta-numtext_pct",
+      "tab": "Cases",
+      "formula": "=COUNTA(In!F5)",
+      "cell": "A1101"
+    },
+    {
+      "id": "counta-text",
+      "tab": "Cases",
+      "formula": "=COUNTA(In!C1)",
+      "cell": "A1111"
+    },
+    {
+      "id": "counta-bool",
+      "tab": "Cases",
+      "formula": "=COUNTA(In!D1)",
+      "cell": "A1121"
+    },
+    {
+      "id": "counta-blank",
+      "tab": "Cases",
+      "formula": "=COUNTA(In!ZZ99)",
+      "cell": "A1131"
+    },
+    {
+      "id": "counta-empty",
+      "tab": "Cases",
+      "formula": "=COUNTA(In!K1)",
+      "cell": "A1141"
+    },
+    {
+      "id": "counta-empty_formula",
+      "tab": "Cases",
+      "formula": "=COUNTA(IF(TRUE,\"\",\"\"))",
+      "cell": "A1151"
+    },
+    {
+      "id": "counta-err_na",
+      "tab": "Cases",
+      "formula": "=COUNTA(In!G1)",
+      "cell": "A1161"
+    },
+    {
+      "id": "counta-err_div",
+      "tab": "Cases",
+      "formula": "=COUNTA(In!G2)",
+      "cell": "A1171"
+    },
+    {
+      "id": "counta-date",
+      "tab": "Cases",
+      "formula": "=COUNTA(In!H1)",
+      "cell": "A1181"
+    },
+    {
+      "id": "counta-range-mixed",
+      "tab": "Cases",
+      "formula": "=COUNTA(In!E1:E8)",
+      "cell": "A1191"
+    },
+    {
+      "id": "counta-range-whole_col",
+      "tab": "Cases",
+      "formula": "=COUNTA(In!A:A)",
+      "cell": "A1201"
+    },
+    {
+      "id": "counta-range-one_cell",
+      "tab": "Cases",
+      "formula": "=COUNTA(In!A1:A1)",
+      "cell": "A1211"
+    },
+    {
+      "id": "counta-range-other_tab",
+      "tab": "Cases",
+      "formula": "=COUNTA(In2!A1:A4)",
+      "cell": "A1221"
+    },
+    {
+      "id": "counta-range-nums",
+      "tab": "Cases",
+      "formula": "=COUNTA(In!A1:A8)",
+      "cell": "A1231"
+    },
+    {
+      "id": "sum-basic",
+      "tab": "Cases",
+      "formula": "=SUM(In!A1:A3)",
+      "cell": "A1241"
+    },
+    {
+      "id": "sum-direct",
+      "tab": "Cases",
+      "formula": "=SUM(1,2,3)",
+      "cell": "A1251"
+    },
+    {
+      "id": "sum-num",
+      "tab": "Cases",
+      "formula": "=SUM(In!A1)",
+      "cell": "A1261"
+    },
+    {
+      "id": "sum-numtext",
+      "tab": "Cases",
+      "formula": "=SUM(In!F1)",
+      "cell": "A1271"
+    },
+    {
+      "id": "sum-numtext_space",
+      "tab": "Cases",
+      "formula": "=SUM(In!F2)",
+      "cell": "A1281"
+    },
+    {
+      "id": "sum-numtext_comma",
+      "tab": "Cases",
+      "formula": "=SUM(In!F3)",
+      "cell": "A1291"
+    },
+    {
+      "id": "sum-numtext_exp",
+      "tab": "Cases",
+      "formula": "=SUM(In!F4)",
+      "cell": "A1301"
+    },
+    {
+      "id": "sum-numtext_pct",
+      "tab": "Cases",
+      "formula": "=SUM(In!F5)",
+      "cell": "A1311"
+    },
+    {
+      "id": "sum-text",
+      "tab": "Cases",
+      "formula": "=SUM(In!C1)",
+      "cell": "A1321"
+    },
+    {
+      "id": "sum-bool",
+      "tab": "Cases",
+      "formula": "=SUM(In!D1)",
+      "cell": "A1331"
+    },
+    {
+      "id": "sum-blank",
+      "tab": "Cases",
+      "formula": "=SUM(In!ZZ99)",
+      "cell": "A1341"
+    },
+    {
+      "id": "sum-empty",
+      "tab": "Cases",
+      "formula": "=SUM(In!K1)",
+      "cell": "A1351"
+    },
+    {
+      "id": "sum-empty_formula",
+      "tab": "Cases",
+      "formula": "=SUM(IF(TRUE,\"\",\"\"))",
+      "cell": "A1361"
+    },
+    {
+      "id": "sum-err_na",
+      "tab": "Cases",
+      "formula": "=SUM(In!G1)",
+      "cell": "A1371"
+    },
+    {
+      "id": "sum-err_div",
+      "tab": "Cases",
+      "formula": "=SUM(In!G2)",
+      "cell": "A1381"
+    },
+    {
+      "id": "sum-date",
+      "tab": "Cases",
+      "formula": "=SUM(In!H1)",
+      "cell": "A1391"
+    },
+    {
+      "id": "sum-range-mixed",
+      "tab": "Cases",
+      "formula": "=SUM(In!E1:E8)",
+      "cell": "A1401"
+    },
+    {
+      "id": "sum-range-whole_col",
+      "tab": "Cases",
+      "formula": "=SUM(In!A:A)",
+      "cell": "A1411"
+    },
+    {
+      "id": "sum-range-one_cell",
+      "tab": "Cases",
+      "formula": "=SUM(In!A1:A1)",
+      "cell": "A1421"
+    },
+    {
+      "id": "sum-range-other_tab",
+      "tab": "Cases",
+      "formula": "=SUM(In2!A1:A4)",
+      "cell": "A1431"
+    },
+    {
+      "id": "sum-range-nums",
+      "tab": "Cases",
+      "formula": "=SUM(In!A1:A8)",
+      "cell": "A1441"
+    },
+    {
+      "id": "sum-float",
+      "tab": "Cases",
+      "formula": "=SUM(0.1,0.2)",
+      "cell": "A1451"
+    },
+    {
+      "id": "sum-large",
+      "tab": "Cases",
+      "formula": "=SUM(In!T1)",
+      "cell": "A1461"
+    },
+    {
+      "id": "sum-neg",
+      "tab": "Cases",
+      "formula": "=SUM(In!U1,In!B7)",
+      "cell": "A1471"
+    },
+    {
+      "id": "countif-num",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!A1:A8,3)",
+      "cell": "A1481"
+    },
+    {
+      "id": "countif-gt",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!A1:A8,\">5\")",
+      "cell": "A1491"
+    },
+    {
+      "id": "countif-gte",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!A1:A8,\">=5\")",
+      "cell": "A1501"
+    },
+    {
+      "id": "countif-lt",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!A1:A8,\"<5\")",
+      "cell": "A1511"
+    },
+    {
+      "id": "countif-neq",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!A1:A8,\"<>5\")",
+      "cell": "A1521"
+    },
+    {
+      "id": "countif-eq-text",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!A1:A8,\"5\")",
+      "cell": "A1531"
+    },
+    {
+      "id": "countif-eq-num",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!A1:A8,5)",
+      "cell": "A1541"
+    },
+    {
+      "id": "countif-eq-op",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!A1:A8,\"=5\")",
+      "cell": "A1551"
+    },
+    {
+      "id": "countif-nonblank",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!A1:A8,\"<>\")",
+      "cell": "A1561"
+    },
+    {
+      "id": "countif-blank-op",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!A1:A8,\"=\")",
+      "cell": "A1571"
+    },
+    {
+      "id": "countif-empty-lit",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!E1:E8,\"\")",
+      "cell": "A1581"
+    },
+    {
+      "id": "countif-blank-ref",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!A1:A8,In!ZZ99)",
+      "cell": "A1591"
+    },
+    {
+      "id": "countif-star",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!C1:C8,\"a*\")",
+      "cell": "A1601"
+    },
+    {
+      "id": "countif-q",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!S1:S3,\"?b\")",
+      "cell": "A1611"
+    },
+    {
+      "id": "countif-tilde",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!S1:S4,\"~*\")",
+      "cell": "A1621"
+    },
+    {
+      "id": "countif-case",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!C1:C8,\"A\")",
+      "cell": "A1631"
+    },
+    {
+      "id": "countif-numtext-vs-num",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!A1:A8,\"5\")",
+      "cell": "A1641"
+    },
+    {
+      "id": "countif-date",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!H1:H1,\"2026-11-26\")",
+      "cell": "A1651"
+    },
+    {
+      "id": "countif-bool",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!D1:D4,TRUE)",
+      "cell": "A1661"
+    },
+    {
+      "id": "countif-bool-text",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!D1:D4,\"TRUE\")",
+      "cell": "A1671"
+    },
+    {
+      "id": "countif-crit-num",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!A1:A8,In!A1)",
+      "cell": "A1681"
+    },
+    {
+      "id": "countif-crit-numtext",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!A1:A8,In!F1)",
+      "cell": "A1691"
+    },
+    {
+      "id": "countif-crit-numtext_space",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!A1:A8,In!F2)",
+      "cell": "A1701"
+    },
+    {
+      "id": "countif-crit-numtext_comma",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!A1:A8,In!F3)",
+      "cell": "A1711"
+    },
+    {
+      "id": "countif-crit-numtext_exp",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!A1:A8,In!F4)",
+      "cell": "A1721"
+    },
+    {
+      "id": "countif-crit-numtext_pct",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!A1:A8,In!F5)",
+      "cell": "A1731"
+    },
+    {
+      "id": "countif-crit-text",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!A1:A8,In!C1)",
+      "cell": "A1741"
+    },
+    {
+      "id": "countif-crit-bool",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!A1:A8,In!D1)",
+      "cell": "A1751"
+    },
+    {
+      "id": "countif-crit-blank",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!A1:A8,In!ZZ99)",
+      "cell": "A1761"
+    },
+    {
+      "id": "countif-crit-empty",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!A1:A8,In!K1)",
+      "cell": "A1771"
+    },
+    {
+      "id": "countif-crit-empty_formula",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!A1:A8,IF(TRUE,\"\",\"\"))",
+      "cell": "A1781"
+    },
+    {
+      "id": "countif-crit-err_na",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!A1:A8,In!G1)",
+      "cell": "A1791"
+    },
+    {
+      "id": "countif-crit-err_div",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!A1:A8,In!G2)",
+      "cell": "A1801"
+    },
+    {
+      "id": "countif-crit-date",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!A1:A8,In!H1)",
+      "cell": "A1811"
+    },
+    {
+      "id": "countif-mixed-range",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!E1:E8,\">0\")",
+      "cell": "A1821"
+    },
+    {
+      "id": "countif-whole-col",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!A:A,1)",
+      "cell": "A1831"
+    },
+    {
+      "id": "countif-one-cell",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!A1:A1,1)",
+      "cell": "A1841"
+    },
+    {
+      "id": "countif-other-tab",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In2!A1:A4,100)",
+      "cell": "A1851"
+    },
+    {
+      "id": "countif-err",
+      "tab": "Cases",
+      "formula": "=COUNTIF(In!A1:A8,In!G1)",
+      "cell": "A1861"
+    },
+    {
+      "id": "countifs-two",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!A1:A8,\">=2\",In!A1:A8,\"<=4\")",
+      "cell": "A1871"
+    },
+    {
+      "id": "countifs-gt",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!A1:A8,\">5\")",
+      "cell": "A1881"
+    },
+    {
+      "id": "countifs-gte",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!A1:A8,\">=5\")",
+      "cell": "A1891"
+    },
+    {
+      "id": "countifs-lt",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!A1:A8,\"<5\")",
+      "cell": "A1901"
+    },
+    {
+      "id": "countifs-neq",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!A1:A8,\"<>5\")",
+      "cell": "A1911"
+    },
+    {
+      "id": "countifs-eq-text",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!A1:A8,\"5\")",
+      "cell": "A1921"
+    },
+    {
+      "id": "countifs-eq-num",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!A1:A8,5)",
+      "cell": "A1931"
+    },
+    {
+      "id": "countifs-eq-op",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!A1:A8,\"=5\")",
+      "cell": "A1941"
+    },
+    {
+      "id": "countifs-nonblank",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!A1:A8,\"<>\")",
+      "cell": "A1951"
+    },
+    {
+      "id": "countifs-blank-op",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!A1:A8,\"=\")",
+      "cell": "A1961"
+    },
+    {
+      "id": "countifs-empty-lit",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!E1:E8,\"\")",
+      "cell": "A1971"
+    },
+    {
+      "id": "countifs-blank-ref",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!A1:A8,In!ZZ99)",
+      "cell": "A1981"
+    },
+    {
+      "id": "countifs-star",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!C1:C8,\"a*\")",
+      "cell": "A1991"
+    },
+    {
+      "id": "countifs-q",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!S1:S3,\"a?c\")",
+      "cell": "A2001"
+    },
+    {
+      "id": "countifs-tilde",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!S1:S4,\"~*\")",
+      "cell": "A2011"
+    },
+    {
+      "id": "countifs-case",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!C1:C8,\"A\")",
+      "cell": "A2021"
+    },
+    {
+      "id": "countifs-numtext",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!Q1:Q2,\"5\")",
+      "cell": "A2031"
+    },
+    {
+      "id": "countifs-date",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!H1:H1,\"2026-11-26\")",
+      "cell": "A2041"
+    },
+    {
+      "id": "countifs-bool",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!D1:D4,TRUE)",
+      "cell": "A2051"
+    },
+    {
+      "id": "countifs-bool-text",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!D1:D4,\"TRUE\")",
+      "cell": "A2061"
+    },
+    {
+      "id": "countifs-size-mismatch",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!A1:A8,\">1\",In!B1:B3,\">0\")",
+      "cell": "A2071"
+    },
+    {
+      "id": "countifs-other-tab",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In2!A1:A4,\">=200\")",
+      "cell": "A2081"
+    },
+    {
+      "id": "countifs-one-cell",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!A1:A1,1)",
+      "cell": "A2091"
+    },
+    {
+      "id": "countifs-whole-col",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!A:A,1)",
+      "cell": "A2101"
+    },
+    {
+      "id": "countifs-err",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!A1:A8,In!G1)",
+      "cell": "A2111"
+    },
+    {
+      "id": "countifs-crit-num",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!A1:A8,In!A1)",
+      "cell": "A2121"
+    },
+    {
+      "id": "countifs-crit-numtext",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!A1:A8,In!F1)",
+      "cell": "A2131"
+    },
+    {
+      "id": "countifs-crit-numtext_space",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!A1:A8,In!F2)",
+      "cell": "A2141"
+    },
+    {
+      "id": "countifs-crit-numtext_comma",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!A1:A8,In!F3)",
+      "cell": "A2151"
+    },
+    {
+      "id": "countifs-crit-numtext_exp",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!A1:A8,In!F4)",
+      "cell": "A2161"
+    },
+    {
+      "id": "countifs-crit-numtext_pct",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!A1:A8,In!F5)",
+      "cell": "A2171"
+    },
+    {
+      "id": "countifs-crit-text",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!A1:A8,In!C1)",
+      "cell": "A2181"
+    },
+    {
+      "id": "countifs-crit-bool",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!A1:A8,In!D1)",
+      "cell": "A2191"
+    },
+    {
+      "id": "countifs-crit-blank",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!A1:A8,In!ZZ99)",
+      "cell": "A2201"
+    },
+    {
+      "id": "countifs-crit-empty",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!A1:A8,In!K1)",
+      "cell": "A2211"
+    },
+    {
+      "id": "countifs-crit-empty_formula",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!A1:A8,IF(TRUE,\"\",\"\"))",
+      "cell": "A2221"
+    },
+    {
+      "id": "countifs-crit-err_na",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!A1:A8,In!G1)",
+      "cell": "A2231"
+    },
+    {
+      "id": "countifs-crit-err_div",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!A1:A8,In!G2)",
+      "cell": "A2241"
+    },
+    {
+      "id": "countifs-crit-date",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In!A1:A8,In!H1)",
+      "cell": "A2251"
+    },
+    {
+      "id": "sumif-basic",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!A1:A8,\">=3\")",
+      "cell": "A2261"
+    },
+    {
+      "id": "sumif-sum-range",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!A1:A8,\">=2\",In!B1:B8)",
+      "cell": "A2271"
+    },
+    {
+      "id": "sumif-gt",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!A1:A8,\">5\")",
+      "cell": "A2281"
+    },
+    {
+      "id": "sumif-gte",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!A1:A8,\">=5\")",
+      "cell": "A2291"
+    },
+    {
+      "id": "sumif-lt",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!A1:A8,\"<5\")",
+      "cell": "A2301"
+    },
+    {
+      "id": "sumif-neq",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!A1:A8,\"<>5\")",
+      "cell": "A2311"
+    },
+    {
+      "id": "sumif-eq-text",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!A1:A8,\"5\")",
+      "cell": "A2321"
+    },
+    {
+      "id": "sumif-eq-num",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!A1:A8,5)",
+      "cell": "A2331"
+    },
+    {
+      "id": "sumif-eq-op",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!A1:A8,\"=5\")",
+      "cell": "A2341"
+    },
+    {
+      "id": "sumif-nonblank",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!A1:A8,\"<>\")",
+      "cell": "A2351"
+    },
+    {
+      "id": "sumif-blank-op",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!A1:A8,\"=\")",
+      "cell": "A2361"
+    },
+    {
+      "id": "sumif-empty-lit",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!E1:E8,\"\")",
+      "cell": "A2371"
+    },
+    {
+      "id": "sumif-blank-ref",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!A1:A8,In!ZZ99)",
+      "cell": "A2381"
+    },
+    {
+      "id": "sumif-star",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!C1:C8,\"a*\",In!A1:A8)",
+      "cell": "A2391"
+    },
+    {
+      "id": "sumif-q",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!S1:S3,\"a?c\",In!A1:A3)",
+      "cell": "A2401"
+    },
+    {
+      "id": "sumif-tilde",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!S1:S4,\"~*\",In!A1:A4)",
+      "cell": "A2411"
+    },
+    {
+      "id": "sumif-case",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!C1:C8,\"A\",In!A1:A8)",
+      "cell": "A2421"
+    },
+    {
+      "id": "sumif-numtext",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!Q1:Q2,5,In!A1:A2)",
+      "cell": "A2431"
+    },
+    {
+      "id": "sumif-date",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!H1:H1,\"2026-11-26\",In!A1:A1)",
+      "cell": "A2441"
+    },
+    {
+      "id": "sumif-bool",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!D1:D4,TRUE,In!A1:A4)",
+      "cell": "A2451"
+    },
+    {
+      "id": "sumif-bool-text",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!D1:D4,\"TRUE\",In!A1:A4)",
+      "cell": "A2461"
+    },
+    {
+      "id": "sumif-other-tab",
+      "tab": "Cases",
+      "formula": "=SUMIF(In2!A1:A4,\">=200\")",
+      "cell": "A2471"
+    },
+    {
+      "id": "sumif-one-cell",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!A1:A1,1)",
+      "cell": "A2481"
+    },
+    {
+      "id": "sumif-whole-col",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!A:A,1)",
+      "cell": "A2491"
+    },
+    {
+      "id": "sumif-err",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!A1:A8,In!G1)",
+      "cell": "A2501"
+    },
+    {
+      "id": "sumif-crit-num",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!A1:A8,In!A1)",
+      "cell": "A2511"
+    },
+    {
+      "id": "sumif-crit-numtext",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!A1:A8,In!F1)",
+      "cell": "A2521"
+    },
+    {
+      "id": "sumif-crit-numtext_space",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!A1:A8,In!F2)",
+      "cell": "A2531"
+    },
+    {
+      "id": "sumif-crit-numtext_comma",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!A1:A8,In!F3)",
+      "cell": "A2541"
+    },
+    {
+      "id": "sumif-crit-numtext_exp",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!A1:A8,In!F4)",
+      "cell": "A2551"
+    },
+    {
+      "id": "sumif-crit-numtext_pct",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!A1:A8,In!F5)",
+      "cell": "A2561"
+    },
+    {
+      "id": "sumif-crit-text",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!A1:A8,In!C1)",
+      "cell": "A2571"
+    },
+    {
+      "id": "sumif-crit-bool",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!A1:A8,In!D1)",
+      "cell": "A2581"
+    },
+    {
+      "id": "sumif-crit-blank",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!A1:A8,In!ZZ99)",
+      "cell": "A2591"
+    },
+    {
+      "id": "sumif-crit-empty",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!A1:A8,In!K1)",
+      "cell": "A2601"
+    },
+    {
+      "id": "sumif-crit-empty_formula",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!A1:A8,IF(TRUE,\"\",\"\"))",
+      "cell": "A2611"
+    },
+    {
+      "id": "sumif-crit-err_na",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!A1:A8,In!G1)",
+      "cell": "A2621"
+    },
+    {
+      "id": "sumif-crit-err_div",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!A1:A8,In!G2)",
+      "cell": "A2631"
+    },
+    {
+      "id": "sumif-crit-date",
+      "tab": "Cases",
+      "formula": "=SUMIF(In!A1:A8,In!H1)",
+      "cell": "A2641"
+    },
+    {
+      "id": "sumifs-two",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,\">=2\",In!A1:A8,\"<=4\")",
+      "cell": "A2651"
+    },
+    {
+      "id": "sumifs-gt",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,\">5\")",
+      "cell": "A2661"
+    },
+    {
+      "id": "sumifs-gte",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,\">=5\")",
+      "cell": "A2671"
+    },
+    {
+      "id": "sumifs-lt",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,\"<5\")",
+      "cell": "A2681"
+    },
+    {
+      "id": "sumifs-neq",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,\"<>5\")",
+      "cell": "A2691"
+    },
+    {
+      "id": "sumifs-eq-text",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,\"5\")",
+      "cell": "A2701"
+    },
+    {
+      "id": "sumifs-eq-num",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,5)",
+      "cell": "A2711"
+    },
+    {
+      "id": "sumifs-eq-op",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,\"=5\")",
+      "cell": "A2721"
+    },
+    {
+      "id": "sumifs-nonblank",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,\"<>\")",
+      "cell": "A2731"
+    },
+    {
+      "id": "sumifs-blank-op",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,\"=\")",
+      "cell": "A2741"
+    },
+    {
+      "id": "sumifs-empty-lit",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!A1:A8,In!E1:E8,\"\")",
+      "cell": "A2751"
+    },
+    {
+      "id": "sumifs-blank-ref",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,In!ZZ99)",
+      "cell": "A2761"
+    },
+    {
+      "id": "sumifs-star",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!A1:A8,In!C1:C8,\"a*\")",
+      "cell": "A2771"
+    },
+    {
+      "id": "sumifs-q",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!A1:A3,In!S1:S3,\"a?c\")",
+      "cell": "A2781"
+    },
+    {
+      "id": "sumifs-tilde",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!A1:A4,In!S1:S4,\"~*\")",
+      "cell": "A2791"
+    },
+    {
+      "id": "sumifs-case",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!A1:A8,In!C1:C8,\"A\")",
+      "cell": "A2801"
+    },
+    {
+      "id": "sumifs-numtext",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!A1:A2,In!Q1:Q2,\"5\")",
+      "cell": "A2811"
+    },
+    {
+      "id": "sumifs-date",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!A1:A1,In!H1:H1,\"2026-11-26\")",
+      "cell": "A2821"
+    },
+    {
+      "id": "sumifs-bool",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!A1:A4,In!D1:D4,TRUE)",
+      "cell": "A2831"
+    },
+    {
+      "id": "sumifs-bool-text",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!A1:A4,In!D1:D4,\"TRUE\")",
+      "cell": "A2841"
+    },
+    {
+      "id": "sumifs-size-mismatch",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A3,\">1\")",
+      "cell": "A2851"
+    },
+    {
+      "id": "sumifs-other-tab",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In2!A1:A4,In2!A1:A4,\">=200\")",
+      "cell": "A2861"
+    },
+    {
+      "id": "sumifs-one-cell",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!A1:A1,In!A1:A1,1)",
+      "cell": "A2871"
+    },
+    {
+      "id": "sumifs-whole-col",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!A:A,In!A:A,1)",
+      "cell": "A2881"
+    },
+    {
+      "id": "sumifs-err",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,In!G1)",
+      "cell": "A2891"
+    },
+    {
+      "id": "sumifs-crit-num",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,In!A1)",
+      "cell": "A2901"
+    },
+    {
+      "id": "sumifs-crit-numtext",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,In!F1)",
+      "cell": "A2911"
+    },
+    {
+      "id": "sumifs-crit-numtext_space",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,In!F2)",
+      "cell": "A2921"
+    },
+    {
+      "id": "sumifs-crit-numtext_comma",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,In!F3)",
+      "cell": "A2931"
+    },
+    {
+      "id": "sumifs-crit-numtext_exp",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,In!F4)",
+      "cell": "A2941"
+    },
+    {
+      "id": "sumifs-crit-numtext_pct",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,In!F5)",
+      "cell": "A2951"
+    },
+    {
+      "id": "sumifs-crit-text",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,In!C1)",
+      "cell": "A2961"
+    },
+    {
+      "id": "sumifs-crit-bool",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,In!D1)",
+      "cell": "A2971"
+    },
+    {
+      "id": "sumifs-crit-blank",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,In!ZZ99)",
+      "cell": "A2981"
+    },
+    {
+      "id": "sumifs-crit-empty",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,In!K1)",
+      "cell": "A2991"
+    },
+    {
+      "id": "sumifs-crit-empty_formula",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,IF(TRUE,\"\",\"\"))",
+      "cell": "A3001"
+    },
+    {
+      "id": "sumifs-crit-err_na",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,In!G1)",
+      "cell": "A3011"
+    },
+    {
+      "id": "sumifs-crit-err_div",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,In!G2)",
+      "cell": "A3021"
+    },
+    {
+      "id": "sumifs-crit-date",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In!B1:B8,In!A1:A8,In!H1)",
+      "cell": "A3031"
+    },
+    {
+      "id": "vlookup-exact",
+      "tab": "Cases",
+      "formula": "=VLOOKUP(3,In!I1:J5,2,FALSE)",
+      "cell": "A3041"
+    },
+    {
+      "id": "vlookup-approx",
+      "tab": "Cases",
+      "formula": "=VLOOKUP(6,In!I1:J5,2,TRUE)",
+      "cell": "A3051"
+    },
+    {
+      "id": "vlookup-approx-unsorted",
+      "tab": "Cases",
+      "formula": "=VLOOKUP(4,In!M1:M4,1,TRUE)",
+      "cell": "A3061"
+    },
+    {
+      "id": "vlookup-blank-key",
+      "tab": "Cases",
+      "formula": "=VLOOKUP(In!ZZ99,In!I1:J5,2,FALSE)",
+      "cell": "A3071"
+    },
+    {
+      "id": "vlookup-num-vs-text",
+      "tab": "Cases",
+      "formula": "=VLOOKUP(\"5\",In!I1:J5,2,FALSE)",
+      "cell": "A3081"
+    },
+    {
+      "id": "vlookup-text-vs-num",
+      "tab": "Cases",
+      "formula": "=VLOOKUP(5,In!Q1:Q2,1,FALSE)",
+      "cell": "A3091"
+    },
+    {
+      "id": "vlookup-case",
+      "tab": "Cases",
+      "formula": "=VLOOKUP(\"C\",In!J1:J5,1,FALSE)",
+      "cell": "A3101"
+    },
+    {
+      "id": "vlookup-wild",
+      "tab": "Cases",
+      "formula": "=VLOOKUP(\"a*\",In!J1:J5,1,FALSE)",
+      "cell": "A3111"
+    },
+    {
+      "id": "vlookup-col0",
+      "tab": "Cases",
+      "formula": "=VLOOKUP(1,In!I1:J5,0,FALSE)",
+      "cell": "A3121"
+    },
+    {
+      "id": "vlookup-col-out",
+      "tab": "Cases",
+      "formula": "=VLOOKUP(1,In!I1:J5,9,FALSE)",
+      "cell": "A3131"
+    },
+    {
+      "id": "vlookup-col-frac",
+      "tab": "Cases",
+      "formula": "=VLOOKUP(1,In!I1:J5,2.9,FALSE)",
+      "cell": "A3141"
+    },
+    {
+      "id": "vlookup-dup",
+      "tab": "Cases",
+      "formula": "=VLOOKUP(1,In!R1:R4,1,FALSE)",
+      "cell": "A3151"
+    },
+    {
+      "id": "vlookup-other-tab",
+      "tab": "Cases",
+      "formula": "=VLOOKUP(100,In2!A1:B4,2,FALSE)",
+      "cell": "A3161"
+    },
+    {
+      "id": "vlookup-one-cell",
+      "tab": "Cases",
+      "formula": "=VLOOKUP(1,In!A1:A1,1,FALSE)",
+      "cell": "A3171"
+    },
+    {
+      "id": "vlookup-whole-col",
+      "tab": "Cases",
+      "formula": "=VLOOKUP(1,In!A:B,2,FALSE)",
+      "cell": "A3181"
+    },
+    {
+      "id": "vlookup-key-num",
+      "tab": "Cases",
+      "formula": "=VLOOKUP(In!A1,In!I1:J5,2,FALSE)",
+      "cell": "A3191"
+    },
+    {
+      "id": "vlookup-key-numtext",
+      "tab": "Cases",
+      "formula": "=VLOOKUP(In!F1,In!I1:J5,2,FALSE)",
+      "cell": "A3201"
+    },
+    {
+      "id": "vlookup-key-numtext_space",
+      "tab": "Cases",
+      "formula": "=VLOOKUP(In!F2,In!I1:J5,2,FALSE)",
+      "cell": "A3211"
+    },
+    {
+      "id": "vlookup-key-numtext_comma",
+      "tab": "Cases",
+      "formula": "=VLOOKUP(In!F3,In!I1:J5,2,FALSE)",
+      "cell": "A3221"
+    },
+    {
+      "id": "vlookup-key-numtext_exp",
+      "tab": "Cases",
+      "formula": "=VLOOKUP(In!F4,In!I1:J5,2,FALSE)",
+      "cell": "A3231"
+    },
+    {
+      "id": "vlookup-key-numtext_pct",
+      "tab": "Cases",
+      "formula": "=VLOOKUP(In!F5,In!I1:J5,2,FALSE)",
+      "cell": "A3241"
+    },
+    {
+      "id": "vlookup-key-text",
+      "tab": "Cases",
+      "formula": "=VLOOKUP(In!C1,In!I1:J5,2,FALSE)",
+      "cell": "A3251"
+    },
+    {
+      "id": "vlookup-key-bool",
+      "tab": "Cases",
+      "formula": "=VLOOKUP(In!D1,In!I1:J5,2,FALSE)",
+      "cell": "A3261"
+    },
+    {
+      "id": "vlookup-key-blank",
+      "tab": "Cases",
+      "formula": "=VLOOKUP(In!ZZ99,In!I1:J5,2,FALSE)",
+      "cell": "A3271"
+    },
+    {
+      "id": "vlookup-key-empty",
+      "tab": "Cases",
+      "formula": "=VLOOKUP(In!K1,In!I1:J5,2,FALSE)",
+      "cell": "A3281"
+    },
+    {
+      "id": "vlookup-key-empty_formula",
+      "tab": "Cases",
+      "formula": "=VLOOKUP(IF(TRUE,\"\",\"\"),In!I1:J5,2,FALSE)",
+      "cell": "A3291"
+    },
+    {
+      "id": "vlookup-key-err_na",
+      "tab": "Cases",
+      "formula": "=VLOOKUP(In!G1,In!I1:J5,2,FALSE)",
+      "cell": "A3301"
+    },
+    {
+      "id": "vlookup-key-err_div",
+      "tab": "Cases",
+      "formula": "=VLOOKUP(In!G2,In!I1:J5,2,FALSE)",
+      "cell": "A3311"
+    },
+    {
+      "id": "vlookup-key-date",
+      "tab": "Cases",
+      "formula": "=VLOOKUP(In!H1,In!I1:J5,2,FALSE)",
+      "cell": "A3321"
+    },
+    {
+      "id": "vlookup-err",
+      "tab": "Cases",
+      "formula": "=VLOOKUP(In!G1,In!I1:J5,2,FALSE)",
+      "cell": "A3331"
+    },
+    {
+      "id": "xlookup-exact",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(3,In!I1:I5,In!J1:J5)",
+      "cell": "A3341"
+    },
+    {
+      "id": "xlookup-approx",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(4,In!I1:I5,In!J1:J5,,-1)",
+      "cell": "A3351"
+    },
+    {
+      "id": "xlookup-unsorted-approx",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(4,In!M1:M4,In!M1:M4,,-1)",
+      "cell": "A3361"
+    },
+    {
+      "id": "xlookup-blank-key",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(In!ZZ99,In!I1:I5,In!J1:J5,\"nf\")",
+      "cell": "A3371"
+    },
+    {
+      "id": "xlookup-num-vs-text",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(\"5\",In!I1:I5,In!J1:J5)",
+      "cell": "A3381"
+    },
+    {
+      "id": "xlookup-text-vs-num",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(5,In!Q1:Q2,In!Q1:Q2)",
+      "cell": "A3391"
+    },
+    {
+      "id": "xlookup-case",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(\"C\",In!J1:J5,In!I1:I5)",
+      "cell": "A3401"
+    },
+    {
+      "id": "xlookup-wild",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(\"a*\",In!J1:J5,In!I1:I5,,2)",
+      "cell": "A3411"
+    },
+    {
+      "id": "xlookup-mode0",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(3,In!I1:I5,In!J1:J5,,0)",
+      "cell": "A3421"
+    },
+    {
+      "id": "xlookup-mode-1",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(6,In!I1:I5,In!J1:J5,,-1)",
+      "cell": "A3431"
+    },
+    {
+      "id": "xlookup-mode1",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(6,In!I1:I5,In!J1:J5,,1)",
+      "cell": "A3441"
+    },
+    {
+      "id": "xlookup-mode2",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(\"a*\",In!J1:J5,In!I1:I5,,2)",
+      "cell": "A3451"
+    },
+    {
+      "id": "xlookup-search1",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(1,In!R1:R4,In!R1:R4,,0,1)",
+      "cell": "A3461"
+    },
+    {
+      "id": "xlookup-search-1",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(1,In!R1:R4,In!R1:R4,,0,-1)",
+      "cell": "A3471"
+    },
+    {
+      "id": "xlookup-notfound",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(99,In!I1:I5,In!J1:J5,\"missing\")",
+      "cell": "A3481"
+    },
+    {
+      "id": "xlookup-notfound-na",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(99,In!I1:I5,In!J1:J5)",
+      "cell": "A3491"
+    },
+    {
+      "id": "xlookup-return-2d",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(1,In!I1:I5,In!I1:J5)",
+      "cell": "A3501"
+    },
+    {
+      "id": "xlookup-other-tab",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(100,In2!A1:A4,In2!B1:B4)",
+      "cell": "A3511"
+    },
+    {
+      "id": "xlookup-one-cell",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(1,In!A1:A1,In!A1:A1)",
+      "cell": "A3521"
+    },
+    {
+      "id": "xlookup-key-num",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(In!A1,In!I1:I5,In!J1:J5)",
+      "cell": "A3531"
+    },
+    {
+      "id": "xlookup-key-numtext",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(In!F1,In!I1:I5,In!J1:J5)",
+      "cell": "A3541"
+    },
+    {
+      "id": "xlookup-key-numtext_space",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(In!F2,In!I1:I5,In!J1:J5)",
+      "cell": "A3551"
+    },
+    {
+      "id": "xlookup-key-numtext_comma",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(In!F3,In!I1:I5,In!J1:J5)",
+      "cell": "A3561"
+    },
+    {
+      "id": "xlookup-key-numtext_exp",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(In!F4,In!I1:I5,In!J1:J5)",
+      "cell": "A3571"
+    },
+    {
+      "id": "xlookup-key-numtext_pct",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(In!F5,In!I1:I5,In!J1:J5)",
+      "cell": "A3581"
+    },
+    {
+      "id": "xlookup-key-text",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(In!C1,In!I1:I5,In!J1:J5)",
+      "cell": "A3591"
+    },
+    {
+      "id": "xlookup-key-bool",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(In!D1,In!I1:I5,In!J1:J5)",
+      "cell": "A3601"
+    },
+    {
+      "id": "xlookup-key-blank",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(In!ZZ99,In!I1:I5,In!J1:J5)",
+      "cell": "A3611"
+    },
+    {
+      "id": "xlookup-key-empty",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(In!K1,In!I1:I5,In!J1:J5)",
+      "cell": "A3621"
+    },
+    {
+      "id": "xlookup-key-empty_formula",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(IF(TRUE,\"\",\"\"),In!I1:I5,In!J1:J5)",
+      "cell": "A3631"
+    },
+    {
+      "id": "xlookup-key-err_na",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(In!G1,In!I1:I5,In!J1:J5)",
+      "cell": "A3641"
+    },
+    {
+      "id": "xlookup-key-err_div",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(In!G2,In!I1:I5,In!J1:J5)",
+      "cell": "A3651"
+    },
+    {
+      "id": "xlookup-key-date",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(In!H1,In!I1:I5,In!J1:J5)",
+      "cell": "A3661"
+    },
+    {
+      "id": "xlookup-err",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(In!G1,In!I1:I5,In!J1:J5)",
+      "cell": "A3671"
+    },
+    {
+      "id": "trunc-int",
+      "tab": "Cases",
+      "formula": "=TRUNC(In!B8)",
+      "cell": "A3681"
+    },
+    {
+      "id": "trunc-places",
+      "tab": "Cases",
+      "formula": "=TRUNC(In!V1,2)",
+      "cell": "A3691"
+    },
+    {
+      "id": "trunc-neg-num",
+      "tab": "Cases",
+      "formula": "=TRUNC(In!U1)",
+      "cell": "A3701"
+    },
+    {
+      "id": "trunc-neg-digits",
+      "tab": "Cases",
+      "formula": "=TRUNC(1234,-2)",
+      "cell": "A3711"
+    },
+    {
+      "id": "trunc-float",
+      "tab": "Cases",
+      "formula": "=TRUNC(0.1+0.2,1)",
+      "cell": "A3721"
+    },
+    {
+      "id": "trunc-large",
+      "tab": "Cases",
+      "formula": "=TRUNC(In!T1)",
+      "cell": "A3731"
+    },
+    {
+      "id": "trunc-num",
+      "tab": "Cases",
+      "formula": "=TRUNC(In!A1)",
+      "cell": "A3741"
+    },
+    {
+      "id": "trunc-numtext",
+      "tab": "Cases",
+      "formula": "=TRUNC(In!F1)",
+      "cell": "A3751"
+    },
+    {
+      "id": "trunc-numtext_space",
+      "tab": "Cases",
+      "formula": "=TRUNC(In!F2)",
+      "cell": "A3761"
+    },
+    {
+      "id": "trunc-numtext_comma",
+      "tab": "Cases",
+      "formula": "=TRUNC(In!F3)",
+      "cell": "A3771"
+    },
+    {
+      "id": "trunc-numtext_exp",
+      "tab": "Cases",
+      "formula": "=TRUNC(In!F4)",
+      "cell": "A3781"
+    },
+    {
+      "id": "trunc-numtext_pct",
+      "tab": "Cases",
+      "formula": "=TRUNC(In!F5)",
+      "cell": "A3791"
+    },
+    {
+      "id": "trunc-text",
+      "tab": "Cases",
+      "formula": "=TRUNC(In!C1)",
+      "cell": "A3801"
+    },
+    {
+      "id": "trunc-bool",
+      "tab": "Cases",
+      "formula": "=TRUNC(In!D1)",
+      "cell": "A3811"
+    },
+    {
+      "id": "trunc-blank",
+      "tab": "Cases",
+      "formula": "=TRUNC(In!ZZ99)",
+      "cell": "A3821"
+    },
+    {
+      "id": "trunc-empty",
+      "tab": "Cases",
+      "formula": "=TRUNC(In!K1)",
+      "cell": "A3831"
+    },
+    {
+      "id": "trunc-empty_formula",
+      "tab": "Cases",
+      "formula": "=TRUNC(IF(TRUE,\"\",\"\"))",
+      "cell": "A3841"
+    },
+    {
+      "id": "trunc-err_na",
+      "tab": "Cases",
+      "formula": "=TRUNC(In!G1)",
+      "cell": "A3851"
+    },
+    {
+      "id": "trunc-err_div",
+      "tab": "Cases",
+      "formula": "=TRUNC(In!G2)",
+      "cell": "A3861"
+    },
+    {
+      "id": "trunc-date",
+      "tab": "Cases",
+      "formula": "=TRUNC(In!H1)",
+      "cell": "A3871"
+    },
+    {
+      "id": "rounddown-places",
+      "tab": "Cases",
+      "formula": "=ROUNDDOWN(2.675,2)",
+      "cell": "A3881"
+    },
+    {
+      "id": "rounddown-neg-num",
+      "tab": "Cases",
+      "formula": "=ROUNDDOWN(-2.675,2)",
+      "cell": "A3891"
+    },
+    {
+      "id": "rounddown-neg-digits",
+      "tab": "Cases",
+      "formula": "=ROUNDDOWN(1234,-2)",
+      "cell": "A3901"
+    },
+    {
+      "id": "rounddown-float",
+      "tab": "Cases",
+      "formula": "=ROUNDDOWN(0.1+0.2,1)",
+      "cell": "A3911"
+    },
+    {
+      "id": "rounddown-large",
+      "tab": "Cases",
+      "formula": "=ROUNDDOWN(In!T1,0)",
+      "cell": "A3921"
+    },
+    {
+      "id": "rounddown-num",
+      "tab": "Cases",
+      "formula": "=ROUNDDOWN(In!A1,0)",
+      "cell": "A3931"
+    },
+    {
+      "id": "rounddown-numtext",
+      "tab": "Cases",
+      "formula": "=ROUNDDOWN(In!F1,0)",
+      "cell": "A3941"
+    },
+    {
+      "id": "rounddown-numtext_space",
+      "tab": "Cases",
+      "formula": "=ROUNDDOWN(In!F2,0)",
+      "cell": "A3951"
+    },
+    {
+      "id": "rounddown-numtext_comma",
+      "tab": "Cases",
+      "formula": "=ROUNDDOWN(In!F3,0)",
+      "cell": "A3961"
+    },
+    {
+      "id": "rounddown-numtext_exp",
+      "tab": "Cases",
+      "formula": "=ROUNDDOWN(In!F4,0)",
+      "cell": "A3971"
+    },
+    {
+      "id": "rounddown-numtext_pct",
+      "tab": "Cases",
+      "formula": "=ROUNDDOWN(In!F5,0)",
+      "cell": "A3981"
+    },
+    {
+      "id": "rounddown-text",
+      "tab": "Cases",
+      "formula": "=ROUNDDOWN(In!C1,0)",
+      "cell": "A3991"
+    },
+    {
+      "id": "rounddown-bool",
+      "tab": "Cases",
+      "formula": "=ROUNDDOWN(In!D1,0)",
+      "cell": "A4001"
+    },
+    {
+      "id": "rounddown-blank",
+      "tab": "Cases",
+      "formula": "=ROUNDDOWN(In!ZZ99,0)",
+      "cell": "A4011"
+    },
+    {
+      "id": "rounddown-empty",
+      "tab": "Cases",
+      "formula": "=ROUNDDOWN(In!K1,0)",
+      "cell": "A4021"
+    },
+    {
+      "id": "rounddown-empty_formula",
+      "tab": "Cases",
+      "formula": "=ROUNDDOWN(IF(TRUE,\"\",\"\"),0)",
+      "cell": "A4031"
+    },
+    {
+      "id": "rounddown-err_na",
+      "tab": "Cases",
+      "formula": "=ROUNDDOWN(In!G1,0)",
+      "cell": "A4041"
+    },
+    {
+      "id": "rounddown-err_div",
+      "tab": "Cases",
+      "formula": "=ROUNDDOWN(In!G2,0)",
+      "cell": "A4051"
+    },
+    {
+      "id": "rounddown-date",
+      "tab": "Cases",
+      "formula": "=ROUNDDOWN(In!H1,0)",
+      "cell": "A4061"
+    },
+    {
+      "id": "value-number",
+      "tab": "Cases",
+      "formula": "=VALUE(In!A1)",
+      "cell": "A4071"
+    },
+    {
+      "id": "value-empty-lit",
+      "tab": "Cases",
+      "formula": "=VALUE(\"\")",
+      "cell": "A4081"
+    },
+    {
+      "id": "value-abc",
+      "tab": "Cases",
+      "formula": "=VALUE(\"abc\")",
+      "cell": "A4091"
+    },
+    {
+      "id": "value-true",
+      "tab": "Cases",
+      "formula": "=VALUE(TRUE)",
+      "cell": "A4101"
+    },
+    {
+      "id": "value-comma",
+      "tab": "Cases",
+      "formula": "=VALUE(\"1,000\")",
+      "cell": "A4111"
+    },
+    {
+      "id": "value-exp",
+      "tab": "Cases",
+      "formula": "=VALUE(\"1e3\")",
+      "cell": "A4121"
+    },
+    {
+      "id": "value-pct",
+      "tab": "Cases",
+      "formula": "=VALUE(\"12%\")",
+      "cell": "A4131"
+    },
+    {
+      "id": "value-space",
+      "tab": "Cases",
+      "formula": "=VALUE(\" 12 \")",
+      "cell": "A4141"
+    },
+    {
+      "id": "value-date-lit",
+      "tab": "Cases",
+      "formula": "=VALUE(\"2026-11-26\")",
+      "cell": "A4151"
+    },
+    {
+      "id": "value-num",
+      "tab": "Cases",
+      "formula": "=VALUE(In!A1)",
+      "cell": "A4161"
+    },
+    {
+      "id": "value-numtext",
+      "tab": "Cases",
+      "formula": "=VALUE(In!F1)",
+      "cell": "A4171"
+    },
+    {
+      "id": "value-numtext_space",
+      "tab": "Cases",
+      "formula": "=VALUE(In!F2)",
+      "cell": "A4181"
+    },
+    {
+      "id": "value-numtext_comma",
+      "tab": "Cases",
+      "formula": "=VALUE(In!F3)",
+      "cell": "A4191"
+    },
+    {
+      "id": "value-numtext_exp",
+      "tab": "Cases",
+      "formula": "=VALUE(In!F4)",
+      "cell": "A4201"
+    },
+    {
+      "id": "value-numtext_pct",
+      "tab": "Cases",
+      "formula": "=VALUE(In!F5)",
+      "cell": "A4211"
+    },
+    {
+      "id": "value-text",
+      "tab": "Cases",
+      "formula": "=VALUE(In!C1)",
+      "cell": "A4221"
+    },
+    {
+      "id": "value-bool",
+      "tab": "Cases",
+      "formula": "=VALUE(In!D1)",
+      "cell": "A4231"
+    },
+    {
+      "id": "value-blank",
+      "tab": "Cases",
+      "formula": "=VALUE(In!ZZ99)",
+      "cell": "A4241"
+    },
+    {
+      "id": "value-empty",
+      "tab": "Cases",
+      "formula": "=VALUE(In!K1)",
+      "cell": "A4251"
+    },
+    {
+      "id": "value-empty_formula",
+      "tab": "Cases",
+      "formula": "=VALUE(IF(TRUE,\"\",\"\"))",
+      "cell": "A4261"
+    },
+    {
+      "id": "value-err_na",
+      "tab": "Cases",
+      "formula": "=VALUE(In!G1)",
+      "cell": "A4271"
+    },
+    {
+      "id": "value-err_div",
+      "tab": "Cases",
+      "formula": "=VALUE(In!G2)",
+      "cell": "A4281"
+    },
+    {
+      "id": "value-date",
+      "tab": "Cases",
+      "formula": "=VALUE(In!H1)",
+      "cell": "A4291"
+    },
+    {
+      "id": "substitute-all",
+      "tab": "Cases",
+      "formula": "=SUBSTITUTE(\"xa-xa\",\"xa\",\"z\")",
+      "cell": "A4301"
+    },
+    {
+      "id": "substitute-nth",
+      "tab": "Cases",
+      "formula": "=SUBSTITUTE(\"xa-xa\",\"xa\",\"z\",2)",
+      "cell": "A4311"
+    },
+    {
+      "id": "substitute-empty-old",
+      "tab": "Cases",
+      "formula": "=SUBSTITUTE(\"abc\",\"\",\"z\")",
+      "cell": "A4321"
+    },
+    {
+      "id": "substitute-missing",
+      "tab": "Cases",
+      "formula": "=SUBSTITUTE(\"abc\",\"z\",\"q\")",
+      "cell": "A4331"
+    },
+    {
+      "id": "substitute-overlap",
+      "tab": "Cases",
+      "formula": "=SUBSTITUTE(\"aaa\",\"aa\",\"b\")",
+      "cell": "A4341"
+    },
+    {
+      "id": "substitute-num-lit",
+      "tab": "Cases",
+      "formula": "=SUBSTITUTE(12,1,9)",
+      "cell": "A4351"
+    },
+    {
+      "id": "substitute-blank-old",
+      "tab": "Cases",
+      "formula": "=SUBSTITUTE(In!ZZ99,\"a\",\"b\")",
+      "cell": "A4361"
+    },
+    {
+      "id": "substitute-num",
+      "tab": "Cases",
+      "formula": "=SUBSTITUTE(In!A1,\"a\",\"b\")",
+      "cell": "A4371"
+    },
+    {
+      "id": "substitute-numtext",
+      "tab": "Cases",
+      "formula": "=SUBSTITUTE(In!F1,\"a\",\"b\")",
+      "cell": "A4381"
+    },
+    {
+      "id": "substitute-numtext_space",
+      "tab": "Cases",
+      "formula": "=SUBSTITUTE(In!F2,\"a\",\"b\")",
+      "cell": "A4391"
+    },
+    {
+      "id": "substitute-numtext_comma",
+      "tab": "Cases",
+      "formula": "=SUBSTITUTE(In!F3,\"a\",\"b\")",
+      "cell": "A4401"
+    },
+    {
+      "id": "substitute-numtext_exp",
+      "tab": "Cases",
+      "formula": "=SUBSTITUTE(In!F4,\"a\",\"b\")",
+      "cell": "A4411"
+    },
+    {
+      "id": "substitute-numtext_pct",
+      "tab": "Cases",
+      "formula": "=SUBSTITUTE(In!F5,\"a\",\"b\")",
+      "cell": "A4421"
+    },
+    {
+      "id": "substitute-text",
+      "tab": "Cases",
+      "formula": "=SUBSTITUTE(In!C1,\"a\",\"b\")",
+      "cell": "A4431"
+    },
+    {
+      "id": "substitute-bool",
+      "tab": "Cases",
+      "formula": "=SUBSTITUTE(In!D1,\"a\",\"b\")",
+      "cell": "A4441"
+    },
+    {
+      "id": "substitute-blank",
+      "tab": "Cases",
+      "formula": "=SUBSTITUTE(In!ZZ99,\"a\",\"b\")",
+      "cell": "A4451"
+    },
+    {
+      "id": "substitute-empty",
+      "tab": "Cases",
+      "formula": "=SUBSTITUTE(In!K1,\"a\",\"b\")",
+      "cell": "A4461"
+    },
+    {
+      "id": "substitute-empty_formula",
+      "tab": "Cases",
+      "formula": "=SUBSTITUTE(IF(TRUE,\"\",\"\"),\"a\",\"b\")",
+      "cell": "A4471"
+    },
+    {
+      "id": "substitute-err_na",
+      "tab": "Cases",
+      "formula": "=SUBSTITUTE(In!G1,\"a\",\"b\")",
+      "cell": "A4481"
+    },
+    {
+      "id": "substitute-err_div",
+      "tab": "Cases",
+      "formula": "=SUBSTITUTE(In!G2,\"a\",\"b\")",
+      "cell": "A4491"
+    },
+    {
+      "id": "substitute-date",
+      "tab": "Cases",
+      "formula": "=SUBSTITUTE(In!H1,\"a\",\"b\")",
+      "cell": "A4501"
+    },
+    {
+      "id": "filter-basic",
+      "tab": "Cases",
+      "formula": "=FILTER(In!A1:A8,In!A1:A8>2)",
+      "cell": "A4511"
+    },
+    {
+      "id": "filter-empty",
+      "tab": "Cases",
+      "formula": "=FILTER(In!A1:A8,In!A1:A8>99)",
+      "cell": "A4521"
+    },
+    {
+      "id": "filter-if-empty",
+      "tab": "Cases",
+      "formula": "=FILTER(In!A1:A8,In!A1:A8>99,\"none\")",
+      "cell": "A4531"
+    },
+    {
+      "id": "filter-and",
+      "tab": "Cases",
+      "formula": "=FILTER(In!A1:A8,(In!A1:A8>2)*(In!A1:A8<8))",
+      "cell": "A4541"
+    },
+    {
+      "id": "filter-mixed",
+      "tab": "Cases",
+      "formula": "=FILTER(In!E1:E8,In!AC1:AC8)",
+      "cell": "A4551"
+    },
+    {
+      "id": "filter-other-tab",
+      "tab": "Cases",
+      "formula": "=FILTER(In2!A1:A4,In2!A1:A4>150)",
+      "cell": "A4561"
+    },
+    {
+      "id": "filter-one-cell",
+      "tab": "Cases",
+      "formula": "=FILTER(In!A1:A1,In!A1:A1>0)",
+      "cell": "A4571"
+    },
+    {
+      "id": "filter-size-mismatch",
+      "tab": "Cases",
+      "formula": "=FILTER(In!A1:A8,In!B1:B3)",
+      "cell": "A4581"
+    },
+    {
+      "id": "filter-include-num",
+      "tab": "Cases",
+      "formula": "=FILTER(In!A1:A1,In!A1)",
+      "cell": "A4591"
+    },
+    {
+      "id": "filter-include-numtext",
+      "tab": "Cases",
+      "formula": "=FILTER(In!A1:A1,In!F1)",
+      "cell": "A4601"
+    },
+    {
+      "id": "filter-include-numtext_space",
+      "tab": "Cases",
+      "formula": "=FILTER(In!A1:A1,In!F2)",
+      "cell": "A4611"
+    },
+    {
+      "id": "filter-include-numtext_comma",
+      "tab": "Cases",
+      "formula": "=FILTER(In!A1:A1,In!F3)",
+      "cell": "A4621"
+    },
+    {
+      "id": "filter-include-numtext_exp",
+      "tab": "Cases",
+      "formula": "=FILTER(In!A1:A1,In!F4)",
+      "cell": "A4631"
+    },
+    {
+      "id": "filter-include-numtext_pct",
+      "tab": "Cases",
+      "formula": "=FILTER(In!A1:A1,In!F5)",
+      "cell": "A4641"
+    },
+    {
+      "id": "filter-include-text",
+      "tab": "Cases",
+      "formula": "=FILTER(In!A1:A1,In!C1)",
+      "cell": "A4651"
+    },
+    {
+      "id": "filter-include-bool",
+      "tab": "Cases",
+      "formula": "=FILTER(In!A1:A1,In!D1)",
+      "cell": "A4661"
+    },
+    {
+      "id": "filter-include-blank",
+      "tab": "Cases",
+      "formula": "=FILTER(In!A1:A1,In!ZZ99)",
+      "cell": "A4671"
+    },
+    {
+      "id": "filter-include-empty",
+      "tab": "Cases",
+      "formula": "=FILTER(In!A1:A1,In!K1)",
+      "cell": "A4681"
+    },
+    {
+      "id": "filter-include-empty_formula",
+      "tab": "Cases",
+      "formula": "=FILTER(In!A1:A1,IF(TRUE,\"\",\"\"))",
+      "cell": "A4691"
+    },
+    {
+      "id": "filter-include-err_na",
+      "tab": "Cases",
+      "formula": "=FILTER(In!A1:A1,In!G1)",
+      "cell": "A4701"
+    },
+    {
+      "id": "filter-include-err_div",
+      "tab": "Cases",
+      "formula": "=FILTER(In!A1:A1,In!G2)",
+      "cell": "A4711"
+    },
+    {
+      "id": "filter-include-date",
+      "tab": "Cases",
+      "formula": "=FILTER(In!A1:A1,In!H1)",
+      "cell": "A4721"
+    },
+    {
+      "id": "filter-err",
+      "tab": "Cases",
+      "formula": "=FILTER(In!A1:A8,In!G1)",
+      "cell": "A4731"
+    },
+    {
+      "id": "sort-asc",
+      "tab": "Cases",
+      "formula": "=SORT(In!M1:M4)",
+      "cell": "A4741"
+    },
+    {
+      "id": "sort-desc",
+      "tab": "Cases",
+      "formula": "=SORT(In!M1:M4,1,-1)",
+      "cell": "A4751"
+    },
+    {
+      "id": "sort-2d",
+      "tab": "Cases",
+      "formula": "=SORT(In!I1:J3,1,-1)",
+      "cell": "A4761"
+    },
+    {
+      "id": "sort-text-num",
+      "tab": "Cases",
+      "formula": "=SORT(In!X1:X6)",
+      "cell": "A4771"
+    },
+    {
+      "id": "sort-other-tab",
+      "tab": "Cases",
+      "formula": "=SORT(In2!A1:A4,1,-1)",
+      "cell": "A4781"
+    },
+    {
+      "id": "sort-one-cell",
+      "tab": "Cases",
+      "formula": "=SORT(In!A1:A1)",
+      "cell": "A4791"
+    },
+    {
+      "id": "sort-num",
+      "tab": "Cases",
+      "formula": "=SORT(In!A1)",
+      "cell": "A4801"
+    },
+    {
+      "id": "sort-numtext",
+      "tab": "Cases",
+      "formula": "=SORT(In!F1)",
+      "cell": "A4811"
+    },
+    {
+      "id": "sort-numtext_space",
+      "tab": "Cases",
+      "formula": "=SORT(In!F2)",
+      "cell": "A4821"
+    },
+    {
+      "id": "sort-numtext_comma",
+      "tab": "Cases",
+      "formula": "=SORT(In!F3)",
+      "cell": "A4831"
+    },
+    {
+      "id": "sort-numtext_exp",
+      "tab": "Cases",
+      "formula": "=SORT(In!F4)",
+      "cell": "A4841"
+    },
+    {
+      "id": "sort-numtext_pct",
+      "tab": "Cases",
+      "formula": "=SORT(In!F5)",
+      "cell": "A4851"
+    },
+    {
+      "id": "sort-text",
+      "tab": "Cases",
+      "formula": "=SORT(In!C1)",
+      "cell": "A4861"
+    },
+    {
+      "id": "sort-bool",
+      "tab": "Cases",
+      "formula": "=SORT(In!D1)",
+      "cell": "A4871"
+    },
+    {
+      "id": "sort-blank",
+      "tab": "Cases",
+      "formula": "=SORT(In!ZZ99)",
+      "cell": "A4881"
+    },
+    {
+      "id": "sort-empty",
+      "tab": "Cases",
+      "formula": "=SORT(In!K1)",
+      "cell": "A4891"
+    },
+    {
+      "id": "sort-empty_formula",
+      "tab": "Cases",
+      "formula": "=SORT(IF(TRUE,\"\",\"\"))",
+      "cell": "A4901"
+    },
+    {
+      "id": "sort-err_na",
+      "tab": "Cases",
+      "formula": "=SORT(In!G1)",
+      "cell": "A4911"
+    },
+    {
+      "id": "sort-err_div",
+      "tab": "Cases",
+      "formula": "=SORT(In!G2)",
+      "cell": "A4921"
+    },
+    {
+      "id": "sort-date",
+      "tab": "Cases",
+      "formula": "=SORT(In!H1)",
+      "cell": "A4931"
+    },
+    {
+      "id": "sort-err",
+      "tab": "Cases",
+      "formula": "=SORT(In!G1:G2)",
+      "cell": "A4941"
+    },
+    {
+      "id": "sort-bools",
+      "tab": "Cases",
+      "formula": "=SORT(In!D1:D4)",
+      "cell": "A4951"
+    },
+    {
+      "id": "sequence-rows",
+      "tab": "Cases",
+      "formula": "=SEQUENCE(3)",
+      "cell": "A4961"
+    },
+    {
+      "id": "sequence-grid",
+      "tab": "Cases",
+      "formula": "=SEQUENCE(2,3,5,2)",
+      "cell": "A4971"
+    },
+    {
+      "id": "sequence-neg-step",
+      "tab": "Cases",
+      "formula": "=SEQUENCE(3,1,5,-1)",
+      "cell": "A4981"
+    },
+    {
+      "id": "sequence-frac-step",
+      "tab": "Cases",
+      "formula": "=SEQUENCE(3,1,1,0.5)",
+      "cell": "A4991"
+    },
+    {
+      "id": "sequence-bad",
+      "tab": "Cases",
+      "formula": "=SEQUENCE(0)",
+      "cell": "A5001"
+    },
+    {
+      "id": "sequence-num",
+      "tab": "Cases",
+      "formula": "=SEQUENCE(2,1,In!A1)",
+      "cell": "A5011"
+    },
+    {
+      "id": "sequence-numtext",
+      "tab": "Cases",
+      "formula": "=SEQUENCE(2,1,In!F1)",
+      "cell": "A5021"
+    },
+    {
+      "id": "sequence-numtext_space",
+      "tab": "Cases",
+      "formula": "=SEQUENCE(2,1,In!F2)",
+      "cell": "A5031"
+    },
+    {
+      "id": "sequence-numtext_comma",
+      "tab": "Cases",
+      "formula": "=SEQUENCE(2,1,In!F3)",
+      "cell": "A5041"
+    },
+    {
+      "id": "sequence-numtext_exp",
+      "tab": "Cases",
+      "formula": "=SEQUENCE(2,1,In!F4)",
+      "cell": "A5051"
+    },
+    {
+      "id": "sequence-numtext_pct",
+      "tab": "Cases",
+      "formula": "=SEQUENCE(2,1,In!F5)",
+      "cell": "A5061"
+    },
+    {
+      "id": "sequence-text",
+      "tab": "Cases",
+      "formula": "=SEQUENCE(2,1,In!C1)",
+      "cell": "A5071"
+    },
+    {
+      "id": "sequence-bool",
+      "tab": "Cases",
+      "formula": "=SEQUENCE(2,1,In!D1)",
+      "cell": "A5081"
+    },
+    {
+      "id": "sequence-blank",
+      "tab": "Cases",
+      "formula": "=SEQUENCE(2,1,In!ZZ99)",
+      "cell": "A5091"
+    },
+    {
+      "id": "sequence-empty",
+      "tab": "Cases",
+      "formula": "=SEQUENCE(2,1,In!K1)",
+      "cell": "A5101"
+    },
+    {
+      "id": "sequence-empty_formula",
+      "tab": "Cases",
+      "formula": "=SEQUENCE(2,1,IF(TRUE,\"\",\"\"))",
+      "cell": "A5111"
+    },
+    {
+      "id": "sequence-err_na",
+      "tab": "Cases",
+      "formula": "=SEQUENCE(2,1,In!G1)",
+      "cell": "A5121"
+    },
+    {
+      "id": "sequence-err_div",
+      "tab": "Cases",
+      "formula": "=SEQUENCE(2,1,In!G2)",
+      "cell": "A5131"
+    },
+    {
+      "id": "sequence-date",
+      "tab": "Cases",
+      "formula": "=SEQUENCE(2,1,In!H1)",
+      "cell": "A5141"
+    },
+    {
+      "id": "sequence-err",
+      "tab": "Cases",
+      "formula": "=SEQUENCE(In!G1)",
+      "cell": "A5151"
+    },
+    {
+      "id": "arrayformula-sum",
+      "tab": "Cases",
+      "formula": "=ARRAYFORMULA(SUM(In!A1:A3))",
+      "cell": "A5161"
+    },
+    {
+      "id": "arrayformula-mul",
+      "tab": "Cases",
+      "formula": "=ARRAYFORMULA(In!A1:A3*10)",
+      "cell": "A5171"
+    },
+    {
+      "id": "arrayformula-if",
+      "tab": "Cases",
+      "formula": "=ARRAYFORMULA(IF(In!A1:A3>2,1,0))",
+      "cell": "A5181"
+    },
+    {
+      "id": "arrayformula-op",
+      "tab": "Cases",
+      "formula": "=ARRAYFORMULA(In!A1:A3+In!B1:B3)",
+      "cell": "A5191"
+    },
+    {
+      "id": "arrayformula-sub",
+      "tab": "Cases",
+      "formula": "=ARRAYFORMULA(SUBSTITUTE(In!C1:C3,\"a\",\"z\"))",
+      "cell": "A5201"
+    },
+    {
+      "id": "arrayformula-value",
+      "tab": "Cases",
+      "formula": "=ARRAYFORMULA(VALUE(In!F1:F2))",
+      "cell": "A5211"
+    },
+    {
+      "id": "arrayformula-num",
+      "tab": "Cases",
+      "formula": "=ARRAYFORMULA(In!A1)",
+      "cell": "A5221"
+    },
+    {
+      "id": "arrayformula-numtext",
+      "tab": "Cases",
+      "formula": "=ARRAYFORMULA(In!F1)",
+      "cell": "A5231"
+    },
+    {
+      "id": "arrayformula-numtext_space",
+      "tab": "Cases",
+      "formula": "=ARRAYFORMULA(In!F2)",
+      "cell": "A5241"
+    },
+    {
+      "id": "arrayformula-numtext_comma",
+      "tab": "Cases",
+      "formula": "=ARRAYFORMULA(In!F3)",
+      "cell": "A5251"
+    },
+    {
+      "id": "arrayformula-numtext_exp",
+      "tab": "Cases",
+      "formula": "=ARRAYFORMULA(In!F4)",
+      "cell": "A5261"
+    },
+    {
+      "id": "arrayformula-numtext_pct",
+      "tab": "Cases",
+      "formula": "=ARRAYFORMULA(In!F5)",
+      "cell": "A5271"
+    },
+    {
+      "id": "arrayformula-text",
+      "tab": "Cases",
+      "formula": "=ARRAYFORMULA(In!C1)",
+      "cell": "A5281"
+    },
+    {
+      "id": "arrayformula-bool",
+      "tab": "Cases",
+      "formula": "=ARRAYFORMULA(In!D1)",
+      "cell": "A5291"
+    },
+    {
+      "id": "arrayformula-blank",
+      "tab": "Cases",
+      "formula": "=ARRAYFORMULA(In!ZZ99)",
+      "cell": "A5301"
+    },
+    {
+      "id": "arrayformula-empty",
+      "tab": "Cases",
+      "formula": "=ARRAYFORMULA(In!K1)",
+      "cell": "A5311"
+    },
+    {
+      "id": "arrayformula-empty_formula",
+      "tab": "Cases",
+      "formula": "=ARRAYFORMULA(IF(TRUE,\"\",\"\"))",
+      "cell": "A5321"
+    },
+    {
+      "id": "arrayformula-err_na",
+      "tab": "Cases",
+      "formula": "=ARRAYFORMULA(In!G1)",
+      "cell": "A5331"
+    },
+    {
+      "id": "arrayformula-err_div",
+      "tab": "Cases",
+      "formula": "=ARRAYFORMULA(In!G2)",
+      "cell": "A5341"
+    },
+    {
+      "id": "arrayformula-date",
+      "tab": "Cases",
+      "formula": "=ARRAYFORMULA(In!H1)",
+      "cell": "A5351"
+    },
+    {
+      "id": "arrayformula-err",
+      "tab": "Cases",
+      "formula": "=ARRAYFORMULA(In!G1+1)",
+      "cell": "A5361"
+    },
+    {
+      "id": "query-select-star",
+      "tab": "Cases",
+      "formula": "=QUERY(In!A1:C4,\"select *\",0)",
+      "cell": "A5371"
+    },
+    {
+      "id": "query-select-a",
+      "tab": "Cases",
+      "formula": "=QUERY(In!A1:C4,\"select A\",0)",
+      "cell": "A5381"
+    },
+    {
+      "id": "query-select-ac",
+      "tab": "Cases",
+      "formula": "=QUERY(In!A1:C4,\"select A, C\",0)",
+      "cell": "A5391"
+    },
+    {
+      "id": "query-where-eq",
+      "tab": "Cases",
+      "formula": "=QUERY(In!A1:C8,\"select A where A = 3\",0)",
+      "cell": "A5401"
+    },
+    {
+      "id": "query-where-neq",
+      "tab": "Cases",
+      "formula": "=QUERY(In!A1:C8,\"select A where A != 3\",0)",
+      "cell": "A5411"
+    },
+    {
+      "id": "query-where-ltgt",
+      "tab": "Cases",
+      "formula": "=QUERY(In!A1:C8,\"select A where A <> 3\",0)",
+      "cell": "A5421"
+    },
+    {
+      "id": "query-where-lt",
+      "tab": "Cases",
+      "formula": "=QUERY(In!A1:C8,\"select A where A < 3\",0)",
+      "cell": "A5431"
+    },
+    {
+      "id": "query-where-lte",
+      "tab": "Cases",
+      "formula": "=QUERY(In!A1:C8,\"select A where A <= 3\",0)",
+      "cell": "A5441"
+    },
+    {
+      "id": "query-where-gt",
+      "tab": "Cases",
+      "formula": "=QUERY(In!A1:C8,\"select A where A > 3\",0)",
+      "cell": "A5451"
+    },
+    {
+      "id": "query-where-gte",
+      "tab": "Cases",
+      "formula": "=QUERY(In!A1:C8,\"select A where A >= 3\",0)",
+      "cell": "A5461"
+    },
+    {
+      "id": "query-where-and",
+      "tab": "Cases",
+      "formula": "=QUERY(In!A1:C8,\"select A where A > 2 and A < 6\",0)",
+      "cell": "A5471"
+    },
+    {
+      "id": "query-where-or",
+      "tab": "Cases",
+      "formula": "=QUERY(In!A1:C8,\"select A where A = 1 or A = 8\",0)",
+      "cell": "A5481"
+    },
+    {
+      "id": "query-where-not",
+      "tab": "Cases",
+      "formula": "=QUERY(In!A1:C8,\"select A where not A = 1\",0)",
+      "cell": "A5491"
+    },
+    {
+      "id": "query-where-paren",
+      "tab": "Cases",
+      "formula": "=QUERY(In!A1:C8,\"select A where (A = 1 or A = 2) and A < 5\",0)",
+      "cell": "A5501"
+    },
+    {
+      "id": "query-where-is-null",
+      "tab": "Cases",
+      "formula": "=QUERY(In!Y1:Y4,\"select Y where Y is null\",0)",
+      "cell": "A5511"
+    },
+    {
+      "id": "query-where-is-not-null",
+      "tab": "Cases",
+      "formula": "=QUERY(In!Y1:Y4,\"select Y where Y is not null\",0)",
+      "cell": "A5521"
+    },
+    {
+      "id": "query-where-str",
+      "tab": "Cases",
+      "formula": "=QUERY(In!C1:C8,\"select C where C = 'a'\",0)",
+      "cell": "A5531"
+    },
+    {
+      "id": "query-where-str-dq",
+      "tab": "Cases",
+      "formula": "=QUERY(In!C1:C8,\"select C where C = \"\"a\"\"\",0)",
+      "cell": "A5541"
+    },
+    {
+      "id": "query-where-bool",
+      "tab": "Cases",
+      "formula": "=QUERY(In!D1:D4,\"select D where D = true\",0)",
+      "cell": "A5551"
+    },
+    {
+      "id": "query-order-asc",
+      "tab": "Cases",
+      "formula": "=QUERY(In!M1:M4,\"select M order by M\",0)",
+      "cell": "A5561"
+    },
+    {
+      "id": "query-order-desc",
+      "tab": "Cases",
+      "formula": "=QUERY(In!M1:M4,\"select M order by M desc\",0)",
+      "cell": "A5571"
+    },
+    {
+      "id": "query-order-nulls-asc",
+      "tab": "Cases",
+      "formula": "=QUERY(In!Y1:Y4,\"select Y order by Y\",0)",
+      "cell": "A5581"
+    },
+    {
+      "id": "query-order-nulls-desc",
+      "tab": "Cases",
+      "formula": "=QUERY(In!Y1:Y4,\"select Y order by Y desc\",0)",
+      "cell": "A5591"
+    },
+    {
+      "id": "query-order-case",
+      "tab": "Cases",
+      "formula": "=QUERY(In!Z1:Z3,\"select Z order by Z\",0)",
+      "cell": "A5601"
+    },
+    {
+      "id": "query-limit",
+      "tab": "Cases",
+      "formula": "=QUERY(In!A1:A8,\"select A order by A desc limit 3\",0)",
+      "cell": "A5611"
+    },
+    {
+      "id": "query-offset",
+      "tab": "Cases",
+      "formula": "=QUERY(In!A1:A8,\"select A order by A limit 2 offset 2\",0)",
+      "cell": "A5621"
+    },
+    {
+      "id": "query-empty",
+      "tab": "Cases",
+      "formula": "=QUERY(In!A1:A8,\"select A where A > 99\",0)",
+      "cell": "A5631"
+    },
+    {
+      "id": "query-headers-0",
+      "tab": "Cases",
+      "formula": "=QUERY(In!A1:B3,\"select A, B\",0)",
+      "cell": "A5641"
+    },
+    {
+      "id": "query-headers-1",
+      "tab": "Cases",
+      "formula": "=QUERY(In!A1:B3,\"select A, B\",1)",
+      "cell": "A5651"
+    },
+    {
+      "id": "query-mixed-type",
+      "tab": "Cases",
+      "formula": "=QUERY(In!X1:X6,\"select X\",0)",
+      "cell": "A5661"
+    },
+    {
+      "id": "query-array-coln",
+      "tab": "Cases",
+      "formula": "=QUERY({In!A1:A4,In!B1:B4},\"select Col1 where Col2 > 15\",0)",
+      "cell": "A5671"
+    },
+    {
+      "id": "query-other-tab",
+      "tab": "Cases",
+      "formula": "=QUERY(In2!A1:B4,\"select A, B where A >= 200\",0)",
+      "cell": "A5681"
+    },
+    {
+      "id": "query-one-cell",
+      "tab": "Cases",
+      "formula": "=QUERY(In!A1:A1,\"select A\",0)",
+      "cell": "A5691"
+    },
+    {
+      "id": "query-whole-col",
+      "tab": "Cases",
+      "formula": "=QUERY(In!A1:A8,\"select A where A = 1\",0)",
+      "cell": "A5701"
+    },
+    {
+      "id": "query-data-num",
+      "tab": "Cases",
+      "formula": "=QUERY(In!A1,\"select *\",0)",
+      "cell": "A5711"
+    },
+    {
+      "id": "query-data-numtext",
+      "tab": "Cases",
+      "formula": "=QUERY(In!F1,\"select *\",0)",
+      "cell": "A5721"
+    },
+    {
+      "id": "query-data-numtext_space",
+      "tab": "Cases",
+      "formula": "=QUERY(In!F2,\"select *\",0)",
+      "cell": "A5731"
+    },
+    {
+      "id": "query-data-numtext_comma",
+      "tab": "Cases",
+      "formula": "=QUERY(In!F3,\"select *\",0)",
+      "cell": "A5741"
+    },
+    {
+      "id": "query-data-numtext_exp",
+      "tab": "Cases",
+      "formula": "=QUERY(In!F4,\"select *\",0)",
+      "cell": "A5751"
+    },
+    {
+      "id": "query-data-numtext_pct",
+      "tab": "Cases",
+      "formula": "=QUERY(In!F5,\"select *\",0)",
+      "cell": "A5761"
+    },
+    {
+      "id": "query-data-text",
+      "tab": "Cases",
+      "formula": "=QUERY(In!C1,\"select *\",0)",
+      "cell": "A5771"
+    },
+    {
+      "id": "query-data-bool",
+      "tab": "Cases",
+      "formula": "=QUERY(In!D1,\"select *\",0)",
+      "cell": "A5781"
+    },
+    {
+      "id": "query-data-blank",
+      "tab": "Cases",
+      "formula": "=QUERY(In!ZZ99,\"select *\",0)",
+      "cell": "A5791"
+    },
+    {
+      "id": "query-data-empty",
+      "tab": "Cases",
+      "formula": "=QUERY(In!K1,\"select *\",0)",
+      "cell": "A5801"
+    },
+    {
+      "id": "query-data-empty_formula",
+      "tab": "Cases",
+      "formula": "=QUERY(IF(TRUE,\"\",\"\"),\"select *\",0)",
+      "cell": "A5811"
+    },
+    {
+      "id": "query-data-err_na",
+      "tab": "Cases",
+      "formula": "=QUERY(In!G1,\"select *\",0)",
+      "cell": "A5821"
+    },
+    {
+      "id": "query-data-err_div",
+      "tab": "Cases",
+      "formula": "=QUERY(In!G2,\"select *\",0)",
+      "cell": "A5831"
+    },
+    {
+      "id": "query-data-date",
+      "tab": "Cases",
+      "formula": "=QUERY(In!H1,\"select *\",0)",
+      "cell": "A5841"
+    },
+    {
+      "id": "query-err",
+      "tab": "Cases",
+      "formula": "=QUERY(In!G1:G2,\"select G\",0)",
+      "cell": "A5851"
+    },
+    {
+      "id": "query-headers-omitted",
+      "tab": "Cases",
+      "formula": "=QUERY(In!A1:A3,\"select A\")",
+      "cell": "A5861",
+      "engine_declines": true
+    },
+    {
+      "id": "op-prec-pow",
+      "tab": "Cases",
+      "formula": "=-2^2",
+      "cell": "A5871"
+    },
+    {
+      "id": "op-prec-mul-add",
+      "tab": "Cases",
+      "formula": "=2+3*4",
+      "cell": "A5881"
+    },
+    {
+      "id": "op-prec-concat",
+      "tab": "Cases",
+      "formula": "=2+3*4&\"x\"",
+      "cell": "A5891"
+    },
+    {
+      "id": "op-percent",
+      "tab": "Cases",
+      "formula": "=50%*2",
+      "cell": "A5901"
+    },
+    {
+      "id": "op-concat-third",
+      "tab": "Cases",
+      "formula": "=1/3&\"\"",
+      "cell": "A5911"
+    },
+    {
+      "id": "op-concat-exp",
+      "tab": "Cases",
+      "formula": "=1E+20&\"\"",
+      "cell": "A5921"
+    },
+    {
+      "id": "op-concat-float",
+      "tab": "Cases",
+      "formula": "=0.1+0.2&\"\"",
+      "cell": "A5931"
+    },
+    {
+      "id": "op-str-case",
+      "tab": "Cases",
+      "formula": "=\"x\"=\"X\"",
+      "cell": "A5941"
+    },
+    {
+      "id": "op-str-lt",
+      "tab": "Cases",
+      "formula": "=\"a\"<\"B\"",
+      "cell": "A5951"
+    },
+    {
+      "id": "op-str-gt-num",
+      "tab": "Cases",
+      "formula": "=\"a\">1",
+      "cell": "A5961"
+    },
+    {
+      "id": "op-blank-eq-zero",
+      "tab": "Cases",
+      "formula": "=In!ZZ99=0",
+      "cell": "A5971"
+    },
+    {
+      "id": "op-blank-eq-empty",
+      "tab": "Cases",
+      "formula": "=In!ZZ99=\"\"",
+      "cell": "A5981"
+    },
+    {
+      "id": "op-empty-eq",
+      "tab": "Cases",
+      "formula": "=In!K1=\"\"",
+      "cell": "A5991"
+    },
+    {
+      "id": "op-unary-plus",
+      "tab": "Cases",
+      "formula": "=+In!A1",
+      "cell": "A6001"
+    },
+    {
+      "id": "op-err",
+      "tab": "Cases",
+      "formula": "=In!G1+1",
+      "cell": "A6011"
+    },
+    {
+      "id": "if-nested",
+      "tab": "Cases",
+      "formula": "=IF(In!A1>0,IF(In!A2>0,1,0),0)",
+      "cell": "A6021"
+    },
+    {
+      "id": "iferror-nested",
+      "tab": "Cases",
+      "formula": "=IFERROR(IFERROR(In!G1,In!G2),0)",
+      "cell": "A6031"
+    },
+    {
+      "id": "and-three",
+      "tab": "Cases",
+      "formula": "=AND(In!A1,In!A2,In!D1)",
+      "cell": "A6041"
+    },
+    {
+      "id": "or-three",
+      "tab": "Cases",
+      "formula": "=OR(In!D2,In!A1,FALSE)",
+      "cell": "A6051"
+    },
+    {
+      "id": "sum-cross",
+      "tab": "Cases",
+      "formula": "=SUM(In!A1:A3,In2!A1:A2)",
+      "cell": "A6061"
+    },
+    {
+      "id": "counta-cross",
+      "tab": "Cases",
+      "formula": "=COUNTA(In!C1:C3,In2!B1:B2)",
+      "cell": "A6071"
+    },
+    {
+      "id": "filter-2d",
+      "tab": "Cases",
+      "formula": "=FILTER(In!A1:B4,In!A1:A4>2)",
+      "cell": "A6081"
+    },
+    {
+      "id": "sort-col2",
+      "tab": "Cases",
+      "formula": "=SORT(In!A1:B4,2,-1)",
+      "cell": "A6091"
+    },
+    {
+      "id": "sequence-start",
+      "tab": "Cases",
+      "formula": "=SEQUENCE(2,2,10,3)",
+      "cell": "A6101"
+    },
+    {
+      "id": "arrayformula-seq",
+      "tab": "Cases",
+      "formula": "=ARRAYFORMULA(SEQUENCE(2,2))",
+      "cell": "A6111"
+    },
+    {
+      "id": "vlookup-approx-low",
+      "tab": "Cases",
+      "formula": "=VLOOKUP(0,In!I1:J5,2,TRUE)",
+      "cell": "A6121"
+    },
+    {
+      "id": "xlookup-mode-bad",
+      "tab": "Cases",
+      "formula": "=XLOOKUP(1,In!I1:I5,In!J1:J5,,0,2)",
+      "cell": "A6131",
+      "engine_declines": true
+    },
+    {
+      "id": "query-order-two",
+      "tab": "Cases",
+      "formula": "=QUERY(In!A1:B4,\"select A, B order by B desc, A\",0)",
+      "cell": "A6141"
+    },
+    {
+      "id": "query-limit-offset",
+      "tab": "Cases",
+      "formula": "=QUERY(In!A1:A8,\"select A limit 3 offset 1\",0)",
+      "cell": "A6151"
+    },
+    {
+      "id": "query-where-numtext",
+      "tab": "Cases",
+      "formula": "=QUERY(In!F1:F8,\"select F where F = '12'\",0)",
+      "cell": "A6161"
+    },
+    {
+      "id": "sumifs-cross",
+      "tab": "Cases",
+      "formula": "=SUMIFS(In2!A1:A4,In2!A1:A4,\">100\")",
+      "cell": "A6171"
+    },
+    {
+      "id": "countifs-cross",
+      "tab": "Cases",
+      "formula": "=COUNTIFS(In2!B1:B4,\"q\")",
+      "cell": "A6181"
+    },
+    {
+      "id": "value-missing-cell",
+      "tab": "Cases",
+      "formula": "=VALUE(In!ZZ99)",
+      "cell": "A6191"
+    },
+    {
+      "id": "trunc-pct",
+      "tab": "Cases",
+      "formula": "=TRUNC(12%,2)",
+      "cell": "A6201"
+    },
+    {
+      "id": "rounddown-pct",
+      "tab": "Cases",
+      "formula": "=ROUNDDOWN(12%,2)",
+      "cell": "A6211"
+    },
+    {
+      "id": "substitute-nth-missing",
+      "tab": "Cases",
+      "formula": "=SUBSTITUTE(\"abc\",\"z\",\"q\",2)",
+      "cell": "A6221"
+    },
+    {
+      "id": "filter-bool-mask",
+      "tab": "Cases",
+      "formula": "=FILTER(In!A1:A4,In!D1:D4)",
+      "cell": "A6231"
+    },
+    {
+      "id": "query-select-where-order-limit",
+      "tab": "Cases",
+      "formula": "=QUERY(In!A1:C4,\"select A, C where B >= 10 order by C desc limit 2\",0)",
+      "cell": "A6241"
+    }
+  ],
+  "tabs": {
+    "In": {
+      "A1": 1,
+      "A2": 2,
+      "A3": 3,
+      "A4": 4,
+      "A5": 5,
+      "A6": 6,
+      "A7": 7,
+      "A8": 8,
+      "A9": 9,
+      "A10": 10,
+      "B1": 10,
+      "B2": 20,
+      "B3": 30,
+      "B4": 40,
+      "B5": 50,
+      "B6": 0,
+      "B7": -2,
+      "B8": 2.675,
+      "C1": "a",
+      "C2": "b",
+      "C3": "A",
+      "C4": "abc",
+      "C5": "axc",
+      "C6": "x",
+      "C7": "y",
+      "C8": "hello",
+      "D1": true,
+      "D2": false,
+      "D3": true,
+      "D4": false,
+      "E1": 1,
+      "E2": "mix",
+      "E3": true,
+      "E5": "",
+      "E6": {
+        "error": "#N/A"
+      },
+      "E7": "12",
+      "E8": "2026-11-26",
+      "F1": "12",
+      "F2": " 12 ",
+      "F3": "1,000",
+      "F4": "1e3",
+      "F5": "12%",
+      "F6": "5",
+      "F7": "TRUE",
+      "F8": "abc",
+      "G1": {
+        "error": "#N/A"
+      },
+      "G2": {
+        "error": "#DIV/0!"
+      },
+      "G3": {
+        "error": "#VALUE!"
+      },
+      "H1": "2026-11-26",
+      "I1": 1,
+      "I2": 3,
+      "I3": 5,
+      "I4": 7,
+      "I5": 9,
+      "J1": "a",
+      "J2": "b",
+      "J3": "c",
+      "J4": "d",
+      "J5": "e",
+      "K1": "",
+      "L1": 1,
+      "L2": 2,
+      "L3": "x",
+      "L4": true,
+      "L5": 3,
+      "M1": 3,
+      "M2": 1,
+      "M3": 2,
+      "M4": 5,
+      "N1": 1,
+      "N2": 0,
+      "N3": 1,
+      "O1": "Aa",
+      "O2": "aa",
+      "P1": 0.1,
+      "P2": 0.2,
+      "Q1": 5,
+      "Q2": "5",
+      "Q3": true,
+      "Q4": "TRUE",
+      "R1": 1,
+      "R2": 1,
+      "R3": 2,
+      "R4": 2,
+      "S1": "axc",
+      "S2": "abc",
+      "S3": "y",
+      "S4": "*star",
+      "T1": 1e+16,
+      "U1": -2.5,
+      "V1": 2.675,
+      "W1": "aaa",
+      "W2": "aa",
+      "W3": "b",
+      "X1": 1,
+      "X2": "two",
+      "X3": true,
+      "X4": 2,
+      "X5": "three",
+      "X6": 3,
+      "Y1": 10,
+      "Y3": 30,
+      "Y4": 20,
+      "Z1": "B",
+      "Z2": "a",
+      "Z3": "C",
+      "AA1": 5,
+      "AA2": 15,
+      "AA3": 25,
+      "AB1": "p",
+      "AB2": "q",
+      "AB3": "r",
+      "AC1": 1,
+      "AC2": 0,
+      "AC3": 1,
+      "AC4": 1,
+      "AC5": 0,
+      "AC6": 1,
+      "AC7": 1,
+      "AC8": 0
+    },
+    "In2": {
+      "A1": 100,
+      "A2": 200,
+      "A3": 300,
+      "A4": 400,
+      "B1": "p",
+      "B2": "q",
+      "B3": "r",
+      "B4": "s",
+      "C1": 7,
+      "C2": 8,
+      "D1": true,
+      "D2": false,
+      "E1": "12",
+      "E2": " 12 ",
+      "F1": {
+        "error": "#N/A"
+      },
+      "G1": ""
+    }
+  },
+  "version": "1"
+}

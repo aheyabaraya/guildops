@@ -30,9 +30,57 @@ class FormulaEngineTest(unittest.TestCase):
         self.assertEqual(failed, [], failed[:8])
 
     def test_unsupported_function_is_not_computed(self):
-        result = evaluate_formula('=QUERY(A1:B2,"select A")', "S", {"S": {"A1": 1}})
+        result = evaluate_formula("=INDEX(A1:A3,1)", "S", {"S": {"A1": 1}})
         self.assertIsInstance(result, Unsupported)
-        self.assertEqual(result.reason, "function:QUERY")
+        self.assertEqual(result.reason, "function:INDEX")
+
+    def test_query_select_where_order_limit(self):
+        sheets = {
+            "S": {
+                "A1": 1,
+                "A2": 2,
+                "A3": 3,
+                "A4": 4,
+                "B1": 10,
+                "B2": 20,
+                "B3": 5,
+                "B4": 40,
+                "C1": "d",
+                "C2": "c",
+                "C3": "b",
+                "C4": "a",
+            }
+        }
+        got = evaluate_formula(
+            '=QUERY(A1:C4,"select A, C where B >= 10 order by C desc limit 2",0)',
+            "S",
+            sheets,
+        )
+        self.assertTrue(expect_equal(got, {"array": [[1, "d"], [2, "c"]]}), got)
+
+    def test_query_array_literal_colN(self):
+        sheets = {"S": {"A1": 1, "A2": 2, "A3": 3, "B1": 0, "B2": 10, "B3": 5}}
+        got = evaluate_formula(
+            '=QUERY({A1:A3,B1:B3},"select Col1 where Col2 > 1",0)',
+            "S",
+            sheets,
+        )
+        self.assertTrue(expect_equal(got, {"array": [[2], [3]]}), got)
+
+    def test_query_unsupported_clause_is_not_computed(self):
+        sheets = {"S": {"A1": 1, "A2": 2, "B1": 3, "B2": 4}}
+        cases = [
+            ('=QUERY(A1:B2,"select A group by A",0)', "query:group by"),
+            ('=QUERY(A1:B2,"select A pivot B",0)', "query:pivot"),
+            ('=QUERY(A1:B2,"select A label A \'x\'",0)', "query:label"),
+            ('=QUERY(A1:B2,"select A format A \'0\'",0)', "query:format"),
+            ('=QUERY(A1:B2,"select sum(A)",0)', "query:sum"),
+            ('=QUERY(A1:B2,"select A")', "query:headers_omitted"),
+        ]
+        for formula, reason in cases:
+            result = evaluate_formula(formula, "S", sheets)
+            self.assertIsInstance(result, Unsupported, formula)
+            self.assertEqual(result.reason, reason, formula)
 
     def test_operator_precedence(self):
         sheets = {"S": {}}
@@ -66,6 +114,67 @@ class FormulaEngineTest(unittest.TestCase):
         self.assertIsInstance(result, Unsupported)
         self.assertEqual(result.reason, "xlookup_mode")
 
+    def test_xlookup_return_row_from_vertical_lookup(self):
+        sheets = {
+            "S": {
+                "I1": 1,
+                "I2": 3,
+                "I3": 5,
+                "J1": "a",
+                "J2": "b",
+                "J3": "c",
+            }
+        }
+        got = evaluate_formula("=XLOOKUP(1,I1:I3,I1:J3)", "S", sheets)
+        self.assertTrue(expect_equal(got, {"array": [[1, "a"]]}), got)
+
+    def test_xlookup_return_column_from_horizontal_lookup(self):
+        sheets = {
+            "S": {
+                "A1": 1,
+                "B1": 2,
+                "C1": 3,
+                "A2": "a",
+                "B2": "b",
+                "C2": "c",
+                "A3": 10,
+                "B3": 20,
+                "C3": 30,
+            }
+        }
+        got = evaluate_formula("=XLOOKUP(2,A1:C1,A1:C3)", "S", sheets)
+        self.assertTrue(expect_equal(got, {"array": [[2], ["b"], [20]]}), got)
+
+    def test_sort_keeps_error_cells_stable(self):
+        sheets = {
+            "S": {
+                "G1": {"error": "#N/A"},
+                "G2": {"error": "#DIV/0!"},
+            }
+        }
+        got = evaluate_formula("=SORT(G1:G2)", "S", sheets)
+        self.assertTrue(
+            expect_equal(
+                got,
+                {"array": [[{"error": "#N/A"}], [{"error": "#DIV/0!"}]]},
+            ),
+            got,
+        )
+
+    def test_sort_errors_after_values(self):
+        sheets = {
+            "S": {
+                "A1": 2,
+                "A2": {"error": "#N/A"},
+                "A3": 1,
+            }
+        }
+        got = evaluate_formula("=SORT(A1:A3)", "S", sheets)
+        self.assertTrue(
+            expect_equal(got, {"array": [[1], [2], [{"error": "#N/A"}]]}),
+            got,
+        )
+
     def test_trunc_rounddown_decimal_edges(self):
         sheets = {"S": {}}
         self.assertTrue(expect_equal(evaluate_formula("=TRUNC(-2.7)", "S", sheets), -2))
@@ -90,7 +199,7 @@ class FormulaEngineTest(unittest.TestCase):
         self.assertTrue(
             expect_equal(
                 evaluate_formula("=SORT(A1:A3,1,-1)", "S", sheets),
-                {"array": [[3], [2], [1]]},
+                {"array": [[1], [2], [3]]},
             )
         )
         self.assertTrue(
