@@ -198,3 +198,53 @@ unsupported xlookup-mode-bad | =XLOOKUP(1,In!I1:I5,In!J1:J5,,0,2) | google: "a" 
    - `test_fidelity_array_formula_anchor_read_by_other_formula` — `t="array" ref="C1:C3"` 결과를 `D1: =SUM(C1:C3)`가 읽는다.
 4. 고친 뒤 감독자가 실제 워크북에 다시 돈다. 너는 실제 워크북을 읽지 않는다.
 통과 명령은 위와 같고 `python3 check/formula_oracle.py verify`도 fail 0을 유지한다.
+
+## 추가 수정 4 (2차 정답 사례 대조 뒤, 2026-11-26)
+감독자가 2차 합성 사례 `ax-agent/oracle/cases_v2.json`(98건)을 구글 시트로 계산해 `ax-agent/oracle/google_oracle_v2.json`을 뽑았다(**정답, 고치지 않는다**). verify: pass 70, fail 16, declined 10, unsupported 2. 1차 정답(`google_oracle.json`)은 fail 0을 유지해야 한다.
+
+### 고칠 규칙
+1. **15자리 유효숫자.** 구글은 계산 결과 숫자를 유효숫자 15자리로 다룬다. `TRUNC`·`ROUNDDOWN`은 인수를 먼저 유효숫자 15자리로 반올림한 뒤 자른다(`TRUNC(4.35*100)`=435). 비교(`=`, 조건, 조회 일치)에도 같은 정규화를 쓸지는 기존 1차 정답 `0.1+0.2` 사례와 부딪히지 않게 정하고 보고한다.
+2. **숫자 → 글(`&`, TO_TEXT 문맥).** 유효숫자 15자리로 반올림 후: 절댓값 ≥ 1e21이면 `1E+21` 모양(대문자 E, 지수 부호, 가수는 불필요한 0 제거), 그 밖은 지수 없이 십진 표기(`0.0000001`, `0.000001`, `9007199254740990`, `1234567890123450000`, `1000000000000000`), `-0`은 `"0"`. 기존 사례(`1/3&""` 등)가 계속 통과해야 한다.
+3. **조건 글이 숫자로 읽히면 숫자 비교.** COUNTIF·COUNTIFS·SUMIF·SUMIFS에서 조건 `"5"`(연산자 없음)는 숫자 5와 같은 칸 **그리고** 앞뒤 공백·앞자리 0을 무시하고 숫자로 읽히는 글 칸(`"5"`, `"5 "`, `"05"`)과 일치한다(`COUNTIF(D1:D5,"5")`=5, D = 5, "5", "5 ", 5.0, "05"). 조건 숫자 `5`의 기존 결과(정답 통과)는 그대로.
+4. **와일드카드 이스케이프.** `~*`, `~?`, `~~`는 문자 그대로. `COUNTIF(C4:C5,"x~*y")`=1.
+5. **ARRAYFORMULA 안의 조건 함수 펼치기.** `ARRAYFORMULA(COUNTIF(F1:F5,F1:F5))`는 조건 인수의 원소마다 계산한 세로 배열([2,2,2,1,2] → 왼쪽 위 2). COUNTIFS·SUMIF·SUMIFS도 같다.
+6. **SORT.** 결과에서 데이터의 빈 칸 줄(정렬 열이 빈 칸인 줄)을 뺀다. 오류는 가장 큰 값으로 친다: 오름차순이면 맨 뒤, 내림차순이면 맨 앞, 오류끼리는 입력 순서. 타입 순서는 정답 그대로(숫자 < 글 < 불리언, 글은 대소문자 무시·같으면 입력 순서).
+7. **NA() 함수**를 지원 목록에 더한다(`#N/A`). 실제 워크북 F0 목록 밖이지만 정답 사례에 필요하고 위험이 없다.
+8. **QUERY 열 타입.** 열마다 다수 타입을 정한다(빈 칸 제외 숫자·글·불리언 개수). 다수가 **글**이면 소수 타입 값은 글로 바꿔 남긴다(숫자 `1`→`"1"`, 불리언→`"TRUE"`), 빈 칸은 `""`(null 아님). 다수가 숫자면 소수 타입은 null(기존). 동률 규칙은 정답 사례에 맞춘다(`v2-q-mixed-majority`: 숫자 2·글 3 → 글).
+9. **QUERY 빈 줄.** 1차의 "모든 열이 빈 줄은 버린다"를 고친다: **데이터 끝쪽의 연속된 빈 줄만** 버린다. 중간 빈 줄은 남고, 글 열이면 `""`로, 숫자 열이면 null로 정렬된다(`v2-q-null-asc`). 1차 `query-order-nulls-desc`가 계속 통과해야 한다.
+10. `cmd_verify`와 테스트가 **두 정답 파일을 모두** 대조한다: `test_engine_passes_google_oracle_v2` 추가, `verify`에 인자 없으면 1차·2차를 차례로 대조하고 합계를 낸다.
+
+### 실패 목록 (원문)
+```
+fail v2-sort-mixed-asc | =SORT(V!A1:A9) | google: {"array": [[1], [3], [10], ["10"], ["a"], ["b"], ["B"], [true]]} | engine: {"array": [[1], [3], [10], ["10"], ["a"], ["b"], ["B"], [true], [null]]} 
+fail v2-sort-mixed-desc | =SORT(V!A1:A9,1,FALSE) | google: {"array": [[true], ["b"], ["B"], ["a"], ["10"], [10], [3], [1]]} | engine: {"array": [[null], [true], ["b"], ["B"], ["a"], ["10"], [10], [3], [1]]} 
+unsupported v2-sort-with-errors | =SORT({3;1/0;1;NA();2}) | google: {"array": [[1], [2], [3], [{"error": "#DIV/0!"}], [{"error": "#N/A"}]]} | engine: {"unsupported": "function:NA"} 
+unsupported v2-sort-errors-desc | =SORT({3;1/0;1;NA();2},1,FALSE) | google: {"array": [[{"error": "#DIV/0!"}], [{"error": "#N/A"}], [3], [2], [1]]} | engine: {"unsupported": "function:NA"} 
+fail v2-q-null-asc | =QUERY(V!A1:A9,"select A order by A",0) | google: {"array": [[""], ["1"], ["10"], ["10"], ["3"], ["a"], ["b"], ["B"], ["TRUE"]]} | engine: {"array": [[null], [null], [null], [null], [null], ["10"], ["a"], ["b"], ["B"]]} 
+fail v2-q-mixed-majority | =QUERY(V!D1:D5,"select D",0) | google: {"array": [["5"], ["5"], ["5 "], ["5"], ["05"]]} | engine: {"array": [[null], ["5"], ["5 "], [null], ["05"]]} 
+unsupported v2-q-contains | =QUERY(V!K1:K5,"select K where K contains 'ap'",0) | google: "apple" | engine: {"unsupported": "query:where"} | declines
+unsupported v2-q-group | =QUERY(V!F1:G5,"select F, sum(G) group by F",0) | google: {"array": [["", "sum "], ["k", 40], ["m", 70], ["z", 40]]} | engine: {"unsupported": "query:sum"} | declines
+fail v2-q-not-null-num | =QUERY(V!A1:A9,"select A where A is not null",0) | google: {"array": [["3"], ["b"], ["TRUE"], ["1"], ["a"], ["B"], ["10"], ["10"]]} | engine: {"array": [["b"], ["a"], ["B"], ["10"]]} 
+fail v2-num2text-2 | =1E+21&"" | google: "1E+21" | engine: "1e+21" 
+fail v2-num2text-3 | =1E-7&"" | google: "0.0000001" | engine: "1e-07" 
+fail v2-num2text-6 | =2^53&"" | google: "9007199254740990" | engine: "9007199254740992" 
+fail v2-num2text-7 | =1E+15+0.3&"" | google: "1000000000000000" | engine: "1e+15" 
+fail v2-num2text-9 | =1234567890123456789&"" | google: "1234567890123450000" | engine: "1234567890123456768" 
+fail v2-num2text-10 | =0.000001&"" | google: "0.000001" | engine: "1e-06" 
+fail v2-num2text-12 | =-0&"" | google: "0" | engine: "-0" 
+fail v2-trunc-float | =TRUNC(4.35*100) | google: 435 | engine: 434 
+fail v2-countif-text-crit | =COUNTIF(V!D1:D5,"5") | google: 5 | engine: 3 
+fail v2-countif-wild-literal | =COUNTIF(V!C4:C5,"x~*y") | google: 1 | engine: 0 
+fail v2-af-countif | =ARRAYFORMULA(COUNTIF(V!F1:F5,V!F1:F5)) | google: 2 | engine: 0 
+unsupported v2-date-fmt-1 | =VALUE(V!H1) | google: 46352 | engine: {"unsupported": "date_text_format"} | declines
+unsupported v2-date-trunc-1 | =TRUNC("2026/11/26") | google: 46352 | engine: {"unsupported": "date_text_format"} | declines
+unsupported v2-date-fmt-2 | =VALUE(V!H2) | google: {"error": "#VALUE!"} | engine: {"unsupported": "date_text_format"} | declines
+unsupported v2-date-trunc-2 | =TRUNC("11/26/2026") | google: {"error": "#VALUE!"} | engine: {"unsupported": "date_text_format"} | declines
+unsupported v2-date-fmt-3 | =VALUE(V!H3) | google: {"error": "#VALUE!"} | engine: {"unsupported": "date_text_format"} | declines
+unsupported v2-date-trunc-3 | =TRUNC("26 Nov 2026") | google: {"error": "#VALUE!"} | engine: {"unsupported": "date_text_format"} | declines
+unsupported v2-date-fmt-4 | =VALUE(V!H4) | google: 46352.41667 | engine: {"unsupported": "date_text_format"} | declines
+unsupported v2-date-trunc-4 | =TRUNC("2026-11-26 10:00") | google: 46352 | engine: {"unsupported": "date_text_format"} | declines
+```
+`declines` 표시가 있는 10건(QUERY contains·group by, 로캘 날짜 글)은 엔진이 계속 거절한다. 구글 결과는 기록으로 남는다: 이 계정 로캘에서 `2026/11/26`은 날짜, `11/26/2026`·`26 Nov 2026`은 `#VALUE!` — 로캘에 따라 달라서 추측하지 않는다는 판단의 근거다.
+
+완료: `python3 check/formula_oracle.py verify` → 1차 fail 0·unsupported 0, 2차 fail 0·unsupported 0(declined만). 나머지 명령 통과. 정답 JSON 수정 금지.

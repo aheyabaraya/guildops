@@ -1,0 +1,564 @@
+{
+ "version": "2",
+ "tabs": {
+  "V": {
+   "A1": 3,
+   "A2": "b",
+   "A3": true,
+   "A4": 1,
+   "A5": "a",
+   "A6": "B",
+   "A7": 10,
+   "A9": "10",
+   "C1": "abc",
+   "C2": "ABC",
+   "C3": "Abc",
+   "C4": "x*y",
+   "C5": "x?y",
+   "D1": 5,
+   "D2": "5",
+   "D3": "5 ",
+   "D4": 5.0,
+   "D5": "05",
+   "E1": 1,
+   "E2": 3,
+   "E3": 2,
+   "E4": 5,
+   "E5": 4,
+   "F1": "k",
+   "F2": "m",
+   "F3": "k",
+   "F4": "z",
+   "F5": "m",
+   "G1": 10,
+   "G2": 20,
+   "G3": 30,
+   "G4": 40,
+   "G5": 50,
+   "H1": "2026/11/26",
+   "H2": "11/26/2026",
+   "H3": "26 Nov 2026",
+   "H4": "2026-11-26 10:00",
+   "H5": "2026-02-30",
+   "I1": 1,
+   "I2": 3,
+   "I3": 5,
+   "I4": 7,
+   "I5": 9,
+   "J1": "a",
+   "J2": "b",
+   "J3": "c",
+   "J4": "d",
+   "J5": "e",
+   "K1": "apple",
+   "K2": "Apricot",
+   "K3": "banana",
+   "K4": "~x",
+   "K5": "a~b"
+  }
+ },
+ "cases": [
+  {
+   "id": "v2-sort-mixed-asc",
+   "tab": "Cases",
+   "formula": "=SORT(V!A1:A9)"
+  },
+  {
+   "id": "v2-sort-mixed-desc",
+   "tab": "Cases",
+   "formula": "=SORT(V!A1:A9,1,FALSE)"
+  },
+  {
+   "id": "v2-sort-with-errors",
+   "tab": "Cases",
+   "formula": "=SORT({3;1/0;1;NA();2})"
+  },
+  {
+   "id": "v2-sort-errors-desc",
+   "tab": "Cases",
+   "formula": "=SORT({3;1/0;1;NA();2},1,FALSE)"
+  },
+  {
+   "id": "v2-sort-text-case",
+   "tab": "Cases",
+   "formula": "=SORT(V!C1:C3)"
+  },
+  {
+   "id": "v2-sort-2keys",
+   "tab": "Cases",
+   "formula": "=SORT(V!E1:F5,2,TRUE,1,FALSE)"
+  },
+  {
+   "id": "v2-sort-ties-stable",
+   "tab": "Cases",
+   "formula": "=SORT(V!F1:G5,1,TRUE)"
+  },
+  {
+   "id": "v2-q-null-asc",
+   "tab": "Cases",
+   "formula": "=QUERY(V!A1:A9,\"select A order by A\",0)"
+  },
+  {
+   "id": "v2-q-mixed-majority",
+   "tab": "Cases",
+   "formula": "=QUERY(V!D1:D5,\"select D\",0)"
+  },
+  {
+   "id": "v2-q-where-case",
+   "tab": "Cases",
+   "formula": "=QUERY(V!C1:C3,\"select C where C = 'abc'\",0)"
+  },
+  {
+   "id": "v2-q-where-num",
+   "tab": "Cases",
+   "formula": "=QUERY(V!E1:G5,\"select F, G where E >= 3 order by G desc\",0)"
+  },
+  {
+   "id": "v2-q-order-2",
+   "tab": "Cases",
+   "formula": "=QUERY(V!E1:G5,\"select E,F order by F asc, E desc\",0)"
+  },
+  {
+   "id": "v2-q-limit-offset",
+   "tab": "Cases",
+   "formula": "=QUERY(V!E1:G5,\"select G order by G limit 2 offset 1\",0)"
+  },
+  {
+   "id": "v2-q-limit-0",
+   "tab": "Cases",
+   "formula": "=QUERY(V!E1:G5,\"select G limit 0\",0)"
+  },
+  {
+   "id": "v2-q-star-array",
+   "tab": "Cases",
+   "formula": "=QUERY({V!E1:E5,V!G1:G5},\"select * where Col1 > 2\",0)"
+  },
+  {
+   "id": "v2-q-or-not",
+   "tab": "Cases",
+   "formula": "=QUERY(V!E1:G5,\"select E where not (E = 1 or E = 5)\",0)"
+  },
+  {
+   "id": "v2-q-string-lt",
+   "tab": "Cases",
+   "formula": "=QUERY(V!F1:F5,\"select F where F < 'm'\",0)"
+  },
+  {
+   "id": "v2-q-contains",
+   "tab": "Cases",
+   "formula": "=QUERY(V!K1:K5,\"select K where K contains 'ap'\",0)",
+   "engine_declines": true
+  },
+  {
+   "id": "v2-q-group",
+   "tab": "Cases",
+   "formula": "=QUERY(V!F1:G5,\"select F, sum(G) group by F\",0)",
+   "engine_declines": true
+  },
+  {
+   "id": "v2-q-headers-2",
+   "tab": "Cases",
+   "formula": "=QUERY(V!E1:G5,\"select E\",2)"
+  },
+  {
+   "id": "v2-q-not-null-num",
+   "tab": "Cases",
+   "formula": "=QUERY(V!A1:A9,\"select A where A is not null\",0)"
+  },
+  {
+   "id": "v2-num2text-0",
+   "tab": "Cases",
+   "formula": "=1/3&\"\""
+  },
+  {
+   "id": "v2-num2text-1",
+   "tab": "Cases",
+   "formula": "=0.1+0.2&\"\""
+  },
+  {
+   "id": "v2-num2text-2",
+   "tab": "Cases",
+   "formula": "=1E+21&\"\""
+  },
+  {
+   "id": "v2-num2text-3",
+   "tab": "Cases",
+   "formula": "=1E-7&\"\""
+  },
+  {
+   "id": "v2-num2text-4",
+   "tab": "Cases",
+   "formula": "=-0.5&\"\""
+  },
+  {
+   "id": "v2-num2text-5",
+   "tab": "Cases",
+   "formula": "=123456789.123&\"\""
+  },
+  {
+   "id": "v2-num2text-6",
+   "tab": "Cases",
+   "formula": "=2^53&\"\""
+  },
+  {
+   "id": "v2-num2text-7",
+   "tab": "Cases",
+   "formula": "=1E+15+0.3&\"\""
+  },
+  {
+   "id": "v2-num2text-8",
+   "tab": "Cases",
+   "formula": "=100000&\"\""
+  },
+  {
+   "id": "v2-num2text-9",
+   "tab": "Cases",
+   "formula": "=1234567890123456789&\"\""
+  },
+  {
+   "id": "v2-num2text-10",
+   "tab": "Cases",
+   "formula": "=0.000001&\"\""
+  },
+  {
+   "id": "v2-num2text-11",
+   "tab": "Cases",
+   "formula": "=1/7*7&\"\""
+  },
+  {
+   "id": "v2-num2text-12",
+   "tab": "Cases",
+   "formula": "=-0&\"\""
+  },
+  {
+   "id": "v2-bool2text",
+   "tab": "Cases",
+   "formula": "=TRUE&\"\""
+  },
+  {
+   "id": "v2-rd-neg",
+   "tab": "Cases",
+   "formula": "=ROUNDDOWN(1234.5678,-2)"
+  },
+  {
+   "id": "v2-trunc-tiny",
+   "tab": "Cases",
+   "formula": "=TRUNC(-0.000001,3)"
+  },
+  {
+   "id": "v2-trunc-big",
+   "tab": "Cases",
+   "formula": "=TRUNC(123456789.987654,4)"
+  },
+  {
+   "id": "v2-rd-float",
+   "tab": "Cases",
+   "formula": "=ROUNDDOWN(1.005,2)"
+  },
+  {
+   "id": "v2-trunc-float",
+   "tab": "Cases",
+   "formula": "=TRUNC(4.35*100)"
+  },
+  {
+   "id": "v2-countif-num-crit",
+   "tab": "Cases",
+   "formula": "=COUNTIF(V!D1:D5,5)"
+  },
+  {
+   "id": "v2-countif-text-crit",
+   "tab": "Cases",
+   "formula": "=COUNTIF(V!D1:D5,\"5\")"
+  },
+  {
+   "id": "v2-countif-eq-text",
+   "tab": "Cases",
+   "formula": "=COUNTIF(V!D1:D5,\"=5\")"
+  },
+  {
+   "id": "v2-countif-ge-text",
+   "tab": "Cases",
+   "formula": "=COUNTIF(V!D1:D5,\">=5\")"
+  },
+  {
+   "id": "v2-countif-wild-literal",
+   "tab": "Cases",
+   "formula": "=COUNTIF(V!C4:C5,\"x~*y\")"
+  },
+  {
+   "id": "v2-countif-wild-q",
+   "tab": "Cases",
+   "formula": "=COUNTIF(V!C1:C5,\"???\")"
+  },
+  {
+   "id": "v2-countif-ne-empty",
+   "tab": "Cases",
+   "formula": "=COUNTIF(V!A1:A9,\"<>\")"
+  },
+  {
+   "id": "v2-countif-case",
+   "tab": "Cases",
+   "formula": "=COUNTIF(V!C1:C3,\"abc\")"
+  },
+  {
+   "id": "v2-sumif-text-sum",
+   "tab": "Cases",
+   "formula": "=SUMIF(V!F1:F5,\"k\",V!D1:D5)"
+  },
+  {
+   "id": "v2-countifs-2",
+   "tab": "Cases",
+   "formula": "=COUNTIFS(V!F1:F5,\"m\",V!G1:G5,\">20\")"
+  },
+  {
+   "id": "v2-vlookup-approx-unsorted",
+   "tab": "Cases",
+   "formula": "=VLOOKUP(4,V!E1:G5,3,TRUE)"
+  },
+  {
+   "id": "v2-vlookup-approx-text",
+   "tab": "Cases",
+   "formula": "=VLOOKUP(\"c\",V!J1:J5,1,TRUE)"
+  },
+  {
+   "id": "v2-vlookup-wild",
+   "tab": "Cases",
+   "formula": "=VLOOKUP(\"ap*\",V!K1:K5,1,FALSE)"
+  },
+  {
+   "id": "v2-vlookup-tilde",
+   "tab": "Cases",
+   "formula": "=VLOOKUP(\"~~x\",V!K1:K5,1,FALSE)"
+  },
+  {
+   "id": "v2-xlookup-next-smaller",
+   "tab": "Cases",
+   "formula": "=XLOOKUP(6,V!I1:I5,V!J1:J5,,-1)"
+  },
+  {
+   "id": "v2-xlookup-next-larger",
+   "tab": "Cases",
+   "formula": "=XLOOKUP(6,V!I1:I5,V!J1:J5,,1)"
+  },
+  {
+   "id": "v2-xlookup-wild",
+   "tab": "Cases",
+   "formula": "=XLOOKUP(\"b*\",V!K1:K5,V!I1:I5,,2)"
+  },
+  {
+   "id": "v2-xlookup-last",
+   "tab": "Cases",
+   "formula": "=XLOOKUP(\"k\",V!F1:F5,V!G1:G5,,0,-1)"
+  },
+  {
+   "id": "v2-xlookup-notfound-text",
+   "tab": "Cases",
+   "formula": "=XLOOKUP(\"q\",V!F1:F5,V!G1:G5,\"none\")"
+  },
+  {
+   "id": "v2-vlookup-numtext-key",
+   "tab": "Cases",
+   "formula": "=VLOOKUP(5,V!D1:D5,1,FALSE)"
+  },
+  {
+   "id": "v2-cmp-0",
+   "tab": "Cases",
+   "formula": "=\"a\"<\"B\""
+  },
+  {
+   "id": "v2-cmp-1",
+   "tab": "Cases",
+   "formula": "=\"10\"<\"9\""
+  },
+  {
+   "id": "v2-cmp-2",
+   "tab": "Cases",
+   "formula": "=TRUE>1"
+  },
+  {
+   "id": "v2-cmp-3",
+   "tab": "Cases",
+   "formula": "=V!Z1=\"\""
+  },
+  {
+   "id": "v2-cmp-4",
+   "tab": "Cases",
+   "formula": "=V!Z1=0"
+  },
+  {
+   "id": "v2-cmp-5",
+   "tab": "Cases",
+   "formula": "=\"a\"=\" a\""
+  },
+  {
+   "id": "v2-cmp-6",
+   "tab": "Cases",
+   "formula": "=1=\"1\""
+  },
+  {
+   "id": "v2-cmp-7",
+   "tab": "Cases",
+   "formula": "=\"abc\"<\"abd\""
+  },
+  {
+   "id": "v2-cmp-8",
+   "tab": "Cases",
+   "formula": "=FALSE<TRUE"
+  },
+  {
+   "id": "v2-cmp-9",
+   "tab": "Cases",
+   "formula": "=-1<FALSE"
+  },
+  {
+   "id": "v2-sum-literals",
+   "tab": "Cases",
+   "formula": "=SUM(TRUE,1,\"3\")"
+  },
+  {
+   "id": "v2-isnumber-text",
+   "tab": "Cases",
+   "formula": "=ISNUMBER(\"1\")"
+  },
+  {
+   "id": "v2-isnumber-ref",
+   "tab": "Cases",
+   "formula": "=ISNUMBER(V!D2)"
+  },
+  {
+   "id": "v2-value-space",
+   "tab": "Cases",
+   "formula": "=VALUE(\" 12 \")"
+  },
+  {
+   "id": "v2-value-pct",
+   "tab": "Cases",
+   "formula": "=VALUE(\"12%\")"
+  },
+  {
+   "id": "v2-plus-text",
+   "tab": "Cases",
+   "formula": "=\"3\"+2"
+  },
+  {
+   "id": "v2-mul-bool",
+   "tab": "Cases",
+   "formula": "=TRUE*5"
+  },
+  {
+   "id": "v2-concat-blank",
+   "tab": "Cases",
+   "formula": "=V!Z1&\"x\""
+  },
+  {
+   "id": "v2-iferror-array",
+   "tab": "Cases",
+   "formula": "=IFERROR({1,1/0,3},0)"
+  },
+  {
+   "id": "v2-seq-frac",
+   "tab": "Cases",
+   "formula": "=SEQUENCE(2,2,1,0.5)"
+  },
+  {
+   "id": "v2-seq-neg",
+   "tab": "Cases",
+   "formula": "=SEQUENCE(3,1,10,-3)"
+  },
+  {
+   "id": "v2-sub-instance-over",
+   "tab": "Cases",
+   "formula": "=SUBSTITUTE(\"aaa\",\"a\",\"b\",5)"
+  },
+  {
+   "id": "v2-sub-instance-2",
+   "tab": "Cases",
+   "formula": "=SUBSTITUTE(\"a-b-c\",\"-\",\"+\",2)"
+  },
+  {
+   "id": "v2-af-if-range",
+   "tab": "Cases",
+   "formula": "=ARRAYFORMULA(IF(V!E1:E5>2,V!G1:G5,0))"
+  },
+  {
+   "id": "v2-af-concat",
+   "tab": "Cases",
+   "formula": "=ARRAYFORMULA(V!F1:F5&\"-\"&V!E1:E5)"
+  },
+  {
+   "id": "v2-af-countif",
+   "tab": "Cases",
+   "formula": "=ARRAYFORMULA(COUNTIF(V!F1:F5,V!F1:F5))"
+  },
+  {
+   "id": "v2-filter-2cond",
+   "tab": "Cases",
+   "formula": "=FILTER(V!G1:G5,V!E1:E5>1,V!F1:F5=\"m\")"
+  },
+  {
+   "id": "v2-filter-text-col",
+   "tab": "Cases",
+   "formula": "=FILTER(V!F1:F5,V!G1:G5>=30)"
+  },
+  {
+   "id": "v2-date-fmt-1",
+   "tab": "Cases",
+   "formula": "=VALUE(V!H1)",
+   "engine_declines": true
+  },
+  {
+   "id": "v2-date-trunc-1",
+   "tab": "Cases",
+   "formula": "=TRUNC(\"2026/11/26\")",
+   "engine_declines": true
+  },
+  {
+   "id": "v2-date-fmt-2",
+   "tab": "Cases",
+   "formula": "=VALUE(V!H2)",
+   "engine_declines": true
+  },
+  {
+   "id": "v2-date-trunc-2",
+   "tab": "Cases",
+   "formula": "=TRUNC(\"11/26/2026\")",
+   "engine_declines": true
+  },
+  {
+   "id": "v2-date-fmt-3",
+   "tab": "Cases",
+   "formula": "=VALUE(V!H3)",
+   "engine_declines": true
+  },
+  {
+   "id": "v2-date-trunc-3",
+   "tab": "Cases",
+   "formula": "=TRUNC(\"26 Nov 2026\")",
+   "engine_declines": true
+  },
+  {
+   "id": "v2-date-fmt-4",
+   "tab": "Cases",
+   "formula": "=VALUE(V!H4)",
+   "engine_declines": true
+  },
+  {
+   "id": "v2-date-trunc-4",
+   "tab": "Cases",
+   "formula": "=TRUNC(\"2026-11-26 10:00\")",
+   "engine_declines": true
+  },
+  {
+   "id": "v2-date-fmt-5",
+   "tab": "Cases",
+   "formula": "=VALUE(V!H5)",
+   "engine_declines": true
+  },
+  {
+   "id": "v2-date-trunc-5",
+   "tab": "Cases",
+   "formula": "=TRUNC(\"2026-02-30\")",
+   "engine_declines": true
+  }
+ ]
+}

@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 
 from service.formula.values import (
     normalize_error,
+    parse_numeric_literal,
     parse_ref_token,
 )
 
@@ -182,7 +183,7 @@ def tokenize(text: str) -> list[Token]:
         if char.isdigit() or (char == "." and index + 1 < length and body[index + 1].isdigit()):
             match = NUMBER_RE.match(body, index)
             if match:
-                tokens.append(Token("NUM", float(match.group(0)), index))
+                tokens.append(Token("NUM", parse_numeric_literal(match.group(0)), index))
                 index = match.end()
                 continue
         if char == "<":

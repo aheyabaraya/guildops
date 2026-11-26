@@ -6,7 +6,7 @@ import math
 import re
 import unicodedata
 from datetime import date
-from decimal import Decimal, ROUND_DOWN
+from decimal import Decimal, ROUND_DOWN, ROUND_HALF_UP
 
 NEAR_INT = 1e-9
 REL_EPS = 1e-9
@@ -362,6 +362,58 @@ def looks_like_other_date(text: str) -> bool:
     return _OTHER_DATE_RE.search(raw) is not None
 
 
+def parse_numeric_literal(text: str) -> float:
+    """Parse a formula number token. Extra digits beyond 15 significant are dropped."""
+    raw = (text or "").strip()
+    if raw == "":
+        return 0.0
+    try:
+        parsed = Decimal(raw)
+    except Exception:
+        return float(raw)
+    if parsed == 0:
+        return 0.0
+    sign, digits, exp = parsed.as_tuple()
+    digits = list(digits)
+    if len(digits) > 15:
+        extra = len(digits) - 15
+        digits = digits[:15]
+        exp += extra
+    truncated = Decimal((sign, tuple(digits or (0,)), exp))
+    return float(truncated)
+
+
+def round_significant(value: float, sig: int = 15) -> float:
+    """Round a float to `sig` significant decimal digits, Google Sheets style."""
+    if not math.isfinite(value):
+        return value
+    if value == 0:
+        return 0.0
+    number = Decimal.from_float(float(value))
+    if number == 0:
+        return 0.0
+    magnitude = abs(number)
+    quant = Decimal(1).scaleb(magnitude.adjusted() - (sig - 1))
+    rounded = magnitude.quantize(quant, rounding=ROUND_HALF_UP)
+    if number < 0:
+        rounded = -rounded
+    return float(rounded)
+
+
+def decimal_significant(value: float, sig: int = 15) -> Decimal:
+    if not math.isfinite(value) or value == 0:
+        return Decimal(0)
+    number = Decimal.from_float(float(value))
+    if number == 0:
+        return Decimal(0)
+    magnitude = abs(number)
+    quant = Decimal(1).scaleb(magnitude.adjusted() - (sig - 1))
+    rounded = magnitude.quantize(quant, rounding=ROUND_HALF_UP)
+    if number < 0:
+        rounded = -rounded
+    return rounded
+
+
 def parse_number_text(text: str):
     original = (text or "").strip()
     if original == "":
@@ -425,9 +477,26 @@ def to_text(value) -> str | ExcelError | Unsupported:
 
 
 def number_to_text(value: float) -> str:
-    if is_near_int(value) and abs(value) < 1e21:
-        return format(value, ".0f")
-    return format(value, ".15g")
+    if not math.isfinite(value) or value == 0 or abs(value) == 0:
+        return "0"
+    rounded = decimal_significant(float(value), 15)
+    if rounded == 0:
+        return "0"
+    magnitude = abs(rounded)
+    if magnitude >= Decimal("1e21"):
+        exp = magnitude.adjusted()
+        mantissa = magnitude.scaleb(-exp)
+        text = format(mantissa, "f").rstrip("0").rstrip(".")
+        if text == "":
+            text = "0"
+        sign = "-" if rounded < 0 else ""
+        return f"{sign}{text}E{exp:+d}"
+    text = format(rounded, "f")
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    if text in {"", "-0", "-0.0", "0.0"}:
+        return "0"
+    return text
 
 
 def as_python_number(value: float):

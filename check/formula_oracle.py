@@ -13,7 +13,9 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 CASES_PATH = ROOT / "ax-agent" / "oracle" / "cases.json"
+CASES_V2_PATH = ROOT / "ax-agent" / "oracle" / "cases_v2.json"
 DEFAULT_ORACLE = ROOT / "ax-agent" / "oracle" / "google_oracle.json"
+DEFAULT_ORACLE_V2 = ROOT / "ax-agent" / "oracle" / "google_oracle_v2.json"
 NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 PKG = "http://schemas.openxmlformats.org/package/2006/relationships"
@@ -378,13 +380,14 @@ def match_oracle(got, expect) -> str:
     return "pass" if fidelity_match(compare, cache, kind) else "fail"
 
 
-def cmd_verify(oracle_path: Path, cases_path: Path = CASES_PATH) -> int:
+def _verify_one(oracle_path: Path, cases_path: Path) -> tuple[int, int, int, int, int]:
     from service.formula import evaluate_formula
+    from service.formula.values import public_shape
 
     data = load_cases(cases_path)
     if not oracle_path.is_file():
         sys.stderr.write(f"missing oracle: {oracle_path}\n")
-        return 1
+        return 1, 0, 0, 0, 0
     oracle = json.loads(oracle_path.read_text(encoding="utf-8"))
     workbook = dict(data.get("tabs") or {})
     workbook.setdefault("Cases", {})
@@ -407,19 +410,55 @@ def cmd_verify(oracle_path: Path, cases_path: Path = CASES_PATH) -> int:
                 declined += 1
             else:
                 unsupported += 1
+                sys.stdout.write(
+                    f"unsupported {case_id} | {formula} | google: {item.get('expect')!r} | engine: {public_shape(got)!r}\n"
+                )
         else:
             failed += 1
-            from service.formula.values import public_shape
-
             sys.stdout.write(
                 f"fail {case_id} | {formula} | google: {item.get('expect')!r} | engine: {public_shape(got)!r}\n"
             )
     sys.stdout.write(
         f"oracle: {total} cases, pass {passed}, fail {failed}, declined {declined}, unsupported {unsupported}\n"
     )
+    return total, passed, failed, declined, unsupported
+
+
+def cmd_verify(oracle_path: Path | None, cases_path: Path | None) -> int:
+    if oracle_path is None:
+        pairs = [
+            (DEFAULT_ORACLE, CASES_PATH),
+            (DEFAULT_ORACLE_V2, CASES_V2_PATH),
+        ]
+        totals = [0, 0, 0, 0, 0]
+        for oracle, cases in pairs:
+            if not oracle.is_file():
+                sys.stderr.write(f"missing oracle: {oracle}\n")
+                return 1
+            result = _verify_one(oracle, cases)
+            for index, value in enumerate(result):
+                totals[index] += value
+        sys.stdout.write(
+            "oracle total: "
+            f"{totals[0]} cases, pass {totals[1]}, fail {totals[2]}, "
+            f"declined {totals[3]}, unsupported {totals[4]}\n"
+        )
+        return 1 if totals[2] or totals[4] else 0
+    if not oracle_path.is_file():
+        sys.stderr.write(f"missing oracle: {oracle_path}\n")
+        return 1
+    cases = cases_path or _cases_for_oracle(oracle_path)
+    _total, _passed, failed, _declined, unsupported = _verify_one(oracle_path, cases)
     if failed or unsupported:
         return 1
     return 0
+
+
+def _cases_for_oracle(oracle_path: Path) -> Path:
+    name = oracle_path.name
+    if "v2" in name:
+        return CASES_V2_PATH
+    return CASES_PATH
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -433,15 +472,17 @@ def main(argv: list[str] | None = None) -> int:
     extract.add_argument("--out", required=True)
     extract.add_argument("--cases", default=str(CASES_PATH))
     verify = sub.add_parser("verify")
-    verify.add_argument("--oracle", default=str(DEFAULT_ORACLE))
-    verify.add_argument("--cases", default=str(CASES_PATH))
+    verify.add_argument("--oracle", default=None)
+    verify.add_argument("--cases", default=None)
     args = parser.parse_args(argv)
     if args.cmd == "build":
         return cmd_build(Path(args.out), Path(args.cases))
     if args.cmd == "extract":
         return cmd_extract(Path(args.xlsx), Path(args.out), Path(args.cases))
     if args.cmd == "verify":
-        return cmd_verify(Path(args.oracle), Path(args.cases))
+        oracle = Path(args.oracle) if args.oracle else None
+        cases = Path(args.cases) if args.cases else None
+        return cmd_verify(oracle, cases)
     return 2
 
 

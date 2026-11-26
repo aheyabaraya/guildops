@@ -20,8 +20,11 @@ from service.formula.values import (
     is_number,
     is_text,
     is_unsupported,
+    looks_like_other_date,
     numbers_equal,
+    parse_iso_date_serial,
     parse_number_text,
+    round_significant,
     to_bool,
     to_number,
     to_text,
@@ -35,6 +38,7 @@ SUPPORTED = (
     "OR",
     "NOT",
     "ISNUMBER",
+    "NA",
     "COUNTIF",
     "COUNTIFS",
     "COUNTA",
@@ -299,6 +303,10 @@ def fn_isnumber(args, ctx):
     return is_number(value)
 
 
+def fn_na(args, ctx):
+    return ExcelError("#N/A")
+
+
 def _counta_present(item, *, range_like: bool) -> bool:
     if is_blank(item):
         return False
@@ -418,6 +426,12 @@ def _criteria_tuple(criteria):
                 return ("blank" if op == "=" else "nonblank", None)
             operand = _operand_from_text(rest)
             return (op, operand)
+    if not _has_wildcard(text):
+        stripped = text.strip()
+        if parse_iso_date_serial(stripped) is None and not looks_like_other_date(stripped):
+            parsed = parse_number_text(text)
+            if is_number(parsed):
+                return ("=", float(parsed))
     return ("=", text)
 
 
@@ -432,6 +446,8 @@ def _has_wildcard(text: str) -> bool:
     escaped = False
     for char in text:
         if escaped:
+            if char in "*?":
+                return True
             escaped = False
             continue
         if char == "~":
@@ -570,11 +586,7 @@ def _range_key(value):
     return ("o", id(value))
 
 
-def fn_countif(args, ctx):
-    if len(args) < 2:
-        return ExcelError("#VALUE!")
-    rng = ctx.eval(args[0])
-    criteria = ctx.eval(args[1])
+def _countif_compute(rng, criteria, ctx):
     if is_unsupported(rng):
         return rng
     if is_unsupported(criteria):
@@ -591,23 +603,29 @@ def fn_countif(args, ctx):
     return result
 
 
-def fn_countifs(args, ctx):
-    if len(args) < 2 or len(args) % 2 != 0:
+def fn_countif(args, ctx):
+    if len(args) < 2:
         return ExcelError("#VALUE!")
-    pairs = []
+    rng = ctx.eval(args[0])
+    criteria = ctx.eval(args[1])
+    if is_unsupported(rng):
+        return rng
+    if is_unsupported(criteria):
+        return criteria
+    if in_array_context(ctx) and _is_multi(criteria):
+        return _broadcast_apply([criteria], ctx, lambda vals: _countif_compute(rng, vals[0], ctx))
+    return _countif_compute(rng, criteria, ctx)
+
+
+def _countifs_compute(pairs, ctx):
     height = None
     cache_parts = ["COUNTIFS"]
-    blank_criteria = False
-    for i in range(0, len(args), 2):
-        rng = ctx.eval(args[i])
-        criteria = ctx.eval(args[i + 1])
+    computed = []
+    for rng, criteria in pairs:
         if is_unsupported(rng) or is_unsupported(criteria):
             return rng if is_unsupported(rng) else criteria
         if is_error(criteria) or is_blank(criteria):
-            blank_criteria = True
-            continue
-        if blank_criteria:
-            continue
+            return 0.0
         cache_parts.append(_range_key(rng))
         cache_parts.append(_crit_key(criteria))
         matrix = as_matrix(rng, ctx)
@@ -616,30 +634,44 @@ def fn_countifs(args, ctx):
             height = len(flat)
         elif len(flat) != height:
             return ExcelError("#VALUE!")
-        pairs.append((flat, criteria))
-    if blank_criteria:
-        return 0.0
+        computed.append((flat, criteria))
     key = tuple(cache_parts)
     cached = ctx._fn_cache.get(key)
     if cached is not None:
         return cached
-    if not pairs:
+    if not computed:
         return 0.0
     total = 0
     for index in range(height):
-        if all(criteria_match(flat[index], crit) for flat, crit in pairs):
+        if all(criteria_match(flat[index], crit) for flat, crit in computed):
             total += 1
     result = float(total)
     ctx._fn_cache[key] = result
     return result
 
 
-def fn_sumif(args, ctx):
-    if len(args) < 2:
+def fn_countifs(args, ctx):
+    if len(args) < 2 or len(args) % 2 != 0:
         return ExcelError("#VALUE!")
-    rng = ctx.eval(args[0])
-    criteria = ctx.eval(args[1])
-    sum_rng = ctx.eval(args[2]) if len(args) > 2 else rng
+    ranges = []
+    criteria_list = []
+    for i in range(0, len(args), 2):
+        rng = ctx.eval(args[i])
+        criteria = ctx.eval(args[i + 1])
+        if is_unsupported(rng) or is_unsupported(criteria):
+            return rng if is_unsupported(rng) else criteria
+        ranges.append(rng)
+        criteria_list.append(criteria)
+    if in_array_context(ctx) and any(_is_multi(item) for item in criteria_list):
+        return _broadcast_apply(
+            criteria_list,
+            ctx,
+            lambda vals: _countifs_compute(list(zip(ranges, vals)), ctx),
+        )
+    return _countifs_compute(list(zip(ranges, criteria_list)), ctx)
+
+
+def _sumif_compute(rng, criteria, sum_rng, ctx):
     if is_unsupported(rng) or is_unsupported(criteria) or is_unsupported(sum_rng):
         return next(item for item in (rng, criteria, sum_rng) if is_unsupported(item))
     if is_error(criteria) or is_blank(criteria):
@@ -662,40 +694,70 @@ def fn_sumif(args, ctx):
     return total
 
 
+def fn_sumif(args, ctx):
+    if len(args) < 2:
+        return ExcelError("#VALUE!")
+    rng = ctx.eval(args[0])
+    criteria = ctx.eval(args[1])
+    sum_rng = ctx.eval(args[2]) if len(args) > 2 else rng
+    if is_unsupported(rng) or is_unsupported(criteria) or is_unsupported(sum_rng):
+        return next(item for item in (rng, criteria, sum_rng) if is_unsupported(item))
+    if in_array_context(ctx) and _is_multi(criteria):
+        return _broadcast_apply(
+            [criteria],
+            ctx,
+            lambda vals: _sumif_compute(rng, vals[0], sum_rng, ctx),
+        )
+    return _sumif_compute(rng, criteria, sum_rng, ctx)
+
+
+def _sumifs_compute(sum_rng, pairs, ctx):
+    if is_unsupported(sum_rng):
+        return sum_rng
+    computed = []
+    for rng, criteria in pairs:
+        if is_unsupported(rng) or is_unsupported(criteria):
+            return rng if is_unsupported(rng) else criteria
+        if is_error(criteria) or is_blank(criteria):
+            return 0.0
+        keys = flatten_args([rng], ctx)
+        computed.append((keys, criteria))
+    sums = flatten_args([sum_rng], ctx)
+    for keys, _crit in computed:
+        if len(keys) != len(sums):
+            return ExcelError("#VALUE!")
+    total = 0.0
+    for index, item in enumerate(sums):
+        if all(criteria_match(keys[index], crit) for keys, crit in computed):
+            part = _sum_item(item, direct=False)
+            if is_unsupported(part) or is_error(part):
+                return part
+            total += part
+    return total
+
+
 def fn_sumifs(args, ctx):
     if len(args) < 3 or (len(args) - 1) % 2 != 0:
         return ExcelError("#VALUE!")
     sum_rng = ctx.eval(args[0])
     if is_unsupported(sum_rng):
         return sum_rng
-    pairs = []
-    blank_criteria = False
+    ranges = []
+    criteria_list = []
     for i in range(1, len(args), 2):
         rng = ctx.eval(args[i])
         criteria = ctx.eval(args[i + 1])
         if is_unsupported(rng) or is_unsupported(criteria):
             return rng if is_unsupported(rng) else criteria
-        if is_error(criteria) or is_blank(criteria):
-            blank_criteria = True
-            continue
-        if blank_criteria:
-            continue
-        keys = flatten_args([rng], ctx)
-        pairs.append((keys, criteria))
-    if blank_criteria:
-        return 0.0
-    sums = flatten_args([sum_rng], ctx)
-    for keys, _crit in pairs:
-        if len(keys) != len(sums):
-            return ExcelError("#VALUE!")
-    total = 0.0
-    for index, item in enumerate(sums):
-        if all(criteria_match(keys[index], crit) for keys, crit in pairs):
-            part = _sum_item(item, direct=False)
-            if is_unsupported(part) or is_error(part):
-                return part
-            total += part
-    return total
+        ranges.append(rng)
+        criteria_list.append(criteria)
+    if in_array_context(ctx) and any(_is_multi(item) for item in criteria_list):
+        return _broadcast_apply(
+            criteria_list,
+            ctx,
+            lambda vals: _sumifs_compute(sum_rng, list(zip(ranges, vals)), ctx),
+        )
+    return _sumifs_compute(sum_rng, list(zip(ranges, criteria_list)), ctx)
 
 
 def fn_vlookup(args, ctx):
@@ -923,7 +985,7 @@ def _trunc_scalar(vals):
     number = to_number(value)
     if is_error(number) or is_unsupported(number):
         return number
-    return trunc_decimal(float(number), digits)
+    return trunc_decimal(round_significant(float(number), 15), digits)
 
 
 def fn_trunc(args, ctx):
@@ -1149,6 +1211,14 @@ def fn_sort(args, ctx):
     if not specs:
         specs.append((1, True))
     out = [list(row) for row in matrix]
+    primary = specs[0][0] - 1
+    if primary < 0 or primary >= width:
+        return ExcelError("#VALUE!")
+    out = [
+        row
+        for row in out
+        if not _sort_blank(row[primary] if primary < len(row) else BLANK)
+    ]
     for col_i, ascending in reversed(specs):
         if col_i < 1 or col_i > width:
             return ExcelError("#VALUE!")
@@ -1169,12 +1239,18 @@ def fn_sort(args, ctx):
             return _sort_key(row[c] if c < len(row) else BLANK)
 
         values.sort(key=key_row, reverse=not ascending)
-        out = values + errors
+        out = values + errors if ascending else errors + values
+    if not out:
+        return matrix_to_array([])
     return matrix_to_array(out)
 
 
+def _sort_blank(value) -> bool:
+    return is_blank(value) or is_empty_string(value)
+
+
 def _sort_key(value):
-    if is_blank(value):
+    if is_blank(value) or is_empty_string(value):
         return (3, 0, "")
     if is_error(value):
         return (4, 0, value.code)
@@ -1262,6 +1338,7 @@ DISPATCH = {
     "OR": fn_or,
     "NOT": fn_not,
     "ISNUMBER": fn_isnumber,
+    "NA": fn_na,
     "COUNTIF": fn_countif,
     "COUNTIFS": fn_countifs,
     "COUNTA": fn_counta,

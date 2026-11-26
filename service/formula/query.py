@@ -492,11 +492,16 @@ def _nullify(value, col_type: str):
     if is_error(value) or is_unsupported(value):
         return value
     if is_blank(value) or is_empty_string(value):
-        return None
+        return "" if col_type == "text" else None
     if col_type == "number":
         return float(value) if is_number(value) else None
     if col_type == "text":
-        return value if is_text(value) else None
+        if is_text(value):
+            return value
+        converted = to_text(value)
+        if is_error(converted) or is_unsupported(converted):
+            return converted
+        return str(converted)
     if col_type == "boolean":
         return value if is_bool(value) else None
     return None
@@ -567,7 +572,7 @@ def _eval_where(node, row: dict):
     if kind == "is_null":
         name, negated = node[1], node[2]
         value = row.get(name.casefold(), None)
-        is_null = value is None
+        is_null = value is None or value == "" or is_blank(value) or is_empty_string(value)
         return (not is_null) if negated else is_null
     if kind == "cmp":
         name, op, expect = node[1], node[2], node[3]

@@ -16,6 +16,8 @@ from service.test_sheet_inventory import write_xlsx
 ROOT = Path(__file__).resolve().parents[1]
 CASES = ROOT / "ax-agent" / "oracle" / "cases.json"
 GOOGLE_ORACLE = ROOT / "ax-agent" / "oracle" / "google_oracle.json"
+GOOGLE_ORACLE_V2 = ROOT / "ax-agent" / "oracle" / "google_oracle_v2.json"
+CASES_V2 = ROOT / "ax-agent" / "oracle" / "cases_v2.json"
 TOOL = ROOT / "check" / "formula_oracle.py"
 
 
@@ -37,9 +39,21 @@ class FormulaOracleTest(unittest.TestCase):
         ids = [item["id"] for item in cases]
         self.assertEqual(len(ids), len(set(ids)))
         needed = [name.lower() for name in SUPPORTED if name not in DISPLAY_ONLY]
-        self.assertEqual(len(needed), 23)
+        self.assertEqual(len(needed), 24)
+        # Coverage counts every Google-verified case file (v1 and v2), by id prefix or by the formula calling it.
+        all_cases = list(cases)
+        cases_v2 = CASES.with_name("cases_v2.json")
+        if cases_v2.is_file():
+            all_cases += json.loads(cases_v2.read_text(encoding="utf-8"))["cases"]
         for name in needed:
-            hits = [item for item in ids if item == name or item.startswith(name.lower() + "-")]
+            call = name.upper() + "("
+            hits = [
+                item["id"]
+                for item in all_cases
+                if item["id"] == name
+                or item["id"].startswith(name + "-")
+                or call in item["formula"].upper().replace("_XLFN.", "")
+            ]
             self.assertGreaterEqual(len(hits), 2, name)
             self.assertTrue(any("err" in item for item in hits), name)
 
@@ -203,6 +217,18 @@ class FormulaOracleTest(unittest.TestCase):
     def test_engine_passes_google_oracle(self):
         self.assertTrue(GOOGLE_ORACLE.is_file())
         result = _run(["verify", "--oracle", str(GOOGLE_ORACLE)])
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertRegex(
+            result.stdout,
+            r"oracle: \d+ cases, pass \d+, fail 0, declined \d+, unsupported 0",
+        )
+
+    def test_engine_passes_google_oracle_v2(self):
+        self.assertTrue(
+            GOOGLE_ORACLE_V2.is_file(),
+            "supervisor must add ax-agent/oracle/google_oracle_v2.json after Google recalc",
+        )
+        result = _run(["verify", "--oracle", str(GOOGLE_ORACLE_V2), "--cases", str(CASES_V2)])
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertRegex(
             result.stdout,
