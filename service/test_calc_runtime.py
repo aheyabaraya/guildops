@@ -280,7 +280,7 @@ class CalcRuntimeTest(unittest.TestCase):
             path,
             [
                 {
-                    "name": "SynthConfirm",
+                    "name": "Synth분배",
                     "cells": [
                         {"r": "A1", "v": "1"},
                         {"r": "B1", "f": "A1+1", "v": "2"},

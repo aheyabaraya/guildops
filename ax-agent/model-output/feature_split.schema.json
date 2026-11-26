@@ -1,0 +1,102 @@
+{
+  "title": "feature_split",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "items"
+  ],
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "decision",
+          "slot",
+          "feature",
+          "part",
+          "reason"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "decision": {
+            "enum": [
+              "keep",
+              "combine",
+              "discard",
+              "unresolved"
+            ]
+          },
+          "slot": {
+            "enum": [
+              null,
+              "home",
+              "guild.roster",
+              "guild.participation",
+              "guild.contribution",
+              "guild.source",
+              "bank.settlements",
+              "bank.guild_balance",
+              "bank.personal",
+              "bank.withdrawals",
+              "bank.check",
+              "bank.storage",
+              "memo",
+              "staff.raid",
+              "staff.bids",
+              "staff.tasks"
+            ]
+          },
+          "feature": {
+            "enum": [
+              null,
+              "distribution",
+              "siege_distribution",
+              "points",
+              "tax",
+              "grade_table",
+              "bank_ledger",
+              "personal_bank",
+              "attendance",
+              "combat_power",
+              "roster",
+              "item_price",
+              "auction"
+            ]
+          },
+          "part": {
+            "enum": [
+              null,
+              "input",
+              "reference",
+              "calc",
+              "result"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "discard_reason": {
+      "enum": [
+        "display_only",
+        "no_consumer",
+        "stale_period",
+        "scratch",
+        "human_decision"
+      ]
+    }
+  }
+}

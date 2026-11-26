@@ -122,6 +122,17 @@ class SessionBundleTest(unittest.TestCase):
         self.assertIn("calc_definition", graph["work_units"])
         self.assertTrue(set(graph["work_units"]).isdisjoint(graph["order"]))
 
+    def test_graph_has_feature_split_work_unit(self):
+        spec = importlib.util.spec_from_file_location(
+            "guildops_check_node_output_feature_split", NODE_CHECKER
+        )
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        graph = module.load_graph()
+        self.assertEqual(len(graph["order"]), 9)
+        self.assertIn("feature_split", graph["work_units"])
+        self.assertTrue(set(graph["work_units"]).isdisjoint(graph["order"]))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -13,6 +13,7 @@ from service.calc_store import (
     confirm_definition,
     connect,
     current_definition,
+    definition_by_hash,
     get_input,
     insert_formulas,
     insert_inputs,
@@ -130,8 +131,16 @@ def cmd_load(game: str, guild: str, db_path: Path, xlsx: Path) -> str:
 
 
 def cmd_confirm(guild: str, db_path: Path, digest: str, actor: str) -> str:
+    from service.triage import bind_definition, has_unresolved
+
     conn = connect(db_path)
     try:
+        row = definition_by_hash(conn, guild, digest)
+        if row is None:
+            raise CalcRuntimeError("hash_mismatch")
+        binding = bind_definition(_load_json(row))
+        if has_unresolved(binding):
+            raise CalcRuntimeError("unresolved_items")
         ok = confirm_definition(conn, guild, digest, actor)
         conn.commit()
     finally:

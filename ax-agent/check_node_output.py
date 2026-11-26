@@ -31,6 +31,7 @@ def load_graph(path: Path = GRAPH) -> dict:
     applications = []
     order = []
     work_units = []
+    work_unit_nodes = {}
     phases = {}
     rule = ""
     section = ""
@@ -52,6 +53,9 @@ def load_graph(path: Path = GRAPH) -> dict:
         if line.startswith("work_units:"):
             section = "work_units"
             continue
+        if line.startswith("work_unit_nodes:"):
+            section = "work_unit_nodes"
+            continue
         if line.startswith("phases:"):
             section = "phases"
             continue
@@ -65,12 +69,17 @@ def load_graph(path: Path = GRAPH) -> dict:
         if section == "phases" and ":" in line:
             key, value = line.strip().split(":", 1)
             phases[key.strip()] = value.strip()
+            continue
+        if section == "work_unit_nodes" and ":" in line:
+            key, value = line.strip().split(":", 1)
+            work_unit_nodes[key.strip()] = value.strip()
     return {
         "applications": applications,
         "order": order,
         "phases": phases,
         "rule": rule,
         "work_units": work_units,
+        "work_unit_nodes": work_unit_nodes,
     }
 
 
@@ -302,6 +311,41 @@ CALC_FORBIDDEN_KEYS = {
     "computed",
     "literal",
 }
+BINDING_SLOTS = (
+    "home",
+    "guild.roster",
+    "guild.participation",
+    "guild.contribution",
+    "guild.source",
+    "bank.settlements",
+    "bank.guild_balance",
+    "bank.personal",
+    "bank.withdrawals",
+    "bank.check",
+    "bank.storage",
+    "memo",
+    "staff.raid",
+    "staff.bids",
+    "staff.tasks",
+)
+BINDING_FEATURES = (
+    "distribution",
+    "siege_distribution",
+    "points",
+    "tax",
+    "grade_table",
+    "bank_ledger",
+    "personal_bank",
+    "attendance",
+    "combat_power",
+    "roster",
+    "item_price",
+    "auction",
+)
+BINDING_PARTS = ("input", "reference", "calc", "result")
+BINDING_DISCARD_REASONS = frozenset(
+    {"display_only", "no_consumer", "stale_period", "scratch", "human_decision"}
+)
 R1C1_STRING_RE = re.compile(r'"([^"]*)"')
 MASKED_LITERAL = "…"
 COUNT_MAP_KEYS = {"functions", "error_cells", "unsupported_reasons", "mismatch_by_function", "coverage"}
@@ -407,8 +451,174 @@ def _check_r1c1_masked(value, reasons: list[str]) -> None:
             _check_r1c1_masked(item, reasons)
 
 
-def check_artifact(kind: str, doc: dict) -> list[str]:
-    if kind not in {"sheet_inventory", "fidelity_report", "calc_definition"}:
+def _binding_discard_reason_ok(reason) -> bool:
+    if not isinstance(reason, str) or not reason:
+        return False
+    primary = reason.split(";", 1)[0]
+    if primary in BINDING_DISCARD_REASONS:
+        return True
+    return primary.startswith("duplicate_of:") and len(primary) > len("duplicate_of:")
+
+
+def _col_num(letters: str) -> int:
+    n = 0
+    for ch in letters.upper():
+        if not ("A" <= ch <= "Z"):
+            return 0
+        n = n * 26 + (ord(ch) - 64)
+    return n
+
+
+def _expand_range_cells(spec: str) -> set[tuple[int, int]] | None:
+    if not isinstance(spec, str) or not spec or spec == "*":
+        return None
+    raw = spec.replace("$", "")
+    if ":" in raw:
+        left, right = raw.split(":", 1)
+
+        def _parse(part: str):
+            letters = "".join(ch for ch in part if ch.isalpha())
+            digits = "".join(ch for ch in part if ch.isdigit())
+            col = _col_num(letters) if letters else None
+            row = int(digits) if digits else None
+            return col, row
+
+        c1, r1 = _parse(left)
+        c2, r2 = _parse(right)
+        if None in (c1, r1, c2, r2):
+            return None
+        if c1 > c2:
+            c1, c2 = c2, c1
+        if r1 > r2:
+            r1, r2 = r2, r1
+        return {(c, r) for r in range(r1, r2 + 1) for c in range(c1, c2 + 1)}
+    letters = "".join(ch for ch in raw if ch.isalpha())
+    digits = "".join(ch for ch in raw if ch.isdigit())
+    if not letters or not digits:
+        return None
+    return {(_col_num(letters), int(digits))}
+
+
+def _binding_core_ids(definition: dict) -> set[str]:
+    ids = set()
+    for tab in definition.get("tabs") or []:
+        ids.add(f"tab:{tab.get('name') or ''}")
+    for family in definition.get("families") or []:
+        ids.add(f"fam:{family.get('id') or ''}")
+    for table in definition.get("reference_tables") or []:
+        ids.add(f"ref:{table.get('tab') or ''}!{table.get('range') or ''}#{table.get('role') or ''}")
+    return ids
+
+
+def _check_service_binding(doc: dict, reasons: list[str], definition: dict | None = None) -> None:
+    items = doc.get("items") if isinstance(doc.get("items"), list) else []
+    ids = []
+    for item in items:
+        if not isinstance(item, dict):
+            reasons.append("type:items")
+            continue
+        item_id = item.get("id")
+        if not isinstance(item_id, str) or not item_id:
+            reasons.append("missing:id")
+            continue
+        ids.append(item_id)
+        decision = item.get("decision")
+        slot = item.get("slot")
+        feature = item.get("feature")
+        part = item.get("part")
+        if decision == "discard" and (
+            item.get("money_chain") is True or item.get("money_candidate") is True
+        ):
+            reasons.append("money_chain_discard")
+        if decision == "discard" and not _binding_discard_reason_ok(item.get("reason")):
+            reasons.append("discard_reason")
+        if decision == "keep" and not slot:
+            reasons.append("keep_slot")
+        if decision == "combine" and not feature:
+            reasons.append("combine_feature")
+        if slot is not None and slot not in BINDING_SLOTS:
+            reasons.append("unknown_slot")
+        if feature is not None and feature not in BINDING_FEATURES:
+            reasons.append("unknown_feature")
+        if part is not None and part not in BINDING_PARTS:
+            reasons.append("unknown_part")
+    if len(ids) != len(set(ids)):
+        reasons.append("duplicate_id")
+    coverage = doc.get("coverage") if isinstance(doc.get("coverage"), dict) else {}
+    counts = {"keep": 0, "combine": 0, "discard": 0, "unresolved": 0}
+    for item in items:
+        if isinstance(item, dict) and item.get("decision") in counts:
+            counts[item["decision"]] += 1
+    total = coverage.get("total")
+    if total != len(items):
+        reasons.append("coverage")
+    if sum(counts.values()) != (total if isinstance(total, int) else -1):
+        reasons.append("coverage")
+    for key, value in counts.items():
+        if coverage.get(key) != value:
+            reasons.append("coverage")
+            break
+    features = doc.get("features") if isinstance(doc.get("features"), dict) else {}
+    known = set(ids)
+    for name, bucket in features.items():
+        if name not in BINDING_FEATURES:
+            reasons.append("unknown_feature")
+        if not isinstance(bucket, dict):
+            continue
+        for role, members in bucket.items():
+            if not isinstance(members, list):
+                continue
+            for member in members:
+                if member not in known:
+                    reasons.append("missing_item")
+                    break
+    if definition is not None:
+        expected_core = _binding_core_ids(definition)
+        got = set(ids)
+        if expected_core - got:
+            reasons.append("missing_item")
+        extra_core = {
+            item_id
+            for item_id in got
+            if item_id.startswith(("tab:", "fam:", "ref:"))
+        } - expected_core
+        if extra_core:
+            reasons.append("duplicate_id")
+        inputs_by_tab: dict[str, list[dict]] = {}
+        for item in items:
+            if isinstance(item, dict) and item.get("type") == "input_range":
+                inputs_by_tab.setdefault(item.get("tab") or "", []).append(item)
+        for tab in definition.get("tabs") or []:
+            name = tab.get("name") or ""
+            needed: set[tuple[int, int]] = set()
+            for rng in tab.get("input_ranges") or []:
+                part = _expand_range_cells(rng)
+                if part:
+                    needed |= part
+            if not needed:
+                continue
+            got_items = inputs_by_tab.get(name) or []
+            if any(
+                (entry.get("cells") == "*" or entry.get("reason") == "too_many_blocks")
+                for entry in got_items
+            ):
+                continue
+            covered: set[tuple[int, int]] = set()
+            for entry in got_items:
+                part = _expand_range_cells(entry.get("cells") or "")
+                if part is None:
+                    covered = set(needed)
+                    break
+                covered |= part
+            if not needed <= covered:
+                reasons.append("missing_item")
+        digest = definition.get("definition_hash")
+        if digest and digest != doc.get("definition_hash"):
+            reasons.append("definition_hash")
+
+
+def check_artifact(kind: str, doc: dict, definition: dict | None = None) -> list[str]:
+    if kind not in {"sheet_inventory", "fidelity_report", "calc_definition", "service_binding"}:
         return ["unknown_artifact"]
     path = SCHEMAS / f"{kind}.schema.json"
     schema = json.loads(path.read_text(encoding="utf-8"))
@@ -416,7 +626,7 @@ def check_artifact(kind: str, doc: dict) -> list[str]:
     if not isinstance(doc, dict):
         return ["type:root"]
     _validate(doc, schema, "", reasons)
-    if kind == "calc_definition":
+    if kind in {"calc_definition", "service_binding"}:
         forbidden = CALC_FORBIDDEN_KEYS
     elif kind == "fidelity_report":
         forbidden = FIDELITY_FORBIDDEN_KEYS
@@ -433,6 +643,8 @@ def check_artifact(kind: str, doc: dict) -> list[str]:
         _check_by_function(doc, reasons)
     if kind == "calc_definition":
         _check_r1c1_masked(doc, reasons)
+    if kind == "service_binding":
+        _check_service_binding(doc, reasons, definition)
     return list(dict.fromkeys(reasons))
 
 
@@ -618,14 +830,17 @@ def evaluate(payload: dict, schema: dict | None = None, graph: dict | None = Non
 
 def main(argv: list[str]) -> int:
     if len(argv) >= 2 and argv[1] == "--artifact":
-        if len(argv) != 4:
+        if len(argv) not in {4, 5}:
             print(
-                "usage: python3 ax-agent/check_node_output.py --artifact KIND FILE.json",
+                "usage: python3 ax-agent/check_node_output.py --artifact KIND FILE.json [DEFINITION.json]",
                 file=sys.stderr,
             )
             return 2
         payload = json.loads(Path(argv[3]).read_text(encoding="utf-8"))
-        reasons = check_artifact(argv[2], payload)
+        definition = None
+        if len(argv) == 5:
+            definition = json.loads(Path(argv[4]).read_text(encoding="utf-8"))
+        reasons = check_artifact(argv[2], payload, definition)
     elif len(argv) != 2:
         print("usage: python3 ax-agent/check_node_output.py OUTPUT.json", file=sys.stderr)
         return 2

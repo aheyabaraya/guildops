@@ -271,8 +271,8 @@ def read_xlsx(path: Path, index: int) -> dict:
         for position, node in enumerate(sheet_nodes, start=1):
             name = node.attrib.get("name") or ""
             part = _zip_part(names, rels.get(_rel_id(node), ""))
-            cells, sheet_xludf = (
-                _read_sheet(book, names, part, strings) if part else ({}, False)
+            cells, sheet_xludf, merges = (
+                _read_sheet(book, names, part, strings) if part else ({}, False, [])
             )
             saw_xludf = saw_xludf or sheet_xludf
             tabs.append(
@@ -280,6 +280,7 @@ def read_xlsx(path: Path, index: int) -> dict:
                     "name": name,
                     "position": position,
                     "cells": cells,
+                    "merges": merges,
                 }
             )
         dialect = _detect_dialect(names, saw_xludf)
@@ -303,18 +304,24 @@ def _elem_text(el) -> str:
     return "".join(el.itertext())
 
 
-def _read_sheet(book: zipfile.ZipFile, names: set[str], part: str, strings: list[str]) -> tuple[dict, bool]:
+def _read_sheet(book: zipfile.ZipFile, names: set[str], part: str, strings: list[str]) -> tuple[dict, bool, list[str]]:
     root = ElementTree.fromstring(book.read(part))
     sheet_data = None
+    merges: list[str] = []
     for child in root:
         if _is_tag(child.tag, "sheetData"):
             sheet_data = child
-            break
+        elif _is_tag(child.tag, "mergeCells"):
+            for merge in child:
+                if _is_tag(merge.tag, "mergeCell"):
+                    ref = merge.attrib.get("ref") or ""
+                    if ref:
+                        merges.append(ref)
     cells = {}
     shared_parents: dict[str, dict] = {}
     saw_xludf = False
     if sheet_data is None:
-        return cells, False
+        return cells, False, merges
     pending = []
     for row in sheet_data:
         if not _is_tag(row.tag, "row"):
@@ -389,7 +396,7 @@ def _read_sheet(book: zipfile.ZipFile, names: set[str], part: str, strings: list
             }
         else:
             item["shared_parent"] = None
-    return cells, saw_xludf
+    return cells, saw_xludf, merges
 
 
 def _input_value(item: dict):
@@ -508,6 +515,7 @@ def _prepare_tab(tab: dict) -> dict:
         "max_col": max_col,
         "max_row": max_row,
         "work": work,
+        "merges": list(tab.get("merges") or []),
     }
 
 

@@ -72,6 +72,7 @@
 | R64 | 시트 검사기는 입력 칸 값만으로 모든 수식 칸을 다시 계산하고(다른 수식 칸도 캐시가 아니라 재계산 값을 쓴다) 저장된 결과와 칸마다 비교한다. 상태는 일치·틀림·미지원·비교 불가·표시 전용·펼친 칸 중 하나다. 지원 함수는 F0 목록(D78)이고 QUERY와 목록 밖 함수, 없는 탭 참조, 그것에 기대는 칸은 계산하지 않고 미지원이다. 구글 내보내기 규칙(빈 키 조회는 못 찾음, 빈 칸 조건은 0, 오류 글 캐시는 같은 오류와 일치)을 따른다. 출력은 개수·칸 주소·함수 이름뿐이다. | `python3 -m service.sheet_fidelity`, `service.test_sheet_fidelity`, `service.test_formula_engine`, `ax-agent/formula_vectors.json` |
 | R65 | 엔진은 구글 시트가 계산한 합성 정답 벡터를 모두 통과한다(fail 0, 미지원 0, 표시된 계산 거절만 허용). `--strict` 검사기는 틀림·미지원·비교 불가가 하나라도 있으면 실패하고, 검증·표시 전용·막힘의 합이 수식 칸 수와 같지 않으면 예외로 끝난다. 배열 결과의 시작 칸을 다른 수식이 읽으면 그 칸의 값만 읽는다. | `python3 check/formula_oracle.py verify`, `python3 -m service.sheet_fidelity --strict`, `service.test_formula_oracle` |
 | R66 | 계산기는 엔진 하나다(D80). 입력 칸(빈 칸·새 줄 포함, 수식·펼친 칸·배열 범위 제외)을 바꾸면 의존 수식만 다시 계산해 저장하고, 그 결과는 언제나 전체 재계산과 같다. 정정은 기록을 덮어쓰지 않는다. 저장 결과가 재계산과 다르면 `verify`가 실패한다. 계산 정의에는 값과 수식 리터럴이 없다. 확인(`confirm`)은 정의 해시가 같을 때만 기록된다. | `python3 -m service.calc_runtime`, `service.test_calc_runtime`, `service.test_calc_definition` |
+| R67 | 시트에서 가져온 모든 항목은 살림·조합·버림·미정 중 정확히 하나다. 돈 사슬·돈 후보는 버릴 수 없다. 모델은 머리글만 받고(D81) 입력은 노드·작업 단위 렌더로만 만들며, 출력은 스키마로 강제하고 사후 검증으로 다시 거른다. 모델 실패는 종료 코드 1로 드러난다. 미정이 남으면 확인을 받지 않는다. | `python3 -m service.triage`, `python3 ax-agent/context_for_node.py --work-unit --render`, `service.test_triage` |
 
 ### 화면 스타일
 

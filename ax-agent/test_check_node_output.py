@@ -515,6 +515,89 @@ class NodeOutputTest(unittest.TestCase):
         self.assertTrue(reasons)
         self.assertIn("unmasked_literal", reasons)
 
+    def _minimal_service_binding(self):
+        return {
+            "kind": "service_binding",
+            "schema_version": "1",
+            "definition_hash": "a",
+            "items": [
+                {
+                    "cells": "*",
+                    "decision": "keep",
+                    "feature": None,
+                    "id": "tab:SynthTab",
+                    "money_chain": False,
+                    "money_candidate": False,
+                    "proposed_by": "rule:4",
+                    "reason": "slot_map",
+                    "part": None,
+                    "slot": "guild.source",
+                    "tab": "SynthTab",
+                    "type": "tab",
+                }
+            ],
+            "coverage": {
+                "combine": 0,
+                "discard": 0,
+                "keep": 1,
+                "total": 1,
+                "unresolved": 0,
+            },
+            "features": {},
+        }
+
+    def test_service_binding_artifact_rejects_money_chain_discard(self):
+        doc = self._minimal_service_binding()
+        self.assertEqual(self.check.check_artifact("service_binding", doc), [])
+        doc["items"][0]["decision"] = "discard"
+        doc["items"][0]["money_chain"] = True
+        doc["items"][0]["slot"] = None
+        doc["items"][0]["reason"] = "display_only"
+        doc["coverage"] = {
+            "combine": 0,
+            "discard": 1,
+            "keep": 0,
+            "total": 1,
+            "unresolved": 0,
+        }
+        reasons = self.check.check_artifact("service_binding", doc)
+        self.assertTrue(reasons)
+        self.assertIn("money_chain_discard", reasons)
+
+    def test_service_binding_artifact_rejects_forbidden_key(self):
+        doc = self._minimal_service_binding()
+        doc["items"][0]["value"] = 1
+        reasons = self.check.check_artifact("service_binding", doc)
+        self.assertTrue(reasons)
+        self.assertTrue(
+            any(reason in {"forbidden_key:value", "additional:value"} for reason in reasons),
+            reasons,
+        )
+
+    def test_service_binding_artifact_rejects_keep_without_slot(self):
+        doc = self._minimal_service_binding()
+        doc["items"][0]["slot"] = None
+        reasons = self.check.check_artifact("service_binding", doc)
+        self.assertTrue(reasons)
+        self.assertIn("keep_slot", reasons)
+
+    def test_service_binding_artifact_rejects_money_candidate_discard(self):
+        doc = self._minimal_service_binding()
+        doc["items"][0]["decision"] = "discard"
+        doc["items"][0]["money_candidate"] = True
+        doc["items"][0]["slot"] = None
+        doc["items"][0]["reason"] = "no_consumer"
+        doc["coverage"] = {
+            "combine": 0,
+            "discard": 1,
+            "keep": 0,
+            "total": 1,
+            "unresolved": 0,
+        }
+        reasons = self.check.check_artifact("service_binding", doc)
+        self.assertTrue(reasons)
+        self.assertIn("money_chain_discard", reasons)
+
 
 if __name__ == "__main__":
     unittest.main()

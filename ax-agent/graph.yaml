@@ -41,3 +41,6 @@ work_units:
   - sheet_inventory
   - sheet_fidelity_check
   - calc_definition
+  - feature_split
+work_unit_nodes:
+  feature_split: structure
