@@ -1,0 +1,232 @@
+[
+  {
+    "id": "R01",
+    "service": "Linear",
+    "page": "https://linear.app/now/behind-the-latest-design-refresh",
+    "image_url": "https://webassets.linear.app/images/ornj730p/production/b15d343ed41c5e938c26f9e2f5a61c7b63285caa-3904x2160.png?auto=format&dpr=2&q=95",
+    "focus": "2단 헤더 구조",
+    "status": "확인",
+    "capture": "r01-linear.png",
+    "local_status": "not_downloaded"
+  },
+  {
+    "id": "R02",
+    "service": "Linear sidebar",
+    "page": "https://linear.app/now/behind-the-latest-design-refresh",
+    "image_url": "https://webassets.linear.app/images/ornj730p/production/b6d6be14c96978b10553cfb9205be1065087e793-3904x2720.png?auto=format&dpr=2&q=95",
+    "focus": "사이드바 전후 비교",
+    "status": "확인",
+    "capture": "r02-linear-sidebar.png",
+    "local_status": "not_downloaded"
+  },
+  {
+    "id": "R03",
+    "service": "Copilot Money",
+    "page": "https://help.copilot.money/en/articles/11780342-copilot-money-for-web",
+    "image_url": "https://www.copilot.money/img/home/hero/screen-clean.webp",
+    "focus": "개인 숫자와 거래 내역; 이미지는 기존 레포 후보의 모바일 목업 URL",
+    "status": "이미지 미재검증",
+    "capture": "r03-copilot-money.png",
+    "local_status": "not_downloaded"
+  },
+  {
+    "id": "R04",
+    "service": "Attio",
+    "page": "https://attio.com/changelog/2026/redesigned-record-pages",
+    "image_url": null,
+    "focus": "레코드 상세 drawer, 목록→상세; 보조 https://attio.com/help/reference/managing-your-data/records/configure-record-pages",
+    "status": "검색 확인, 페이지 재열람 실패",
+    "capture": "r04-attio.png",
+    "local_status": "not_downloaded"
+  },
+  {
+    "id": "R05",
+    "service": "Mercury",
+    "page": "https://mercury.com/blog/updated-transactions-page",
+    "image_url": "https://www.datocms-assets.com/115132/1753304772-2025-07-16_insights-awarenss_cash-flow-graph.png?auto=format&fit=crop",
+    "focus": "거래 필터와 집계 범위 일치",
+    "status": "확인",
+    "capture": "r05-mercury.png",
+    "local_status": "not_downloaded"
+  },
+  {
+    "id": "R06",
+    "service": "Ramp",
+    "page": "https://support.ramp.com/policy-agent-full-expense-checks/",
+    "image_url": null,
+    "focus": "예외 요약과 판단 근거, 사람 승인",
+    "status": "공식 문서 확인; 화면 캡처 필요",
+    "capture": "r06-ramp.png",
+    "local_status": "not_downloaded"
+  },
+  {
+    "id": "R07",
+    "service": "Flatfile",
+    "page": "https://support.flatfile.com/articles/8569925090-mapping-data",
+    "image_url": "https://assets.usepylon.com/8bfd1ce6-9810-49e6-931a-ac4bb8933700%2F128d1a67-9ba6-4800-94d3-a6bf8eaff9a3-image.png",
+    "focus": "매핑 단계의 원본→목표 필드",
+    "status": "확인; 서명 URL 변동 가능",
+    "capture": "r07-flatfile.png",
+    "local_status": "not_downloaded"
+  },
+  {
+    "id": "R08",
+    "service": "토스 TDS",
+    "page": "https://tossmini-docs.toss.im/tds-mobile/components/ListRow/list-row-overview/",
+    "image_url": null,
+    "focus": "모바일 ListRow, 큰 터치 영역; https://www.tossbank.com/articles/group-bank-account",
+    "status": "기존 조사 링크; 재확인 필요",
+    "capture": "r08-토스-tds.png",
+    "local_status": "not_downloaded"
+  },
+  {
+    "id": "R09",
+    "service": "Guild Manager",
+    "page": "https://guildmanager.app/blog/meet-the-new-guild-manager",
+    "image_url": "https://guildmanager.app/blog/meet-the-new-guild-manager.webp",
+    "focus": "게임 관리와 명단·보상 표현",
+    "status": "검색 확인, 페이지/이미지 재확인 필요",
+    "capture": "r09-guild-manager.png",
+    "local_status": "not_downloaded"
+  },
+  {
+    "id": "R10",
+    "service": "CoGM",
+    "page": "https://cogm.app",
+    "image_url": "https://cdn.aiwith.me/s2/screenshot_cogm-app.webp",
+    "focus": "게임 OCR/출석 운영; 이미지 제3자",
+    "status": "레포 기록; 미재검증",
+    "capture": "r10-cogm.png",
+    "local_status": "not_downloaded"
+  },
+  {
+    "id": "R11",
+    "service": "OneSchema",
+    "page": "https://www.oneschema.co",
+    "image_url": null,
+    "focus": "오류 행과 유효성 검토",
+    "status": "레포 기록; 미재검증",
+    "capture": "r11-oneschema.png",
+    "local_status": "not_downloaded"
+  },
+  {
+    "id": "R12",
+    "service": "Expensify",
+    "page": "https://use.expensify.com/receipt-scanning-app",
+    "image_url": null,
+    "focus": "스크린샷 추출과 확인",
+    "status": "레포 기록; 미재검증",
+    "capture": "r12-expensify.png",
+    "local_status": "not_downloaded"
+  },
+  {
+    "id": "R13",
+    "service": "eBay",
+    "page": "https://www.ebay.com/help/buying/auctions-bidding/automatic-bidding?id=4014",
+    "image_url": null,
+    "focus": "최대 입찰 설명; GuildOps 규칙 별도",
+    "status": "레포 기록; 미재검증",
+    "capture": "r13-ebay.png",
+    "local_status": "not_downloaded"
+  },
+  {
+    "id": "R14",
+    "service": "softres.it",
+    "page": "https://softres.it",
+    "image_url": null,
+    "focus": "아이템 예약, 잠금, 결과",
+    "status": "레포 기록; 미재검증",
+    "capture": "r14-softresit.png",
+    "local_status": "not_downloaded"
+  },
+  {
+    "id": "R15",
+    "service": "Notion",
+    "page": "https://www.notion.com/product/wiki",
+    "image_url": null,
+    "focus": "메모 본문, 카테고리",
+    "status": "참고 링크; 미재검증",
+    "capture": "r15-notion.png",
+    "local_status": "not_downloaded"
+  },
+  {
+    "id": "R16",
+    "service": "shadcn/ui",
+    "page": "https://ui.shadcn.com/blocks/dashboard",
+    "image_url": null,
+    "focus": "shell / table / drawer 패턴; 라이브러리 강제 아님",
+    "status": "기존 조사 링크; 미재검증",
+    "capture": "r16-shadcn-ui.png",
+    "local_status": "not_downloaded"
+  },
+  {
+    "id": "R17",
+    "service": "OP.GG",
+    "page": "https://op.gg",
+    "image_url": null,
+    "focus": "캐릭터·클래스·게임 데이터 표현",
+    "status": "레포 기록; 미재검증",
+    "capture": "r17-opgg.png",
+    "local_status": "not_downloaded"
+  },
+  {
+    "id": "R18",
+    "service": "Airtable",
+    "page": "https://www.airtable.com/platform/interface-designer",
+    "image_url": null,
+    "focus": "역할별 뷰와 데이터 관리",
+    "status": "레포 기록; 미재검증",
+    "capture": "r18-airtable.png",
+    "local_status": "not_downloaded"
+  },
+  {
+    "id": "R19",
+    "service": "Mercury demo",
+    "page": "https://demo.mercury.com/dashboard",
+    "image_url": null,
+    "focus": "로그인 없는 데모가 열리면 거래 상세 탐색",
+    "status": "접근 미검증",
+    "capture": "r19-mercury-demo.png",
+    "local_status": "not_downloaded"
+  },
+  {
+    "id": "R20",
+    "service": "Ramp approvals",
+    "page": "https://support.ramp.com/use-policy-agent-for-approvals/",
+    "image_url": null,
+    "focus": "승인 검토 구조만 참조; 자동 승인은 미채택",
+    "status": "검색 확인",
+    "capture": "r20-ramp-approvals.png",
+    "local_status": "not_downloaded"
+  },
+  {
+    "id": "R21",
+    "service": "Attio AI",
+    "page": "https://attio.com/changelog/2026",
+    "image_url": null,
+    "focus": "Ask Attio 항목에서 문맥 기반 질문 참고",
+    "status": "검색 확인",
+    "capture": "r21-attio-ai.png",
+    "local_status": "not_downloaded"
+  },
+  {
+    "id": "R22",
+    "service": "Raycast",
+    "page": "https://www.raycast.com",
+    "image_url": null,
+    "focus": "간결한 명령 입력; 미구현이면 추가 금지",
+    "status": "레포 기록; 미재검증",
+    "capture": "r22-raycast.png",
+    "local_status": "not_downloaded"
+  },
+  {
+    "id": "R23",
+    "service": "RANDOM.ORG",
+    "page": "https://www.random.org/draws/",
+    "image_url": null,
+    "focus": "추첨 결과 증빙 표현; 실제 추첨 로직 변경 금지",
+    "status": "레포 기록; 미재검증",
+    "capture": "r23-randomorg.png",
+    "local_status": "not_downloaded"
+  }
+]

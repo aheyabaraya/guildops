@@ -4,22 +4,31 @@
   overflow-x: hidden;
 }
 
+.preserve {
+  margin: 0 0 12px;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
 .help {
   color: var(--muted);
   margin: 0 0 12px;
+  font-size: 12px;
 }
 
 .fileRow {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  align-items: center;
-  margin-bottom: 12px;
+  align-items: flex-end;
+  margin: 0 0 12px;
 }
 
 .fileRow input[type="file"] {
   max-width: 100%;
   min-width: 0;
+  min-height: var(--touch);
 }
 
 .counter {
@@ -28,7 +37,7 @@
 }
 
 .counterWarn {
-  color: var(--warn);
+  color: var(--warn-ink);
 }
 
 .tabList {
@@ -39,6 +48,15 @@
   padding: 0;
   list-style: none;
   max-width: 100%;
+}
+
+.listHead {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.5fr) minmax(0, 0.8fr);
+  gap: 8px;
+  padding: 0 10px 8px;
+  color: var(--muted);
+  font-size: 12px;
 }
 
 .group {
@@ -53,40 +71,55 @@
 
 .tabRow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.5fr) minmax(0, 0.8fr);
   gap: 8px;
   align-items: center;
   padding: 8px 10px;
   border: 1px solid var(--line);
   border-radius: var(--r-ctl);
   min-width: 0;
+  min-height: 44px;
 }
 
 .tabRowUnplaced {
-  border-color: var(--warn);
+  border-color: var(--warn-ink);
   background: var(--warn-soft);
 }
 
 .tabName {
   min-width: 0;
   overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.statusCol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
 }
 
 .chip,
-.roleChip {
+.roleChip,
+.chipWarn {
   display: inline-flex;
   align-items: center;
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-ink);
   font-size: 12px;
   white-space: nowrap;
 }
 
 .roleChip {
-  background: var(--warn-soft, var(--accent-soft));
-  color: var(--text);
+  background: var(--calc-soft, var(--accent-soft));
+  color: var(--calc-ink, var(--text));
+}
+
+.chipWarn {
+  background: var(--warn-soft);
+  color: var(--warn-ink);
 }
 
 .evidence,
@@ -103,16 +136,48 @@
 
 .conflict,
 .hint {
-  color: var(--warn);
+  color: var(--warn-ink);
 }
 
-.select {
-  border: 1px solid var(--line);
-  border-radius: var(--r-ctl);
-  padding: 4px 8px;
+.areaPick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.areaBtn {
+  min-height: var(--touch);
+  min-width: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong, var(--line));
+  border-radius: 999px;
   background: var(--surface);
   color: var(--text);
-  max-width: 100%;
+  font: inherit;
+  cursor: pointer;
+}
+
+.areaBtn:disabled {
+  cursor: default;
+}
+
+.areaBtnOn {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 600;
+  border-color: var(--accent);
+}
+
+.confirm {
+  margin: 12px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.done {
+  margin: 0 0 8px;
+  color: var(--ok-ink);
+  font-weight: 600;
 }
 
 .actions {
@@ -144,10 +209,18 @@
   padding: 8px 10px;
   border: 1px solid var(--line);
   border-radius: var(--r-ctl);
+  min-height: 44px;
+}
+
+.rosterActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .notice {
   margin: 8px 0;
+  color: var(--warn-ink);
 }
 
 .gridBox {
@@ -172,6 +245,10 @@
 }
 
 @media (max-width: 760px) {
+  .listHead {
+    display: none;
+  }
+
   .tabList {
     gap: 8px;
   }
@@ -182,11 +259,36 @@
     align-items: stretch;
     padding: 12px;
     border-radius: var(--r-card);
+    min-height: 52px;
   }
 
-  .select,
   .chip,
-  .roleChip {
+  .roleChip,
+  .chipWarn {
     width: fit-content;
+  }
+
+  .areaPick {
+    width: 100%;
+  }
+
+  .areaBtn {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 375px) {
+  .fileRow,
+  .actions,
+  .rosterActions,
+  .areaPick {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .fileRow input[type="file"],
+  .areaBtn {
+    min-height: 44px;
+    width: 100%;
   }
 }

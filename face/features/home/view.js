@@ -1,67 +1,82 @@
-import { AskRow } from "../../components/AskRow";
-import { badgeClass } from "../../lib/fixture";
-import { chipCount, combatText, figureMinor, stateLabel } from "../../lib/display";
+import Link from "next/link";
 
-function EmptyCard(text) {
-  return <p className="sub">{text}</p>;
-}
+import { AskRow } from "../../components/AskRow";
+import { EmptyState } from "../../components/ui/EmptyState";
+import { MetricCard } from "../../components/ui/MetricCard";
+import { PageHeader } from "../../components/ui/PageHeader";
+import { StatusLabel } from "../../components/ui/StatusLabel";
+import { chipCount, combatText, figureMinor, stateLabel } from "../../lib/display";
+import { faceHref } from "../../lib/query";
 
 function chipValue(value, emptyFrame, emptyText) {
-  if (emptyFrame && !value) return emptyText;
+  if (value === null || value === undefined || value === "") return emptyText;
+  if (emptyFrame && !Number(value)) return emptyText;
   return String(value);
 }
 
-export function HomeArea({ data, emptyFrame }) {
-  const combat = combatText(data.combat);
+function combatLine(combat) {
+  const text = combatText(combat);
+  const hasValue = combat && combat.value !== null && combat.value !== undefined;
+  if (hasValue && combat.measured_at) return `전투력 · ${text} · ${combat.measured_at}`;
+  return `전투력 · ${text}`;
+}
+
+export function HomeArea({ guild, state, data, emptyFrame }) {
+  const bidHref = guild && state ? faceHref(guild, { ...state, area: "bid", tab: "", sort: "" }) : "";
+  const bank = chipValue(data.chips.bank_minor, emptyFrame, "아직 없어요");
+  const share = chipValue(data.chips.share_minor, emptyFrame, "아직 없어요");
   return (
-    <section>
-      <h1>내 현황</h1>
-      <p className="sub">반영된 금액만 숫자로 보여 줘요. 계산 중인 건 따로 표시해요.</p>
-      <p id="combat" className="combat">{`전투력 · ${combat}`}</p>
+    <section className="home-dashboard">
+      <PageHeader title="내 현황" description="반영된 금액만 숫자로 보여 줘요. 계산 중인 건 따로 표시해요." />
+      <p id="combat" className="combat">{combatLine(data.combat)}</p>
       <div id="my-chips" className="chips">
-        <div className="chip">
-          <div className="k">기간 내 몫</div>
-          <div className="v">{chipValue(data.chips.share_minor, emptyFrame, "아직 없어요")}</div>
-        </div>
-        <div className="chip">
+        <div className="chip ui-metric home-balance">
           <div className="k">내 은행</div>
-          <div className="v">{chipValue(data.chips.bank_minor, emptyFrame, "아직 없어요")}</div>
-        </div>
-        <div className="chip">
-          <div className="k">기간 내 참여</div>
-          <div className="v">{chipCount(data.chips.attend_count, "회")}</div>
-        </div>
-        <div className="chip">
-          <div className="k">진행 중 입찰</div>
-          <div className="v">{chipCount(data.chips.open_bids, "건")}</div>
-        </div>
-      </div>
-      <div className="grid2">
-        <div className="card">
-          <h2>
-            내 참여 <span>왜 이 숫자예요? 줄을 눌러요</span>
-          </h2>
-          <div id="my-raids">
-            {data.raids.length ? (
-              data.raids.map((row) => {
-                const status = stateLabel(row.state);
-                const posted = row.state === "posted" && row.share_minor != null;
-                return (
-                  <div className="row" key={row.event_id}>
-                    <span className="dim">{(row.date || "").slice(5)}</span>
-                    <span className="main">{row.boss}</span>
-                    <span className={badgeClass(status)}>{status}</span>
-                    <span className="num">{posted ? figureMinor(row.share_minor) : "—"}</span>
-                    <AskRow event={row.boss} />
-                  </div>
-                );
-              })
-            ) : (
-              EmptyCard("참여가 아직 없어요.")
-            )}
+          <div className="home-scope">지금 잔액</div>
+          <div className="v">{bank}</div>
+          <div className="home-share">
+            <div className="k">기간 내 몫</div>
+            <div className="home-scope">이 기간 반영 합</div>
+            <div className="v">{share}</div>
           </div>
         </div>
-        <div>
+        <MetricCard className="home-participation" label="기간 내 참여" value={chipCount(data.chips.attend_count, "회")} />
+        <MetricCard className="home-bids" label="진행 중 입찰" value={chipCount(data.chips.open_bids, "건")}>
+          {bidHref ? (
+            <Link className="home-bid-cta" href={bidHref}>
+              입찰해요
+            </Link>
+          ) : null}
+        </MetricCard>
+      </div>
+      <div className="home-activity">
+        <div className="home-activity-raids">
+          <div className="card">
+            <h2>
+              최근 참여 <span>왜 이 숫자예요? 줄을 눌러요</span>
+            </h2>
+            <div id="my-raids">
+              {data.raids.length ? (
+                data.raids.map((row) => {
+                  const status = stateLabel(row.state);
+                  const posted = row.state === "posted" && row.share_minor != null;
+                  return (
+                    <div className="row" key={row.event_id}>
+                      <span className="dim">{(row.date || "").slice(5)}</span>
+                      <span className="main">{row.boss}</span>
+                      <StatusLabel status={status} />
+                      <span className="num">{posted ? figureMinor(row.share_minor) : "—"}</span>
+                      <AskRow event={row.boss} />
+                    </div>
+                  );
+                })
+              ) : (
+                <EmptyState>참여가 아직 없어요.</EmptyState>
+              )}
+            </div>
+          </div>
+        </div>
+        <div className="home-activity-items">
           <div className="card">
             <h2>내 아이템·입찰</h2>
             <div id="my-items">
@@ -73,10 +88,12 @@ export function HomeArea({ data, emptyFrame }) {
                   </div>
                 ))
               ) : (
-                EmptyCard("아이템이 아직 없어요.")
+                <EmptyState>아이템이 아직 없어요.</EmptyState>
               )}
             </div>
           </div>
+        </div>
+        <div className="home-activity-bank">
           <div className="card">
             <h2>내 은행 내역</h2>
             <div id="my-bank">
@@ -88,7 +105,7 @@ export function HomeArea({ data, emptyFrame }) {
                   </div>
                 ))
               ) : (
-                EmptyCard("반영된 줄만 있어요.")
+                <EmptyState>반영된 줄만 있어요.</EmptyState>
               )}
             </div>
           </div>

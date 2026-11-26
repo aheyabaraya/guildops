@@ -13,15 +13,23 @@ function countdown(closesAt) {
 
 export function BidLive({ guild, auctionId, initial }) {
   const [live, setLive] = useState(initial || {});
+  const [error, setError] = useState(false);
   useEffect(() => {
     if (live.status === "closed" || live.closed) return undefined;
     async function tick() {
       if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
       const query = typeof window !== "undefined" ? window.location.search : "";
-      const res = await fetch(`/g/${guild}/auctions/${auctionId}/live${query}`, { cache: "no-store" });
-      if (res.ok) {
-        const body = await res.json();
-        setLive(body);
+      try {
+        const res = await fetch(`/g/${guild}/auctions/${auctionId}/live${query}`, { cache: "no-store" });
+        if (res.ok) {
+          const body = await res.json();
+          setLive(body);
+          setError(false);
+        } else {
+          setError(true);
+        }
+      } catch {
+        setError(true);
       }
     }
     const timer = setInterval(tick, 10000);
@@ -32,5 +40,12 @@ export function BidLive({ guild, auctionId, initial }) {
     };
   }, [guild, auctionId, live.status, live.closed]);
   const closed = live.status === "closed" || live.closed;
-  return <p className="sub">{closed ? "마감했어요." : countdown(live.closes_at || live.closesAt)}</p>;
+  const mine = live.my_bid || live.myBid;
+  return (
+    <div className="bid-live">
+      <p className="sub">{closed ? "마감했어요." : countdown(live.closes_at || live.closesAt)}</p>
+      {mine ? <p className="sub">{`내 입찰 ${mine.min}–${mine.max}`}</p> : null}
+      {error ? <p className="sub">지금 마감 시각을 다시 못 읽었어요.</p> : null}
+    </div>
+  );
 }

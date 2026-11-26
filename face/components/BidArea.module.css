@@ -33,9 +33,10 @@
 .fold375 select {
   width: 100%;
   min-width: 0;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-strong, var(--line));
   border-radius: var(--r-ctl);
   padding: 6px 8px;
+  min-height: 36px;
   background: var(--surface2);
   color: var(--text);
 }
@@ -45,13 +46,46 @@
   margin: 4px 0;
 }
 
+.hint {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 8px 0;
+}
+
+.meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 16px;
+  margin: 8px 0 12px;
+}
+
+.meta div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.meta dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.meta dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .badge {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   border-radius: 999px;
   padding: 2px 8px;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-ink);
   font-size: 12px;
+  font-weight: 600;
 }
 
 .list {
@@ -70,8 +104,15 @@
 }
 
 @media (max-width: 760px) {
+  .meta {
+    grid-template-columns: 1fr;
+  }
   .fold375 {
     flex-direction: column;
+  }
+  .fold375 input,
+  .fold375 select {
+    min-height: 44px;
   }
 }
 
@@ -79,6 +120,10 @@
   .fold375 {
     flex-direction: column;
     overflow-x: hidden;
+  }
+  .fold375 input,
+  .fold375 select {
+    min-height: 44px;
   }
   .wrap,
   .card {

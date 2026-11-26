@@ -18,7 +18,7 @@
 | 스택 추가본 | GuildOps AX v0.6 Next 면과 SQL | `sources/implementation/GuildOps_AX_Service_Face_Next_and_SQL_v0.6.md` |
 | 방향 추가본 | GuildOps AX v0.7 방향(2026-11-24, D50–D60, 채택) | `sources/implementation/GuildOps_AX_Direction_v0.7.md`, `VERSION`의 `direction_addendum` |
 | 계약 파일 | `model-context/contracts/mapping-proposal.foundation-0.3.1.json` | `VERSION`의 `contract_file`. 이전 파일 `mapping-proposal.v0.1.unapproved.json`은 0.2.8 기록 |
-| 매핑 계약 | `0.1.0-unapproved` | `model-context/contracts/mapping-proposal.foundation-0.3.0.json` |
+| 매핑 계약 | `0.1.0-unapproved` | `model-context/contracts/mapping-proposal.foundation-0.3.1.json` |
 | 컨텍스트 번들 | `guildops-context-v0.1.0-unapproved` | 같은 계약과 `model-context/MODEL_CONTEXT.md` |
 | 스킬 | `source-to-schema-v0.1.0-unapproved` | `skills/source-to-schema/SKILL.md` |
 | 계약 상태 | `unapproved_foundation` | `VERSION`의 `contract_status` |
@@ -27,4 +27,14 @@
 
 ## 이력
 
+2026-11-25 화면 업데이트의 계획과 기준선은 `goals/ui-redesign-master.md`에 있다. UI 토큰 값은 `sources/references/ui-redesign/token-map.md`에 있고, 위치·기간, 모바일 탐색과 홈 카드 구성은 기능명세에 있다. 기계 버전은 이 페이지의 표에서 확인한다.
+
 세션마다 줄을 이 표에 더하지 않는다. 파운데이션을 올리거나 계약을 바꿀 때의 서사는 `CHANGELOG.md`다. 01–09와 DualConn 기록도 그 파일에 있다.
+
+UI-06 은행의 숫자와 상세는 기능명세에 기록했다.
+
+UI-07 메모·입장 표시는 기능명세에 기록했다.
+
+UI-08 보탐과 전투력 화면 배치는 기능명세에 기록했다.
+
+UI-09 시트 화면의 진행 단계는 기능명세에 기록했다.

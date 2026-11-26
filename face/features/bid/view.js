@@ -1,3 +1,4 @@
+import { PageHeader } from "../../components/ui/PageHeader";
 import { DECIDED_BY_KO } from "../../lib/bids/rules";
 import styles from "../../components/BidArea.module.css";
 import { BidLive } from "./client/BidLive";
@@ -13,12 +14,18 @@ function ruleLines(rule, ruleClasses) {
   return "최대값이 가장 높은 사람이 사요. 값은 2등보다 한 단위 위까지만 내요.";
 }
 
+function closeText(closesAt) {
+  if (!closesAt) return "마감 시간이 아직 없어요.";
+  const text = String(closesAt).replace("T", " ");
+  const cut = text.search(/[.]/);
+  return `마감 ${cut > 0 ? text.slice(0, cut) : text.slice(0, 19)}`;
+}
+
 export function BidView({ guild, role, state, auctions, loot, characterId }) {
   const operator = role === "operator";
   return (
     <section className={styles.wrap} id="bid-area">
-      <h1>입찰</h1>
-      <p className="sub">마감 전에는 남의 입찰이 안 보여요. 같으면 공개 추첨해요. 기록은 모두 볼 수 있어요.</p>
+      <PageHeader title="입찰" description="마감 전에는 남의 입찰이 안 보여요. 같으면 공개 추첨해요. 기록은 모두 볼 수 있어요." />
       {operator ? (
         <form className={styles.card} id="auction-open" method="post" action={`/g/${guild}/auctions`}>
           <input type="hidden" name="role" value={role} />
@@ -61,11 +68,40 @@ export function BidView({ guild, role, state, auctions, loot, characterId }) {
         {auctions.length ? (
           auctions.map((auction) => {
             const closed = Boolean(auction.closedAt) || auction.status === "closed";
+            const start = Number(auction.startMinor) || 0;
+            const mine = auction.myBid;
             return (
-              <article className={styles.card} key={auction.id} id={`auction-${auction.id}`}>
+              <article
+                className={styles.card}
+                key={auction.id}
+                id={`auction-${auction.id}`}
+                data-bid-state={closed ? "closed" : "open"}
+              >
                 <h2>
                   {auction.item} {auction.grade ? <span className={styles.badge}>{auction.grade}</span> : null}
                 </h2>
+                <dl className={styles.meta}>
+                  <div>
+                    <dt>등급</dt>
+                    <dd>{auction.grade || "등급 없음"}</dd>
+                  </div>
+                  <div>
+                    <dt>시작가</dt>
+                    <dd>{auction.startMinor}</dd>
+                  </div>
+                  <div>
+                    <dt>마감</dt>
+                    <dd>{closeText(auction.closesAt)}</dd>
+                  </div>
+                  <div>
+                    <dt>자격</dt>
+                    <dd>이 보탐에 참석한 사람만 입찰할 수 있어요.</dd>
+                  </div>
+                  <div>
+                    <dt>우선 규칙</dt>
+                    <dd>{ruleLines(auction.rule, auction.ruleClasses)}</dd>
+                  </div>
+                </dl>
                 <p className="sub">{`시작가 ${auction.startMinor} · 입찰 ${auction.bidCount}건`}</p>
                 <BidLive
                   guild={guild}
@@ -82,26 +118,58 @@ export function BidView({ guild, role, state, auctions, loot, characterId }) {
                 <p className={styles.rule}>같으면 공개 추첨해요. 기록은 모두 볼 수 있어요.</p>
                 <p className={styles.rule}>마감 전에는 남의 입찰이 안 보여요.</p>
                 {!closed ? (
-                  <form id={auction.id === "a-open" || !auctions.some((row) => row.id === "a-open") ? "bid-form" : undefined} method="post" action={`/g/${guild}/bids`}>
-                    <input type="hidden" name="role" value={role} />
-                    <input type="hidden" name="action" value="place" />
-                    <input type="hidden" name="auction_id" value={auction.id} />
-                    <input type="hidden" name="character_id" value={characterId} />
-                    <input type="hidden" name="period" value={state.period || "7d"} />
-                    <div className={styles.fold375}>
-                      <label>
-                        이 값 아래로는 안 사요
-                        <input type="number" name="min_minor" defaultValue={auction.myBid?.min || auction.startMinor} min="0" />
-                      </label>
-                      <label>
-                        여기까지 쓸게요
-                        <input type="number" name="max_minor" defaultValue={auction.myBid?.max || auction.startMinor} min="0" />
-                      </label>
-                    </div>
-                    <button className="btn" type="submit">
-                      입찰해요
-                    </button>
-                  </form>
+                  <>
+                    <form
+                      id={auction.id === "a-open" || !auctions.some((row) => row.id === "a-open") ? "bid-form" : undefined}
+                      method="post"
+                      action={`/g/${guild}/bids`}
+                    >
+                      <input type="hidden" name="role" value={role} />
+                      <input type="hidden" name="action" value="place" />
+                      <input type="hidden" name="auction_id" value={auction.id} />
+                      <input type="hidden" name="character_id" value={characterId} />
+                      <input type="hidden" name="period" value={state.period || "7d"} />
+                      <div className={styles.fold375}>
+                        <label>
+                          이 값 아래로는 안 사요
+                          <input
+                            type="number"
+                            name="min_minor"
+                            defaultValue={mine?.min || auction.startMinor}
+                            min="0"
+                          />
+                        </label>
+                        <label>
+                          여기까지 쓸게요
+                          <input
+                            type="number"
+                            name="max_minor"
+                            defaultValue={mine?.max || auction.startMinor}
+                            min={start}
+                          />
+                        </label>
+                      </div>
+                      <p className={styles.hint}>
+                        {`최댓값은 시작가 ${auction.startMinor} 이상이어야 해요. 최솟값이 더 크면 넣을 수 없어요. 시작가보다 낮은 최솟값은 시작가로 올려요.`}
+                      </p>
+                      {mine ? <p className={styles.hint}>이미 넣은 값은 이 칸에서 고쳐요.</p> : null}
+                      <button className="btn" type="submit">
+                        입찰해요
+                      </button>
+                    </form>
+                    {mine ? (
+                      <form method="post" action={`/g/${guild}/bids`}>
+                        <input type="hidden" name="role" value={role} />
+                        <input type="hidden" name="action" value="withdraw" />
+                        <input type="hidden" name="auction_id" value={auction.id} />
+                        <input type="hidden" name="character_id" value={characterId} />
+                        <input type="hidden" name="period" value={state.period || "7d"} />
+                        <button className="btn ghost" type="submit">
+                          입찰을 철회해요
+                        </button>
+                      </form>
+                    ) : null}
+                  </>
                 ) : (
                   <div>
                     <h2>입찰 공개</h2>
@@ -135,7 +203,11 @@ export function BidView({ guild, role, state, auctions, loot, characterId }) {
                 )}
                 {operator && !closed ? (
                   <div className={styles.fold375}>
-                    <form id={auction.id === auctions.find((row) => row.status === "open")?.id ? "auction-close" : undefined} method="post" action={`/g/${guild}/auctions`}>
+                    <form
+                      id={auction.id === auctions.find((row) => row.status === "open")?.id ? "auction-close" : undefined}
+                      method="post"
+                      action={`/g/${guild}/auctions`}
+                    >
                       <input type="hidden" name="role" value={role} />
                       <input type="hidden" name="action" value="close" />
                       <input type="hidden" name="auction_id" value={auction.id} />

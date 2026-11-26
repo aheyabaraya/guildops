@@ -31,6 +31,7 @@
 | 채택 | `wiki/decisions.md` | PR 마무리 때 확인. 채팅 한 줄은 결정이 아님 |
 | 조사 | `wiki/findings.md` | 채택 전 제안 |
 | 화면 설계 | `sources/docs/SCREEN_DESIGN.md`, `sources/references/screen-design-v0.7.html` | 2026-11-24 채택 |
+| 화면 업데이트 | `goals/ui-redesign-master.md`, `sources/references/ui-redesign/` | 합성 화면 기준선, 디자인 규격, 순차 구현 계획 |
 | 디자인 후보 v0.8 | `sources/references/UX_REFERENCES_v0.8_candidates.md`, 비교 목업 `sources/references/token-drafts-v0.8.html` | Grok 조사 R01. 채택 안 함, 참고 기록(D66) |
 | 게임 프로필 | `model-context/features/screenshot-read/games/*.json` | Grok 조사 R01. `unverified`. 로드나인 '장인' 오기는 2026-11-24 고침 |
 | 스크린샷 읽기 | `face/lib/screenshot/`, `model-context/features/screenshot-read/` | 플랜 17. 사진은 저장하지 않음. `009`는 저장소에만 |

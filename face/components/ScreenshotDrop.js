@@ -2,6 +2,8 @@
 
 import { useRef } from "react";
 
+import { SecondaryButton } from "./ui/Button";
+
 export function ScreenshotDrop({ guild, role, kindHint, title, period }) {
   const inputRef = useRef(null);
   const zoneRef = useRef(null);
@@ -58,9 +60,7 @@ export function ScreenshotDrop({ guild, role, kindHint, title, period }) {
           }}
         />
       </label>
-      <button className="btn ghost" type="submit">
-        이 사진을 읽어요
-      </button>
+      <SecondaryButton type="submit">이 사진을 읽어요</SecondaryButton>
     </form>
   );
 }

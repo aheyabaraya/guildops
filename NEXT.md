@@ -12,6 +12,8 @@
 
 ## 다음 손
 
+**화면 업데이트.** [UI 마스터 플랜](goals/ui-redesign-master.md)의 UI-01–09를 검증했다. UI-10 입찰·승인·질문 화면은 코드와 자동 테스트가 통과했고 브라우저 시각 확인(375px, 라이트·다크)은 사람이 진행 중이다. 그 확인 뒤 UI-11로 간다. 참고: `./bin/guildops-face dev`는 Node 26에서 스키마 경로 오류로 500이 난다. 화면 확인은 `npm run build` 뒤 `./bin/guildops-face start`로 한다. 아래 운영 과제도 열린 상태다.
+
 파운데이션 0.3.0. v0.7 플랜 13–20은 2026-11-24 끝났다. Vercel 프로젝트 `guildops`(root `face`, 지역 `sin1`). 운영 공개 주소는 2026-11-24 min 지시로 내렸고 미리보기만 있다(Vercel 로그인 필요). 공개 서비스 URL은 없다. `guildops_v07` 001–018 적용(2026-11-24). `public` 표는 그대로.
 
 1. **min:** Anthropic API 크레딧이 들어오면 Vercel의 `GUILDOPS_SCREENSHOT_BACKEND`(=off)를 지우고 미리보기를 다시 올려, 배포본 스샷 읽기(API 경로)를 한 번 실제로 돌린다. 그 전까지는 로컬 `claude -p`.

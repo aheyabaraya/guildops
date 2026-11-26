@@ -15,7 +15,7 @@ import {
   one,
   replyText,
 } from "../../lib/fixture";
-import { AREAS, MAIN_AREAS, faceHref, linkState } from "../../lib/query";
+import { AREAS, faceHref, linkState } from "../../lib/query";
 import { HomeArea } from "../home/view";
 import { GuildArea } from "../guild/view";
 import { BankArea } from "../bank/view";
@@ -23,37 +23,60 @@ import { MemoArea } from "../memo/view";
 import { BidArea } from "../bid/server";
 import { IntakeArea } from "../intake/view";
 import { ApproveArea, PlaceholderArea, PowerArea, RaidArea } from "../staff/view";
-import { AreaNav } from "./AreaNav";
+import { AreaNav, extraGroupLabel, extrasForRole } from "./AreaNav";
 import { InviteForm } from "./InviteForm";
 import { PeriodNav } from "./PeriodNav";
 
 export { InviteForm };
 
-function TopBar({ guild, role, state, gameLabel, character, signedIn, rangeText }) {
-  const extras = Object.entries(AREAS).filter(([id, meta]) => !MAIN_AREAS.includes(id) && meta.roles.includes(role));
+function ExtraLinks({ guild, state, extras }) {
+  return extras.map(([id, meta]) => (
+    <Link
+      key={id}
+      className="pill"
+      href={faceHref(guild, { ...state, area: id, tab: "", sort: "" })}
+      data-nav="area"
+      aria-current={state.area === id ? "page" : undefined}
+    >
+      {meta.label}
+    </Link>
+  ));
+}
+
+function LocationBar({ guild, role, state, gameLabel, character, signedIn }) {
+  const extras = extrasForRole(role);
+  const extraLabel = extraGroupLabel(role);
+  const areaLabel = AREAS[state.area]?.label || "";
   return (
     <header className="topbar" id="topbar">
-      <span className="pill">
-        길드 <b>{gameLabel}</b>
-      </span>
-      <span className="pill">
-        내 캐릭터 <b>{character}</b>
-      </span>
-      <PeriodNav guild={guild} state={state} />
-      <span className="pill" id="range">
-        {rangeText}
-      </span>
-      <span className="spacer" />
-      {extras.length ? (
-        <span className="top-extra">
-          {extras.map(([id, meta]) => (
-            <Link key={id} className="pill" href={faceHref(guild, { ...state, area: id, tab: "", sort: "" })} data-nav="area">
-              {meta.label}
-            </Link>
-          ))}
+      <p className="loc-text">
+        {gameLabel}
+        {areaLabel ? ` / ${areaLabel}` : ""}
+      </p>
+      <span className="loc-mobile">
+        <span className="pill">
+          길드 <b>{gameLabel}</b>
         </span>
+        <span className="pill">
+          내 캐릭터 <b>{character}</b>
+        </span>
+        <span className="pill">{ROLE_LABEL[role]}</span>
+      </span>
+      {extras.length ? (
+        extraLabel ? (
+          <details className="top-extra">
+            <summary>{extraLabel}</summary>
+            <div className="top-extra-list">
+              <ExtraLinks guild={guild} state={state} extras={extras} />
+            </div>
+          </details>
+        ) : (
+          <span className="top-extra">
+            <ExtraLinks guild={guild} state={state} extras={extras} />
+          </span>
+        )
       ) : null}
-      <span className="pill">{`${ROLE_LABEL[role]}으로 보는 중`}</span>
+      <span className="spacer" />
       {signedIn ? (
         <form method="post" action="/logout">
           <button className="pill" type="submit">
@@ -65,12 +88,25 @@ function TopBar({ guild, role, state, gameLabel, character, signedIn, rangeText 
   );
 }
 
+function ViewBar({ guild, state, rangeText }) {
+  return (
+    <div className="viewbar" id="viewbar">
+      <PeriodNav guild={guild} state={state} />
+      <span className="pill" id="range">
+        {rangeText}
+      </span>
+    </div>
+  );
+}
+
 function RolePick({ guild }) {
   const game = GAMES.find((item) => item.id === guild);
   return (
     <div className="workspace">
-      <main id="entry">
+      <main className="landing" id="entry">
+        <p className="landing-name">GuildOps</p>
         <h1>{game ? game.label : "길드"} 역할을 고르고 들어가요.</h1>
+        <p className="landing-note">이 역할 고르기는 로컬 합성 화면에서만 열려요.</p>
         {ROLES.map((role) => (
           <div className="entry-row" key={role}>
             <span>{ROLE_LABEL[role]}</span>
@@ -85,10 +121,13 @@ function RolePick({ guild }) {
 function EmptyGuild() {
   return (
     <div className="workspace">
-      <main>
+      <main className="logged-out">
+        <p className="landing-name">GuildOps</p>
         <h1>이 길드 칸은 아직 이 면에 없어요.</h1>
         <p className="sub">
-          <a href="/">입장으로 돌아가요</a>
+          <a className="btn" href="/">
+            입장으로 돌아가요
+          </a>
         </p>
       </main>
     </div>
@@ -98,14 +137,14 @@ function EmptyGuild() {
 function WorkBody({ guild, role, view, state, data, frame, extras, emptyFrame, people }) {
   if (view.area === "guild") return <GuildArea guild={guild} state={state} data={data} tab={view.tab} />;
   if (view.area === "bank") return <BankArea guild={guild} state={state} data={data} tab={view.tab} frame={frame} />;
-  if (view.area === "memo") return <MemoArea data={data} />;
+  if (view.area === "memo") return <MemoArea data={data} role={role} />;
   if (view.area === "raid") return <RaidArea guild={guild} role={role} people={people} extras={{ ...extras, period: state.period }} />;
   if (view.area === "intake") return <IntakeArea guild={guild} role={role} />;
   if (view.area === "rules") return <PlaceholderArea title="길드 규칙" />;
   if (view.area === "power") return <PowerArea guild={guild} role={role} extras={{ ...extras, period: state.period }} />;
   if (view.area === "approve") return <ApproveArea guild={guild} extras={extras} />;
   if (view.area === "bid") return <BidArea guild={guild} role={role} state={state} />;
-  return <HomeArea data={data} emptyFrame={emptyFrame} />;
+  return <HomeArea guild={guild} state={state} data={data} emptyFrame={emptyFrame} />;
 }
 
 export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
@@ -139,17 +178,19 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
 
   return (
     <div className="app">
-      <AreaNav guild={guild} role={role} state={state} />
+      <AreaNav guild={guild} role={role} state={state} gameLabel={gameLabel} character={character} />
       <div className="workspace">
-        <TopBar
-          guild={guild}
-          role={role}
-          state={state}
-          gameLabel={gameLabel}
-          character={character}
-          signedIn={signedIn}
-          rangeText={formatRange(payload.range)}
-        />
+        <div className="shell-head">
+          <LocationBar
+            guild={guild}
+            role={role}
+            state={state}
+            gameLabel={gameLabel}
+            character={character}
+            signedIn={signedIn}
+          />
+          <ViewBar guild={guild} state={state} rangeText={formatRange(payload.range)} />
+        </div>
         <main>
           {notice ? <p id="notice" className="notice">{notice}</p> : null}
           {emptyFrame ? <p id="empty-frame">시트가 없어도 같은 틀이에요.</p> : null}
@@ -181,6 +222,7 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
         reply={reply}
         event={one(query.event)}
         defaultOpen={Boolean(reply)}
+        screenName={AREAS[view.area]?.label || ""}
       />
     </div>
   );
