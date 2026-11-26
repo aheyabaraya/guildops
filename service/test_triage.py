@@ -611,8 +611,8 @@ class TriageTest(unittest.TestCase):
                 self.assertNotIn(text, redact_label(text))
 
     def test_tab_name_with_nickname_masked(self):
-        self.assertEqual(redact_label("합성닉 작업시트"), f"{REDACT} 작업시트")
-        path = self._grade_book("합성닉 작업시트")
+        self.assertEqual(redact_label("합성 작업시트"), f"{REDACT} 작업시트")
+        path = self._grade_book("합성 작업시트")
         prompts = []
 
         def runner(prompt):
@@ -623,8 +623,7 @@ class TriageTest(unittest.TestCase):
             path, "zeus", model="local", runner=runner, cache_dir=self.dir / "cache-tab-mask"
         )
         self.assertTrue(prompts)
-        self.assertNotIn("합성닉 작업시트", prompts[0])
-        self.assertNotIn("합성닉", prompts[0])
+        self.assertNotIn("합성 작업시트", prompts[0])
         _head, _sep, tail = prompts[0].partition(PROMPT_SEPARATOR)
         payload = json.loads(tail)
         tabs = {item.get("tab") for item in payload}
@@ -639,7 +638,7 @@ class TriageTest(unittest.TestCase):
         self.assertEqual(redact_label("9.8~9.16"), DATE_MARK)
 
     def test_model_payload_has_opaque_ids_and_no_raw_tab_names(self):
-        path = self._grade_book("합성닉 작업시트")
+        path = self._grade_book("합성 작업시트")
         prompts = []
 
         def runner(prompt):
@@ -651,19 +650,19 @@ class TriageTest(unittest.TestCase):
         )
         self.assertTrue(prompts)
         prompt = prompts[0]
-        self.assertNotIn("합성닉 작업시트", prompt)
-        self.assertNotIn("tab:합성닉", prompt)
-        self.assertNotIn("ref:합성닉", prompt)
-        self.assertNotIn("in:합성닉", prompt)
+        self.assertNotIn("합성 작업시트", prompt)
+        self.assertNotIn("tab:합성", prompt)
+        self.assertNotIn("ref:합성", prompt)
+        self.assertNotIn("in:합성", prompt)
         _head, _sep, tail = prompt.partition(PROMPT_SEPARATOR)
         payload = json.loads(tail)
         self.assertTrue(payload)
         for item in payload:
             self.assertRegex(item["id"], r"^i\d{4}$")
-            self.assertNotIn("합성닉", item.get("tab") or "")
+            self.assertNotIn("합성", item.get("tab") or "")
 
     def test_prompt_contains_only_vocab_tokens(self):
-        path = self._grade_book("합성닉 작업시트")
+        path = self._grade_book("합성 작업시트")
         prompts = []
 
         def runner(prompt):

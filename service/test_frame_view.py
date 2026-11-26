@@ -40,7 +40,7 @@ class FrameViewTest(unittest.TestCase):
                 {
                     "은행 총괄현황판": {"B6": NICK, "C6": "10"},
                     "7주차 정산내역": {"B2": CHECK, "C2": "999"},
-                    "힐순실 작업시트": {"A2": MEMO},
+                    "합성 작업시트": {"A2": MEMO},
                 },
             )
             converted = convert_workbook(str(path), db)
