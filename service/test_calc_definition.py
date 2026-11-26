@@ -164,7 +164,10 @@ class CalcDefinitionTest(unittest.TestCase):
         self.assertTrue(by_name["SynthOk"]["adoptable"])
         self.assertFalse(by_name["SynthBad"]["adoptable"])
         self.assertFalse(by_name["SynthFollow"]["adoptable"])
-        self.assertIn("missing_sheet", by_name["SynthBad"]["blocked_reasons"])
+        self.assertNotIn("missing_sheet", by_name["SynthBad"]["blocked_reasons"])
+        self.assertIn("mismatch", by_name["SynthBad"]["blocked_reasons"])
+        self.assertEqual((by_name["SynthBad"].get("notes") or {}).get("missing_sheet_refs"), 1)
+        self.assertNotIn("notes", by_name["SynthOk"])
         self.assertIn("depends_on_blocked", by_name["SynthFollow"]["blocked_reasons"])
 
     def test_definition_hash_is_deterministic(self):

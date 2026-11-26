@@ -398,7 +398,7 @@ class SheetFidelityTest(unittest.TestCase):
         self.assertEqual(book["totals"]["mismatch"], 2)
         self.assertEqual(book["tabs"][0]["mismatch_cells"], ["A2", "A3"])
 
-    def test_fidelity_missing_sheet_is_unsupported(self):
+    def test_fidelity_missing_sheet_is_ref_error(self):
         path = self._book()
         write_xlsx(
             path,
@@ -418,10 +418,12 @@ class SheetFidelityTest(unittest.TestCase):
         result, _, doc = self._run([path])
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         book = doc["workbooks"][0]
-        self.assertEqual(book["totals"]["unsupported"], 2)
+        self.assertEqual(book["totals"]["unsupported"], 0)
         self.assertEqual(book["totals"]["match"], 2)
-        self.assertEqual(book["unsupported_reasons"].get("missing_sheet"), 1)
-        self.assertEqual(book["unsupported_reasons"].get("depends_on_unsupported"), 1)
+        self.assertEqual(book["totals"]["mismatch"], 2)
+        self.assertEqual(book["tabs"][0]["mismatch_cells"], ["B1", "C1"])
+        self.assertEqual(book["missing_sheet_refs"], 1)
+        self.assertNotIn("missing_sheet", book.get("unsupported_reasons") or {})
         self.assertEqual(load_checker().check_artifact("fidelity_report", doc), [])
 
     def test_fidelity_performance_20k_cells(self):

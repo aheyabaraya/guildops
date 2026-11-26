@@ -14,8 +14,12 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 CASES_PATH = ROOT / "ax-agent" / "oracle" / "cases.json"
 CASES_V2_PATH = ROOT / "ax-agent" / "oracle" / "cases_v2.json"
+CASES_V3_PATH = ROOT / "ax-agent" / "oracle" / "cases_v3.json"
+CASES_V4_PATH = ROOT / "ax-agent" / "oracle" / "cases_v4.json"
 DEFAULT_ORACLE = ROOT / "ax-agent" / "oracle" / "google_oracle.json"
 DEFAULT_ORACLE_V2 = ROOT / "ax-agent" / "oracle" / "google_oracle_v2.json"
+DEFAULT_ORACLE_V3 = ROOT / "ax-agent" / "oracle" / "google_oracle_v3.json"
+DEFAULT_ORACLE_V4 = ROOT / "ax-agent" / "oracle" / "google_oracle_v4.json"
 NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 PKG = "http://schemas.openxmlformats.org/package/2006/relationships"
@@ -429,6 +433,8 @@ def cmd_verify(oracle_path: Path | None, cases_path: Path | None) -> int:
         pairs = [
             (DEFAULT_ORACLE, CASES_PATH),
             (DEFAULT_ORACLE_V2, CASES_V2_PATH),
+            (DEFAULT_ORACLE_V3, CASES_V3_PATH),
+            (DEFAULT_ORACLE_V4, CASES_V4_PATH),
         ]
         totals = [0, 0, 0, 0, 0]
         for oracle, cases in pairs:
@@ -456,6 +462,10 @@ def cmd_verify(oracle_path: Path | None, cases_path: Path | None) -> int:
 
 def _cases_for_oracle(oracle_path: Path) -> Path:
     name = oracle_path.name
+    if "v4" in name:
+        return CASES_V4_PATH
+    if "v3" in name:
+        return CASES_V3_PATH
     if "v2" in name:
         return CASES_V2_PATH
     return CASES_PATH

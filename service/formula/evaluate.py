@@ -20,6 +20,7 @@ from service.formula.parser import (
     UnaryOp,
     collect_calls,
     collect_names,
+    collect_refs,
     parse_formula,
     ParseError,
 )
@@ -27,12 +28,14 @@ from service.formula.values import (
     Array,
     BLANK,
     ExcelError,
+    MISSING_SHEET_REF,
     Range,
     Unsupported,
     a1,
     cell_read_value,
     first_error,
     is_error,
+    is_missing_sheet_ref,
     is_unsupported,
     parse_a1,
     public_shape,
@@ -94,13 +97,13 @@ class Context:
         self._sheet_resolve[name] = resolved
         return resolved
 
-    def clip_ref(self, ref: Ref) -> Range | ExcelError | Unsupported:
+    def clip_ref(self, ref: Ref):
         if ref.sheet is None:
             sheet = self.current_sheet
         else:
             sheet = self.resolve_sheet(ref.sheet)
             if sheet is None:
-                return Unsupported("missing_sheet")
+                return MISSING_SHEET_REF
         max_col, max_row = self.dim(sheet)
         c1, c2 = ref.c1, ref.c2
         r1, r2 = ref.r1, ref.r2
@@ -240,6 +243,16 @@ def eval_node(node, ctx: Context):
 
 def eval_ref(node: Ref, ctx: Context):
     rng = ctx.clip_ref(node)
+    if is_missing_sheet_ref(rng):
+        single = (
+            not node.whole_col
+            and not node.whole_row
+            and node.c1 == node.c2
+            and node.r1 == node.r2
+        )
+        if single:
+            return ExcelError("#REF!")
+        return rng
     if is_error(rng) or is_unsupported(rng):
         return rng
     if rng.width == 1 and rng.height == 1:
@@ -294,6 +307,8 @@ def apply_binop(op: str, left, right, ctx: Context):
 
 
 def _as_array(value, ctx: Context):
+    if is_missing_sheet_ref(value):
+        return Array([[ExcelError("#REF!")]])
     if isinstance(value, Range):
         return Array(ctx.range_matrix(value))
     if isinstance(value, Array):
@@ -348,8 +363,8 @@ def _take(arr: Array, r: int, c: int):
 
 def arithmetic(op: str, left, right, ctx: Context):
     err = first_error(
-        left if not isinstance(left, (Array, Range)) else None,
-        right if not isinstance(right, (Array, Range)) else None,
+        left if not isinstance(left, (Array, Range)) and not is_missing_sheet_ref(left) else None,
+        right if not isinstance(right, (Array, Range)) and not is_missing_sheet_ref(right) else None,
     )
     if err is not None:
         return err
@@ -465,6 +480,16 @@ def compare_scalar(op: str, left, right):
     return ExcelError("#VALUE!")
 
 
+def ast_has_missing_sheet(ast, sheet_names) -> bool:
+    if ast is None:
+        return False
+    names = sheet_names if isinstance(sheet_names, (set, dict, list, tuple)) else list(sheet_names)
+    for ref in collect_refs(ast):
+        if ref.sheet is not None and resolve_sheet_name(ref.sheet, names) is None:
+            return True
+    return False
+
+
 def ast_unsupported(node) -> Unsupported | None:
     try:
         for name in collect_calls(node):
@@ -504,6 +529,8 @@ def evaluate_formula(formula, sheet, workbook_values):
 
 
 def normalize_result(result):
+    if is_missing_sheet_ref(result):
+        return ExcelError("#REF!")
     if isinstance(result, Range):
         if result.width == 1 and result.height == 1:
             return result

@@ -716,3 +716,4 @@ R04 점검의 높음 3건과 중간 대부분을 고쳤다. 초대는 확인 화
 - F1c: 구글 시트 정답 벡터(합성 625건, 드라이브에서 구글이 계산)와 도구 `check/formula_oracle.py`, QUERY 부분 구현, 빈 결과 규칙, 엄격 관문 `--strict`·`complete`·`coverage`. 구글 대조로 엔진 규칙 77건을 고쳐 fail 0. 펼친 결과 시작 칸 읽기 버그 수정. 세 워크북 틀림 0, 막힘은 없는 탭 참조뿐.
 - F1c 2차 정답: 합성 98건(`ax-agent/oracle/cases_v2.json`, `google_oracle_v2.json`)으로 15자리 유효숫자, 숫자→글 표기, 숫자로 읽히는 조건 글, 와일드카드 이스케이프, ARRAYFORMULA 조건 함수 펼치기, SORT 빈 줄·오류 순서, QUERY 타입·빈 줄 규칙을 맞췄다. NA() 지원. 정답 합계 723건 fail 0. 사례 커버리지 테스트는 1·2차 정답 사례를 합쳐 센다.
 - F2a: 계산 정의 `service.calc_definition`(값·리터럴 없음, 스키마 `calc_definition.schema.json`), 저장 `service.calc_store`(로컬 SQLite), 런타임 `service.calc_runtime load|confirm|set|verify`(의존 수식만 재계산, 변경 기록), 원격용 `schema/v07/022_sheet_calc.sql`(적용 안 함). D80. 세 실제 워크북 사슬 검사 PASS, 실제 데이터 사본 무작위 편집 PASS. 없는 탭 참조의 구글 결과를 정답 사례 v3로 확인했다.
+- 없는 탭 참조를 구글 모델(정답 v3·v4)대로 계산한다(`missing_sheet`는 더 이상 미지원이 아님, 정보로 `missing_sheet_refs`). 적재 속도 개선. 세 실제 워크북 `--strict` PASS, 정답 761건 fail 0.

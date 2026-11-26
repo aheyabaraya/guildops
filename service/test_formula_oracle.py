@@ -17,7 +17,11 @@ ROOT = Path(__file__).resolve().parents[1]
 CASES = ROOT / "ax-agent" / "oracle" / "cases.json"
 GOOGLE_ORACLE = ROOT / "ax-agent" / "oracle" / "google_oracle.json"
 GOOGLE_ORACLE_V2 = ROOT / "ax-agent" / "oracle" / "google_oracle_v2.json"
+GOOGLE_ORACLE_V3 = ROOT / "ax-agent" / "oracle" / "google_oracle_v3.json"
+GOOGLE_ORACLE_V4 = ROOT / "ax-agent" / "oracle" / "google_oracle_v4.json"
 CASES_V2 = ROOT / "ax-agent" / "oracle" / "cases_v2.json"
+CASES_V3 = ROOT / "ax-agent" / "oracle" / "cases_v3.json"
+CASES_V4 = ROOT / "ax-agent" / "oracle" / "cases_v4.json"
 TOOL = ROOT / "check" / "formula_oracle.py"
 
 
@@ -229,6 +233,30 @@ class FormulaOracleTest(unittest.TestCase):
             "supervisor must add ax-agent/oracle/google_oracle_v2.json after Google recalc",
         )
         result = _run(["verify", "--oracle", str(GOOGLE_ORACLE_V2), "--cases", str(CASES_V2)])
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertRegex(
+            result.stdout,
+            r"oracle: \d+ cases, pass \d+, fail 0, declined \d+, unsupported 0",
+        )
+
+    def test_engine_passes_google_oracle_v3(self):
+        self.assertTrue(
+            GOOGLE_ORACLE_V3.is_file(),
+            "supervisor must add ax-agent/oracle/google_oracle_v3.json after Google recalc",
+        )
+        result = _run(["verify", "--oracle", str(GOOGLE_ORACLE_V3), "--cases", str(CASES_V3)])
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertRegex(
+            result.stdout,
+            r"oracle: \d+ cases, pass \d+, fail 0, declined \d+, unsupported 0",
+        )
+
+    def test_engine_passes_google_oracle_v4(self):
+        self.assertTrue(
+            GOOGLE_ORACLE_V4.is_file(),
+            "supervisor must add ax-agent/oracle/google_oracle_v4.json after Google recalc",
+        )
+        result = _run(["verify", "--oracle", str(GOOGLE_ORACLE_V4), "--cases", str(CASES_V4)])
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertRegex(
             result.stdout,

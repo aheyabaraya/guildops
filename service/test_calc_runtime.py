@@ -742,13 +742,27 @@ class CalcRuntimeTest(unittest.TestCase):
         load = self._load(path)
         elapsed = time.perf_counter() - started
         self.assertEqual(load.returncode, 0, load.stdout + load.stderr)
-        self.assertLess(elapsed, 30)
         conn = self._conn()
         n_inputs = conn.execute("SELECT COUNT(*) FROM calc_inputs").fetchone()[0]
         n_blank = conn.execute("SELECT COUNT(*) FROM calc_inputs WHERE kind = 'blank'").fetchone()[0]
         conn.close()
         self.assertEqual(n_inputs, 100000)
         self.assertEqual(n_blank, 0)
+        self.assertLess(elapsed, 15)
+
+    def test_runtime_performance_24k_formulas(self):
+        path = self.dir / "perf24k.xlsx"
+        cells = [{"r": "A1", "v": "1"}]
+        for row in range(1, 101):
+            cells.append({"r": f"B{row}", "f": "$A$1+1", "v": "2"})
+        for row in range(1, 23901):
+            cells.append({"r": f"C{row}", "f": "1+1", "v": "2"})
+        write_xlsx(path, [{"name": "SynthPerf24k", "cells": cells}])
+        started = time.perf_counter()
+        load = self._load(path)
+        elapsed = time.perf_counter() - started
+        self.assertEqual(load.returncode, 0, load.stdout + load.stderr)
+        self.assertLess(elapsed, 60)
 
 
 if __name__ == "__main__":

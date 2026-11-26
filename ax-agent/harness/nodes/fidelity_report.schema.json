@@ -133,6 +133,9 @@
           "unsupported_reasons": {
             "type": "object"
           },
+          "missing_sheet_refs": {
+            "type": "integer"
+          },
           "tabs": {
             "type": "array",
             "items": {

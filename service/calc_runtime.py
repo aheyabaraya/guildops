@@ -65,7 +65,7 @@ def cmd_load(game: str, guild: str, db_path: Path, xlsx: Path) -> str:
     dialect = raw.get("dialect") or "excel"
     computed = compute_workbook(prepared, dialect)
     try:
-        roles, placements = _roles_and_placement(xlsx, game)
+        roles, placements = _roles_and_placement(prepared, game)
     except CalcDefinitionError as exc:
         raise CalcRuntimeError(str(exc)) from exc
     definition = build_calc_definition(raw, prepared, computed, game, roles, placements)

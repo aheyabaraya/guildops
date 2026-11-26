@@ -17,6 +17,7 @@ from service.formula.values import (
     is_bool,
     is_empty_string,
     is_error,
+    is_missing_sheet_ref,
     is_number,
     is_text,
     is_unsupported,
@@ -77,6 +78,9 @@ def flatten_args(args, ctx, *, keep_range=False):
     for arg in args:
         if arg is MISSING:
             continue
+        if is_missing_sheet_ref(arg):
+            out.append(ExcelError("#REF!"))
+            continue
         if isinstance(arg, Range) and not keep_range:
             out.extend(ctx.range_flat(arg))
         elif isinstance(arg, Array) and not keep_range:
@@ -88,6 +92,8 @@ def flatten_args(args, ctx, *, keep_range=False):
 
 
 def as_matrix(value, ctx):
+    if is_missing_sheet_ref(value):
+        return [[ExcelError("#REF!")]]
     if isinstance(value, Range):
         return ctx.range_matrix(value)
     if isinstance(value, Array):
@@ -112,6 +118,8 @@ def _is_multi(value) -> bool:
 
 
 def _as_array_value(value, ctx):
+    if is_missing_sheet_ref(value):
+        return matrix_to_array([[ExcelError("#REF!")]])
     if isinstance(value, Range):
         return matrix_to_array(ctx.range_matrix(value))
     return value
@@ -228,11 +236,11 @@ def fn_iferror(args, ctx):
     fallback = args[1] if len(args) > 1 else None
 
     def replace(item):
-        if is_error(item):
+        if is_error(item) or is_missing_sheet_ref(item):
             return ctx.eval(fallback) if fallback is not None else BLANK
         return item
 
-    if isinstance(value, (Array, Range)):
+    if is_missing_sheet_ref(value) or isinstance(value, (Array, Range)):
         matrix = as_matrix(value, ctx)
         return matrix_to_array([[replace(item) for item in row] for row in matrix])
     if is_unsupported(value):
@@ -320,6 +328,9 @@ def fn_counta(args, ctx):
     for arg in args:
         if isinstance(arg, Ref):
             rng = ctx.clip_ref(arg)
+            if is_missing_sheet_ref(rng):
+                total += 1
+                continue
             if is_unsupported(rng) or is_error(rng):
                 return rng
             items = ctx.range_flat(rng) if isinstance(rng, Range) else [rng]
@@ -380,6 +391,8 @@ def fn_sum(args, ctx):
     for arg in args:
         if isinstance(arg, Ref):
             rng = ctx.clip_ref(arg)
+            if is_missing_sheet_ref(rng):
+                return ExcelError("#REF!")
             if is_unsupported(rng) or is_error(rng):
                 return rng
             items = ctx.range_flat(rng) if isinstance(rng, Range) else [rng]
@@ -581,13 +594,15 @@ def _crit_key(criteria):
 
 
 def _range_key(value):
+    if is_missing_sheet_ref(value):
+        return ("missing_sheet",)
     if isinstance(value, Range):
         return ("r", value.sheet, value.c1, value.r1, value.c2, value.r2)
     return ("o", id(value))
 
 
 def _countif_compute(rng, criteria, ctx):
-    if is_unsupported(rng):
+    if is_unsupported(rng) or is_error(rng):
         return rng
     if is_unsupported(criteria):
         return criteria
@@ -608,7 +623,9 @@ def fn_countif(args, ctx):
         return ExcelError("#VALUE!")
     rng = ctx.eval(args[0])
     criteria = ctx.eval(args[1])
-    if is_unsupported(rng):
+    if is_missing_sheet_ref(rng):
+        return ExcelError("#REF!")
+    if is_unsupported(rng) or is_error(rng):
         return rng
     if is_unsupported(criteria):
         return criteria
@@ -622,10 +639,12 @@ def _countifs_compute(pairs, ctx):
     cache_parts = ["COUNTIFS"]
     computed = []
     for rng, criteria in pairs:
-        if is_unsupported(rng) or is_unsupported(criteria):
-            return rng if is_unsupported(rng) else criteria
-        if is_error(criteria) or is_blank(criteria):
-            return 0.0
+        if is_unsupported(rng):
+            return rng
+        if is_unsupported(criteria):
+            return criteria
+        if is_error(rng):
+            return rng
         cache_parts.append(_range_key(rng))
         cache_parts.append(_crit_key(criteria))
         matrix = as_matrix(rng, ctx)
@@ -635,6 +654,9 @@ def _countifs_compute(pairs, ctx):
         elif len(flat) != height:
             return ExcelError("#VALUE!")
         computed.append((flat, criteria))
+    for _flat, criteria in computed:
+        if is_error(criteria) or is_blank(criteria):
+            return 0.0
     key = tuple(cache_parts)
     cached = ctx._fn_cache.get(key)
     if cached is not None:
@@ -658,8 +680,12 @@ def fn_countifs(args, ctx):
     for i in range(0, len(args), 2):
         rng = ctx.eval(args[i])
         criteria = ctx.eval(args[i + 1])
-        if is_unsupported(rng) or is_unsupported(criteria):
-            return rng if is_unsupported(rng) else criteria
+        if is_unsupported(rng):
+            return rng
+        if is_error(rng) and not is_missing_sheet_ref(rng):
+            return rng
+        if is_unsupported(criteria):
+            return criteria
         ranges.append(rng)
         criteria_list.append(criteria)
     if in_array_context(ctx) and any(_is_multi(item) for item in criteria_list):
@@ -671,12 +697,18 @@ def fn_countifs(args, ctx):
     return _countifs_compute(list(zip(ranges, criteria_list)), ctx)
 
 
-def _sumif_compute(rng, criteria, sum_rng, ctx):
-    if is_unsupported(rng) or is_unsupported(criteria) or is_unsupported(sum_rng):
-        return next(item for item in (rng, criteria, sum_rng) if is_unsupported(item))
+def _sumif_compute(rng, criteria, sum_rng, ctx, *, explicit_sum: bool):
+    if is_unsupported(rng) or is_unsupported(sum_rng) or is_unsupported(criteria):
+        return rng if is_unsupported(rng) else (sum_rng if is_unsupported(sum_rng) else criteria)
+    if explicit_sum and is_missing_sheet_ref(sum_rng):
+        return ExcelError("#N/A")
+    if is_error(rng) and not is_missing_sheet_ref(rng):
+        return rng
+    if is_error(sum_rng) and not is_missing_sheet_ref(sum_rng):
+        return sum_rng
     if is_error(criteria) or is_blank(criteria):
         return 0.0
-    key = ("SUMIF", _range_key(rng), _crit_key(criteria), _range_key(sum_rng))
+    key = ("SUMIF", _range_key(rng), _crit_key(criteria), _range_key(sum_rng), explicit_sum)
     cached = ctx._fn_cache.get(key)
     if cached is not None:
         return cached
@@ -699,33 +731,46 @@ def fn_sumif(args, ctx):
         return ExcelError("#VALUE!")
     rng = ctx.eval(args[0])
     criteria = ctx.eval(args[1])
-    sum_rng = ctx.eval(args[2]) if len(args) > 2 else rng
-    if is_unsupported(rng) or is_unsupported(criteria) or is_unsupported(sum_rng):
-        return next(item for item in (rng, criteria, sum_rng) if is_unsupported(item))
+    explicit_sum = len(args) > 2 and args[2] is not MISSING
+    sum_rng = ctx.eval(args[2]) if explicit_sum else rng
+    if is_unsupported(rng) or is_unsupported(sum_rng) or is_unsupported(criteria):
+        return rng if is_unsupported(rng) else (sum_rng if is_unsupported(sum_rng) else criteria)
+    if explicit_sum and is_missing_sheet_ref(sum_rng):
+        return ExcelError("#N/A")
+    if is_error(rng) and not is_missing_sheet_ref(rng):
+        return rng
+    if is_error(sum_rng) and not is_missing_sheet_ref(sum_rng):
+        return sum_rng
     if in_array_context(ctx) and _is_multi(criteria):
         return _broadcast_apply(
             [criteria],
             ctx,
-            lambda vals: _sumif_compute(rng, vals[0], sum_rng, ctx),
+            lambda vals: _sumif_compute(rng, vals[0], sum_rng, ctx, explicit_sum=explicit_sum),
         )
-    return _sumif_compute(rng, criteria, sum_rng, ctx)
+    return _sumif_compute(rng, criteria, sum_rng, ctx, explicit_sum=explicit_sum)
 
 
 def _sumifs_compute(sum_rng, pairs, ctx):
     if is_unsupported(sum_rng):
         return sum_rng
+    if is_missing_sheet_ref(sum_rng):
+        return ExcelError("#N/A")
+    if is_error(sum_rng):
+        return sum_rng
     computed = []
+    sums = flatten_args([sum_rng], ctx)
     for rng, criteria in pairs:
         if is_unsupported(rng) or is_unsupported(criteria):
             return rng if is_unsupported(rng) else criteria
-        if is_error(criteria) or is_blank(criteria):
-            return 0.0
+        if is_error(rng) and not is_missing_sheet_ref(rng):
+            return rng
         keys = flatten_args([rng], ctx)
-        computed.append((keys, criteria))
-    sums = flatten_args([sum_rng], ctx)
-    for keys, _crit in computed:
         if len(keys) != len(sums):
             return ExcelError("#VALUE!")
+        computed.append((keys, criteria))
+    for _keys, criteria in computed:
+        if is_error(criteria) or is_blank(criteria):
+            return 0.0
     total = 0.0
     for index, item in enumerate(sums):
         if all(criteria_match(keys[index], crit) for keys, crit in computed):
@@ -741,6 +786,10 @@ def fn_sumifs(args, ctx):
         return ExcelError("#VALUE!")
     sum_rng = ctx.eval(args[0])
     if is_unsupported(sum_rng):
+        return sum_rng
+    if is_missing_sheet_ref(sum_rng):
+        return ExcelError("#N/A")
+    if is_error(sum_rng):
         return sum_rng
     ranges = []
     criteria_list = []
@@ -779,7 +828,9 @@ def fn_vlookup(args, ctx):
             approx = float(raw) != 0
     if is_unsupported(lookup) or is_error(lookup):
         return lookup
-    if is_unsupported(table):
+    if is_missing_sheet_ref(table):
+        return ExcelError("#REF!")
+    if is_unsupported(table) or is_error(table):
         return table
     if is_unsupported(col) or is_error(col):
         return col
@@ -891,8 +942,12 @@ def fn_xlookup(args, ctx):
         return Unsupported("xlookup_mode")
     if is_unsupported(lookup) or is_error(lookup):
         return lookup
-    if is_unsupported(lookup_rng) or is_unsupported(return_rng):
-        return lookup_rng if is_unsupported(lookup_rng) else return_rng
+    if is_missing_sheet_ref(lookup_rng) or is_missing_sheet_ref(return_rng):
+        return ExcelError("#REF!")
+    if is_unsupported(lookup_rng) or is_error(lookup_rng):
+        return lookup_rng
+    if is_unsupported(return_rng) or is_error(return_rng):
+        return return_rng
     if match_mode in {0, 2} and is_blank(lookup):
         if if_not_found is not None:
             return ctx.eval(if_not_found)
@@ -1088,7 +1143,9 @@ def fn_filter(args, ctx):
     if len(args) < 2:
         return ExcelError("#VALUE!")
     array = ctx.eval(args[0])
-    if is_unsupported(array):
+    if is_missing_sheet_ref(array):
+        return ExcelError("#REF!")
+    if is_unsupported(array) or is_error(array):
         return array
     matrix = as_matrix(array, ctx)
     if not matrix:
@@ -1166,7 +1223,7 @@ def fn_sort(args, ctx):
     if not args:
         return ExcelError("#VALUE!")
     array = ctx.eval(args[0])
-    if is_unsupported(array):
+    if is_unsupported(array) or is_error(array):
         return array
     matrix = as_matrix(array, ctx)
     if not matrix:

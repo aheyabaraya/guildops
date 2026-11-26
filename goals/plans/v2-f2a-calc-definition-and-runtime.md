@@ -108,3 +108,58 @@ python3 check/check_mapping_proposal.py
 3. **무작위 편집 속성 테스트.** `test_random_edits_always_equal_full_recompute`: 고정 시드로 합성 워크북(위 1번 요소 + 전체 열 조건 + 다른 탭 기준표 + QUERY/FILTER 펼침 + 그것을 다시 읽는 수식)에 편집 60번(기존 값 바꾸기, 빈 칸 채우기, 새 줄, 지우기, 숫자↔글↔불리언)을 하고, **매 편집 뒤** 저장된 모든 결과 = 저장 입력으로 엔진 전체 재계산(`verify` PASS)임을 단언한다. 실패하면 어느 편집 번호인지 메시지에 낸다.
 4. **빈 입력은 저장하지 않는다.** `calc_inputs`에 `blank`를 넣지 않는다(없음 = 빈 칸). 감독자 실측 히트2 load 117초(빈 칸 22만 줄 저장). 테스트 `test_load_does_not_store_blank_inputs`, `test_runtime_performance_100k_inputs`(입력 10만 칸·병합 9천·수식 200칸 load 30초 이내, 일괄 삽입).
 통과 명령은 위와 같다. 감독자가 실제 워크북으로 다시 `load`·`verify`·무작위 `set`을 돌린다.
+
+## 추가 수정 2 (2026-11-26, 감독자 확인 뒤)
+추가 수정 1은 실제 워크북 세 개에서 verify PASS, 실제 데이터 사본 무작위 편집 PASS였다(감독자 실행). 남은 두 가지.
+
+1. **없는 탭 참조는 구글처럼 `#REF!`.** 드라이브 원본 구글 시트에도 그 탭은 없다(감독자 확인). 구글 결과(정답, `ax-agent/oracle/cases_v3.json` / `google_oracle_v3.json`, 고치지 않는다):
+   `='없는탭'!A1` → `#REF!`, `=IFERROR('없는탭'!A1,"x")` → `"x"`, `=SUM('없는탭'!A1:A3)` → `#REF!`, `=COUNTIF('없는탭'!A:A,1)` → `#REF!`, `=IFERROR(VLOOKUP(1,'없는탭'!A:B,2,FALSE),0)` → 0, `=W!A1+'없는탭'!A1` → `#REF!`, `=ISNUMBER('없는탭'!A1)` → FALSE, `=NoSuchTab!A1` → `#REF!`, `=SUMIFS(W!A1:A3,'없는탭'!B1:B3,"k")` → `#VALUE!`, `=IFERROR('없는탭'!A1&"","e")` → `"e"`.
+   - 엔진: 워크북에 없는 탭(정확 → 대소문자 무시·NFC 순으로 찾아도 없음)을 가리키는 칸·범위 참조는 `#REF!` 오류 값이다(칸 하나든 범위든). 그 오류는 보통 오류처럼 전파·IFERROR 처리된다. SUMIFS·COUNTIFS의 조건 범위가 그 오류면 정답대로 `#VALUE!`.
+   - 검사기·런타임: `missing_sheet`는 더 이상 `unsupported`가 아니다. 그 칸은 계산해서 시트 캐시와 비교한다(match/mismatch). 출력에는 정보로 `missing_sheet_refs`(칸 수, 탭 이름 없이)를 남긴다. 계산 정의의 탭 `blocked_reasons`에서 빠지고, 대신 `notes.missing_sheet_refs`로 남긴다(사람 패킷에서 보이게).
+   - `formula_oracle.py verify`(인자 없음)는 v1·v2·v3을 모두 대조하고 합계를 낸다. 테스트 `test_engine_passes_google_oracle_v3`.
+   - 기존 `test_fidelity_missing_sheet_is_unsupported`는 **이 결정에 따라** 새 기대(`#REF!`로 계산해 비교)로 바꾸고 이름도 `test_fidelity_missing_sheet_is_ref_error`로 바꾼다. 보고에 적는다.
+2. **적재 속도.** 감독자 실측 `load`: 제우스(수식 2.4만, 입력 13만) 118초, 히트2(수식 190, 비어 있지 않은 칸 9.5만, 병합 9천) 130초. 수식 190칸 워크북이 130초인 것은 계산이 아닌 곳(읽기·병합 처리·삽입·정의 생성)이 느리다는 뜻이다. `cProfile`로 원인을 찾아 고친다. 목표: 합성 성능 테스트 `test_runtime_performance_100k_inputs`를 **입력 10만·병합 9천·수식 200에서 15초 이내**로 강화하고, 수식 2.4만 칸 합성 워크북 load 60초 이내(`test_runtime_performance_24k_formulas`). 원인과 고친 곳을 보고한다.
+통과 명령은 위와 같다.
+
+## 추가 수정 3 (2026-11-26, 구글 정답 v4)
+실제 워크북 엄격 실행: 제우스 전부 검증(틀림 0·막힘 0), 히트2 전부 검증, 로드나인 7,519/7,520 — 남은 1칸은 `iferror(vlookup(B34,'없는탭'!$A:$B,2,false),0)-sumifs('없는탭'!$C:$C,'없는탭'!$B:$B,B34)`(B34 빈 칸)이고 구글 캐시는 `#N/A`, 엔진은 `#REF!`. 감독자가 없는 탭 참조를 함수별로 구글에 계산시켜 `ax-agent/oracle/cases_v4.json` / `google_oracle_v4.json`(28건, **정답, 고치지 않는다**)을 만들었다.
+
+### 구글 모델 (정답에서 읽은 규칙)
+1. **없는 탭 참조(칸이든 범위든) = `#REF!` 오류가 든 1×1 범위.** 그래서: `SUM` → `#REF!`(오류 전파), `COUNTA` → 1, `COUNTIFS(없는,조건)` → 0(오류 칸은 어떤 조건과도 맞지 않음, 빈 칸 조건 포함), 다른 범위와 크기가 다르면 `#VALUE!`(COUNTIFS·SUMIFS), `SUMIF(없는,"k")`(합계 범위 생략) → 0, `VLOOKUP`/`XLOOKUP`/`QUERY` → `#REF!`, `FILTER` 조건 → `#N/A`.
+2. **예외 A: SUMIF·SUMIFS의 합계 범위가 없는 탭이면 `#N/A`**(조건·크기와 무관, IFERROR로 잡힘).
+3. **예외 B: COUNTIF(없는 범위, …)는 `#REF!`**(COUNTIFS와 다름).
+4. 우선순위는 정답 그대로: `SUMIFS(W!A1:A3,'없는탭'!B1:B3,빈칸)` → `#VALUE!`(빈 칸 조건 지름길보다 크기 검사가 먼저). 추가 수정 1·F1a의 "빈 칸 조건은 0" 지름길은 크기 검사 **뒤**에 둔다.
+
+### 정답 전체 (원문, 모두 pass 해야 함)
+```
+fail v4-sumifs-missing-both-blankcrit | =SUMIFS('없는탭'!$C:$C,'없는탭'!$B:$B,W!Z1) | google {"error": "#N/A"} | engine {"error": "#REF!"}
+fail v4-sumifs-missing-both-textcrit | =SUMIFS('없는탭'!$C:$C,'없는탭'!$B:$B,W!C1) | google {"error": "#N/A"} | engine {"error": "#REF!"}
+fail v4-sumifs-missing-both-literal | =SUMIFS('없는탭'!$C:$C,'없는탭'!$B:$B,"k") | google {"error": "#N/A"} | engine {"error": "#REF!"}
+fail v4-sumifs-missing-sum-only | =SUMIFS('없는탭'!$C:$C,W!B1:B3,"k") | google {"error": "#N/A"} | engine {"error": "#REF!"}
+fail v4-sumifs-missing-crit-only-blank | =SUMIFS(W!A1:A3,'없는탭'!B1:B3,W!Z1) | google {"error": "#VALUE!"} | engine 0
+fail v4-c34-shape-blank | =IFERROR(VLOOKUP(W!Z1,'없는탭'!$A:$B,2,FALSE),0)-SUMIFS('없는탭'!$C:$C,'없는탭'!$B:$B,W!Z1) | google {"error": "#N/A"} | engine {"error": "#REF!"}
+fail v4-c34-shape-text | =IFERROR(VLOOKUP(W!C1,'없는탭'!$A:$B,2,FALSE),0)-SUMIFS('없는탭'!$C:$C,'없는탭'!$B:$B,W!C1) | google {"error": "#N/A"} | engine {"error": "#REF!"}
+fail v4-sumif-missing-blankcrit | =SUMIF('없는탭'!$B:$B,W!Z1,'없는탭'!$C:$C) | google {"error": "#N/A"} | engine {"error": "#REF!"}
+fail v4-countifs-missing-blankcrit | =COUNTIFS('없는탭'!$B:$B,W!Z1) | google 0 | engine {"error": "#REF!"}
+pass v4-countif-missing-blankcrit | =COUNTIF('없는탭'!$B:$B,W!Z1) | google {"error": "#REF!"} | engine {"error": "#REF!"}
+fail v4-sumifs-missing-wholecol-vs-range | =SUMIFS('없는탭'!C1:C3,'없는탭'!B1:B3,"k") | google {"error": "#N/A"} | engine {"error": "#REF!"}
+pass v4-sum-missing-wholecol | =SUM('없는탭'!$C:$C) | google {"error": "#REF!"} | engine {"error": "#REF!"}
+fail v4b-countifs-missing-literal | =COUNTIFS('없는탭'!$B:$B,"k") | google 0 | engine {"error": "#REF!"}
+fail v4b-countifs-missing-textcell | =COUNTIFS('없는탭'!$B:$B,W!C1) | google 0 | engine {"error": "#REF!"}
+fail v4b-countifs-missing-num | =COUNTIFS('없는탭'!B1:B3,1) | google 0 | engine {"error": "#REF!"}
+fail v4b-countifs-valid-then-missing | =COUNTIFS(W!B1:B3,"k",'없는탭'!B1:B3,"k") | google {"error": "#VALUE!"} | engine {"error": "#REF!"}
+fail v4b-countifs-missing-then-valid | =COUNTIFS('없는탭'!B1:B3,"k",W!B1:B3,"k") | google {"error": "#VALUE!"} | engine {"error": "#REF!"}
+fail v4b-countifs-missing-blank-valid | =COUNTIFS('없는탭'!B1:B3,W!Z1,W!B1:B3,"k") | google {"error": "#VALUE!"} | engine {"error": "#REF!"}
+pass v4b-countif-missing-literal | =COUNTIF('없는탭'!$B:$B,"k") | google {"error": "#REF!"} | engine {"error": "#REF!"}
+pass v4b-sumifs-valid-missing-two | =SUMIFS(W!A1:A3,W!B1:B3,"k",'없는탭'!B1:B3,"k") | google {"error": "#VALUE!"} | engine {"error": "#VALUE!"}
+fail v4b-sumif-missing-sum-valid-crit | =SUMIF(W!B1:B3,"k",'없는탭'!C1:C3) | google {"error": "#N/A"} | engine {"error": "#REF!"}
+fail v4b-sumif-missing-crit-no-sum | =SUMIF('없는탭'!B1:B3,"k") | google 0 | engine {"error": "#REF!"}
+pass v4b-iferror-sumifs-missing | =IFERROR(SUMIFS('없는탭'!$C:$C,'없는탭'!$B:$B,"k"),-1) | google -1 | engine -1
+pass v4b-vlookup-missing-direct | =VLOOKUP(1,'없는탭'!A:B,2,FALSE) | google {"error": "#REF!"} | engine {"error": "#REF!"}
+pass v4b-xlookup-missing | =XLOOKUP(1,'없는탭'!A1:A3,W!A1:A3) | google {"error": "#REF!"} | engine {"error": "#REF!"}
+fail v4b-counta-missing | =COUNTA('없는탭'!A1:A3) | google 1 | engine {"error": "#REF!"}
+pass v4b-filter-missing | =FILTER(W!A1:A3,'없는탭'!A1:A3>0) | google {"error": "#N/A"} | engine {"error": "#N/A"}
+pass v4b-query-missing | =QUERY('없는탭'!A1:B3,"select A",0) | google {"error": "#REF!"} | engine {"error": "#REF!"}
+```
+- `formula_oracle.py verify`(인자 없음)가 v1~v4를 모두 대조한다. 테스트 `test_engine_passes_google_oracle_v4`. 기존 v1~v3은 fail 0 유지.
+완료: verify 합계 fail 0, unsupported 0. 나머지 명령 통과. 정답 JSON 수정 금지. 감독자가 실제 워크북 `--strict`를 다시 돈다.

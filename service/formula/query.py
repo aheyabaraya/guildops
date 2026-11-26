@@ -18,6 +18,7 @@ from service.formula.values import (
     is_bool,
     is_empty_string,
     is_error,
+    is_missing_sheet_ref,
     is_number,
     is_text,
     is_unsupported,
@@ -616,6 +617,8 @@ def evaluate_query(args, ctx):
         data = ctx.clip_ref(data_node)
     else:
         data = ctx.eval(data_node)
+    if is_missing_sheet_ref(data):
+        return ExcelError("#REF!")
     if is_unsupported(data) or is_error(data):
         return data
     query_val = ctx.eval(args[1])

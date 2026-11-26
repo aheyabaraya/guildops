@@ -92,6 +92,36 @@ class BlankType:
 BLANK = BlankType()
 
 
+class MissingSheetRef:
+    """A ref to a workbook-missing tab. Google treats this as a 1×1 range of #REF!."""
+
+    __slots__ = ()
+
+    @property
+    def width(self) -> int:
+        return 1
+
+    @property
+    def height(self) -> int:
+        return 1
+
+    def __eq__(self, other):
+        return isinstance(other, MissingSheetRef)
+
+    def __hash__(self):
+        return hash("MissingSheetRef")
+
+    def __repr__(self):
+        return "MissingSheetRef()"
+
+
+MISSING_SHEET_REF = MissingSheetRef()
+
+
+def is_missing_sheet_ref(value) -> bool:
+    return isinstance(value, MissingSheetRef)
+
+
 class Array:
     __slots__ = ("rows",)
 
@@ -244,12 +274,46 @@ def col_letters(n: int) -> str:
 
 
 def parse_a1(addr: str) -> tuple[int, int] | None:
-    match = _ADDR_RE.match(addr or "")
-    if not match:
+    raw = addr or ""
+    n = len(raw)
+    if n < 2:
         return None
-    col = col_num(match.group(2))
-    row = int(match.group(4))
-    if col < 1 or row < 1:
+    i = 0
+    if raw[0] == "$":
+        i = 1
+    col = 0
+    letters = 0
+    while i < n:
+        o = ord(raw[i])
+        if 65 <= o <= 90:
+            col = col * 26 + (o - 64)
+        elif 97 <= o <= 122:
+            col = col * 26 + (o - 96)
+        else:
+            break
+        letters += 1
+        i += 1
+        if letters > 3:
+            return None
+    if col < 1 or i >= n:
+        return None
+    if raw[i] == "$":
+        i += 1
+        if i >= n:
+            return None
+    row = 0
+    digits = 0
+    while i < n:
+        o = ord(raw[i])
+        if 48 <= o <= 57:
+            row = row * 10 + (o - 48)
+            digits += 1
+            i += 1
+            if digits > 7:
+                return None
+        else:
+            return None
+    if row < 1 or digits < 1:
         return None
     return col, row
 
@@ -328,6 +392,8 @@ def first_error(*values):
 def to_number(value, *, blank_as_zero: bool = True):
     if isinstance(value, ExcelError) or isinstance(value, Unsupported):
         return value
+    if isinstance(value, MissingSheetRef):
+        return ExcelError("#REF!")
     if isinstance(value, Array):
         return to_number(value.top_left(), blank_as_zero=blank_as_zero)
     if isinstance(value, Range):
@@ -445,6 +511,8 @@ def parse_number_text(text: str):
 def to_bool(value):
     if isinstance(value, ExcelError) or isinstance(value, Unsupported):
         return value
+    if isinstance(value, MissingSheetRef):
+        return ExcelError("#REF!")
     if isinstance(value, Array):
         return to_bool(value.top_left())
     if is_blank(value):
@@ -463,6 +531,8 @@ def to_bool(value):
 def to_text(value) -> str | ExcelError | Unsupported:
     if isinstance(value, ExcelError) or isinstance(value, Unsupported):
         return value
+    if isinstance(value, MissingSheetRef):
+        return ExcelError("#REF!")
     if isinstance(value, Array):
         return to_text(value.top_left())
     if is_blank(value):
@@ -601,6 +671,8 @@ def trunc_decimal(value: float, digits: int) -> float:
 def fidelity_match(computed, cache, cache_kind: str) -> bool:
     if isinstance(computed, Unsupported):
         return False
+    if isinstance(computed, MissingSheetRef):
+        computed = ExcelError("#REF!")
     if isinstance(computed, Array):
         computed = computed.top_left()
     if is_blank(computed):
@@ -633,6 +705,8 @@ def fidelity_match(computed, cache, cache_kind: str) -> bool:
 def public_shape(value):
     if isinstance(value, Unsupported):
         return {"unsupported": value.reason}
+    if isinstance(value, MissingSheetRef):
+        return {"error": "#REF!"}
     if isinstance(value, ExcelError):
         return {"error": value.code}
     if isinstance(value, Array):

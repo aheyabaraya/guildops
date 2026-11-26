@@ -6,10 +6,12 @@ Reuses the F1 engine in service.sheet_fidelity. Does not translate formulas to S
 from __future__ import annotations
 
 import hashlib
+import heapq
 import json
 import re
 from collections import defaultdict
 
+from service.formula.evaluate import ast_has_missing_sheet
 from service.formula.parser import (
     ArrayLit,
     BinOp,
@@ -144,9 +146,12 @@ def parse_set_value(raw: str):
 
 def compact_coords(coords: list[tuple[int, int]]) -> list[str]:
     unused = set(coords)
+    if not unused:
+        return []
     ranges = []
-    while unused:
-        col, row = min(unused, key=lambda item: (item[1], item[0]))
+    for col, row in sorted(unused, key=lambda item: (item[1], item[0])):
+        if (col, row) not in unused:
+            continue
         max_col = col
         while (max_col + 1, row) in unused:
             max_col += 1
@@ -492,21 +497,24 @@ def _topo_order(deps: dict, tab_index: dict) -> list:
             if dep in indeg:
                 indeg[key] += 1
                 reverse[dep].append(key)
-    ready = sorted(
-        [key for key, n in indeg.items() if n == 0],
-        key=lambda item: (tab_index.get(item[0], 10**9), item[1], item[2]),
-    )
+
+    def sort_key(item):
+        return (tab_index.get(item[0], 10**9), item[1], item[2], item[0])
+
+    heap = [(sort_key(key), key) for key, n in indeg.items() if n == 0]
+    heapq.heapify(heap)
     order = []
-    while ready:
-        key = ready.pop(0)
+    seen = set()
+    while heap:
+        _sk, key = heapq.heappop(heap)
+        if key in seen:
+            continue
+        seen.add(key)
         order.append(key)
-        nxts = reverse.get(key) or []
-        nxts.sort(key=lambda item: (tab_index.get(item[0], 10**9), item[1], item[2]))
-        for nxt in nxts:
+        for nxt in reverse.get(key) or []:
             indeg[nxt] -= 1
             if indeg[nxt] == 0:
-                ready.append(nxt)
-                ready.sort(key=lambda item: (tab_index.get(item[0], 10**9), item[1], item[2]))
+                heapq.heappush(heap, (sort_key(nxt), nxt))
     return order
 
 
@@ -610,17 +618,16 @@ def build_calc_definition(
                 family_by_cell[(sheet, col, row)] = family_id
 
     ref_tables_raw = []
-    for family in families:
-        for tab in prepared:
-            if tab["name"] != family["tab"]:
+    for tab in prepared:
+        sheet = tab["name"]
+        for addr, info in tab["work"].items():
+            item = info["item"]
+            fam_id = family_by_cell.get((sheet, item["col"], item["row"]))
+            if not fam_id:
                 continue
-            for addr, info in tab["work"].items():
-                item = info["item"]
-                if family_by_cell.get((tab["name"], item["col"], item["row"])) != family["id"]:
-                    continue
-                ref_tables_raw.extend(
-                    collect_reference_tables(info.get("ast"), family["id"], tab["name"], known_tabs)
-                )
+            ref_tables_raw.extend(
+                collect_reference_tables(info.get("ast"), fam_id, sheet, known_tabs)
+            )
     merged_tables = {}
     for item in ref_tables_raw:
         key = (item["tab"], item["range"], item["role"])
@@ -699,17 +706,22 @@ def build_calc_definition(
             if family["tab"] == sheet:
                 fam_ids.append(family["id"])
         placement = placements.get(sheet)
-        tabs_out.append(
-            {
-                "name": sheet,
-                "calc_role": roles.get(sheet) or "none",
-                "placement": placement,
-                "adoptable": bool(adoptable.get(sheet)),
-                "blocked_reasons": {key: int(value) for key, value in sorted(blocked.items()) if value},
-                "input_ranges": compact_coords(input_coords),
-                "families": fam_ids,
-            }
-        )
+        missing_refs = 0
+        for _addr, info in tab["work"].items():
+            if ast_has_missing_sheet(info.get("ast"), known_tabs):
+                missing_refs += 1
+        tab_out = {
+            "name": sheet,
+            "calc_role": roles.get(sheet) or "none",
+            "placement": placement,
+            "adoptable": bool(adoptable.get(sheet)),
+            "blocked_reasons": {key: int(value) for key, value in sorted(blocked.items()) if value},
+            "input_ranges": compact_coords(input_coords),
+            "families": fam_ids,
+        }
+        if missing_refs:
+            tab_out["notes"] = {"missing_sheet_refs": int(missing_refs)}
+        tabs_out.append(tab_out)
 
     results = []
     for family in families:

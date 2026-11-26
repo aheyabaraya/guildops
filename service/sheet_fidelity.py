@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import sys
 import zipfile
@@ -12,7 +13,14 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 from service.formula import ENGINE_FUNCTIONS
-from service.formula.evaluate import Context, NeedCell, eval_node, json_to_value, normalize_result
+from service.formula.evaluate import (
+    Context,
+    NeedCell,
+    ast_has_missing_sheet,
+    eval_node,
+    json_to_value,
+    normalize_result,
+)
 from service.formula.functions import DISPLAY_SET, SUPPORTED_SET
 from service.formula.parser import ParseError, collect_names, collect_refs, parse_formula, shift_node
 from service.formula.values import (
@@ -52,7 +60,6 @@ UNSUPPORTED_KEEP = {
     "defined_name",
     "parse",
     "spill_anchor_missing",
-    "missing_sheet",
 }
 _EXTRACT_CACHE: dict[str, tuple] = {}
 
@@ -72,6 +79,10 @@ class FidelityError(Exception):
 
 def _local(tag: str) -> str:
     return tag.rsplit("}", 1)[-1]
+
+
+def _is_tag(tag: str, name: str) -> bool:
+    return tag == name or tag.endswith("}" + name)
 
 
 def _children(el, name: str):
@@ -134,14 +145,13 @@ def _shared_strings(book: zipfile.ZipFile, names: set[str]) -> list[str]:
         return []
     root = ElementTree.fromstring(book.read("xl/sharedStrings.xml"))
     values = []
-    ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
-    for item in _iter_named(root, "si"):
-        texts = [
-            node.text or ""
-            for node in item.iter(f"{{{ns}}}t")
-        ]
-        if not texts:
-            texts = [node.text or "" for node in item.iter() if _local(node.tag) == "t"]
+    for item in root:
+        if not _is_tag(item.tag, "si"):
+            continue
+        texts = []
+        for node in item.iter():
+            if _is_tag(node.tag, "t"):
+                texts.append(node.text or "")
         values.append("".join(texts))
     return values
 
@@ -230,9 +240,13 @@ def _sheet_state(_raw: str) -> str:
 def read_xlsx(path: Path, index: int) -> dict:
     if not path.is_file():
         raise FidelityError(f"missing workbook: {index}")
-    digest = hashlib.sha256(path.read_bytes()).hexdigest()
     try:
-        book = zipfile.ZipFile(path)
+        raw_bytes = path.read_bytes()
+    except OSError as exc:
+        raise FidelityError(f"missing workbook: {index}") from exc
+    digest = hashlib.sha256(raw_bytes).hexdigest()
+    try:
+        book = zipfile.ZipFile(io.BytesIO(raw_bytes))
     except (zipfile.BadZipFile, OSError) as exc:
         raise FidelityError(f"not an xlsx: {index}") from exc
     with book:
@@ -247,58 +261,81 @@ def read_xlsx(path: Path, index: int) -> dict:
         rels = _load_rels(book, names)
         strings = _shared_strings(book, names)
         sheets_el = None
-        for node in _iter_named(workbook_root, "sheets"):
-            sheets_el = node
-            break
+        for child in workbook_root:
+            if _is_tag(child.tag, "sheets"):
+                sheets_el = child
+                break
         sheet_nodes = _children(sheets_el, "sheet") if sheets_el is not None else []
         tabs = []
+        saw_xludf = False
         for position, node in enumerate(sheet_nodes, start=1):
             name = node.attrib.get("name") or ""
             part = _zip_part(names, rels.get(_rel_id(node), ""))
+            cells, sheet_xludf = (
+                _read_sheet(book, names, part, strings) if part else ({}, False)
+            )
+            saw_xludf = saw_xludf or sheet_xludf
             tabs.append(
                 {
                     "name": name,
                     "position": position,
-                    "cells": _read_sheet(book, names, part, strings) if part else {},
+                    "cells": cells,
                 }
             )
-        dialect = _detect_dialect(names, tabs)
+        dialect = _detect_dialect(names, saw_xludf)
         return {"sha256": digest, "tabs": tabs, "dialect": dialect}
 
 
-def _detect_dialect(names: set[str], tabs: list[dict]) -> str:
-    has_app = "docProps/app.xml" in names
-    if not has_app:
+def _detect_dialect(names: set[str], saw_xludf: bool) -> str:
+    if "docProps/app.xml" not in names:
         return "google_sheets"
-    for tab in tabs:
-        for cell in tab["cells"].values():
-            formula = cell.get("formula") or ""
-            if "__xludf" in formula.lower():
-                return "google_sheets"
+    if saw_xludf:
+        return "google_sheets"
     return "excel"
 
 
-def _read_sheet(book: zipfile.ZipFile, names: set[str], part: str, strings: list[str]) -> dict:
+def _elem_text(el) -> str:
+    if el is None:
+        return ""
+    text = el.text
+    if text and not len(el):
+        return text
+    return "".join(el.itertext())
+
+
+def _read_sheet(book: zipfile.ZipFile, names: set[str], part: str, strings: list[str]) -> tuple[dict, bool]:
     root = ElementTree.fromstring(book.read(part))
     sheet_data = None
-    for node in _iter_named(root, "sheetData"):
-        sheet_data = node
-        break
+    for child in root:
+        if _is_tag(child.tag, "sheetData"):
+            sheet_data = child
+            break
     cells = {}
     shared_parents: dict[str, dict] = {}
+    saw_xludf = False
     if sheet_data is None:
-        return cells
+        return cells, False
     pending = []
-    for row in _children(sheet_data, "row"):
-        for cell in _children(row, "c"):
+    for row in sheet_data:
+        if not _is_tag(row.tag, "row"):
+            continue
+        for cell in row:
+            if not _is_tag(cell.tag, "c"):
+                continue
             addr = cell.attrib.get("r") or ""
             loc = parse_a1(addr)
             if loc is None:
                 continue
             col, row_n = loc
-            formula_el = _find(cell, "f")
-            value_el = _find(cell, "v")
-            inline = _find(cell, "is")
+            formula_el = value_el = inline = None
+            for child in cell:
+                tag = child.tag
+                if _is_tag(tag, "f"):
+                    formula_el = child
+                elif _is_tag(tag, "v"):
+                    value_el = child
+                elif _is_tag(tag, "is"):
+                    inline = child
             formula_type = ""
             si = ""
             array_ref = ""
@@ -307,11 +344,13 @@ def _read_sheet(book: zipfile.ZipFile, names: set[str], part: str, strings: list
                 formula_type = formula_el.attrib.get("t") or ""
                 si = formula_el.attrib.get("si") or ""
                 array_ref = formula_el.attrib.get("ref") or ""
-                formula_text = _text(formula_el)
+                formula_text = _elem_text(formula_el)
+                if formula_text and "__xludf" in formula_text.lower():
+                    saw_xludf = True
                 if formula_type == "shared" and formula_text.strip():
                     shared_parents[si] = {"formula": formula_text, "addr": addr, "col": col, "row": row_n}
-            inline_text = _text(inline) if inline is not None else ""
-            value_text = _text(value_el) if value_el is not None else ""
+            inline_text = _elem_text(inline) if inline is not None else ""
+            value_text = _elem_text(value_el) if value_el is not None else ""
             has_value = value_el is not None or inline is not None
             cell_type = cell.attrib.get("t") or ""
             cache, cache_kind, has_cache = parse_cache(
@@ -350,7 +389,7 @@ def _read_sheet(book: zipfile.ZipFile, names: set[str], part: str, strings: list
             }
         else:
             item["shared_parent"] = None
-    return cells
+    return cells, saw_xludf
 
 
 def _input_value(item: dict):
@@ -546,10 +585,6 @@ def _inherent_reason(info: dict, known_sheets=None) -> tuple[str, str] | None:
         named = collect_names(info["ast"])
         if named:
             return "unsupported", "defined_name"
-        if known_sheets is not None:
-            for ref in collect_refs(info["ast"]):
-                if ref.sheet is not None and resolve_sheet_name(ref.sheet, known_sheets) is None:
-                    return "unsupported", "missing_sheet"
     return None
 
 
@@ -993,6 +1028,12 @@ def fidelity_workbook(path: Path, game: str, index: int) -> dict:
         if not by_function_out[fn]:
             by_function_out[fn] = {}
     totals_out = _status_totals(totals)
+    known_sheets = {tab["name"] for tab in prepared}
+    missing_sheet_refs = 0
+    for tab in prepared:
+        for _addr, info in tab["work"].items():
+            if ast_has_missing_sheet(info.get("ast"), known_sheets):
+                missing_sheet_refs += 1
     return {
         "by_function": by_function_out,
         "complete": _complete_from_totals(totals_out),
@@ -1000,6 +1041,7 @@ def fidelity_workbook(path: Path, game: str, index: int) -> dict:
         "dialect": dialect,
         "game": game,
         "index": index,
+        "missing_sheet_refs": int(missing_sheet_refs),
         "sha256": raw["sha256"],
         "tabs": tabs_out,
         "totals": totals_out,
@@ -1055,7 +1097,7 @@ def render_summary(doc: dict, out: Path) -> str:
         lines.append(
             "workbook {index}: formula_cells {formula_cells}, match {match}, mismatch {mismatch}, "
             "unsupported {unsupported}, uncomparable {uncomparable}, display_only {display_only}, "
-            "spill {spill}, match_rate_comparable {rate}".format(
+            "spill {spill}, match_rate_comparable {rate}, missing_sheet_refs {missing}".format(
                 index=book.get("index"),
                 formula_cells=int(totals.get("formula_cells") or 0),
                 match=int(totals.get("match") or 0),
@@ -1065,6 +1107,7 @@ def render_summary(doc: dict, out: Path) -> str:
                 display_only=int(totals.get("display_only") or 0),
                 spill=int(totals.get("spill_of") or 0),
                 rate=_match_rate(totals),
+                missing=int(book.get("missing_sheet_refs") or 0),
             )
         )
     lines.append("cell_values_written: no")

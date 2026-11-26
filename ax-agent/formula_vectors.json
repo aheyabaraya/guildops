@@ -179,7 +179,7 @@
     {"id": "countifs-blank-cell-criterion-zero", "sheet": "S", "formula": "=COUNTIFS(F1:F2,F1)", "expect": 0},
     {"id": "sumifs-blank-cell-criterion-zero", "sheet": "S", "formula": "=SUMIFS(A1:A2,F1:F2,F1)", "expect": 0},
     {"id": "countif-empty-string-literal-counts-blanks", "sheet": "S", "formula": "=COUNTIF(F1:F5,\"\")", "expect": 5},
-    {"id": "missing-sheet-unsupported", "sheet": "S", "formula": "=NoSuchTab!A1", "expect": {"unsupported": "missing_sheet"}},
+    {"id": "missing-sheet-unsupported", "sheet": "S", "formula": "=NoSuchTab!A1", "expect": {"error": "#REF!"}},
     {"id": "cross-sheet-case", "sheet": "S", "formula": "=t!A1", "expect": 7}
   ]
 }
