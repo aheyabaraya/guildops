@@ -718,3 +718,4 @@ R04 점검의 높음 3건과 중간 대부분을 고쳤다. 초대는 확인 화
 - F2a: 계산 정의 `service.calc_definition`(값·리터럴 없음, 스키마 `calc_definition.schema.json`), 저장 `service.calc_store`(로컬 SQLite), 런타임 `service.calc_runtime load|confirm|set|verify`(의존 수식만 재계산, 변경 기록), 원격용 `schema/v07/022_sheet_calc.sql`(적용 안 함). D80. 세 실제 워크북 사슬 검사 PASS, 실제 데이터 사본 무작위 편집 PASS. 없는 탭 참조의 구글 결과를 정답 사례 v3로 확인했다.
 - 없는 탭 참조를 구글 모델(정답 v3·v4)대로 계산한다(`missing_sheet`는 더 이상 미지원이 아님, 정보로 `missing_sheet_refs`). 적재 속도 개선. 세 실제 워크북 `--strict` PASS, 정답 761건 fail 0.
 - F4: 살림·조합·버림 분류 `service.triage`(규칙 + 로컬 모델 제안, D81), 머리글 추출·이름 가림, 노드·작업 단위 모델 컨텍스트(`work_units/feature_split.md`, `context_for_node.py --work-unit --render`), 모델 출력 스키마 강제(`--json-schema`), 실행기 격리(도구·MCP 끔, 임시 폴더), 조용한 실패 제거, 거절 이유 코드. 세 워크북 표기 거절 0, 돈 항목 버림 0.
+- F4c: 정지점 확인 화면 `service.packet build|serve`(로컬 전용, 일회 토큰, 서버 재검사, 미정·엄격 실패 시 확정 거절, 수정 기록, `calc_runtime confirm` 연결). 세 길드 패킷 생성(확정 전).

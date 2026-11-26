@@ -70,6 +70,8 @@ DISCARD_REASON_VALUES = (
     "human_decision",
 )
 DISCARD_REASONS = frozenset(DISCARD_REASON_VALUES)
+HUMAN_DISCARD_REASONS = ("stale_period", "scratch", "human_decision")
+SHEET_NATIVE_FEATURES = ("siege_distribution", "tax", "points")
 DISPLAY_FUNS = frozenset({"SPARKLINE"})
 MONEY_FUNS = frozenset({"TRUNC", "ROUNDDOWN", "SUM", "SUMIF", "SUMIFS"})
 RATIO_RE = re.compile(r"(?:[* /]\s*-?\d|\d(?:\.\d+)?\s*[* /])")
@@ -151,6 +153,88 @@ def discard_reason_ok(reason: str | None) -> bool:
     if primary in DISCARD_REASONS:
         return True
     return primary.startswith("duplicate_of:") and len(primary) > len("duplicate_of:")
+
+
+def _blank_field(value):
+    if value is None or value == "":
+        return None
+    return value
+
+
+def money_locked(item: dict) -> bool:
+    return bool(item.get("money_chain") or item.get("money_candidate"))
+
+
+def validate_item_decision(item: dict, patch: dict, *, proposed_by: str = "human") -> str | None:
+    """Return a reason code if the patch violates allowed values or null rules."""
+    if not isinstance(patch, dict):
+        return "decision_not_allowed"
+    decision = patch.get("decision")
+    if decision not in DECISIONS:
+        return "decision_not_allowed"
+    slot = _blank_field(patch.get("slot"))
+    feature = _blank_field(patch.get("feature"))
+    part = _blank_field(patch.get("part"))
+    reason = _blank_field(patch.get("reason"))
+    if decision == "discard" and money_locked(item):
+        return "discard_money"
+    if decision == "keep":
+        if slot not in SLOTS:
+            return "slot_not_allowed"
+        if feature is not None or part is not None:
+            return "null_rule"
+        return None
+    if decision == "combine":
+        if feature not in FEATURES:
+            return "feature_not_allowed"
+        if slot is not None:
+            return "null_rule"
+        if part not in FEATURE_PARTS:
+            return "part_bad"
+        return None
+    if decision == "discard":
+        if slot is not None or feature is not None or part is not None:
+            return "null_rule"
+        if proposed_by == "human":
+            if reason not in HUMAN_DISCARD_REASONS:
+                return "discard_reason"
+        elif not discard_reason_ok(reason):
+            return "discard_reason"
+        return None
+    if slot is not None or feature is not None or part is not None:
+        return "null_rule"
+    return None
+
+
+def apply_item_decision(item: dict, patch: dict, *, proposed_by: str = "human") -> str | None:
+    code = validate_item_decision(item, patch, proposed_by=proposed_by)
+    if code:
+        return code
+    decision = patch["decision"]
+    reason = _blank_field(patch.get("reason"))
+    item["decision"] = decision
+    item["proposed_by"] = proposed_by
+    if decision == "keep":
+        item["slot"] = patch.get("slot")
+        item["feature"] = None
+        item["part"] = None
+        item["reason"] = "human_decision" if proposed_by == "human" else (reason or item.get("reason") or "keep")
+    elif decision == "combine":
+        item["slot"] = None
+        item["feature"] = patch.get("feature")
+        item["part"] = patch.get("part")
+        item["reason"] = "human_decision" if proposed_by == "human" else (reason or item.get("reason") or "combine")
+    elif decision == "discard":
+        item["slot"] = None
+        item["feature"] = None
+        item["part"] = None
+        item["reason"] = reason
+    else:
+        item["slot"] = None
+        item["feature"] = None
+        item["part"] = None
+        item["reason"] = "human_decision" if proposed_by == "human" else (reason or "no_rule")
+    return None
 
 
 def dumps_binding(doc: dict) -> str:
@@ -474,7 +558,7 @@ def _consumer_feature(tab_name: str, families: list[dict], family_features: dict
 
 
 def _money_locked(item: dict) -> bool:
-    return bool(item.get("money_chain") or item.get("money_candidate"))
+    return money_locked(item)
 
 
 def finalize_binding(items: list[dict], definition_hash: str) -> dict:

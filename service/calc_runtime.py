@@ -130,7 +130,7 @@ def cmd_load(game: str, guild: str, db_path: Path, xlsx: Path) -> str:
     )
 
 
-def cmd_confirm(guild: str, db_path: Path, digest: str, actor: str) -> str:
+def cmd_confirm(guild: str, db_path: Path, digest: str, actor: str, binding_path: Path | None = None) -> str:
     from service.triage import bind_definition, has_unresolved
 
     conn = connect(db_path)
@@ -138,7 +138,10 @@ def cmd_confirm(guild: str, db_path: Path, digest: str, actor: str) -> str:
         row = definition_by_hash(conn, guild, digest)
         if row is None:
             raise CalcRuntimeError("hash_mismatch")
-        binding = bind_definition(_load_json(row))
+        if binding_path is not None:
+            binding = json.loads(Path(binding_path).read_text(encoding="utf-8"))
+        else:
+            binding = bind_definition(_load_json(row))
         if has_unresolved(binding):
             raise CalcRuntimeError("unresolved_items")
         ok = confirm_definition(conn, guild, digest, actor)
@@ -327,6 +330,7 @@ def main(argv: list[str] | None = None) -> int:
     confirm_p.add_argument("--db", default=str(DEFAULT_DB))
     confirm_p.add_argument("--hash", required=True)
     confirm_p.add_argument("--actor", required=True)
+    confirm_p.add_argument("--binding")
 
     set_p = sub.add_parser("set")
     set_p.add_argument("--guild", required=True)
@@ -349,7 +353,8 @@ def main(argv: list[str] | None = None) -> int:
             sys.stdout.write(text)
             return 0
         if args.cmd == "confirm":
-            text = cmd_confirm(args.guild, Path(args.db), args.hash, args.actor)
+            binding = Path(args.binding) if args.binding else None
+            text = cmd_confirm(args.guild, Path(args.db), args.hash, args.actor, binding)
             sys.stdout.write(text)
             return 0
         if args.cmd == "set":
