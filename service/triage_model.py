@@ -11,7 +11,7 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-from service.triage_headers import headers_for_binding
+from service.triage_headers import headers_for_binding, redact_label
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_PATH = ROOT / "ax-agent" / "model-output" / "feature_split.schema.json"
@@ -262,10 +262,39 @@ def _meta_from_raw(raw: str) -> dict:
     return loaded if isinstance(loaded, dict) else {}
 
 
+def opaque_id_maps(items: list[dict]) -> tuple[dict[str, str], dict[str, str]]:
+    forward: dict[str, str] = {}
+    reverse: dict[str, str] = {}
+    for index, item in enumerate(items, start=1):
+        original = item.get("id")
+        if not isinstance(original, str) or not original:
+            continue
+        opaque = f"i{index:04d}"
+        forward[original] = opaque
+        reverse[opaque] = original
+    return forward, reverse
+
+
+def resolve_model_id(item_id: str, reverse: dict[str, str]) -> str:
+    return reverse.get(item_id, item_id)
+
+
+def rewrite_model_reason(reason, reverse: dict[str, str]):
+    if not isinstance(reason, str):
+        return reason
+    prefix = "duplicate_of:"
+    if reason.startswith(prefix):
+        target = reason[len(prefix) :]
+        return prefix + reverse.get(target, target)
+    return reason
+
+
 def model_payload_items(
     binding: dict,
     definition: dict,
     headers: dict[str, list[str]],
+    *,
+    id_map: dict[str, str] | None = None,
 ) -> list[dict]:
     tabs_by_name = {tab["name"]: tab for tab in definition.get("tabs") or []}
     families_by_id = {family.get("id"): family for family in definition.get("families") or []}
@@ -275,16 +304,18 @@ def model_payload_items(
         fam_id = (item.get("id") or "").split(":", 1)[-1] if item.get("type") == "family" else ""
         family = families_by_id.get(fam_id) or {}
         placement = tab.get("placement")
+        original_id = item["id"]
         payload.append(
             {
-                "id": item["id"],
+                "id": (id_map or {}).get(original_id, original_id),
                 "type": item.get("type"),
+                "tab": redact_label(item.get("tab") or ""),
                 "tab_kind": tab.get("calc_role") or "none",
                 "placement": placement if isinstance(placement, dict) else None,
                 "functions": list(family.get("functions") or []),
                 "money_chain": bool(item.get("money_chain")),
                 "money_candidate": bool(item.get("money_candidate")),
-                "headers": list(headers.get(item["id"]) or []),
+                "headers": list(headers.get(original_id) or []),
             }
         )
     return payload
@@ -476,7 +507,8 @@ def apply_model_proposals(
     cache_dir = Path(cache_dir) if cache_dir is not None else DEFAULT_CACHE_DIR
     run = runner or default_local_runner
     headers = headers_for_binding(prepared, definition, binding.get("items") or [], merges_by_tab)
-    payload_items = model_payload_items(binding, definition, headers)
+    forward, reverse = opaque_id_maps(binding.get("items") or [])
+    payload_items = model_payload_items(binding, definition, headers, id_map=forward)
     context = _context_mod()
     _text, context_digest = context.render_context(
         TRIAGE_NODE, TRIAGE_APPLICATION, TRIAGE_WORK_UNIT
@@ -618,6 +650,7 @@ def apply_model_proposals(
         if not isinstance(item_id, str) or not item_id:
             extra_unknown += 1
             continue
+        item_id = resolve_model_id(item_id, reverse)
         if item_id in seen:
             reject_codes[item_id] = "duplicate"
             continue
@@ -629,6 +662,9 @@ def apply_model_proposals(
             reject_codes[item_id] = "forbidden_key"
             continue
         cleaned = _strip_forbidden(raw)
+        cleaned["id"] = item_id
+        if "reason" in cleaned:
+            cleaned["reason"] = rewrite_model_reason(cleaned.get("reason"), reverse)
         code = _proposal_reject_code(cleaned, by_id[item_id])
         if code:
             reject_codes[item_id] = code

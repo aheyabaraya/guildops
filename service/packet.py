@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import html
 import importlib.util
@@ -33,6 +34,7 @@ from service.triage import (
     dumps_binding,
     finalize_binding,
     money_locked,
+    validate_item_decision,
 )
 from service.triage_headers import headers_for_binding
 
@@ -576,10 +578,13 @@ class PacketState:
         packets_dir: Path,
         definition: dict,
         token: str | None = None,
+        original: dict | None = None,
     ):
         self.lock = threading.Lock()
         self.packet = packet
-        self.original = {item["id"]: _item_snapshot(item) for item in packet.get("items") or []}
+        self.original = original if original is not None else {
+            item["id"]: _item_snapshot(item) for item in packet.get("items") or []
+        }
         self.db_path = Path(db_path)
         self.packets_dir = Path(packets_dir)
         self.definition = definition
@@ -829,6 +834,125 @@ def cmd_build(game: str, guild: str, db_path: Path, binding_path: Path, xlsx: Pa
     return render_build_summary(packet, path, digest)
 
 
+def _review_patch(change: dict) -> dict:
+    return {
+        "decision": change.get("decision"),
+        "feature": change.get("feature"),
+        "part": change.get("part"),
+        "reason": change.get("reason"),
+        "slot": change.get("slot"),
+    }
+
+
+def _dump_review_error(reason: str, failures: list[dict] | None = None) -> str:
+    payload = {"failures": failures or [], "ok": False, "reason": reason}
+    return json.dumps(payload, ensure_ascii=False, sort_keys=True)
+
+
+def _load_review(path: Path) -> dict:
+    if not path.is_file():
+        raise PacketError("missing_review")
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise PacketError("bad_review") from exc
+    if not isinstance(data, dict):
+        raise PacketError("bad_review")
+    return data
+
+
+def cmd_apply_review(
+    guild: str,
+    review_path: Path,
+    actor: str,
+    db_path: Path,
+    packets_dir: Path,
+) -> str:
+    guild = safe_guild(guild)
+    actor = (actor or "").strip()
+    if not actor or len(actor) > 80:
+        raise PacketError(_dump_review_error("bad_actor"))
+    packet = load_packet_file(packets_dir, guild)
+    definition = _load_definition(db_path, guild)
+    review = _load_review(review_path)
+    current = packet_hash(packet)
+    if str(review.get("packet_hash") or "") != current:
+        raise PacketError(_dump_review_error("stale_packet_hash"))
+    changes = review.get("changes")
+    if not isinstance(changes, list):
+        raise PacketError(_dump_review_error("bad_review"))
+    items_by_id = {item.get("id"): item for item in packet.get("items") or []}
+    failures = []
+    normalized = []
+    for change in changes:
+        if not isinstance(change, dict):
+            failures.append({"id": "", "reason": "bad_review"})
+            continue
+        item_id = change.get("id")
+        if not isinstance(item_id, str) or not item_id:
+            failures.append({"id": "", "reason": "unknown_item"})
+            continue
+        item = items_by_id.get(item_id)
+        if item is None:
+            failures.append({"id": item_id, "reason": "unknown_item"})
+            continue
+        patch = _review_patch(change)
+        code = validate_item_decision(item, patch, proposed_by="human")
+        if code:
+            failures.append({"id": item_id, "reason": code})
+            continue
+        normalized.append((item_id, patch, change))
+    if failures:
+        raise PacketError(_dump_review_error("review_invalid", failures))
+    original_snaps = {item["id"]: _item_snapshot(item) for item in packet.get("items") or []}
+    work = copy.deepcopy(packet)
+    work_by_id = {item.get("id"): item for item in work.get("items") or []}
+    review_changes = []
+    for item_id, patch, change in normalized:
+        found = work_by_id[item_id]
+        before = _item_snapshot(found)
+        apply_item_decision(found, patch, proposed_by=actor)
+        review_changes.append(
+            {
+                "after": _item_snapshot(found),
+                "before": before,
+                "evidence": change.get("evidence") or "",
+                "id": item_id,
+                "reason": found.get("reason"),
+            }
+        )
+    refresh_packet(work)
+    state = PacketState(
+        work,
+        db_path=db_path,
+        packets_dir=packets_dir,
+        definition=definition,
+        original=original_snaps,
+    )
+    code, body = state.confirm(state.current_hash(), actor)
+    if code != 200:
+        raise PacketError(_dump_review_error(str(body.get("reason") or "confirm_failed")))
+    confirmed_hash = str(body.get("confirmed_hash") or state.confirmed_hash)
+    log = {
+        "actor": actor,
+        "changes": review_changes,
+        "confirmed_at": now_iso(),
+        "definition_hash": work.get("definition_hash"),
+        "guild": guild,
+        "packet_hash": confirmed_hash,
+        "reviewer": str(review.get("reviewer") or actor),
+        "source_packet_hash": current,
+    }
+    folder = packets_dir / guild
+    folder.mkdir(parents=True, exist_ok=True)
+    review_out = folder / f"review-{confirmed_hash}.json"
+    review_out.write_text(json.dumps(log, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return (
+        f"confirmed {confirmed_hash}\n"
+        f"review {_display_out(review_out)}\n"
+    )
+
+
 def cmd_serve(guild: str, packets_dir: Path, db_path: Path, host: str, port: int) -> int:
     if host not in LOOPBACK_HOSTS:
         raise PacketError("non_loopback")
@@ -868,6 +992,13 @@ def main(argv: list[str] | None = None) -> int:
     serve_p.add_argument("--db", default=str(DEFAULT_DB))
     serve_p.add_argument("--packets-dir", default=str(DEFAULT_PACKETS))
 
+    review_p = sub.add_parser("apply-review")
+    review_p.add_argument("--guild", required=True)
+    review_p.add_argument("--review", required=True)
+    review_p.add_argument("--actor", default="agent-review")
+    review_p.add_argument("--db", default=str(DEFAULT_DB))
+    review_p.add_argument("--packets-dir", default=str(DEFAULT_PACKETS))
+
     args = parser.parse_args(argv)
     try:
         if args.cmd == "build":
@@ -877,6 +1008,16 @@ def main(argv: list[str] | None = None) -> int:
                 Path(args.db),
                 Path(args.binding),
                 Path(args.xlsx),
+                Path(args.packets_dir),
+            )
+            sys.stdout.write(text)
+            return 0
+        if args.cmd == "apply-review":
+            text = cmd_apply_review(
+                args.guild,
+                Path(args.review),
+                args.actor,
+                Path(args.db),
                 Path(args.packets_dir),
             )
             sys.stdout.write(text)

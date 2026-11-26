@@ -2,11 +2,123 @@
 
 from __future__ import annotations
 
+import re
+
 from service.formula.values import a1, parse_a1
 from service.sheet_fidelity import expand_ref
+from service.triage_vocab import VOCAB, normalize_vocab_token
 
 REDACT = "[가림]"
-MAX_HEADER_LEN = 20
+NUMBER_MARK = "[숫자]"
+DATE_MARK = "[날짜]"
+ALLOWED_MARKS = frozenset({REDACT, NUMBER_MARK, DATE_MARK})
+
+_DATE_RE = (
+    r"(?:"
+    r"\d{4}년(?:\d{1,2}월(?:\d{1,2}일?)?)?"
+    r"|\d{1,2}월\d{1,2}일?"
+    r"|\d{1,2}월"
+    r"|\d{1,2}일"
+    r"|\d+주차"
+    r"|\d{4}[-./]\d{1,2}[-./]\d{1,2}"
+    r"|\d{1,2}[./]\d{1,2}\s*[~\-]\s*\d{1,2}[./]\d{1,2}"
+    r")"
+)
+_PUNCT_RE = r"[()\[\]{}<>/\\|@#$%^&*+=~`'\",.:;!?_·ㆍ—–-]+"
+_SCAN_RE = re.compile(
+    rf"(?P<mark>\[(?:가림|숫자|날짜)\])"
+    rf"|(?P<date>{_DATE_RE})"
+    rf"|(?P<number>\d+(?:\.\d+)?)"
+    rf"|(?P<space>\s+)"
+    rf"|(?P<punct>{_PUNCT_RE})"
+    rf"|(?P<word>[^\s()\[\]{{}}<>/\\|@#$%^&*+=~`'\",.:;!?_·ㆍ—–-]+)"
+)
+_JAMO_RE = re.compile(r"^[\u1100-\u11FF\u3131-\u318E\uA960-\uA97F\uD7B0-\uD7FF]+$")
+
+
+def split_label(text: str) -> list[tuple[str, str]]:
+    parts: list[tuple[str, str]] = []
+    for match in _SCAN_RE.finditer(text or ""):
+        kind = match.lastgroup or "word"
+        raw = match.group(0)
+        if kind == "word":
+            parts.extend(_split_number_boundaries(raw))
+        else:
+            parts.append((kind, raw))
+    return parts
+
+
+def _split_number_boundaries(word: str) -> list[tuple[str, str]]:
+    pieces: list[tuple[str, str]] = []
+    buf = []
+    mode = None
+    for char in word:
+        digit = char.isdigit()
+        next_mode = "number" if digit else "word"
+        if mode is None:
+            mode = next_mode
+            buf.append(char)
+            continue
+        if next_mode != mode:
+            raw = "".join(buf)
+            pieces.append(("number" if mode == "number" else "word", raw))
+            buf = [char]
+            mode = next_mode
+        else:
+            buf.append(char)
+    if buf:
+        raw = "".join(buf)
+        pieces.append(("number" if mode == "number" else "word", raw))
+    return pieces
+
+
+def _is_jamo_token(text: str) -> bool:
+    return bool(text) and _JAMO_RE.fullmatch(text) is not None
+
+
+def _is_repeated_token(text: str) -> bool:
+    if len(text) < 2:
+        return False
+    folded = text.casefold()
+    return len(set(folded)) == 1
+
+
+def _redact_word(word: str) -> str:
+    if normalize_vocab_token(word) in VOCAB:
+        return word
+    if _is_jamo_token(word) or _is_repeated_token(word):
+        return REDACT
+    return REDACT
+
+
+def redact_label(text: str) -> str:
+    if not text:
+        return text
+    parts = split_label(text)
+    out: list[str] = []
+    changed = False
+    for kind, raw in parts:
+        if kind in {"space", "punct"}:
+            out.append(raw)
+            continue
+        if kind == "mark":
+            out.append(raw)
+            continue
+        if kind == "date":
+            out.append(DATE_MARK)
+            changed = True
+            continue
+        if kind == "number":
+            out.append(NUMBER_MARK)
+            changed = True
+            continue
+        replaced = _redact_word(raw)
+        if replaced != raw:
+            changed = True
+        out.append(replaced)
+    if not changed:
+        return text
+    return "".join(out)
 
 
 def _cell_text(item: dict) -> str | None:
@@ -19,53 +131,6 @@ def _cell_text(item: dict) -> str | None:
         return None
     text = cache.strip()
     return text or None
-
-
-def _needs_redact(text: str, banned: set[str]) -> bool:
-    if text in banned:
-        return True
-    if any(ch.isdigit() for ch in text):
-        return True
-    if len(text) > MAX_HEADER_LEN:
-        return True
-    return False
-
-
-def _redact(text: str, banned: set[str]) -> str:
-    return REDACT if _needs_redact(text, banned) else text
-
-
-def _header_rows_for_tab(tab: dict, merges: list[str]) -> set[int]:
-    from service.triage import input_blocks_for_tab
-
-    rows: set[int] = set()
-    blocks, collapsed = input_blocks_for_tab(tab, merges)
-    if collapsed:
-        return rows
-    for cells in blocks:
-        coords = expand_ref(cells) if cells != "*" else []
-        if coords:
-            rows.add(min(row for _col, row in coords))
-    return rows
-
-
-def _banned_names(prepared_by_name: dict, tabs: list[dict], merges_by_tab: dict) -> set[str]:
-    from service.triage import ROSTER_SLOTS, slot_for_tab
-
-    banned: set[str] = set()
-    for tab in tabs:
-        if slot_for_tab(tab) not in ROSTER_SLOTS:
-            continue
-        name = tab.get("name") or ""
-        prepared = prepared_by_name.get(name) or {}
-        header_rows = _header_rows_for_tab(tab, merges_by_tab.get(name) or [])
-        for item in (prepared.get("cells") or {}).values():
-            if item.get("row") in header_rows:
-                continue
-            text = _cell_text(item)
-            if text:
-                banned.add(text)
-    return banned
 
 
 def _nearest_text_above(cells: dict, col: int, row: int) -> str | None:
@@ -128,7 +193,6 @@ def headers_for_binding(
     tabs = list(definition.get("tabs") or [])
     tabs_by_name = {tab["name"]: tab for tab in tabs}
     families_by_id = {family.get("id"): family for family in definition.get("families") or []}
-    banned = _banned_names(prepared_by_name, tabs, merges_by_tab)
     out: dict[str, list[str]] = {}
     for item in items:
         tab_name = item.get("tab") or ""
@@ -155,6 +219,5 @@ def headers_for_binding(
                         if text not in seen:
                             seen.add(text)
                             raw.append(text)
-        redacted = [_redact(text, banned) for text in raw]
-        out[item["id"]] = redacted
+        out[item["id"]] = [redact_label(text) for text in raw]
     return out

@@ -18,6 +18,14 @@ from unittest.mock import patch
 from service.formula.values import a1
 from service.test_sheet_inventory import write_xlsx
 from service.triage import bind_definition, expected_item_ids, main, render_summary, triage_for
+from service.triage_headers import (
+    ALLOWED_MARKS,
+    DATE_MARK,
+    NUMBER_MARK,
+    REDACT,
+    redact_label,
+    split_label,
+)
 from service.triage_model import (
     DEFAULT_MODEL,
     JSON_ONLY_PROMPT,
@@ -32,6 +40,7 @@ from service.triage_model import (
     schema_text,
     usage_from_meta,
 )
+from service.triage_vocab import VOCAB, VOCAB_WORDS, normalize_vocab_token
 
 ROOT = Path(__file__).resolve().parents[1]
 CHECKER = ROOT / "ax-agent" / "check_node_output.py"
@@ -581,6 +590,103 @@ class TriageTest(unittest.TestCase):
         self.assertTrue(prompts)
         self.assertIn("[가림]", prompts[0])
         self.assertNotIn("SynthAlpha", prompts[0])
+
+    def test_redaction_allowlist_only(self):
+        self.assertEqual(list(VOCAB_WORDS), sorted(VOCAB_WORDS))
+        cases = (
+            "합성닉",
+            "닉합성",
+            "닉네임꼴",
+            "ㅈㅈ",
+            "ㅁㄴ",
+            "하하하",
+            "OOO",
+            "SynthNick",
+            "닉😀",
+            "합성😀닉",
+        )
+        for text in cases:
+            with self.subTest(text=text):
+                self.assertEqual(redact_label(text), REDACT)
+                self.assertNotIn(text, redact_label(text))
+
+    def test_tab_name_with_nickname_masked(self):
+        self.assertEqual(redact_label("합성닉 작업시트"), f"{REDACT} 작업시트")
+        path = self._grade_book("합성닉 작업시트")
+        prompts = []
+
+        def runner(prompt):
+            prompts.append(prompt)
+            return self._model_json(triage_for(path, "zeus", model="none"))
+
+        triage_for(
+            path, "zeus", model="local", runner=runner, cache_dir=self.dir / "cache-tab-mask"
+        )
+        self.assertTrue(prompts)
+        self.assertNotIn("합성닉 작업시트", prompts[0])
+        self.assertNotIn("합성닉", prompts[0])
+        _head, _sep, tail = prompts[0].partition(PROMPT_SEPARATOR)
+        payload = json.loads(tail)
+        tabs = {item.get("tab") for item in payload}
+        self.assertIn(f"{REDACT} 작업시트", tabs)
+
+    def test_generic_headers_pass(self):
+        self.assertEqual(redact_label("분배 다이아"), "분배 다이아")
+        self.assertEqual(redact_label("보스참여 횟수"), "보스참여 횟수")
+        self.assertEqual(redact_label("3주차 정산내역"), f"{DATE_MARK} 정산내역")
+        self.assertEqual(redact_label("2026"), NUMBER_MARK)
+        self.assertEqual(redact_label("3월16일"), DATE_MARK)
+        self.assertEqual(redact_label("9.8~9.16"), DATE_MARK)
+
+    def test_model_payload_has_opaque_ids_and_no_raw_tab_names(self):
+        path = self._grade_book("합성닉 작업시트")
+        prompts = []
+
+        def runner(prompt):
+            prompts.append(prompt)
+            return self._model_json(triage_for(path, "zeus", model="none"))
+
+        triage_for(
+            path, "zeus", model="local", runner=runner, cache_dir=self.dir / "cache-opaque"
+        )
+        self.assertTrue(prompts)
+        prompt = prompts[0]
+        self.assertNotIn("합성닉 작업시트", prompt)
+        self.assertNotIn("tab:합성닉", prompt)
+        self.assertNotIn("ref:합성닉", prompt)
+        self.assertNotIn("in:합성닉", prompt)
+        _head, _sep, tail = prompt.partition(PROMPT_SEPARATOR)
+        payload = json.loads(tail)
+        self.assertTrue(payload)
+        for item in payload:
+            self.assertRegex(item["id"], r"^i\d{4}$")
+            self.assertNotIn("합성닉", item.get("tab") or "")
+
+    def test_prompt_contains_only_vocab_tokens(self):
+        path = self._grade_book("합성닉 작업시트")
+        prompts = []
+
+        def runner(prompt):
+            prompts.append(prompt)
+            return self._model_json(triage_for(path, "zeus", model="none"))
+
+        triage_for(
+            path, "zeus", model="local", runner=runner, cache_dir=self.dir / "cache-vocab-tokens"
+        )
+        _head, _sep, tail = prompts[0].partition(PROMPT_SEPARATOR)
+        payload = json.loads(tail)
+        self.assertTrue(payload)
+        for item in payload:
+            labels = [item.get("tab") or "", *(item.get("headers") or [])]
+            for label in labels:
+                for kind, raw in split_label(label):
+                    if kind in {"space", "punct"}:
+                        continue
+                    if kind == "mark" and raw in ALLOWED_MARKS:
+                        continue
+                    if kind == "word" and normalize_vocab_token(raw) in VOCAB:
+                        continue
+                    self.fail(f"non-vocab token {raw!r} kind={kind} in {label!r}")
 
     def test_model_input_has_no_data_values(self):
         path = self.dir / "private-model.xlsx"

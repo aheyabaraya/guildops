@@ -547,6 +547,229 @@ class PacketTest(unittest.TestCase):
         for value in (*DECISIONS, *SLOTS, *FEATURES, *FEATURE_PARTS, *DISCARD_REASON_VALUES):
             self.assertIn(f'value="{value}"', page)
 
+    def _current_packet(self):
+        digest = (self.packets / GUILD / "CURRENT").read_text(encoding="utf-8").strip()
+        path = self.packets / GUILD / f"{digest}.json"
+        return digest, json.loads(path.read_text(encoding="utf-8"))
+
+    def _apply_review(self, review):
+        review_path = self.dir / "review.json"
+        review_path.write_text(json.dumps(review, ensure_ascii=False, indent=2), encoding="utf-8")
+        return self._run(
+            [
+                "service.packet",
+                "apply-review",
+                "--guild",
+                GUILD,
+                "--review",
+                str(review_path),
+                "--actor",
+                "agent-review",
+                "--db",
+                str(self.db),
+                "--packets-dir",
+                str(self.packets),
+            ]
+        )
+
+    def _review_changes_for_unresolved(self, packet):
+        changes = []
+        for item in packet["items"]:
+            if item.get("decision") != "unresolved":
+                continue
+            if item.get("money_chain") or item.get("money_candidate"):
+                changes.append(
+                    {
+                        "decision": "combine",
+                        "evidence": "돈 항목은 조합",
+                        "feature": "distribution",
+                        "id": item["id"],
+                        "part": "calc",
+                        "reason": "human_decision",
+                        "slot": None,
+                    }
+                )
+            else:
+                changes.append(
+                    {
+                        "decision": "keep",
+                        "evidence": "남은 항목은 살림",
+                        "feature": None,
+                        "id": item["id"],
+                        "part": None,
+                        "reason": "human_decision",
+                        "slot": "guild.source",
+                    }
+                )
+        return changes
+
+    def test_apply_review_validates_all_or_nothing(self):
+        path = self._grade_book()
+        self._prepare(path)
+        digest, packet = self._current_packet()
+        keep_item = next(item for item in packet["items"] if item.get("decision") == "keep")
+        other = next(item for item in packet["items"] if item["id"] != keep_item["id"])
+        original_keep = dict(keep_item)
+        original_other = dict(other)
+        result = self._apply_review(
+            {
+                "packet_hash": digest,
+                "reviewer": "agent-review",
+                "changes": [
+                    {
+                        "decision": "keep",
+                        "evidence": "자리만 바꿈",
+                        "feature": None,
+                        "id": keep_item["id"],
+                        "part": None,
+                        "reason": "human_decision",
+                        "slot": "memo",
+                    },
+                    {
+                        "decision": "keep",
+                        "evidence": "잘못된 자리",
+                        "feature": None,
+                        "id": other["id"],
+                        "part": None,
+                        "reason": "human_decision",
+                        "slot": "not_a_slot",
+                    },
+                ],
+            }
+        )
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("review_invalid", result.stderr)
+        self.assertIn("slot_not_allowed", result.stderr)
+        self.assertFalse(list((self.packets / GUILD).glob("confirmed-*.json")))
+        self.assertFalse(list((self.packets / GUILD).glob("review-*.json")))
+        after_digest, after = self._current_packet()
+        self.assertEqual(after_digest, digest)
+        after_keep = next(item for item in after["items"] if item["id"] == keep_item["id"])
+        after_other = next(item for item in after["items"] if item["id"] == other["id"])
+        self.assertEqual(after_keep.get("decision"), original_keep.get("decision"))
+        self.assertEqual(after_keep.get("slot"), original_keep.get("slot"))
+        self.assertEqual(after_other.get("decision"), original_other.get("decision"))
+        self.assertEqual(after_other.get("slot"), original_other.get("slot"))
+
+    def test_apply_review_confirms_and_logs(self):
+        path = self._grade_book()
+        self._prepare(path)
+        digest, packet = self._current_packet()
+        changes = self._review_changes_for_unresolved(packet)
+        if not changes:
+            keep_item = next(item for item in packet["items"] if item.get("decision") == "keep")
+            slot = "memo" if keep_item.get("slot") != "memo" else "guild.source"
+            changes = [
+                {
+                    "decision": "keep",
+                    "evidence": "자리만 바꿈",
+                    "feature": None,
+                    "id": keep_item["id"],
+                    "part": None,
+                    "reason": "human_decision",
+                    "slot": slot,
+                }
+            ]
+        result = self._apply_review(
+            {
+                "packet_hash": digest,
+                "reviewer": "agent-review",
+                "changes": changes,
+            }
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("confirmed", result.stdout)
+        confirmed = list((self.packets / GUILD).glob("confirmed-*.json"))
+        self.assertEqual(len(confirmed), 1)
+        binding = json.loads(confirmed[0].read_text(encoding="utf-8"))
+        self.assertEqual(binding["coverage"]["unresolved"], 0)
+        logs = list((self.packets / GUILD).glob("review-*.json"))
+        self.assertEqual(len(logs), 1)
+        log = json.loads(logs[0].read_text(encoding="utf-8"))
+        self.assertEqual(log["actor"], "agent-review")
+        self.assertEqual(log["reviewer"], "agent-review")
+        self.assertEqual(log["source_packet_hash"], digest)
+        self.assertTrue(log["changes"])
+        change = log["changes"][0]
+        self.assertIn("before", change)
+        self.assertIn("after", change)
+        self.assertIn("reason", change)
+        self.assertIn("evidence", change)
+        self.assertNotEqual(change["before"], change["after"])
+        conn = sqlite3.connect(str(self.db))
+        row = conn.execute(
+            "SELECT confirmed_by FROM calc_definitions WHERE guild = ?",
+            (GUILD,),
+        ).fetchone()
+        conn.close()
+        self.assertEqual(row[0], "agent-review")
+        verify = self._run(
+            ["service.calc_runtime", "verify", "--guild", GUILD, "--db", str(self.db)]
+        )
+        self.assertEqual(verify.returncode, 0, verify.stdout + verify.stderr)
+        self.assertIn("verify: PASS", verify.stdout)
+
+    def test_apply_review_rejects_money_discard(self):
+        path = self._grade_book()
+        self._prepare(path)
+        digest, packet = self._current_packet()
+        target = next(
+            item
+            for item in packet["items"]
+            if item.get("money_chain") or item.get("money_candidate")
+        )
+        result = self._apply_review(
+            {
+                "packet_hash": digest,
+                "reviewer": "agent-review",
+                "changes": [
+                    {
+                        "decision": "discard",
+                        "evidence": "돈 항목 버림 시도",
+                        "feature": None,
+                        "id": target["id"],
+                        "part": None,
+                        "reason": "human_decision",
+                        "slot": None,
+                    }
+                ],
+            }
+        )
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("discard_money", result.stderr)
+        self.assertFalse(list((self.packets / GUILD).glob("confirmed-*.json")))
+        after_digest, after = self._current_packet()
+        self.assertEqual(after_digest, digest)
+        after_item = next(item for item in after["items"] if item["id"] == target["id"])
+        self.assertEqual(after_item.get("decision"), target.get("decision"))
+
+    def test_apply_review_requires_packet_hash_match(self):
+        path = self._grade_book()
+        self._prepare(path)
+        _digest, packet = self._current_packet()
+        keep_item = next(item for item in packet["items"] if item.get("decision") == "keep")
+        result = self._apply_review(
+            {
+                "packet_hash": "0" * 64,
+                "reviewer": "agent-review",
+                "changes": [
+                    {
+                        "decision": "keep",
+                        "evidence": "해시 불일치",
+                        "feature": None,
+                        "id": keep_item["id"],
+                        "part": None,
+                        "reason": "human_decision",
+                        "slot": "memo",
+                    }
+                ],
+            }
+        )
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("stale_packet_hash", result.stderr)
+        self.assertFalse(list((self.packets / GUILD).glob("confirmed-*.json")))
+        self.assertFalse(list((self.packets / GUILD).glob("review-*.json")))
+
 
 if __name__ == "__main__":
     unittest.main()

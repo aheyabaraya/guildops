@@ -719,3 +719,4 @@ R04 점검의 높음 3건과 중간 대부분을 고쳤다. 초대는 확인 화
 - 없는 탭 참조를 구글 모델(정답 v3·v4)대로 계산한다(`missing_sheet`는 더 이상 미지원이 아님, 정보로 `missing_sheet_refs`). 적재 속도 개선. 세 실제 워크북 `--strict` PASS, 정답 761건 fail 0.
 - F4: 살림·조합·버림 분류 `service.triage`(규칙 + 로컬 모델 제안, D81), 머리글 추출·이름 가림, 노드·작업 단위 모델 컨텍스트(`work_units/feature_split.md`, `context_for_node.py --work-unit --render`), 모델 출력 스키마 강제(`--json-schema`), 실행기 격리(도구·MCP 끔, 임시 폴더), 조용한 실패 제거, 거절 이유 코드. 세 워크북 표기 거절 0, 돈 항목 버림 0.
 - F4c: 정지점 확인 화면 `service.packet build|serve`(로컬 전용, 일회 토큰, 서버 재검사, 미정·엄격 실패 시 확정 거절, 수정 기록, `calc_runtime confirm` 연결). 세 길드 패킷 생성(확정 전).
+- 이름 유출 사고 대응: 분류 모델 머리글 가림을 허용 목록으로, 모델에는 불투명 id. 이전 세션부터 저장소에 있던 닉네임 든 탭 이름 제거. D82: 정지점 검토는 에이전트(`service.packet apply-review`). 세 길드 분류 확정, 사슬 검사 PASS.
