@@ -40,3 +40,4 @@ work_units:
   - graph_handoff
   - sheet_inventory
   - sheet_fidelity_check
+  - calc_definition

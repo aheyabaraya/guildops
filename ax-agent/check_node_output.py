@@ -289,6 +289,21 @@ FORBIDDEN_ARTIFACT_KEYS = {
     "cells",
 }
 FIDELITY_FORBIDDEN_KEYS = FORBIDDEN_ARTIFACT_KEYS | {"cached", "computed"}
+CALC_FORBIDDEN_KEYS = {
+    "value",
+    "values",
+    "formula",
+    "formula_text",
+    "text",
+    "amount",
+    "nickname",
+    "cells_values",
+    "cached",
+    "computed",
+    "literal",
+}
+R1C1_STRING_RE = re.compile(r'"([^"]*)"')
+MASKED_LITERAL = "…"
 COUNT_MAP_KEYS = {"functions", "error_cells", "unsupported_reasons", "mismatch_by_function", "coverage"}
 CELL_ADDR_RE = re.compile(r"^[A-Z]{1,3}[0-9]{1,7}$")
 STATUS_COUNT_KEYS = ("match", "mismatch", "unsupported", "uncomparable", "display_only", "spill_of")
@@ -375,8 +390,25 @@ def _check_by_function(value, reasons: list[str]) -> None:
             _check_by_function(item, reasons)
 
 
+def _check_r1c1_masked(value, reasons: list[str]) -> None:
+    if isinstance(value, dict):
+        r1c1 = value.get("r1c1")
+        if isinstance(r1c1, str):
+            for match in R1C1_STRING_RE.finditer(r1c1):
+                if match.group(1) != MASKED_LITERAL:
+                    reasons.append("unmasked_literal")
+                    break
+        for item in value.values():
+            if item is r1c1:
+                continue
+            _check_r1c1_masked(item, reasons)
+    elif isinstance(value, list):
+        for item in value:
+            _check_r1c1_masked(item, reasons)
+
+
 def check_artifact(kind: str, doc: dict) -> list[str]:
-    if kind not in {"sheet_inventory", "fidelity_report"}:
+    if kind not in {"sheet_inventory", "fidelity_report", "calc_definition"}:
         return ["unknown_artifact"]
     path = SCHEMAS / f"{kind}.schema.json"
     schema = json.loads(path.read_text(encoding="utf-8"))
@@ -384,16 +416,23 @@ def check_artifact(kind: str, doc: dict) -> list[str]:
     if not isinstance(doc, dict):
         return ["type:root"]
     _validate(doc, schema, "", reasons)
-    forbidden = FIDELITY_FORBIDDEN_KEYS if kind == "fidelity_report" else FORBIDDEN_ARTIFACT_KEYS
+    if kind == "calc_definition":
+        forbidden = CALC_FORBIDDEN_KEYS
+    elif kind == "fidelity_report":
+        forbidden = FIDELITY_FORBIDDEN_KEYS
+    else:
+        forbidden = FORBIDDEN_ARTIFACT_KEYS
     for key in _walk_keys(doc):
         if key in forbidden:
             reasons.append(f"forbidden_key:{key}")
     _check_count_maps(doc, reasons)
-    if kind == "sheet_inventory":
+    if kind in {"sheet_inventory", "calc_definition"}:
         _check_placement(doc, reasons)
     if kind == "fidelity_report":
         _check_mismatch_cells(doc, reasons)
         _check_by_function(doc, reasons)
+    if kind == "calc_definition":
+        _check_r1c1_masked(doc, reasons)
     return list(dict.fromkeys(reasons))
 
 

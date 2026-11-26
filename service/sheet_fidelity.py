@@ -577,7 +577,14 @@ def _eval_ast(ast, ctx: FidelityContext):
     return normalize_result(result)
 
 
-def _compute_workbook(prepared: list[dict], dialect: str = "excel") -> dict:
+def _compute_workbook(
+    prepared: list[dict],
+    dialect: str = "excel",
+    *,
+    only_keys=None,
+    preset=None,
+    compare_cache: bool = True,
+) -> dict:
     dims = {tab["name"]: (tab["max_col"], tab["max_row"]) for tab in prepared}
     inputs = {tab["name"]: tab["inputs"] for tab in prepared}
     formula_by_col: dict[tuple, list] = defaultdict(list)
@@ -596,11 +603,22 @@ def _compute_workbook(prepared: list[dict], dialect: str = "excel") -> dict:
     reasons = {}
     computed = {}
     full = {}
+    only = set(only_keys) if only_keys is not None else None
+    if preset:
+        for key, item in preset.items():
+            if only is not None and key in only:
+                continue
+            computed[key] = item["value"]
+            status[key] = item["status"]
+            if item.get("reason"):
+                reasons[key] = item["reason"]
 
     known_sheets = {tab["name"] for tab in prepared}
     spill_keys = []
     array_child_keys = []
     for key, (_tab, info) in work_by_key.items():
+        if only is not None and key not in only:
+            continue
         if info["kind"] == "spill":
             spill_keys.append(key)
             continue
@@ -654,6 +672,8 @@ def _compute_workbook(prepared: list[dict], dialect: str = "excel") -> dict:
     while changed:
         changed = False
         for key, depset in deps.items():
+            if only is not None and key not in only:
+                continue
             if key in status and status[key] in {"unsupported", "display_only"}:
                 continue
             for dep in depset:
@@ -666,6 +686,8 @@ def _compute_workbook(prepared: list[dict], dialect: str = "excel") -> dict:
                     break
 
     eval_keys = [key for key in work_by_key if key not in status or status[key] == "spill_of"]
+    if only is not None:
+        eval_keys = [key for key in eval_keys if key in only]
     indeg = {}
     for key in eval_keys:
         indeg[key] = sum(1 for dep in deps[key] if dep in eval_keys and dep in work_by_key)
@@ -685,10 +707,13 @@ def _compute_workbook(prepared: list[dict], dialect: str = "excel") -> dict:
             status[key] = "unsupported"
             reasons[key] = "circular"
             computed[key] = Unsupported("circular")
+    leftover_set = set(leftover)
     for key in leftover:
         for nxt in reverse[key]:
+            if only is not None and nxt not in only:
+                continue
             if nxt not in status or status.get(nxt) not in {"unsupported", "display_only"}:
-                if nxt in leftover:
+                if nxt in leftover_set:
                     continue
                 status[nxt] = "unsupported"
                 reasons[nxt] = "depends_on_unsupported"
@@ -803,29 +828,35 @@ def _compute_workbook(prepared: list[dict], dialect: str = "excel") -> dict:
     finally:
         FidelityContext.cell_value = original_cell_value
 
-    for key, (_tab, info) in work_by_key.items():
-        item = info["item"]
-        if status.get(key) in {"unsupported", "display_only"}:
-            continue
-        value = computed.get(key, memo.get(key))
-        if is_unsupported(value):
-            status[key] = "unsupported"
-            reasons[key] = _kept_reason(value.reason)
-            continue
-        compare_value = value
-        if isinstance(value, Array) and info["kind"] not in {"spill", "array_spill"} and not info.get("array_child"):
-            compare_value = value.top_left()
-            full[key] = value
-        if info["kind"] == "spill":
-            status[key] = _compare_status(item, compare_value, dialect, spill=True)
-            continue
-        status[key] = _compare_status(item, compare_value, dialect, spill=False)
+    if compare_cache:
+        for key, (_tab, info) in work_by_key.items():
+            item = info["item"]
+            if status.get(key) in {"unsupported", "display_only"}:
+                continue
+            value = computed.get(key, memo.get(key))
+            if is_unsupported(value):
+                status[key] = "unsupported"
+                reasons[key] = _kept_reason(value.reason)
+                continue
+            compare_value = value
+            if isinstance(value, Array) and info["kind"] not in {"spill", "array_spill"} and not info.get("array_child"):
+                compare_value = value.top_left()
+                full[key] = value
+            if info["kind"] == "spill":
+                status[key] = _compare_status(item, compare_value, dialect, spill=True)
+                continue
+            status[key] = _compare_status(item, compare_value, dialect, spill=False)
     return {
         "status": status,
         "reasons": reasons,
         "work_by_key": work_by_key,
         "prepared": prepared,
         "dialect": dialect,
+        "computed": computed,
+        "deps": deps,
+        "reverse": reverse,
+        "full": full,
+        "dims": dims,
     }
 
 
@@ -1089,6 +1120,26 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.write("strict: PASS\n" if ok else "strict: FAIL\n")
         return 0 if ok else 1
     return 0
+
+
+prepare_tab = _prepare_tab
+compute_workbook = _compute_workbook
+
+
+def computed_by_addr(path: Path) -> tuple[dict, dict, str]:
+    """Public engine snapshot: {(tab, addr): value}, status map, dialect."""
+    raw = read_xlsx(path, 1)
+    prepared = [_prepare_tab(tab) for tab in raw["tabs"]]
+    dialect = raw.get("dialect") or "excel"
+    result = _compute_workbook(prepared, dialect)
+    values = {}
+    statuses = {}
+    for key, value in result["computed"].items():
+        sheet, col, row = key
+        addr = a1(col, row)
+        values[(sheet, addr)] = value
+        statuses[(sheet, addr)] = result["status"].get(key, "unsupported")
+    return values, statuses, dialect
 
 
 if __name__ == "__main__":

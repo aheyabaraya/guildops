@@ -1,0 +1,67 @@
+{
+  "cases": [
+    {
+      "expect": {
+        "error": "#REF!"
+      },
+      "formula": "='없는탭'!A1",
+      "id": "v3-missing-direct"
+    },
+    {
+      "expect": "x",
+      "formula": "=IFERROR('없는탭'!A1,\"x\")",
+      "id": "v3-missing-iferror"
+    },
+    {
+      "expect": {
+        "error": "#REF!"
+      },
+      "formula": "=SUM('없는탭'!A1:A3)",
+      "id": "v3-missing-sum"
+    },
+    {
+      "expect": {
+        "error": "#REF!"
+      },
+      "formula": "=COUNTIF('없는탭'!A:A,1)",
+      "id": "v3-missing-countif"
+    },
+    {
+      "expect": 0,
+      "formula": "=IFERROR(VLOOKUP(1,'없는탭'!A:B,2,FALSE),0)",
+      "id": "v3-missing-vlookup"
+    },
+    {
+      "expect": {
+        "error": "#REF!"
+      },
+      "formula": "=W!A1+'없는탭'!A1",
+      "id": "v3-missing-plus"
+    },
+    {
+      "expect": false,
+      "formula": "=ISNUMBER('없는탭'!A1)",
+      "id": "v3-missing-iserr-isnumber"
+    },
+    {
+      "expect": {
+        "error": "#REF!"
+      },
+      "formula": "=NoSuchTab!A1",
+      "id": "v3-missing-unquoted"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=SUMIFS(W!A1:A3,'없는탭'!B1:B3,\"k\")",
+      "id": "v3-missing-sumifs"
+    },
+    {
+      "expect": "e",
+      "formula": "=IFERROR('없는탭'!A1&\"\",\"e\")",
+      "id": "v3-missing-concat"
+    }
+  ],
+  "version": "1"
+}

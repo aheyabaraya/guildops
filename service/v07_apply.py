@@ -34,6 +34,7 @@ APPLY_FILES = (
     V07_DIR / "017_face_read.sql",
     V07_DIR / "018_login_role_default.sql",
     V07_DIR / "019_hardening.sql",
+    V07_DIR / "022_sheet_calc.sql",
 )
 
 

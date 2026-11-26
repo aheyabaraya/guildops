@@ -1,0 +1,64 @@
+{
+ "version": "3",
+ "tabs": {
+  "W": {
+   "A1": 1,
+   "A2": 2,
+   "A3": 3,
+   "B1": "k",
+   "B2": "m"
+  }
+ },
+ "cases": [
+  {
+   "id": "v3-missing-direct",
+   "tab": "Cases",
+   "formula": "='없는탭'!A1"
+  },
+  {
+   "id": "v3-missing-iferror",
+   "tab": "Cases",
+   "formula": "=IFERROR('없는탭'!A1,\"x\")"
+  },
+  {
+   "id": "v3-missing-sum",
+   "tab": "Cases",
+   "formula": "=SUM('없는탭'!A1:A3)"
+  },
+  {
+   "id": "v3-missing-countif",
+   "tab": "Cases",
+   "formula": "=COUNTIF('없는탭'!A:A,1)"
+  },
+  {
+   "id": "v3-missing-vlookup",
+   "tab": "Cases",
+   "formula": "=IFERROR(VLOOKUP(1,'없는탭'!A:B,2,FALSE),0)"
+  },
+  {
+   "id": "v3-missing-plus",
+   "tab": "Cases",
+   "formula": "=W!A1+'없는탭'!A1"
+  },
+  {
+   "id": "v3-missing-iserr-isnumber",
+   "tab": "Cases",
+   "formula": "=ISNUMBER('없는탭'!A1)"
+  },
+  {
+   "id": "v3-missing-unquoted",
+   "tab": "Cases",
+   "formula": "=NoSuchTab!A1"
+  },
+  {
+   "id": "v3-missing-sumifs",
+   "tab": "Cases",
+   "formula": "=SUMIFS(W!A1:A3,'없는탭'!B1:B3,\"k\")"
+  },
+  {
+   "id": "v3-missing-concat",
+   "tab": "Cases",
+   "formula": "=IFERROR('없는탭'!A1&\"\",\"e\")"
+  }
+ ]
+}

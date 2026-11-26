@@ -1,0 +1,266 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "schema_version",
+    "definition_hash",
+    "engine_version",
+    "workbook",
+    "tabs",
+    "families",
+    "reference_tables",
+    "results",
+    "graph"
+  ],
+  "properties": {
+    "kind": {
+      "const": "calc_definition"
+    },
+    "schema_version": {
+      "const": "1"
+    },
+    "definition_hash": {
+      "type": "string",
+      "minLength": 1
+    },
+    "engine_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "workbook": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sha256",
+        "dialect",
+        "game"
+      ],
+      "properties": {
+        "sha256": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dialect": {
+          "enum": [
+            "google_sheets",
+            "excel"
+          ]
+        },
+        "game": {
+          "enum": [
+            "zeus",
+            "lordsnine",
+            "hit2"
+          ]
+        }
+      }
+    },
+    "tabs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "calc_role",
+          "placement",
+          "adoptable",
+          "blocked_reasons",
+          "input_ranges",
+          "families"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "calc_role": {
+            "enum": [
+              "input",
+              "result",
+              "ledger",
+              "none"
+            ]
+          },
+          "placement": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "cluster": {
+                "type": "string",
+                "minLength": 1
+              },
+              "destination": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "adoptable": {
+            "type": "boolean"
+          },
+          "blocked_reasons": {
+            "type": "object"
+          },
+          "input_ranges": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "families": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "families": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "tab",
+          "anchor",
+          "cells",
+          "cell_count",
+          "r1c1",
+          "functions",
+          "kind",
+          "depends_on_tabs"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "tab": {
+            "type": "string",
+            "minLength": 1
+          },
+          "anchor": {
+            "type": "string",
+            "minLength": 1
+          },
+          "cells": {
+            "type": "string",
+            "minLength": 1
+          },
+          "cell_count": {
+            "type": "integer"
+          },
+          "r1c1": {
+            "type": "string",
+            "minLength": 1
+          },
+          "functions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "kind": {
+            "enum": [
+              "normal",
+              "array",
+              "dummy",
+              "spill"
+            ]
+          },
+          "depends_on_tabs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "reference_tables": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tab",
+          "range",
+          "used_by",
+          "role"
+        ],
+        "properties": {
+          "tab": {
+            "type": "string",
+            "minLength": 1
+          },
+          "range": {
+            "type": "string",
+            "minLength": 1
+          },
+          "used_by": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "role": {
+            "enum": [
+              "lookup",
+              "criteria"
+            ]
+          }
+        }
+      }
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tab",
+          "cells",
+          "family"
+        ],
+        "properties": {
+          "tab": {
+            "type": "string",
+            "minLength": 1
+          },
+          "cells": {
+            "type": "string",
+            "minLength": 1
+          },
+          "family": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "graph": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "edges",
+        "order_hash"
+      ],
+      "properties": {
+        "edges": {
+          "type": "integer"
+        },
+        "order_hash": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

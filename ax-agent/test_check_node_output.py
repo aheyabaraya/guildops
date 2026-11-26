@@ -464,6 +464,57 @@ class NodeOutputTest(unittest.TestCase):
         reasons = self.check.check_artifact("fidelity_report", doc)
         self.assertTrue(any(reason == "mismatch_cells" for reason in reasons), reasons)
 
+    def _minimal_calc_definition(self):
+        return {
+            "kind": "calc_definition",
+            "schema_version": "1",
+            "definition_hash": "a",
+            "engine_version": "1",
+            "workbook": {"sha256": "b", "dialect": "excel", "game": "zeus"},
+            "tabs": [
+                {
+                    "name": "SynthTab",
+                    "calc_role": "none",
+                    "placement": None,
+                    "adoptable": True,
+                    "blocked_reasons": {},
+                    "input_ranges": ["A1"],
+                    "families": ["f1"],
+                }
+            ],
+            "families": [
+                {
+                    "id": "f1",
+                    "tab": "SynthTab",
+                    "anchor": "B1",
+                    "cells": "B1",
+                    "cell_count": 1,
+                    "r1c1": '=COUNTIF(C,"…")',
+                    "functions": ["COUNTIF"],
+                    "kind": "normal",
+                    "depends_on_tabs": [],
+                }
+            ],
+            "reference_tables": [
+                {
+                    "tab": "SynthTab",
+                    "range": "$C:$C",
+                    "used_by": ["f1"],
+                    "role": "criteria",
+                }
+            ],
+            "results": [{"tab": "SynthTab", "cells": "B1", "family": "f1"}],
+            "graph": {"edges": 0, "order_hash": "c"},
+        }
+
+    def test_calc_definition_artifact_rejects_literal(self):
+        doc = self._minimal_calc_definition()
+        self.assertEqual(self.check.check_artifact("calc_definition", doc), [])
+        doc["families"][0]["r1c1"] = '=COUNTIF(C,"hello")'
+        reasons = self.check.check_artifact("calc_definition", doc)
+        self.assertTrue(reasons)
+        self.assertIn("unmasked_literal", reasons)
+
 
 if __name__ == "__main__":
     unittest.main()

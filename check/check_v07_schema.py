@@ -778,6 +778,7 @@ REQUIRED_V07_SQL = (
     "017_face_read.sql",
     "018_login_role_default.sql",
     "019_hardening.sql",
+    "022_sheet_calc.sql",
 )
 
 RM_TABLES = frozenset(
@@ -818,6 +819,7 @@ def repo_reasons(files: dict[str, str] | None = None) -> list[str]:
     face_read_sql = files["017_face_read.sql"]
     login_role_sql = files["018_login_role_default.sql"]
     hardening_sql = files["019_hardening.sql"]
+    sheet_calc_sql = files["022_sheet_calc.sql"]
     reasons = evaluate(tenancy_sql, rls_sql, complete=True)
     reasons += seed_reasons(seed_sql)
     reasons += extra_reasons(extra_sql)
@@ -831,6 +833,7 @@ def repo_reasons(files: dict[str, str] | None = None) -> list[str]:
     reasons += extra_reasons(face_read_sql)
     reasons += extra_reasons(login_role_sql)
     reasons += extra_reasons(hardening_sql)
+    reasons += extra_reasons(sheet_calc_sql)
     reasons += split_function_reasons(profiles_sql)
     reasons += read_model_reasons(
         read_models_sql + "\n" + face_read_sql + "\n" + login_role_sql + "\n" + hardening_sql
