@@ -29,6 +29,104 @@ export function chipCount(n, suffix) {
 }
 
 export function visibilityLabel(value) {
-  if (value === "staff") return "운영진";
+  if (value === "staff" || value === "운영진") return "운영진";
   return "공개";
+}
+
+export function isStaffNote(row) {
+  return row?.visibility === "staff" || row?.visibility === "운영진";
+}
+
+export function visibleMemoNotes(notes, role) {
+  const rows = Array.isArray(notes) ? notes : [];
+  if (role === "operator" || role === "approver") return rows;
+  return rows.filter((row) => !isStaffNote(row));
+}
+
+const MEMO_UNTITLED = "이름 없는 줄";
+const MEMO_NO_SOURCE = "출처 없음";
+export const MEMO_FOLD_AFTER = 5;
+
+export function memoTitle(value) {
+  const text = value == null ? "" : String(value).trim();
+  if (!text) return MEMO_UNTITLED;
+  if (/^[A-Za-z0-9-]{8,}$/.test(text)) return MEMO_UNTITLED;
+  return text;
+}
+
+export function memoDate(row) {
+  const value = row?.date ?? row?.day ?? "";
+  return String(value).trim();
+}
+
+export function memoSource(row) {
+  const value = row?.source ?? row?.sheet ?? "";
+  return String(value).trim();
+}
+
+export function memoSourceLabel(row) {
+  return memoSource(row) || MEMO_NO_SOURCE;
+}
+
+export function memoHeadline(row) {
+  const title = memoTitle(row?.title);
+  const date = memoDate(row);
+  return date ? `${title} · ${date}` : title;
+}
+
+export function groupMemoNotes(notes) {
+  const rows = Array.isArray(notes) ? notes : [];
+  const groups = [];
+  const indexByKey = new Map();
+  rows.forEach((row, index) => {
+    const key = memoSource(row);
+    if (!indexByKey.has(key)) {
+      indexByKey.set(key, groups.length);
+      groups.push({ source: key, label: key || MEMO_NO_SOURCE, items: [] });
+    }
+    groups[indexByKey.get(key)].items.push({ row, index });
+  });
+  return groups.map((group) => {
+    const ordered = group.items
+      .slice()
+      .sort((left, right) => {
+        const byDate = memoDate(right.row).localeCompare(memoDate(left.row));
+        if (byDate !== 0) return byDate;
+        return left.index - right.index;
+      })
+      .map((item) => item.row);
+    return {
+      source: group.source,
+      label: group.label,
+      heading: `${group.label} ${ordered.length}`,
+      rows: ordered,
+      visible: ordered.slice(0, MEMO_FOLD_AFTER),
+      folded: ordered.slice(MEMO_FOLD_AFTER),
+    };
+  });
+}
+
+export function noteBody(row) {
+  const value = row?.body ?? row?.content ?? row?.text;
+  if (value == null) return "";
+  return String(value).trim();
+}
+
+export function reviewSource(row) {
+  const value = row?.source ?? row?.origin ?? row?.ref;
+  if (value == null) return "";
+  return String(value).trim();
+}
+
+export function reviewKindLabel(severity) {
+  if (severity === "check") return "확인 필요";
+  if (severity === "blocked") return "처리 보류";
+  if (severity === "info") return "안내";
+  return "";
+}
+
+export function reviewBadgeClass(severity) {
+  if (severity === "check") return "badge b-wait";
+  if (severity === "blocked") return "badge b-warn";
+  return "badge b-calc";
 }

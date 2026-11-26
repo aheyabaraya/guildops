@@ -1,3 +1,4 @@
+import { MetricCard } from "./ui/MetricCard";
 import { GROUP_BY, normalizeGroupBy } from "../lib/data/usage-query";
 import { PERIODS, normalizePeriod } from "../lib/query";
 
@@ -59,26 +60,11 @@ export function UsageScreen({ query, totals, groups, rows }) {
       </header>
       <p className="sub">호출 횟수와 토큰, 비용만 보여 줘요.</p>
       <section id="usage-chips" className="chips">
-        <div className="chip" id="usage-calls">
-          <div className="k">호출</div>
-          <div className="v">{totals.calls}</div>
-        </div>
-        <div className="chip" id="usage-input">
-          <div className="k">입력 토큰</div>
-          <div className="v">{totals.inputTokens}</div>
-        </div>
-        <div className="chip" id="usage-output">
-          <div className="k">출력 토큰</div>
-          <div className="v">{totals.outputTokens}</div>
-        </div>
-        <div className="chip" id="usage-cost">
-          <div className="k">비용</div>
-          <div className="v">{formatCost(totals.costUsd)}</div>
-        </div>
-        <div className="chip" id="usage-errors">
-          <div className="k">오류율</div>
-          <div className="v">{formatRate(totals.errorRate)}</div>
-        </div>
+        <MetricCard id="usage-calls" label="호출" value={totals.calls} />
+        <MetricCard id="usage-input" label="입력 토큰" value={totals.inputTokens} />
+        <MetricCard id="usage-output" label="출력 토큰" value={totals.outputTokens} />
+        <MetricCard id="usage-cost" label="비용" value={formatCost(totals.costUsd)} />
+        <MetricCard id="usage-errors" label="오류율" value={formatRate(totals.errorRate)} />
       </section>
       <nav id="usage-group" className="tabs">
         {GROUPS.map((key) => (

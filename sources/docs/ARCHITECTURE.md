@@ -224,7 +224,19 @@ flowchart LR
 | 돈·조회 | Postgres 분배 함수, 길드 잔여, `approver_must_differ`, 원장 반영, `dashboard_view` 읽기 | `schema/v07/007_profiles_and_splits.sql` invoker 함수. Next postgres는 그 함수를 부른다. 픽스처 JS는 면 검사용. 로컬 `serve`는 `service/pipeline.py` + SQLite. DualConn은 로컬 CLI. `007`/`008`/`009`는 이 변경에서 원격 적용하지 않았다 |
 | 시트·AI | `adapters/`, `check/check_mapping_proposal.py`, Grok 팩, 스크린샷 읽기 | 시트는 같음. 스크린샷은 `face/lib/screenshot/read.js`. 로컬 `claude_cli`, 배포 `anthropic_api`. 팩은 `model-context/features/screenshot-read/`. 이미지는 요청 안에만 있고 저장하지 않는다. 호출은 `model_usage_logs`에 남는다 |
 
-페이지 배치는 `SCREEN_DESIGN.md`다. D47 캡처 구역은 철회다. 공개 URL은 없다. Vercel 프로젝트는 플랜 15에서 만든다.
+페이지 배치는 `SCREEN_DESIGN.md`다. Next 화면의 공통 제목, 지표, 상태, 빈 목록과 버튼은 `face/components/ui/`에서 렌더한다. 테마와 포커스, 모바일 터치 높이는 `face/app/globals.css`에서 적용한다. `face/features/shell/`은 서버에서 받은 역할과 조회 조건으로 위치 줄, 기간 줄, 탐색 링크를 구성한다. 펼침 메뉴는 기본 HTML `details`를 사용한다. D47 캡처 구역은 철회다. 공개 URL은 없다. Vercel 프로젝트는 플랜 15에서 만든다.
+
+내 현황의 `HomeArea`는 서버의 `data.chips`와 활동 목록을 렌더한다. 셸이 넘긴 조회 조건으로 기존 `faceHref`를 써서 입찰 주소를 만든다.
+
+길드관리 서버 화면은 표시용 명단 필드를 골라 `RosterTable`에 전달한다. 이름·클래스 필터, 정렬, 상세 선택은 브라우저의 현재 명단에 적용한다. `SourceTabs`는 기존 읽기 전용 시트 GET을 사용한다.
+
+은행 서버 화면은 정산 상세에 필요한 필드와 반영된 금액만 브라우저 표에 넘긴다. 상세는 현재 행 데이터로 열리며 조회를 추가하지 않는다.
+
+메모의 공개 범위와 검토 상태는 표시 헬퍼로 렌더한다. 초대 확인과 직접 응답 페이지는 기존 HTML 템플릿의 인라인 라이트·다크 스타일을 쓴다.
+
+`ScreenshotDrop`은 브라우저에서 파일을 기존 multipart 폼으로 제출한다. 보탐과 전투력 페이지는 서버가 받은 결과를 기존 확인 HTML과 스냅샷 영역에 보여 준다.
+
+`IntakeScreen`은 기존 preview, 미배치 수, 요청 중 상태에 따라 업로드·배치·확정 화면을 그린다. 영역 버튼은 기존 intake 배치 요청을 쓴다.
 
 ## v0.7 목표 흐름
 

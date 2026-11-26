@@ -34,8 +34,30 @@ function CellView({ cell }) {
   return <span>{cell?.v ?? ""}</span>;
 }
 
+function publicSourceTabs(tabs) {
+  return (tabs || [])
+    .map((tab) => ({
+      id: tab.id ?? tab.tab_id,
+      tabName: tab.tabName ?? tab.name,
+      area: tab.area,
+      calcRole: tab.calcRole ?? tab.calc_role,
+    }))
+    .filter((tab) => tab.id != null && tab.tabName);
+}
+
+function publicSourceGrid(tab) {
+  if (!tab) return null;
+  return {
+    id: tab.id,
+    tabName: tab.tabName ?? tab.name,
+    area: tab.area,
+    calcRole: tab.calcRole ?? tab.calc_role,
+    cells: Array.isArray(tab.cells) ? tab.cells : [],
+  };
+}
+
 export function SourceTabs({ guild, tabs: initialTabs = [] }) {
-  const [tabs, setTabs] = useState(initialTabs);
+  const [tabs, setTabs] = useState(() => publicSourceTabs(initialTabs));
   const [current, setCurrent] = useState(null);
 
   useEffect(() => {
@@ -44,7 +66,8 @@ export function SourceTabs({ guild, tabs: initialTabs = [] }) {
     fetch(url, { credentials: "same-origin" })
       .then((res) => res.json())
       .then((body) => {
-        if (body?.ok && (body.tabs || []).length) setTabs(body.tabs);
+        const next = publicSourceTabs(body?.ok ? body.tabs : []);
+        if (next.length) setTabs(next);
       })
       .catch(() => {});
   }, [guild]);
@@ -54,7 +77,7 @@ export function SourceTabs({ guild, tabs: initialTabs = [] }) {
     const url = `/g/${guild}/intake?view=tab&tab_id=${tab.id}${role ? `&role=${encodeURIComponent(role)}` : ""}`;
     const res = await fetch(url, { credentials: "same-origin" });
     const body = await res.json();
-    if (body?.ok) setCurrent(body.tab);
+    if (body?.ok) setCurrent(publicSourceGrid(body.tab));
   }
 
   return (
@@ -77,7 +100,8 @@ export function SourceTabs({ guild, tabs: initialTabs = [] }) {
         <p className="sub">열린 시트가 아직 없어요.</p>
       )}
       {current ? (
-        <div id="source-grid" className={styles.gridBox}>
+        <div id="source-grid" className={styles.gridBox} tabIndex={0} aria-label="원본 칸">
+          {current.tabName ? <p className="sub">{current.tabName}</p> : null}
           <table>
             <tbody>
               {(current.cells || []).map((row, rowIndex) => (

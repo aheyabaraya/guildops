@@ -2,6 +2,11 @@
 
 import { useMemo, useState } from "react";
 
+import { PrimaryButton, SecondaryButton } from "./ui/Button";
+import { EmptyState } from "./ui/EmptyState";
+import { Field } from "./ui/Field";
+import { PageHeader } from "./ui/PageHeader";
+import { StepIndicator } from "./ui/StepIndicator";
 import styles from "./IntakeScreen.module.css";
 
 const AREA_LABEL = {
@@ -12,11 +17,30 @@ const AREA_LABEL = {
   unplaced: "자리 없음",
 };
 
+const AREA_OPTIONS = [
+  { id: "guild", label: "길드관리" },
+  { id: "bank", label: "은행관리" },
+  { id: "memo", label: "기타메모" },
+  { id: "source", label: "원본 보기" },
+];
+
 const ROLE_LABEL = {
   input: "입력",
   result: "검산",
   ledger: "원장",
   none: "무관",
+};
+
+const STEPS = ["파일 올리기", "시트 목록", "자리 확인", "넣기"];
+
+const NOTICE_TEXT = {
+  intake_file_rejected: "이 파일은 xlsx가 아니거나 올리지 못해요.",
+  intake_unplaced_tabs: "자리 없는 탭이 있어 넣지 못해요.",
+  intake_not_operator: "이 세션은 이 작업을 할 수 없어요.",
+  intake_forbidden: "이 세션은 이 작업을 할 수 없어요.",
+  intake_not_found: "이 시트를 찾지 못했어요.",
+  intake_not_preview: "이미 넣은 시트예요.",
+  intake_failed: "올리지 못했어요.",
 };
 
 const GROUPS = [
@@ -52,6 +76,20 @@ function hasConflict(tab) {
   return (tab.flags || []).includes("name_conflict");
 }
 
+function noticeMessage(body, fallback) {
+  const code = body?.code || "";
+  if (code && NOTICE_TEXT[code]) return NOTICE_TEXT[code];
+  if (code) return code;
+  return fallback;
+}
+
+function placementStep(preview, unplaced) {
+  if (!preview) return 0;
+  if (preview.status === "committed") return 3;
+  if (unplaced > 0) return 1;
+  return 2;
+}
+
 function roleQuery() {
   if (typeof window === "undefined") return "";
   return new URLSearchParams(window.location.search).get("role") || "";
@@ -66,11 +104,60 @@ async function readJson(res) {
   }
 }
 
+function AreaPick({ tab, busy, onPlace }) {
+  const current = tab.area === "unplaced" ? "" : tab.area;
+  return (
+    <div className={`${styles.areaPick} intake-area-pick`} role="group" aria-label={`${tab.tabName} 자리`}>
+      {AREA_OPTIONS.map((option) => {
+        const on = current === option.id;
+        return (
+          <button
+            key={option.id}
+            type="button"
+            className={`intake-area-btn ${styles.areaBtn} ${on ? styles.areaBtnOn : ""}`}
+            aria-pressed={on}
+            disabled={busy || on}
+            data-area={option.id}
+            onClick={() => onPlace(tab.tabIndex, option.id)}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function TabRow({ tab, busy, onPlace }) {
+  const evidence = evidenceLine(tab);
+  const unplaced = tab.area === "unplaced";
+  return (
+    <li
+      className={`intake-tab-row ${styles.tabRow} ${unplaced ? styles.tabRowUnplaced : ""}`}
+      data-calc-role={tab.calcRole || "none"}
+      data-area={tab.area || "unplaced"}
+    >
+      <span className={styles.tabName}>{tab.tabName}</span>
+      <AreaPick tab={tab} busy={busy} onPlace={onPlace} />
+      <span className={styles.statusCol}>
+        <span className={unplaced ? styles.chipWarn : styles.chip}>{AREA_LABEL[tab.area] || AREA_LABEL.unplaced}</span>
+        <span className={styles.roleChip}>{ROLE_LABEL[tab.calcRole] || tab.calcRole}</span>
+      </span>
+      {evidence ? <p className={styles.evidence}>{evidence}</p> : null}
+      {hasConflict(tab) ? <p className={styles.conflict}>이름은 메모인데 계산에 쓰여요</p> : null}
+      {tab.truncated ? <p className={styles.hint}>이 탭은 앞에서 잘랐어요</p> : null}
+      {unplaced ? <p className={styles.hint}>자리를 골라 주세요</p> : null}
+    </li>
+  );
+}
+
 export function IntakeScreen({ guild, role }) {
   const [preview, setPreview] = useState(null);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const unplaced = preview?.unplacedCount || 0;
+  const committed = preview?.status === "committed";
+  const step = placementStep(preview, unplaced);
 
   const actionUrl = useMemo(() => `/g/${guild}/intake`, [guild]);
 
@@ -91,9 +178,9 @@ export function IntakeScreen({ guild, role }) {
     if (!file) return;
     const form = new FormData();
     form.set("file", file);
-    const { status, body } = await send(form);
+    const { body } = await send(form);
     if (!body?.ok) {
-      setNotice(body?.code || "올리지 못했어요.");
+      setNotice(noticeMessage(body, "올리지 못했어요."));
       return;
     }
     setNotice("");
@@ -101,7 +188,7 @@ export function IntakeScreen({ guild, role }) {
   }
 
   async function onPlace(tabIndex, area) {
-    if (!preview) return;
+    if (!preview || committed) return;
     const form = new FormData();
     form.set("action", "place");
     form.set("intake_id", preview.id);
@@ -109,20 +196,21 @@ export function IntakeScreen({ guild, role }) {
     form.set("area", area);
     const { body } = await send(form);
     if (!body?.ok) {
-      setNotice(body?.code || "자리를 바꾸지 못했어요.");
+      setNotice(noticeMessage(body, "자리를 바꾸지 못했어요."));
       return;
     }
+    setNotice("");
     setPreview(body.preview);
   }
 
   async function onCommit() {
-    if (!preview || unplaced > 0) return;
+    if (!preview || unplaced > 0 || committed) return;
     const form = new FormData();
     form.set("action", "commit");
     form.set("intake_id", preview.id);
     const { body } = await send(form);
     if (!body?.ok) {
-      setNotice(body?.code || "넣지 못했어요.");
+      setNotice(noticeMessage(body, "넣지 못했어요."));
       return;
     }
     setPreview(body.preview);
@@ -136,7 +224,7 @@ export function IntakeScreen({ guild, role }) {
     form.set("accept", accept ? "1" : "0");
     const { body } = await send(form);
     if (!body?.ok) {
-      setNotice(body?.code || "명단을 바꾸지 못했어요.");
+      setNotice(noticeMessage(body, "명단을 바꾸지 못했어요."));
       return;
     }
     if (preview) {
@@ -156,7 +244,7 @@ export function IntakeScreen({ guild, role }) {
     form.set("action", "template");
     const { body } = await send(form);
     if (!body?.ok) {
-      setNotice(body?.code || "틀을 만들지 못했어요.");
+      setNotice(noticeMessage(body, "틀을 만들지 못했어요."));
       return;
     }
     const next = new URL(`/g/${guild}`, window.location.origin);
@@ -165,17 +253,21 @@ export function IntakeScreen({ guild, role }) {
   }
 
   return (
-    <section id="connect" className={`card ${styles.wrap}`}>
-      <h1>시트 넣기</h1>
-      <p className={styles.help}>올리면 탭을 모두 읽어요. 원본 칸은 바꾸지 않아요.</p>
+    <section
+      id="connect"
+      className={`card intake-area ${styles.wrap}`}
+      data-intake-step={String(step)}
+      data-intake-status={preview?.status || "empty"}
+    >
+      <PageHeader title="시트 넣기" description="파일을 올리면 탭을 읽어요." />
+      <StepIndicator steps={STEPS} current={step} />
       <form className={styles.fileRow} onSubmit={onUpload}>
-        <label>
-          xlsx 파일
+        <Field label="xlsx 파일">
           <input id="intake-file" type="file" name="file" accept=".xlsx" />
-        </label>
-        <button className="btn" type="submit" disabled={busy}>
+        </Field>
+        <PrimaryButton type="submit" disabled={busy}>
           올려요
-        </button>
+        </PrimaryButton>
       </form>
       <p
         id="unplaced-count"
@@ -186,6 +278,11 @@ export function IntakeScreen({ guild, role }) {
           {notice}
         </p>
       ) : null}
+      {preview ? null : (
+        <div id="intake-empty">
+          <EmptyState>아직 연결 전</EmptyState>
+        </div>
+      )}
       <div id="intake-tabs">
         {GROUPS.map((group) => {
           const tabs = (preview?.tabs || []).filter(group.pick);
@@ -195,59 +292,42 @@ export function IntakeScreen({ guild, role }) {
                 {group.title}
               </h2>
               {preview && tabs.length ? (
-                <ul className={styles.tabList}>
-                  {tabs.map((tab) => (
-                    <li
-                      key={tab.tabIndex}
-                      className={`${styles.tabRow} ${tab.area === "unplaced" ? styles.tabRowUnplaced : ""}`}
-                      data-calc-role={tab.calcRole || "none"}
-                    >
-                      <span className={styles.tabName}>{tab.tabName}</span>
-                      <span className={styles.chip}>{AREA_LABEL[tab.area] || AREA_LABEL[tab.proposedArea]}</span>
-                      <span className={styles.roleChip}>{ROLE_LABEL[tab.calcRole] || tab.calcRole}</span>
-                      <select
-                        className={styles.select}
-                        value={tab.area === "unplaced" ? "" : tab.area}
-                        onChange={(event) => onPlace(tab.tabIndex, event.target.value)}
-                        aria-label={`${tab.tabName} 자리`}
-                      >
-                        <option value="" disabled>
-                          자리를 골라 주세요
-                        </option>
-                        <option value="guild">길드관리</option>
-                        <option value="bank">은행관리</option>
-                        <option value="memo">기타메모</option>
-                        <option value="source">원본 보기</option>
-                      </select>
-                      {evidenceLine(tab) ? <p className={styles.evidence}>{evidenceLine(tab)}</p> : null}
-                      {hasConflict(tab) ? (
-                        <p className={styles.conflict}>이름은 메모인데 계산에 쓰여요</p>
-                      ) : null}
-                      {tab.truncated ? <p className={styles.hint}>이 탭은 앞에서 잘랐어요</p> : null}
-                      {tab.area === "unplaced" ? <p className={styles.hint}>자리를 골라 주세요</p> : null}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="sub">이 묶음에 시트가 없어요.</p>
-              )}
+                <>
+                  <div className={styles.listHead}>
+                    <span>원본 시트</span>
+                    <span>자리</span>
+                    <span>상태</span>
+                  </div>
+                  <ul className={styles.tabList}>
+                    {tabs.map((tab) => (
+                      <TabRow key={tab.tabIndex} tab={tab} busy={busy || committed} onPlace={onPlace} />
+                    ))}
+                  </ul>
+                </>
+              ) : null}
             </section>
           );
         })}
       </div>
-      <div className={styles.actions}>
-        <button
-          id="intake-commit"
-          className="btn"
-          type="button"
-          disabled={busy || !preview || unplaced > 0}
-          onClick={onCommit}
-        >
-          넣어요
-        </button>
-        <button id="intake-template" className="btn" type="button" disabled={busy} onClick={onTemplate}>
-          기본 틀로 시작해요
-        </button>
+      <div className={styles.confirm}>
+        {committed ? (
+          <p id="intake-done" className={styles.done}>
+            넣었어요.
+          </p>
+        ) : null}
+        <div className={styles.actions}>
+          <PrimaryButton
+            id="intake-commit"
+            type="button"
+            disabled={busy || !preview || unplaced > 0 || committed}
+            onClick={onCommit}
+          >
+            넣어요
+          </PrimaryButton>
+          <SecondaryButton id="intake-template" type="button" disabled={busy} onClick={onTemplate}>
+            기본 틀로 시작해요
+          </SecondaryButton>
+        </div>
       </div>
       {preview?.roster?.length ? (
         <section id="intake-roster" className={styles.roster}>
@@ -258,13 +338,13 @@ export function IntakeScreen({ guild, role }) {
                 <span>{row.name}</span>
                 <span>{row.status}</span>
                 {row.status === "proposed" ? (
-                  <span>
-                    <button type="button" className="btn" onClick={() => onRoster(row.id, true)}>
+                  <span className={styles.rosterActions}>
+                    <PrimaryButton type="button" onClick={() => onRoster(row.id, true)}>
                       추가해요
-                    </button>{" "}
-                    <button type="button" className="btn" onClick={() => onRoster(row.id, false)}>
+                    </PrimaryButton>
+                    <SecondaryButton type="button" onClick={() => onRoster(row.id, false)}>
                       빼요
-                    </button>
+                    </SecondaryButton>
                   </span>
                 ) : null}
               </li>

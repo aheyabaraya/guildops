@@ -348,8 +348,9 @@ export function createPostgresStore() {
             values (guildops_v07.guild_uuid(${guildId}), ${eventId}::uuid, ${characterId}::uuid, 'present')
           `;
         }
+        const recordedLoot = [];
         for (const item of loot || []) {
-          await tx`
+          const rows = await tx`
             insert into guildops_v07.loot_records (
               guild_id, event_id, character_id, item_name, grade, status
             ) values (
@@ -360,7 +361,19 @@ export function createPostgresStore() {
               ${item.grade || null},
               ${item.status || (item.grade ? "recorded" : "unresolved")}
             )
+            returning id, item_name, grade, status
           `;
+          recordedLoot.push({
+            id: Number(rows[0].id),
+            eventId: String(eventId),
+            itemName: rows[0].item_name,
+            grade: rows[0].grade,
+            status: rows[0].status,
+            category: item.category || null,
+            quantity: item.quantity == null ? 1 : item.quantity,
+            saleMinor: item.saleMinor ?? "",
+            characterId: item.characterId || null,
+          });
         }
         if (ids.length) {
           const method = splitMethod || "equal_split";
@@ -384,7 +397,7 @@ export function createPostgresStore() {
             )
           `;
         }
-        return { ok: true, eventId: String(eventId) };
+        return { ok: true, eventId: String(eventId), loot: recordedLoot };
       });
     },
     async getFaceState({ guildId, userId, role }) {

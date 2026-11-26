@@ -116,7 +116,7 @@ class FaceIntakeTest(NextFaceTest):
     def test_operator_intake_screen_has_s8_copy(self):
         page = self.get("/g/g-zeus?role=operator&area=intake")
         self.assertIn('id="connect"', page)
-        self.assertIn("올리면 탭을 모두 읽어요. 원본 칸은 바꾸지 않아요.", page)
+        self.assertIn("파일을 올리면 탭을 읽어요.", page)
         self.assertIn("기본 틀로 시작해요", page)
         self.assertIn("넣어요", page)
         self.assertIn('id="unplaced-count"', page)

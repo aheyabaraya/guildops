@@ -175,7 +175,7 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 
 작업 화면은 `/g/[guild]` 하나다. 역할은 세션 멤버십의 `member`·`operator`·`approver`다. `area`는 `home`·`guild`·`bank`·`memo`와 총무 `raid`·`intake`·`rules`·`power`, 승인자 `approve`(기본 `home`), `tab`은 길드 `roster`·`raids`·`contribution`·`source`와 은행 `split`·`sales`·`ledger`·`support`·`checks`·`warehouse`, `period`는 `1d`·`7d`·`30d`(기본 `7d`)다. 역할이 갖지 않은 영역은 내 현황으로 떨어지고 폼을 그리지 않는다. `/g/[guild]/bank`는 `?area=bank`로, `/raid`는 `?area=guild&tab=raids`로 보낸다.
 
-모든 작업 화면에 `#topbar`, `#area-nav`(내 현황, 길드관리, 은행관리, 기타메모), `#period`(1일, 7일, 1달, 활성에 `aria-current`), `#range`, `#chat-launcher`(문구 “왜 이 숫자예요?”)가 있다. 구성원 홈은 `#my-chips`(기간 내 몫, 내 은행, 기간 내 참여, 진행 중 입찰), `#my-raids`, `#my-items`, `#my-bank`, `#combat`다. 전투력이 없으면 칸 문구는 정확히 “전투력 · 아직 연결 전”이고 0이 아니다. 길드관리는 `#roster-table`·`#raid-log`·`#contribution-table`·`#source-sheets`와 정렬 링크 투력순·참여율순이다. 명단 전투력 칸은 “아직 연결 전”이지 0이 아니다. 은행관리는 `#bank-table`(상태 배지 계산됨·승인 대기·반영됨)이고 검산 탭 `#checks`는 “검산은 원장이 아니에요”다. 기타메모는 `#memo-list`와 `#review`이고 검토에 금액이 없다. 홈과 은행은 한 응답에 `#bank-table`과 `#my-raids`를 같이 두지 않는다.
+모든 작업 화면에 `#topbar`, `#area-nav`(내 현황, 길드관리, 은행관리, 기타메모), `#period`(1일, 7일, 1달, 활성에 `aria-current`), `#range`, `#chat-launcher`(문구 “왜 이 숫자예요?”)가 있다. 구성원 홈은 `#my-chips`(기간 내 몫, 내 은행, 기간 내 참여, 진행 중 입찰), `#my-raids`, `#my-items`, `#my-bank`, `#combat`다. 전투력이 없으면 칸 문구는 정확히 “전투력 · 아직 연결 전”이고 0이 아니다. 길드관리는 `#roster-table`·`#raid-log`·`#contribution-table`·`#source-sheets`와 정렬 링크 투력순·참여율순이다. 명단 전투력 칸은 “아직 연결 전”이지 0이 아니다. 은행관리는 `#bank-table`(상태 배지 계산됨·승인 대기·반영됨)이고 검산 탭 `#checks`는 “검산은 원장이 아니에요”다. 기타메모는 `#memo-list`와 `#review`이고 검토에 금액이 없다. 메모는 시트별 묶음이고 줄마다 날짜와 출처를 보이며 묶음당 5줄 뒤는 `더 보기`로 접는다. ID처럼 생긴 제목은 `이름 없는 줄`이다. 홈과 은행은 한 응답에 `#bank-table`과 `#my-raids`를 같이 두지 않는다.
 
 구성원 응답(모든 area·tab·period)에 `#tonight`, `#connect`, `#approve-desk`, `name="sale_minor"`, 초안 금액, 내판가가 없다. 구성원 `POST /g/[guild]/tonight`·`/connect`·`/invites`·`/approve`는 403이고 금액 표가 없다.
 
@@ -191,7 +191,23 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 
 챗봇은 화면을 밀어내지 않는 우측 하단 런처다. 질문 POST는 칸 문장만 돌려주고, 승인·원장·병합은 거절한다. Grok 팩은 `service/chat.py`에 남아 있고 이 면은 그 팩을 호출하지 않는다.
 
-시각 토큰은 목업과 같다. `--r-card:12px`, `--accent:#5C7BA8`, 본문 13px, 표 줄 36–38px, 칩 반지름 999px. 760px 아래는 왼쪽 영역이 아래 탭(내 현황, 길드, 은행, 메모)이 되고 가로 페이지 스크롤이 없다. 돌판·청동·붉은/초록 막대·`.plate`는 없다. 로고는 없다.
+라이트·다크 스타일은 카드 반지름 12px와 라이트 강조색 `#5C7BA8`을 기준으로 쓴다. 기본 버튼과 상태 배지는 각 테마의 글자와 배경을 사용하며 상태는 문구와 도형을 함께 보여 준다. 키보드 포커스는 테두리로 표시하고 동작 줄이기 설정을 따른다. 모바일에서는 네 영역이 하단 탭에 표시된다. [공통 토큰 대응](../references/ui-redesign/token-map.md)
+
+데스크톱 사이드바는 길드, 네 영역, 허용된 작업, 내 캐릭터와 역할을 보여 준다. 상단의 위치 표시 아래에 기간과 날짜 범위를 둔다. 좁은 화면은 하단 탐색과 상단의 역할별 펼침 메뉴를 쓴다. 탭과 영역 링크는 선택한 기간을 유지한다.
+
+내 현황은 은행·참여·입찰 세 묶음(`#home-group-bank`·`#home-group-attend`·`#home-group-bids`)이고 각 묶음은 지표와 그 목록을 한 카드에 둔다. 1100px 이상은 세 열, 중간 폭은 은행이 위 전체이고 참여·입찰이 나란히다. 760px 이하는 탭(`은행 120`·`참여 N회`·`입찰 N건`)으로 한 묶음씩 보이고 세 묶음은 모두 서버 렌더에 있다. 목록은 5줄까지 보이고 더 있으면 `더 보기 (N)`으로 접는다. 입찰 링크는 현재 기간을 유지한다.
+
+총무 보탐 기록(`area=raid`)은 한 번에 한 단계(사진 → 정리 결과 → 내판가 → 결과)다. 사진 업로드 칸은 하나이고 `참여 명단 | 아이템` 토글을 사람이 고른다. 사진은 `POST /screenshot?format=json`으로 읽고 저장하지 않는다. 확인은 `POST /screenshot/confirm`의 `kind=raid`(행마다 `row_kind`)이고 한 번의 `recordAttendance`로 참여자와 아이템을 같이 넣어 초안 하나를 만든다. 아이템 내판가의 합이 판매액이고 몫 계산은 서버다. 분배 방식·비율·보스는 접힌 칸이고 기존 수동 폼 `#tonight`은 `#tonight-manual`(`사진 없이 직접 적기`) 안에 있다. 입력 중 실시간 미리보기는 없고 제출 뒤 `#split-preview`가 보인다. 기존 `participation`·`loot`·`combat_power` 확인은 그대로다.
+
+길드관리 명단은 현재 화면의 이름을 검색하고 클래스로 좁힌다. 이름을 열면 현재 응답의 클래스·역할, 전투력, 기간 출석과 제공된 측정 시각을 본다. 모바일에서 클래스는 상세에서 연다. 상세는 Escape와 닫기 버튼으로 닫히고 이름 버튼에 초점이 돌아간다. 원본 보기의 탭과 칸은 읽기 전용이다.
+
+은행관리의 상단은 서버가 제공한 길드 잔액, 길드 잔여, 기간 확정 분배를 보여 준다. 정산과 거래 상세는 제공된 날짜와 상태, 항목, 근거와 반영된 금액을 표시한다. 검산은 별도 탭이다.
+
+기타메모는 제공된 공개 범위와 검토 상태를 표시한다. 길드 규칙은 미연결 안내를 보여 준다. 입장 화면은 데모 링크와 초대 안내를 제공하며 합성 모드에서 역할 진입을 표시한다.
+
+보탐 화면은 사진 입력, 수동 기록, 승인 전 계산을 구분한다. 전투력 화면은 사진 입력과 확인한 스냅샷을 구분한다. 사진을 고르면 기존 폼이 서버 확인 화면으로 이동한다.
+
+시트 넣기는 파일 업로드 뒤 기존 분류별 목록과 시트의 배치 후보를 보여 준다. 탭마다 영역 버튼을 제공한다. 자리 없는 탭이 있는 동안 확정 버튼은 잠긴다. 확정 뒤 원본 보기에서 수식을 읽는다.
 
 ## v0.7에서 바뀌는 기능
 

@@ -10,6 +10,7 @@ function packRow(row, bids, results, draw, bidCount) {
     id: String(row.id),
     item: row.item_name,
     grade: row.grade || "",
+    category: row.category || "",
     startMinor: Number(row.start_minor),
     qty: Number(row.qty) || 1,
     unitMinor: Number(row.unit_minor) || 100,
@@ -110,15 +111,23 @@ export function bidsPostgresMethods(asUser) {
         let loot = [];
         if (role === "operator") {
           const lootRows = await tx`
-            select id, event_id, item_name, grade
-            from guildops_v07.loot_records
-            where guild_id = guildops_v07.guild_uuid(${guildId})
+            select l.id, l.event_id, l.item_name, l.grade, l.status
+            from guildops_v07.loot_records l
+            where l.guild_id = guildops_v07.guild_uuid(${guildId})
+              and not exists (
+                select 1 from guildops_v07.auctions_public a
+                where a.loot_record_id = l.id
+              )
           `;
           loot = lootRows.map((item) => ({
             id: Number(item.id),
             eventId: String(item.event_id),
             itemName: item.item_name,
             grade: item.grade || "",
+            status: item.status || "",
+            category: "",
+            quantity: 1,
+            saleMinor: "",
             guildId,
           }));
         }
@@ -143,6 +152,14 @@ export function bidsPostgresMethods(asUser) {
     },
     async openAuction({ guildId, eventId, lootId, item, category, qty, startMinor, actorId }) {
       return asUser(actorId, async (tx) => {
+        if (lootId) {
+          const existing = await tx`
+            select id from guildops_v07.auctions_public
+            where loot_record_id = ${Number(lootId)}::bigint
+            limit 1
+          `;
+          if (existing[0]) return { ok: true, id: String(existing[0].id), duplicate: true };
+        }
         const rows = await tx`
           select guildops_v07.open_auction(
             guildops_v07.guild_uuid(${guildId}),

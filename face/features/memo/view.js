@@ -1,37 +1,96 @@
-import { visibilityLabel } from "../../lib/display";
+import { EmptyState } from "../../components/ui/EmptyState";
+import { PageHeader } from "../../components/ui/PageHeader";
+import {
+  groupMemoNotes,
+  memoHeadline,
+  memoSourceLabel,
+  noteBody,
+  reviewBadgeClass,
+  reviewKindLabel,
+  reviewSource,
+  visibilityLabel,
+  visibleMemoNotes,
+} from "../../lib/display";
 
-function EmptyCard(text) {
-  return <p className="sub">{text}</p>;
+function sheetGroupId(source) {
+  const key = String(source || "").trim();
+  if (!key) return "memo-group-none";
+  return `memo-group-${key.replace(/\s+/g, "-")}`;
 }
 
-export function MemoArea({ data }) {
+function NoteRow({ row }) {
+  const body = noteBody(row);
   return (
-    <section>
-      <h1>기타메모</h1>
-      <p className="sub">금액은 없어요.</p>
+    <article className="memo-item">
+      <div className="row">
+        <span className="main">{memoHeadline(row)}</span>
+        <span className="badge b-acc">{visibilityLabel(row.visibility)}</span>
+      </div>
+      <p className="memo-item-source">{memoSourceLabel(row)}</p>
+      {body ? <p className="memo-item-body">{body}</p> : null}
+    </article>
+  );
+}
+
+function SheetGroup({ group }) {
+  const more = group.folded.length;
+  return (
+    <section className="memo-sheet-group" id={sheetGroupId(group.source)} data-source={group.label}>
+      <h3 className="memo-sheet-title">{group.heading}</h3>
+      {group.visible.map((row, index) => (
+        <NoteRow key={`visible-${index}`} row={row} />
+      ))}
+      {more ? (
+        <details className="memo-more">
+          <summary>더 보기 ({more})</summary>
+          {group.folded.map((row, index) => (
+            <NoteRow key={`folded-${index}`} row={row} />
+          ))}
+        </details>
+      ) : null}
+    </section>
+  );
+}
+
+export function MemoArea({ data, role }) {
+  const notes = visibleMemoNotes(data?.notes, role);
+  const groups = groupMemoNotes(notes);
+  const reviews = data?.reviews || [];
+  return (
+    <section className="memo-area" id="memo-area">
+      <PageHeader title="기타메모" description="금액은 없어요." />
       <div className="grid2">
         <div className="card">
           <h2>메모</h2>
           <div id="memo-list">
-            {(data.notes || []).length ? (
-              data.notes.map((row) => (
-                <div className="row" key={row.title}>
-                  <span className="main">{row.title}</span>
-                  <span className="badge b-acc">{visibilityLabel(row.visibility)}</span>
-                </div>
-              ))
+            {groups.length ? (
+              groups.map((group) => <SheetGroup key={group.label} group={group} />)
             ) : (
-              EmptyCard("메모가 아직 없어요.")
+              <EmptyState>메모가 아직 없어요.</EmptyState>
             )}
           </div>
         </div>
         <section id="review" className="card">
           <h2>검토</h2>
-          <ul>
-            {(data.reviews || []).map((item) => (
-              <li key={item.title}>{item.title}</li>
-            ))}
-          </ul>
+          {reviews.length ? (
+            <ul className="review-list">
+              {reviews.map((item) => {
+                const kind = reviewKindLabel(item.severity);
+                const source = reviewSource(item);
+                return (
+                  <li key={item.title}>
+                    <div className="row">
+                      {kind ? <span className={reviewBadgeClass(item.severity)}>{kind}</span> : null}
+                      <span className="main">{item.title}</span>
+                    </div>
+                    {source ? <p className="review-source">{source}</p> : null}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <EmptyState>검토할 줄이 아직 없어요.</EmptyState>
+          )}
         </section>
       </div>
     </section>

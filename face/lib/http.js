@@ -28,9 +28,30 @@ function page(status, body) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GuildOps</title>
 <style>
-  html,body{margin:0;overflow-x:hidden;max-width:100%}
-  main{max-width:100%;padding:24px 16px;box-sizing:border-box}
-  .invite-link{overflow-wrap:anywhere;word-break:break-all}
+  :root{
+    --bg:#F5F6F8;--surface:#FFFFFF;--line:#E3E6EB;--text:#1E2229;--muted:#6A717D;
+    --cta:#46678F;--cta-ink:#FFFFFF;--cta-hover:#3B587A;--focus:#46678F;--r-ctl:8px;
+    color-scheme:light;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#15171B;--surface:#1D2026;--line:rgb(46 51 59);--text:#E6E8EC;--muted:#9AA1AC;
+      --cta:#88A2C8;--cta-ink:#15171B;--cta-hover:#9BB3D4;--focus:#A8BDD8;
+      color-scheme:dark;
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;overflow-x:hidden;max-width:100%;background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Pretendard","Apple SD Gothic Neo",sans-serif}
+  main{max-width:40em;padding:48px 16px;box-sizing:border-box}
+  h1{margin:0 0 12px;font-size:24px;line-height:1.3}
+  p{margin:0 0 12px;color:var(--muted)}
+  .invite-link{overflow-wrap:anywhere;word-break:break-all;margin:16px 0;padding:12px;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-ctl)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;border:0;border-radius:var(--r-ctl);background:var(--cta);color:var(--cta-ink);font:inherit;font-weight:650;cursor:pointer}
+  .btn:hover{background:var(--cta-hover)}
+  main a{display:inline-flex;align-items:center;min-height:44px;color:var(--cta);font-weight:650;text-decoration:none}
+  main a.btn{color:var(--cta-ink)}
+  :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>${body}</body>
@@ -60,7 +81,7 @@ export function unauthorizedResponse() {
     `<main class="logged-out" id="logged-out">
       <h1>세션이 없어요</h1>
       <p>총무가 보낸 링크로 들어와요. 데모 길드는 로그인 없이 볼 수 있어요.</p>
-      <p><a href="/">입장으로 돌아가요</a></p>
+      <p><a class="btn" href="/">입장으로 돌아가요</a></p>
     </main>`,
   );
 }
@@ -204,6 +225,7 @@ export async function readForm(request) {
     row_power: form.getAll("row_power").map((value) => String(value)),
     row_confidence: form.getAll("row_confidence").map((value) => String(value)),
     row_sale: form.getAll("row_sale").map((value) => String(value)),
+    row_kind: form.getAll("row_kind").map((value) => String(value)),
     form,
   };
 }
