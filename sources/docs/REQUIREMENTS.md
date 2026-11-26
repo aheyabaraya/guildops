@@ -69,6 +69,7 @@
 | R61 | `face_read` 계약 v2. `staff`는 총무·승인자에게만 있고 구성원은 `null`. `/g/[guild]` postgres는 역할마다 한 문장이다. 다른 길드 멤버의 길드 읽기는 404이고 403 페이지는 없다. 메모리 캐시 키는 세션 해시이고 `status !== 200`과 `staff` 묶음은 넣지 않는다. `intake_id` 작업은 URL 길드와 같아야 하고 아니면 404다. | `face/lib/contract/face_read.schema.json`, `face/lib/data/read.js`, `face/lib/cache.js`, `face/lib/data/intake-postgres.js`, `cd face && node --test lib/` |
 | R62 | 총무 초대 폼은 구성원 역할만 보여 준다. 관리자만 승인자·총무 초대를 만들고, POST도 막는다. | `face/lib/invite-roles.js`, `face/app/g/[guild]/invites/route.js`, `cd face && node --test lib/` |
 | R63 | 시트 전수 조사는 값·이름·수식 글·정의된 이름 글을 쓰지 않고 개수와 함수 이름만 `var/`에 쓴다. 화면 출력은 순번과 숫자뿐이다. 같은 파일은 같은 바이트를 낸다. 겹친 `_xlfn._xlws.` 접두사와 구글 시트 `__xludf.DUMMYFUNCTION` 안의 함수를 센다. 칸 역할 분류 실패, 크기 초과(항목 200MB·합 500MB), xlsx 아님은 종료 코드 1이다. 산출물에 값 키가 있으면 거부한다. | `python3 -m service.sheet_inventory`, `python3 ax-agent/check_node_output.py --artifact sheet_inventory`, `service.test_sheet_inventory` |
+| R64 | 시트 검사기는 입력 칸 값만으로 모든 수식 칸을 다시 계산하고(다른 수식 칸도 캐시가 아니라 재계산 값을 쓴다) 저장된 결과와 칸마다 비교한다. 상태는 일치·틀림·미지원·비교 불가·표시 전용·펼친 칸 중 하나다. 지원 함수는 F0 목록(D78)이고 QUERY와 목록 밖 함수, 없는 탭 참조, 그것에 기대는 칸은 계산하지 않고 미지원이다. 구글 내보내기 규칙(빈 키 조회는 못 찾음, 빈 칸 조건은 0, 오류 글 캐시는 같은 오류와 일치)을 따른다. 출력은 개수·칸 주소·함수 이름뿐이다. | `python3 -m service.sheet_fidelity`, `service.test_sheet_fidelity`, `service.test_formula_engine`, `ax-agent/formula_vectors.json` |
 
 ### 화면 스타일
 

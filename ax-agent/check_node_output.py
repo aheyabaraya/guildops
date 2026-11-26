@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -287,7 +288,10 @@ FORBIDDEN_ARTIFACT_KEYS = {
     "nickname",
     "cells",
 }
-COUNT_MAP_KEYS = {"functions", "error_cells"}
+FIDELITY_FORBIDDEN_KEYS = FORBIDDEN_ARTIFACT_KEYS | {"cached", "computed"}
+COUNT_MAP_KEYS = {"functions", "error_cells", "unsupported_reasons", "mismatch_by_function"}
+CELL_ADDR_RE = re.compile(r"^[A-Z]{1,3}[0-9]{1,7}$")
+STATUS_COUNT_KEYS = ("match", "mismatch", "unsupported", "uncomparable", "display_only", "spill_of")
 
 
 def _check_count_maps(value, reasons: list[str], parent_key: str = "") -> None:
@@ -329,20 +333,67 @@ def _check_placement(value, reasons: list[str]) -> None:
             _check_placement(item, reasons)
 
 
+def _check_mismatch_cells(value, reasons: list[str]) -> None:
+    if isinstance(value, dict):
+        cells = value.get("mismatch_cells")
+        if "mismatch_cells" in value:
+            if not isinstance(cells, list):
+                reasons.append("mismatch_cells")
+            else:
+                for item in cells:
+                    if not isinstance(item, str) or not CELL_ADDR_RE.match(item):
+                        reasons.append("mismatch_cells")
+                        break
+        for item in value.values():
+            _check_mismatch_cells(item, reasons)
+    elif isinstance(value, list):
+        for item in value:
+            _check_mismatch_cells(item, reasons)
+
+
+def _check_by_function(value, reasons: list[str]) -> None:
+    if isinstance(value, dict):
+        by_function = value.get("by_function")
+        if isinstance(by_function, dict):
+            for fn, counts in by_function.items():
+                if not isinstance(fn, str) or not fn:
+                    reasons.append("count:by_function")
+                if not isinstance(counts, dict):
+                    reasons.append("count:by_function")
+                    continue
+                for status, count in counts.items():
+                    if status not in STATUS_COUNT_KEYS:
+                        reasons.append("count:by_function")
+                    if not isinstance(count, int) or isinstance(count, bool) or count < 0:
+                        reasons.append("count:by_function")
+        for item in value.values():
+            if item is by_function:
+                continue
+            _check_by_function(item, reasons)
+    elif isinstance(value, list):
+        for item in value:
+            _check_by_function(item, reasons)
+
+
 def check_artifact(kind: str, doc: dict) -> list[str]:
-    if kind != "sheet_inventory":
+    if kind not in {"sheet_inventory", "fidelity_report"}:
         return ["unknown_artifact"]
-    path = SCHEMAS / "sheet_inventory.schema.json"
+    path = SCHEMAS / f"{kind}.schema.json"
     schema = json.loads(path.read_text(encoding="utf-8"))
     reasons: list[str] = []
     if not isinstance(doc, dict):
         return ["type:root"]
     _validate(doc, schema, "", reasons)
+    forbidden = FIDELITY_FORBIDDEN_KEYS if kind == "fidelity_report" else FORBIDDEN_ARTIFACT_KEYS
     for key in _walk_keys(doc):
-        if key in FORBIDDEN_ARTIFACT_KEYS:
+        if key in forbidden:
             reasons.append(f"forbidden_key:{key}")
     _check_count_maps(doc, reasons)
-    _check_placement(doc, reasons)
+    if kind == "sheet_inventory":
+        _check_placement(doc, reasons)
+    if kind == "fidelity_report":
+        _check_mismatch_cells(doc, reasons)
+        _check_by_function(doc, reasons)
     return list(dict.fromkeys(reasons))
 
 

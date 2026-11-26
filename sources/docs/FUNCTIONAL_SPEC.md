@@ -97,6 +97,8 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 
 `python3 -m service.sheet_inventory`(2차 F0)는 워크북마다 탭·숨김 탭·수식 칸·공유/배열 수식·캐시 없는 수식·오류 값·시트 간/외부 참조·함수 이름별 칸 수·병합·드롭다운·조건부 서식·피벗·차트·매크로를 세고, 탭마다 `calc_graph` 역할과 `SHEET_MERGE` 배치를 붙여 `var/sheet-inventory.json`에 쓴다. 자리가 없는 비어 있지 않은 탭은 `unread`다. 값·이름·수식 글은 쓰지 않는다. `ax-agent/check_node_output.py --artifact sheet_inventory`가 그 산출물을 `ax-agent/harness/nodes/sheet_inventory.schema.json`으로 검사한다. 인자가 없으면 `workbook_index`의 세 기본 파일을 읽는다.
 
+`python3 -m service.sheet_fidelity`(2차 F1a)는 `service/formula/`의 결정론적 엔진(표준 라이브러리, D78 함수 목록)으로 워크북의 수식 칸을 입력 칸 값에서 다시 계산하고 저장된 결과와 칸마다 비교한다. 공유 수식·배열 수식 범위·구글 시트 `DUMMYFUNCTION`과 펼친 칸(`COMPUTED_VALUE`)을 다룬다. 결과는 `var/sheet-fidelity.json`(상태별 개수, 함수별 상태, 미지원 이유, 탭별 틀린 칸 주소)이고 `check_node_output.py --artifact fidelity_report`가 검사한다. Python·(이후 SQL) 공통 벡터는 `ax-agent/formula_vectors.json`이다.
+
 `schema/draft/scenario_month.sql`은 `service.test_scenario_month`와 기본 `./bin/guildops serve`가 읽는다. `./bin/guildops serve --remote`는 `ax-guildops`를 읽기 캐시로 들고, 보탐·반영 POST는 원격에 남긴다. Discord 로그인은 없다. 표 이름은 SQLite·Prisma·적용 SQL이 같다. RLS가 켜져 있고 anon은 표를 못 읽는다.
 
 ## 대시보드

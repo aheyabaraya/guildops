@@ -240,7 +240,7 @@ flowchart LR
 
 ## 2차 시트 그대로 (F0)
 
-워크북 → `service.sheet_inventory`(표준 라이브러리 zip·XML, 값 없음) → `var/sheet-inventory.json` → `check_node_output.py --artifact sheet_inventory`. 이 산출물이 `evidence` 노드의 work_unit `sheet_inventory`이고, 다음은 F1 검사기(`findings`)다. 계산 엔진은 저장소 안 자체 구현(D78)이다.
+워크북 → `service.sheet_inventory`(표준 라이브러리 zip·XML, 값 없음) → `var/sheet-inventory.json` → `check_node_output.py --artifact sheet_inventory`. 이 산출물이 `evidence` 노드의 work_unit `sheet_inventory`다. 다음 F1 검사기(`findings`, work_unit `sheet_fidelity_check`)는 워크북 → `service.sheet_fidelity`(엔진 `service/formula/`) → `var/sheet-fidelity.json` → `check_node_output.py --artifact fidelity_report`다. 계산 엔진은 저장소 안 자체 구현(D78)이고, 서비스 계산은 F2에서 SQL로 옮겨 엔진과 같은지 검사한다(D79).
 
 ## v0.7 목표 흐름
 

@@ -398,6 +398,61 @@ class NodeOutputTest(unittest.TestCase):
         reasons = self.check.check_artifact("sheet_inventory", doc)
         self.assertTrue(any(reason.startswith("count:") for reason in reasons), reasons)
 
+    def _minimal_fidelity(self):
+        totals = {
+            "display_only": 0,
+            "formula_cells": 1,
+            "match": 1,
+            "mismatch": 0,
+            "spill_of": 0,
+            "uncomparable": 0,
+            "unsupported": 0,
+        }
+        return {
+            "engine_functions": ["SUM"],
+            "kind": "fidelity_report",
+            "report_hash": "a",
+            "schema_version": "1",
+            "workbooks": [
+                {
+                    "by_function": {"SUM": {"match": 1}},
+                    "game": "zeus",
+                    "index": 1,
+                    "sha256": "b",
+                    "tabs": [
+                        {
+                            "fully_matched": True,
+                            "mismatch_by_function": {},
+                            "mismatch_cells": [],
+                            "mismatch_cells_truncated": False,
+                            "name": "SynthTab",
+                            "totals": dict(totals),
+                        }
+                    ],
+                    "totals": dict(totals),
+                    "unsupported_reasons": {},
+                }
+            ],
+        }
+
+    def test_fidelity_artifact_rejects_value_keys(self):
+        doc = self._minimal_fidelity()
+        self.assertEqual(self.check.check_artifact("fidelity_report", doc), [])
+        doc["workbooks"][0]["tabs"][0]["value"] = 1
+        reasons = self.check.check_artifact("fidelity_report", doc)
+        self.assertTrue(reasons)
+        self.assertTrue(
+            any(reason in {"forbidden_key:value", "additional:value"} for reason in reasons),
+            reasons,
+        )
+
+    def test_fidelity_artifact_rejects_bad_cell_address(self):
+        doc = self._minimal_fidelity()
+        doc["workbooks"][0]["tabs"][0]["mismatch_cells"] = ["1A"]
+        doc["workbooks"][0]["tabs"][0]["fully_matched"] = False
+        reasons = self.check.check_artifact("fidelity_report", doc)
+        self.assertTrue(any(reason == "mismatch_cells" for reason in reasons), reasons)
+
 
 if __name__ == "__main__":
     unittest.main()

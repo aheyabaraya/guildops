@@ -39,3 +39,4 @@ work_units:
   - sheets_mcp
   - graph_handoff
   - sheet_inventory
+  - sheet_fidelity_check
