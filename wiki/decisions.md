@@ -263,3 +263,6 @@ D46의 “다른 제품 화면을 붙이지 말고 색만 다듬는다”를 철
 칸 규격과 병합 표를 이 PR에 잠갔다. 제우스·로드나인·히트2 원본 탭이 다섯 목적지(명단, 이번 주, 기여, 은행, 검토)로 올라간다. 그래프 `work_units`에 `sheet_merge`와 `game_essentials`가 있고 노드 아홉 개는 그대로다. 다음 코드는 03 어댑터다. 기계 버전은 올리지 않았다.
 
 같은 날 min 지시("실제 폴더 옮겨도 돼요 싹다바꾸면 되니까"): 보이는 묶음대로 실제 폴더를 옮겼다. AGENTS의 어댑터 경로 잠금(v0.4 부록 B `adapters/zeus` 등)은 게임 이름 잠금으로 남기고 폴더는 `examples/adapters/<게임>`이 됐다. 제품 팩(`ax-agent/feature-context`)과 노드 팩(`ax-agent/model-context`)은 같은 폴더 아래지만 합치지 않는다. 새 D##는 없다. Vercel 루트 변경·병합은 min.
+
+같은 날 min 지시(세션 마감): 로컬 Postgres로 먼저 확인하고, Vercel 미리보기를 다시 배포하고, 이 갈래를 `main`에 병합하라고 했다. 로컬 Postgres 17에서 001–025 적용·SQL 테스트 48개·면 데이터 층 흐름이 통과했고, 거기서 잡은 버그 둘(025가 없는 열 `memberships.character_id`를 읽음, 024 잠금 트리거가 외래키 검사를 가림)을 고쳤다. PR #22를 `main`에 병합했고(2차 #18 커밋 포함), Vercel 루트를 `product/face`로 바꿔 main 미리보기를 다시 배포했다. 원격 SQL은 적용하지 않았다. 갈래 A·C PR 기준 변경은 하지 않았다(min 결정). 새 D##는 없다. 진행 기록은 `goals/streams/B-platform-final.md` 끝.
+
