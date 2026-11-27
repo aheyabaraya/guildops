@@ -23,16 +23,16 @@ try:
     import httpx
     import langgraph  # noqa: F401
 except ModuleNotFoundError:
-    raise unittest.SkipTest("needs .venv with requirements-agent.txt; run bin/ax-pipeline test")
+    raise unittest.SkipTest("needs .venv with requirements-agent.txt; run product/bin/ax-pipeline test")
 
 from pipeline import models, run_pipeline  # noqa: E402
 from pipeline.models import AnthropicJsonRunner, UsageMeter, api_schema  # noqa: E402
 from pipeline.prompt_guard import guard_prompt, payload_violations  # noqa: E402
 from pipeline.test_graph import GUILD, simple_book  # noqa: E402
-from service.triage_model import PROMPT_SEPARATOR, ModelTriageError, schema_text  # noqa: E402
+from product.service.triage_model import PROMPT_SEPARATOR, ModelTriageError, schema_text  # noqa: E402
 
 from pipeline.review_model import EVIDENCE as REVIEW_EVIDENCE, sanitize_shape  # noqa: E402
-from service.test_sheet_inventory import write_xlsx  # noqa: E402
+from product.service.test_sheet_inventory import write_xlsx  # noqa: E402
 
 SCHEMA = json.loads(schema_text())
 PRIVATE_TAB = "SYNTH_PRIVATE_합성탭"

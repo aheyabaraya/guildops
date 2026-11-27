@@ -1,0 +1,25 @@
+{
+  "name": "guildops-face",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --hostname 127.0.0.1 --port 3456",
+    "build": "next build",
+    "start": "next start --hostname 127.0.0.1 --port 3456",
+    "test": "node --test 'lib/**/*.test.*'"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.13.0",
+    "next": "15.5.29",
+    "exceljs": "^4.4.0",
+    "fflate": "^0.8.2",
+    "postgres": "^3.4.7",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1"
+  }
+}

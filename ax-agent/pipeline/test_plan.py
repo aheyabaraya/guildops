@@ -24,15 +24,15 @@ for extra in (str(ROOT), str(HERE.parent)):
 try:
     import langgraph  # noqa: F401
 except ModuleNotFoundError:
-    raise unittest.SkipTest("needs .venv with requirements-agent.txt; run bin/ax-pipeline test")
+    raise unittest.SkipTest("needs .venv with requirements-agent.txt; run product/bin/ax-pipeline test")
 
 from pipeline import models, run_pipeline  # noqa: E402
 from pipeline.review import store_review  # noqa: E402
 
-from service.calc_runtime import CalcRuntimeError, cmd_set, cmd_verify  # noqa: E402
-from service.calc_store import connect, current_definition, list_formulas  # noqa: E402
-from service.formula.workbook import expand_rule, load_prepared, split_rule_cells  # noqa: E402
-from service.test_sheet_inventory import write_xlsx  # noqa: E402
+from product.service.calc_runtime import CalcRuntimeError, cmd_set, cmd_verify  # noqa: E402
+from product.service.calc_store import connect, current_definition, list_formulas  # noqa: E402
+from product.service.formula.workbook import expand_rule, load_prepared, split_rule_cells  # noqa: E402
+from product.service.test_sheet_inventory import write_xlsx  # noqa: E402
 
 GUILD = "synth-plan"
 PRIVATE = "비공개값"

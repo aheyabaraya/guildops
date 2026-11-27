@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS ingest_issues (
   count INTEGER NOT NULL
 );
 """
-SUMMARY_KEYS = ("status", "reupload", "strict_pass", "verify_pass", "review_source", "confirmed_hash", "issue_summary", "cost", "node_log", "failed_node", "fail_code")
+SUMMARY_KEYS = ("status", "reupload", "strict_pass", "verify_pass", "review_source", "confirmed_hash", "definition_hash", "packet_hash", "issue_summary", "cost", "node_log", "failed_node", "fail_code")
 
 
 def now_iso() -> str:

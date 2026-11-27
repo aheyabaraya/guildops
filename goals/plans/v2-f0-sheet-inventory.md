@@ -5,11 +5,11 @@
 워크북 한 개 이상을 받아 **값·이름·수식 글 없이 개수와 종류만** 세는 결정론적 도구를 만든다. 이 결과로 "읽지 못한 것"의 범위(함수 종류, 수식 칸 수, 서비스 자리가 없는 탭)를 잡고, F1 검사기와 계산 엔진 결정(G28)의 입력으로 쓴다.
 
 ## 읽지 않는 것 (절대)
-실제 워크북(`service/workbook_index.py`의 `DEFAULT_FILES`), `~/Downloads`, `var/`, `*.xlsx` 파일, 스크린샷, `.env`, 토큰. 테스트는 **테스트 안에서 `zipfile`로 만든 합성 xlsx**만 쓴다. 실제 워크북 실행은 감독자가 한다.
+실제 워크북(`product/service/workbook_index.py`의 `DEFAULT_FILES`), `~/Downloads`, `var/`, `*.xlsx` 파일, 스크린샷, `.env`, 토큰. 테스트는 **테스트 안에서 `zipfile`로 만든 합성 xlsx**만 쓴다. 실제 워크북 실행은 감독자가 한다.
 
 ## 건드릴 파일
-- `service/sheet_inventory.py` (신규) — 표준 라이브러리만(`zipfile`, `xml.etree`, `hashlib`, `json`, `re`, `argparse`). openpyxl 등 외부 패키지 금지.
-- `service/test_sheet_inventory.py` (신규)
+- `product/service/sheet_inventory.py` (신규) — 표준 라이브러리만(`zipfile`, `xml.etree`, `hashlib`, `json`, `re`, `argparse`). openpyxl 등 외부 패키지 금지.
+- `product/service/test_sheet_inventory.py` (신규)
 - `ax-agent/harness/nodes/sheet_inventory.schema.json` (신규) — 기존 노드 스키마는 고치지 않는다.
 - `ax-agent/check_node_output.py` — 산출물 스키마 검사 함수 하나 추가(기존 동작·단언 변경 금지).
 - `ax-agent/graph.yaml` — `work_units`에 `sheet_inventory` 한 줄 추가(노드는 9개 그대로).
@@ -17,8 +17,8 @@
 
 ## 진입점
 ```
-python3 -m service.sheet_inventory --game zeus|lordsnine|hit2 [--out PATH] <xlsx> [<xlsx> ...]
-python3 -m service.sheet_inventory            # 인자 없음: workbook_index.DEFAULT_FILES 세 개, 게임은 순서대로 zeus, lordsnine, hit2
+python3 -m product.service.sheet_inventory --game zeus|lordsnine|hit2 [--out PATH] <xlsx> [<xlsx> ...]
+python3 -m product.service.sheet_inventory            # 인자 없음: workbook_index.DEFAULT_FILES 세 개, 게임은 순서대로 zeus, lordsnine, hit2
 ```
 - 기본 `--out`은 `var/sheet-inventory.json`. 파일이 없으면 `missing workbook: <순번>`으로 끝난다(경로·파일 이름 출력 금지).
 - 여러 파일에 `--game`을 하나만 주면 모두 그 게임이다. `--game`을 파일 수만큼 반복해도 된다.
@@ -64,7 +64,7 @@ python3 -m service.sheet_inventory            # 인자 없음: workbook_index.DE
 - `check_node_output.py`에 `check_artifact(kind: str, doc: dict) -> list[str]`를 더한다. `kind == "sheet_inventory"`면 위 스키마로 검사하고, 추가로 문서 전체의 키 이름에 `value`, `values`, `formula`, `formula_text`, `text`, `amount`, `nickname`, `cells`가 있으면 거부 이유를 낸다. CLI는 `python3 ax-agent/check_node_output.py --artifact sheet_inventory <file.json>`(기존 2-인자 CLI는 그대로).
 
 ## 완료 조건 (나쁜 경우를 실패시키는 테스트, 모두 진입점 호출)
-`service/test_sheet_inventory.py` — 합성 xlsx를 임시 폴더에 만들고 `python3 -m service.sheet_inventory ... --out <tmp>`를 `subprocess`로 부르거나 모듈의 공개 함수를 부른다. 기대값을 테스트 안에서 다시 계산하지 말고 고정 숫자로 단언한다.
+`product/service/test_sheet_inventory.py` — 합성 xlsx를 임시 폴더에 만들고 `python3 -m product.service.sheet_inventory ... --out <tmp>`를 `subprocess`로 부르거나 모듈의 공개 함수를 부른다. 기대값을 테스트 안에서 다시 계산하지 말고 고정 숫자로 단언한다.
 - `test_inventory_counts_formulas_and_functions` — SUM 2칸, `_xlfn.FILTER` 1칸, `IF(SUM(..))` 1칸이면 SUM 3·IF 1·FILTER 1, `future_function_cells` 1.
 - `test_inventory_shared_formula_children_count_parent_functions` — 부모 SUMIF + 자식 3칸이면 SUMIF 4, `shared_formula_cells` 4.
 - `test_inventory_ignores_names_inside_string_literals` — `=IF(A1="VLOOKUP(x)",1,0)`이면 VLOOKUP 0.
@@ -81,7 +81,7 @@ python3 -m service.sheet_inventory            # 인자 없음: workbook_index.DE
 
 통과해야 하는 명령(감독자가 다시 돌린다):
 ```
-python3 -m unittest service.test_sheet_inventory
+python3 -m unittest product.service.test_sheet_inventory
 python3 -m unittest discover -s ax-agent -p 'test_*.py'
 python3 ax-agent/check_session.py
 python3 check/check_pr_docs.py
@@ -90,8 +90,8 @@ python3 check/check_mapping_proposal.py
 
 ## 금지
 - 실제 워크북·`var/`·`~/Downloads` 읽기·실행. 외부 패키지 추가.
-- `VERSION`, 계약 JSON, `schema/`, `face/`, `adapters/`, 기존 노드 스키마 9개 수정.
-- 기존 테스트 단언을 약하게 바꾸기. 문서(`NEXT.md`, `STATUS.md`, `wiki/`, `sources/docs/`) 수정 — 감독자가 한다.
+- `VERSION`, 계약 JSON, `schema/`, `product/face/`, `examples/adapters/`, 기존 노드 스키마 9개 수정.
+- 기존 테스트 단언을 약하게 바꾸기. 문서(`NEXT.md`, `STATUS.md`, `wiki/`, `wiki/sources/docs/`) 수정 — 감독자가 한다.
 - 커밋·푸시.
 
 ## 추가 수정 1 (감독자 검증 뒤, 2026-11-26)

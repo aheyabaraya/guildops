@@ -1,6 +1,6 @@
 """The LangGraph pipeline runs the shipped nodes end to end on synthetic workbooks.
 
-Run: bin/ax-pipeline test  (= .venv/bin/python -m unittest discover -s ax-agent/pipeline -t ax-agent)
+Run: product/bin/ax-pipeline test  (= .venv/bin/python -m unittest discover -s ax-agent/pipeline -t ax-agent)
 """
 
 from __future__ import annotations
@@ -21,13 +21,13 @@ for extra in (str(ROOT), str(HERE.parent)):
 try:
     import langgraph  # noqa: F401
 except ModuleNotFoundError:  # system python: the graph needs the pinned .venv
-    raise unittest.SkipTest("needs .venv with requirements-agent.txt; run bin/ax-pipeline test")
+    raise unittest.SkipTest("needs .venv with requirements-agent.txt; run product/bin/ax-pipeline test")
 
 from pipeline import run_pipeline  # noqa: E402
 from pipeline import nodes as node_mod  # noqa: E402
 from pipeline.graph import graph_order  # noqa: E402
 from pipeline.issues import CATALOG, issue_reasons  # noqa: E402
-from service.test_sheet_inventory import write_xlsx  # noqa: E402
+from product.service.test_sheet_inventory import write_xlsx  # noqa: E402
 
 PRIVATE = "SYNTH_PRIVATE_합성값"
 GUILD = "synth-guild"

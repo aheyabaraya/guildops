@@ -1,6 +1,6 @@
 """Build the repository example of the operator guide from a synthetic workbook (no real data).
 
-Run: bin/ax-pipeline example-guide  -> goals/streams/A-operator-guide-example.html
+Run: product/bin/ax-pipeline example-guide  -> goals/streams/A-operator-guide-example.html
 The agent review here is a fixed synthetic review, standing in for the review model.
 """
 
@@ -50,7 +50,7 @@ def sheets() -> list[dict]:
 
 
 def build(out: Path = OUT) -> Path:
-    from service.test_sheet_inventory import write_xlsx  # synthetic writer used by the tests
+    from product.service.test_sheet_inventory import write_xlsx  # synthetic writer used by the tests
 
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp)

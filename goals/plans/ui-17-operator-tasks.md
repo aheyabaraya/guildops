@@ -1,4 +1,6 @@
 # UI-17 · 총무 할 일 화면 (분배금 지급·아이템 전달·경매) + 주간 정산
+**흡수(2026-11-27): 갈래 B2(`goals/plans/v3-b2-personal-bank-withdrawal.md`)가 처리함·아이템 전달·주 경계를 넣었다. 이 플랜은 기록으로만 남는다.**
+
 **보류(2026-11-26):** 사용자가 새 방향(시트 계산 그대로 재현·검사기 필수, 공성·포인트 기준 불변, 개인 은행 출금 요청)을 지시했다. 이 플랜의 '공성은 금액 없음'과 '지급 체크' 설계는 그 방향과 부딪히므로 실행하지 않고 다시 설계한다. `wiki/findings.md` 2026-11-26 "시트 그대로" 항 참고.
 상태: 결정 반영 완료(2026-11-26) / 미실행. UI-15b, UI-16이 끝난 뒤 실행한다. 패치 요일·시각 값은 없어도 진행하며 `미확인`으로 표시한다.
 
@@ -27,7 +29,7 @@
 5. **구성원 표시(2단계)**: 구성원 `내 현황`의 은행 내역 줄과 아이템 줄에 `지급 완료`/`전달 완료` 라벨. 표시만 하고 금액을 바꾸지 않는다.
 
 ## 작업 A — SQL (새 파일, 추가만. 원격 적용 안 함)
-- `schema/v07/021_operator_tasks.sql`. 기존 파일 수정 금지.
+- `product/db/v07/021_operator_tasks.sql`. 기존 파일 수정 금지.
 - `events`에 `kind text not null default 'boss' check (kind in ('boss','siege'))`를 **추가**(`alter table … add column if not exists`). 기존 줄은 `boss`. 보탐 위저드 1단계에 `보스 | 공성` 토글을 더해 새 기록부터 값이 들어간다(UI 작업 C).
 - **주 경계는 SQL에 두지 않는다.** 게임 프로필 `weekly_reset`에서 서버(JS)가 `[주 시작, 주 끝)` 시각을 계산해 함수 인자로 넘긴다. `guild_policies`는 바꾸지 않는다.
 - 표 `guildops_v07.operator_task_marks`: `id bigint identity pk`, `guild_id`(길드 복합 키 규칙 D58), `task_kind text check in ('payout','item_delivery')`, `run_id uuid null`/`auction_id uuid null`(종류별로 정확히 하나만 not null, check), `character_id uuid not null`(받는 사람), `done_by uuid not null`, `done_at timestamptz not null default now()`, `undone_at timestamptz null`, `undone_by uuid null`. 같은 (guild, kind, run_or_auction, character)에 **활성 줄은 하나만**(부분 unique index: `where undone_at is null`). RLS 켬.
@@ -35,7 +37,7 @@
   - `list_operator_tasks(p_guild, p_actor, p_week_start timestamptz, p_week_end timestamptz) returns jsonb` — 총무만. 그 주(`[시작, 끝)`)에 **반영된(`posted`)** 분배의 구성원별 줄과 그 주에 마감된 경매의 낙찰 줄을 돌려준다. 각 줄에 `done`(활성 표시 여부), 분배 `kind`, 이벤트 이름·날짜, 이름(`characters`), 금액은 **`settlement_lines`에 이미 있는 확정 값 그대로**(계산하지 않는다). 지난 주 미완료 개수도 함께.
   - `mark_task_done(p_guild, p_actor, p_kind, p_ref, p_character) returns bigint`, `unmark_task_done(p_mark, p_actor)` — 총무만, 같은 길드만, 반영 안 된 분배·열려 있는 경매에는 거절(`task_not_ready`). 각 호출은 `audit_events`에 한 줄(`action`, `target`, `detail`)을 남긴다.
   - 구성원 표시용: 기존 `face_read` 계약에는 손대지 않고(2단계), 별도 읽기 함수 `my_task_marks(p_guild, p_actor)`를 둔다 — 호출자 본인 캐릭터의 완료 표시만 반환.
-- `check/check_v07_schema.py` 목록에 `021` 추가와 단언(권한 검사, 총무 외 거절, 되돌림 기록, 활성 줄 하나만), `bin/guildops-v07-apply` 목록에 추가. 원격 적용·검증자 적용 상태는 보고서에 적는다.
+- `check/check_v07_schema.py` 목록에 `021` 추가와 단언(권한 검사, 총무 외 거절, 되돌림 기록, 활성 줄 하나만), `product/bin/guildops-v07-apply` 목록에 추가. 원격 적용·검증자 적용 상태는 보고서에 적는다.
 
 ## 공성 처리 (R19를 지킨다)
 - 보탐 위저드 1단계 토글 `보스 | 공성`(기본 `보스`). **`공성`을 고르면** 3단계(내판가·분배)는 나오지 않는다. 대신 참여 명단만 확정하고 `공성 기록 저장`으로 끝난다. 서버는 `events.kind='siege'` 이벤트와 참여 기록만 만들고 **정산 실행(`settlement_runs`)·분배 줄·금액을 만들지 않는다.** 분배 초안과 `#split-preview`도 나오지 않는다.
@@ -43,17 +45,17 @@
 - 공성 분배 규칙을 시스템이 계산하는 일은 하지 않는다. 사용자가 규칙을 정해 채택하면 별도 플랜이다(gap으로 기록).
 
 ## 게임 프로필의 패치 시각
-- `model-context/features/screenshot-read/games/{zeus,lordsnine,hit2}.json`과 `PROFILE_FORMAT.md`에 선택 항목 `weekly_reset: { weekday: 1-7, time: "HH:MM", timezone: "Asia/Seoul", status: "unverified", source: null }`을 **추가**한다. 값은 모두 `null`로 둔다(사용자가 줄 때까지). 이 항목은 **모델 입력에 들어가지 않아야 한다**(`face/lib/screenshot/profile.js`와 `schema.json`을 읽고, 모델에 보내는 프로필 모양이 바뀌거나 검증이 실패하면 이 항목을 프로필에 두지 말고 `face/lib/games/calendar.js`의 한 곳으로 옮긴다. 이유를 보고서에 적는다).
-- `face/lib/games/week.js`(신규, 순수 함수): `weekRange(now, weeklyReset)` → `{ start, end, label, unverified }`. `week=` 쿼리가 오면 그 주로 이동. 시간대 변환은 `Intl`이나 고정 오프셋 중 서버·테스트에서 같은 결과가 나오는 쪽을 쓴다. JS 테스트: 경계 직전·직후, 주 이동, 값 없음 대체.
+- `ax-agent/feature-context/features/screenshot-read/games/{zeus,lordsnine,hit2}.json`과 `PROFILE_FORMAT.md`에 선택 항목 `weekly_reset: { weekday: 1-7, time: "HH:MM", timezone: "Asia/Seoul", status: "unverified", source: null }`을 **추가**한다. 값은 모두 `null`로 둔다(사용자가 줄 때까지). 이 항목은 **모델 입력에 들어가지 않아야 한다**(`product/face/lib/screenshot/profile.js`와 `schema.json`을 읽고, 모델에 보내는 프로필 모양이 바뀌거나 검증이 실패하면 이 항목을 프로필에 두지 말고 `product/face/lib/games/calendar.js`의 한 곳으로 옮긴다. 이유를 보고서에 적는다).
+- `product/face/lib/games/week.js`(신규, 순수 함수): `weekRange(now, weeklyReset)` → `{ start, end, label, unverified }`. `week=` 쿼리가 오면 그 주로 이동. 시간대 변환은 `Intl`이나 고정 오프셋 중 서버·테스트에서 같은 결과가 나오는 쪽을 쓴다. JS 테스트: 경계 직전·직후, 주 이동, 값 없음 대체.
 
 ## 작업 B — 서버·스토어
-- `face/lib/data/tasks-fixture.js`·`tasks-postgres.js`(신규), `store.js` 선택. 픽스처는 합성 승인된 분배·마감된 경매를 가진다(실데이터 금지).
-- `face/lib/query.js`의 `area` 허용 목록에 `tasks`를 **추가**(총무 전용). 기존 `role/area/tab/period` 계약은 다른 값을 바꾸지 않는다. 역할이 갖지 않은 영역은 내 현황으로 떨어지는 기존 규칙을 그대로 따른다. 쿼리에 `week=YYYY-MM-DD`를 **추가**한다(없으면 이번 주).
-- `face/app/g/[guild]/tasks/route.js`(신규, `POST`): `action=done|undo`. `gateWrite(["operator"])`, CSRF, 같은 길드. 성공하면 `invalidateGuild` 후 `redirectFace(area=tasks, week)`. 실패는 기존 거절 응답과 같다.
-- `face/lib/data/read.js`·`face_read` 계약 v2: `area=tasks`일 때만 한 번 더 읽는다(`faceRead` 한 번 규칙). 홈과 은행 응답에는 섞지 않는다.
+- `product/face/lib/data/tasks-fixture.js`·`tasks-postgres.js`(신규), `store.js` 선택. 픽스처는 합성 승인된 분배·마감된 경매를 가진다(실데이터 금지).
+- `product/face/lib/query.js`의 `area` 허용 목록에 `tasks`를 **추가**(총무 전용). 기존 `role/area/tab/period` 계약은 다른 값을 바꾸지 않는다. 역할이 갖지 않은 영역은 내 현황으로 떨어지는 기존 규칙을 그대로 따른다. 쿼리에 `week=YYYY-MM-DD`를 **추가**한다(없으면 이번 주).
+- `product/face/app/g/[guild]/tasks/route.js`(신규, `POST`): `action=done|undo`. `gateWrite(["operator"])`, CSRF, 같은 길드. 성공하면 `invalidateGuild` 후 `redirectFace(area=tasks, week)`. 실패는 기존 거절 응답과 같다.
+- `product/face/lib/data/read.js`·`face_read` 계약 v2: `area=tasks`일 때만 한 번 더 읽는다(`faceRead` 한 번 규칙). 홈과 은행 응답에는 섞지 않는다.
 
 ## 작업 C — 화면
-- `face/features/tasks/view.js`(신규): `PageHeader`(제목 `할 일`, 설명 없음), 주 선택, 진행 표시, 탭 3개. 줄은 `이름 · 금액 · [지급함]` 체크 버튼(터치 높이 이상, `aria-pressed`). 분배 묶음 제목 `공성`/`보스` 배지·날짜·이름·`n/m`. 묶음마다 처음 8줄, 나머지는 `<details>더 보기 (N)`. `모두 지급함`은 **만들지 않는다**(실수로 한 번에 체크하는 사고 방지).
+- `product/face/features/tasks/view.js`(신규): `PageHeader`(제목 `할 일`, 설명 없음), 주 선택, 진행 표시, 탭 3개. 줄은 `이름 · 금액 · [지급함]` 체크 버튼(터치 높이 이상, `aria-pressed`). 분배 묶음 제목 `공성`/`보스` 배지·날짜·이름·`n/m`. 묶음마다 처음 8줄, 나머지는 `<details>더 보기 (N)`. `모두 지급함`은 **만들지 않는다**(실수로 한 번에 체크하는 사고 방지).
 - 사이드바·모바일 메뉴에 `할 일`(총무만), 내 현황 위쪽 총무 요약 배지 `밀린 일 N건`(0이면 숨김)은 **2단계 선택 사항**.
 - 보탐 위저드 1단계에 `보스 | 공성` 토글(기본 보스)을 더하고, 제출 때 `kind`를 보낸다. 서버 `recordAttendance`가 `events.kind`를 쓰도록 스토어 인자를 **추가**한다(없으면 `boss`).
 - 구성원 내 현황(2단계): 은행 내역·아이템 줄에 완료 라벨. 홈의 기존 ID(`my-bank`, `my-items`)와 텍스트 단언을 깨지 않는다.
@@ -74,7 +76,7 @@
 - `test_ui_tasks_member_sees_completion_label_only` — (2단계) 구성원은 자기 줄의 `지급 완료`만 보고 남의 줄·금액은 못 본다.
 - SQL: `python3 check/check_v07_schema.py`가 `021`을 포함해 통과, 권한·부분 unique·감사 기록 단언 추가.
 - JS: 주 경계 계산, 진행 개수, 묶음 분할 순수 함수 테스트.
-- 기존 전부 통과(`service.test_next_face`, `service.test_face_bids`, `npm run test`, `npm run build`, 문서·매핑 검사). 기존 단언은 약하게 만들지 않는다.
+- 기존 전부 통과(`product.service.test_next_face`, `product.service.test_face_bids`, `npm run test`, `npm run build`, 문서·매핑 검사). 기존 단언은 약하게 만들지 않는다.
 - 브라우저 확인은 감독자가 한다.
 
 ## 금지 범위

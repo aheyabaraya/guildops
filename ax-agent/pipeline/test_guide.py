@@ -17,7 +17,7 @@ for extra in (str(ROOT), str(HERE.parent)):
 try:
     import langgraph  # noqa: F401
 except ModuleNotFoundError:
-    raise unittest.SkipTest("needs .venv with requirements-agent.txt; run bin/ax-pipeline test")
+    raise unittest.SkipTest("needs .venv with requirements-agent.txt; run product/bin/ax-pipeline test")
 
 from pipeline import run_pipeline  # noqa: E402
 from pipeline.bundles import item_bundle  # noqa: E402
@@ -25,7 +25,7 @@ from pipeline.guide import FIX_PROMPTS, build_guide, render_html  # noqa: E402
 from pipeline.issues import CATALOG, make_issue  # noqa: E402
 from pipeline.synthetic_formats import wrong_cache  # noqa: E402
 from pipeline.test_graph import simple_book  # noqa: E402
-from service.test_sheet_inventory import write_xlsx  # noqa: E402
+from product.service.test_sheet_inventory import write_xlsx  # noqa: E402
 
 
 class GuideTest(unittest.TestCase):
@@ -104,7 +104,7 @@ class GuideTest(unittest.TestCase):
         out = build(self.dir / "example.html")
         text = out.read_text(encoding="utf-8")
         committed = (ROOT / "goals" / "streams" / "A-operator-guide-example.html").read_text(encoding="utf-8")
-        self.assertEqual(text, committed, "run bin/ax-pipeline example-guide")
+        self.assertEqual(text, committed, "run product/bin/ax-pipeline example-guide")
         self.assertIn("합성 예시", text)
 
 

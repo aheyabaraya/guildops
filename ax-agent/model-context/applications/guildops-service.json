@@ -5,14 +5,15 @@
   "evidence_repo_prefixes": [
     "ax-agent/",
     "goals/",
-    "schema/draft/",
-    "schema/review/",
+    "examples/db/draft/",
+    "examples/db/review/",
     "check/",
-    "model-context/",
-    "service/",
-    "adapters/",
-    "mcp/",
-    "sources/"
+    "ax-agent/feature-context/",
+    "examples/ax-agent/",
+    "product/service/",
+    "examples/adapters/",
+    "ax-agent/mcp/",
+    "wiki/sources/"
   ],
   "dashboard_views": [
     "roster",

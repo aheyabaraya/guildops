@@ -1,0 +1,27 @@
+# 매핑 제안 계약
+
+파일: `mapping-proposal.v0.1.unapproved.json`  
+버전: `0.1.0-unapproved`  
+상태: 승인 전 초안. 운영 스키마 잠금이 아니다.
+
+검사기는 이 JSON의 allowlist, 상태 값, 출처 필드, 금액·신원·권한 효과를 읽는다. 규칙을 검사 코드 안에만 숨겨 두지 않는다.
+
+맞는 제안은 `examples/mapping-proposal/conforming-mapping-proposal.json`이다. 거절 픽스처는 허용 목록 밖 대상, 파일 해시·근거 셀 누락, 제안을 승인된 원장 금액으로 적은 경우이다.
+
+실행:
+
+```sh
+python3 check/check_mapping_proposal.py
+python3 check/test_check_mapping_proposal.py
+```
+
+`guildops`에서 `./product/bin/check`로도 같은 검사를 실행한다. 의존 패키지와 가상환경은 쓰지 않는다.
+
+
+## 파일
+
+- `mapping-proposal.foundation-0.3.1.json` — 현재(2026-11-25, 파운데이션 0.3.1). 규칙은 0.1.0-unapproved 그대로.
+- `mapping-proposal.foundation-0.3.0.json` — 0.3.0 기록.
+- `mapping-proposal.v0.1.unapproved.json` — 0.2.8 때 파일. 지우지 않고 기록으로 둔다.
+
+어느 파일이 현재인지는 `VERSION`의 `contract_file`이 정한다. 검사기는 그 값을 읽는다.

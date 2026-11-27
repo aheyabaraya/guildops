@@ -38,8 +38,8 @@ class RlsCheckTest(unittest.TestCase):
         self.assertIn("anon: revoked", result.stdout)
 
     def test_missing_enable_is_rejected(self):
-        apply_sql = (ROOT / "schema" / "review" / "apply.sql").read_text(encoding="utf-8")
-        rls_sql = (ROOT / "schema" / "review" / "rls.sql").read_text(encoding="utf-8")
+        apply_sql = (ROOT / "examples" / "db" / "review" / "apply.sql").read_text(encoding="utf-8")
+        rls_sql = (ROOT / "examples" / "db" / "review" / "rls.sql").read_text(encoding="utf-8")
         broken = rls_sql.replace("ALTER TABLE games ENABLE ROW LEVEL SECURITY;", "")
         reasons = self.mod.evaluate(apply_sql, broken)
         self.assertIn("rls_table_missing", reasons)

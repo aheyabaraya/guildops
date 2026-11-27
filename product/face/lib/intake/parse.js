@@ -1,0 +1,175 @@
+import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { PassThrough } from "node:stream";
+
+import { inspectZip, reorderXlsxForStream } from "../zip.js";
+
+export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+export const MAX_REQUEST_BYTES = MAX_UPLOAD_BYTES + 512 * 1024;
+export const MAX_SHEETS = 100;
+export const MAX_ROWS = 5000;
+export const MAX_COLS = 200;
+
+function loadExcelJS() {
+  const spec = ["excel", "js"].join("");
+  const pkgs = [
+    path.join(process.cwd(), "package.json"),
+    path.join(process.cwd(), "product", "face", "package.json"),
+  ];
+  let lastErr = null;
+  for (const pkg of pkgs) {
+    if (!existsSync(pkg)) continue;
+    try {
+      const mod = createRequire(pkg)(spec);
+      return mod?.default || mod;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error("exceljs_missing");
+}
+
+export function rejectUpload({ name, size } = {}) {
+  const fileName = String(name || "").toLowerCase();
+  if (!fileName.endsWith(".xlsx")) return "intake_file_rejected";
+  if (Number(size) > MAX_UPLOAD_BYTES) return "intake_file_rejected";
+  return null;
+}
+
+function valueToString(raw) {
+  if (raw == null) return null;
+  if (typeof raw === "string") return raw;
+  if (typeof raw === "number" || typeof raw === "boolean" || typeof raw === "bigint") {
+    return String(raw);
+  }
+  if (raw instanceof Date) return raw.toISOString();
+  if (typeof raw === "object") {
+    if (Array.isArray(raw.richText)) {
+      return raw.richText.map((part) => part.text || "").join("");
+    }
+    if (raw.text != null) return String(raw.text);
+    if (raw.hyperlink && raw.text == null && raw.richText == null) {
+      return String(raw.hyperlink);
+    }
+    if (raw.error) return String(raw.error);
+    if (raw.result !== undefined) return valueToString(raw.result);
+  }
+  return String(raw);
+}
+
+function formulaOf(cell) {
+  if (cell.formula) return String(cell.formula);
+  const value = cell.value;
+  if (value && typeof value === "object") {
+    if (value.formula) return String(value.formula);
+    if (value.sharedFormula) return String(value.sharedFormula);
+  }
+  return null;
+}
+
+function cachedValueOf(cell, formula) {
+  if (formula) {
+    if (cell.result !== undefined) return valueToString(cell.result);
+    const value = cell.value;
+    if (value && typeof value === "object" && "result" in value) {
+      return valueToString(value.result);
+    }
+    return null;
+  }
+  return valueToString(cell.value);
+}
+
+function asCell(cell) {
+  const f = formulaOf(cell);
+  return { v: cachedValueOf(cell, f), f };
+}
+
+function bufferToStream(buffer) {
+  const stream = new PassThrough();
+  stream.end(Buffer.from(buffer));
+  return stream;
+}
+
+async function drain(iterable) {
+  for await (const _item of iterable) {
+    /* consume so unzipper does not hang */
+  }
+}
+
+function rowCells(row) {
+  const cells = [];
+  let truncated = false;
+  if (typeof row.eachCell === "function") {
+    row.eachCell({ includeEmpty: false }, (cell, colNumber) => {
+      if (colNumber > MAX_COLS) {
+        truncated = true;
+        return;
+      }
+      while (cells.length < colNumber - 1) cells.push({ v: null, f: null });
+      cells[colNumber - 1] = asCell(cell);
+    });
+    return { cells, truncated };
+  }
+  const values = Array.isArray(row.values) ? row.values : [];
+  const last = values.length - 1;
+  if (last > MAX_COLS) truncated = true;
+  const end = Math.min(Math.max(last, 0), MAX_COLS);
+  for (let c = 1; c <= end; c += 1) {
+    cells.push(asCell({ value: values[c] }));
+  }
+  return { cells, truncated };
+}
+
+export function tabHash(name, rows) {
+  const canonical = JSON.stringify({ name, rows });
+  return createHash("sha256").update(canonical).digest();
+}
+
+export async function parseWorkbook(buffer) {
+  inspectZip(buffer);
+  const ordered = reorderXlsxForStream(buffer);
+  const ExcelJS = loadExcelJS();
+  const reader = new ExcelJS.stream.xlsx.WorkbookReader(bufferToStream(ordered), {
+    worksheets: "emit",
+    sharedStrings: "cache",
+    styles: "cache",
+    hyperlinks: "ignore",
+    entries: "ignore",
+  });
+  const tabs = [];
+  let sheetCount = 0;
+  for await (const worksheetReader of reader) {
+    sheetCount += 1;
+    if (sheetCount > MAX_SHEETS) {
+      await drain(worksheetReader);
+      continue;
+    }
+    const name = worksheetReader.name || "";
+    const rows = [];
+    let truncated = false;
+    let rowCount = 0;
+    for await (const row of worksheetReader) {
+      rowCount += 1;
+      if (rowCount > MAX_ROWS) {
+        truncated = true;
+        continue;
+      }
+      const parsed = rowCells(row);
+      if (parsed.truncated) truncated = true;
+      rows.push(parsed.cells);
+    }
+    tabs.push({
+      name,
+      rows,
+      hash: tabHash(name, rows),
+      truncated,
+    });
+  }
+  return tabs;
+}
+
+export function workbookHash(buffer) {
+  return createHash("sha256").update(Buffer.from(buffer)).digest();
+}

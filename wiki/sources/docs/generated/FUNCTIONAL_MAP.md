@@ -1,0 +1,509 @@
+<!-- 생성 문서. `python3 check/docgen.py --write`로 만든다. 손으로 고치지 않는다. CI가 코드와 같은지 검사한다. -->
+
+# 기능 지도 (생성)
+
+지금 코드가 여는 화면·경로·작업을 코드에서 뽑았다. 설명 문장과 이유는 `wiki/sources/docs/FUNCTIONAL_SPEC.md`, 흐름은 `USER_FLOWS.md`, DB는 `DB_SCHEMA.md`.
+
+## 영역과 역할
+
+| 영역 | 이름 | 구성원 | 총무 | 승인자 |
+| --- | --- | --- | --- | --- |
+| `home` | 내 현황 | ○ | ○ | ○ |
+| `guild` | 길드관리 | ○ | ○ | ○ |
+| `bank` | 은행관리 | ○ | ○ | ○ |
+| `memo` | 기타메모 | ○ | ○ | ○ |
+| `raid` | 보상 등록 |  | ○ |  |
+| `tasks` | 처리함 |  | ○ |  |
+| `intake` | 시트 넣기 |  | ○ |  |
+| `rules` | 길드 규칙 |  | ○ |  |
+| `power` | 전투력 올리기 |  | ○ |  |
+| `bid` | 입찰 | ○ | ○ | ○ |
+| `approve` | 반영 대기 |  |  | ○ |
+
+주 영역(모든 역할): `home`, `guild`, `bank`, `memo`
+
+기간: `1d` 1일, `7d` 7일, `30d` 1달
+
+## 길드관리 탭(보는 사람에 따라 이름이 다르다)
+
+| 탭 | 구성원 | 총무 | 승인자 |
+| --- | --- | --- | --- |
+| `roster` | 명단 | 명단 | 명단 |
+| `raids` | 참여 내역 | 명단 기록 | 명단 기록 |
+| `contribution` | 기여 | 기여 | 기여 |
+| `source` | 원본 보기 | 원본 보기 | 원본 보기 |
+
+## 은행관리 탭
+
+| 탭 | 이름 |
+| --- | --- |
+| `split` | 정산 내역 |
+| `personal` | 개인 은행 |
+| `sales` | 판매·입찰 |
+| `ledger` | 입출금 |
+| `support` | 지원 |
+| `checks` | 검산 |
+| `warehouse` | 길드창고 |
+
+게임에 따라 `support`(히트2 없음)와 `warehouse`(히트2만)가 빠진다.
+
+## 경로
+
+| 경로 | 메서드 | 역할(코드) | 작업 → 역할 | 설명(파일 머리 주석) |
+| --- | --- | --- | --- | --- |
+| `/admin/usage` | GET | — | — | — |
+| `/g/[guild]/approve` | POST | 총무, 승인자 | — | — |
+| `/g/[guild]/auctions/[id]/live` | GET | — | — | — |
+| `/g/[guild]/auctions` | POST | 총무 | `cancel`; `close`; `extend`; `open` | — |
+| `/g/[guild]/bank` | GET | — | — | — |
+| `/g/[guild]/bids` | POST | 구성원, 총무, 승인자 | `place`; `withdraw` | — |
+| `/g/[guild]/chat` | POST | 구성원, 총무, 승인자 | — | — |
+| `/g/[guild]/connect` | POST | — | — | — |
+| `/g/[guild]/deliveries` | POST | — | `confirm` → 승인자; `done` → 총무; `undo` → 총무 | 아이템 전달 (F3). done/undo: operator after handing the item over in game. confirm: a different approver. No ledger change. |
+| `/g/[guild]/intake` | GET, POST | 총무 | `commit`; `decide`; `place`; `template` | — |
+| `/g/[guild]/invites` | POST | 총무 | — | — |
+| `/g/[guild]/opening` | POST | — | `approve` → 승인자; `reject` → 승인자 | 시작 잔액 (sheet balances → ledger). approve/reject: an approver who did not propose it. |
+| `/g/[guild]` | GET | — | — | — |
+| `/g/[guild]/raid` | GET | — | — | — |
+| `/g/[guild]/roster` | POST | — | `approve_candidate` → 총무; `candidate` → 총무, 승인자; `confirm` → 총무; `record` → 총무; `reject_candidate` → 총무; `set` → 총무 | 명단 기록 (D84 ②). - record: operator writes who was present without a reward (event + participation, no draft). - set: operator edits a draft roster; unapproved drafts are recalculated the same way. - confirm: operator locks the roster. Approval of that event's settlement needs this. - candidate: opera |
+| `/g/[guild]/screenshot/confirm` | POST | 총무 | — | — |
+| `/g/[guild]/screenshot` | POST | 총무 | — | — |
+| `/g/[guild]/tonight` | POST | 총무 | — | — |
+| `/g/[guild]/withdrawals` | POST | — | `cancel` → 구성원, 총무, 승인자; `confirm` → 승인자; `process` → 총무; `reject` → 총무; `request` → 구성원, 총무, 승인자 | 출금 요청 (F3, D76). request/cancel: any member for their own character. process/reject: operator (after paying in game). confirm: a different approver. |
+| `/health` | GET | — | — | — |
+| `/invite/[token]` | GET | — | — | — |
+| `/invite` | POST | — | — | — |
+| `/login/discord` | GET | — | — | — |
+| `/logout` | POST | — | — | — |
+| `/logout-all` | POST | — | — | — |
+| `/` | GET | — | — | — |
+
+## 테스트 목록 (260개 이름)
+
+테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
+
+<details><summary><code>product/service/test_face_bank.py</code> · 13</summary>
+
+- test_personal_tab_shows_own_balance_and_form
+- test_withdrawal_request_over_balance_is_refused
+- test_withdrawal_open_requests_reserve_balance
+- test_withdrawal_process_creates_one_negative_ledger_entry
+- test_withdrawal_reject_needs_reason_and_keeps_ledger
+- test_withdrawal_confirm_by_approver_only
+- test_member_cannot_process_or_see_others
+- test_cancel_only_own_requested
+- test_other_guild_cannot_touch_zeus_bank
+- test_item_delivery_only_for_closed_auction_and_idempotent
+- test_opening_balance_needs_different_approver
+- test_tasks_area_operator_only
+- test_settlements_grouped_by_week_with_kind_badge
+
+</details>
+
+<details><summary><code>product/service/test_face_bids.py</code> · 11</summary>
+
+- test_member_sees_bid_form_without_operator_controls
+- test_operator_sees_open_and_close
+- test_non_eligible_bid_is_refused
+- test_ui_bid_sealed_before_close
+- test_fold375_present_in_shipped_css
+- test_ui_bid_card_has_no_explanatory_text
+- test_ui_raid_confirm_auto_opens_auction_for_graded_items
+- test_ui_raid_confirm_does_not_open_unresolved_item
+- test_ui_raid_confirm_draft_survives_auction_failure
+- test_ui_bid_operator_listed_item_opens_one_auction
+- test_ui_bid_member_has_no_open_controls
+
+</details>
+
+<details><summary><code>product/service/test_face_content_kind.py</code> · 7</summary>
+
+- test_siege_uses_same_draft_and_approval_flow
+- test_siege_author_cannot_approve
+- test_siege_and_boss_use_identical_split
+- test_unknown_content_kind_is_rejected
+- test_member_cannot_post_siege
+- test_raids_and_split_rows_show_content_kind
+- test_reward_area_label_and_wizard_toggle
+
+</details>
+
+<details><summary><code>product/service/test_face_intake.py</code> · 6</summary>
+
+- test_operator_intake_screen_has_s8_copy
+- test_upload_keeps_formula_text_and_commit_with_unplaced_fails
+- test_csv_xls_and_oversize_never_reach_parser
+- test_member_cannot_post_intake
+- test_synthetic_guild_preview_groups_and_never_posts_amount
+- test_unplaced_tabs_keep_commit_disabled
+
+</details>
+
+<details><summary><code>product/service/test_face_participation.py</code> · 9</summary>
+
+- test_member_sees_own_participation_history
+- test_operator_sees_roster_names_and_form
+- test_roster_record_saves_without_draft
+- test_roster_record_refusals
+- test_participation_without_reward_is_roster_only
+- test_draft_roster_edit_then_confirm_locks
+- test_roster_actions_are_operator_only
+- test_new_member_needs_operator_approval
+- test_manual_candidate_and_exact_name_guard
+
+</details>
+
+<details><summary><code>product/service/test_next_face.py</code> · 67</summary>
+
+- test_static_url_digits_are_ignored_and_payload_digits_remain
+- test_entry_lists_roles_without_amounts
+- test_discord_login_returns_home
+- test_member_home_has_status_and_no_forms
+- test_member_any_area_period_hides_operator_forms
+- test_home_and_bank_do_not_share_lists
+- test_guild_tabs_sort_and_missing_combat
+- test_bank_tabs_and_check_copy
+- test_memo_has_list_and_review_without_amounts
+- test_ui_memo_rows_show_source_and_date
+- test_ui_memo_grouped_by_sheet_and_folded
+- test_ui_memo_id_like_title_not_shown
+- test_ui_memo_no_amount_and_staff_hidden
+- test_ui_power_intake_copy_trimmed
+- test_period_switch_keeps_posted_chip_and_filters_rows
+- test_operator_raid_records_attendance_and_shows_draft_preview
+- test_member_tonight_post_is_refused_without_amounts
+- test_unconnected_operator_sees_connect_not_tonight
+- test_operator_rules_is_placeholder
+- test_ui_rules_placeholder_has_no_fake_save
+- test_operator_power_has_screenshot_drop
+- test_operator_screenshot_read_and_confirm
+- test_operator_combat_power_confirm_inserts_snapshots
+- test_screenshot_pdf_is_rejected_before_read
+- test_member_screenshot_post_is_refused
+- test_ui_screenshot_unresolved_blocks_confirm_if_required
+- test_ui_screenshot_preview_disposed
+- test_ui_raid_wizard_single_drop_and_toggle
+- test_ui_raid_wizard_steps_and_hidden_backend_fields
+- test_ui_raid_combined_confirm_makes_one_draft
+- test_ui_raid_combined_confirm_member_refused
+- test_ui_raid_combined_confirm_unknown_name_not_invented
+- test_ui_raid_combined_keeps_legacy_confirm
+- test_ui_no_draft_for_member
+- test_operator_convert_loads_a_matching_workbook_without_names
+- test_live_frame_maps_areas_and_keeps_checks_off_the_ledger
+- test_approver_desk_and_creator_cannot_approve
+- test_ui_approval_creator_forbidden
+- test_chat_refuses_approval_and_answers_from_slots
+- test_ui_chat_context_and_focus
+- test_other_guild_has_no_zeus_amounts
+- test_server_binds_loopback_only
+- test_no_session_hides_non_demo_guild
+- test_demo_guild_is_readable_without_session_and_refuses_writes
+- test_member_operator_posts_are_forbidden
+- test_invite_is_one_time_and_sets_session_without_raw_token_in_redirect
+- test_session_cookie_cannot_read_another_guild
+- test_logout_revokes_session
+- test_security_headers_and_period_prefetch
+- test_shipped_css_uses_v07_tokens
+- test_ui_tokens_and_focus_states
+- test_ui_shell_navigation_preserves_period_and_role
+- test_ui_home_missing_value_not_zero_and_no_draft
+- test_ui_home_groups_bundle_metric_and_list
+- test_ui_home_tabs_present_and_all_groups_rendered
+- test_ui_home_member_safe_unchanged
+- test_ui_roster_filter_does_not_change_values
+- test_ui_source_is_read_only
+- test_ui_roster_drawer_escape_returns_focus
+- test_ui_bank_pending_amount_not_in_member_response
+- test_ui_bank_check_not_ledger
+- test_ui_unplaced_sheet_cannot_complete
+- test_ui_import_preserves_source_and_denies_member
+- test_admin_usage_is_404_without_session_or_guild_role
+- test_admin_usage_totals_match_fixture_rows
+- test_admin_usage_html_has_no_prompt_image_result
+- test_admin_usage_css_has_mobile_fold
+
+</details>
+
+<details><summary><code>product/face/lib/bank-display.test.mjs</code> · 3</summary>
+
+- public bank rows keep provided fields and drop pending amounts
+- checks rows never carry amounts even when posted
+- bank totals helper does not sum supplied values
+
+</details>
+
+<details><summary><code>product/face/lib/bids/auto-open.test.mjs</code> · 6</summary>
+
+- auctionArgsFromLoot maps sale to start and empty sale to 0
+- shouldAutoOpenLoot only allows recorded graded items
+- listedLoot hides rows that already have an auction
+- ruleBadgeLabel is empty for the default rule
+- autoOpenGradedLoot opens graded items once and skips unresolved
+- autoOpenGradedLoot keeps going when one open fails
+
+</details>
+
+<details><summary><code>product/face/lib/bids/rules.test.mjs</code> · 0</summary>
+
+
+</details>
+
+<details><summary><code>product/face/lib/content-kind.test.mjs</code> · 6</summary>
+
+- content kinds are exactly boss and siege (D84 one category)
+- parseContentKind defaults to boss and refuses anything else
+- labels come from one place
+- wizard defaults to boss, switches to siege, ignores unknown
+- fixture store refuses an unknown content kind before writing
+- siege and boss drafts use the identical split path (no siege-only rule)
+
+</details>
+
+<details><summary><code>product/face/lib/data/bank-fixture.test.mjs</code> · 6</summary>
+
+- a member can only request from their own character and within balance
+- open requests reserve the balance
+- processing writes exactly one negative withdrawal ledger row; only the operator processes
+- confirmation is by an approver who did not process it
+- rejection needs a reason and leaves the ledger untouched
+- opening balances: proposer cannot approve, one batch per guild
+
+</details>
+
+<details><summary><code>product/face/lib/data/face-read.test.mjs</code> · 8</summary>
+
+- fixture faceRead payloads for every area/tab match the contract
+- member payload has no settlement_lines, draft fields, or non-posted amounts
+- fail payloads 401/404 still match the contract
+- postgres faceRead issues exactly one statement and does not begin a transaction
+- operator faceRead is still one postgres statement and carries staff pending runs
+- Server-Timing formatter prints db duration and statement count
+- D84: raids rows, split rows, and pending runs carry content_kind
+- D84: a raids row without content_kind fails the contract
+
+</details>
+
+<details><summary><code>product/face/lib/data/fixture.test.mjs</code> · 4</summary>
+
+- fixture store keeps memberships and demo guild
+- usage totals match the fixture rows for the period
+- only the synthetic admin isAdmin and guild roles are not
+- member cannot pass operator role check
+
+</details>
+
+<details><summary><code>product/face/lib/data/live-payload.test.mjs</code> · 1</summary>
+
+- live memo notes carry date and source without amount
+
+</details>
+
+<details><summary><code>product/face/lib/data/postgres.test.mjs</code> · 4</summary>
+
+- every postgres transaction sets local role guildops_app before app.user_id
+- postgres store exposes admin usage methods
+- postgres store calls invoker split functions
+- session and invite steps call definer functions and skip table grants
+
+</details>
+
+<details><summary><code>product/face/lib/data/session.test.mjs</code> · 11</summary>
+
+- raw invite and session tokens are stored only as hashes
+- expired or revoked session is the same as no session
+- member of guild A cannot read guild B
+- invite redeemed twice is refused and expired invite is refused
+- production mode ignores ?role=operator
+- demo guild is readable without a session and writes are refused
+- guild roles and missing session cannot open admin usage
+- production mode ignores ?admin=1
+- no session on a non-demo guild is 401
+- production cookie options stay secure even with GUILDOPS_FACE_DEV_ROLE=1
+- same-origin CSRF accepts matching Origin and rejects a different host
+
+</details>
+
+<details><summary><code>product/face/lib/data/splits.test.mjs</code> · 6</summary>
+
+- 100 among 3 equal is 33 each and guild remainder 1
+- power split with a missing power raises missing_power
+- custom pct summing 99 raises pct_not_100
+- unknown sheet formula raises formula_unresolved
+- weighted participation and power uses input-cell weights
+- power split floors shares and leaves guild remainder
+
+</details>
+
+<details><summary><code>product/face/lib/display.test.mjs</code> · 3</summary>
+
+- member memo list hides staff notes and keeps public titles
+- memo body and review source render only when supplied
+- memoTitle keeps Korean and mixed time text, hides id-like tokens
+
+</details>
+
+<details><summary><code>product/face/lib/games/week.test.mjs</code> · 5</summary>
+
+- no reset value falls back to Monday 00:00 KST and is unverified
+- boundary just before and just after a synthetic Thursday 05:00 reset
+- the same moment lands in different weeks for different game resets
+- groupByWeek orders weeks newest first and keeps rows
+- game resets stay null until confirmed
+
+</details>
+
+<details><summary><code>product/face/lib/hardening.test.mjs</code> · 8</summary>
+
+- GET /invite does not redeem and HTML has no token; POST needs the invite cookie
+- next headers include CSP frame-ancestors none, nosniff, Permissions-Policy, HSTS
+- operator invite form has no staff roles; admin form does
+- intake action with another guild's intake_id is not found
+- connect is 404 on Vercel and spawned env has no unexpected keys
+- operator extras map pending runs from payload.staff
+- payload cache skips errors and staff payloads
+- a png-named jpeg file is stored as jpeg
+
+</details>
+
+<details><summary><code>product/face/lib/home-groups.test.mjs</code> · 4</summary>
+
+- splitVisibleRows with no rows leaves rest empty
+- splitVisibleRows at or below the limit leaves rest empty
+- splitVisibleRows above the limit keeps the extra rows in rest
+- splitVisibleRows does not mutate the original rows
+
+</details>
+
+<details><summary><code>product/face/lib/intake/calc_graph.test.mjs</code> · 10</summary>
+
+- vector roles and areas match for the synthetic guild workbook
+- no-formula unknown tabs stay unplaced
+- a result tab is never placed on bank ledger
+- a tab referenced by formulas is not classified none
+- python and js agree on every vector
+- quoted unquoted escaped indirect and external refs
+- buildCalcGraph records edges flags and cell counts
+- 73 real structure tabs match expected roles and areas
+- python and js agree on all 73 real tabs
+- exceljs synthetic workbook round-trip keeps calc roles
+
+</details>
+
+<details><summary><code>product/face/lib/intake/classify.test.mjs</code> · 3</summary>
+
+- classifyTabs keeps unknown unplaced and does not pick source
+- sheet merge names land in the document areas
+- python classify_any and js classifyTabs agree on sheet merge plus unknowns
+
+</details>
+
+<details><summary><code>product/face/lib/intake/parse.test.mjs</code> · 5</summary>
+
+- csv xls and oversized uploads are rejected before parse
+- parseWorkbook keeps cached values and formula text
+- fixture stores parsed cells and refuses unplaced commit and silent roster
+- zip with a 1GB declared entry is rejected before exceljs load
+- a 6000-row sheet is stored at 5000 rows and marked truncated
+
+</details>
+
+<details><summary><code>product/face/lib/participation.test.mjs</code> · 6</summary>
+
+- ratioText shows n/of and never invents a zero
+- participation tab is 명단 기록 for staff and 참여 내역 for members
+- roster-only: no items and no sale means no draft
+- member reads own attendance and counts, never other names
+- operator reads the roster names per event
+- a roster-only record shows in 명단 기록 and makes no draft
+
+</details>
+
+<details><summary><code>product/face/lib/plan20b.test.mjs</code> · 6</summary>
+
+- vercel.json pins functions to sin1 and keeps nextjs
+- area nav and tabs use next/link with data-nav markers
+- period and tab links disable prefetch; area links do not force true
+- write routes call revalidateTag via invalidateGuild
+- auction live route sends Cache-Control no-store and is force-dynamic
+- router cache staleTimes and authenticated HTML headers are set
+
+</details>
+
+<details><summary><code>product/face/lib/raid-wizard.test.mjs</code> · 6</summary>
+
+- mergeReads uses the toggle kind and accumulates the same kind
+- mergeReads keeps participation and item reads independent of response.kind
+- unknown names stay unknown and are not invented in confirm fields
+- canAdvance enables next when a read exists or reading is off
+- toConfirmFields ships row_kind and sale_minor and skips empty participation
+- wizard client reads json over fetch and does not keep a photo preview
+
+</details>
+
+<details><summary><code>product/face/lib/roster-filter.test.mjs</code> · 3</summary>
+
+- public roster rows keep provided fields and drop extras
+- roster filter does not change values and empty query restores the list
+- missing combat stays unlinked and class choices come from current rows
+
+</details>
+
+<details><summary><code>product/face/lib/roster-states.test.mjs</code> · 6</summary>
+
+- a draft roster blocks approval; confirming the roster allows it
+- editing a draft roster recalculates the unapproved draft with the same method and budget
+- a confirmed roster is locked
+- roster edits refuse unknown or other-guild characters and empty rosters
+- a new member enters only by operator approval, exact names only
+- a rejected candidate never becomes a character
+
+</details>
+
+<details><summary><code>product/face/lib/screenshot/confirm.test.mjs</code> · 6</summary>
+
+- rowsFromForm keeps row_kind and sale_minor
+- raid confirm makes one draft from participation and loot rows
+- raid confirm skips unknown names and does not invent people
+- legacy participation loot and combat_power confirm still write separately
+- raid confirm auto-opens one auction per graded item
+- raid confirm draft survives auction open failure
+
+</details>
+
+<details><summary><code>product/face/lib/screenshot/read.test.mjs</code> · 16</summary>
+
+- deletes the temp file after a successful claude_cli read
+- deletes the temp file after a failed claude_cli read
+- fixture dump after confirm does not contain image bytes or base64
+- grade outside the profile is nulled and marked unsure
+- unknown name does not create a character
+- approve-all extra fields are dropped and confirm does not post the ledger
+- every model call writes a usage log row including errors
+- pdf and oversized images never reach the model
+- combat power confirm inserts a snapshot and keeps the previous one
+- prompt has roster names and no amounts
+- parseCliStdout prefers structured_output
+- 375px drop zone has a photo upload label
+- jpeg bytes named png sniff as jpeg; text png and huge png header are refused
+- claude argv scopes Read to the temp file and lists disallowed tools
+- off backend makes no model call, writes no usage row, and says reading is off
+- a CLI permission denial is a failed read, not an empty success
+
+</details>
+
+<details><summary><code>product/face/lib/screenshot-drop.test.mjs</code> · 2</summary>
+
+- screenshot drop keeps native multipart post and immediate submit
+- raid and power keep layout titles and native drop forms
+
+</details>
+
+<details><summary><code>product/face/lib/usage.test.mjs</code> · 3</summary>
+
+- recordModelCall maps claude json usage fields and stores a row
+- recordModelCall maps Anthropic SDK usage
+- recordModelCall with prompt or image throws
+
+</details>
+

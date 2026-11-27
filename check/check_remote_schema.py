@@ -16,12 +16,12 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SQLITE_SCHEMA = ROOT / "schema" / "draft" / "schema.sql"
-PRISMA_SCHEMA = ROOT / "prisma" / "schema.prisma"
-APPLY_SQL = ROOT / "schema" / "review" / "apply.sql"
-PACKET = ROOT / "schema" / "review" / "PACKET.md"
-GAPS = ROOT / "sources" / "docs" / "SERVICE_GAPS.md"
-HUMAN_APPROVED = ROOT / "schema" / "review" / "HUMAN_APPROVED"
+SQLITE_SCHEMA = ROOT / "examples" / "db" / "draft" / "schema.sql"
+PRISMA_SCHEMA = ROOT / "product" / "db" / "prisma" / "schema.prisma"
+APPLY_SQL = ROOT / "examples" / "db" / "review" / "apply.sql"
+PACKET = ROOT / "examples" / "db" / "review" / "PACKET.md"
+GAPS = ROOT / "wiki" / "sources" / "docs" / "SERVICE_GAPS.md"
+HUMAN_APPROVED = ROOT / "examples" / "db" / "review" / "HUMAN_APPROVED"
 
 ALLOWED_PROJECT = "ax-guildops"
 FORBIDDEN_PROJECTS = frozenset({"aheyabaraya_prod"})
@@ -168,7 +168,7 @@ def token_file_reasons(root: Path = ROOT) -> list[str]:
 
 
 def human_approval_file_reasons(root: Path = ROOT) -> list[str]:
-    marker = root / "schema" / "review" / "HUMAN_APPROVED"
+    marker = root / "examples" / "db" / "review" / "HUMAN_APPROVED"
     if marker.is_file():
         return ["human_approved_marker_present"]
     return []
@@ -196,18 +196,18 @@ def sqlite_opens_draft(schema_path: Path = SQLITE_SCHEMA) -> list[str]:
 def evaluate(root: Path = ROOT) -> list[str]:
     reasons: list[str] = []
     try:
-        sqlite_sql = (root / "schema" / "draft" / "schema.sql").read_text(encoding="utf-8")
-        prisma_text = (root / "prisma" / "schema.prisma").read_text(encoding="utf-8")
-        apply_sql = (root / "schema" / "review" / "apply.sql").read_text(encoding="utf-8")
-        packet_text = (root / "schema" / "review" / "PACKET.md").read_text(encoding="utf-8")
-        gaps_text = (root / "sources" / "docs" / "SERVICE_GAPS.md").read_text(encoding="utf-8")
+        sqlite_sql = (root / "examples" / "db" / "draft" / "schema.sql").read_text(encoding="utf-8")
+        prisma_text = (root / "product" / "db" / "prisma" / "schema.prisma").read_text(encoding="utf-8")
+        apply_sql = (root / "examples" / "db" / "review" / "apply.sql").read_text(encoding="utf-8")
+        packet_text = (root / "examples" / "db" / "review" / "PACKET.md").read_text(encoding="utf-8")
+        gaps_text = (root / "wiki" / "sources" / "docs" / "SERVICE_GAPS.md").read_text(encoding="utf-8")
     except OSError:
         return ["packet_unreadable"]
     reasons.extend(alignment_reasons(sqlite_sql, prisma_text, apply_sql, packet_text))
     reasons.extend(gap_reasons(gaps_text))
     reasons.extend(token_file_reasons(root))
     reasons.extend(human_approval_file_reasons(root))
-    reasons.extend(sqlite_opens_draft(root / "schema" / "draft" / "schema.sql"))
+    reasons.extend(sqlite_opens_draft(root / "examples" / "db" / "draft" / "schema.sql"))
     gate = apply_remote(ALLOWED_PROJECT, False)
     if gate["applied"] or "human_packet_required" not in gate["reasons"]:
         reasons.append("default_apply_not_refused")

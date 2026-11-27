@@ -7,7 +7,7 @@
 ## 읽을 것
 
 - `ax-agent/model-context/applications/guildops-service.json`
-- `model-context/contracts/mapping-proposal.foundation-0.3.1.json`
+- `ax-agent/feature-context/contracts/mapping-proposal.foundation-0.3.1.json`
 - `AGENTS.md`
 
 ## 읽지 말 것
@@ -24,7 +24,7 @@
 
 - `guildops-service.json`의 `structure_amount_effect`와 출력의 `amount_effect`가 같은가. GuildOps에서는 `none`인가.
 - 허용 목록 밖의 표를 이 노드가 새로 만들지 않았는가. 금액 승인을 이 노드가 하지 않았는가.
-- GuildOps에서 매핑 제안 문구가 필요할 때만 제품 팩 `mapping`을 `./bin/grok-feature mapping`으로 따로 부른다. 지금 이 출력이 그 호출을 요구하는가. 팩 본문은 이 파일에 없다.
+- GuildOps에서 매핑 제안 문구가 필요할 때만 제품 팩 `mapping`을 `./product/bin/grok-feature mapping`으로 따로 부른다. 지금 이 출력이 그 호출을 요구하는가. 팩 본문은 이 파일에 없다.
 - 대시보드 목적지가 명단·이번 주·기여·은행·검토 다섯을 넘지 않는가. 전투력 필드의 `amount_effect`가 `none`인가. 원본 탭을 화면 메뉴로 올리지 않고 병합 시트만 허용하는가.
 - 1차 목록 밖 시트의 목적지가 `remainder_clusters`의 다섯 장 안인가. 보스 참여와 분배·아이템은 이번 주 한 화면인가. 지원과 검산과 길드창고는 은행인가. 보스탈것은 검토의 메모인가. 전투력 체크를 새 표로 다시 열지 않았는가. 원본 시트 열람을 첫 화면으로 두지 않았는가.
 
@@ -81,7 +81,7 @@
       ]
     },
     "recommendation": {
-      "text": "Set amount_effect to none and call ./bin/grok-feature mapping only when a mapping proposal is required.",
+      "text": "Set amount_effect to none and call ./product/bin/grok-feature mapping only when a mapping proposal is required.",
       "evidence_ids": [
         "e1"
       ]

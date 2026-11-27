@@ -8,15 +8,15 @@ GuildOps를 게임 스킨이 아닌 **Modern Guild Workspace**로 정리한다. 
 ### 잠금과 우선순위
 - 기존 내 현황 → 길드관리 → 은행관리 → 기타메모, 역할별 메뉴, 기간 1일/7일/1달 기본 7일 유지. D52–D65 및 최신 보안 변경 우선. DB, SQL, 엔진, RLS, 승인, 입찰 규칙, AI 스키마, 권한, 원장, 모델 계약은 범위 제외.
 - 사용자 동의 범위는 시각 방향. 컬러 상태 대비, 세부 치수, 컴포넌트 추출은 이 계획의 구현 기본값이며 실제 브라우저 확인 후 채택 기록. 신규 기능(검색 서버, 길드/캐릭터 전환, 이력 데이터, AI 좌표, 자연어 명령, 규칙 편집)이 없다면 placeholder/미지원 표시 또는 숨김. 새로운 API/가짜 버튼 금지.
-- 현재 `WorkBody`의 `rules`는 `PlaceholderArea`. 기존 `TopBar`의 길드/캐릭터는 표시용 pill. `faceRead`는 작업 화면당 한 번, 홈과 은행 응답 분리. `face/features/shell/view.js`가 기존 Home/Guild/Bank/Memo/Staff/Intake/Bid를 연결한다. `face/lib/query.js`의 role/area/tab/period 계약과 서버의 `requireGuildRole` 유지.
+- 현재 `WorkBody`의 `rules`는 `PlaceholderArea`. 기존 `TopBar`의 길드/캐릭터는 표시용 pill. `faceRead`는 작업 화면당 한 번, 홈과 은행 응답 분리. `product/face/features/shell/view.js`가 기존 Home/Guild/Bank/Memo/Staff/Intake/Bid를 연결한다. `product/face/lib/query.js`의 role/area/tab/period 계약과 서버의 `requireGuildRole` 유지.
 - 기존 v0.7 문서에는 과거 스샷 근거를 표시하는 문구가 있지만 D61은 이미지 비저장이다. 실제 화면은 확인된 줄/출처/시각만 보여주고, 원본 미리보기는 현재 브라우저 처리 세션에서만. 사용자 실데이터를 이 계획 및 캡처에 포함하지 않는다.
 
 ## 1. 시작 방법
-ZIP을 저장소 루트에 덮어쓰기 전에 목록을 확인한다. 이 패키지는 `goals/ui-redesign-master.md`, `goals/plans/ui-*.md`, `sources/references/ui-redesign/` 신규 경로만 제공한다. 기존 파일과 충돌 시 자동 덮어쓰기 금지. `README-START.md`는 패키지 안내로만 사용. 기존 AGENTS 문서를 먼저 읽고 main과 로컬 diff를 확인한다. 별도 worktree/branch 권장, 기존 작업 손대지 않음.
+ZIP을 저장소 루트에 덮어쓰기 전에 목록을 확인한다. 이 패키지는 `goals/ui-redesign-master.md`, `goals/plans/ui-*.md`, `wiki/sources/references/ui-redesign/` 신규 경로만 제공한다. 기존 파일과 충돌 시 자동 덮어쓰기 금지. `README-START.md`는 패키지 안내로만 사용. 기존 AGENTS 문서를 먼저 읽고 main과 로컬 diff를 확인한다. 별도 worktree/branch 권장, 기존 작업 손대지 않음.
 
 ### 역할
 - 감독자(로컬 Luna High 또는 사용 가능한 고수준 모델): UI-01 기준선·공개 레퍼런스 캡처, 각 단계 디자인 규격/검증/후속 brief. 로컬 Computer Use가 실제 사용 가능할 때만. 접근할 수 없는 화면은 미확인 기록; 모델명이 해당 환경에 없으면 사용 가능한 모델을 명시.
-- 구현자: 저장소 D60 그대로 Grok 4.6 CLI xhigh (`bin/grok-implement`). UI-02~10의 코드 작업을 한 문서씩 위임. UI-01/11/12는 감독자 중심, 수정 필요 시 해당 brief 위임.
+- 구현자: 저장소 D60 그대로 Grok 4.6 CLI xhigh (`product/bin/grok-implement`). UI-02~10의 코드 작업을 한 문서씩 위임. UI-01/11/12는 감독자 중심, 수정 필요 시 해당 brief 위임.
 - 최종 결정: 사용자. 방향 재질문 없이 순차 구현 가능하지만 범위 변경/기능 정책/공개 배포/실제 데이터 처리/merge는 별도 승인.
 
 ## 2. 실행 그래프
@@ -62,11 +62,11 @@ flowchart TD
 # 저장소 루트. 실제 환경 변수나 var/를 읽지 말 것.
 git status --short
 git rev-parse HEAD
-# 의존성이 설치되지 않았다면 lockfile과 기존 지침 확인 후 face/에서 설치.
-GUILDOPS_FACE_BACKEND=fixture GUILDOPS_FACE_DEV_ROLE=1 GUILDOPS_FACE_LIVE=0 ./bin/guildops-face
+# 의존성이 설치되지 않았다면 lockfile과 기존 지침 확인 후 product/face/에서 설치.
+GUILDOPS_FACE_BACKEND=fixture GUILDOPS_FACE_DEV_ROLE=1 GUILDOPS_FACE_LIVE=0 ./product/bin/guildops-face
 # 별도 터미널: http://127.0.0.1:3456/ 에서 fixture 역할 진입 링크 확인
 # 한 단계씩 위임 (01 완료 후)
-./bin/grok-implement goals/plans/ui-02-design-system.md
+./product/bin/grok-implement goals/plans/ui-02-design-system.md
 # 이후 각 단계 파일명으로 동일하게 실행
 ```
 Grok wrapper는 `goals/plans/*.md`를 받는다. 외부/로컬 스크린샷, 실제 xlsx, var/, .env는 입력에 넣지 않는다. 감독자는 이미지에서 확인한 구체적 UI 관찰만 텍스트로 계획에 기록한다. Work/Computer Use를 쓸 경우에도 로컬 접근 불가면 사용자의 로컬 도구로 전환한다. 브라우저 세션/계정/프로덕션 자료 접근을 자동으로 요구하지 않는다.
@@ -75,8 +75,8 @@ Grok wrapper는 `goals/plans/*.md`를 받는다. 외부/로컬 스크린샷, 실
 ```sh
 python3 check/check_pr_docs.py
 python3 check/check_mapping_proposal.py
-python3 -m unittest service.test_pipeline
-python3 -m unittest service.test_next_face
+python3 -m unittest product.service.test_pipeline
+python3 -m unittest product.service.test_next_face
 (cd face && npm run test)
 (cd face && npm run build)
 ```
@@ -99,10 +99,10 @@ next_plan: UI-NN
 Gate: 시각 확인(계층, 대비, 레이아웃), 동작 확인(실제 route/actions), 보안 확인(역할/금액/데이터 경계), 기존 테스트 비교. 실패 시 동일 단계 수정. 실데이터를 필요로 하는 검증은 `blocked_external`로 별도 기록한다. 문서만으로 통과 주장 금지.
 
 ## 5. 시각 규격·레퍼런스
-- [디자인 규격](../sources/references/ui-redesign/DESIGN_SPEC.md) — 치수, typography, state, responsive, 접근성, 컴포넌트 규칙
-- [페이지 레이아웃 초안](../sources/references/ui-redesign/wireframes/layout-spec.html) — 자체 제작 정적 스펙, 합성 데이터, 구현 코드 아님
-- [레퍼런스 이미지·링크 목록](../sources/references/ui-redesign/README.md) · [HTML board](../sources/references/ui-redesign/reference-board.html) · [manifest](../sources/references/ui-redesign/manifest.json)
-- [로컬 캡처 프로토콜](../sources/references/ui-redesign/CAPTURE_PROTOCOL.md)
+- [디자인 규격](../wiki/sources/references/ui-redesign/DESIGN_SPEC.md) — 치수, typography, state, responsive, 접근성, 컴포넌트 규칙
+- [페이지 레이아웃 초안](../wiki/sources/references/ui-redesign/wireframes/layout-spec.html) — 자체 제작 정적 스펙, 합성 데이터, 구현 코드 아님
+- [레퍼런스 이미지·링크 목록](../wiki/sources/references/ui-redesign/README.md) · [HTML board](../wiki/sources/references/ui-redesign/reference-board.html) · [manifest](../wiki/sources/references/ui-redesign/manifest.json)
+- [로컬 캡처 프로토콜](../wiki/sources/references/ui-redesign/CAPTURE_PROTOCOL.md)
 
 ## 6. 최종 Definition of Done
 1. 핵심 화면 전부 사용 가능, 모바일 375px에서 body overflow 없음, 라이트/다크, 접근성 기준 검증. 실제 미지원 기능은 명시하고 가짜 동작 없음.

@@ -9,10 +9,10 @@
   3. 시간은 고르지 않는다. 마감은 지금처럼 길드 정책값(`guild_policies.auction_hours`, 기본 24)을 쓴다. **SQL은 바꾸지 않는다.**
 
 ## 지금 코드 (바꾸기 전에 읽는다)
-- `face/features/bid/view.js` — 총무용 큰 폼 `#auction-open`과 경매 카드. 카드마다 `dl.meta`(등급·시작가·마감·자격·우선 규칙), 규칙 문장 3줄, 힌트 문장.
-- `face/app/g/[guild]/auctions/route.js` — `action=open|close|extend|cancel`. `open`은 `store.openAuction({guildId,eventId,lootId,item,category,qty,startMinor,actorId})`.
-- `face/lib/screenshot/confirm.js` — `confirmRead`가 `store.recordAttendance`를 불러 참여·아이템을 기록한다(`kind=raid` 합본은 UI-14에서 추가됨). **`recordAttendance`가 만든 이벤트 id와 아이템(loot) id를 돌려주는지 먼저 확인한다.** 돌려주지 않으면 스토어(`face/lib/data/*`)에서 **반환값만 더한다**(동작 변경 없음). 새 DB 함수는 만들지 않는다.
-- `face/lib/data/bids-fixture.js`·`bids-postgres.js` — `openAuction`. 픽스처는 마감 24시간. 포스트그레스는 길드 정책값.
+- `product/face/features/bid/view.js` — 총무용 큰 폼 `#auction-open`과 경매 카드. 카드마다 `dl.meta`(등급·시작가·마감·자격·우선 규칙), 규칙 문장 3줄, 힌트 문장.
+- `product/face/app/g/[guild]/auctions/route.js` — `action=open|close|extend|cancel`. `open`은 `store.openAuction({guildId,eventId,lootId,item,category,qty,startMinor,actorId})`.
+- `product/face/lib/screenshot/confirm.js` — `confirmRead`가 `store.recordAttendance`를 불러 참여·아이템을 기록한다(`kind=raid` 합본은 UI-14에서 추가됨). **`recordAttendance`가 만든 이벤트 id와 아이템(loot) id를 돌려주는지 먼저 확인한다.** 돌려주지 않으면 스토어(`product/face/lib/data/*`)에서 **반환값만 더한다**(동작 변경 없음). 새 DB 함수는 만들지 않는다.
+- `product/face/lib/data/bids-fixture.js`·`bids-postgres.js` — `openAuction`. 픽스처는 마감 24시간. 포스트그레스는 길드 정책값.
 
 ## 작업 A — 입찰 화면 간단하게
 **지울 것(설명성 문장):**
@@ -55,7 +55,7 @@
   - `test_ui_bid_operator_listed_item_opens_one_auction` — `올라온 아이템` 줄의 버튼 POST가 경매 하나만 열고 그 줄은 사라진다. 이미 열린 아이템이 다시 나오면 실패한다.
   - `test_ui_bid_member_has_no_open_controls` — 구성원·승인자는 올라온 아이템 목록과 경매 열기가 없다.
   - JS: 필요한 순수 함수(아이템→경매 인자 변환 등)의 테스트.
-- 기존 모든 테스트 통과: `service.test_next_face`, `service.test_face_bids`, 입찰 관련 기존 테스트 전부(`test_approver_desk…`, 추첨·동률·봉인), `cd face && npm run test`, `npm run build`, `python3 check/check_v07_schema.py`(SQL 변경 없음 확인), `python3 check/check_pr_docs.py`, `python3 check/check_mapping_proposal.py`.
+- 기존 모든 테스트 통과: `product.service.test_next_face`, `product.service.test_face_bids`, 입찰 관련 기존 테스트 전부(`test_approver_desk…`, 추첨·동률·봉인), `cd face && npm run test`, `npm run build`, `python3 check/check_v07_schema.py`(SQL 변경 없음 확인), `python3 check/check_pr_docs.py`, `python3 check/check_mapping_proposal.py`.
 - 브라우저 시각 확인(1440, 1024, 375 × 라이트·다크)은 감독자가 한다.
 
 ## 금지 범위

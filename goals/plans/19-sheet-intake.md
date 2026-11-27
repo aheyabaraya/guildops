@@ -1,6 +1,6 @@
 # Plan 19 — Sheet intake into three areas with zero missing tabs (parallel run)
 
-**Status: implemented.** Implementer: Grok 4.6, **implementation only**. Structure, names, and rules below are fixed by the verifier; do not redesign them. Decisions: D55, D20, D14. Read `ax-agent/classify_frame.py` (and its test), `sources/docs/SHEET_MERGE.md`, `sources/docs/SCREEN_DESIGN.md` S8, `face/components/areas.js` `IntakeArea`, `face/app/g/[guild]/connect/route.js`.
+**Status: implemented.** Implementer: Grok 4.6, **implementation only**. Structure, names, and rules below are fixed by the verifier; do not redesign them. Decisions: D55, D20, D14. Read `ax-agent/classify_frame.py` (and its test), `wiki/sources/docs/SHEET_MERGE.md`, `wiki/sources/docs/SCREEN_DESIGN.md` S8, `product/face/components/areas.js` `IntakeArea`, `product/face/app/g/[guild]/connect/route.js`.
 
 ## Parallel-run contract (read first)
 
@@ -8,36 +8,36 @@ This plan runs **at the same time** as plan 17 (screenshot read, main checkout) 
 
 - **Create only the new files listed in "Files you create".**
 - **Shared files: only the exact edits in "Allowed edits to shared files".** No reformatting, no reordering, no CSS in `globals.css`.
-- **Do not edit any docs** (`STATUS.md`, `NEXT.md`, `CHANGELOG.md`, `wiki/*`, `sources/docs/*`, `goals/*` except this file's Status line).
-- **Do not edit** `service/v07_apply.py`, `service/test_next_face.py`, `face/lib/data/fixture.js` body, `face/lib/data/postgres.js` body, `face/app/globals.css`, `ax-agent/classify_frame.py` existing behavior (you may add a new function; existing tests must keep passing), `VERSION`.
-- Never read `var/`, real workbooks, screenshots, `.env*`, `supabase/.temp`, tokens, `~/Downloads`. Build synthetic xlsx inside tests only. No remote SQL. No commit/push/deploy.
+- **Do not edit any docs** (`STATUS.md`, `NEXT.md`, `CHANGELOG.md`, `wiki/*`, `wiki/sources/docs/*`, `goals/*` except this file's Status line).
+- **Do not edit** `product/service/v07_apply.py`, `product/service/test_next_face.py`, `product/face/lib/data/fixture.js` body, `product/face/lib/data/postgres.js` body, `product/face/app/globals.css`, `ax-agent/classify_frame.py` existing behavior (you may add a new function; existing tests must keep passing), `VERSION`.
+- Never read `var/`, real workbooks, screenshots, `.env*`, `product/db/supabase/.temp`, tokens, `~/Downloads`. Build synthetic xlsx inside tests only. No remote SQL. No commit/push/deploy.
 
 ## Files you create
 
 | File | Content |
 | --- | --- |
-| `schema/v07/011_sheet_tabs.sql` | tables + functions + RLS below, idempotent, `guildops_v07` only |
+| `product/db/v07/011_sheet_tabs.sql` | tables + functions + RLS below, idempotent, `guildops_v07` only |
 | `ax-agent/intake_rules.json` | the single rule table both classifiers read (see Rules) |
 | `ax-agent/classify_any.py` | `classify_workbook(tab_names: list[str]) -> list[dict]` reading `intake_rules.json`; CLI `python3 ax-agent/classify_any.py name1 name2 …` prints JSON |
 | `ax-agent/test_classify_any.py` | unit tests |
-| `face/lib/intake/classify.js` | `classifyTabs(names)` reading the same `ax-agent/intake_rules.json` (import JSON with `import rules from "../../../ax-agent/intake_rules.json" with { type: "json" }` or copy at build time via a small script — pick one and keep **one** source of truth) |
-| `face/lib/intake/parse.js` | `parseWorkbook(buffer)` with `exceljs`: returns `[{name, rows: [[{v, f}]...], hash}]` where `v` = cached value as string or null, `f` = formula text or null; never recompute; `hash` = sha256 of the tab's canonical JSON |
-| `face/lib/intake/classify.test.mjs`, `face/lib/intake/parse.test.mjs` | `node --test` |
-| `face/lib/data/intake-fixture.js` | `export function intakeFixtureMethods(state)` |
-| `face/lib/data/intake-postgres.js` | `export function intakePostgresMethods(asUser)` |
-| `face/components/IntakeScreen.js` | S8 UI (replaces what `IntakeArea` renders, see edits) |
-| `face/components/IntakeScreen.module.css` | styles with existing tokens; mobile fold under 760px |
-| `face/components/SourceTabs.js` | read-only original view for the guild area `source` tab |
-| `face/app/g/[guild]/intake/route.js` | `POST` upload (multipart) → parse + classify → returns a preview id; `POST` with `action=place` (tab→area changes); `POST` with `action=commit` |
-| `service/test_face_intake.py` | face tests; subclass `service.test_next_face.NextFaceTest` (import it; do not edit it) |
-| `service/test_v07_intake_remote.py` | live tests, skipped unless `GUILDOPS_V07_LIVE=1` |
+| `product/face/lib/intake/classify.js` | `classifyTabs(names)` reading the same `ax-agent/intake_rules.json` (import JSON with `import rules from "../../../ax-agent/intake_rules.json" with { type: "json" }` or copy at build time via a small script — pick one and keep **one** source of truth) |
+| `product/face/lib/intake/parse.js` | `parseWorkbook(buffer)` with `exceljs`: returns `[{name, rows: [[{v, f}]...], hash}]` where `v` = cached value as string or null, `f` = formula text or null; never recompute; `hash` = sha256 of the tab's canonical JSON |
+| `product/face/lib/intake/classify.test.mjs`, `product/face/lib/intake/parse.test.mjs` | `node --test` |
+| `product/face/lib/data/intake-fixture.js` | `export function intakeFixtureMethods(state)` |
+| `product/face/lib/data/intake-postgres.js` | `export function intakePostgresMethods(asUser)` |
+| `product/face/components/IntakeScreen.js` | S8 UI (replaces what `IntakeArea` renders, see edits) |
+| `product/face/components/IntakeScreen.module.css` | styles with existing tokens; mobile fold under 760px |
+| `product/face/components/SourceTabs.js` | read-only original view for the guild area `source` tab |
+| `product/face/app/g/[guild]/intake/route.js` | `POST` upload (multipart) → parse + classify → returns a preview id; `POST` with `action=place` (tab→area changes); `POST` with `action=commit` |
+| `product/service/test_face_intake.py` | face tests; subclass `product.service.test_next_face.NextFaceTest` (import it; do not edit it) |
+| `product/service/test_v07_intake_remote.py` | live tests, skipped unless `GUILDOPS_V07_LIVE=1` |
 
 ## Allowed edits to shared files (exactly these)
 
-1. `face/lib/data/fixture.js`: add `import { intakeFixtureMethods } from "./intake-fixture.js";` at the end of the import block and `...intakeFixtureMethods(state),` as the **last** property of the `store` object in `createFixtureStore`.
-2. `face/lib/data/postgres.js`: add `import { intakePostgresMethods } from "./intake-postgres.js";` after the last import and `...intakePostgresMethods(asUser),` as the **last** property returned by `createPostgresStore`. Append `intake_unplaced_tabs`, `intake_not_operator` to the error-code array in `asUser`.
-3. `face/components/areas.js`: inside `IntakeArea`, replace the function body with `return <IntakeScreen guild={guild} role={role} />;` and add `import { IntakeScreen } from "./IntakeScreen";` at the top. In `GuildArea`, where the `source` tab renders, render `<SourceTabs guild={guild} />` (add its import). Touch nothing else in `areas.js`.
-4. `face/package.json`: add dependency `"exceljs"` (latest 4.x). Let `npm install` update the lockfile.
+1. `product/face/lib/data/fixture.js`: add `import { intakeFixtureMethods } from "./intake-fixture.js";` at the end of the import block and `...intakeFixtureMethods(state),` as the **last** property of the `store` object in `createFixtureStore`.
+2. `product/face/lib/data/postgres.js`: add `import { intakePostgresMethods } from "./intake-postgres.js";` after the last import and `...intakePostgresMethods(asUser),` as the **last** property returned by `createPostgresStore`. Append `intake_unplaced_tabs`, `intake_not_operator` to the error-code array in `asUser`.
+3. `product/face/components/areas.js`: inside `IntakeArea`, replace the function body with `return <IntakeScreen guild={guild} role={role} />;` and add `import { IntakeScreen } from "./IntakeScreen";` at the top. In `GuildArea`, where the `source` tab renders, render `<SourceTabs guild={guild} />` (add its import). Touch nothing else in `areas.js`.
+4. `product/face/package.json`: add dependency `"exceljs"` (latest 4.x). Let `npm install` update the lockfile.
 
 If an edit does not apply cleanly because plan 17 changed the same spot, stop and report.
 
@@ -59,9 +59,9 @@ If an edit does not apply cleanly because plan 17 changed the same spot, stop an
 
 Output per tab: `{tab, area | "unplaced", rule_index | null, status: "proposed", amount_effect: "none"}`. `unplaced` is **never** silently turned into `source`; the operator must choose (`source` is a valid manual choice).
 
-Check (must hold, add a test): every sheet name listed in `sources/docs/SHEET_MERGE.md` tables gets the same area as that document's 병합 column maps to (자기 현황/명단 → guild, 중앙(은행) → bank, 메모 → memo). If a name conflicts, fix the rule order — not the document.
+Check (must hold, add a test): every sheet name listed in `wiki/sources/docs/SHEET_MERGE.md` tables gets the same area as that document's 병합 column maps to (자기 현황/명단 → guild, 중앙(은행) → bank, 메모 → memo). If a name conflicts, fix the rule order — not the document.
 
-## SQL — `schema/v07/011_sheet_tabs.sql`
+## SQL — `product/db/v07/011_sheet_tabs.sql`
 
 ```sql
 create table if not exists guildops_v07.sheet_intakes (
@@ -138,7 +138,7 @@ Store methods (both backends): `createIntake({guildId, actorId, fileName, workbo
 
 ```sh
 cd face && npm install && node --test lib/ && cd ..
-python3 -m unittest ax-agent.test_classify_any ax-agent.test_classify_frame service.test_face_intake service.test_next_face
+python3 -m unittest ax-agent.test_classify_any ax-agent.test_classify_frame product.service.test_face_intake product.service.test_next_face
 python3 check/check_v07_schema.py
 ```
 

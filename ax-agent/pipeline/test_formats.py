@@ -17,13 +17,13 @@ for extra in (str(ROOT), str(HERE.parent)):
 try:
     import langgraph  # noqa: F401
 except ModuleNotFoundError:
-    raise unittest.SkipTest("needs .venv with requirements-agent.txt; run bin/ax-pipeline test")
+    raise unittest.SkipTest("needs .venv with requirements-agent.txt; run product/bin/ax-pipeline test")
 
 from pipeline import run_pipeline  # noqa: E402
 from pipeline.graph import graph_order  # noqa: E402
 from pipeline.issues import issue_reasons  # noqa: E402
 from pipeline.synthetic_formats import CASES, PRIVATE  # noqa: E402
-from service.test_sheet_inventory import write_xlsx  # noqa: E402
+from product.service.test_sheet_inventory import write_xlsx  # noqa: E402
 
 
 class FormatsTest(unittest.TestCase):

@@ -8,7 +8,7 @@ List the optimization and security problems that commonly hit sites like this on
 
 ## Our stack (read the code, do not assume)
 
-Next.js 15 App Router on Vercel (`face/`, region `sin1`), Postgres on Supabase `ax-guildops` via the `postgres` npm driver through the Supavisor transaction pooler, schema `guildops_v07` with RLS and an app role `guildops_app` (`schema/v07/*.sql`), session cookie `go_session` (sha256 hashed in DB), invite-link sessions, `face_read` one-call reads with `unstable_cache`, file uploads (xlsx via exceljs, images for screenshot reading via `claude -p` locally / Anthropic API later), Python tooling (`service/`, `ax-agent/`).
+Next.js 15 App Router on Vercel (`product/face/`, region `sin1`), Postgres on Supabase `ax-guildops` via the `postgres` npm driver through the Supavisor transaction pooler, schema `guildops_v07` with RLS and an app role `guildops_app` (`product/db/v07/*.sql`), session cookie `go_session` (sha256 hashed in DB), invite-link sessions, `face_read` one-call reads with `unstable_cache`, file uploads (xlsx via exceljs, images for screenshot reading via `claude -p` locally / Anthropic API later), Python tooling (`product/service/`, `ax-agent/`).
 
 ## Part A — research (cite sources)
 
@@ -21,14 +21,14 @@ Optimization: cold starts and connection pooling with Supavisor (prepared statem
 ## Part B — check our code
 
 For every topic above, mark **applies / does not apply / not verifiable** with evidence:
-- point to exact files and lines (`face/lib/data/*.js`, `face/app/**/route.js`, `face/middleware.js`, `face/next.config.mjs`, `schema/v07/*.sql`, `face/lib/intake/parse.js`, `face/lib/screenshot/*.js`, `bin/*`);
+- point to exact files and lines (`product/face/lib/data/*.js`, `product/face/app/**/route.js`, `product/face/middleware.js`, `product/face/next.config.mjs`, `product/db/v07/*.sql`, `product/face/lib/intake/parse.js`, `product/face/lib/screenshot/*.js`, `product/bin/*`);
 - run what is safe to run locally: `cd face && npm audit --omit=dev --json` (summarize counts and the top advisories), `npx next build` (note route sizes and First Load JS), grep for `NEXT_PUBLIC_`, `dangerouslySetInnerHTML`, `security definer` without `set search_path`, `format(`/`execute` in plpgsql with string concatenation, `console.log` of tokens/cookies, `redirect(` with user-controlled URLs;
 - for SQL, list every `security definer` function and say what it exposes to `guildops_app`;
-- check `face_read`/RLS indexes: for each table the read functions filter on, is there a matching index? (read `schema/v07/*.sql`, do not connect to the DB).
+- check `face_read`/RLS indexes: for each table the read functions filter on, is there a matching index? (read `product/db/v07/*.sql`, do not connect to the DB).
 
 ## Never
 
-Modify code, SQL, config, or docs other than the report. Read `var/`, workbooks, screenshots, `.env*`, tokens, `supabase/.temp`. Connect to the database. Deploy.
+Modify code, SQL, config, or docs other than the report. Read `var/`, workbooks, screenshots, `.env*`, tokens, `product/db/supabase/.temp`. Connect to the database. Deploy.
 
 ## Output
 

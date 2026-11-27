@@ -2,7 +2,7 @@
 
 Order: a stored review for this exact packet hash (fixed output, reused) -> the review model
 (api/local) -> nothing. The result is always an apply-review file
-`{packet_hash, reviewer, changes[]}`; the server validation in service.packet decides.
+`{packet_hash, reviewer, changes[]}`; the server validation in product.service.packet decides.
 """
 
 from __future__ import annotations
@@ -45,7 +45,7 @@ def empty_review(digest: str) -> dict:
 
 def agent_review(state, packet: dict, definition: dict) -> tuple[dict, str, dict, list]:
     """Returns (review, source, cost, issue_codes). source: stored | model | empty | missing."""
-    from service.packet import packet_hash
+    from product.service.packet import packet_hash
 
     digest = packet_hash(packet)
     cost = dict(state.get("cost") or {})

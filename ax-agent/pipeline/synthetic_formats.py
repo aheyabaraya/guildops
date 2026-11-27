@@ -1,6 +1,6 @@
 """Synthetic workbooks in layouts the three example guilds do not use (A5). Synthetic values only.
 
-Each case gives sheets for service.test_sheet_inventory.write_xlsx-style writing and what the graph
+Each case gives sheets for product.service.test_sheet_inventory.write_xlsx-style writing and what the graph
 must do with it. `PRIVATE` stands in for member names and must never appear in any output.
 """
 

@@ -16,14 +16,14 @@ for extra in (str(ROOT), str(HERE.parent)):
 try:
     from fastapi.testclient import TestClient
 except ModuleNotFoundError:
-    raise unittest.SkipTest("needs .venv with requirements-agent.txt; run bin/ax-pipeline test")
+    raise unittest.SkipTest("needs .venv with requirements-agent.txt; run product/bin/ax-pipeline test")
 
 from jobserver.app import create_app  # noqa: E402
 from jobserver.store import SqliteJobStore  # noqa: E402
 from jobserver.worker import Settings, process_next  # noqa: E402
 from pipeline.synthetic_formats import PRIVATE, wrong_cache  # noqa: E402
 from pipeline.test_graph import simple_book  # noqa: E402
-from service.test_sheet_inventory import write_xlsx  # noqa: E402
+from product.service.test_sheet_inventory import write_xlsx  # noqa: E402
 
 TOKEN = "synthetic-test-token"
 
@@ -72,6 +72,10 @@ class JobServerTest(unittest.TestCase):
         self.assertEqual(job["status"], "confirmed")
         self.assertEqual(job["step"], "handoff")
         self.assertTrue(job["confirmed_hash"])
+        # contract (A handoff): the job summary carries the definition and packet hashes the caller compares
+        self.assertTrue(job["summary"]["definition_hash"])
+        self.assertEqual(job["summary"]["definition_hash"], result["definition_hash"])
+        self.assertEqual(job["summary"]["packet_hash"], result["packet_hash"])
         self.assertNotIn("workbook_ref", job)
         self.assertIsNone(process_next(self.store, self.settings))
 
@@ -101,6 +105,20 @@ class JobServerTest(unittest.TestCase):
         traversal = self.put("../outside.xlsx")
         process_next(self.store, self.settings)
         self.assertEqual(self.client.get(f"/jobs/{traversal}", headers=self.headers).json()["status"], "failed")
+
+    def test_symlink_in_upload_root_to_outside_file_fails_visibly(self):
+        outside = self.dir / "elsewhere.xlsx"
+        simple_book(outside)
+        (self.uploads / "linked.xlsx").symlink_to(outside)
+        job_id = self.put("linked.xlsx")
+        self.assertEqual(process_next(self.store, self.settings)["status"], "failed")
+        job = self.client.get(f"/jobs/{job_id}", headers=self.headers).json()
+        self.assertEqual([row["kind"] for row in job["issues"]], ["workbook_unreadable"])
+
+    def test_recalc_needs_the_token(self):
+        body = {"guild": "synth-guild", "tab": "Synth분배", "cell": "A2", "value": "10", "actor": "operator-1"}
+        self.assertEqual(self.client.post("/recalc", json=body).status_code, 401)
+        self.assertEqual(self.client.post("/recalc", headers={"X-Job-Token": "wrong"}, json=body).status_code, 401)
 
     def test_recalc_changes_one_input_and_recomputes_dependents(self):
         simple_book(self.uploads / "book.xlsx")

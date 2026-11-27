@@ -52,7 +52,7 @@ def session_sources(folder: Path) -> list[str]:
 
 
 def serve_calls_graph(root: Path = GUILD) -> bool:
-    text = (root / "service" / "web.py").read_text(encoding="utf-8")
+    text = (root / "product" / "service" / "web.py").read_text(encoding="utf-8")
     return "ax-agent" in text or "check_node_output" in text or "graph.yaml" in text
 
 
@@ -75,9 +75,9 @@ def evaluate_session(folder: Path, root: Path = GUILD) -> list[str]:
             reasons.append(f"{node_id}:{reason}")
     sources = session_sources(folder)
     joined = " ".join(sources)
-    if "check/check_mapping_proposal.py" not in joined and "adapters/" not in joined:
+    if "check/check_mapping_proposal.py" not in joined and "examples/adapters/" not in joined:
         reasons.append("mapping_unlinked")
-    if "service/web.py" not in joined and "service/pipeline.py" not in joined:
+    if "product/service/web.py" not in joined and "product/service/pipeline.py" not in joined:
         reasons.append("dashboard_unlinked")
     if serve_calls_graph(root):
         reasons.append("serve_calls_graph")

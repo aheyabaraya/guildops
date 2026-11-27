@@ -28,7 +28,7 @@ def _python_rows(tabs: list) -> list:
 def _js_rows(tabs: list) -> list:
     snippet = """
 import { readFileSync } from "node:fs";
-import { classifyCalcRoles } from "./face/lib/intake/calc_graph.js";
+import { classifyCalcRoles } from "./product/face/lib/intake/calc_graph.js";
 const tabs = JSON.parse(readFileSync(0, "utf8"));
 process.stdout.write(JSON.stringify(classifyCalcRoles(tabs)));
 """
@@ -48,7 +48,7 @@ process.stdout.write(JSON.stringify(classifyCalcRoles(tabs)));
 def _js_structure_rows(structure: dict) -> list:
     snippet = """
 import { readFileSync } from "node:fs";
-import { classifyCalcRolesFromStructure } from "./face/lib/intake/calc_graph.js";
+import { classifyCalcRolesFromStructure } from "./product/face/lib/intake/calc_graph.js";
 const structure = JSON.parse(readFileSync(0, "utf8"));
 process.stdout.write(JSON.stringify(classifyCalcRolesFromStructure(structure)));
 """

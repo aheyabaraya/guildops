@@ -1,5 +1,5 @@
 # ax-agent LangGraph pipeline (D83, G28). Exact pins only.
-# The formula engine (service/formula/) and the rest of service/ stay standard library.
+# The formula engine (product/service/formula/) and the rest of product/service/ stay standard library.
 # Install: python3.14 -m venv .venv && .venv/bin/pip install -r requirements-agent.txt
 #
 # direct

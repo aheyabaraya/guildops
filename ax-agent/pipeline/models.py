@@ -6,7 +6,7 @@ Modes:
   api    Anthropic API (key from the environment only, never stored)
   local  `claude -p` (the earlier local runner, kept as the fallback)
 
-Every runner returns text that service.triage_model.parse_model_stdout accepts, so the
+Every runner returns text that product.service.triage_model.parse_model_stdout accepts, so the
 proposal checks, opaque ids and hash cache stay the same for every backend. Before any
 send, the prompt payload passes the allowlist guard (pipeline/prompt_guard.py).
 """
@@ -21,7 +21,7 @@ from pathlib import Path
 
 from pipeline.prompt_guard import guard_prompt
 
-from service.triage_model import (
+from product.service.triage_model import (
     DEFAULT_MODEL,
     JSON_ONLY_PROMPT,
     PROMPT_SEPARATOR,
@@ -29,7 +29,7 @@ from service.triage_model import (
     _try_load_json,
     clip_error_detail,
 )
-from service.usage_log import record_model_call
+from product.service.usage_log import record_model_call
 
 # USD per million tokens, prompts up to 100K (claude-api skill table cached 2026-11-03).
 # Cache read/write follow the usual 0.1x / 1.25x of input. An estimate for the cost column only.
@@ -371,7 +371,7 @@ CLI_OVERRIDE = {"cli": None}
 
 
 def triage_runner(state) -> tuple:
-    from service.triage_model import schema_text
+    from product.service.triage_model import schema_text
 
     meter = UsageMeter()
     sink = jsonl_sink(Path(state["work_dir"]) / state["guild"] / "model_usage.jsonl")

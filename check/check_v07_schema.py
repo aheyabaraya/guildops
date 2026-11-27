@@ -12,14 +12,14 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TENANCY_SQL = ROOT / "schema" / "v07" / "001_tenancy.sql"
-RLS_SQL = ROOT / "schema" / "v07" / "002_rls.sql"
-SEED_SQL = ROOT / "schema" / "v07" / "003_seed_synthetic.sql"
-EXTRA_SQL = ROOT / "schema" / "v07" / "004_demo_and_invites.sql"
-APP_ROLE_SQL = ROOT / "schema" / "v07" / "005_app_role.sql"
-PROFILES_SQL = ROOT / "schema" / "v07" / "007_profiles_and_splits.sql"
-SEED_PROFILES_SQL = ROOT / "schema" / "v07" / "008_seed_profiles.sql"
-SCREENSHOT_SQL = ROOT / "schema" / "v07" / "009_screenshot_writes.sql"
+TENANCY_SQL = ROOT / "product" / "db" / "v07" / "001_tenancy.sql"
+RLS_SQL = ROOT / "product" / "db" / "v07" / "002_rls.sql"
+SEED_SQL = ROOT / "product" / "db" / "v07" / "003_seed_synthetic.sql"
+EXTRA_SQL = ROOT / "product" / "db" / "v07" / "004_demo_and_invites.sql"
+APP_ROLE_SQL = ROOT / "product" / "db" / "v07" / "005_app_role.sql"
+PROFILES_SQL = ROOT / "product" / "db" / "v07" / "007_profiles_and_splits.sql"
+SEED_PROFILES_SQL = ROOT / "product" / "db" / "v07" / "008_seed_profiles.sql"
+SCREENSHOT_SQL = ROOT / "product" / "db" / "v07" / "009_screenshot_writes.sql"
 ALLOWED_SCHEMA = "guildops_v07"
 ALLOWED_PROJECT = "ax-guildops"
 SPLIT_FUNS = frozenset(
@@ -748,7 +748,7 @@ def hardening_reasons(sql: str) -> list[str]:
 
 
 def load_v07_sql_files() -> dict[str, str] | None:
-    folder = ROOT / "schema" / "v07"
+    folder = ROOT / "product" / "db" / "v07"
     try:
         return {
             path.name: path.read_text(encoding="utf-8")
@@ -779,6 +779,9 @@ REQUIRED_V07_SQL = (
     "018_login_role_default.sql",
     "019_hardening.sql",
     "022_sheet_calc.sql",
+    "023_content_kind.sql",
+    "024_roster_states.sql",
+    "025_personal_bank.sql",
 )
 
 RM_TABLES = frozenset(
@@ -820,6 +823,9 @@ def repo_reasons(files: dict[str, str] | None = None) -> list[str]:
     login_role_sql = files["018_login_role_default.sql"]
     hardening_sql = files["019_hardening.sql"]
     sheet_calc_sql = files["022_sheet_calc.sql"]
+    content_kind_sql = files["023_content_kind.sql"]
+    roster_sql = files["024_roster_states.sql"]
+    bank_sql = files["025_personal_bank.sql"]
     reasons = evaluate(tenancy_sql, rls_sql, complete=True)
     reasons += seed_reasons(seed_sql)
     reasons += extra_reasons(extra_sql)
@@ -834,15 +840,187 @@ def repo_reasons(files: dict[str, str] | None = None) -> list[str]:
     reasons += extra_reasons(login_role_sql)
     reasons += extra_reasons(hardening_sql)
     reasons += extra_reasons(sheet_calc_sql)
+    reasons += extra_reasons(content_kind_sql)
+    reasons += content_kind_reasons(content_kind_sql)
+    reasons += extra_reasons(roster_sql)
+    reasons += roster_state_reasons(roster_sql)
+    reasons += extra_reasons(bank_sql)
+    reasons += personal_bank_reasons(bank_sql)
     reasons += split_function_reasons(profiles_sql)
     reasons += read_model_reasons(
-        read_models_sql + "\n" + face_read_sql + "\n" + login_role_sql + "\n" + hardening_sql
+        read_models_sql
+        + "\n"
+        + face_read_sql
+        + "\n"
+        + login_role_sql
+        + "\n"
+        + hardening_sql
+        + "\n"
+        + content_kind_sql
+        + "\n"
+        + roster_sql
+        + "\n"
+        + bank_sql
     )
     combined = "\n".join(files[name] for name in sorted(files))
     reasons += privilege_reasons(combined)
     reasons += invoker_on_conflict_reasons(combined)
     reasons += hardening_reasons(combined)
     return _unique(reasons)
+
+
+CONTENT_KIND_COLUMN_RE = re.compile(
+    r"alter\s+table\s+guildops_v07\.events\s+add\s+column\s+if\s+not\s+exists\s+"
+    r"content_kind\s+text\s+not\s+null\s+default\s+'boss'",
+    re.IGNORECASE,
+)
+CONTENT_KIND_CHECK_RE = re.compile(
+    r"check\s*\(\s*content_kind\s+in\s*\(\s*'boss'\s*,\s*'siege'\s*\)\s*\)",
+    re.IGNORECASE,
+)
+SIEGE_ONLY_RULE_RE = re.compile(r"siege_source|siege_split_method|sheet_calc_pending", re.IGNORECASE)
+
+
+def content_kind_reasons(sql: str) -> list[str]:
+    """023: boss and siege share one flow (D84); no siege-only split rule."""
+    reasons: list[str] = []
+    body = strip_sql_comments(sql)
+    if not CONTENT_KIND_COLUMN_RE.search(body):
+        reasons.append("content_kind_column_missing")
+    if not CONTENT_KIND_CHECK_RE.search(body):
+        reasons.append("content_kind_check_missing")
+    if SIEGE_ONLY_RULE_RE.search(body):
+        reasons.append("siege_only_rule_present")
+    blocks = [block for block in _function_blocks(sql) if block[0].lower() == "face_read"]
+    if not blocks:
+        reasons.append("content_kind_face_read_missing")
+    else:
+        text = blocks[-1][2]
+        if len(re.findall(r"\be\.content_kind\b", text)) < 3:
+            reasons.append("content_kind_face_read_fields_missing")
+        # 명단 기록 roster names are staff-only; members get null.
+        if not re.search(
+            r"'roster'\s*,\s*case\s+when\s+v_role\s+in\s*\(\s*'operator'\s*,\s*'approver'\s*\)\s+then"
+            r"[\s\S]{0,400}?c\.name[\s\S]{0,600}?else\s+null\s+end",
+            body,
+            re.IGNORECASE,
+        ):
+            reasons.append("participation_roster_not_staff_only")
+    if not re.search(
+        r"grant\s+execute\s+on\s+function\s+guildops_v07\.face_read\s*\([^)]*\)\s+to\s+guildops_app",
+        body,
+        re.IGNORECASE,
+    ):
+        reasons.append("content_kind_face_read_grant_missing")
+    return reasons
+
+
+def roster_state_reasons(sql: str) -> list[str]:
+    """024: roster draft/confirmed, approval only after confirm, operator-approved new members."""
+    reasons: list[str] = []
+    body = strip_sql_comments(sql)
+    if not re.search(r"check\s*\(\s*roster_status\s+in\s*\(\s*'draft'\s*,\s*'confirmed'\s*\)\s*\)", body, re.IGNORECASE):
+        reasons.append("roster_status_check_missing")
+    if not re.search(r"alter\s+column\s+roster_status\s+set\s+default\s+'draft'", body, re.IGNORECASE):
+        reasons.append("roster_default_not_draft")
+    if not re.search(
+        r"create\s+trigger\s+participations_roster_lock\s+after\s+insert\s+or\s+update\s+or\s+delete\s+on\s+guildops_v07\.participations",
+        body,
+        re.IGNORECASE,
+    ) or "raise exception 'roster_confirmed'" not in body:
+        reasons.append("roster_lock_trigger_missing")
+    if not re.search(
+        r"create\s+trigger\s+settlement_roster_confirmed\s+before\s+update\s+on\s+guildops_v07\.settlement_runs",
+        body,
+        re.IGNORECASE,
+    ) or "raise exception 'roster_not_confirmed'" not in body:
+        reasons.append("settlement_roster_guard_missing")
+    for name in ("set_roster", "confirm_roster", "decide_roster_candidate"):
+        match = re.search(
+            r"function\s+guildops_v07\." + name + r"\s*\([\s\S]*?\$\$([\s\S]*?)\$\$",
+            body,
+            re.IGNORECASE,
+        )
+        if not match or not re.search(r"v_role\s+is\s+distinct\s+from\s+'operator'", match.group(1)):
+            reasons.append(f"{name}_not_operator_only")
+    if "raise exception 'candidate_already_member'" not in body:
+        reasons.append("candidate_exact_name_guard_missing")
+    if not re.search(r"alter\s+table\s+guildops_v07\.roster_candidates\s+enable\s+row\s+level\s+security", body, re.IGNORECASE):
+        reasons.append("roster_candidates_rls_missing")
+    if not re.search(
+        r"'candidates'\s*,\s*case\s+when\s+v_role\s+in\s*\(\s*'operator'\s*,\s*'approver'\s*\)\s+then[\s\S]{0,900}?else\s+null\s+end",
+        body,
+        re.IGNORECASE,
+    ):
+        reasons.append("roster_candidates_not_staff_only")
+    return reasons
+
+
+BANK_WRITE_FUNS = (
+    "request_withdrawal",
+    "cancel_withdrawal",
+    "process_withdrawal",
+    "reject_withdrawal",
+    "confirm_withdrawal",
+    "mark_item_delivered",
+    "undo_item_delivered",
+    "confirm_item_delivery",
+    "propose_opening_balances",
+    "decide_opening_balances",
+)
+
+
+def _fn_body(body: str, name: str) -> str:
+    match = re.search(
+        r"function\s+guildops_v07\." + name + r"\s*\([\s\S]*?\$\$([\s\S]*?)\$\$",
+        body,
+        re.IGNORECASE,
+    )
+    return match.group(1) if match else ""
+
+
+def personal_bank_reasons(sql: str) -> list[str]:
+    """025: withdrawals are negative ledger rows after in-game payment (D76), confirmed by another approver."""
+    reasons: list[str] = []
+    body = strip_sql_comments(sql)
+    if not re.search(
+        r"check\s*\(\s*kind\s+in\s*\(\s*'credit'\s*,\s*'remainder'\s*,\s*'adjustment'\s*,\s*'withdrawal'\s*,\s*'opening'\s*\)\s*\)",
+        body,
+        re.IGNORECASE,
+    ):
+        reasons.append("ledger_kind_check_missing")
+    if not re.search(r"kind\s*=\s*'withdrawal'[^)]*amount_minor\s*<\s*0", body, re.IGNORECASE):
+        reasons.append("withdrawal_not_negative")
+    for table in ("withdrawal_requests", "item_deliveries", "opening_balance_batches", "opening_balance_lines"):
+        if not re.search(
+            r"alter\s+table\s+guildops_v07\." + table + r"\s+enable\s+row\s+level\s+security",
+            body,
+            re.IGNORECASE,
+        ):
+            reasons.append(f"{table}_rls_missing")
+    for name in BANK_WRITE_FUNS:
+        fn = _fn_body(body, name)
+        if not fn:
+            reasons.append(f"{name}_missing")
+            continue
+        if "insert into audit_events" not in fn:
+            reasons.append(f"{name}_not_audited")
+    for name in ("process_withdrawal", "reject_withdrawal", "mark_item_delivered", "undo_item_delivered", "propose_opening_balances"):
+        if "is distinct from 'operator'" not in _fn_body(body, name):
+            reasons.append(f"{name}_not_operator_only")
+    for name in ("confirm_withdrawal", "confirm_item_delivery", "decide_opening_balances"):
+        fn = _fn_body(body, name)
+        if "is distinct from 'approver'" not in fn or "raise exception 'approver_must_differ'" not in fn:
+            reasons.append(f"{name}_same_person_allowed")
+    request = _fn_body(body, "request_withdrawal")
+    if "raise exception 'not_own_character'" not in request or "raise exception 'insufficient_balance'" not in request:
+        reasons.append("withdrawal_request_unchecked")
+    if "raise exception 'insufficient_balance'" not in _fn_body(body, "process_withdrawal"):
+        reasons.append("withdrawal_process_unchecked")
+    read = _fn_body(body, "bank_personal_read")
+    if not re.search(r"'members'\s*,\s*case\s+when\s+v_role\s+in\s*\(\s*'operator'\s*,\s*'approver'\s*\)", read):
+        reasons.append("bank_members_not_staff_only")
+    return reasons
 
 
 CREATE_FN_NAME_RE = re.compile(

@@ -6,7 +6,7 @@ import copy
 import json
 from pathlib import Path
 
-from service.triage import apply_item_decision
+from product.service.triage import apply_item_decision
 
 FIELDS = ("decision", "slot", "feature", "part")
 

@@ -18,12 +18,12 @@
 3. 모바일(≤ 기존 모바일 breakpoint, 375px 포함)은 묶음 선택 탭(은행 / 참여 / 입찰)으로 **한 묶음씩** 보인다. 탭 라벨에 그 묶음의 핵심 수치를 함께 적는다(예: `참여 3회`, `입찰 2건`, `은행 120`). 수치는 기존 `chipValue`/`chipCount`와 같은 값이다.
 
 ## 변경 범위
-- `face/features/home/view.js` — 묶음 구조로 재배치. 서버 컴포넌트를 유지한다.
-- `face/features/home/client/HomeGroupTabs.js` (신규, `"use client"`) — 모바일 탭만. 상태는 활성 묶음 하나. 세 묶음의 HTML은 항상 모두 렌더한다(서버 렌더 결과에 세 목록이 다 있어야 한다). 비활성 묶음 숨김은 CSS(`display:none`)로만 하고 모바일 폭에서만 적용한다.
-- `face/lib/home-groups.js` (신규) — 순수 함수 `splitVisibleRows(rows, limit = 5)`는 `{ visible, rest }`를 돌려준다. `limit` 이하면 `rest`는 빈 배열.
-- `face/lib/home-groups.test.mjs` (신규) — 위 함수 테스트(0줄, limit 이하, 초과, 원본 배열 불변).
-- `face/app/globals.css` — `.home-activity*` 규칙을 새 묶음 규칙으로 바꾼다. 쓰지 않는 규칙은 지운다. 라이트·다크 토큰만 쓴다(하드코딩 색 금지).
-- `service/test_next_face.py` — 새 단언 추가. 기존 단언은 지우거나 약하게 만들지 않는다(아래 "기존 테스트와 ID").
+- `product/face/features/home/view.js` — 묶음 구조로 재배치. 서버 컴포넌트를 유지한다.
+- `product/face/features/home/client/HomeGroupTabs.js` (신규, `"use client"`) — 모바일 탭만. 상태는 활성 묶음 하나. 세 묶음의 HTML은 항상 모두 렌더한다(서버 렌더 결과에 세 목록이 다 있어야 한다). 비활성 묶음 숨김은 CSS(`display:none`)로만 하고 모바일 폭에서만 적용한다.
+- `product/face/lib/home-groups.js` (신규) — 순수 함수 `splitVisibleRows(rows, limit = 5)`는 `{ visible, rest }`를 돌려준다. `limit` 이하면 `rest`는 빈 배열.
+- `product/face/lib/home-groups.test.mjs` (신규) — 위 함수 테스트(0줄, limit 이하, 초과, 원본 배열 불변).
+- `product/face/app/globals.css` — `.home-activity*` 규칙을 새 묶음 규칙으로 바꾼다. 쓰지 않는 규칙은 지운다. 라이트·다크 토큰만 쓴다(하드코딩 색 금지).
+- `product/service/test_next_face.py` — 새 단언 추가. 기존 단언은 지우거나 약하게 만들지 않는다(아래 "기존 테스트와 ID").
 
 ## 배치 규칙
 - 목록은 기본 **5줄**만 보인다. 더 있으면 같은 묶음 안에서 `<details><summary>더 보기 (N)</summary>…</details>`로 나머지를 접는다. JS 없이 동작해야 한다. `summary`는 터치 높이 이상.
@@ -48,11 +48,11 @@
   - `test_ui_home_tabs_present_and_all_groups_rendered` — 탭리스트·탭 3개·`aria-controls`가 있고, 세 묶음이 모두 서버 렌더에 있다.
   - `test_ui_home_member_safe_unchanged` — 새 배치에서도 기존 `_assert_member_safe`가 통과하고 원장 금액 폼이 없다.
   - JS: `home-groups.test.mjs` (`cd face && npm run test`).
-- 기존 `service.test_next_face`, `service.test_face_bids`, `npm run test`, `npm run build`, `python3 check/check_pr_docs.py`, `python3 check/check_mapping_proposal.py`가 통과한다.
+- 기존 `product.service.test_next_face`, `product.service.test_face_bids`, `npm run test`, `npm run build`, `python3 check/check_pr_docs.py`, `python3 check/check_mapping_proposal.py`가 통과한다.
 - 브라우저 시각 확인(1440, 1024, 375 × 라이트·다크)은 **감독자(사람)가 한다.** Grok은 캡처하지 않는다.
 
 ## 금지 범위
-- `face/lib/query.js`의 role/area/tab/period 계약, 서버 데이터 읽기(`faceRead`), 권한, 금액 계산, DB, RLS, 모델 계약, `VERSION`.
+- `product/face/lib/query.js`의 role/area/tab/period 계약, 서버 데이터 읽기(`faceRead`), 권한, 금액 계산, DB, RLS, 모델 계약, `VERSION`.
 - 홈 이외 화면(길드관리·은행관리·입찰·메모 등)과 그 CSS 규칙. 공유 규칙(`.card`, `.row`)을 바꿔야 하면 `.home-` 범위 선택자로 덮는다.
 - 새 API, 가짜 버튼, 쿼리 파라미터 추가. 활성 탭은 화면 상태일 뿐 URL에 싣지 않는다.
 - 실제 워크북, `var/`, 스크린샷, `.env`, 토큰을 읽지 않는다. 합성 값만 쓴다.

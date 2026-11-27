@@ -16,9 +16,9 @@ from pathlib import Path
 from pipeline.models import UsageMeter, build_runner, jsonl_sink
 from pipeline.prompt_guard import shape_violations
 
-from service.triage import validate_item_decision
-from service.triage_headers import label_text
-from service.triage_model import (
+from product.service.triage import validate_item_decision
+from product.service.triage_headers import label_text
+from product.service.triage_model import (
     PROMPT_SEPARATOR,
     ModelTriageError,
     _context_mod,

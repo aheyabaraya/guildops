@@ -13,8 +13,8 @@ from jobserver.store import SqliteJobStore
 from jobserver.worker import Settings
 from pipeline import ROOT
 
-from service.calc_runtime import CalcRuntimeError, cmd_set
-from service.sheet_inventory import GAMES
+from product.service.calc_runtime import CalcRuntimeError, cmd_set
+from product.service.sheet_inventory import GAMES
 
 
 class JobIn(BaseModel):

@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHECKER = Path(__file__).resolve().parent / "check_node_output.py"
-FIXTURES = Path(__file__).resolve().parent / "fixtures"
+FIXTURES = ROOT / "examples" / "ax-agent" / "fixtures"
 NODES = Path(__file__).resolve().parent / "model-context" / "nodes"
 HEADINGS = [
     "## 이 노드의 목적",
@@ -111,7 +111,7 @@ class NodeOutputTest(unittest.TestCase):
 
     def test_cli_accepts_one_good_output(self):
         result = subprocess.run(
-            [sys.executable, "ax-agent/check_node_output.py", "ax-agent/fixtures/good-frame.json"],
+            [sys.executable, "ax-agent/check_node_output.py", "examples/ax-agent/fixtures/good-frame.json"],
             cwd=ROOT,
             capture_output=True,
             text=True,

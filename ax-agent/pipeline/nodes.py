@@ -20,12 +20,12 @@ from pipeline import history
 from pipeline import issues as issue_mod
 from pipeline.state import PipelineState
 
-from service.calc_runtime import CalcRuntimeError, build_definition, cmd_load_plan, cmd_register, cmd_set, cmd_verify
-from service import calc_plan as plan_mod
-from service.calc_store import connect, current_definition, get_input, list_input_log
-from service.formula.values import a1
-from service.formula.workbook import formula_graph, load_prepared
-from service.packet import (
+from product.service.calc_runtime import CalcRuntimeError, build_definition, cmd_load_plan, cmd_register, cmd_set, cmd_verify
+from product.service import calc_plan as plan_mod
+from product.service.calc_store import connect, current_definition, get_input, list_input_log
+from product.service.formula.values import a1
+from product.service.formula.workbook import formula_graph, load_prepared
+from product.service.packet import (
     PacketError,
     build_packet,
     check_binding,
@@ -36,9 +36,9 @@ from service.packet import (
     write_packet,
     _checker,
 )
-from service.sheet_fidelity import FidelityError, fidelity_document, fidelity_workbook
-from service.sheet_inventory import GAMES, InventoryError, inventory_document, inventory_workbook
-from service.triage import bind_definition, dumps_binding
+from product.service.sheet_fidelity import FidelityError, fidelity_document, fidelity_workbook
+from product.service.sheet_inventory import GAMES, InventoryError, inventory_document, inventory_workbook
+from product.service.triage import bind_definition, dumps_binding
 
 ROOT = Path(__file__).resolve().parents[2]
 ACTOR_REVIEW = "agent-review"
@@ -430,8 +430,8 @@ def structure(state: PipelineState) -> dict:
 def _overlay_by_bundle(state, binding, definition, prepared, merges_by_tab, first, cost):
     """Model proposals per bundle, groups in parallel threads, each group retried at most twice."""
     from pipeline.models import triage_runner
-    from service.triage import finalize_binding
-    from service.triage_model import ModelTriageError, apply_model_proposals, mark_model_failed
+    from product.service.triage import finalize_binding
+    from product.service.triage_model import ModelTriageError, apply_model_proposals, mark_model_failed
 
     groups: dict[str, list[dict]] = {}
     for item in binding.get("items") or []:

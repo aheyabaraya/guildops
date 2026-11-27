@@ -15,9 +15,9 @@ from __future__ import annotations
 import json
 import re
 
-from service.triage_headers import LABEL_MAX
-from service.triage_model import PROMPT_SEPARATOR
-from service.triage_model import ModelTriageError
+from product.service.triage_headers import LABEL_MAX
+from product.service.triage_model import PROMPT_SEPARATOR
+from product.service.triage_model import ModelTriageError
 
 LABEL_KEYS = frozenset({"tab", "headers", "header", "labels"})
 SHAPE_KEYS = frozenset({"r1c1", "shape", "shapes", "formula_shapes"})

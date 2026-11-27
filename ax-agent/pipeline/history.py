@@ -15,7 +15,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from service.triage import apply_item_decision
+from product.service.triage import apply_item_decision
 
 CARRY_INPUT_ACTOR = "service-input-carry"
 CARRY_ACTOR = "carry_over"

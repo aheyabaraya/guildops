@@ -1,0 +1,253 @@
+# 기능명세 — 기본 가지 로컬 초안
+
+기준: 파운데이션 `0.2.8`. 이 문서는 그 코드가 지금 하는 일을 적는다. 2026-11-24 v0.7 방향(D50–D65)으로 바뀔 기능 중 스크린샷 읽기(플랜 17)와 면 한 번 읽기(플랜 20b)는 아래 Next 면 절의 지금 코드다. 목적은 `wiki/sources/vision/PURPOSE.md`, 상태 숫자는 `STATUS.md`, 표 설명은 `examples/db/draft/REVIEW.md`이다. v0.4 설계서의 배포형 플랫폼 문장은 목적이다. 보이는 완료의 목표 면은 7일 대시보드와 챗봇이다. 전투력·참여·포인트가 보인다. 핵심 병합 시트만 둔다. 시트는 연결과 기록 때만 연다. 끝난 플랜은 `goals/archive/plans/`다. 다음 손은 `NEXT.md`다. 스택 목표(Next 면 / SQL 정산)는 v0.6 추가본이다. 제품 면의 로컬 Next는 `product/face/`다. `product/service/web.py` HTML은 남아 있고, 그 숫자는 아직 `dashboard_view`다.
+
+코드에서 만든 화면·경로·역할 목록은 `wiki/sources/docs/generated/FUNCTIONAL_MAP.md`, 역할별 흐름은 `wiki/sources/docs/generated/USER_FLOWS.md`다(CI가 코드와 같은지 검사). 이 문서는 그 이유와 규칙을 적는다.
+
+매핑 계약은 `0.1.0-unapproved`이다. 이 명세는 min의 스키마 잠금이 아니다. 요구 목록은 `wiki/sources/docs/REQUIREMENTS.md`, 흐름과 DB는 `wiki/sources/docs/ARCHITECTURE.md`, 칸 잠금은 `wiki/sources/docs/DASHBOARD_SPEC.md`다.
+
+> **원점 참고**: `wiki/sources/origin/ORIGIN_CONVERSATION.md`의 대화에서 김병성은 “일단 싹다 참여자한해서만 엔빵분배로 다만들고 그거 기준으로 완성부터”라고 했다. 현재 명세의 equal_split + 승인 후 원장 흐름이 그 1단계를 로컬로 구현한 것이다. 스샷 읽기는 플랜 17이 Next 면에 들어왔다. Discord 코드 매칭·다계정 연결은 아직 구현 범위 밖이며 gaps에 해당한다.
+
+## 같이 확인하는 화면
+
+로컬 Next 면의 서버는 `./product/bin/guildops-face` → `http://127.0.0.1:3456`이다. 이 주소만 연다. `/`는 길드 분배 입장이다. `/g/[guild]`가 작업 화면이다. 질의는 `area`, `tab`, `period`다. 역할은 세션 멤버십이다. 픽스처 개발만 `GUILDOPS_FACE_DEV_ROLE=1`일 때 `?role=`로 합성 사용자를 고른다. `/g/[guild]/bank`는 `area=bank`로, `/raid`는 `area=guild&tab=raids`로 보낸다. POST는 `/tonight`, `/connect`, `/approve`, `/chat`, `/invites`, `/screenshot`, `/screenshot/confirm`다. `POST /logout`은 그 세션을 철회한다. `POST /logout-all`은 그 사용자의 세션을 모두 철회한다. `GET /invite/[token]`은 확인 화면만 그리고 초대 쿠키를 10분 심는다. 토큰은 HTML에 없다. `POST /invite`가 그 쿠키로 초대를 쓰고 세션 쿠키를 심은 뒤 `/g/[guild]`로 보낸다. `GET /health`는 `ok`, `GET /login/discord`는 `/`로 보낸다. `GET /admin/usage`는 서비스 관리자(`users.is_admin`)만 본다. 세션이 없거나 길드 역할만 있으면 404다. 픽스처 개발만 `?admin=1`로 합성 관리자를 고른다. 화면은 `wiki/sources/docs/SCREEN_DESIGN.md`(D52–D59, D57)다. 칸 숫자는 합성 값(`synthetic-alpha` 등)이고 `dashboard_view`를 아직 읽지 않는다. 총무 보탐은 시스템이 초안을 계산해 보여 주고, 구성원은 반영된 줄만 본다. 공개 URL은 없다.
+
+로컬 파이썬 화면: `./product/bin/guildops serve` → `http://127.0.0.1:8765`. 기본은 SQLite 한 달 시나리오다. 닉네임·실금액은 합성 값이다. 이 HTML은 플랜 12 뒤에 제품 면에서 뺀다.
+
+아래 표는 `product/service/web.py`다. Next 면은 위 `3456`이다.
+
+| 확인 | 주소 | 기대 |
+| --- | --- | --- |
+| 입장 | `http://127.0.0.1:8765/` | 게임 셋 × 총무·승인자·구성원. 금액 나열 없음 |
+| 건강 | `http://127.0.0.1:8765/health` | `ok` |
+| 구성원 제우스 | `/`에서 제우스 구성원 입장, 또는 `/g/g-zeus?actor=u-zeus-mem` | 7일 Recap, 전투력, 이번 주, 탭 넷, 검토, 챗봇. 엔빵 폼 없음 |
+| 총무 제우스 | `/g/g-zeus?actor=u-zeus-op` | 연결 또는 오늘 보탐 초안. 구성원과 같은 Recap |
+| 승인자 제우스 | `/g/g-zeus?actor=u-zeus-ap` | 초안 승인. 엔빵 폼 없음 |
+| 은행·보탐 칸 | `/g/g-zeus/bank`, `/g/g-zeus/raid` | 대시보드 `#tab-bank` `#week-raids`로 보냄 |
+| 다른 길드 | `/g/g-zeus?actor=u-lords-mem` | 금액 없이 거절 |
+| Discord | `/login/discord` | `/`로 보냄 |
+
+로드나인·히트2도 같은 세 역할이 입장 카드에 있다.
+
+## 사람
+
+합성 길드마다 역할은 `operator`, `approver`, `member` 각 한 명이다. 길드 밖 `outsider`가 하나 더 있다. 이름과 금액은 합성 값이다.
+
+| 역할 | 하는 일 |
+| --- | --- |
+| operator | 시트를 올리고, 균등 분배 초안을 만든다. 승인된 정산을 원장에 반영할 수 있다. |
+| approver | 매핑과 정산 초안을 승인한다. 작성자와 같은 사람이면 거절된다. 반영된 정산에 정정 항목을 더할 수 있다. 원장 반영도 할 수 있다. |
+| member | 자기 길드의 반영된 정산, 열린 이슈, 가져온 시트 상태를 본다. 초안 목록은 받지 않는다. 시트 적재와 승인은 거절된다. |
+| 다른 길드 구성원, outsider | 그 길드 조회가 거절된다. |
+
+로컬 화면은 Discord 로그인이 아니다. `GET /login/discord`는 `/`로 돌려보낸다. `POST /login`이 게임과 역할을 쿠키 `guildops_actor`로 입장시키고, 주소의 `actor`도 같은 합성 사용자를 고른다.
+
+## 시트 유입
+
+operator가 게임 키와 맞는 길드에 합성 셀을 올린다. 어댑터는 제안과 적재용 묶음, 이슈를 만든다. `check/check_mapping_proposal.py`가 제안을 검사한다.
+
+- 검사가 거부하면 배치 상태는 `rejected`이고 이벤트는 생기지 않는다. 인식하지 못한 시트도 같다.
+- 검사가 통과하면 상태는 `review_required`이다. 금액 원장은 생기지 않는다.
+- 다른 사람의 승인 뒤에 이벤트, 참여, 거래 문구, 정책 기록이 들어간다. 이름이 한 명으로 좁혀지지 않으면 참여를 만들지 않고 `ambiguous_name` 또는 `unresolved_character`를 남긴다.
+- 같은 길드, 같은 파일 해시, 같은 시트는 다시 올리지 않고 기존 배치를 돌려준다.
+
+게임이 다루는 합성 시트:
+
+| 게임 | 시트 | 코드가 남기는 것 |
+| --- | --- | --- |
+| zeus | `distribution_rows` | `A7`의 60/40 문구와 `E4`/`H4`의 0.5/0.5를 `policy_parameter_mismatch`로 보여 준다. 채택 값은 입력 칸이다. 새 정산 정책으로 쓰지 않는다. 참여는 병합 `week`. |
+| zeus | `synthetic-class-combat`, `클래스별 전투력` | 전투력을 명단 스펙으로 뽑는다. 대상은 `characters`. `amount_effect`는 `none`. 원장이 아니다. |
+| zeus | `synthetic-bank-board`, `은행 총괄현황판` | 은행 후보. 대상은 `evidence`. 원장 posting이 아니다. |
+| lordsnine | `participation_matrix` | `TRUE`만 `present`이다. `FALSE`는 `unmarked`로 남는다. |
+| lordsnine | `point_rows`, `synthetic-point-week` | 정수 줄의 합과 `C2`가 다르면 `source_total_mismatch`이다. 어느 쪽도 덮어쓰지 않는다. 포인트는 기여 필드다. |
+| lordsnine | `synthetic-combat-check`, `군단장 전투력 체크` | 전투력을 명단 스펙으로 뽑는다. |
+| hit2 | `trade_rows` | 수식 칸은 글자로 저장한다. `formula_not_applied`. 곱셈 결과를 계산하지 않는다. |
+| hit2 | `synthetic-roster`, `길드원 정보` | 전투력 열이 있으면 명단 스펙. 없으면 상태는 `unconnected`이고 값은 0이 아니다. |
+
+## 균등 분배
+
+새 이벤트의 금액은 `equal_split`만 쓴다. 예산은 0 이상의 정수이고, 참여자는 그 길드 캐릭터이며 중복이 없다.
+
+인원으로 나눈 몫은 정수 나눗셈이다. 남은 최소 단위는 캐릭터 지급이 아니다. `ledger_entries.kind = remainder`인 길드 잔여다. 예산 100을 세 명에게 나누면 한 사람 33, 잔여 1이고, 반영 뒤 원장 행은 4개다.
+
+순서:
+
+1. operator가 초안을 만든다. 상태는 `draft`.
+2. 다른 approver가 승인한다. 승인 전에는 원장 반영이 `settlement_not_approved`이다. 작성자 본인의 승인은 `approver_must_differ`이다.
+3. operator 또는 approver가 멱등 키와 함께 반영한다. 같은 정산의 두 번째 반영은 기존 행 수를 돌려주고 행을 더하지 않는다.
+4. approver가 정정 이유를 남기면 원래 `credit` 금액은 유지되고, 반대 부호의 `adjustment` 행이 추가된다.
+
+member는 반영 전에 그 정산을 조회 결과에서 보지 않는다. 반영 뒤에 이벤트 이름, `equal_split`, 예산, 잔여, 사람별 금액, 원본 셀을 본다.
+
+## 진입점
+
+```sh
+python3 -m unittest check.test_check_mapping_proposal product.service.test_pipeline product.service.test_scenario_month product.service.test_local_service
+python3 -m product.service.cli
+./product/bin/guildops serve
+./product/bin/guildops serve --remote
+python3 ax-agent/test_check_node_output.py
+python3 ax-agent/check_node_output.py OUTPUT.json
+python3 ax-agent/context_for_node.py NODE guildops-service
+```
+
+`serve`는 `127.0.0.1:8765`이다. `GET /health`는 `ok`이다. `GET /`는 게임·역할 입장이고 세 길드 금액을 나열하지 않는다. `GET /g/{guild_id}`는 역할에 따라 구성원 장부, 총무 업무, 승인 대기다. `GET /g/{guild_id}/e/{event_id}`가 그 일정이다.
+
+`./product/bin/grok-feature`는 기능 팩 하나를 Grok CLI medium으로 연다. 로컬 파이프라인은 그 명령을 호출하지 않는다. 제안이 금액을 승인하지 않는다는 경계는 계약 검사가 지킨다.
+
+`python3 -m product.service.workbook_index`는 로컬 워크북의 시트 수와 해시만 `var/`에 적는다. 워크북 파일은 저장소에 없다.
+
+`python3 -m product.service.sheet_inventory`(2차 F0)는 워크북마다 탭·숨김 탭·수식 칸·공유/배열 수식·캐시 없는 수식·오류 값·시트 간/외부 참조·함수 이름별 칸 수·병합·드롭다운·조건부 서식·피벗·차트·매크로를 세고, 탭마다 `calc_graph` 역할과 `SHEET_MERGE` 배치를 붙여 `var/sheet-inventory.json`에 쓴다. 자리가 없는 비어 있지 않은 탭은 `unread`다. 값·이름·수식 글은 쓰지 않는다. `ax-agent/check_node_output.py --artifact sheet_inventory`가 그 산출물을 `ax-agent/harness/nodes/sheet_inventory.schema.json`으로 검사한다. 인자가 없으면 `workbook_index`의 세 기본 파일을 읽는다.
+
+`python3 -m product.service.sheet_fidelity`(2차 F1a)는 `product/service/formula/`의 결정론적 엔진(표준 라이브러리, D78 함수 목록)으로 워크북의 수식 칸을 입력 칸 값에서 다시 계산하고 저장된 결과와 칸마다 비교한다. 공유 수식·배열 수식 범위·구글 시트 `DUMMYFUNCTION`과 펼친 칸(`COMPUTED_VALUE`)을 다룬다. 결과는 `var/sheet-fidelity.json`(상태별 개수, 함수별 상태, 미지원 이유, 탭별 틀린 칸 주소)이고 `check_node_output.py --artifact fidelity_report`가 검사한다. Python·(이후 SQL) 공통 벡터는 `ax-agent/formula_vectors.json`이다. `--strict`는 어떤 워크북이라도 틀림·미지원·비교 불가가 있으면 종료 코드 1이고, 출력에 `complete`·`coverage`(검증+표시 전용+막힘 = 수식 칸)와 `dialect`가 있다. 구글 내보내기의 빈 결과는 `""`로 비교한다. QUERY는 select·where·order by·limit·offset·머리줄 0/N·배열 묶기만 계산한다. `python3 -m product.service.calc_definition`(2차 F2a)는 값·리터럴 없이 계산 정의(입력 범위, 기준표, R1C1 수식 묶음, 결과, 의존 그래프, 탭별 적용 가능 여부)를 낸다. `python3 -m product.service.calc_runtime load|confirm|set|verify`는 정의·원래 수식·입력·결과를 로컬 SQLite에 저장하고, 입력 한 칸을 바꾸면 그 칸에 기대는 수식만 같은 엔진으로 다시 계산하며 변경 기록을 남긴다. `verify`는 저장 결과 = 전체 재계산 = 처음 시트 비교를 확인한다. 원격용 표는 `product/db/v07/022_sheet_calc.sql`(적용 안 함). `python3 -m product.service.triage --game G --model none|local`(2차 F4)는 계산 정의의 모든 탭·수식 묶음·기준표·입력 표 블록에 살림(고정 자리)·조합(서비스 기능과 부분)·버림(이유 코드)·미정 중 하나를 붙인다. 돈 사슬·돈 후보는 버릴 수 없고, 빠짐·중복·목록 밖 값은 `check_node_output.py --artifact service_binding`이 거부한다. `local`은 머리글 줄만(이름 가림) 로컬 `claude -p`에 넣어 제안을 받고, 입력은 `context_for_node.py --work-unit feature_split --render`로만 만들며 `--json-schema`로 형식을 강제한다. 결과는 입력 해시로 `var/ax-runs/triage/`에 고정 저장한다. 미정이 남으면 `calc_runtime confirm`을 받지 않는다. `python3 -m product.service.packet build|serve`(2차 F4c)는 값 없는 확인 패킷을 만들고 `127.0.0.1`·일회 토큰으로만 여는 화면에서 항목을 고치게 한다. 서버가 모든 수정을 다시 검사하고(돈 항목 버림 금지, 허용 값), 미정 0·엄격 관문 PASS·검사 통과일 때만 확정하며, 확정은 수정 기록을 남기고 `calc_runtime confirm`을 부른다. `python3 -m product.service.packet apply-review --review PATH --actor agent-review`는 에이전트 검토 파일(항목별 변경·이유·근거)을 같은 서버 검증으로 전부 또는 전무 적용하고 확정한다(D82). 분류 모델에 보내는 머리글·탭 이름은 `product/service/triage_vocab.py` 허용 어휘만 통과하고 나머지는 `[가림]`, 항목 id는 불투명 id다. 추적 파일에서 `작업시트` 앞에 한글 단어가 붙은 탭 이름은 `합성`과 `(개인 이름)`만 허용한다. 검사는 `ax-agent.test_repo_tabname.RepoTabnameTest.test_repo_has_no_known_nickname_tabname`이다. `python3 check/formula_oracle.py build|extract|verify`는 합성 사례 `examples/ax-agent/oracle/cases.json`을 구글 시트 계산 정답 `examples/ax-agent/oracle/google_oracle.json`과 대조한다.
+
+`examples/db/draft/scenario_month.sql`은 `product.service.test_scenario_month`와 기본 `./product/bin/guildops serve`가 읽는다. `./product/bin/guildops serve --remote`는 `ax-guildops`를 읽기 캐시로 들고, 보탐·반영 POST는 원격에 남긴다. Discord 로그인은 없다. 표 이름은 SQLite·Prisma·적용 SQL이 같다. RLS가 켜져 있고 anon은 표를 못 읽는다.
+
+## 대시보드
+
+`dashboard_view`가 7일 창과 반영된 몫·은행·전투력·이번 주 보탐·병합 탭을 읽는다. 금액은 반영된 `settlement_lines`와 `ledger_entries`에서 읽고 다시 나누지 않는다. 전투력은 `character_specs`이며 원장이 아니다. 칸이 없으면 “아직 연결 전”이다. 멤버십이 없으면 금액 표 없이 거절한다.
+
+역할 화면:
+
+| 역할 | 화면 |
+| --- | --- |
+| 입장 `/` | 테스트 역할로 들어간다. Discord OAuth는 없다. |
+| member 홈 `/g/{guild}` | 7일 대시보드. Recap 큰 숫자, 내 전투력, 이번 주 보탐, 명단/이번 주/기여/은행 탭, 검토, 챗봇. 엔빵 폼 없음. |
+| `/g/{guild}/bank` · `/raid` | `#tab-bank` · `#week-raids`로 보낸다. |
+| 총무 홈 | 구성원과 같다. 연결 전에는 시트 연결, 연결 뒤에는 오늘 보탐 초안(참석·내판가)이 있다. |
+| 승인자 홈 | 구성원과 같고, 초안 승인 버튼이 있다. 엔빵 폼 없음. |
+| 배분 결과 `/g/{guild}/e/{event}` | 참여·아이템·원장. 구성원에게 폼 없음. |
+| 로컬 시트 | 총무가 xlsx 경로 또는 시트 id를 한 번 연결한다. `serve`는 연결이 있으면 시작 때 한 번 읽는다. 조회 GET은 시트를 다시 열지 않는다. 오늘 보탐·반영 POST만 연다. 닉네임은 저장소에 두지 않는다. |
+
+`POST /g/{guild}/connect`는 총무만 로컬 xlsx 또는 시트 id를 연결한다. 구성원은 403이다.
+
+시트 MCP 도구는 `connect_sheet`, `pull_sheet`, `record_participation`, `record_sale`이다. 원장 반영 도구는 없다. 은행 합계 칸 쓰기는 거절한다. 조회 GET은 이 도구를 부르지 않는다. 검사는 합성 시트다.
+
+`POST /g/{guild}/tonight`은 운영자가 참여자와 내판가로 엔빵 초안을 만든다. 연결이 있으면 원본 시트를 연다. 반영 전에는 구성원 Recap이 그 금액을 쓰지 않는다. 구성원의 같은 POST는 403이다.
+
+`POST /g/{guild}/chat`은 구성원·총무·승인자가 칸 요약을 묻는다. 팩은 `dashboard-ask`다. 모델은 Grok CLI `grok-4.6` medium이다. 승인·원장·병합 질문은 거절한다. CLI가 없으면 칸에 있는 말로 답한다. 다른 길드 세션은 403이다.
+
+구성원 `#glance`는 반영된 내 몫의 마지막 일정, 그 합, 정책 문구와 근거만 읽는다. 초안은 넣지 않는다.
+
+로컬 화면의 합성 명단은 `examples/db/draft/scenario_month.sql`과 `product/service/samples.py`가 넣는다. 이름은 `synthetic-`만 쓴다. 로컬 워크북의 닉네임은 이 명단에 복사하지 않는다.
+
+일정 화면은 그 길드의 그 일정만 그린다. 반영 전이면 원장 표에 “아직 반영되지 않았습니다.” 운영자는 일정 화면에서 참여, 등급 상태, 균등 분배 초안을 넣는다. 초안 성공 문장은 “초안을 만들었습니다.”와 잔여 정수다. 작성자의 승인 시도 문장은 “초안을 만든 사람은 승인할 수 없습니다.”이고 상태는 `draft`다. 다른 승인 뒤 운영자가 반영하면 원장에 몫과 길드 잔여가 생기고, 같은 반영을 다시 해도 행이 늘지 않는다.
+
+구성원, 다른 길드, 승인자의 일정 추가와 구성원의 분배 초안 POST는 403이다. 그 응답에는 금액 표가 없다.
+
+참여 상태는 `present`와 `unmarked`만 받는다. `absent`는 거절되고 행을 만들지 않는다. 미체크는 불참이 아니다. 세금과 공성 풀을 캐릭터 지급으로 적으면 거절되고, 그 줄의 캐릭터와 금액은 비어 있고 unresolved다.
+
+검토 표는 기존 미해결만 모은다. 제우스 가중치 문구와 입력 칸이 다르면 `policy_parameter_mismatch`이고 새 분배 금액은 없다. 로드나인 적힌 합과 줄 합이 다르면 검토 행만 남긴다. 히트2 수식 글은 보여도 계산하지 않고 `written_amount_text`는 화면에 쓰지 않는다. 세금, 공성, 수식, 기초잔액 검토 행에는 금액이 없다.
+
+시나리오의 1주 제우스 침공은 반영된 예산 100과 잔여 1을 이번 달 표에서 읽는다. 홈은 그 금액을 세 길드에 나열하지 않는다.
+
+`serve`는 `source_workbooks`에 연결된 길드만 시작 때 한 번 읽는다. 분배금, 은행, 보탐 행은 근거 열에 시트와 칸을 붙인다. `정산내역`, `보탐 포인트` 같은 계산 시트는 건너뛴다. xlsx와 닉네임은 저장소에 넣지 않는다.
+
+로컬 워크북에서 등급, 세율, 수식, 기초잔액은 칸 제목이 정확히 같을 때만 시트 이름과 칸을 돌려준다. 칸의 값은 반환하지 않는다. 제목이 없거나 더 긴 문장이면 unresolved다. 이 조회는 금액을 만들지 않는다.
+
+## AX 노드 그래프
+
+`ax-agent/graph.yaml`의 순서는 `frame`, `evidence`, `findings`, `options`, `structure`, `human_packet`, `implement`, `judge_result`, `handoff`다. 분석 3, 설계 3, 제작 3이다. `human_packet`이 `implement`보다 앞이다. 적용 이름은 `guildops-service`다. `work_units`에 `sheet_merge`, `remainder_clusters`, `game_essentials`가 있다. 작업 단위는 노드가 아니다. `remainder_clusters`는 첫 화면을 자기 현황과 중앙 관리로 두고 원본 시트는 따로 여는 묶음이다. 시트가 없어도 같은 틀이다. 분류 진입점은 `python3 ax-agent/classify_frame.py`다. 시트 항목의 `match`가 `name_contains`이면 이름에 그 글자가 들어 있는 탭을 같은 자리에 둔다. 제우스 작업시트는 이 방식으로 검토(메모)에 둔다. 출력 상태는 `proposed`이고 `amount_effect`는 `none`이다. 화면 진입점은 `python3 -m product.service.frame_view`다. `GUILDOPS_FACE_LIVE`가 꺼지면 Next는 합성 목업을 유지한다. 켜져 있으면 `var/local-convert.sqlite`의 그 길드 기록을 읽는다. 라이브 면은 그 JSON을 내 현황·길드관리·은행관리·기타메모에 넣는다. 검산 줄은 은행 표에 넣지 않는다. 검산·지원·메모는 원장에 넣지 않는다.
+
+`python3 ax-agent/check_node_output.py`는 노드 출력을 검사한다. 모델을 호출하지 않는다. 판단 누락, 근거 누락, 근거에 연결되지 않은 출력, 한 문장 출력, `approved`와 `posted`와 `locked`는 거부한다. 출력 상태는 `proposed`, `needs_human`, `rejected`만 된다.
+
+모델 컨텍스트는 `ax-agent/model-context/`에서 공통 절차, 노드 산문 아홉 개, 적용 팩으로 나뉜다. 제품 팩 `ax-agent/feature-context/features/`와 다른 파일이다. `python3 ax-agent/context_for_node.py`는 그 노드가 읽을 경로만 낸다. 금액 규칙과 충돌하면 루트 `AGENTS.md`와 매핑 계약이 이긴다. 이 그래프는 금액을 승인하지 않고, 신원을 합치지 않고, 목록 밖 표를 만들지 않는다. 시트를 받아 명단과 은행을 채우는 실행기가 아니다. `serve`는 이 그래프를 호출하지 않는다. 세션 묶음은 `examples/ax-agent/sessions/service-face-v0.5/`다. 검사 `python3 ax-agent/check_session.py`. 금액 상태 `approved`/`posted`/`locked`는 거부한다.
+
+### 시트 분석 그래프 (갈래 A, D83)
+
+`product/bin/ax-pipeline run --game G --guild S [--model none|cache|api|local] XLSX`가 위 아홉 노드를 LangGraph 그래프 한 번으로 돈다(`ax-agent/pipeline/`, 의존성 `requirements-agent.txt`, 작업트리 `.venv`). 노드와 부품: `frame`(요청·워크북 해시) → `evidence`(F0 전수 조사) → `findings`(F1 검사기, 엄격 결과 기록) → `options`(F2a 계산 정의, 구조만 저장) → `structure`(F4 분류, 모델 제안은 해시 캐시) → `human_packet`(정지점 패킷 + 에이전트 검토, D82) → `implement`(`apply-review`와 같은 서버 검증으로 확정, 서비스 계획 증명 뒤 쓰는 것만 저장) → `judge_result`(사슬 검사, 확정 바인딩 재검사) → `handoff`(`ingest_issues` 줄, `run.json`). 각 노드 산출물은 `check_node_output.py`의 산출물 검사를 지나야 다음 노드로 간다. 검사에 실패하면 그 노드에서 `failed`로 끝난다. 시트 문제(틀린 칸, 계산 거절 함수, 없는 탭 참조, 미정, 검토 없음)는 오류 목록 줄이 되고 그래프는 끝까지 돈다. 그때 상태는 `needs_review`이고 확정하지 않는다. 출력은 개수·해시·탭 순번·칸 주소뿐이다. 함수 호출은 `run_pipeline(request, on_step=...)` 하나다. 산출물은 `var/ax-pipeline/<길드>/`다. 에이전트 검토는 같은 패킷 해시로 저장된 검토를 다시 쓰고(`product/bin/ax-pipeline import-review`), 없으면 `--model api|local`에서 검토 모델(작업 단위 `agent_review`)이 근거로 변경을 제안한다. 변경은 서버 항목 검증을 지난 것만 남는다. 전수 조사 직후 탭마다 1차 묶음(길드원·참여 기록 / 은행 / 기타)을 정하고 분류 모델은 묶음마다 병렬로 부른다. 모델에는 탭 이름·머리글 원문이 가고 숫자 칸은 가지 않는다(D86). 같은 문제는 자동으로 두 번까지 다시 처리한다. 마지막에 총무 운영 안내서(`operator_guide.json`, 미리보기 HTML)를 쓴다. 계산 표에는 분류 전 정의(구조) 한 줄만 들어가고, 확정 뒤 서비스 계획(D91, `service_plan.json`)이 확정 기능이 쓰는 수식 묶음(묶음당 규칙 한 줄)·읽는 입력·결과만 증명 뒤 넣는다. 수식이 읽지 않는 칸, 메모·원본 보기·버림은 파일에만 남는다. 시트 밖 값을 읽는 함수 칸은 올린 때 값으로 고정하고 제공처를 안내서에 적는다. 없는 탭 참조는 규칙·모델이 후보 탭을 고르고, 다시 계산해 필요한 결과가 그대로면 고쳐 저장하고 바뀌면 승인자에게 묻는다. 엔진은 INDIRECT·OFFSET·이름 붙인 범위를 계산한다(구글 정답 v5). 작업 서버 뼈대 `product/bin/ax-pipeline serve`(로컬 전용, 배포 안 함)는 `POST /jobs`로 받은 작업을 처리기가 그래프로 돌리고, `POST /recalc`는 입력 한 칸을 바꿔 의존 수식만 다시 계산한다.
+
+## Next 면
+
+`product/face/`가 제품 면이다. 진입점은 `./product/bin/guildops-face`이고 `next dev`·`next start` 모두 `127.0.0.1`만 연다. 기본 포트는 3456이다. 검사는 `python3 -m unittest product.service.test_next_face`가 그 서버를 띄워 호출한다. 데이터 층·사용량 로거 단위 검사는 `cd face && node --test lib/`다.
+
+읽기와 쓰기는 `product/face/lib/data/` 한 층이다. `GUILDOPS_DATABASE_URL`이 있고 `GUILDOPS_FACE_BACKEND`가 `fixture`가 아니면 `postgres`(스키마 `guildops_v07`)다. 그 밖은 합성 `fixture`다. 작업 화면 `/g/[guild]`는 `faceRead` 한 번이다. postgres는 `select guildops_v07.face_read(...)` 한 문장이고 `sql.begin`과 `set local role`을 그 경로에서 쓰지 않는다. 픽스처도 같은 JSON 계약 v2(`product/face/lib/contract/face_read.schema.json`, `staff` 칸 필수)이다. 구성원 응답에는 그 영역 데이터만 있고, 미반영 금액과 `settlement_lines`·draft 필드가 없다. 총무·승인자 초안은 같은 `face_read`의 `staff`다. 쓰기가 끝나면 `revalidateTag("g:"+길드)`다. Vercel 함수 지역은 `sin1`이다. postgres 트랜잭션(쓰기)은 `set local role guildops_app` 다음에 `set_config('app.user_id', …, true)`를 부른다. 세션·초대는 `find_session`·`revoke_session`·`revoke_all_sessions`·`redeem_invite_create_session`·`insert_invite` 디파이너 함수로만 다룬다. 앱은 `insert_session`을 부르지 않는다. 연결 문자열은 오류에 넣지 않는다.
+
+영역 이동은 `next/link`다. 렌더 경계는 아래다.
+
+| 부분 | 렌더 | 이유 |
+| --- | --- | --- |
+| 껍질, 영역 이동, 위 막대, 접근 판정 | 서버 | 세션·역할은 클라이언트를 믿지 않는다 |
+| 영역 본문 첫 화면(칩·명단·참여·은행·메모) | 서버, `faceRead` 한 번 | 왕복 한 번. 초안 금액은 구성원 묶음에 없다 |
+| 영역·탭·기간 이동 | 클라이언트 `next/link`. 기간·탭은 `prefetch={false}`, 영역은 기본 미리 읽기 | 서버가 그 주소를 다시 그린다 |
+| 명단 정렬(투력순/참여율순) | 클라이언트 | 이미 받은 줄만 본다 |
+| 챗봇 런처 | 클라이언트 | 이미 클라이언트다 |
+| 사진 올리기·확인 줄 고치기 | 클라이언트 | 기존 POST |
+| 입찰 칸·남은 시간·상태 | 클라이언트. 열려 있고 보일 때만 `GET /g/[guild]/auctions/[id]/live`를 10초마다. `Cache-Control: no-store` | 캐시하지 않는다 |
+| 시트 넣기 탭·자리 없는 수 | 클라이언트 | 입력 |
+| 관리자 사용량 표 | 서버 | 관리자만 |
+
+캐시: postgres `faceRead`는 세션 해시 키 메모리 캐시다. `status !== 200`과 총무 `staff` 묶음은 넣지 않는다. 픽스처 검사는 캐시하지 않는다. 라우터 캐시는 `staleTimes` dynamic 30초·static 180초다. 로그인한 HTML은 `Cache-Control: private, no-store`다. 모든 경로에 CSP(`frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `Permissions-Policy`, HSTS가 붙는다. 초대 화면은 `Referrer-Policy: no-referrer`다. 스크린샷 팩과 게임 프로필은 프로세스에서 한 번 읽는다. `/g/[guild]` 응답에 `Server-Timing: db;dur=<ms>;desc="face_read", rt;desc="<n>"`이 있다.
+
+권한은 세션이다. 배포 쿠키 이름은 `__Host-go_session`(Secure, HttpOnly, SameSite=Lax, Path=/, Domain 없음, 14일)이다. 로컬 비배포는 `go_session`이다. Secure 여부는 `NODE_ENV === "production"`만 본다. 쿠키 값의 sha256 해시 → 세션(만료·철회 아님) → 사용자 → 멤버십 → 역할. 길드 화면 판정은 `requireGuildRole` 하나다. 세션이 없는 실제 길드는 401이고 구성원 칸이 없다. 다른 길드 멤버십의 길드 읽기는 404다. 쓰기는 403이다. 데모 길드(`is_demo`, 픽스처 `g-demo`)는 세션 없이 구성원 보기로 읽고, 쓰기는 403이다. `/admin/usage`는 `requireAdmin`이 `users.is_admin`을 보고, 아니면 404다. POST는 같은 출처(`Origin`/`Host`)만 받는다. Discord 전에 총무 `POST /g/[guild]/invites`가 초대 링크를 한 번 보여 준다. 총무 폼은 구성원 역할만 고른다. 관리자만 승인자·총무 초대를 만든다. `GET /invite/[token]`은 확인 버튼만 그리고 `__Host-go_invite`(또는 로컬 `go_invite`, 10분)를 심는다. 미리보기 GET은 초대를 쓰지 않는다. `POST /invite`가 그 쿠키로 `redeem_invite_create_session`을 부르고 세션 쿠키를 심은 뒤 `/g/<slug>`로 보낸다. 토큰 원문은 HTML·DB·로그·리다이렉트 주소에 남기지 않고 해시만 둔다. 쿠키 없는 POST와 두 번째 사용·만료는 거절한다. `POST /logout`은 그 세션을 철회하고, `POST /logout-all`은 그 사용자의 세션을 모두 철회한다. 배포와 postgres 백엔드에서는 `?role=`과 `?admin=1`을 무시한다. 픽스처이고 `GUILDOPS_FACE_DEV_ROLE=1`일 때만 `?role=`이 합성 사용자를 고르고 `?admin=1`이 합성 관리자를 고른다.
+
+입장 `/`는 GuildOps가 길드 분배와 잔고를 보는 화면이라고 말한 뒤, 데모 길드와 제우스·로드나인·히트2 입장을 보여 준다. 금액 칸은 없다. `GET /login/discord`는 `/`로 보낸다. 합성 목업은 제우스와 데모만 칸이 있다. 다른 길드는 금액 없이 “아직 이 면에 없어요”다. `frame=1`이면 세 길드 모두 `frame_view` JSON을 같은 영역에 넣는다.
+
+작업 화면은 `/g/[guild]` 하나다. 역할은 세션 멤버십의 `member`·`operator`·`approver`다. `area`는 `home`·`guild`·`bank`·`memo`와 총무 `raid`·`intake`·`rules`·`power`, 승인자 `approve`(기본 `home`), `tab`은 길드 `roster`·`raids`·`contribution`·`source`와 은행 `split`·`sales`·`ledger`·`support`·`checks`·`warehouse`, `period`는 `1d`·`7d`·`30d`(기본 `7d`)다. 역할이 갖지 않은 영역은 내 현황으로 떨어지고 폼을 그리지 않는다. `/g/[guild]/bank`는 `?area=bank`로, `/raid`는 `?area=guild&tab=raids`로 보낸다.
+
+모든 작업 화면에 `#topbar`, `#area-nav`(내 현황, 길드관리, 은행관리, 기타메모), `#period`(1일, 7일, 1달, 활성에 `aria-current`), `#range`, `#chat-launcher`(문구 “왜 이 숫자예요?”)가 있다. 구성원 홈은 `#my-chips`(기간 내 몫, 내 은행, 기간 내 참여, 진행 중 입찰), `#my-raids`, `#my-items`, `#my-bank`, `#combat`다. 전투력이 없으면 칸 문구는 정확히 “전투력 · 아직 연결 전”이고 0이 아니다. 길드관리는 `#roster-table`·`#raid-log`·`#contribution-table`·`#source-sheets`와 정렬 링크 투력순·참여율순이다. 명단 전투력 칸은 “아직 연결 전”이지 0이 아니다. 은행관리는 `#bank-table`(상태 배지 계산됨·승인 대기·반영됨)이고 검산 탭 `#checks`는 “검산은 원장이 아니에요”다. 기타메모는 `#memo-list`와 `#review`이고 검토에 금액이 없다. 메모는 시트별 묶음이고 줄마다 날짜와 출처를 보이며 묶음당 5줄 뒤는 `더 보기`로 접는다. ID처럼 생긴 제목은 `이름 없는 줄`이다. 홈과 은행은 한 응답에 `#bank-table`과 `#my-raids`를 같이 두지 않는다.
+
+구성원 응답(모든 area·tab·period)에 `#tonight`, `#connect`, `#approve-desk`, `name="sale_minor"`, 초안 금액, 내판가가 없다. 구성원 `POST /g/[guild]/tonight`·`/connect`·`/invites`·`/approve`는 403이고 금액 표가 없다.
+
+총무 `area=raid`는 `#screenshot-drop` 두 칸(참여 사진·아이템 사진)과 `#tonight` 손 입력 폼이다. 사진은 `POST /g/[guild]/screenshot`로 올린다. 한 번에 세 장, 장당 5MB. 파일의 `type`은 보지 않고 PNG·JPEG·WebP 매직 바이트만 받는다. 한 변이 4096px를 넘거나 1600만 화소를 넘으면 디코드 전에 거절한다. PDF와 큰 파일은 모델을 부르기 전에 거절한다. 서버는 이미지를 메모리에서 한 번 읽고(로컬은 임시 파일 뒤 `finally`에서 삭제) 저장하지 않는다. 로컬 `claude -p`는 그 임시 파일만 `Read`하고 Bash·Write·Edit·WebFetch·WebSearch는 막는다. 읽기는 `GUILDOPS_SCREENSHOT_BACKEND`가 고른다. 기본은 로컬 `claude_cli`(`claude -p --model claude-haiku-5-5`), Vercel은 `anthropic_api`, 검사는 `fake`다. 모델에는 screenshot-read 팩의 지시, 그 게임 프로필 하나, 명단 이름만 넣는다. 호출마다 `model_usage_logs` 한 줄이 남는다. 응답은 확인 화면이고 불확실 줄은 강조한다. 모르는 이름은 “누구인지 몰라요”이고 캐릭터를 만들지 않는다. 아이템 등급·분류는 프로필 목록의 선택만이다. 확인 `POST /g/[guild]/screenshot/confirm`은 확인한 줄만 참석·전리품으로 남기고 초안을 계산한다. 사진은 남지 않고 원장에 바로 넣지 않는다. CLI가 로그인 전이면 “로그인이 필요해요”이고 `#tonight` 손 입력은 남는다. `#tonight` 필드는 보스·내판가·참석·분배 방식(엔빵·전투력·시트 공식·기타 %)이고 기본은 길드 정책이다. 버튼은 “이 시스템에 참석을 적어요”다. 그 POST는 `create_split_draft`로 초안을 만들고 “계산됨 · 승인 전. 은행에 넣지 않아요.”로 그 화면에 남는다. 총무 `area=intake`의 `#connect`는 기존 필드로 `/connect`에 보내고 “원본 칸은 바꾸지 않아요”다. `VERCEL`이면 이 POST는 404다. 로컬에서만 `python3 -m product.service.convert_local`을 띄우고, 자식 환경은 `PATH`·`HOME`·`PYTHONPATH`·`GUILDOPS_*`만 둔다. 파일 이름이 세 길드 워크북과 같으면 `var/local-convert.sqlite`에 기록과 스펙만 넣는다. 원장과 캐릭터 표는 늘리지 않는다. 응답에는 시트 장수와 기록 건수만 있고, 경로와 닉네임은 없다. 시트 넣기 xlsx는 exceljs 전에 zip 중앙 디렉터리를 보고, 항목 300개·한 항목 20MB·합 60MB·압축비 100을 넘으면 거절한다. 스트리밍 읽기는 시트 100·행 5000·열 200에서 자르고 그 탭은 `truncated: true`다. `intake_id` 작업은 URL 길드와 같아야 하고, 아니면 404다. `rules`는 “아직 열리지 않았어요” 카드다. `power`는 전투력 사진 칸이다. 확인한 줄은 `combat_power_snapshots`에 행을 더하고(`source='screenshot_read'`) 이전 값을 덮어쓰지 않는다. 스냅샷이 없으면 “아직 연결 전”이다. 760px 아래 사진 칸은 “사진 올리기” 버튼이다. 구성원의 `/screenshot`·`/screenshot/confirm`은 403이다. `?sheet=off`이면 총무는 시트 넣기 화면이다.
+
+승인자 `area=approve`는 `#approve-desk`와 “은행에 반영해요”다. 작성자와 같은 사람이면 “초안을 만든 사람은 승인할 수 없어요”이고 상태는 초안이다. 다른 승인자의 POST는 `approve_settlement` 뒤에 `post_settlement`로 원장에 넣고 “은행에 반영했어요.”다. 같은 반영 키는 행을 더하지 않는다.
+
+기간을 바꾸면 `#range`와 날짜가 있는 반영 줄 목록만 바뀐다. 합성 픽스처의 7일은 `2026-11-17 – 2026-11-23`, 1일은 `2026-11-23`, 1달은 `2026-10-25 – 2026-11-23`이다. 기간이 반영된 칩 금액을 초안으로 바꾸거나 반영되지 않은 줄을 더하지 않는다.
+
+`GET /admin/usage`는 서비스 관리자 화면이다. 길드 역할(`member`·`operator`·`approver`)로는 열리지 않고 404이며 숫자가 없다. 쿠키 세션의 `users.is_admin`이 참일 때만 합계와 최근 호출을 보여 준다. 칩은 호출·입력 토큰·출력 토큰·비용·오류율이다. 묶음은 일·기능·모델·백엔드·길드다. 기간은 1일·7일·1달이고 합성 픽스처의 날짜 창은 작업 화면과 같다. 프롬프트·이미지·응답 원문 칸은 없다. 760px 아래는 `.usage-card-row`로 접힌다. 기록은 `product/face/lib/usage.js` `recordModelCall`이 남기고, 인자 이름 `prompt`·`image`·`result`·`text`는 거절한다. 픽스처 백엔드는 합성 로그 스무 줄이다.
+
+라이브 면은 `self_status`를 내 현황, 중앙 은행·지원·검산·창고를 은행관리 탭, 전투력·명단을 길드 명단, 메모를 기타메모, 원본 시트 목록을 길드 원본 보기에 넣는다. 검산 줄은 `#bank-table`에 없고, 은행 시트 닉네임은 구성원 홈에 없다. 히트2는 “전투력 열이 없어요”이고 지원 탭 이름이 없다. 로드나인은 “내판 순번이라는 시트 이름이 없어요.”다.
+
+챗봇은 화면을 밀어내지 않는 우측 하단 런처다. 질문 POST는 칸 문장만 돌려주고, 승인·원장·병합은 거절한다. Grok 팩은 `product/service/chat.py`에 남아 있고 이 면은 그 팩을 호출하지 않는다.
+
+라이트·다크 스타일은 카드 반지름 12px와 라이트 강조색 `#5C7BA8`을 기준으로 쓴다. 기본 버튼과 상태 배지는 각 테마의 글자와 배경을 사용하며 상태는 문구와 도형을 함께 보여 준다. 키보드 포커스는 테두리로 표시하고 동작 줄이기 설정을 따른다. 모바일에서는 네 영역이 하단 탭에 표시된다. [공통 토큰 대응](../references/ui-redesign/token-map.md)
+
+데스크톱 사이드바는 길드, 네 영역, 허용된 작업, 내 캐릭터와 역할을 보여 준다. 상단의 위치 표시 아래에 기간과 날짜 범위를 둔다. 좁은 화면은 하단 탐색과 상단의 역할별 펼침 메뉴를 쓴다. 탭과 영역 링크는 선택한 기간을 유지한다.
+
+내 현황은 은행·참여·입찰 세 묶음(`#home-group-bank`·`#home-group-attend`·`#home-group-bids`)이고 각 묶음은 지표와 그 목록을 한 카드에 둔다. 1100px 이상은 세 열, 중간 폭은 은행이 위 전체이고 참여·입찰이 나란히다. 760px 이하는 탭(`은행 120`·`참여 N회`·`입찰 N건`)으로 한 묶음씩 보이고 세 묶음은 모두 서버 렌더에 있다. 목록은 5줄까지 보이고 더 있으면 `더 보기 (N)`으로 접는다. 입찰 링크는 현재 기간을 유지한다.
+
+총무 보상 등록(`area=raid`, 이전 이름 보탐 기록)은 보탐과 공성을 같은 분류로 받는다(D84). 1단계 위 `보탐 | 공성` 라디오(`content_kind`=`boss`|`siege`, 기본 보탐)를 고르고, 공성도 보탐과 같은 기록 → 초안 → 다른 승인자 승인 → 원장 흐름과 같은 계산 경로를 탄다(공성 전용 규칙 없음). 목록 밖 값은 400이다. 길드관리 `참여 기록`, 은행 분배 표, `반영 대기` 줄에 `보탐`/`공성` 글자 배지(`kind-badge`)가 있다. 라이브(실제 데이터) 화면은 시트 줄 글에 `공성`이 있을 때만 공성으로 보인다. 길드관리의 참여 탭(`tab=raids`)은 총무·승인자에게 `명단 기록`(행사별 참석 인원·이름, 총무만 `명단 기록하기` 폼 → `POST /g/[guild]/roster`), 구성원에게 `참여 내역`(이 기간·전체 누적 참여 `n/m`, 행사별 참석/미체크, 남의 이름 없음)이다. 보상 없는 참여(아이템 없음, 내판가 비었거나 0)는 명단만 남기고 분배 초안을 만들지 않는다. 명단은 `작성 중` → `확정`이다. 작성 중에만 총무가 고치고(승인 전 초안은 같은 방식으로 다시 계산), `명단 확정` 뒤에는 잠긴다. 승인자는 명단이 확정된 행사만 승인한다(반영 대기에 `명단 확정 전이라 승인할 수 없어요`). 사진에서 읽혔지만 명단에 없는 이름과 총무·승인자가 올린 이름은 `신규 인원 후보`이고, 총무가 승인해야 캐릭터가 생긴다. 같은 글자 이름은 거절한다. 은행관리는 `정산 내역`(이전 이름 분배, 줄마다 주차와 보탐/공성 배지, 게임 패치 시각이 없으면 `패치 시각 미확인 · 월요일 00:00 기준`), `개인 은행`(구성원: 내 잔액·내역·출금 요청·내 요청 상태, 총무·승인자: 구성원별 잔액 표)이고 상단 지표 이름은 `길드 보유금`이다. 출금은 구성원이 요청하고(잔액 − 요청 중 합을 넘으면 거절), 총무가 게임 안에서 준 뒤 `처리함`(총무 영역 `처리함`)에서 누르면 음수 `withdrawal` 원장 줄 하나가 생긴다. 다른 승인자가 `반영 대기`의 `사후 확인`에서 확인하기 전에는 `미확인`이다. 거절은 이유가 필요하다. 낙찰 아이템 전달도 처리함에서 `전달함`(되돌리기 가능, 원장 변화 없음)이고 승인자가 확인한다. 시트의 기존 잔액은 시작 잔액 초안으로 들어와 만든 사람과 다른 승인자가 승인해야 원장(`opening`)에 들어간다. 주 경계 값은 `product/face/lib/games/calendar.js` 한 곳(세 게임 모두 아직 없음). 한 번에 한 단계(사진 → 정리 결과 → 내판가 → 결과)다. 사진 업로드 칸은 하나이고 `참여 명단 | 아이템` 토글을 사람이 고른다. 사진은 `POST /screenshot?format=json`으로 읽고 저장하지 않는다. 확인은 `POST /screenshot/confirm`의 `kind=raid`(행마다 `row_kind`)이고 한 번의 `recordAttendance`로 참여자와 아이템을 같이 넣어 초안 하나를 만든다. 아이템 내판가의 합이 판매액이고 몫 계산은 서버다. 분배 방식·비율·보스는 접힌 칸이고 기존 수동 폼 `#tonight`은 `#tonight-manual`(`사진 없이 직접 적기`) 안에 있다. 입력 중 실시간 미리보기는 없고 제출 뒤 `#split-preview`가 보인다. 기존 `participation`·`loot`·`combat_power` 확인은 그대로다.
+
+길드관리 명단은 현재 화면의 이름을 검색하고 클래스로 좁힌다. 이름을 열면 현재 응답의 클래스·역할, 전투력, 기간 출석과 제공된 측정 시각을 본다. 모바일에서 클래스는 상세에서 연다. 상세는 Escape와 닫기 버튼으로 닫히고 이름 버튼에 초점이 돌아간다. 원본 보기의 탭과 칸은 읽기 전용이다.
+
+은행관리의 상단은 서버가 제공한 길드 잔액, 길드 잔여, 기간 확정 분배를 보여 준다. 정산과 거래 상세는 제공된 날짜와 상태, 항목, 근거와 반영된 금액을 표시한다. 검산은 별도 탭이다.
+
+기타메모는 제공된 공개 범위와 검토 상태를 표시한다. 길드 규칙은 미연결 안내를 보여 준다. 입장 화면은 데모 링크와 초대 안내를 제공하며 합성 모드에서 역할 진입을 표시한다.
+
+보탐 화면은 사진 입력, 수동 기록, 승인 전 계산을 구분한다. 전투력 화면은 사진 입력과 확인한 스냅샷을 구분한다. 사진을 고르면 기존 폼이 서버 확인 화면으로 이동한다.
+
+시트 넣기는 파일 업로드 뒤 기존 분류별 목록과 시트의 배치 후보를 보여 준다. 탭마다 영역 버튼을 제공한다. 자리 없는 탭이 있는 동안 확정 버튼은 잠긴다. 확정 뒤 원본 보기에서 수식을 읽는다.
+
+## v0.7에서 바뀌는 기능
+
+방향 원문은 `wiki/sources/implementation/GuildOps_AX_Direction_v0.7.md`, 목표 요구는 `wiki/sources/docs/REQUIREMENTS.md`의 V 표, 화면은 `wiki/sources/docs/SCREEN_DESIGN.md`다. 위 절들은 지금 코드다. 아래 표에서 플랜 번호가 저장소에 들어왔다고 적은 줄은 지금 코드다. 입찰·웹 배포·시트 넣기는 아직 코드가 아니다.
+
+| 지금 기능 | v0.7 목표 | 결정 |
+| --- | --- | --- |
+| 총무가 보스·내판가·참석을 손으로 적는다(`/tonight`) | 총무가 참여·아이템 스크린샷을 올리고, AI 제안 줄을 확인한 뒤 등급(선택)과 내판가만 적는다. **플랜 17이 Next 면에 들어왔다.** 손 입력 `#tonight`은 남는다 | D53 |
+| 새 정산은 `equal_split`만. 제우스 가중치는 검토 이슈 | 분배 방식 선택: 엔빵 / 전투력 / 시트 공식(입력 칸) / 기타 %. 기본은 시트 공식 또는 엔빵. 게임 프로필의 길드 정책. Postgres 함수. **플랜 16이 `guildops_v07` 함수와 보탐 선택 칸에 들어왔다.** `007`/`008`은 이 변경에서 원격 적용하지 않았다 | D51, D52 |
+| 내판가는 초안 예산 | 내판가 = 입찰 시작가. 봉인 범위 입찰 → 우선 룰(기본 스킬류 = 전투력 우선) → 일반 자동 입찰 경매(2위 + 단위) → 동률 공개 추첨 → 낙찰가가 분배 예산 | D54 |
+| 전투력은 시트의 스펙 필드 | 전투력 스크린샷 입력, 시각별 스냅샷. **플랜 17이 `combat_power_snapshots`에 들어왔다.** | D59 |
+| 7일 대시보드 | 1일 / 7일 / 1달 선택. **플랜 14가 Next 면에 들어왔다.** | D59 |
+| TEXT 키, 길드 범위는 앱 코드 | 묶음 표 UUID·하위 표 bigint, 게임→길드→캐릭터 복합 외래키 테넌트, RLS. **플랜 16a가 `guildops_v07`에 들어왔다.** 기본 serve는 아직 SQLite TEXT 키다 | D58 |
+| 역할은 쿠키·주소의 합성 사용자 | 세션 쿠키 → 사용자 → 멤버십 → 역할, 한 함수가 판정. Discord 전에는 초대 링크 세션. 세션 없으면 데모만. **플랜 15a가 Next 면에 들어왔다.** | D62 |
+| 사용량 화면 없음 | 서비스 관리자만 `/admin/usage`에서 일·기능·모델·백엔드·길드 합계를 본다. 길드 역할은 404. **플랜 15b가 Next 면에 들어왔다.** | D64 |
+| 스샷 없음 | 스샷은 읽은 즉시 지움. 로컬 `claude -p` Haiku 5.5, 배포 Anthropic API. **플랜 17이 두 백엔드를 한 읽기 함수에 넣었다.** `009_screenshot_writes.sql`은 저장소에 있고 이 변경에서 원격 적용하지 않았다 | D61 |
+| 왼쪽 길드·은행·자기 현황·메모, 돌판·청동 재질 | 메인 = 캐릭터별 내 현황. 영역 = 길드관리 / 은행관리 / 기타메모. 둥근·컴팩트·저채도 토큰. **플랜 14가 Next 면에 들어왔다.** 입찰은 다음 플랜 | D55, D57 |
+| 시트 분류는 첫 화면 틀(`classify_frame.py`), 세 길드 파일 이름만 | 어떤 시트든 모든 탭이 영역 또는 원본 보기에 자리를 받는다(누락 0). 원본 보존. 시트가 없으면 기본 템플릿 제안 | D55 |
+| `127.0.0.1`만. 공개 URL 없음 | Vercel GuildOps 프로젝트 배포. 합성 데모는 공개, 실제 길드는 세션으로 | D56, D62 |
+| 작성자 ≠ 승인자, 승인 뒤 원장 | 그대로. 계산은 입력 즉시 보이고, 반영은 승인자가 누른 뒤 | D16 유지 |
+| Discord 로그인 없음 | 그대로 백로그. 배포가 먼저 | D56 |
+
+역할은 그대로 셋이다. 총무(operator)는 스샷·등급·내판가를 넣고 AI 제안을 확인한다. 승인자(approver)는 계산된 분배를 은행에 반영한다. 구성원(member)은 내 현황과 세 영역을 보고 입찰한다. 구성원에게 초안 금액과 총무 입력 칸은 없다.
+
+## 입찰과 시트 넣기 (플랜 18·19)
+
+**입찰(`area=bid`).** 총무가 전리품 줄에서 경매를 연다(시작가 = 내판가, 단위·마감은 길드 정책). 구성원은 “이 값 아래로는 안 사요 / 여기까지 쓸게요” 두 칸을 적는다. 마감 전에는 자기 입찰과 입찰 수만 보인다. 마감 때 `close_auction`이 우선 룰(스킬류 기본 = 전투력 우선, 클래스 우선) → 자동 입찰 경매 → 동률 공개 추첨으로 낙찰자를 정하고, 추첨 기록(시드 해시 → 공개 시드)을 남긴다. 낙찰가 합은 총무가 분배 초안(`create_split_draft`)에 넘긴다.
+
+**시트 넣기(`area=intake`).** 총무가 xlsx를 올리면 탭마다 계산 역할을 정한다: 계산에 쓰는 시트(입력·장부), 계산 결과 시트(검산), 계산과 무관한 시트. 그 결과로 길드관리·은행관리·기타메모·원본 보기에 두고, 근거(“정산내역이 이 탭을 읽어요”, 수식 칸 수, 이름)를 보여 준다. 자리 없는 탭이 0개여야 “넣어요”가 열린다. 원본 칸은 바꾸지 않고, 파일은 저장하지 않는다. zip은 풀기 전에 항목 수·크기·압축비를 보고, 시트는 100장·행 5000·열 200에서 자른다. 잘린 탭은 목록에 “이 탭은 앞에서 잘랐어요”다. 다른 길드의 `intake_id`는 404다. 원본 보기는 그 길드 구성원에게 읽기 전용이다.
+
+## 다음 손
+
+플랜 11–20은 저장소에 들어왔다. 플랜 21b(면 경화)는 이 변경이다. 초대 확인 POST, `__Host-` 쿠키 14일, zip·이미지 상한, CSP, `face_read` v2 `staff`, 길드 읽기 404. 플랜 21a SQL은 다른 worktree다. 다음 손은 `NEXT.md`다. 칸 잠금은 `wiki/sources/docs/DASHBOARD_SPEC.md`. 공개 URL은 없다.

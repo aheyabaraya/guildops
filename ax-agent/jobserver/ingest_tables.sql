@@ -1,4 +1,4 @@
--- Proposal (stream A connection contract). Not applied. min decides; B moves it into schema/v07/.
+-- Proposal (stream A connection contract). Not applied. min decides; B moves it into product/db/v07/.
 -- Rows carry no cell values and no names. tab_index is the tab's position in the workbook.
 create table if not exists guildops_v07.ingest_jobs (
   id uuid primary key default gen_random_uuid(),

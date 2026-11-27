@@ -17,14 +17,14 @@ for extra in (str(ROOT), str(HERE.parent)):
 try:
     import langgraph  # noqa: F401
 except ModuleNotFoundError:
-    raise unittest.SkipTest("needs .venv with requirements-agent.txt; run bin/ax-pipeline test")
+    raise unittest.SkipTest("needs .venv with requirements-agent.txt; run product/bin/ax-pipeline test")
 
 from pipeline import run_pipeline  # noqa: E402
 from pipeline.review import store_review  # noqa: E402
 from pipeline.test_graph import GUILD  # noqa: E402
-from service.calc_runtime import cmd_set  # noqa: E402
-from service.calc_store import connect, current_definition, get_input, list_results  # noqa: E402
-from service.test_sheet_inventory import write_xlsx  # noqa: E402
+from product.service.calc_runtime import cmd_set  # noqa: E402
+from product.service.calc_store import connect, current_definition, get_input, list_results  # noqa: E402
+from product.service.test_sheet_inventory import write_xlsx  # noqa: E402
 
 
 def book(path: Path, a2="1", a3="2", extra_formula=False, a2_formula=False, memo=True) -> Path:

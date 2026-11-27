@@ -1,0 +1,64 @@
+{
+  "node_id": "implement",
+  "application": "guildops-service",
+  "status": "proposed",
+  "purpose_link": {
+    "harm": "A member gets no check if local dashboard and mapping code never fail the bad cases.",
+    "ax_goal": "The guildops-service local slice rejects posted mapping amounts and GET sheet reopen.",
+    "evidence_ids": ["e1", "e2"]
+  },
+  "evidence": [
+    {
+      "id": "e1",
+      "source": "repo:product/service/pipeline.py",
+      "checked": "equal_split and dashboard_view",
+      "observation": "The pipeline posts ledger amounts only after a different person approves a draft run.",
+      "limit": "The module does not deploy a public URL."
+    },
+    {
+      "id": "e2",
+      "source": "repo:ax-agent/mcp/sheets.json",
+      "checked": "tools and forbidden_tools",
+      "observation": "The sheets MCP lists connect, pull, record_participation, and record_sale, and names post_ledger as forbidden.",
+      "limit": "The schema file does not call Google."
+    }
+  ],
+  "ai_judgment": {
+    "risk": {
+      "text": "A mapping that looks like a ledger credit would hide the basis from the member.",
+      "evidence_ids": ["e1"]
+    },
+    "efficiency": {
+      "text": "Named failing cases pin GET reopen and posting tools.",
+      "evidence_ids": ["e2"]
+    },
+    "maintainability": {
+      "text": "files_touched stays under the application prefixes.",
+      "evidence_ids": ["e1"]
+    },
+    "extensibility": {
+      "text": "Another game adds an adapter file without a new implement node.",
+      "evidence_ids": ["e1"]
+    },
+    "recommendation": {
+      "text": "Keep the local slice files and the failing cases on posting and GET reopen.",
+      "evidence_ids": ["e1", "e2"]
+    }
+  },
+  "unresolved": [],
+  "unresolved_note": "Remote apply remains a human action from human_packet.",
+  "files_touched": [
+    "product/service/web.py",
+    "product/service/pipeline.py",
+    "product/service/chat.py",
+    "product/service/sheets.py",
+    "examples/adapters/zeus/__init__.py",
+    "check/check_mapping_proposal.py",
+    "ax-agent/mcp/sheets.json"
+  ],
+  "failing_cases": [
+    "MappingProposalCheckTest.test_posted_amount_is_rejected_on_a_mutated_proposal",
+    "ConnectRecordTest.test_get_does_not_open_workbook",
+    "SheetsMcpTest.test_posting_tool_is_refused_without_a_sheet_call"
+  ]
+}

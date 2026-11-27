@@ -6,16 +6,16 @@
 워크북의 **입력 칸 값**(수식이 없는 칸의 저장 값)만으로 모든 수식 칸을 저장소 안 결정론적 엔진으로 **다시 계산**하고, 워크북에 저장된 결과(캐시 `<v>`)와 칸 단위로 비교한다. 결과는 개수·칸 주소·함수 이름만 쓴다.
 
 ## 읽지 않는 것 (절대)
-실제 워크북(`service/workbook_index.py`의 `DEFAULT_FILES`), `~/Downloads`, `var/`, 실제 `*.xlsx`, 스크린샷, `.env`, 토큰. 테스트는 테스트 안에서 `zipfile`로 만든 합성 xlsx와 합성 벡터만 쓴다. 실제 워크북 실행은 감독자가 한다.
+실제 워크북(`product/service/workbook_index.py`의 `DEFAULT_FILES`), `~/Downloads`, `var/`, 실제 `*.xlsx`, 스크린샷, `.env`, 토큰. 테스트는 테스트 안에서 `zipfile`로 만든 합성 xlsx와 합성 벡터만 쓴다. 실제 워크북 실행은 감독자가 한다.
 
 ## 건드릴 파일
-- `service/formula/__init__.py`, `service/formula/parser.py`, `service/formula/evaluate.py`, `service/formula/functions.py`, `service/formula/values.py` (신규) — 표준 라이브러리만.
-- `service/sheet_fidelity.py` (신규) — 진입점.
-- `service/xlsx_cells.py`는 고치지 말고, 필요한 읽기(칸 타입, 공유 문자열, 공유 수식, 배열 수식 `ref`)는 `service/sheet_fidelity.py` 또는 `service/formula/` 안에 둔다. `service/sheet_inventory.py`의 zip 크기 검사·DUMMYFUNCTION 처리 함수는 가져다 써도 된다(그 파일의 동작 변경 금지).
+- `product/service/formula/__init__.py`, `product/service/formula/parser.py`, `product/service/formula/evaluate.py`, `product/service/formula/functions.py`, `product/service/formula/values.py` (신규) — 표준 라이브러리만.
+- `product/service/sheet_fidelity.py` (신규) — 진입점.
+- `product/service/xlsx_cells.py`는 고치지 말고, 필요한 읽기(칸 타입, 공유 문자열, 공유 수식, 배열 수식 `ref`)는 `product/service/sheet_fidelity.py` 또는 `product/service/formula/` 안에 둔다. `product/service/sheet_inventory.py`의 zip 크기 검사·DUMMYFUNCTION 처리 함수는 가져다 써도 된다(그 파일의 동작 변경 금지).
 - `ax-agent/formula_vectors.json` (신규) — Python·JS 공통 테스트 벡터(합성 값).
 - `ax-agent/harness/nodes/fidelity_report.schema.json` (신규), `ax-agent/check_node_output.py`의 `check_artifact`에 `fidelity_report` 종류 추가.
 - `ax-agent/graph.yaml` `work_units`에 `sheet_fidelity_check` 추가.
-- 테스트: `service/test_formula_engine.py`, `service/test_sheet_fidelity.py` (신규), ax-agent 테스트에 산출물 검사 2개.
+- 테스트: `product/service/test_formula_engine.py`, `product/service/test_sheet_fidelity.py` (신규), ax-agent 테스트에 산출물 검사 2개.
 
 ## 엔진 범위 (D78: F0에서 나온 함수만)
 **지원 함수:** IF, IFERROR, AND, OR, NOT, ISNUMBER, COUNTIF, COUNTIFS, COUNTA, SUM, SUMIF, SUMIFS, VLOOKUP, XLOOKUP, TRUNC, ROUNDDOWN, SUBSTITUTE, VALUE, FILTER, SORT, SEQUENCE, ARRAYFORMULA.
@@ -65,8 +65,8 @@
 
 ## 진입점
 ```
-python3 -m service.sheet_fidelity --game zeus|lordsnine|hit2 [--out PATH] <xlsx> [<xlsx> ...]
-python3 -m service.sheet_fidelity        # 인자 없음: workbook_index.DEFAULT_FILES 세 개, 게임은 zeus, lordsnine, hit2 순
+python3 -m product.service.sheet_fidelity --game zeus|lordsnine|hit2 [--out PATH] <xlsx> [<xlsx> ...]
+python3 -m product.service.sheet_fidelity        # 인자 없음: workbook_index.DEFAULT_FILES 세 개, 게임은 zeus, lordsnine, hit2 순
 ```
 - 기본 `--out`은 `var/sheet-fidelity.json`. 화면 출력은 순번과 숫자만:
   `workbook 1: formula_cells N, match A, mismatch B, unsupported C, uncomparable D, display_only E, spill F, match_rate_comparable P%` 와 마지막 `cell_values_written: no`, `output: ...`.
@@ -89,13 +89,13 @@ JS 엔진(F1b)도 이 파일을 통과해야 한다. 모양:
 - 지원 함수마다 정상 2건 이상 + 오류·경계 1건 이상(빈 칸, 문자열 섞인 범위, 와일드카드, 근사 VLOOKUP, XLOOKUP not_found/역방향, TRUNC 음수·소수 자리, ROUNDDOWN 부동소수 경계 `ROUNDDOWN(2.675,2)=2.67`, `0.1+0.2` 비교, 문자열 대소문자 비교, 오류 전파, 배열 산술, FILTER 결과 없음 `#CALC!`는 지원하지 않으면 그 사례를 `unsupported` 기대로). 합계 80건 이상. 값은 합성.
 
 ## 완료 조건 (나쁜 경우를 실패시키는 테스트, 진입점 호출)
-`service/test_formula_engine.py`
-- `test_formula_vectors_all_pass` — `formula_vectors.json` 전부를 공개 함수 `service.formula.evaluate_formula(formula, sheet, workbook_values)`로 계산해 기대와 같다.
+`product/service/test_formula_engine.py`
+- `test_formula_vectors_all_pass` — `formula_vectors.json` 전부를 공개 함수 `product.service.formula.evaluate_formula(formula, sheet, workbook_values)`로 계산해 기대와 같다.
 - `test_unsupported_function_is_not_computed` — `=QUERY(A1:B2,"select A")`는 값이 아니라 `unsupported`(이유 `function:QUERY`).
 - `test_operator_precedence` — `=-2^2`=4(엑셀 규칙), `=2+3*4&"x"`="14x", `=50%*2`=1.
 - `test_criteria_wildcards_and_operators`, `test_vlookup_approx_and_exact`, `test_xlookup_modes`, `test_trunc_rounddown_decimal_edges`, `test_array_arithmetic_and_filter_sort_sequence`, `test_blank_coercion`, `test_error_propagation`.
 
-`service/test_sheet_fidelity.py` (합성 xlsx를 만들고 `python3 -m service.sheet_fidelity ... --out <tmp>`를 `subprocess`로 부른다. 기대 숫자는 고정값)
+`product/service/test_sheet_fidelity.py` (합성 xlsx를 만들고 `python3 -m product.service.sheet_fidelity ... --out <tmp>`를 `subprocess`로 부른다. 기대 숫자는 고정값)
 - `test_fidelity_matches_when_cache_is_correct` — 합성 워크북의 모든 캐시가 맞으면 mismatch 0, `fully_matched` true.
 - `test_fidelity_detects_tampered_cache` — 캐시 하나를 틀리게 넣으면 mismatch 1, 그 칸 주소가 `mismatch_cells`에 있고 `fully_matched` false.
 - `test_fidelity_recomputes_chained_formulas_not_cache` — B1=A1*2, C1=B1+1에서 B1의 캐시만 틀리게 넣으면 B1은 mismatch, C1은 다시 계산한 B1을 써서 match(캐시를 믿지 않음을 증명).
@@ -110,7 +110,7 @@ JS 엔진(F1b)도 이 파일을 통과해야 한다. 모양:
 
 통과해야 하는 명령(감독자가 다시 돌린다):
 ```
-python3 -m unittest service.test_formula_engine service.test_sheet_fidelity service.test_sheet_inventory
+python3 -m unittest product.service.test_formula_engine product.service.test_sheet_fidelity product.service.test_sheet_inventory
 python3 -m unittest discover -s ax-agent -p 'test_*.py'
 python3 check/check_pr_docs.py
 python3 check/check_mapping_proposal.py
@@ -120,8 +120,8 @@ python3 check/check_mapping_proposal.py
 ## 금지
 - 실제 워크북·`var/`·`~/Downloads` 읽기·실행. 외부 패키지(openpyxl, formulas, pycel 등).
 - AI·모델 호출. 계산은 모두 결정론적 코드.
-- `VERSION`, 계약 JSON, `schema/`, `face/`, `adapters/`, 기존 노드 스키마, `service/sheet_inventory.py`의 동작 변경.
-- 기존 테스트 단언 약화. 문서(`NEXT.md`, `STATUS.md`, `wiki/`, `sources/docs/`, `CHANGELOG.md`) 수정 — 감독자가 한다.
+- `VERSION`, 계약 JSON, `schema/`, `product/face/`, `examples/adapters/`, 기존 노드 스키마, `product/service/sheet_inventory.py`의 동작 변경.
+- 기존 테스트 단언 약화. 문서(`NEXT.md`, `STATUS.md`, `wiki/`, `wiki/sources/docs/`, `CHANGELOG.md`) 수정 — 감독자가 한다.
 - 커밋·푸시.
 
 ## 추가 수정 1 (감독자 검증 뒤, 2026-11-26)

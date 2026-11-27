@@ -15,10 +15,10 @@ from pathlib import Path
 from pipeline.models import UsageMeter, build_runner, jsonl_sink
 from pipeline.prompt_guard import shape_violations
 
-from service import calc_plan as plan_mod
-from service.formula.workbook import formula_r1c1
-from service.triage_headers import label_text
-from service.triage_model import PROMPT_SEPARATOR, ModelTriageError, _context_mod, parse_model_stdout
+from product.service import calc_plan as plan_mod
+from product.service.formula.workbook import formula_r1c1
+from product.service.triage_headers import label_text
+from product.service.triage_model import PROMPT_SEPARATOR, ModelTriageError, _context_mod, parse_model_stdout
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMA_PATH = ROOT / "ax-agent" / "model-output" / "missing_tab.schema.json"
