@@ -50,7 +50,7 @@ PR 병합, 통합 브랜치(`main`과 갈래 PR의 기준 브랜치) 반영, 직
 2. 병합 뒤: CI `refresh-integration`이 통합 브랜치에서 다시 만들어 바뀌면 봇이 커밋한다. 두 PR이 각자 맞았어도 합친 결과는 다를 수 있어서다.
 3. 봇 푸시가 막혀 그 단계가 실패하면, 병합한 사람이 통합 브랜치에서 `--write` 뒤 커밋한다. 생성 문서가 어긋난 채로 통합 브랜치를 두지 않는다.
 4. 아키텍처·mermaid·그래프·표로 설명하는 HTML은 손으로 새로 만들지 않고 생성기(`check/docgen.py`, `check/docsite.py`)와 그 입력(`flows.json`, `tree-notes.json`)에 넣는다. 갈래가 손으로 쓴 설명 페이지는 `goals/streams/*.html`에 두고, 생성 사이트 개요가 자동으로 링크한다.
-5. 통합 브랜치 목록은 `.github/workflows/docs.yml`의 `INTEGRATION_REFS`다. 기준 브랜치가 바뀌면 같이 고친다.
+5. 통합 브랜치 목록은 `.github/workflows/docs.yml`의 두 job 조건에 같은 배열로 적혀 있다. 기준 브랜치가 바뀌면 둘 다 고친다.
 
 문서만 바뀌어도 `CHANGELOG.md`, `wiki/status.md`, `wiki/versions.md`를 같은 변경에서 고친다. `wiki/versions.md`의 “지금” 표는 `VERSION`을 보여 주는 창이다. 포트폴리오 `docs/09_CHANGELOG.md`는 채용 패키지 이력이며 여기 숫자를 바꾸지 않는다.
 

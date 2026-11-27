@@ -5,7 +5,8 @@
 # - Push to an integration branch (a merged PR or a direct integration): regenerate and
 #   commit if anything changed. Working branches are never written by the bot (several
 #   agent sessions push to them; a bot commit there would cause push conflicts).
-# Integration branches: main, and the current base branch of the stream PRs.
+# Integration branches: main, and the current base branch of the stream PRs. The list
+# appears in both job conditions below (job-level `if` cannot read `env`); keep them equal.
 name: docs
 
 on:
@@ -19,12 +20,9 @@ concurrency:
   group: docs-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  INTEGRATION_REFS: '["refs/heads/main","refs/heads/feat/v2-sheet-fidelity"]'
-
 jobs:
   check:
-    if: github.event_name == 'pull_request' || !contains(fromJSON(env.INTEGRATION_REFS), github.ref)
+    if: github.event_name == 'pull_request' || !contains(fromJSON('["refs/heads/main","refs/heads/feat/v2-sheet-fidelity"]'), github.ref)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -49,7 +47,7 @@ jobs:
         run: python3 check/check_mapping_proposal.py
 
   refresh-integration:
-    if: github.event_name == 'push' && contains(fromJSON(env.INTEGRATION_REFS), github.ref)
+    if: github.event_name == 'push' && contains(fromJSON('["refs/heads/main","refs/heads/feat/v2-sheet-fidelity"]'), github.ref)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
