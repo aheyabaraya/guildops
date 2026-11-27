@@ -1,0 +1,72 @@
+# Shared docs stay equal to the code.
+# - Pull requests and pushes to working branches: fail if sources/docs/generated/* is stale
+#   (fix: python3 check/docgen.py --write, then commit). Static checks run too. No secrets.
+# - Push to main (after a merge): regenerate and commit if anything changed, so the shared
+#   main docs are always current. Working branches are never written by the bot (several
+#   agent sessions push to them; a bot commit there would cause push conflicts).
+name: docs
+
+on:
+  pull_request:
+  push:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Generated docs match the code
+        run: python3 check/docgen.py --check
+      - name: Doc generator tests
+        run: python3 -m unittest check.test_docgen
+      - name: PR docs and version
+        run: python3 check/check_pr_docs.py
+      - name: v0.7 schema check
+        run: |
+          python3 check/check_v07_schema.py
+          python3 -m unittest check.test_check_v07_schema
+      - name: Mapping contract check
+        run: python3 check/check_mapping_proposal.py
+
+  refresh-main:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Regenerate shared docs
+        run: python3 check/docgen.py --write
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- sources/docs/generated; then
+            echo "generated docs already current"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sources/docs/generated
+          git commit -m "생성 문서를 코드에 맞춘다 (docgen, main 자동 갱신)"
+          git push

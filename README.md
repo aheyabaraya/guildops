@@ -6,7 +6,8 @@
 작업 방법: `AGENTS.md`  
 다음 작업: `NEXT.md`  
 목적: `sources/vision/PURPOSE.md`  
-지금 상태: `STATUS.md`
+지금 상태: `STATUS.md`  
+한눈에(코드에서 만든 문서): `sources/docs/generated/` — 기능 지도, 유저 플로우, DB 아키텍처, 코드 트리. `python3 check/docgen.py --write`로 다시 만들고 CI가 코드와 같은지 검사한다.
 
 최종 설계 목적지는 `sources/implementation/`의 v0.4다. 면 잠금은 v0.5, 스택 분리는 v0.6, 2026-11-24 방향 전환(스크린샷 입력·시트 공식 분배·사전 입찰·웹 배포·새 화면)은 v0.7 추가본이다. 지금 코드가 하는 일은 `sources/docs/FUNCTIONAL_SPEC.md`다. 기계 버전은 루트 `VERSION` 하나다.
 

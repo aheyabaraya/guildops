@@ -2,6 +2,8 @@
 
 기준: 파운데이션 `0.2.8`. 이 문서는 그 코드가 지금 하는 일을 적는다. 2026-11-24 v0.7 방향(D50–D65)으로 바뀔 기능 중 스크린샷 읽기(플랜 17)와 면 한 번 읽기(플랜 20b)는 아래 Next 면 절의 지금 코드다. 목적은 `sources/vision/PURPOSE.md`, 상태 숫자는 `STATUS.md`, 표 설명은 `schema/draft/REVIEW.md`이다. v0.4 설계서의 배포형 플랫폼 문장은 목적이다. 보이는 완료의 목표 면은 7일 대시보드와 챗봇이다. 전투력·참여·포인트가 보인다. 핵심 병합 시트만 둔다. 시트는 연결과 기록 때만 연다. 끝난 플랜은 `goals/archive/plans/`다. 다음 손은 `NEXT.md`다. 스택 목표(Next 면 / SQL 정산)는 v0.6 추가본이다. 제품 면의 로컬 Next는 `face/`다. `service/web.py` HTML은 남아 있고, 그 숫자는 아직 `dashboard_view`다.
 
+코드에서 만든 화면·경로·역할 목록은 `sources/docs/generated/FUNCTIONAL_MAP.md`, 역할별 흐름은 `sources/docs/generated/USER_FLOWS.md`다(CI가 코드와 같은지 검사). 이 문서는 그 이유와 규칙을 적는다.
+
 매핑 계약은 `0.1.0-unapproved`이다. 이 명세는 min의 스키마 잠금이 아니다. 요구 목록은 `sources/docs/REQUIREMENTS.md`, 흐름과 DB는 `sources/docs/ARCHITECTURE.md`, 칸 잠금은 `sources/docs/DASHBOARD_SPEC.md`다.
 
 > **원점 참고**: `sources/origin/ORIGIN_CONVERSATION.md`의 대화에서 김병성은 “일단 싹다 참여자한해서만 엔빵분배로 다만들고 그거 기준으로 완성부터”라고 했다. 현재 명세의 equal_split + 승인 후 원장 흐름이 그 1단계를 로컬로 구현한 것이다. 스샷 읽기는 플랜 17이 Next 면에 들어왔다. Discord 코드 매칭·다계정 연결은 아직 구현 범위 밖이며 gaps에 해당한다.

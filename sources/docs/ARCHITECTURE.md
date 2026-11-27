@@ -2,6 +2,8 @@
 
 기준: 파운데이션 `0.2.8`. 이 파일은 **지금 코드가 도는 흐름**이다. v0.4 설계서 10절이 이름만 적어 둔 배포형 `ARCHITECTURE.md`(FE, API, worker, Discord, 공식 일정, 배포)는 저장소에 없다. 최종 설계 목적지는 `sources/implementation/GuildOps_AX_Data_Architecture_Implementation_Plan_v0.4.md`다. 면 잠금은 v0.5, 스택 분리는 v0.6 추가본이다. 그 파일들을 덮어쓰지 않는다.
 
+v0.7 DB의 최종 표·열·외래키·RLS·함수 권한·트리거는 코드에서 만든 `sources/docs/generated/DB_SCHEMA.md`, 폴더 구조는 `sources/docs/generated/CODE_TREE.md`다(CI가 코드와 같은지 검사).
+
 같이 보는 짝: 기능명세 `sources/docs/FUNCTIONAL_SPEC.md`, 요구사항 `sources/docs/REQUIREMENTS.md`, 칸 규격 `sources/docs/DASHBOARD_SPEC.md`. 표 설명은 `schema/draft/REVIEW.md`.
 
 로컬 확인: `./bin/guildops serve` → `http://127.0.0.1:8765`. 기본은 프로세스 안 SQLite다. Discord 로그인은 없다.

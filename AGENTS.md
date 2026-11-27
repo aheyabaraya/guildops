@@ -34,12 +34,13 @@ GuildOps는 AX로 만든다. 두 부분이다. `ax-agent` 제작 그래프와, �
 
 ## PR마다 확인
 
-PR을 열거나 마무리할 때 아래를 같은 변경에서 맞춘다. 사람과 에이전트가 이 네 가지로 같이 검증한다.
+PR을 열거나 마무리할 때 아래를 같은 변경에서 맞춘다. 사람과 에이전트가 이 다섯 가지로 같이 검증한다.
 
 1. `NEXT.md` — 이 PR 이후의 다음 손. 끝난 일을 다음 손으로 남겨 두지 않는다.
 2. `STATUS.md` — 지금 숫자만. 목적 문장을 여기 적지 않는다.
 3. `wiki/decisions.md` — 이 PR에서 채택한 것이 있으면 올리고, 없으면 기존 D##가 그대로인지 확인한다.
 4. 계약 버전 — `python3 check/check_pr_docs.py`. `VERSION`과 계약 JSON이 같아야 한다. 계약 값이 바뀌면 새 계약 파일을 추가하고 `VERSION`을 맞춘다.
+5. 생성 문서 — `python3 check/docgen.py --write` 뒤 `sources/docs/generated/`를 같이 커밋한다(기능 지도·유저 플로우·DB 아키텍처·코드 트리). 경로·영역·작업·SQL·폴더가 바뀌면 흐름 정의 `sources/docs/flows.json`과 폴더 설명 `sources/docs/tree-notes.json`도 고친다. CI(`.github/workflows/docs.yml`)가 PR에서 어긋남을 실패로 보고, `main`에서는 자동으로 다시 만든다.
 
 문서만 바뀌어도 `CHANGELOG.md`, `wiki/status.md`, `wiki/versions.md`를 같은 변경에서 고친다. `wiki/versions.md`의 “지금” 표는 `VERSION`을 보여 주는 창이다. 포트폴리오 `docs/09_CHANGELOG.md`는 채용 패키지 이력이며 여기 숫자를 바꾸지 않는다.
 

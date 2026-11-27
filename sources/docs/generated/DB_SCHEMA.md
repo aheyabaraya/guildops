@@ -1,0 +1,994 @@
+<!-- 생성 문서. `python3 check/docgen.py --write`로 만든다. 손으로 고치지 않는다. CI가 코드와 같은지 검사한다. -->
+
+# DB 아키텍처 (생성)
+
+대상: Supabase 프로젝트 `ax-guildops`의 스키마 `guildops_v07`. `schema/v07/*.sql`을 번호 순서로 읽은 **최종 상태**다(뒤 파일의 `alter`·`create or replace`가 앞을 덮는다). 저장소 SQL 기준이며 원격 적용 여부는 `STATUS.md`. 로컬 SQLite(`schema/draft`, `var/calc.sqlite`)와 public 표는 여기 없다. 설명은 `sources/docs/ARCHITECTURE.md`, `sources/docs/DB_TENANCY_v0.7.md`.
+
+표 46개 · 함수 65개(앱 역할 실행 44개) · 트리거 8개
+
+## 관계
+
+```mermaid
+erDiagram
+  auctions ||--o{ auction_results : "guild_id_auction_id"
+  guilds ||--o{ auctions : "guild_id"
+  events ||--o{ auctions : "guild_id_event_id"
+  users ||--o{ audit_events : "actor_id"
+  guilds ||--o{ audit_events : "guild_id"
+  guilds ||--o{ bids : "guild_id"
+  auctions ||--o{ bids : "guild_id_auction_id"
+  characters ||--o{ bids : "guild_id_character_id"
+  guilds ||--o{ calc_definitions : "guild_id"
+  calc_definitions ||--o{ calc_formulas : "guild_id_definition_id"
+  calc_definitions ||--o{ calc_input_log : "guild_id_definition_id"
+  calc_definitions ||--o{ calc_inputs : "guild_id_definition_id"
+  calc_definitions ||--o{ calc_results : "guild_id_definition_id"
+  users ||--o{ character_links : "confirmed_by"
+  guilds ||--o{ character_links : "guild_id"
+  characters ||--o{ character_links : "guild_id_alt_id"
+  characters ||--o{ character_links : "guild_id_main_id"
+  game_classes ||--o{ characters : "class_id"
+  guilds ||--o{ characters : "game_id_guild_id"
+  guilds ||--o{ characters : "guild_id"
+  users ||--o{ characters : "owner_user_id"
+  users ||--o{ combat_power_snapshots : "confirmed_by"
+  guilds ||--o{ combat_power_snapshots : "guild_id"
+  characters ||--o{ combat_power_snapshots : "guild_id_character_id"
+  guilds ||--o{ draws : "guild_id"
+  auctions ||--o{ draws : "guild_id_auction_id"
+  characters ||--o{ draws : "guild_id_winner_character_id"
+  guilds ||--o{ events : "guild_id"
+  users ||--o{ events : "roster_confirmed_by"
+  games ||--o{ game_classes : "game_id"
+  games ||--o{ game_grades : "game_id"
+  games ||--o{ game_item_categories : "game_id"
+  guilds ||--o{ guild_policies : "guild_id"
+  games ||--o{ guilds : "game_id"
+  users ||--o{ invites : "created_by"
+  guilds ||--o{ invites : "guild_id"
+  users ||--o{ invites : "used_by"
+  guilds ||--o{ item_category_rules : "guild_id"
+  users ||--o{ item_deliveries : "confirmed_by"
+  users ||--o{ item_deliveries : "delivered_by"
+  guilds ||--o{ item_deliveries : "guild_id"
+  auctions ||--o{ item_deliveries : "guild_id_auction_id"
+  characters ||--o{ item_deliveries : "guild_id_character_id"
+  users ||--o{ item_deliveries : "undone_by"
+  users ||--o{ ledger_entries : "created_by"
+  guilds ||--o{ ledger_entries : "guild_id"
+  characters ||--o{ ledger_entries : "guild_id_character_id"
+  settlement_runs ||--o{ ledger_entries : "guild_id_run_id"
+  guilds ||--o{ loot_records : "guild_id"
+  characters ||--o{ loot_records : "guild_id_character_id"
+  events ||--o{ loot_records : "guild_id_event_id"
+  guilds ||--o{ memberships : "guild_id"
+  users ||--o{ memberships : "user_id"
+  guilds ||--o{ model_usage_logs : "guild_id"
+  users ||--o{ model_usage_logs : "user_id"
+  users ||--o{ opening_balance_batches : "approved_by"
+  users ||--o{ opening_balance_batches : "created_by"
+  guilds ||--o{ opening_balance_batches : "guild_id"
+  guilds ||--o{ opening_balance_lines : "guild_id"
+  opening_balance_batches ||--o{ opening_balance_lines : "guild_id_batch_id"
+  characters ||--o{ opening_balance_lines : "guild_id_character_id"
+  guilds ||--o{ participations : "guild_id"
+  characters ||--o{ participations : "guild_id_character_id"
+  events ||--o{ participations : "guild_id_event_id"
+  characters ||--o{ rm_character_bank : "guild_id_character_id"
+  characters ||--o{ rm_character_day : "guild_id_character_id"
+  characters ||--o{ rm_character_power : "guild_id_character_id"
+  guilds ||--o{ rm_guild_day : "guild_id"
+  guilds ||--o{ rm_guild_version : "guild_id"
+  users ||--o{ roster_candidates : "decided_by"
+  guilds ||--o{ roster_candidates : "guild_id"
+  characters ||--o{ roster_candidates : "guild_id_character_id"
+  events ||--o{ roster_candidates : "guild_id_event_id"
+  users ||--o{ roster_candidates : "proposed_by"
+  sheet_intakes ||--o{ roster_proposals : "guild_id_intake_id"
+  users ||--o{ sessions : "user_id"
+  guilds ||--o{ settlement_lines : "guild_id"
+  characters ||--o{ settlement_lines : "guild_id_character_id"
+  settlement_runs ||--o{ settlement_lines : "guild_id_run_id"
+  users ||--o{ settlement_runs : "approved_by"
+  users ||--o{ settlement_runs : "created_by"
+  guilds ||--o{ settlement_runs : "guild_id"
+  events ||--o{ settlement_runs : "guild_id_event_id"
+  guilds ||--o{ sheet_intakes : "guild_id"
+  sheet_intakes ||--o{ sheet_tabs : "guild_id_intake_id"
+  guilds ||--o{ validation_issues : "guild_id"
+  users ||--o{ withdrawal_requests : "confirmed_by"
+  guilds ||--o{ withdrawal_requests : "guild_id"
+  characters ||--o{ withdrawal_requests : "guild_id_character_id"
+  characters ||--o{ withdrawal_requests : "guild_id_receive_character_id"
+  users ||--o{ withdrawal_requests : "processed_by"
+  users ||--o{ withdrawal_requests : "requested_by"
+```
+
+## 테넌트·세션
+
+### `games`
+
+RLS · 처음 `001`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | uuid |  |  |
+| `slug` | text |  |  |
+| `name` | text |  |  |
+| `power_name` | text |  | `007` |
+| `power_unit` | text |  | `007` |
+
+정책: app_select (select → guildops_app), demo_select (select → public), member_select (select → public)
+
+### `guilds`
+
+RLS · 처음 `001`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | uuid |  |  |
+| `game_id` | uuid | games |  |
+| `name` | text |  |  |
+| `is_demo` | boolean |  | `004` |
+| `slug` | text |  | `015` |
+
+정책: app_select (select → guildops_app), demo_select (select → public), member_select (select → public)
+
+### `users`
+
+RLS · 처음 `001`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | uuid |  |  |
+| `display_name` | text |  |  |
+| `is_admin` | boolean |  |  |
+
+정책: app_select (select → guildops_app), member_select (select → public)
+
+### `sessions`
+
+RLS · 처음 `001`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | uuid |  |  |
+| `user_id` | uuid | users |  |
+| `token_hash` | bytea |  |  |
+| `provider` | text |  |  |
+| `created_at` | timestamptz |  |  |
+| `expires_at` | timestamptz |  |  |
+| `revoked_at` | timestamptz |  |  |
+| `last_seen_at` | timestamptz |  | `019` |
+
+정책: member_select (select → public)
+
+### `memberships`
+
+RLS · 처음 `001`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `user_id` | uuid | users |  |
+| `guild_id` | uuid | guilds |  |
+| `role` | text |  |  |
+
+정책: app_select (select → guildops_app), member_select (select → public)
+
+### `invites`
+
+RLS · 처음 `001`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `guild_id` | uuid | guilds |  |
+| `created_by` | uuid | users |  |
+| `code_hash` | bytea |  |  |
+| `role` | text |  |  |
+| `expires_at` | timestamptz |  |  |
+| `used_at` | timestamptz |  |  |
+| `used_by` | uuid | users |  |
+| `character_id` | uuid |  | `004` |
+
+정책: member_select (select → public)
+
+### `auth_attempts`
+
+RLS · 처음 `019`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `ip_hash` | bytea |  |  |
+| `kind` | text |  |  |
+| `ok` | boolean |  |  |
+| `at` | timestamptz |  |  |
+
+## 캐릭터·명단
+
+### `characters`
+
+RLS · 처음 `001`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | uuid |  |  |
+| `game_id` | uuid |  |  |
+| `guild_id` | uuid | guilds |  |
+| `name` | text |  |  |
+| `owner_user_id` | uuid | users |  |
+| `class_id` | bigint | game_classes | `010` |
+
+복합 외래키: (game_id,guild_id) → guilds
+
+정책: app_select (select → guildops_app), demo_select (select → public), member_select (select → public), operator_insert (insert → guildops_app)
+
+### `character_links`
+
+RLS · 처음 `001`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `guild_id` | uuid | guilds |  |
+| `main_id` | uuid |  |  |
+| `alt_id` | uuid |  |  |
+| `confirmed_by` | uuid | users |  |
+
+복합 외래키: (guild_id,alt_id) → characters, (guild_id,main_id) → characters
+
+정책: app_select (select → guildops_app), demo_select (select → public), member_select (select → public)
+
+### `combat_power_snapshots`
+
+RLS · 처음 `001`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `guild_id` | uuid | guilds |  |
+| `character_id` | uuid |  |  |
+| `value` | bigint |  |  |
+| `measured_at` | timestamptz |  |  |
+| `source` | text |  |  |
+| `confirmed_by` | uuid | users |  |
+
+복합 외래키: (guild_id,character_id) → characters
+
+정책: app_select (select → guildops_app), demo_select (select → public), member_select (select → public), operator_insert (insert → guildops_app)
+
+### `roster_candidates`
+
+RLS · 처음 `024`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `guild_id` | uuid | guilds |  |
+| `name` | text |  |  |
+| `source` | text |  |  |
+| `event_id` | uuid |  |  |
+| `status` | text |  |  |
+| `proposed_by` | uuid | users |  |
+| `proposed_at` | timestamptz |  |  |
+| `decided_by` | uuid | users |  |
+| `decided_at` | timestamptz |  |  |
+| `character_id` | uuid |  |  |
+
+복합 외래키: (guild_id,character_id) → characters, (guild_id,event_id) → events
+
+정책: app_select (select → guildops_app)
+
+## 행사·참여·아이템
+
+### `events`
+
+RLS · 처음 `001`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | uuid |  |  |
+| `guild_id` | uuid | guilds |  |
+| `boss` | text |  |  |
+| `happened_at` | timestamptz |  |  |
+| `content_kind` | text |  | `023` |
+| `roster_status` | text |  | `024` |
+| `roster_confirmed_by` | uuid | users | `024` |
+| `roster_confirmed_at` | timestamptz |  | `024` |
+
+정책: app_select (select → guildops_app), demo_select (select → public), member_select (select → public), operator_insert (insert → guildops_app), operator_update (update → guildops_app)
+
+### `participations`
+
+RLS · 처음 `001`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `guild_id` | uuid | guilds |  |
+| `event_id` | uuid |  |  |
+| `character_id` | uuid |  |  |
+| `status` | text |  |  |
+
+복합 외래키: (guild_id,character_id) → characters, (guild_id,event_id) → events
+
+정책: app_select (select → guildops_app), demo_select (select → public), member_select (select → public), operator_insert (insert → guildops_app)
+
+### `loot_records`
+
+RLS · 처음 `001`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `guild_id` | uuid | guilds |  |
+| `event_id` | uuid |  |  |
+| `character_id` | uuid |  |  |
+| `item_name` | text |  |  |
+| `grade` | text |  |  |
+| `status` | text |  |  |
+
+복합 외래키: (guild_id,character_id) → characters, (guild_id,event_id) → events
+
+정책: app_select (select → guildops_app), demo_select (select → public), member_select (select → public), operator_insert (insert → guildops_app)
+
+## 분배·원장·은행
+
+### `settlement_runs`
+
+RLS · 처음 `001`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | uuid |  |  |
+| `guild_id` | uuid | guilds |  |
+| `event_id` | uuid |  |  |
+| `status` | text |  |  |
+| `method` | text |  |  |
+| `budget_minor` | bigint |  |  |
+| `remainder_minor` | bigint |  |  |
+| `created_by` | uuid | users |  |
+| `approved_by` | uuid | users |  |
+| `params` | jsonb |  | `007` |
+| `power_snapshot_ids` | bigint[] |  | `007` |
+| `posted_idem_key` | text |  | `007` |
+
+복합 외래키: (guild_id,event_id) → events
+
+정책: app_select (select → guildops_app), approver_update (update → guildops_app), demo_select (select → public), member_select (select → public), operator_insert (insert → guildops_app)
+
+### `settlement_lines`
+
+RLS · 처음 `001`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `guild_id` | uuid | guilds |  |
+| `run_id` | uuid |  |  |
+| `character_id` | uuid |  |  |
+| `amount_minor` | bigint |  |  |
+| `kind` | text |  | `007` |
+
+복합 외래키: (guild_id,character_id) → characters, (guild_id,run_id) → settlement_runs
+
+정책: app_select (select → guildops_app), demo_select (select → public), member_select (select → public), operator_insert (insert → guildops_app)
+
+### `ledger_entries`
+
+RLS · 처음 `001`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `guild_id` | uuid | guilds |  |
+| `run_id` | uuid |  |  |
+| `character_id` | uuid |  |  |
+| `amount_minor` | bigint |  |  |
+| `kind` | text |  |  |
+| `created_at` | timestamptz |  |  |
+| `withdrawal_id` | bigint |  | `025` |
+| `opening_batch_id` | bigint |  | `025` |
+| `created_by` | uuid | users | `025` |
+
+복합 외래키: (guild_id,character_id) → characters, (guild_id,run_id) → settlement_runs
+
+정책: app_select (select → guildops_app), approver_insert (insert → guildops_app), demo_select (select → public), member_select (select → public)
+
+### `withdrawal_requests`
+
+RLS · 처음 `025`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `guild_id` | uuid | guilds |  |
+| `character_id` | uuid |  |  |
+| `receive_character_id` | uuid |  |  |
+| `amount_minor` | bigint |  |  |
+| `status` | text |  |  |
+| `reject_reason` | text |  |  |
+| `requested_by` | uuid | users |  |
+| `requested_at` | timestamptz |  |  |
+| `processed_by` | uuid | users |  |
+| `processed_at` | timestamptz |  |  |
+| `confirmed_by` | uuid | users |  |
+| `confirmed_at` | timestamptz |  |  |
+| `ledger_entry_id` | bigint |  |  |
+
+복합 외래키: (guild_id,character_id) → characters, (guild_id,receive_character_id) → characters
+
+### `item_deliveries`
+
+RLS · 처음 `025`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `guild_id` | uuid | guilds |  |
+| `auction_id` | uuid |  |  |
+| `character_id` | uuid |  |  |
+| `delivered_by` | uuid | users |  |
+| `delivered_at` | timestamptz |  |  |
+| `confirmed_by` | uuid | users |  |
+| `confirmed_at` | timestamptz |  |  |
+| `undone_by` | uuid | users |  |
+| `undone_at` | timestamptz |  |  |
+
+복합 외래키: (guild_id,auction_id) → auctions, (guild_id,character_id) → characters
+
+### `opening_balance_batches`
+
+RLS · 처음 `025`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `guild_id` | uuid | guilds |  |
+| `status` | text |  |  |
+| `source` | text |  |  |
+| `created_by` | uuid | users |  |
+| `created_at` | timestamptz |  |  |
+| `approved_by` | uuid | users |  |
+| `approved_at` | timestamptz |  |  |
+
+### `opening_balance_lines`
+
+RLS · 처음 `025`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `guild_id` | uuid | guilds |  |
+| `batch_id` | bigint |  |  |
+| `character_id` | uuid |  |  |
+| `amount_minor` | bigint |  |  |
+
+복합 외래키: (guild_id,batch_id) → opening_balance_batches, (guild_id,character_id) → characters
+
+### `guild_policies`
+
+RLS · 처음 `001`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `guild_id` | uuid | guilds |  |
+| `split_method` | text |  |  |
+| `bid_unit` | integer |  |  |
+| `auction_hours` | integer |  |  |
+| `params` | jsonb |  | `007` |
+| `bid_eligibility` | text |  | `010` |
+
+정책: app_select (select → guildops_app), demo_select (select → public), member_select (select → public), operator_insert (insert → guildops_app), operator_update (update → guildops_app)
+
+## 경매
+
+### `auctions`
+
+RLS · 처음 `001`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | uuid |  |  |
+| `guild_id` | uuid | guilds |  |
+| `event_id` | uuid |  |  |
+| `item_name` | text |  |  |
+| `start_minor` | bigint |  |  |
+| `status` | text |  |  |
+| `loot_record_id` | bigint, add column if not exists qty int |  | `010` |
+
+복합 외래키: (guild_id,event_id) → events
+
+정책: app_select (select → guildops_app), demo_select (select → public), member_select (select → public), operator_insert (insert → guildops_app), operator_update (update → guildops_app)
+
+### `bids`
+
+RLS · 처음 `001`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `guild_id` | uuid | guilds |  |
+| `auction_id` | uuid |  |  |
+| `character_id` | uuid |  |  |
+| `min_minor` | bigint |  |  |
+| `max_minor` | bigint |  |  |
+| `placed_at` | timestamptz |  | `010` |
+
+복합 외래키: (guild_id,auction_id) → auctions, (guild_id,character_id) → characters
+
+정책: app_insert_bid (insert → guildops_app), app_select (select → guildops_app), app_update_bid (update → guildops_app), demo_select (select → public), member_select (select → public)
+
+### `draws`
+
+RLS · 처음 `001`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `guild_id` | uuid | guilds |  |
+| `auction_id` | uuid |  |  |
+| `seed_commit` | bytea |  |  |
+| `seed_reveal` | bytea |  |  |
+| `winner_character_id` | uuid |  |  |
+| `drawn_at` | timestamptz |  |  |
+
+복합 외래키: (guild_id,auction_id) → auctions, (guild_id,winner_character_id) → characters
+
+정책: app_select (select → guildops_app), demo_select (select → public), member_select (select → public)
+
+### `auction_results`
+
+RLS · 처음 `010`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `guild_id` | uuid |  |  |
+| `auction_id` | uuid |  |  |
+| `character_id` | uuid |  |  |
+| `price_minor` | bigint |  |  |
+| `rank` | int |  |  |
+| `decided_by` | text |  |  |
+| `cancelled` | boolean |  |  |
+| `cancel_reason` | text |  |  |
+| `created_at` | timestamptz |  |  |
+
+복합 외래키: (guild_id,auction_id) → auctions
+
+정책: app_select (select → guildops_app)
+
+### `item_category_rules`
+
+RLS · 처음 `010`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `guild_id` | uuid | guilds |  |
+| `category` | text |  |  |
+| `rule` | text |  |  |
+| `rule_classes` | text[] |  |  |
+
+정책: app_select (select → guildops_app)
+
+## 게임 프로필
+
+### `game_grades`
+
+RLS · 처음 `001`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `game_id` | uuid | games |  |
+| `slug` | text |  |  |
+| `name` | text |  |  |
+| `rank` | integer |  | `007` |
+| `color_hint` | text |  | `007` |
+
+정책: app_select (select → guildops_app), member_select (select → public)
+
+### `game_item_categories`
+
+RLS · 처음 `001`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `game_id` | uuid | games |  |
+| `slug` | text |  |  |
+| `name` | text |  |  |
+| `priority_rule_default` | text |  | `007` |
+
+정책: app_select (select → guildops_app), member_select (select → public)
+
+### `game_classes`
+
+RLS · 처음 `001`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `game_id` | uuid | games |  |
+| `slug` | text |  |  |
+| `name` | text |  |  |
+| `role` | text |  | `007` |
+
+정책: app_select (select → guildops_app), member_select (select → public)
+
+## 시트 넣기·계산
+
+### `sheet_intakes`
+
+RLS · 처음 `011`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | uuid |  |  |
+| `guild_id` | uuid | guilds |  |
+| `workbook_hash` | bytea |  |  |
+| `file_name` | text |  |  |
+| `status` | text |  |  |
+| `created_by` | uuid |  |  |
+| `created_at` | timestamptz |  |  |
+| `committed_at` | timestamptz |  |  |
+
+정책: app_select (select → guildops_app), operator_insert (insert → guildops_app), operator_update (update → guildops_app)
+
+### `sheet_tabs`
+
+RLS · 처음 `011`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `guild_id` | uuid |  |  |
+| `intake_id` | uuid |  |  |
+| `tab_index` | int |  |  |
+| `tab_name` | text |  |  |
+| `area` | text |  |  |
+| `proposed_area` | text |  |  |
+| `cells` | jsonb |  |  |
+| `tab_hash` | bytea |  |  |
+| `calc_role` | text, add column if not exists bank_tab text, add column if not exists feeds text[] |  | `014` |
+
+복합 외래키: (guild_id,intake_id) → sheet_intakes
+
+정책: app_select (select → guildops_app), operator_insert (insert → guildops_app), operator_update (update → guildops_app)
+
+### `roster_proposals`
+
+RLS · 처음 `011`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `guild_id` | uuid |  |  |
+| `intake_id` | uuid |  |  |
+| `name` | text |  |  |
+| `status` | text |  |  |
+| `decided_by` | uuid |  |  |
+
+복합 외래키: (guild_id,intake_id) → sheet_intakes
+
+정책: app_select (select → guildops_app), operator_insert (insert → guildops_app), operator_update (update → guildops_app)
+
+### `calc_definitions`
+
+RLS · 처음 `022`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | uuid |  |  |
+| `guild_id` | uuid | guilds |  |
+| `definition_hash` | text |  |  |
+| `definition_json` | text |  |  |
+| `confirmed_by` | text |  |  |
+| `confirmed_at` | timestamptz |  |  |
+| `created_at` | timestamptz |  |  |
+
+정책: operator_approver_all (all → guildops_app)
+
+### `calc_formulas`
+
+RLS · 처음 `022`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `guild_id` | uuid |  |  |
+| `definition_id` | uuid |  |  |
+| `tab` | text |  |  |
+| `addr` | text |  |  |
+| `family_id` | text |  |  |
+| `formula_text` | text |  |  |
+| `array_ref` | text |  |  |
+| `kind` | text |  |  |
+
+복합 외래키: (guild_id,definition_id) → calc_definitions
+
+정책: operator_approver_all (all → guildops_app)
+
+### `calc_inputs`
+
+RLS · 처음 `022`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `guild_id` | uuid |  |  |
+| `definition_id` | uuid |  |  |
+| `tab` | text |  |  |
+| `row` | integer |  |  |
+| `col` | integer |  |  |
+| `kind` | text |  |  |
+| `num` | double precision |  |  |
+| `txt` | text |  |  |
+
+복합 외래키: (guild_id,definition_id) → calc_definitions
+
+정책: operator_approver_all (all → guildops_app)
+
+### `calc_results`
+
+RLS · 처음 `022`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `guild_id` | uuid |  |  |
+| `definition_id` | uuid |  |  |
+| `tab` | text |  |  |
+| `row` | integer |  |  |
+| `col` | integer |  |  |
+| `kind` | text |  |  |
+| `num` | double precision |  |  |
+| `txt` | text |  |  |
+| `status` | text |  |  |
+
+복합 외래키: (guild_id,definition_id) → calc_definitions
+
+정책: operator_approver_all (all → guildops_app)
+
+### `calc_input_log`
+
+RLS · 처음 `022`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `guild_id` | uuid |  |  |
+| `definition_id` | uuid |  |  |
+| `tab` | text |  |  |
+| `row` | integer |  |  |
+| `col` | integer |  |  |
+| `old_kind` | text |  |  |
+| `old_num` | double precision |  |  |
+| `old_txt` | text |  |  |
+| `new_kind` | text |  |  |
+| `new_num` | double precision |  |  |
+| `new_txt` | text |  |  |
+| `actor` | text |  |  |
+| `created_at` | timestamptz |  |  |
+
+복합 외래키: (guild_id,definition_id) → calc_definitions
+
+정책: operator_approver_all (all → guildops_app)
+
+## 읽기 모델
+
+### `rm_guild_version`
+
+RLS · 처음 `016`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `guild_id` | uuid |  |  |
+| `version` | bigint |  |  |
+| `updated_at` | timestamptz |  |  |
+
+정책: app_select (select → guildops_app)
+
+### `rm_character_day`
+
+RLS · 처음 `016`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `guild_id` | uuid |  |  |
+| `character_id` | uuid |  |  |
+| `day` | date |  |  |
+| `attend_n` | int |  |  |
+| `share_posted_minor` | bigint |  |  |
+| `bank_delta_minor` | bigint |  |  |
+
+복합 외래키: (guild_id,character_id) → characters
+
+정책: app_select (select → guildops_app)
+
+### `rm_guild_day`
+
+RLS · 처음 `016`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `guild_id` | uuid |  |  |
+| `day` | date |  |  |
+| `events_n` | int |  |  |
+| `posted_minor` | bigint |  |  |
+| `remainder_minor` | bigint |  |  |
+| `bank_delta_minor` | bigint |  |  |
+
+정책: app_select (select → guildops_app)
+
+### `rm_character_power`
+
+RLS · 처음 `016`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `guild_id` | uuid |  |  |
+| `character_id` | uuid |  |  |
+| `value` | bigint |  |  |
+| `measured_at` | timestamptz |  |  |
+
+복합 외래키: (guild_id,character_id) → characters
+
+정책: app_select (select → guildops_app)
+
+### `rm_character_bank`
+
+RLS · 처음 `016`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `guild_id` | uuid |  |  |
+| `character_id` | uuid |  |  |
+| `balance_minor` | bigint |  |  |
+
+복합 외래키: (guild_id,character_id) → characters
+
+정책: app_select (select → guildops_app)
+
+## 감사·사용량·검토
+
+### `audit_events`
+
+RLS · 처음 `001`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `guild_id` | uuid | guilds |  |
+| `actor_id` | uuid | users |  |
+| `action` | text |  |  |
+| `target` | text |  |  |
+| `detail` | text |  |  |
+| `created_at` | timestamptz |  |  |
+
+정책: app_select (select → guildops_app), member_select (select → public)
+
+### `model_usage_logs`
+
+RLS · 처음 `001`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `created_at` | timestamptz |  |  |
+| `feature` | text |  |  |
+| `backend` | text |  |  |
+| `model` | text |  |  |
+| `guild_id` | uuid | guilds |  |
+| `user_id` | uuid | users |  |
+| `input_tokens` | integer |  |  |
+| `output_tokens` | integer |  |  |
+| `cache_read_tokens` | integer |  |  |
+| `cache_write_tokens` | integer |  |  |
+| `cost_usd` | numeric(12, 6) |  |  |
+| `latency_ms` | integer |  |  |
+| `ok` | boolean |  |  |
+| `error_kind` | text |  |  |
+
+정책: admin_select (select → guildops_app), app_insert (insert → guildops_app), member_select (select → public)
+
+### `validation_issues`
+
+RLS · 처음 `001`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `guild_id` | uuid | guilds |  |
+| `code` | text |  |  |
+| `detail` | text |  |  |
+| `status` | text |  |  |
+
+정책: app_select (select → guildops_app), demo_select (select → public), member_select (select → public)
+
+## 함수
+
+| 함수 | 인자 | 반환 | 보안 | 앱 실행 | 마지막 정의 |
+| --- | --- | --- | --- | --- | --- |
+| `approve_settlement` | p_run_id uuid, p_approver uuid | void | invoker | ○ | `007` |
+| `auction_bid_count` | p_auction uuid | int | definer | ○ | `010` |
+| `auction_draw_index` | p_seed bytea, p_auction uuid, p_n int | int | invoker | ○ | `010` |
+| `auction_live` | p_token_hash bytea, p_guild text, p_auction uuid | jsonb | invoker | ○ | `019` |
+| `bank_personal_read` | p_guild text, p_actor uuid | jsonb | definer | ○ | `025` |
+| `bank_role` | p_guild uuid, p_user uuid | text | definer |  | `025` |
+| `cancel_auction_result` | p_result bigint, p_reason text, p_actor uuid | void | definer | ○ | `019` |
+| `cancel_withdrawal` | p_guild text, p_actor uuid, p_id bigint | void | definer | ○ | `025` |
+| `close_auction` | p_auction uuid, p_actor uuid | int | definer | ○ | `019` |
+| `confirm_item_delivery` | p_guild text, p_actor uuid, p_delivery bigint | void | definer | ○ | `025` |
+| `confirm_roster` | p_guild text, p_actor uuid, p_event uuid | void | definer | ○ | `024` |
+| `confirm_withdrawal` | p_guild text, p_actor uuid, p_id bigint | void | definer | ○ | `025` |
+| `create_invite` | p_guild_id uuid, p_created_by uuid, p_code_hash bytea, p_role text, p_expires_at timestamptz, p_character_id uuid | void | definer | ○ | `019` |
+| `create_split_draft` | p_event_id uuid, p_method text, p_budget bigint, p_author uuid, p_extra jsonb | uuid | invoker | ○ | `007` |
+| `current_user_is_admin` | — | boolean | definer | ○ | `006` |
+| `decide_opening_balances` | p_guild text, p_actor uuid, p_batch bigint, p_approve boolean | void | definer | ○ | `025` |
+| `decide_roster_candidate` | p_guild text, p_actor uuid, p_candidate bigint, p_approve boolean | uuid | definer | ○ | `024` |
+| `extend_auction` | p_auction uuid, p_hours int, p_actor uuid | timestamptz | definer | ○ | `019` |
+| `face_read` | p_token_hash bytea, p_guild text, p_area text, p_tab text, p_period text, p_today date | jsonb | invoker | ○ | `024` |
+| `find_session` | p_token_hash bytea | table | definer | ○ | `019` |
+| `guild_uuid` | p_ref text | uuid | definer | ○ | `015` |
+| `insert_invite` | p_guild_id uuid, p_created_by uuid, p_code_hash bytea, p_role text, p_expires_at timestamptz, p_character_id uuid | void | definer | ○ | `019` |
+| `insert_session` | p_user_id uuid, p_token_hash bytea, p_provider text, p_expires_at timestamptz | table | definer |  | `005` |
+| `intake_commit` | p_intake uuid, p_actor uuid | void | invoker | ○ | `011` |
+| `intake_set_area` | p_intake uuid, p_tab_index int, p_area text, p_actor uuid | void | invoker | ○ | `011` |
+| `mark_item_delivered` | p_guild text, p_actor uuid, p_auction uuid | bigint | definer | ○ | `025` |
+| `open_auction` | p_guild uuid, p_event uuid, p_loot bigint, p_item text, p_category text, p_qty int, p_start bigint, p_actor uuid | uuid | definer | ○ | `019` |
+| `operator_inbox_read` | p_guild text, p_actor uuid | jsonb | definer | ○ | `025` |
+| `personal_balance` | p_guild uuid, p_character uuid | bigint | definer |  | `025` |
+| `place_bid` | p_auction uuid, p_character uuid, p_min bigint, p_max bigint, p_actor uuid | void | definer | ○ | `019` |
+| `post_settlement` | p_run_id uuid, p_idem_key text | bigint | invoker | ○ | `007` |
+| `process_withdrawal` | p_guild text, p_actor uuid, p_id bigint | bigint | definer | ○ | `025` |
+| `propose_opening_balances` | p_guild text, p_actor uuid, p_source text, p_lines jsonb | bigint | definer | ○ | `025` |
+| `propose_roster_candidate` | p_guild text, p_actor uuid, p_name text, p_source text, p_event uuid | bigint | definer | ○ | `024` |
+| `rebuild_read_models` | p_guild uuid | void | definer |  | `016` |
+| `redeem_invite` | p_token_hash bytea | table | definer | ○ | `005` |
+| `redeem_invite_create_session` | p_invite_hash bytea, p_session_hash bytea, p_expires_at timestamptz, p_ip_hash bytea | table | definer | ○ | `019` |
+| `reject_withdrawal` | p_guild text, p_actor uuid, p_id bigint, p_reason text | void | definer | ○ | `025` |
+| `request_withdrawal` | p_guild text, p_actor uuid, p_character uuid, p_receive uuid, p_amount bigint | bigint | definer | ○ | `025` |
+| `revoke_all_sessions` | — | void | definer | ○ | `019` |
+| `revoke_session` | p_id uuid | void | definer | ○ | `019` |
+| `rm_bump_version` | p_guild uuid | void | definer |  | `016` |
+| `rm_ledger_char_bank` | p_kind text, p_amount bigint | bigint | definer |  | `025` |
+| `rm_ledger_remainder` | p_kind text, p_amount bigint | bigint | definer |  | `016` |
+| `rm_ledger_share` | p_kind text, p_amount bigint | bigint | definer |  | `016` |
+| `rm_refresh_character_power` | p_guild uuid, p_character uuid | void | definer |  | `016` |
+| `rm_seoul_day` | p_ts timestamptz | date | definer |  | `016` |
+| `rm_touch_character_bank` | p_guild uuid, p_character uuid, p_delta bigint | void | definer |  | `016` |
+| `rm_touch_character_day` | p_guild uuid, p_character uuid, p_day date, p_attend int, p_share bigint, p_bank bigint | void | definer |  | `016` |
+| `rm_touch_guild_day` | p_guild uuid, p_day date, p_events int, p_posted bigint, p_remainder bigint, p_bank bigint | void | definer |  | `016` |
+| `set_roster` | p_guild text, p_actor uuid, p_event uuid, p_characters uuid[] | jsonb | definer | ○ | `024` |
+| `sheet_tabs_immutable_cells` | — | trigger | invoker |  | `014` |
+| `split_by_power` | p_budget bigint, p_powers bigint[] | table | invoker | ○ | `007` |
+| `split_custom_pct` | p_budget bigint, p_pcts numeric[] | table | invoker | ○ | `007` |
+| `split_equal` | p_budget bigint, p_n int | table | invoker | ○ | `007` |
+| `split_sheet_formula` | p_budget bigint, p_params jsonb, p_rows jsonb | table | invoker | ○ | `007` |
+| `trg_participations_roster_lock` | — | trigger | definer |  | `024` |
+| `trg_rm_combat_power_snapshots` | — | trigger | definer |  | `016` |
+| `trg_rm_events` | — | trigger | definer |  | `016` |
+| `trg_rm_ledger_entries` | — | trigger | definer |  | `016` |
+| `trg_rm_participations` | — | trigger | definer |  | `016` |
+| `trg_rm_settlement_runs` | — | trigger | definer |  | `016` |
+| `trg_settlement_roster_confirmed` | — | trigger | definer |  | `024` |
+| `undo_item_delivered` | p_guild text, p_actor uuid, p_delivery bigint | void | definer | ○ | `025` |
+| `withdraw_bid` | p_auction uuid, p_character uuid, p_actor uuid | void | definer | ○ | `019` |
+
+## 트리거
+
+| 트리거 | 표 | 시점 | 함수 | 파일 |
+| --- | --- | --- | --- | --- |
+| `trg_rm_combat_power_snapshots` | `combat_power_snapshots` | after insert or update or delete | `trg_rm_combat_power_snapshots` | `016` |
+| `trg_rm_events` | `events` | after insert or update or delete | `trg_rm_events` | `016` |
+| `trg_rm_ledger_entries` | `ledger_entries` | after insert or update or delete | `trg_rm_ledger_entries` | `016` |
+| `participations_roster_lock` | `participations` | before insert or update or delete | `trg_participations_roster_lock` | `024` |
+| `trg_rm_participations` | `participations` | after insert or update or delete | `trg_rm_participations` | `016` |
+| `settlement_roster_confirmed` | `settlement_runs` | before update | `trg_settlement_roster_confirmed` | `024` |
+| `trg_rm_settlement_runs` | `settlement_runs` | after insert or update or delete | `trg_rm_settlement_runs` | `016` |
+| `sheet_tabs_immutable_cells` | `sheet_tabs` | before update | `sheet_tabs_immutable_cells` | `011` |

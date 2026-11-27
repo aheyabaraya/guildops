@@ -13,7 +13,8 @@
 | 세션을 여는 사람 | `AGENTS.md` → 이 페이지 → 기획·설계 현재본(`sources/vision/PURPOSE.md`, `sources/docs/DASHBOARD_SPEC.md`, `sources/docs/SHEET_MERGE.md`, `goals/v0.7-direction.md`) → `NEXT.md` → `STATUS.md` |
 | 처음 오는 사람 | `README.md` → 이 페이지 → 위 현재본 → `STATUS.md` → `NEXT.md` |
 | 구현하는 사람 | 위 + 계약 JSON → 손댈 코드와 `sources/docs/FUNCTIONAL_SPEC.md` |
-| PR을 마무리하는 사람 | `NEXT.md`, `STATUS.md`, `wiki/decisions.md`, `python3 check/check_pr_docs.py` |
+| PR을 마무리하는 사람 | `NEXT.md`, `STATUS.md`, `wiki/decisions.md`, `python3 check/check_pr_docs.py`, `python3 check/docgen.py --write` |
+| 공유받는 사람(빠르게 전체 보기) | `sources/docs/generated/`의 기능 지도 → 유저 플로우 → DB 아키텍처 → 코드 트리 |
 
 ## 문서 종류와 집
 
@@ -37,6 +38,7 @@
 | 게임 프로필 | `model-context/features/screenshot-read/games/*.json` | Grok 조사 R01. `unverified`. 로드나인 '장인' 오기는 2026-11-24 고침 |
 | 스크린샷 읽기 | `face/lib/screenshot/`, `model-context/features/screenshot-read/` | 플랜 17. 사진은 저장하지 않음. `009`는 저장소에만 |
 | DB 설계 | `sources/docs/DB_TENANCY_v0.7.md`, `schema/v07/` | D58. 적용은 `./bin/guildops-v07-apply` |
+| 생성 문서(코드에서 만듦) | `sources/docs/generated/FUNCTIONAL_MAP.md`, `USER_FLOWS.md`, `DB_SCHEMA.md`, `CODE_TREE.md` | `python3 check/docgen.py --write`. 손으로 고치지 않는다. 입력은 `sources/docs/flows.json`, `tree-notes.json`. CI `.github/workflows/docs.yml` |
 | 구현 위임 | `bin/grok-implement`, `AGENTS.md` 구현 위임 절 | D60. Grok 4.6 xhigh |
 | 칸·병합 현재본 | `sources/docs/DASHBOARD_SPEC.md`, `sources/docs/SHEET_MERGE.md` | 첫 화면과 시트 배치. 세션을 열면 읽는다 |
 | 구현 메모 | `goals/v0.7-direction.md` | ax-agent와 길드 면을 같이 만드는 다음 손. 코드가 아니다 |
