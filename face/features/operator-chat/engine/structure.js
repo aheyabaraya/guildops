@@ -5,6 +5,7 @@
 // the server and is used to mask user text and to refuse leaking prompts.
 import { hasMoneyWord } from "./bundles.js";
 import {
+  MARK_WORDS,
   DISPLAY_ONLY_FUNCTIONS,
   SUPPORTED_FUNCTIONS,
   isVocabWord,
@@ -14,7 +15,6 @@ import {
 
 const HEADER_SCAN_ROWS = 10;
 // Mark words are ours ([가림] etc.); a cell holding them is not a secret.
-const MARK_WORDS = new Set(["가림", "숫자", "날짜"]);
 
 function secretWord(word) {
   return word.length >= 2 && !isVocabWord(word) && !MARK_WORDS.has(word);

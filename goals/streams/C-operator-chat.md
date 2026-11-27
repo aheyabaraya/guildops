@@ -35,6 +35,7 @@
 - **C1 끝(2026-11-27).** `face/features/operator-chat/engine/`. 테스트 `node --test features/`(15개). 가림은 Python `redact_label`과 같은 벡터(`check/gen_operator_chat_vectors.py --check`, `check/test_operator_chat_vectors.py`).
 - **C2 끝.** 라우트 `face/app/g/[guild]/operator-chat/api/`(목록·만들기, 읽기·지우기, `turn` SSE, `csv`). 처리 코드는 `features/operator-chat/server/routes.js` 하나이고 라우트 파일은 다시 내보내기만 한다. 총무·승인자만(구성원 404/403, 세션 없음 401), 쓰기는 같은 출처. 스트림 열기 전에 거절(413·400·404), 같은 대화 동시 턴은 `turn_busy`, 요청을 끊으면 모델이 멈추고 받은 만큼 `stopped`. 테스트 5개.
 - **C3 끝.** 화면 `/g/[guild]/operator-chat`(플랫폼 메뉴에는 아직 안 붙임). 왼쪽 대화 목록, 가운데 말풍선·단계 카드(접힘)·분류 결과·정할 탭·확정·CSV, 아래 여러 줄 입력(Enter 보내기, Shift+Enter 줄바꿈, 한글 조합 중 Enter 무시)·`.xlsx` 첨부 칩·보내기/멈춤. 모델 글의 `T03`은 총무 화면에서 실제 탭 이름으로 바꿔 보인다. 767px 이하 한 열·목록 서랍, 375px 선택 버튼 두 열·터치 44px. 합성 워크북·가짜 모델로 1280px·375px 브라우저 확인: 콘솔 오류 0, 가로 넘침 0. 로컬 `claude -p` 스트리밍 한 번 확인(합성 질문).
+- **C4 일부.** 실제 세 워크북 가림 검사(모델 호출 없음, 개수만 `wiki/findings.md`): 2·3번 유출 0, 친 이름 40/40 가림. 1번은 공용 zip 한도에 걸려 대화창이 읽지 못한다(**min 결정**: 한도를 올릴지, 큰 시트는 A 작업 서버로만 받을지). 남은 C4: min이 로컬 화면에서 실제 시트로 확인, A 그래프 연결.
 - 로컬 실행: `cd face && npm run build && GUILDOPS_FACE_DEV_ROLE=1 GUILDOPS_FACE_BACKEND=fixture GUILDOPS_CHAT_BACKEND=fake npx next start --hostname 127.0.0.1 --port 3463` 뒤 `/g/g-zeus/operator-chat?role=operator`. 실제 모델은 `GUILDOPS_CHAT_BACKEND`를 빼면 로컬 `claude -p`.
 
 ## 연결 계약 (C가 쓰는 것)

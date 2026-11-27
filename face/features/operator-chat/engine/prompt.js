@@ -5,7 +5,7 @@
 // - the final prompt is scanned; a workbook word or a non-allowlisted label refuses the call
 import { bundleLabel, BUNDLES } from "./bundles.js";
 import { STAGES } from "./graph.js";
-import { NUMBER_MARK, REDACT, labelIsAllowlisted } from "./redact.js";
+import { NUMBER_MARK, REDACT, labelIsAllowlisted, wordTokens } from "./redact.js";
 import { modelView } from "./structure.js";
 
 export const MAX_HISTORY = 20;
@@ -108,10 +108,18 @@ export function buildModelInput(conv, { secrets = [] } = {}) {
   }
   const system = `${SYSTEM_PROMPT}\n\n<sheet_structure>\n${JSON.stringify(ctx)}\n</sheet_structure>`;
   // Static template words (stage labels, rules) are ours; scan what came from the
-  // workbook or the conversation. Labels were allowlist-checked above as well.
-  const sheetText = (ctx.workbook?.tabs || []).flatMap((tab) => [tab.label, ...tab.headers]);
-  const basisText = (ctx.items || []).flatMap((item) => item.basis);
-  const leaks = findLeaks([...sheetText, ...basisText, ...messages.map((m) => m.content)].join("\n"), secrets);
+  // workbook or the conversation. Sheet labels are allowlist-checked above, so they
+  // are scanned by whole token (a short data word can be part of a vocab word);
+  // conversation text is scanned by substring.
+  const secretSet = new Set(secrets);
+  const sheetTokens = [
+    ...(ctx.workbook?.tabs || []).flatMap((tab) => [tab.label, ...tab.headers]),
+    ...(ctx.items || []).flatMap((item) => item.basis),
+  ].flatMap(wordTokens);
+  const leaks = [
+    ...sheetTokens.filter((token) => secretSet.has(token)),
+    ...findLeaks(messages.map((m) => m.content).join("\n"), secrets),
+  ];
   if (leaks.length) throw new PromptRefused("prompt_leak_refused", leaks.length);
   return { system, messages };
 }

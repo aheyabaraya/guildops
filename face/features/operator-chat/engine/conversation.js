@@ -29,6 +29,7 @@ export const MESSAGES = {
   attachment_too_large: "파일이 너무 커요. 10MB 이하 .xlsx만 받을 수 있어요.",
   attachment_type_refused: ".xlsx 파일만 받을 수 있어요.",
   attachment_unreadable: "엑셀 파일을 읽지 못했어요. 다른 이름으로 저장한 .xlsx를 올려 주세요.",
+  attachment_zip_limit: "압축을 푼 크기가 안전 한도(시트 하나 20MB, 합계 60MB)를 넘어 읽지 않았어요. 큰 시트는 작업 서버 분석이 생기면 받을 수 있어요.",
   text_too_long: `메시지는 ${MAX_TEXT_CHARS}자까지예요.`,
   empty_turn: "메시지나 파일을 넣어 주세요.",
   tab_unknown: "그 탭을 찾지 못했어요.",
@@ -381,7 +382,9 @@ async function runTurn({ store, guild, convId, input = {}, actor = "operator", m
   if (file) {
     try {
       parsed = await parseWorkbook(file.buffer);
-    } catch {
+    } catch (err) {
+      // lib/zip.js guard (plan 21b): the chat does not loosen it.
+      if (err?.code === "intake_file_rejected") throw new TurnRejected("attachment_zip_limit", 413);
       throw new TurnRejected("attachment_unreadable");
     }
   }

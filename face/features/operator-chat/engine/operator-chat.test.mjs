@@ -7,6 +7,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 
+import { zipSync } from "fflate";
+
 import { parseWorkbook } from "../../../lib/intake/parse.js";
 import { CHOICE_IDS } from "./bundles.js";
 import {
@@ -95,6 +97,14 @@ test("js redaction matches python redact_label vectors", () => {
   for (const vector of _vectors) assert.equal(redactLabel(vector.in), vector.out, JSON.stringify(vector));
 });
 
+test("bracketed headers redact to [[가림]] and still pass the allowlist check", () => {
+  const out = redactLabel(`[${NICK}] 분배금`);
+  assert.equal(out, "[[가림]] 분배금");
+  assert.ok(labelIsAllowlisted(out));
+  assert.ok(!labelIsAllowlisted(`[${NICK}] 분배금`));
+  assert.ok(!labelIsAllowlisted("[[가림]] 12"), "numbers still fail");
+});
+
 test("structure model view holds only allowlisted labels and no values", async () => {
   const { tabs, secrets } = buildStructure(await parseWorkbook(await syntheticWorkbook()));
   assert.ok(secrets.includes(NICK) && secrets.includes(NICK2));
@@ -121,6 +131,20 @@ test("prompt token check: workbook names and amounts never reach the model", asy
     // Our static rules may share common words with the workbook; what came from the
     // workbook or the conversation must not.
     assert.deepEqual(findLeaks(JSON.stringify(input.messages), secrets), []);
+  } finally {
+    await cleanup();
+  }
+});
+
+test("prompt guard: a data word inside a vocab word is not a leak; the same word typed alone is masked", async () => {
+  const { store, cleanup } = await tempStore();
+  try {
+    const { conv } = await startWithWorkbook(store);
+    // "분배" is vocab; pretend the sheet also holds the data word "배금" (part of "분배금").
+    conv.messages.push({ role: "user", text: "배금 탭 설명해 줘", status: "done" });
+    const input = buildModelInput(conv, { secrets: ["배금", NICK] });
+    assert.ok(input.system.includes("분배금"), "allowlisted label stays");
+    assert.ok(!JSON.stringify(input.messages).includes("배금"), "typed data word is masked");
   } finally {
     await cleanup();
   }
@@ -301,6 +325,9 @@ test("attachment limits: size, type and zip signature are checked before parsing
     await assert.rejects(call({ name: "a.xlsx", size: big.length, buffer: big }), (err) => err.code === "attachment_too_large" && err.status === 413);
     await assert.rejects(call({ name: "a.csv", size: 4, buffer: Buffer.from("a,b\n") }), (err) => err.code === "attachment_type_refused");
     await assert.rejects(call({ name: "a.xlsx", size: 8, buffer: Buffer.from("notazip!") }), (err) => err.code === "attachment_type_refused");
+    // An entry past the shared zip guard (lib/zip.js) is refused, not parsed.
+    const bomb = Buffer.from(zipSync({ "xl/worksheets/sheet1.xml": new Uint8Array(21 * 1024 * 1024) }));
+    await assert.rejects(call({ name: "a.xlsx", size: bomb.length, buffer: bomb }), (err) => err.code === "attachment_zip_limit" && err.status === 413);
     await assert.rejects(call(null, "가".repeat(MAX_TEXT_CHARS + 1)), (err) => err.code === "text_too_long");
     await assert.rejects(call(null, "   "), (err) => err.code === "empty_turn");
     assert.equal((await store.get("g1", conv.id)).messages.length, 0, "rejected turns store nothing");

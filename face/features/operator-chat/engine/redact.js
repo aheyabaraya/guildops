@@ -114,10 +114,14 @@ export function redactLabel(text) {
   return changed ? out.join("") : text;
 }
 
+// Mark words: a bracketed original like "[name]" redacts to "[[가림]]", and
+// re-splitting reads "[[" as punctuation, leaving the mark word on its own.
+export const MARK_WORDS = new Set(["가림", "숫자", "날짜"]);
+
 // Every word token of a model-bound sheet label must be a vocab word or a mark.
 export function labelIsAllowlisted(label) {
   for (const [kind, raw] of splitLabel(label)) {
-    if (kind === "word" && !isVocabWord(raw)) return false;
+    if (kind === "word" && !isVocabWord(raw) && !MARK_WORDS.has(raw)) return false;
     if (kind === "number" || kind === "date") return false;
   }
   return true;
