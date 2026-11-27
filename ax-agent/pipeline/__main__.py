@@ -26,7 +26,8 @@ from pipeline import (  # noqa: E402
 def render(result: dict) -> str:
     lines = [f"run {result.get('run_id')} guild {result.get('guild')} game {result.get('game')}"]
     for row in result.get("node_log") or []:
-        lines.append(f"  {row['node']:<13} {'ok' if row['ok'] else 'STOP'} {row['seconds']}s")
+        mark = "skip" if row.get("skipped") else ("ok" if row["ok"] else "STOP")
+        lines.append(f"  {row['node']:<13} {mark} {row['seconds']}s")
     lines.append(
         "strict {strict}, review {review}, confirmed {confirmed}, verify {verify}".format(
             strict="PASS" if result.get("strict_pass") else "FAIL",
