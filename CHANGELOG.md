@@ -723,3 +723,4 @@ R04 점검의 높음 3건과 중간 대부분을 고쳤다. 초대는 확인 화
 - F4e: 추적 파일의 탭 이름에서 개인 이름 접두를 뺐다. 제우스 작업시트는 `name_contains`로 검토에 둔다. 계산 구조·기대 탭 이름은 `작업시트`, 화면 검사는 `합성 작업시트`. 검사 `test_repo_has_no_known_nickname_tabname`.
 - D83(LangGraph·Anthropic API로 하네스 스크립트화), D84(공성은 보탐과 같은 공동 콘텐츠 분류), D85(세 갈래 분리). 갈래별 인계 문서 `goals/streams/`.
 - 갈래 C1: 총무 AI 대화창 엔진 `face/features/operator-chat/engine/`. Python `redact_label`과 같은 가림(벡터 `check/gen_operator_chat_vectors.py`), 워크북 구조(불투명 id·가림 라벨·개수), 가짜 그래프(A 작업 서버와 같은 이벤트 모양), D84 묶음 제안, 미정 답·서버 검증 확정·검토 기록, 분류·검사 CSV, 모델 백엔드(Anthropic API 스트리밍·로컬 `claude -p` stream-json·가짜), 프롬프트 토큰 검사. `face` 테스트 스크립트가 `features/`도 돈다. 기계 버전은 올리지 않았다.
+- 갈래 C2·C3: 총무 AI 대화창 라우트(`/g/[guild]/operator-chat/api/` 목록·읽기·SSE 턴·CSV, 총무·승인자만, 같은 출처, 스트림 전 거절, 동시 턴 `turn_busy`, 요청 끊김 = 멈춤)와 화면(Claude 앱 같은 대화, 단계·분류·정할 탭·확정·CSV 카드, 첨부 칩, 보내기/멈춤, 767px 이하 한 열·서랍). 총무에게는 실제 머리글·탭 이름, 모델에는 가린 것만. 합성 워크북 브라우저 확인 1280px·375px.

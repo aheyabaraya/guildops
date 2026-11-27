@@ -124,9 +124,13 @@
 
 개발·엔지니어링 변경이 있으면 이 파일과 `sources/docs/FUNCTIONAL_SPEC.md`, `sources/docs/ARCHITECTURE.md`를 같은 PR에서 고친다. 규칙 문장은 `AGENTS.md`에 있다.
 
-## 총무 AI 대화창 (갈래 C1, 진입점은 엔진 함수)
+## 총무 AI 대화창 (갈래 C)
 
-`face/features/operator-chat/engine/conversation.js`의 `handleTurn`이 지키는 동작이다. 테스트는 `cd face && node --test features/`.
+진입점은 `/g/[guild]/operator-chat/api/[id]/turn`(처리 `features/operator-chat/server/routes.js` → `engine/conversation.js`의 `handleTurn`)이다. 테스트는 `cd face && node --test features/`.
+
+- 총무·승인자만 쓴다. 구성원은 403(화면 404), 세션 없음 401, 다른 출처 쓰기 403.
+- 크기 초과(413), 형식 거절·빈 턴(400), 없는 대화(404)는 스트림을 열기 전에 답한다. 같은 대화에 턴이 진행 중이면 `turn_busy`.
+- 요청을 끊으면 모델 호출도 멈춘다.
 
 - 모델로 가는 시트 글은 허용 어휘 가림 라벨·불투명 id·개수뿐이다. 워크북 단어가 남거나 허용 목록 밖 라벨이 있으면 보내지 않는다(`prompt_leak_refused`, `prompt_label_not_allowlisted`). 총무가 친 글의 워크북 단어와 세 자리 이상 숫자는 가린다.
 - 가림은 Python `redact_label`과 같다(`check/gen_operator_chat_vectors.py --check`).

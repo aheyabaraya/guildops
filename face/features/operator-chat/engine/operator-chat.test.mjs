@@ -177,7 +177,7 @@ test("flow: stages → unresolved questions → answers → server-validated con
     await assert.rejects(handleTurn({ store, guild: "g1", convId: conv.id, input: { action: "confirm" } }), (err) => err.code === "already_confirmed");
 
     const csv = classificationCsv(confirmed);
-    assert.ok(csv.startsWith("﻿탭_id,"));
+    assert.ok(csv.startsWith("\uFEFF탭_id,"));
     assert.ok(csv.includes("정산 계산") && csv.includes("③ 길드 은행 자산") && csv.includes("버림 (원본 보기만)"));
     const checks = checksCsv(confirmed);
     assert.ok(checks.includes("FOOBAR") && checks.includes("확정"));

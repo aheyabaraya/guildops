@@ -43,7 +43,26 @@ export const MESSAGES = {
   model_login_required: "로컬 claude 로그인이 필요해요.",
   model_off: "지금은 모델 대화가 꺼져 있어요. 첨부·질문 답·확정·CSV는 그대로 돼요.",
   graph_failed: "시트 분석이 중간에 멈췄어요. 다시 시도해 주세요.",
+  turn_busy: "앞의 답이 아직 진행 중이에요. 멈추거나 끝난 뒤 보내 주세요.",
+  conversation_not_found: "대화를 찾지 못했어요.",
 };
+
+const ACTIONS = new Set(["message", "answer", "confirm", "retry", "start_new_game"]);
+const running = new Set();
+
+// Cheap checks the route runs before opening the stream, so a refused turn
+// gets a real HTTP status instead of an in-stream error.
+export function precheckTurn(input = {}) {
+  const action = input.action || "message";
+  if (!ACTIONS.has(action)) return { code: "action_unknown", status: 400 };
+  if (action !== "message") return null;
+  const text = String(input.text || "").trim();
+  if (!text && !input.file) return { code: "empty_turn", status: 400 };
+  if (text.length > MAX_TEXT_CHARS) return { code: "text_too_long", status: 400 };
+  const refused = rejectAttachment(input.file);
+  if (refused) return { code: refused, status: refused === "attachment_too_large" ? 413 : 400 };
+  return null;
+}
 
 const secretsCache = new Map();
 
@@ -75,6 +94,7 @@ export function publicView(conv) {
       name: tab.name,
       label: tab.label,
       headers: tab.headers,
+      raw_headers: tab.raw_headers || [],
       rows: tab.rows,
       formulas: tab.formulas,
       refused_functions: tab.refused_functions,
@@ -297,10 +317,23 @@ function newGameTurn({ conv }) {
   });
 }
 
-export async function handleTurn({ store, guild, convId, input = {}, actor = "operator", model = null, usageStore = null, emit = () => {}, signal, graphRunner }) {
+export async function handleTurn(args) {
+  const key = `${args.guild}:${args.convId}`;
+  if (running.has(key)) throw new TurnRejected("turn_busy", 409);
+  running.add(key);
+  try {
+    return await runTurn(args);
+  } finally {
+    running.delete(key);
+  }
+}
+
+async function runTurn({ store, guild, convId, input = {}, actor = "operator", model = null, usageStore = null, emit = () => {}, signal, graphRunner }) {
   const conv = await store.get(guild, convId);
   if (!conv) throw new TurnRejected("conversation_not_found", 404);
   const action = input.action || "message";
+  const pre = precheckTurn(input);
+  if (pre) throw new TurnRejected(pre.code, pre.status);
 
   if (action === "answer") {
     const msg = answerTurn({ conv, input, actor });
@@ -343,10 +376,6 @@ export async function handleTurn({ store, guild, convId, input = {}, actor = "op
   // action === "message"
   const text = String(input.text || "").trim();
   const file = input.file || null;
-  if (!text && !file) throw new TurnRejected("empty_turn");
-  if (text.length > MAX_TEXT_CHARS) throw new TurnRejected("text_too_long");
-  const refused = rejectAttachment(file);
-  if (refused) throw new TurnRejected(refused, refused === "attachment_too_large" ? 413 : 400);
 
   let parsed = null;
   if (file) {

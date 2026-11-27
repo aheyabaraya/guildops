@@ -92,6 +92,8 @@ export function buildStructure(parsedTabs) {
       name: tab.name,
       label: maskedName,
       headers: maskedHeaders,
+      // Operator's own header text (local only, shown to the operator; never in modelView).
+      raw_headers: header.texts.slice(0, 20),
       header_row: header.index >= 0 ? header.index + 1 : null,
       rows: nonEmptyRows,
       formulas,

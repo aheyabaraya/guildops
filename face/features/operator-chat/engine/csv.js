@@ -11,7 +11,7 @@ function cell(value) {
 }
 
 function toCsv(rows) {
-  return "﻿" + rows.map((row) => row.map(cell).join(",")).join("\r\n") + "\r\n";
+  return "\uFEFF" + rows.map((row) => row.map(cell).join(",")).join("\r\n") + "\r\n";
 }
 
 export function classificationCsv(conv) {

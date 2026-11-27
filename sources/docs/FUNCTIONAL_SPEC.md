@@ -248,7 +248,10 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 
 ## 총무 AI 대화창 (갈래 C)
 
-지금은 엔진만 있다(C1). 화면·라우트는 아직 없다. 코드는 `face/features/operator-chat/engine/`다.
+화면은 `/g/[guild]/operator-chat`(총무·승인자, 플랫폼 메뉴에는 아직 없음), 라우트는 `/g/[guild]/operator-chat/api/`(목록·만들기 `GET`/`POST`, 대화 `GET`/`DELETE` `[id]`, 턴 `POST [id]/turn` SSE, `GET [id]/csv?kind=classification|checks`). 엔진은 `face/features/operator-chat/engine/`, 라우트 처리는 `features/operator-chat/server/routes.js`, 화면은 `features/operator-chat/client/`다.
+
+- 화면: 왼쪽 대화 목록(새 시트 작업·시트 없이 시작), 가운데 말풍선과 카드(단계 진행 접힘, 분류 제안, 정할 탭, 확정, CSV, 표준 템플릿 자리), 아래 입력창(여러 줄, Enter 보내기·Shift+Enter 줄바꿈, `.xlsx` 첨부 칩, 보내기/멈춤). 멈춘·실패한 마지막 답에는 다시 시도. 모델 글의 `T03` 같은 탭 id는 총무 화면에서 실제 탭 이름으로 보인다. 767px 이하는 한 열이고 목록은 서랍이다.
+- SSE 이벤트: `message`(새 말), `message_update`, `message_remove`, `delta`(답 조각), `state`(대화 전체 상태), `error`, 마지막 `end`.
 
 - 첨부: `.xlsx` 하나, 10MB 이하, zip 서명 확인. 글은 4000자까지. 거절한 턴은 아무것도 저장하지 않는다.
 - 구조: 워크북 탭마다 불투명 id(`T01`…), 머리글 줄(위 10줄 중 글 칸이 가장 많은 줄), 가린 라벨, 행·수식 수, 쓴 함수, 엔진 목록 밖 함수, 돈 표시. 총무 화면에는 실제 탭 이름, 모델에는 id·가린 라벨·개수만.

@@ -291,4 +291,4 @@ flowchart LR
   T -->|자유 질문| M[프롬프트 검사 → 모델 스트리밍]
 ```
 
-대화·첨부는 로컬 `var/operator-chat/`에만 있다. 모델에는 가린 구조와 가린 대화만 간다. 지금은 엔진(C1)만 있고 Next 라우트·화면은 다음 손이다.
+대화·첨부는 로컬 `var/operator-chat/`에만 있다. 모델에는 가린 구조와 가린 대화만 간다. Next 라우트는 `features/operator-chat/server/routes.js`를 다시 내보내고 턴은 SSE로 흘린다. 화면은 `state` 이벤트로 카드를 다시 그린다. 그래프는 A 작업 서버 전까지 가짜다.

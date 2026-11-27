@@ -33,6 +33,9 @@
 순서: C1 엔진(가림·구조·가짜 그래프·프롬프트 검사·턴 처리·CSV) → C2 라우트(스트리밍·멈춤·재시도·첨부 제한) → C3 화면(Claude 앱 같은 대화, 375px) → C4 로컬 확인(합성 워크북 끝까지, 실제 워크북은 min 화면에서만).
 
 - **C1 끝(2026-11-27).** `face/features/operator-chat/engine/`. 테스트 `node --test features/`(15개). 가림은 Python `redact_label`과 같은 벡터(`check/gen_operator_chat_vectors.py --check`, `check/test_operator_chat_vectors.py`).
+- **C2 끝.** 라우트 `face/app/g/[guild]/operator-chat/api/`(목록·만들기, 읽기·지우기, `turn` SSE, `csv`). 처리 코드는 `features/operator-chat/server/routes.js` 하나이고 라우트 파일은 다시 내보내기만 한다. 총무·승인자만(구성원 404/403, 세션 없음 401), 쓰기는 같은 출처. 스트림 열기 전에 거절(413·400·404), 같은 대화 동시 턴은 `turn_busy`, 요청을 끊으면 모델이 멈추고 받은 만큼 `stopped`. 테스트 5개.
+- **C3 끝.** 화면 `/g/[guild]/operator-chat`(플랫폼 메뉴에는 아직 안 붙임). 왼쪽 대화 목록, 가운데 말풍선·단계 카드(접힘)·분류 결과·정할 탭·확정·CSV, 아래 여러 줄 입력(Enter 보내기, Shift+Enter 줄바꿈, 한글 조합 중 Enter 무시)·`.xlsx` 첨부 칩·보내기/멈춤. 모델 글의 `T03`은 총무 화면에서 실제 탭 이름으로 바꿔 보인다. 767px 이하 한 열·목록 서랍, 375px 선택 버튼 두 열·터치 44px. 합성 워크북·가짜 모델로 1280px·375px 브라우저 확인: 콘솔 오류 0, 가로 넘침 0. 로컬 `claude -p` 스트리밍 한 번 확인(합성 질문).
+- 로컬 실행: `cd face && npm run build && GUILDOPS_FACE_DEV_ROLE=1 GUILDOPS_FACE_BACKEND=fixture GUILDOPS_CHAT_BACKEND=fake npx next start --hostname 127.0.0.1 --port 3463` 뒤 `/g/g-zeus/operator-chat?role=operator`. 실제 모델은 `GUILDOPS_CHAT_BACKEND`를 빼면 로컬 `claude -p`.
 
 ## 연결 계약 (C가 쓰는 것)
 
