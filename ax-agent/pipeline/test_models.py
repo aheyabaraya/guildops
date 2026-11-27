@@ -31,7 +31,34 @@ from pipeline.prompt_guard import guard_prompt, payload_violations  # noqa: E402
 from pipeline.test_graph import GUILD, simple_book  # noqa: E402
 from service.triage_model import PROMPT_SEPARATOR, ModelTriageError, schema_text  # noqa: E402
 
+from pipeline.review_model import EVIDENCE as REVIEW_EVIDENCE, sanitize_shape  # noqa: E402
+from service.test_sheet_inventory import write_xlsx  # noqa: E402
+
 SCHEMA = json.loads(schema_text())
+PRIVATE_TAB = "SYNTH_PRIVATE_합성탭"
+
+
+def money_book(path: Path) -> Path:
+    write_xlsx(path, [{"name": "SynthXYZ", "cells": [
+        {"r": "A1", "t": "str", "v": "분배"}, {"r": "A2", "v": "10"}, {"r": "A3", "v": "20"},
+        {"r": "B2", "f": "SUM(A2:A3)", "v": "30"}, {"r": "C2", "f": "TRUNC(B2/3)", "v": "10"}]}])
+    return path
+
+
+def cross_book(path: Path) -> Path:
+    write_xlsx(path, [
+        {"name": PRIVATE_TAB, "cells": [{"r": "A1", "t": "str", "v": "합계"}, {"r": "A2", "v": "5"}]},
+        {"name": "SynthXYZ", "cells": [{"r": "A1", "t": "str", "v": "분배"},
+                                        {"r": "B2", "f": f"'{PRIVATE_TAB}'!A2*2", "v": "10"}]},
+    ])
+    return path
+
+
+REVIEW_MARK = "work_units/agent_review.md"
+
+
+def kind_of(prompt: str) -> str:
+    return "review" if REVIEW_MARK in prompt.partition(PROMPT_SEPARATOR)[0] else "triage"
 
 
 def proposals_for(prompt: str) -> dict:
@@ -54,7 +81,14 @@ class FakeMessages:
         if self.owner.error is not None:
             raise self.owner.error
         prompt = kwargs["messages"][0]["content"]
-        body = self.owner.body if self.owner.body is not None else json.dumps(proposals_for(prompt))
+        kind = kind_of(prompt)
+        self.owner.kinds.append(kind)
+        if self.owner.responder is not None:
+            body = json.dumps(self.owner.responder(prompt, kind))
+        elif self.owner.body is not None:
+            body = self.owner.body
+        else:
+            body = json.dumps(proposals_for(prompt) if kind == "triage" else {"items": []})
         return SimpleNamespace(
             content=[SimpleNamespace(type="text", text=body)],
             usage=SimpleNamespace(input_tokens=1200, output_tokens=80, cache_read_input_tokens=0, cache_creation_input_tokens=0),
@@ -64,8 +98,10 @@ class FakeMessages:
 
 
 class FakeClient:
-    def __init__(self, *, error=None, body=None, stop_reason="end_turn"):
+    def __init__(self, *, error=None, body=None, stop_reason="end_turn", responder=None):
         self.calls = []
+        self.kinds = []
+        self.responder = responder
         self.error = error
         self.body = body
         self.stop_reason = stop_reason
@@ -98,15 +134,15 @@ class ModelRunnerTest(unittest.TestCase):
         client = FakeClient()
         models.CLIENT_OVERRIDE["client"] = client
         result = run_pipeline(self.request(simple_book(self.dir / "b.xlsx", tab="SynthXYZ")))
-        self.assertEqual(len(client.calls), 1)
+        self.assertEqual(client.kinds, ["triage", "review"])
         sent = client.calls[0]
         self.assertEqual(sent["model"], "claude-haiku-5-5")
         fmt = sent["output_config"]["format"]
         self.assertEqual(fmt["type"], "json_schema")
         self.assertNotIn("minLength", json.dumps(fmt["schema"]))
         self.assertNotIn("tool_choice", sent)
-        self.assertEqual(result["cost"]["calls"], 1)
-        self.assertEqual(result["cost"]["input_tokens"], 1200)
+        self.assertEqual(result["cost"]["calls"], 2)
+        self.assertEqual(result["cost"]["input_tokens"], 2400)
         self.assertGreater(result["cost"]["cost_usd"], 0)
         binding = json.loads((self.dir / "work" / GUILD / "runs" / result["run_id"] / "service_binding.json").read_text(encoding="utf-8"))
         self.assertTrue(any(item.get("proposed_by") == "model" for item in binding["items"]))
@@ -116,7 +152,7 @@ class ModelRunnerTest(unittest.TestCase):
         models.CLIENT_OVERRIDE["client"] = FakeClient()
         run_pipeline(self.request(simple_book(self.dir / "b.xlsx", tab="SynthXYZ")))
         rows = [json.loads(line) for line in (self.dir / "work" / GUILD / "model_usage.jsonl").read_text(encoding="utf-8").splitlines()]
-        self.assertEqual(len(rows), 1)
+        self.assertEqual(len(rows), 2)
         row = rows[0]
         self.assertEqual(
             set(row),
@@ -132,11 +168,12 @@ class ModelRunnerTest(unittest.TestCase):
         client = FakeClient()
         models.CLIENT_OVERRIDE["client"] = client
         xlsx = simple_book(self.dir / "b.xlsx", tab="SynthXYZ")
-        run_pipeline(self.request(xlsx))
+        first = run_pipeline(self.request(xlsx))
         second = run_pipeline(self.request(xlsx))
-        self.assertEqual(len(client.calls), 1)
+        self.assertEqual(client.kinds, ["triage", "review"])
         self.assertEqual(second["cost"]["calls"], 0)
-        self.assertEqual(second["cost"]["cache_hits"], 1)
+        self.assertEqual(second["review_source"], "stored")
+        self.assertEqual(second["confirmed_hash"], first["confirmed_hash"])
 
     def test_api_error_is_model_failed_issue_and_rules_remain(self):
         error = anthropic.APIConnectionError(request=httpx.Request("POST", "https://api.invalid/v1/messages"))
@@ -161,11 +198,95 @@ class ModelRunnerTest(unittest.TestCase):
         self.assertIn("model_rejected", result["issue_summary"]["by_kind"])
         self.assertNotEqual(result["status"], "confirmed")
 
+    def test_review_model_resolves_unresolved_and_confirms(self):
+        def responder(prompt, kind):
+            if kind == "triage":
+                return {"items": []}  # model adds nothing: rules leave the tab unresolved
+            items = []
+            for item in json.loads(prompt.partition(PROMPT_SEPARATOR)[2]):
+                if item["decision"] == "unresolved":
+                    self.assertIn("formula_shape", REVIEW_EVIDENCE)
+                    items.append({"id": item["id"], "decision": "keep", "slot": "memo", "feature": None,
+                                  "part": None, "reason": "agent_review", "evidence": ["header", "tab_kind"]})
+            return {"items": items}
+
+        models.CLIENT_OVERRIDE["client"] = FakeClient(responder=responder)
+        result = run_pipeline(self.request(simple_book(self.dir / "b.xlsx", tab="SynthXYZ")))
+        self.assertEqual(result["review_source"], "model")
+        self.assertEqual(result["status"], "confirmed", result["issue_summary"])
+        log = json.loads(next((self.dir / "work" / GUILD / "packets" / GUILD).glob("review-*.json")).read_text(encoding="utf-8"))
+        self.assertEqual(log["actor"], "agent-review")
+        self.assertTrue(log["changes"])
+        self.assertEqual(log["changes"][0]["before"]["decision"], "unresolved")
+
+    def test_review_model_cannot_discard_money_or_invent_values(self):
+        def responder(prompt, kind):
+            if kind == "triage":
+                return {"items": []}
+            items = []
+            for item in json.loads(prompt.partition(PROMPT_SEPARATOR)[2]):
+                if item["money_chain"] or item["money_candidate"]:
+                    items.append({"id": item["id"], "decision": "discard", "slot": None, "feature": None,
+                                  "part": None, "reason": "scratch", "evidence": ["money_flag"]})
+                else:
+                    items.append({"id": item["id"], "decision": "keep", "slot": "made.up", "feature": None,
+                                  "part": None, "reason": "x", "evidence": []})
+            return {"items": items}
+
+        models.CLIENT_OVERRIDE["client"] = FakeClient(responder=responder)
+        result = run_pipeline(self.request(money_book(self.dir / "m.xlsx")))
+        self.assertIn("model_rejected", result["issue_summary"]["by_kind"])
+        self.assertNotEqual(result["status"], "confirmed")
+        review = json.loads((self.dir / "work" / GUILD / "runs" / result["run_id"] / "review.json").read_text(encoding="utf-8"))
+        self.assertEqual(review["changes"], [])
+
+    def test_review_prompt_has_opaque_tab_refs_and_no_names(self):
+        prompts = []
+
+        def responder(prompt, kind):
+            prompts.append((kind, prompt))
+            return {"items": []}
+
+        models.CLIENT_OVERRIDE["client"] = FakeClient(responder=responder)
+        run_pipeline(self.request(cross_book(self.dir / "c.xlsx")))
+        review_prompt = next(prompt for kind, prompt in prompts if kind == "review")
+        self.assertNotIn(PRIVATE_TAB, review_prompt)
+        payload = json.loads(review_prompt.partition(PROMPT_SEPARATOR)[2])
+        shapes = [shape for item in payload for shape in item["shapes"]]
+        self.assertTrue(any("T1!" in shape for shape in shapes), shapes)
+        self.assertEqual(payload_violations(payload), [])
+
+    def test_review_model_failure_leaves_run_unconfirmed_with_issue(self):
+        def responder(prompt, kind):
+            if kind == "review":
+                raise anthropic.APIConnectionError(request=httpx.Request("POST", "https://api.invalid"))
+            return {"items": []}
+
+        class Raising(FakeClient):
+            pass
+
+        client = Raising(responder=None)
+
+        def create(**kwargs):
+            prompt = kwargs["messages"][0]["content"]
+            if kind_of(prompt) == "review":
+                raise anthropic.APIConnectionError(request=httpx.Request("POST", "https://api.invalid"))
+            client.responder = lambda p, k: {"items": []}
+            return FakeMessages(client).create(**kwargs)
+
+        client.messages = SimpleNamespace(create=create)
+        models.CLIENT_OVERRIDE["client"] = client
+        result = run_pipeline(self.request(simple_book(self.dir / "b.xlsx", tab="SynthXYZ")))
+        codes = [row["code"] for row in result["issues"] if row["kind"] == "model_failed"]
+        self.assertIn("review:runner", codes)
+        self.assertEqual(result["review_source"], "missing")
+        self.assertEqual(result["status"], "needs_review")
+
     def test_runner_refuses_prompt_with_non_vocab_label_before_sending(self):
         client = FakeClient()
         meter = UsageMeter()
         runner = AnthropicJsonRunner(SCHEMA, client=client, meter=meter)
-        payload = [{"id": "i0001", "type": "tab", "tab": "홍길동 작업시트", "headers": ["분배"]}]
+        payload = [{"id": "i0001", "type": "tab", "tab": "홍길동 정산", "headers": ["분배"]}]
         prompt = f"context\n{PROMPT_SEPARATOR}\n{json.dumps(payload, ensure_ascii=False)}\n"
         with self.assertRaises(ModelTriageError) as caught:
             runner(prompt)
@@ -183,6 +304,12 @@ class ModelRunnerTest(unittest.TestCase):
         self.assertEqual(payload_violations([{"id": "i0001", "r1c1": "=SUM(T3!R1C1:R2C1)"}]), [])
         with self.assertRaises(ModelTriageError):
             guard_prompt("no separator")
+
+    def test_sanitize_shape_turns_tab_names_into_positions(self):
+        positions = {"합성 탭": 1, "Sheet2": 2}
+        self.assertEqual(sanitize_shape("='합성 탭'!R1C1+Sheet2!R2C2", positions), "=T1!R1C1+T2!R2C2")
+        self.assertEqual(sanitize_shape("=Unknown!R1C1", positions), "=T0!R1C1")
+        self.assertIsNone(sanitize_shape("=R1C1&\"이름\"", positions))
 
     def test_api_schema_spells_nullable_enum_as_anyof(self):
         out = api_schema(SCHEMA)

@@ -26,7 +26,7 @@ OPAQUE_RE = re.compile(r"^(?:i\d{4,6}|t\d{1,4}|T\d{1,4}|f\d{1,6})$")
 TOKEN_RE = re.compile(r"^[a-z][a-z0-9_.:]{0,60}$")
 FUNCTION_RE = re.compile(r"^[A-Z][A-Z0-9_.]{0,40}$")
 # R1C1 shape: formula syntax only. Quoted sheet names are refused; a bare sheet prefix must be T<n>.
-SHAPE_ALLOWED_RE = re.compile(r"^[=A-Za-z0-9_.:,;()\[\]{}+\-*/^&<>!$%\" ]*$")
+SHAPE_ALLOWED_RE = re.compile(r"^[=A-Za-z0-9_.:,;()\[\]{}+\-*/^&<>!$%\" …]*$")
 SHAPE_SHEET_RE = re.compile(r"([A-Za-z_][A-Za-z0-9_.]*)!")
 
 

@@ -43,22 +43,24 @@ def empty_review(digest: str) -> dict:
     return {"changes": [], "packet_hash": digest, "reviewer": REVIEWER}
 
 
-def agent_review(state, packet: dict, definition: dict) -> tuple[dict, str, dict]:
+def agent_review(state, packet: dict, definition: dict) -> tuple[dict, str, dict, list]:
+    """Returns (review, source, cost, issue_codes). source: stored | model | empty | missing."""
     from service.packet import packet_hash
 
     digest = packet_hash(packet)
     cost = dict(state.get("cost") or {})
     found = stored_review(state, digest)
     if found is not None:
-        return found, "stored", cost
+        return found, "stored", cost, []
+    codes: list = []
     mode = state.get("model") or "none"
     if mode in {"api", "local"}:
         from pipeline.review_model import model_review
 
-        review, cost = model_review(state, packet, definition, digest, cost)
+        review, cost, codes = model_review(state, packet, definition, digest, cost)
         if review is not None:
             store_review(review_store(state), review)
-            return review, "model", cost
+            return review, "model", cost, codes
     if not packet.get("unresolved"):
-        return empty_review(digest), "empty", cost
-    return empty_review(digest), "missing", cost
+        return empty_review(digest), "empty", cost, codes
+    return empty_review(digest), "missing", cost, codes

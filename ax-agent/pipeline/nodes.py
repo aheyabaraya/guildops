@@ -331,11 +331,13 @@ def human_packet(state: PipelineState) -> dict:
         working.unlink()
     path, digest = write_packet(packet, pdir)
     artifacts = _record(state, "packet", path, digest)
-    review, review_source, cost = agent_review(state, packet, _definition(state))
+    review, review_source, cost, codes = agent_review(state, packet, _definition(state))
     review_path = _run_dir(state) / "review.json"
     review_digest = _write_json(review_path, review)
     artifacts["review"] = {"path": str(review_path), "sha256": review_digest}
     new_issues = list(state.get("issues") or [])
+    for kind, code, count in codes:
+        new_issues.append(issue_mod.make_issue(kind, "human_packet", code=code, count=count))
     if review_source == "missing":
         positions = tab_positions(_prepared(state))
         for item in packet.get("items") or []:

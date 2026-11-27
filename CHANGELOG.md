@@ -724,3 +724,4 @@ R04 점검의 높음 3건과 중간 대부분을 고쳤다. 초대는 확인 화
 - D83(LangGraph·Anthropic API로 하네스 스크립트화), D84(공성은 보탐과 같은 공동 콘텐츠 분류), D85(세 갈래 분리). 갈래별 인계 문서 `goals/streams/`.
 - 갈래 A1(`feat/v3-a-langgraph`): `ax-agent/pipeline/` LangGraph 그래프. 아홉 노드가 기존 부품(F0·F1·F2a·F4·패킷·apply-review·verify)을 감싸고 노드마다 산출물 검사, 검사 실패 시 멈춤. 오류·불일치 종류표(`pipeline/issues.py`: 길드 적용 여부·문장·재시도). 에이전트 검토는 패킷 해시로 저장·재사용. `langgraph==1.2.24`, `anthropic==2.14.0` 고정(`requirements-agent.txt`). `service.packet.build_packet`이 앞 노드 결과를 받아 다시 계산하지 않는다. 세 실제 워크북이 한 번 실행으로 수동 확정과 같은 확정 해시에 닿았다(엄격 PASS, 사슬 PASS). 기계 버전은 올리지 않았다.
 - 갈래 A2: Anthropic API 실행기(`--model api`, 스키마 강제 출력, 허용 어휘 관문, `model_usage_logs` 필드 기록, 오류는 `model_failed` 오류 줄). `split_label`이 괄호 뒤 가림 표시를 낱말로 읽던 결함을 고쳤다(첫 가림 결과는 같음). 실제 키 호출은 아직 없다.
+- 갈래 A3: 정지점 에이전트 검토 모델(작업 단위 `agent_review`, 근거 = 가린 글·R1C1 모양·의존·돈 흐름, 서버 검증으로 거른 변경만 검토 파일). 히트2 실제 확인에서 모델은 다 가려진 항목을 미정으로 남겼다(확정 안 함). 세 길드 확정은 저장된 검토로 재현.
