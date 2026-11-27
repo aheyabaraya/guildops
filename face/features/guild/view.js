@@ -1,6 +1,7 @@
 import { SourceTabs } from "../../components/SourceTabs";
 import { DataTable } from "../../components/ui/DataTable";
 import { EmptyState } from "../../components/ui/EmptyState";
+import { KindBadge } from "../../components/ui/KindBadge";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { StatusLabel } from "../../components/ui/StatusLabel";
 import { publicRosterRows } from "../../lib/roster-filter";
@@ -31,7 +32,10 @@ export function GuildArea({ guild, state, data, tab }) {
               data.rows.map((row) => (
                 <div className="row" key={row.event_id}>
                   <span className="dim">{row.date}</span>
-                  <span className="main">{row.boss}</span>
+                  <span className="main">
+                    <KindBadge kind={row.content_kind} />
+                    {row.boss}
+                  </span>
                   <StatusLabel status="반영됨">{row.attendees}명</StatusLabel>
                 </div>
               ))

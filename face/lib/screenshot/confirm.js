@@ -38,6 +38,7 @@ export async function confirmRead({
   kind,
   rows,
   boss,
+  contentKind,
   saleMinor,
   splitMethod,
   splitPcts,
@@ -91,6 +92,7 @@ export async function confirmRead({
       guildId,
       actorId,
       boss: boss || "",
+      contentKind,
       participants,
       saleMinor: saleOf(
         list.filter((row) => row?.row_kind === "loot"),
@@ -127,6 +129,7 @@ export async function confirmRead({
     guildId,
     actorId,
     boss: boss || "",
+    contentKind,
     participants,
     saleMinor: kind === "loot" ? saleOf(list, saleMinor) : saleMinor || "0",
     splitMethod,

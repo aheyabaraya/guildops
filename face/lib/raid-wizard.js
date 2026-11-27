@@ -1,3 +1,5 @@
+import { parseContentKind } from "./content-kind.js";
+
 export const RAID_STEPS = ["사진 올리기", "정리 결과", "내판가", "결과 확인"];
 
 export function emptyWizardState(overrides = {}) {
@@ -12,10 +14,17 @@ export function emptyWizardState(overrides = {}) {
     splitMethod: "equal_split",
     splitPcts: "",
     bossName: "침공",
+    contentKind: "boss",
     readDisabled: false,
     nextId: 1,
     ...overrides,
   };
+}
+
+export function setContentKind(state, kind) {
+  const next = parseContentKind(kind);
+  if (!next) return state;
+  return { ...state, contentKind: next };
 }
 
 export function isUnknownName(name, roster) {
@@ -181,6 +190,7 @@ export function toConfirmFields(state) {
   }
   return {
     kind: "raid",
+    content_kind: parseContentKind(current.contentKind) || "boss",
     boss_name: current.bossName || "침공",
     split_method: current.splitMethod || "",
     split_pcts: current.splitPcts || "",

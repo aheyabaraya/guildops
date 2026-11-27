@@ -7,6 +7,7 @@ import { emptyTotals, periodWindow, usageRowsFromRows, usageTotalsFromRows } fro
 import { intakePostgresMethods } from "./intake-postgres.js";
 import { bidsPostgresMethods } from "./bids-postgres.js";
 import { bumpSqlStatements } from "./timing.js";
+import { contentKindError, parseContentKind } from "../content-kind.js";
 
 export const sqlCalls = new AsyncLocalStorage();
 
@@ -333,11 +334,13 @@ export function createPostgresStore() {
         return { ok: true, id: Number(rows[0].id), characterId, value: Number(value) };
       });
     },
-    async recordAttendance({ guildId, actorId, boss, participants, saleMinor, splitMethod, splitPcts, loot }) {
+    async recordAttendance({ guildId, actorId, boss, contentKind, participants, saleMinor, splitMethod, splitPcts, loot }) {
+      const kind = parseContentKind(contentKind);
+      if (!kind) throw contentKindError();
       return asUser(actorId, async (tx) => {
         const eventRows = await tx`
-          insert into guildops_v07.events (guild_id, boss, happened_at)
-          values (guildops_v07.guild_uuid(${guildId}), ${boss || "침공"}, now())
+          insert into guildops_v07.events (guild_id, boss, content_kind, happened_at)
+          values (guildops_v07.guild_uuid(${guildId}), ${boss || "침공"}, ${kind}, now())
           returning id
         `;
         const eventId = eventRows[0].id;

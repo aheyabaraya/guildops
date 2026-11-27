@@ -59,7 +59,8 @@ export const HISTORY = [
     posted: true,
   },
   {
-    event: "목 침공",
+    event: "목 공성",
+    kind: "siege",
     date: "2026-11-20",
     share: "—",
     attend: "미체크",
@@ -90,7 +91,7 @@ export const BANK_LINES = [
 
 export const SPLITS = [
   { event: "일 침공", date: "2026-11-23", status: "반영됨", amount: "33" },
-  { event: "목 침공", date: "2026-11-20", status: "계산됨", amount: "—" },
+  { event: "목 공성", kind: "siege", date: "2026-11-20", status: "계산됨", amount: "—" },
   { event: "월 침공", date: "2026-11-17", status: "승인 대기", amount: "—" },
 ];
 
@@ -153,7 +154,7 @@ export function replyText(code, event) {
   if (code === "refuse-merge") return "신원을 합치지 않아요.";
   if (code === "slots") {
     const fact = rowFact(event);
-    const base = `이번 주 게시된 내 몫은 ${MEMBER.share}이에요. 목 침공은 미체크라 반영 전이어요. 전투력은 ${COMBAT}이에요.`;
+    const base = `이번 주 게시된 내 몫은 ${MEMBER.share}이에요. 목 공성은 미체크라 반영 전이어요. 전투력은 ${COMBAT}이에요.`;
     return fact ? `${fact} ${base}` : base;
   }
   return "";

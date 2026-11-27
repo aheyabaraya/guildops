@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 
 import { PrimaryButton, SecondaryButton } from "../../../components/ui/Button";
+import { ContentKindField } from "../../../components/ui/ContentKindField";
 import { StepIndicator } from "../../../components/ui/StepIndicator";
 import { SPLIT_METHODS } from "../../../lib/data/splits";
 import {
@@ -12,6 +13,7 @@ import {
   emptyWizardState,
   mergeReads,
   photoChips,
+  setContentKind,
   toConfirmFields,
 } from "../../../lib/raid-wizard.js";
 
@@ -158,6 +160,11 @@ export function RaidWizard({
       <StepIndicator steps={RAID_STEPS} current={step - 1} />
       {step === 1 ? (
         <div className="raid-wizard-panel">
+          <ContentKindField
+            idPrefix="wizard-content-kind"
+            value={state.contentKind}
+            onChange={(kind) => setState((current) => setContentKind(current, kind))}
+          />
           <div id="screenshot-drop" className="raid-wizard-shot">
             <div
               className="raid-wizard-toggle"
@@ -351,6 +358,7 @@ export function RaidWizard({
             <input type="hidden" name="kind" value="raid" />
             <input type="hidden" name="period" value={period || "7d"} />
             <input type="hidden" name="boss_name" value={state.bossName || "침공"} />
+            <input type="hidden" name="content_kind" value={fields.content_kind} />
             <input type="hidden" name="sale_minor" value="" />
             <HiddenRows fields={fields} />
             <div className="raid-wizard-list">

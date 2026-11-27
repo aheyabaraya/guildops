@@ -29,7 +29,7 @@ export const AREAS = {
   guild: { label: "길드관리", short: "길드", roles: ["member", "operator", "approver"] },
   bank: { label: "은행관리", short: "은행", roles: ["member", "operator", "approver"] },
   memo: { label: "기타메모", short: "메모", roles: ["member", "operator", "approver"] },
-  raid: { label: "보탐 기록", roles: ["operator"] },
+  raid: { label: "보상 등록", roles: ["operator"] },
   intake: { label: "시트 넣기", roles: ["operator"] },
   rules: { label: "길드 규칙", roles: ["operator"] },
   power: { label: "전투력 올리기", roles: ["operator"] },

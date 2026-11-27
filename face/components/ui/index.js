@@ -10,3 +10,5 @@ export { EvidencePanel } from "./EvidencePanel";
 export { PrimaryButton, SecondaryButton } from "./Button";
 export { Field } from "./Field";
 export { Icon } from "./icons";
+export { KindBadge } from "./KindBadge";
+export { ContentKindField } from "./ContentKindField";

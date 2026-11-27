@@ -24,6 +24,10 @@
 6. Discord 로그인·멤버십은 백로그다(세션 표 provider `discord`).
 7. `wiki/decisions.md`는 D70까지다(D70: 스샷 임시 보관 24시간, D61 개정). 임시 보관 구현은 `goals/plans/ui-16-temp-image-storage.md`(미실행)다.
 
+### 3차 갈래 B (`feat/v3-b-platform`, `goals/streams/B-platform-final.md`)
+
+B1 끝(공동 콘텐츠 보상, D84, `023_content_kind.sql` 원격 미적용). 2026-11-27 min 지시로 이 갈래는 Grok 위임 없이 감독 세션이 직접 구현한다. 다음 손 순서: B1b 새 보상 기록 → 길드 계산 정의 기록 탭 → 엔진 재계산 → 초안 금액(`goals/plans/v3-b1b-record-to-sheet-calc.md`, 보탐·공성 공통), B2 개인 은행·출금·처리함, B3 시트 결과 고정 자리, B4 작업·오류 화면, B5 CSV, B6 임시 사진·내판가 칸·메모 날짜. 원격 SQL 023–029 적용·배포·병합은 min이 말할 때.
+
 ## PR 확인
 
 마무리할 때 같은 변경에서 맞춘다.

@@ -199,7 +199,8 @@
               "state",
               "total_minor",
               "remainder_minor",
-              "created_by_me"
+              "created_by_me",
+              "content_kind"
             ],
             "properties": {
               "run_id": {
@@ -228,6 +229,13 @@
               },
               "created_by_me": {
                 "type": "boolean"
+              },
+              "content_kind": {
+                "enum": [
+                  "boss",
+                  "siege"
+                ],
+                "description": "D84 shared-content reward kind. Boss raid and siege share one flow."
               }
             }
           }
@@ -497,7 +505,8 @@
               "event_id",
               "date",
               "boss",
-              "attendees"
+              "attendees",
+              "content_kind"
             ],
             "properties": {
               "event_id": {
@@ -511,6 +520,13 @@
               },
               "attendees": {
                 "type": "integer"
+              },
+              "content_kind": {
+                "enum": [
+                  "boss",
+                  "siege"
+                ],
+                "description": "D84 shared-content reward kind. Boss raid and siege share one flow."
               }
             }
           }
@@ -693,6 +709,14 @@
                   "string",
                   "null"
                 ]
+              },
+              "content_kind": {
+                "enum": [
+                  "boss",
+                  "siege",
+                  null
+                ],
+                "description": "split tab only; absent on other bank tabs"
               }
             }
           }

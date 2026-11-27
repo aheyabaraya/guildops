@@ -551,6 +551,56 @@ h2 { font-size: 13px; margin: 0; font-weight: 650; }
 .b-acc { background: var(--accent-soft); color: var(--accent-ink); }
 .b-acc::before { width: 8px; height: 2px; border-radius: 1px; }
 
+.kind-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0 7px;
+  margin-right: 6px;
+  color: var(--muted);
+  background: var(--surface);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.kind-badge[data-kind="siege"] { color: var(--text); }
+
+.content-kind {
+  border: 0;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.content-kind legend {
+  font-size: 12px;
+  color: var(--muted);
+  margin-right: 4px;
+  float: left;
+}
+.content-kind label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  cursor: pointer;
+}
+.content-kind label:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.content-kind input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
 .btn {
   display: inline-flex;
   align-items: center;

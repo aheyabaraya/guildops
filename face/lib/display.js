@@ -1,3 +1,5 @@
+export { contentKindLabel } from "./content-kind.js";
+
 export function stateLabel(state) {
   if (state === "posted") return "반영됨";
   if (state === "pending") return "승인 대기";

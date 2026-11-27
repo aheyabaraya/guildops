@@ -1,6 +1,8 @@
 import { ScreenshotDrop } from "../../components/ScreenshotDrop";
 import { PrimaryButton } from "../../components/ui/Button";
+import { ContentKindField } from "../../components/ui/ContentKindField";
 import { EvidencePanel } from "../../components/ui/EvidencePanel";
+import { KindBadge } from "../../components/ui/KindBadge";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { StepIndicator } from "../../components/ui/StepIndicator";
 import { ACTOR, DRAFT_SALE } from "../../lib/fixture";
@@ -56,7 +58,7 @@ export function RaidArea({ guild, role, people, extras }) {
   const readDisabled = screenshotBackend() === "off";
   return (
     <section id="raid-area" className="raid-area">
-      <PageHeader title="보탐 기록" description="총무는 사진을 올리고 줄을 확인한 뒤 등급과 내판가만 적어요. 몫은 시스템이 계산하고 은행에는 넣지 않아요." />
+      <PageHeader title="보상 등록" description="보탐·공성 모두 사진을 올리고 줄을 확인한 뒤 등급과 내판가만 적어요. 몫은 시스템이 계산하고 은행에는 넣지 않아요." />
       {isResult ? (
         <>
           <StepIndicator steps={RAID_STEPS} current={3} />
@@ -91,6 +93,7 @@ export function RaidArea({ guild, role, people, extras }) {
           <form method="post" action={`/g/${guild}/tonight`}>
             <input type="hidden" name="role" value={role} />
             <input type="hidden" name="actor" value={ACTOR.operator} />
+            <ContentKindField idPrefix="manual-content-kind" />
             <div className="actionbar">
               <label>
                 보스
@@ -257,7 +260,10 @@ export function ApproveArea({ guild, extras }) {
               >
                 <div className="row">
                   <div className="main">
-                    <strong>{bossOf(run)}</strong>
+                    <strong>
+                      <KindBadge kind={run.contentKind || "boss"} />
+                      {bossOf(run)}
+                    </strong>
                     <div className="dim">{`상태 초안 · ${draft}`}</div>
                   </div>
                   {selected ? (

@@ -72,6 +72,7 @@ function buildStaff(store, { guildId, role, userId }) {
       run_id: String(row.id),
       date: "2026-11-23",
       boss: row.event || "침공",
+      content_kind: row.contentKind === "siege" ? "siege" : "boss",
       method: row.method || policy.splitMethod || "equal_split",
       state: row.status === "approved" ? "pending" : "calculated",
       total_minor: Number(row.budget) || 0,
@@ -242,6 +243,7 @@ function buildGuildRaids({ guildId, period }) {
         event_id: `evt-${row.date}-${index}`,
         date: row.date,
         boss: row.event,
+        content_kind: row.kind === "siege" ? "siege" : "boss",
         attendees: row.attend === "참석" ? 1 : 0,
       }))
     : [];
@@ -300,6 +302,7 @@ function buildBank(store, { guildId, tab, period, role }) {
         id: `split-${index}`,
         date: row.date,
         label: row.event,
+        content_kind: row.kind === "siege" ? "siege" : "boss",
         state: money.state,
         amount_minor: money.state === "posted" || staff ? money.amount : null,
         method: null,

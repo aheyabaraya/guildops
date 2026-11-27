@@ -390,6 +390,26 @@ $$;
 """
         self.assertEqual(self.mod.hardening_reasons(sql), [])
 
+    def _content_kind_sql(self) -> str:
+        return (ROOT / "schema" / "v07" / "023_content_kind.sql").read_text(encoding="utf-8")
+
+    def test_shipped_content_kind_sql_has_no_reasons(self):
+        self.assertEqual(self.mod.content_kind_reasons(self._content_kind_sql()), [])
+
+    def test_content_kind_without_check_is_rejected(self):
+        sql = self._content_kind_sql().replace("check (content_kind in ('boss', 'siege'))", "")
+        self.assertIn("content_kind_check_missing", self.mod.content_kind_reasons(sql))
+
+    def test_siege_only_split_rule_is_rejected(self):
+        sql = self._content_kind_sql() + (
+            "\nalter table guildops_v07.guild_policies add column if not exists siege_source text;\n"
+        )
+        self.assertIn("siege_only_rule_present", self.mod.content_kind_reasons(sql))
+
+    def test_face_read_without_content_kind_rows_is_rejected(self):
+        sql = self._content_kind_sql().replace("'content_kind', e.content_kind,", "")
+        self.assertIn("content_kind_face_read_fields_missing", self.mod.content_kind_reasons(sql))
+
     def test_insert_session_execute_grant_to_app_is_rejected(self):
         sql = HEADER + """
 grant execute on function guildops_v07.insert_session(uuid, bytea, text, timestamptz) to guildops_app;

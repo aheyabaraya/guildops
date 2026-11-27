@@ -722,3 +722,8 @@ R04 점검의 높음 3건과 중간 대부분을 고쳤다. 초대는 확인 화
 - 이름 유출 사고 대응: 분류 모델 머리글 가림을 허용 목록으로, 모델에는 불투명 id. D82: 정지점 검토는 에이전트(`service.packet apply-review`). 세 길드 분류 확정, 사슬 검사 PASS.
 - F4e: 추적 파일의 탭 이름에서 개인 이름 접두를 뺐다. 제우스 작업시트는 `name_contains`로 검토에 둔다. 계산 구조·기대 탭 이름은 `작업시트`, 화면 검사는 `합성 작업시트`. 검사 `test_repo_has_no_known_nickname_tabname`.
 - D83(LangGraph·Anthropic API로 하네스 스크립트화), D84(공성은 보탐과 같은 공동 콘텐츠 분류), D85(세 갈래 분리). 갈래별 인계 문서 `goals/streams/`.
+
+## 3차 갈래 B — 2026-11-27 — 플랫폼 최종 기능·UX
+
+- B1 공동 콘텐츠 보상(D84): 공성을 보탐과 같은 분류로 둔다. 보상 등록(이전 이름 보탐 기록)에 `보탐 | 공성` 선택(`content_kind`), 참여 기록·분배·승인 대기 줄에 글자 배지. 공성은 보탐과 같은 기록·초안·승인·원장 흐름과 같은 계산 경로이고 공성 전용 규칙을 만들지 않는다(계산 규칙은 D72·D80 그대로). SQL `schema/v07/023_content_kind.sql`(`events.content_kind`, `face_read` 재정의)은 저장소에만 두고 원격 적용하지 않았다. 스키마 검사는 공성 전용 규칙(`siege_source` 등)이 들어오면 실패한다. 테스트 `service.test_face_content_kind` 7개, JS 8개. 기계 버전은 올리지 않았다.
+- 갈래 A 인계 문서의 연결 계약에 B가 정의할 표 열(`ingest_files`, `ingest_jobs`, `ingest_issues`, `service_bindings`, `service_binding_items`)과 SQL 번호(B 023–029, A 030–039)를 적었다.

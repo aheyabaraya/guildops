@@ -18,6 +18,9 @@ export function publicBankRows(rows, options = {}) {
     amount_minor: includeAmounts ? postedAmountMinor(row) : null,
     method: row?.method ?? null,
     note: row?.note ?? null,
+    ...(row?.content_kind === "boss" || row?.content_kind === "siege"
+      ? { content_kind: row.content_kind }
+      : {}),
   }));
 }
 

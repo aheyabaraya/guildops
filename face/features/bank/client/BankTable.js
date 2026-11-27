@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { DataTable } from "../../../components/ui/DataTable";
 import { DetailPanel } from "../../../components/ui/DetailPanel";
+import { KindBadge } from "../../../components/ui/KindBadge";
 import { StatusLabel } from "../../../components/ui/StatusLabel";
 import { closeOtherDialogs } from "../../../components/ui/dialogs";
 import {
@@ -33,7 +34,10 @@ function BankDetail({ row }) {
       </div>
       <div>
         <dt>항목</dt>
-        <dd>{fieldOrMissing(row.label)}</dd>
+        <dd>
+          <KindBadge kind={row.content_kind} />
+          {fieldOrMissing(row.label)}
+        </dd>
       </div>
       <div>
         <dt>금액</dt>
@@ -105,6 +109,7 @@ export function BankTable({ id, rows, empty, wrapClassName }) {
           aria-controls="bank-detail"
           onClick={(event) => openDetail(row, event)}
         >
+          <KindBadge kind={row.content_kind} />
           {row.label}
         </button>
       ),

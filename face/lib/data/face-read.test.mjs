@@ -191,3 +191,24 @@ test("Server-Timing formatter prints db duration and statement count", () => {
     'db;dur=12;desc="face_read", rt;desc="1"',
   );
 });
+
+test("D84: raids rows, split rows, and pending runs carry content_kind", async () => {
+  const store = createFixtureStore();
+  const raids = await faceRead({ store, guild: "g-zeus", area: "guild", tab: "raids", period: "7d", roleHint: "operator" });
+  const kinds = new Set(raids.payload.data.rows.map((row) => row.content_kind));
+  assert.ok(kinds.has("boss") && kinds.has("siege"));
+  const split = await faceRead({ store, guild: "g-zeus", area: "bank", tab: "split", period: "7d", roleHint: "operator" });
+  assert.ok(split.payload.data.rows.every((row) => row.content_kind === "boss" || row.content_kind === "siege"));
+  assert.ok(raids.payload.staff.pending_runs.every((run) => run.content_kind === "boss" || run.content_kind === "siege"));
+});
+
+test("D84: a raids row without content_kind fails the contract", async () => {
+  const store = createFixtureStore();
+  const { payload } = await faceRead({ store, guild: "g-zeus", area: "guild", tab: "raids", period: "7d", roleHint: "operator" });
+  const broken = structuredClone(payload);
+  delete broken.data.rows[0].content_kind;
+  await assert.rejects(validateFaceRead(broken), /face_read_contract_mismatch/);
+  const wrong = structuredClone(payload);
+  wrong.data.rows[0].content_kind = "invasion";
+  await assert.rejects(validateFaceRead(wrong), /face_read_contract_mismatch/);
+});

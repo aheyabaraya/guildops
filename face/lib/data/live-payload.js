@@ -5,6 +5,11 @@ function asInt(value) {
   return Number.isFinite(n) ? n : 0;
 }
 
+// Sheet rows carry no kind field. Mark a row siege only when its own text says 공성.
+export function liveContentKind(text) {
+  return String(text || "").includes("공성") ? "siege" : "boss";
+}
+
 function raidState(row) {
   if (row.posted) return "posted";
   if (row.status === "승인 대기") return "pending";
@@ -20,6 +25,7 @@ export function liveAreaData(frame, view) {
         event_id: `live-raid-${index}`,
         date: row.date || "",
         boss: row.event,
+        content_kind: liveContentKind(row.event),
         attendees: row.attend === "참석" ? 1 : 0,
       })),
     };
@@ -76,6 +82,7 @@ export function liveAreaData(frame, view) {
       id: `${tab}-${index}`,
       date: row.date || "",
       label: row.event || row.label || "",
+      ...(tab === "split" ? { content_kind: liveContentKind(row.event || row.label) } : {}),
       state: row.status === "반영됨" || row.posted ? "posted" : "calculated",
       amount_minor: asInt(row.amount || row.value) || null,
       method: null,

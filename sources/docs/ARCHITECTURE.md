@@ -242,6 +242,10 @@ flowchart LR
 
 워크북 → `service.sheet_inventory`(표준 라이브러리 zip·XML, 값 없음) → `var/sheet-inventory.json` → `check_node_output.py --artifact sheet_inventory`. 이 산출물이 `evidence` 노드의 work_unit `sheet_inventory`다. 다음 F1 검사기(`findings`, work_unit `sheet_fidelity_check`)는 워크북 → `service.sheet_fidelity`(엔진 `service/formula/`) → `var/sheet-fidelity.json` → `check_node_output.py --artifact fidelity_report`다. 계산 엔진은 저장소 안 자체 구현(D78)이고, 서비스 계산은 같은 엔진이 쓸 때 다시 계산하고 결과를 DB에 저장한다(D80): 워크북 → `service.calc_runtime load`(정의·수식·입력·결과 저장) → 입력 변경 `set`(의존 수식만 재계산) → `verify`(사슬 검사). 화면은 저장된 결과를 읽는다. `classify_frame.placement`는 `name_contains`로 이름 일부만 맞아도 자리를 정한다. 제우스 작업시트는 검토다. 추적 파일의 탭 이름에는 개인 이름 접두가 없다.
 
+## 3차 갈래 B — 공동 콘텐츠 보상 (D84)
+
+보상 등록 화면의 `content_kind`(`boss`|`siege`) → `screenshot/confirm` 또는 `tonight` 경로가 값 검사(목록 밖 400) → 스토어 `recordAttendance`가 `events.content_kind`에 저장 → 분배 초안은 보탐과 같은 경로 → `face_read`가 참여 기록·분배·승인 대기 줄에 `content_kind`를 싣는다(`schema/v07/023_content_kind.sql`, 원격 적용 안 함). 새 기록을 길드 계산 정의의 기록 탭 입력 칸에 써서 엔진이 계산하게 하는 연결은 아직 없다(다음 B1b).
+
 ## v0.7 목표 흐름
 
 2026-11-24 D50–D65. 위 절들은 지금 코드다. Next 면은 플랜 14 화면(D57), 플랜 15a 세션, 플랜 17 스크린샷 읽기다. 아래 그림의 올리기→확인→참석·전리품·전투력 스냅샷은 지금 코드다. 입찰·추첨과 Vercel 배포는 아직 코드가 아니다. Vercel 프로젝트는 플랜 15에서 만든다(D56).

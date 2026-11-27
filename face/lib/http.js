@@ -75,6 +75,11 @@ export function deniedResponse(message) {
   return page(403, `<main class="denied" id="denied"><p>${escapeHtml(text)}</p></main>`);
 }
 
+export function badRequestResponse(message) {
+  const text = message || "요청 값을 확인해 주세요.";
+  return page(400, `<main class="denied" id="bad-request"><p>${escapeHtml(text)}</p></main>`);
+}
+
 export function unauthorizedResponse() {
   return page(
     401,
@@ -209,6 +214,7 @@ export async function readForm(request) {
     workbook_path: get("workbook_path"),
     invite_role: get("invite_role"),
     boss_name: get("boss_name"),
+    content_kind: get("content_kind"),
     sale_minor: get("sale_minor"),
     split_method: get("split_method"),
     split_pcts: get("split_pcts"),

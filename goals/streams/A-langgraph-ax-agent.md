@@ -28,6 +28,12 @@
 ## 연결 계약 (B·C가 의존)
 - 입력: `{guild, game, workbook_ref(저장 위치), actor}`. 출력: DB 표 `ingest_jobs(status)`, `ingest_issues`, `calc_definitions/formulas/inputs/results`(`schema/v07/022_sheet_calc.sql`), `service_binding`.
 - C(대화창)는 그래프를 함수 호출 하나로 부르고, 단계별 진행·미정·불일치를 받아 대화로 보여 준다.
+- **표 열(갈래 B가 `schema/v07/026_ingest_jobs.sql`·`025_service_binding.sql`로 정의, 2026-11-27 B가 추가):**
+  - `ingest_files(id, guild_id, sha256, bytes, size_bytes, uploaded_by, uploaded_at, delete_after)` — 원본 워크북은 여기서만 읽는다(`workbook_ref` = `ingest_files.id`).
+  - `ingest_jobs(id, guild_id, file_id, status ∈ queued|running|stopped_for_review|applying|done|failed|cancelled, step ~ ^[a-z_]{1,40}$, progress 0–100, error_code ~ ^[a-z_]{1,60}$, attempts, requested_by, requested_at, started_at, finished_at, worker, binding_id)`. 길드당 활성 작업 하나.
+  - `ingest_issues(id, guild_id, job_id, kind ∈ wrong_cell|calc_refused|missing_tab|unresolved|source_only_tab|reupload_diff|service_sheet_drift|model_failed, feature, tab, cells(주소만), count, severity ∈ block|warn|info, guild_applies, message_code ~ ^[a-z_]{1,60}$, retry ∈ auto|manual|none, status, resolved_by, resolved_at, resolution_note)`. 값·이름 없음.
+  - `service_bindings(id, guild_id, definition_id, binding_hash, binding_json, confirmed_by, confirmed_at)`와 `service_binding_items(guild_id, binding_id, item_id, tab, r1, c1, r2, c2, decision ∈ keep|combine, slot, feature, part, screen, member_visible)` — 칸 주소는 쓰는 쪽이 풀어 넣는다. `screen`은 `face/lib/binding/screen-map.json`으로 정한다. 로컬 적재 진입점 `python3 -m service.binding_store load --guild <g>`(B).
+  - 작업 가져가기·갱신 함수(`for update skip locked` 등)는 A가 SQL 번호 **030–039**로 추가한다. B는 023–029를 쓴다.
 
 ## 완료 조건
 - `python3 -m ax-agent.pipeline run --game G --guild S <xlsx>`(또는 같은 뜻의 진입점) 한 번으로 세 실제 워크북이 끝까지 돈다: 엄격 PASS, 사슬 검사 PASS, 분류 확정, 표기 거절 0. 결과가 지금 수동 결과와 같다(분류는 검토 기록 비교).

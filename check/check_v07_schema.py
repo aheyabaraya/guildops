@@ -779,6 +779,7 @@ REQUIRED_V07_SQL = (
     "018_login_role_default.sql",
     "019_hardening.sql",
     "022_sheet_calc.sql",
+    "023_content_kind.sql",
 )
 
 RM_TABLES = frozenset(
@@ -820,6 +821,7 @@ def repo_reasons(files: dict[str, str] | None = None) -> list[str]:
     login_role_sql = files["018_login_role_default.sql"]
     hardening_sql = files["019_hardening.sql"]
     sheet_calc_sql = files["022_sheet_calc.sql"]
+    content_kind_sql = files["023_content_kind.sql"]
     reasons = evaluate(tenancy_sql, rls_sql, complete=True)
     reasons += seed_reasons(seed_sql)
     reasons += extra_reasons(extra_sql)
@@ -834,15 +836,63 @@ def repo_reasons(files: dict[str, str] | None = None) -> list[str]:
     reasons += extra_reasons(login_role_sql)
     reasons += extra_reasons(hardening_sql)
     reasons += extra_reasons(sheet_calc_sql)
+    reasons += extra_reasons(content_kind_sql)
+    reasons += content_kind_reasons(content_kind_sql)
     reasons += split_function_reasons(profiles_sql)
     reasons += read_model_reasons(
-        read_models_sql + "\n" + face_read_sql + "\n" + login_role_sql + "\n" + hardening_sql
+        read_models_sql
+        + "\n"
+        + face_read_sql
+        + "\n"
+        + login_role_sql
+        + "\n"
+        + hardening_sql
+        + "\n"
+        + content_kind_sql
     )
     combined = "\n".join(files[name] for name in sorted(files))
     reasons += privilege_reasons(combined)
     reasons += invoker_on_conflict_reasons(combined)
     reasons += hardening_reasons(combined)
     return _unique(reasons)
+
+
+CONTENT_KIND_COLUMN_RE = re.compile(
+    r"alter\s+table\s+guildops_v07\.events\s+add\s+column\s+if\s+not\s+exists\s+"
+    r"content_kind\s+text\s+not\s+null\s+default\s+'boss'",
+    re.IGNORECASE,
+)
+CONTENT_KIND_CHECK_RE = re.compile(
+    r"check\s*\(\s*content_kind\s+in\s*\(\s*'boss'\s*,\s*'siege'\s*\)\s*\)",
+    re.IGNORECASE,
+)
+SIEGE_ONLY_RULE_RE = re.compile(r"siege_source|siege_split_method|sheet_calc_pending", re.IGNORECASE)
+
+
+def content_kind_reasons(sql: str) -> list[str]:
+    """023: boss and siege share one flow (D84); no siege-only split rule."""
+    reasons: list[str] = []
+    body = strip_sql_comments(sql)
+    if not CONTENT_KIND_COLUMN_RE.search(body):
+        reasons.append("content_kind_column_missing")
+    if not CONTENT_KIND_CHECK_RE.search(body):
+        reasons.append("content_kind_check_missing")
+    if SIEGE_ONLY_RULE_RE.search(body):
+        reasons.append("siege_only_rule_present")
+    blocks = [block for block in _function_blocks(sql) if block[0].lower() == "face_read"]
+    if not blocks:
+        reasons.append("content_kind_face_read_missing")
+    else:
+        text = blocks[-1][2]
+        if len(re.findall(r"\be\.content_kind\b", text)) < 3:
+            reasons.append("content_kind_face_read_fields_missing")
+    if not re.search(
+        r"grant\s+execute\s+on\s+function\s+guildops_v07\.face_read\s*\([^)]*\)\s+to\s+guildops_app",
+        body,
+        re.IGNORECASE,
+    ):
+        reasons.append("content_kind_face_read_grant_missing")
+    return reasons
 
 
 CREATE_FN_NAME_RE = re.compile(

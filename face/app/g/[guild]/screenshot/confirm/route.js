@@ -1,5 +1,12 @@
 import { invalidateGuild } from "../../../../../lib/cache";
-import { deniedResponse, gateWrite, redirectFace, unauthorizedResponse } from "../../../../../lib/http";
+import { parseContentKind } from "../../../../../lib/content-kind";
+import {
+  badRequestResponse,
+  deniedResponse,
+  gateWrite,
+  redirectFace,
+  unauthorizedResponse,
+} from "../../../../../lib/http";
 import { confirmRead, rowsFromForm } from "../../../../../lib/screenshot/confirm.js";
 
 export const runtime = "nodejs";
@@ -13,6 +20,8 @@ export async function POST(request, context) {
     return access.status === 401 ? unauthorizedResponse() : deniedResponse();
   }
   const kind = fields.kind || "unknown";
+  const contentKind = parseContentKind(fields.content_kind);
+  if (!contentKind) return badRequestResponse("보탐 또는 공성만 고를 수 있어요.");
   const confirmed = await confirmRead({
     store: access.store,
     guildId: guild,
@@ -20,6 +29,7 @@ export async function POST(request, context) {
     kind,
     rows: rowsFromForm(fields),
     boss: fields.boss_name,
+    contentKind,
     saleMinor: fields.sale_minor,
     splitMethod: fields.split_method,
     splitPcts: fields.split_pcts,

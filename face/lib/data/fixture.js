@@ -8,6 +8,7 @@ import { usageRowsFromRows, usageTotalsFromRows } from "./usage-query.js";
 import USAGE_FIXTURE from "./usage-fixture.json" with { type: "json" };
 import { intakeFixtureMethods } from "./intake-fixture.js";
 import { bidsFixtureMethods } from "./bids-fixture.js";
+import { contentKindError, parseContentKind } from "../content-kind.js";
 
 export const DEMO = "g-demo";
 export const ADMIN_USER = "u-admin";
@@ -204,7 +205,9 @@ export function createFixtureStore() {
       bump();
       return { ok: true, ...row };
     },
-    async recordAttendance({ guildId, actorId, boss, participants, saleMinor, splitMethod, splitPcts, loot }) {
+    async recordAttendance({ guildId, actorId, boss, contentKind, participants, saleMinor, splitMethod, splitPcts, loot }) {
+      const kind = parseContentKind(contentKind);
+      if (!kind) throw contentKindError();
       const ids = Array.isArray(participants) ? participants.slice() : [];
       const eventId = randomUUID();
       state.attendance.push({
@@ -212,6 +215,7 @@ export function createFixtureStore() {
         guildId,
         actorId,
         boss: boss || "",
+        contentKind: kind,
         participants: ids,
         saleMinor: saleMinor || "",
         at: new Date().toISOString(),
@@ -275,6 +279,7 @@ export function createFixtureStore() {
         id: randomUUID(),
         guildId,
         event: boss || "침공",
+        contentKind: kind,
         status: "draft",
         method,
         budget: Number(budget),

@@ -43,7 +43,7 @@ test("raid and power keep layout titles and native drop forms", () => {
   assert.equal(/kindHint="loot"/.test(STAFF), false);
   assert.equal(/title="참여 사진"/.test(STAFF), false);
   assert.equal(/title="아이템 사진"/.test(STAFF), false);
-  assert.match(STAFF, /보탐 기록/);
+  assert.match(STAFF, /보상 등록/);
   assert.match(STAFF, /전투력 올리기/);
   assert.match(STAFF, /RaidWizard/);
   assert.match(CSS, /\.shot-form/);
