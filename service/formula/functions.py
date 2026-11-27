@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from service.formula.parser import Ref
+from service.formula.references import fn_indirect, fn_offset
 from service.formula.values import (
     MISSING,
     Array,
@@ -57,6 +58,8 @@ SUPPORTED = (
     "SEQUENCE",
     "ARRAYFORMULA",
     "QUERY",
+    "INDIRECT",
+    "OFFSET",
 )
 DISPLAY_ONLY = ("SPARKLINE",)
 SUPPORTED_SET = set(SUPPORTED)
@@ -1413,4 +1416,6 @@ DISPATCH = {
     "SEQUENCE": fn_sequence,
     "ARRAYFORMULA": fn_arrayformula,
     "QUERY": fn_query,
+    "INDIRECT": fn_indirect,
+    "OFFSET": fn_offset,
 }

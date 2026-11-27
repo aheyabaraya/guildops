@@ -1,0 +1,364 @@
+{
+  "cases": [
+    {
+      "expect": 2,
+      "formula": "=INDIRECT(\"W!A2\")",
+      "id": "v5-ind-a1-sheet"
+    },
+    {
+      "expect": 2,
+      "formula": "=INDIRECT(\"W!$A$2\")",
+      "id": "v5-ind-a1-abs"
+    },
+    {
+      "expect": 2,
+      "formula": "=INDIRECT(\"w!a2\")",
+      "id": "v5-ind-a1-lower"
+    },
+    {
+      "expect": 1,
+      "formula": "=INDIRECT(\"W!A1\",TRUE)",
+      "id": "v5-ind-a1-true"
+    },
+    {
+      "expect": 2,
+      "formula": "=INDIRECT(\"W!R2C1\",FALSE)",
+      "id": "v5-ind-r1c1-false"
+    },
+    {
+      "expect": 10,
+      "formula": "=INDIRECT(\"W!R1C4\",FALSE)",
+      "id": "v5-ind-r1c1-col4"
+    },
+    {
+      "expect": 7,
+      "formula": "=INDIRECT(\"'Other Tab'!B2\")",
+      "id": "v5-ind-quoted-sheet"
+    },
+    {
+      "expect": 8,
+      "formula": "=INDIRECT(\"'\"&W!G1&\"'!B3\")",
+      "id": "v5-ind-sheet-from-cell"
+    },
+    {
+      "expect": "m",
+      "formula": "=INDIRECT(\"W!\"&W!C4&\"2\")",
+      "id": "v5-ind-concat-col"
+    },
+    {
+      "expect": 3,
+      "formula": "=INDIRECT(W!C2)",
+      "id": "v5-ind-text-cell"
+    },
+    {
+      "expect": "",
+      "formula": "=INDIRECT(\"W!A5\")",
+      "id": "v5-ind-blank-target"
+    },
+    {
+      "expect": "x",
+      "formula": "=INDIRECT(\"W!A4\")",
+      "id": "v5-ind-text-target"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=INDIRECT(\"W!E1\")",
+      "id": "v5-ind-error-target"
+    },
+    {
+      "expect": "",
+      "formula": "=INDIRECT(\"Z99\")",
+      "id": "v5-ind-unqualified-empty"
+    },
+    {
+      "expect": 6,
+      "formula": "=SUM(INDIRECT(\"W!A1:A3\"))",
+      "id": "v5-ind-sum-range"
+    },
+    {
+      "expect": 6,
+      "formula": "=SUM(INDIRECT(\"W!\"&W!F1))",
+      "id": "v5-ind-sum-range-from-cell"
+    },
+    {
+      "expect": 6,
+      "formula": "=SUM(INDIRECT(\"W!A:A\"))",
+      "id": "v5-ind-sum-wholecol"
+    },
+    {
+      "expect": 2,
+      "formula": "=COUNTIF(INDIRECT(\"W!B1:B3\"),\"k\")",
+      "id": "v5-ind-countif"
+    },
+    {
+      "expect": 20,
+      "formula": "=VLOOKUP(\"m\",INDIRECT(\"W!B1:D3\"),3,FALSE)",
+      "id": "v5-ind-vlookup"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            2
+          ],
+          [
+            4
+          ],
+          [
+            6
+          ]
+        ]
+      },
+      "formula": "=ARRAYFORMULA(INDIRECT(\"W!A1:A3\")*2)",
+      "google_formula": "=INDIRECT(\"W!A1:A3\")*2",
+      "id": "v5-ind-array-math"
+    },
+    {
+      "expect": 10,
+      "formula": "=INDIRECT(\"Rate\")",
+      "id": "v5-ind-name-text"
+    },
+    {
+      "expect": {
+        "error": "#REF!"
+      },
+      "formula": "=INDIRECT(\"nosuch!A1\")",
+      "id": "v5-ind-missing-sheet"
+    },
+    {
+      "expect": {
+        "error": "#REF!"
+      },
+      "formula": "=INDIRECT(\"not a ref\")",
+      "id": "v5-ind-bad-text"
+    },
+    {
+      "expect": {
+        "error": "#REF!"
+      },
+      "formula": "=INDIRECT(\"\")",
+      "id": "v5-ind-empty-text"
+    },
+    {
+      "expect": {
+        "error": "#REF!"
+      },
+      "formula": "=INDIRECT(W!A1)",
+      "id": "v5-ind-number-arg"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=INDIRECT(W!E1)",
+      "id": "v5-ind-error-arg"
+    },
+    {
+      "expect": "gone",
+      "formula": "=IFERROR(INDIRECT(\"nosuch!A1\"),\"gone\")",
+      "id": "v5-ind-iferror-bad"
+    },
+    {
+      "expect": 2,
+      "formula": "=OFFSET(W!A1,1,0)",
+      "id": "v5-off-down"
+    },
+    {
+      "expect": 1,
+      "formula": "=OFFSET(W!A3,-2,0)",
+      "id": "v5-off-up"
+    },
+    {
+      "expect": 10,
+      "formula": "=OFFSET(W!A1,0,3)",
+      "id": "v5-off-right"
+    },
+    {
+      "expect": 6,
+      "formula": "=SUM(OFFSET(W!A1,0,0,3,1))",
+      "id": "v5-off-sum-height"
+    },
+    {
+      "expect": 5,
+      "formula": "=SUM(OFFSET(W!A1,1,0,2,1))",
+      "id": "v5-off-sum-shift-height"
+    },
+    {
+      "expect": 60,
+      "formula": "=SUM(OFFSET(W!D1,0,0,3))",
+      "id": "v5-off-sum-height-only"
+    },
+    {
+      "expect": 60,
+      "formula": "=SUM(OFFSET(W!A1:A3,0,3))",
+      "id": "v5-off-range-base"
+    },
+    {
+      "expect": {
+        "error": "#REF!"
+      },
+      "formula": "=OFFSET(W!A1,-1,0)",
+      "id": "v5-off-neg-row"
+    },
+    {
+      "expect": {
+        "error": "#REF!"
+      },
+      "formula": "=OFFSET(W!A1,0,-1)",
+      "id": "v5-off-neg-col"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=OFFSET(W!A1,0,0,0,1)",
+      "id": "v5-off-zero-height"
+    },
+    {
+      "expect": 2,
+      "formula": "=OFFSET(W!A1,W!A1,0)",
+      "id": "v5-off-cell-rows"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=OFFSET(W!A1,\"x\",0)",
+      "id": "v5-off-text-rows"
+    },
+    {
+      "expect": 2,
+      "formula": "=OFFSET(W!A1,1.7,0)",
+      "id": "v5-off-fraction-rows"
+    },
+    {
+      "expect": 3,
+      "formula": "=OFFSET(INDIRECT(\"W!A1\"),2,0)",
+      "id": "v5-off-indirect-base"
+    },
+    {
+      "expect": 6,
+      "formula": "=SUM(OFFSET(Items,0,0,3,1))",
+      "id": "v5-off-name-base"
+    },
+    {
+      "expect": 2,
+      "formula": "=COUNTIF(OFFSET(W!B1,0,0,3,1),\"k\")",
+      "id": "v5-off-countif"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ]
+        ]
+      },
+      "formula": "=ARRAYFORMULA(OFFSET(W!A1,0,0,3,1)+1)",
+      "google_formula": "=OFFSET(W!A1,0,0,3,1)+1",
+      "id": "v5-off-array-math"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=OFFSET(W!E1,0,0)",
+      "id": "v5-off-error-cell"
+    },
+    {
+      "expect": "",
+      "formula": "=OFFSET(W!A5,0,0)",
+      "id": "v5-off-blank-cell"
+    },
+    {
+      "expect": 1,
+      "formula": "=OFFSET(W!A1,0,0,1,1)",
+      "id": "v5-off-one-by-one"
+    },
+    {
+      "expect": 7,
+      "formula": "=OFFSET('Other Tab'!A1,1,1)",
+      "id": "v5-off-other-sheet"
+    },
+    {
+      "expect": 10,
+      "formula": "=Rate",
+      "id": "v5-name-cell"
+    },
+    {
+      "expect": 20,
+      "formula": "=Rate*2",
+      "id": "v5-name-math"
+    },
+    {
+      "expect": 10,
+      "formula": "=rate",
+      "google_formula": "=Rate",
+      "id": "v5-name-lower"
+    },
+    {
+      "expect": 60,
+      "formula": "=SUM(Total)",
+      "id": "v5-name-sum"
+    },
+    {
+      "expect": 6,
+      "formula": "=SUM(Items)",
+      "id": "v5-name-sum-mixed"
+    },
+    {
+      "expect": "m",
+      "formula": "=VLOOKUP(2,Items,2,FALSE)",
+      "id": "v5-name-vlookup"
+    },
+    {
+      "expect": 2,
+      "formula": "=COUNTIF(Items,\"k\")",
+      "id": "v5-name-countif"
+    },
+    {
+      "expect": 7,
+      "formula": "=OtherCell",
+      "id": "v5-name-other-sheet"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=Rate+W!E1",
+      "id": "v5-name-error-math"
+    },
+    {
+      "expect": {
+        "array": [
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ]
+        ]
+      },
+      "formula": "=ARRAYFORMULA(Total/10)",
+      "google_formula": "=Total/10",
+      "id": "v5-name-array-math"
+    },
+    {
+      "expect": "none",
+      "formula": "=IFERROR(NoSuchName,\"none\")",
+      "id": "v5-name-unknown"
+    }
+  ],
+  "version": "1"
+}

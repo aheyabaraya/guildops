@@ -29,6 +29,7 @@ from service.formula.parser import (
     parse_formula,
     ParseError,
 )
+from service.formula.references import collect_read_refs, is_all_sheets, parse_defined_names
 from service.formula.values import (
     Array,
     BLANK,
@@ -352,6 +353,8 @@ def formula_text_for_store(info: dict) -> str:
     if kind == "array_spill" or info.get("array_child"):
         return item.get("formula") or ""
     ast = info.get("ast")
+    if info.get("names_resolved") and ast is not None:
+        return render_a1_formula(ast)
     if is_shared_child(item, kind) and ast is not None:
         return render_a1_formula(ast)
     return item.get("formula") or info.get("effective") or ""
@@ -478,8 +481,11 @@ def _depends_on_tabs(ast, current_tab: str, known_tabs: set[str]) -> set[str]:
     names = set()
     if ast is None:
         return names
-    for ref in collect_refs(ast):
+    for ref in collect_read_refs(ast):
         if not ref.sheet:
+            continue
+        if is_all_sheets(ref):
+            names |= {tab for tab in known_tabs if tab != current_tab}
             continue
         resolved = resolve_sheet_name(ref.sheet, known_tabs)
         if resolved and resolved != current_tab:
@@ -756,8 +762,13 @@ def build_calc_definition(
     return doc
 
 
+def _names_by_sheet(prepared: list[dict]) -> dict:
+    return {tab["name"]: parse_defined_names(tab["defined_names"]) for tab in prepared if tab.get("defined_names")}
+
+
 def formula_graph(prepared: list[dict]) -> tuple[dict, dict, dict, dict]:
     dims = {tab["name"]: (tab["max_col"], tab["max_row"]) for tab in prepared}
+    names_by_sheet = _names_by_sheet(prepared)
     formula_by_col: dict[tuple, list] = defaultdict(list)
     work_by_key = {}
     for tab in prepared:
@@ -785,7 +796,7 @@ def formula_graph(prepared: list[dict]) -> tuple[dict, dict, dict, dict]:
         ast = info.get("ast")
         if ast is None:
             continue
-        for ref in collect_refs(ast):
+        for ref in collect_read_refs(ast, names_by_sheet.get(key[0])):
             for dep in _clip_ref_cells(ref, key[0], dims, formula_by_col):
                 if dep != key:
                     deps[key].add(dep)
@@ -798,15 +809,18 @@ def formula_graph(prepared: list[dict]) -> tuple[dict, dict, dict, dict]:
 
 def dependents_of_input(prepared: list[dict], sheet: str, col: int, row: int) -> set:
     work_by_key, _deps, reverse, dims = formula_graph(prepared)
+    names_by_sheet = _names_by_sheet(prepared)
     known = set(dims)
     affected = set()
     for key, (_tab, info) in work_by_key.items():
         ast = info.get("ast")
         if ast is None:
             continue
-        for ref in collect_refs(ast):
+        for ref in collect_read_refs(ast, names_by_sheet.get(key[0])):
             if ref.sheet is None:
                 target = key[0]
+            elif is_all_sheets(ref):
+                target = sheet
             else:
                 target = resolve_sheet_name(ref.sheet, known)
                 if target is None:

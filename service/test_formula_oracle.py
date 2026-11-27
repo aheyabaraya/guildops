@@ -19,9 +19,11 @@ GOOGLE_ORACLE = ROOT / "ax-agent" / "oracle" / "google_oracle.json"
 GOOGLE_ORACLE_V2 = ROOT / "ax-agent" / "oracle" / "google_oracle_v2.json"
 GOOGLE_ORACLE_V3 = ROOT / "ax-agent" / "oracle" / "google_oracle_v3.json"
 GOOGLE_ORACLE_V4 = ROOT / "ax-agent" / "oracle" / "google_oracle_v4.json"
+GOOGLE_ORACLE_V5 = ROOT / "ax-agent" / "oracle" / "google_oracle_v5.json"
 CASES_V2 = ROOT / "ax-agent" / "oracle" / "cases_v2.json"
 CASES_V3 = ROOT / "ax-agent" / "oracle" / "cases_v3.json"
 CASES_V4 = ROOT / "ax-agent" / "oracle" / "cases_v4.json"
+CASES_V5 = ROOT / "ax-agent" / "oracle" / "cases_v5.json"
 TOOL = ROOT / "check" / "formula_oracle.py"
 
 
@@ -43,12 +45,13 @@ class FormulaOracleTest(unittest.TestCase):
         ids = [item["id"] for item in cases]
         self.assertEqual(len(ids), len(set(ids)))
         needed = [name.lower() for name in SUPPORTED if name not in DISPLAY_ONLY]
-        self.assertEqual(len(needed), 24)
-        # Coverage counts every Google-verified case file (v1 and v2), by id prefix or by the formula calling it.
+        self.assertEqual(len(needed), 26)
+        # Coverage counts every Google-verified case file (v1, v2, v5), by id prefix or by the formula calling it.
         all_cases = list(cases)
-        cases_v2 = CASES.with_name("cases_v2.json")
-        if cases_v2.is_file():
-            all_cases += json.loads(cases_v2.read_text(encoding="utf-8"))["cases"]
+        for extra in ("cases_v2.json", "cases_v5.json"):
+            path = CASES.with_name(extra)
+            if path.is_file():
+                all_cases += json.loads(path.read_text(encoding="utf-8"))["cases"]
         for name in needed:
             call = name.upper() + "("
             hits = [
@@ -262,6 +265,25 @@ class FormulaOracleTest(unittest.TestCase):
             result.stdout,
             r"oracle: \d+ cases, pass \d+, fail 0, declined \d+, unsupported 0",
         )
+
+    def test_engine_passes_google_oracle_v5_reference_functions(self):
+        """INDIRECT, OFFSET and defined names match Google's answers (D78)."""
+        self.assertTrue(GOOGLE_ORACLE_V5.is_file())
+        result = _run(["verify", "--oracle", str(GOOGLE_ORACLE_V5), "--cases", str(CASES_V5)])
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertRegex(
+            result.stdout,
+            r"oracle: \d+ cases, pass \d+, fail 0, declined \d+, unsupported 0",
+        )
+
+    def test_build_writes_defined_names(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "cases_v5.xlsx"
+            result = _run(["build", "--out", str(out), "--cases", str(CASES_V5)])
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            with zipfile.ZipFile(out) as book:
+                xml = book.read("xl/workbook.xml").decode("utf-8")
+            self.assertIn('<definedName name="Rate">W!$D$1</definedName>', xml)
 
 
 if __name__ == "__main__":

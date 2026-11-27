@@ -1,0 +1,334 @@
+{
+  "version": "5",
+  "tabs": {
+    "W": {
+      "A1": 1,
+      "A2": 2,
+      "A3": 3,
+      "A4": "x",
+      "B1": "k",
+      "B2": "m",
+      "B3": "k",
+      "C1": "A2",
+      "C2": "W!A3",
+      "C4": "B",
+      "D1": 10,
+      "D2": 20,
+      "D3": 30,
+      "E1": {
+        "error": "#N/A"
+      },
+      "F1": "A1:A3",
+      "G1": "Other Tab"
+    },
+    "Other Tab": {
+      "A1": 100,
+      "B2": 7,
+      "B3": 8
+    }
+  },
+  "names": {
+    "Rate": "W!$D$1",
+    "Items": "W!$A$1:$B$3",
+    "Total": "W!$D$1:$D$3",
+    "OtherCell": "'Other Tab'!$B$2"
+  },
+  "cases": [
+    {
+      "id": "v5-ind-a1-sheet",
+      "tab": "Cases",
+      "formula": "=INDIRECT(\"W!A2\")"
+    },
+    {
+      "id": "v5-ind-a1-abs",
+      "tab": "Cases",
+      "formula": "=INDIRECT(\"W!$A$2\")"
+    },
+    {
+      "id": "v5-ind-a1-lower",
+      "tab": "Cases",
+      "formula": "=INDIRECT(\"w!a2\")"
+    },
+    {
+      "id": "v5-ind-a1-true",
+      "tab": "Cases",
+      "formula": "=INDIRECT(\"W!A1\",TRUE)"
+    },
+    {
+      "id": "v5-ind-r1c1-false",
+      "tab": "Cases",
+      "formula": "=INDIRECT(\"W!R2C1\",FALSE)"
+    },
+    {
+      "id": "v5-ind-r1c1-col4",
+      "tab": "Cases",
+      "formula": "=INDIRECT(\"W!R1C4\",FALSE)"
+    },
+    {
+      "id": "v5-ind-quoted-sheet",
+      "tab": "Cases",
+      "formula": "=INDIRECT(\"'Other Tab'!B2\")"
+    },
+    {
+      "id": "v5-ind-sheet-from-cell",
+      "tab": "Cases",
+      "formula": "=INDIRECT(\"'\"&W!G1&\"'!B3\")"
+    },
+    {
+      "id": "v5-ind-concat-col",
+      "tab": "Cases",
+      "formula": "=INDIRECT(\"W!\"&W!C4&\"2\")"
+    },
+    {
+      "id": "v5-ind-text-cell",
+      "tab": "Cases",
+      "formula": "=INDIRECT(W!C2)"
+    },
+    {
+      "id": "v5-ind-blank-target",
+      "tab": "Cases",
+      "formula": "=INDIRECT(\"W!A5\")"
+    },
+    {
+      "id": "v5-ind-text-target",
+      "tab": "Cases",
+      "formula": "=INDIRECT(\"W!A4\")"
+    },
+    {
+      "id": "v5-ind-error-target",
+      "tab": "Cases",
+      "formula": "=INDIRECT(\"W!E1\")"
+    },
+    {
+      "id": "v5-ind-unqualified-empty",
+      "tab": "Cases",
+      "formula": "=INDIRECT(\"Z99\")"
+    },
+    {
+      "id": "v5-ind-sum-range",
+      "tab": "Cases",
+      "formula": "=SUM(INDIRECT(\"W!A1:A3\"))"
+    },
+    {
+      "id": "v5-ind-sum-range-from-cell",
+      "tab": "Cases",
+      "formula": "=SUM(INDIRECT(\"W!\"&W!F1))"
+    },
+    {
+      "id": "v5-ind-sum-wholecol",
+      "tab": "Cases",
+      "formula": "=SUM(INDIRECT(\"W!A:A\"))"
+    },
+    {
+      "id": "v5-ind-countif",
+      "tab": "Cases",
+      "formula": "=COUNTIF(INDIRECT(\"W!B1:B3\"),\"k\")"
+    },
+    {
+      "id": "v5-ind-vlookup",
+      "tab": "Cases",
+      "formula": "=VLOOKUP(\"m\",INDIRECT(\"W!B1:D3\"),3,FALSE)"
+    },
+    {
+      "id": "v5-ind-array-math",
+      "tab": "Cases",
+      "formula": "=ARRAYFORMULA(INDIRECT(\"W!A1:A3\")*2)"
+    },
+    {
+      "id": "v5-ind-name-text",
+      "tab": "Cases",
+      "formula": "=INDIRECT(\"Rate\")"
+    },
+    {
+      "id": "v5-ind-missing-sheet",
+      "tab": "Cases",
+      "formula": "=INDIRECT(\"nosuch!A1\")"
+    },
+    {
+      "id": "v5-ind-bad-text",
+      "tab": "Cases",
+      "formula": "=INDIRECT(\"not a ref\")"
+    },
+    {
+      "id": "v5-ind-empty-text",
+      "tab": "Cases",
+      "formula": "=INDIRECT(\"\")"
+    },
+    {
+      "id": "v5-ind-number-arg",
+      "tab": "Cases",
+      "formula": "=INDIRECT(W!A1)"
+    },
+    {
+      "id": "v5-ind-error-arg",
+      "tab": "Cases",
+      "formula": "=INDIRECT(W!E1)"
+    },
+    {
+      "id": "v5-ind-iferror-bad",
+      "tab": "Cases",
+      "formula": "=IFERROR(INDIRECT(\"nosuch!A1\"),\"gone\")"
+    },
+    {
+      "id": "v5-off-down",
+      "tab": "Cases",
+      "formula": "=OFFSET(W!A1,1,0)"
+    },
+    {
+      "id": "v5-off-up",
+      "tab": "Cases",
+      "formula": "=OFFSET(W!A3,-2,0)"
+    },
+    {
+      "id": "v5-off-right",
+      "tab": "Cases",
+      "formula": "=OFFSET(W!A1,0,3)"
+    },
+    {
+      "id": "v5-off-sum-height",
+      "tab": "Cases",
+      "formula": "=SUM(OFFSET(W!A1,0,0,3,1))"
+    },
+    {
+      "id": "v5-off-sum-shift-height",
+      "tab": "Cases",
+      "formula": "=SUM(OFFSET(W!A1,1,0,2,1))"
+    },
+    {
+      "id": "v5-off-sum-height-only",
+      "tab": "Cases",
+      "formula": "=SUM(OFFSET(W!D1,0,0,3))"
+    },
+    {
+      "id": "v5-off-range-base",
+      "tab": "Cases",
+      "formula": "=SUM(OFFSET(W!A1:A3,0,3))"
+    },
+    {
+      "id": "v5-off-neg-row",
+      "tab": "Cases",
+      "formula": "=OFFSET(W!A1,-1,0)"
+    },
+    {
+      "id": "v5-off-neg-col",
+      "tab": "Cases",
+      "formula": "=OFFSET(W!A1,0,-1)"
+    },
+    {
+      "id": "v5-off-zero-height",
+      "tab": "Cases",
+      "formula": "=OFFSET(W!A1,0,0,0,1)"
+    },
+    {
+      "id": "v5-off-cell-rows",
+      "tab": "Cases",
+      "formula": "=OFFSET(W!A1,W!A1,0)"
+    },
+    {
+      "id": "v5-off-text-rows",
+      "tab": "Cases",
+      "formula": "=OFFSET(W!A1,\"x\",0)"
+    },
+    {
+      "id": "v5-off-fraction-rows",
+      "tab": "Cases",
+      "formula": "=OFFSET(W!A1,1.7,0)"
+    },
+    {
+      "id": "v5-off-indirect-base",
+      "tab": "Cases",
+      "formula": "=OFFSET(INDIRECT(\"W!A1\"),2,0)"
+    },
+    {
+      "id": "v5-off-name-base",
+      "tab": "Cases",
+      "formula": "=SUM(OFFSET(Items,0,0,3,1))"
+    },
+    {
+      "id": "v5-off-countif",
+      "tab": "Cases",
+      "formula": "=COUNTIF(OFFSET(W!B1,0,0,3,1),\"k\")"
+    },
+    {
+      "id": "v5-off-array-math",
+      "tab": "Cases",
+      "formula": "=ARRAYFORMULA(OFFSET(W!A1,0,0,3,1)+1)"
+    },
+    {
+      "id": "v5-off-error-cell",
+      "tab": "Cases",
+      "formula": "=OFFSET(W!E1,0,0)"
+    },
+    {
+      "id": "v5-off-blank-cell",
+      "tab": "Cases",
+      "formula": "=OFFSET(W!A5,0,0)"
+    },
+    {
+      "id": "v5-off-one-by-one",
+      "tab": "Cases",
+      "formula": "=OFFSET(W!A1,0,0,1,1)"
+    },
+    {
+      "id": "v5-off-other-sheet",
+      "tab": "Cases",
+      "formula": "=OFFSET('Other Tab'!A1,1,1)"
+    },
+    {
+      "id": "v5-name-cell",
+      "tab": "Cases",
+      "formula": "=Rate"
+    },
+    {
+      "id": "v5-name-math",
+      "tab": "Cases",
+      "formula": "=Rate*2"
+    },
+    {
+      "id": "v5-name-lower",
+      "tab": "Cases",
+      "formula": "=rate"
+    },
+    {
+      "id": "v5-name-sum",
+      "tab": "Cases",
+      "formula": "=SUM(Total)"
+    },
+    {
+      "id": "v5-name-sum-mixed",
+      "tab": "Cases",
+      "formula": "=SUM(Items)"
+    },
+    {
+      "id": "v5-name-vlookup",
+      "tab": "Cases",
+      "formula": "=VLOOKUP(2,Items,2,FALSE)"
+    },
+    {
+      "id": "v5-name-countif",
+      "tab": "Cases",
+      "formula": "=COUNTIF(Items,\"k\")"
+    },
+    {
+      "id": "v5-name-other-sheet",
+      "tab": "Cases",
+      "formula": "=OtherCell"
+    },
+    {
+      "id": "v5-name-error-math",
+      "tab": "Cases",
+      "formula": "=Rate+W!E1"
+    },
+    {
+      "id": "v5-name-array-math",
+      "tab": "Cases",
+      "formula": "=ARRAYFORMULA(Total/10)"
+    },
+    {
+      "id": "v5-name-unknown",
+      "tab": "Cases",
+      "formula": "=IFERROR(NoSuchName,\"none\")",
+      "engine_declines": true
+    }
+  ]
+}

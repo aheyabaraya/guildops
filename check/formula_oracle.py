@@ -16,10 +16,12 @@ CASES_PATH = ROOT / "ax-agent" / "oracle" / "cases.json"
 CASES_V2_PATH = ROOT / "ax-agent" / "oracle" / "cases_v2.json"
 CASES_V3_PATH = ROOT / "ax-agent" / "oracle" / "cases_v3.json"
 CASES_V4_PATH = ROOT / "ax-agent" / "oracle" / "cases_v4.json"
+CASES_V5_PATH = ROOT / "ax-agent" / "oracle" / "cases_v5.json"
 DEFAULT_ORACLE = ROOT / "ax-agent" / "oracle" / "google_oracle.json"
 DEFAULT_ORACLE_V2 = ROOT / "ax-agent" / "oracle" / "google_oracle_v2.json"
 DEFAULT_ORACLE_V3 = ROOT / "ax-agent" / "oracle" / "google_oracle_v3.json"
 DEFAULT_ORACLE_V4 = ROOT / "ax-agent" / "oracle" / "google_oracle_v4.json"
+DEFAULT_ORACLE_V5 = ROOT / "ax-agent" / "oracle" / "google_oracle_v5.json"
 NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 PKG = "http://schemas.openxmlformats.org/package/2006/relationships"
@@ -84,7 +86,7 @@ def _sheet_xml(cells_xml_by_row: dict[int, list[str]]) -> str:
     )
 
 
-def write_oracle_xlsx(path: Path, tabs: dict[str, dict], cases: list[dict]) -> None:
+def write_oracle_xlsx(path: Path, tabs: dict[str, dict], cases: list[dict], names: dict[str, str] | None = None) -> None:
     sheets: list[tuple[str, str]] = []
     for name, cells in tabs.items():
         by_row: dict[int, list[str]] = {}
@@ -126,6 +128,7 @@ def write_oracle_xlsx(path: Path, tabs: dict[str, dict], cases: list[dict]) -> N
         f'<?xml version="1.0" encoding="UTF-8"?>'
         f'<workbook xmlns="{NS}" xmlns:r="{REL}">'
         f"<sheets>{''.join(sheet_tags)}</sheets>"
+        f"{_defined_names_xml(names or {})}"
         "</workbook>"
     )
     workbook_rels = (
@@ -149,10 +152,19 @@ def write_oracle_xlsx(path: Path, tabs: dict[str, dict], cases: list[dict]) -> N
             book.writestr(name, payload)
 
 
+def _defined_names_xml(names: dict[str, str]) -> str:
+    if not names:
+        return ""
+    items = "".join(
+        f'<definedName name="{_esc(name)}">{_esc(target)}</definedName>' for name, target in sorted(names.items())
+    )
+    return f"<definedNames>{items}</definedNames>"
+
+
 def cmd_build(out: Path, cases_path: Path = CASES_PATH) -> int:
     data = load_cases(cases_path)
     cases = assign_case_cells(list(data.get("cases") or []))
-    write_oracle_xlsx(out, data.get("tabs") or {}, cases)
+    write_oracle_xlsx(out, data.get("tabs") or {}, cases, data.get("names") or {})
     sys.stdout.write(f"built {len(cases)} cases -> {out}\n")
     return 0
 
@@ -405,7 +417,7 @@ def _verify_one(oracle_path: Path, cases_path: Path) -> tuple[int, int, int, int
         case_id = item.get("id") or ""
         formula = item.get("formula") or (cases_by_id.get(case_id, {}) or {}).get("formula")
         sheet = (cases_by_id.get(case_id) or {}).get("tab") or "Cases"
-        got = evaluate_formula(formula, sheet, workbook)
+        got = evaluate_formula(formula, sheet, workbook, names=data.get("names") or None)
         status = match_oracle(got, item.get("expect"))
         if status == "pass":
             passed += 1
@@ -435,6 +447,7 @@ def cmd_verify(oracle_path: Path | None, cases_path: Path | None) -> int:
             (DEFAULT_ORACLE_V2, CASES_V2_PATH),
             (DEFAULT_ORACLE_V3, CASES_V3_PATH),
             (DEFAULT_ORACLE_V4, CASES_V4_PATH),
+            (DEFAULT_ORACLE_V5, CASES_V5_PATH),
         ]
         totals = [0, 0, 0, 0, 0]
         for oracle, cases in pairs:
@@ -462,6 +475,8 @@ def cmd_verify(oracle_path: Path | None, cases_path: Path | None) -> int:
 
 def _cases_for_oracle(oracle_path: Path) -> Path:
     name = oracle_path.name
+    if "v5" in name:
+        return CASES_V5_PATH
     if "v4" in name:
         return CASES_V4_PATH
     if "v3" in name:

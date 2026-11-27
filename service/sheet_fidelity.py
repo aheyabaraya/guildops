@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+from dataclasses import replace
 import io
 import json
 import sys
@@ -23,6 +24,13 @@ from service.formula.evaluate import (
 )
 from service.formula.functions import DISPLAY_SET, SUPPORTED_SET
 from service.formula.parser import ParseError, collect_names, collect_refs, parse_formula, shift_node
+from service.formula.references import (
+    collect_read_refs,
+    has_names,
+    is_all_sheets,
+    parse_defined_names,
+    substitute_names,
+)
 from service.formula.values import (
     Array,
     BLANK,
@@ -266,6 +274,7 @@ def read_xlsx(path: Path, index: int) -> dict:
                 sheets_el = child
                 break
         sheet_nodes = _children(sheets_el, "sheet") if sheets_el is not None else []
+        global_names, local_names = _defined_names(workbook_root)
         tabs = []
         saw_xludf = False
         for position, node in enumerate(sheet_nodes, start=1):
@@ -275,16 +284,46 @@ def read_xlsx(path: Path, index: int) -> dict:
                 _read_sheet(book, names, part, strings) if part else ({}, False, [])
             )
             saw_xludf = saw_xludf or sheet_xludf
-            tabs.append(
-                {
-                    "name": name,
-                    "position": position,
-                    "cells": cells,
-                    "merges": merges,
-                }
-            )
+            tab_out = {
+                "name": name,
+                "position": position,
+                "cells": cells,
+                "merges": merges,
+            }
+            scoped = dict(global_names)
+            scoped.update(local_names.get(position - 1) or {})
+            if scoped:
+                tab_out["defined_names"] = scoped
+            tabs.append(tab_out)
         dialect = _detect_dialect(names, saw_xludf)
         return {"sha256": digest, "tabs": tabs, "dialect": dialect}
+
+
+def _defined_names(workbook_root) -> tuple[dict[str, str], dict[int, dict[str, str]]]:
+    """Workbook named ranges: global {name: target} and sheet-local {sheet index: {name: target}}.
+
+    Built-in names (_xlnm.*: filter ranges, print areas) are not formula names and are skipped.
+    """
+    global_names: dict[str, str] = {}
+    local_names: dict[int, dict[str, str]] = {}
+    holder = None
+    for child in workbook_root:
+        if _is_tag(child.tag, "definedNames"):
+            holder = child
+            break
+    if holder is None:
+        return global_names, local_names
+    for node in _children(holder, "definedName"):
+        name = (node.attrib.get("name") or "").strip()
+        target = (node.text or "").strip()
+        if not name or not target or name.lower().startswith("_xlnm."):
+            continue
+        local = node.attrib.get("localSheetId")
+        if local is not None and local.strip().isdigit():
+            local_names.setdefault(int(local), {})[name] = target
+        else:
+            global_names[name] = target
+    return global_names, local_names
 
 
 def _detect_dialect(names: set[str], saw_xludf: bool) -> str:
@@ -460,6 +499,8 @@ def _prepare_tab(tab: dict) -> dict:
         inputs[(item["col"], item["row"])] = _input_value(item)
     work = {}
     parsed_source: dict[str, object] = {}
+    defined = dict(tab.get("defined_names") or {})
+    names_ast = parse_defined_names(defined) if defined else {}
     for addr, item in cells.items():
         if not item["has_formula"]:
             continue
@@ -470,6 +511,7 @@ def _prepare_tab(tab: dict) -> dict:
         parent = item.get("shared_parent")
         ast = None
         parse_reason = None
+        names_resolved = False
         if kind == "spill":
             ast = None
         elif kind == "array_spill":
@@ -492,6 +534,9 @@ def _prepare_tab(tab: dict) -> dict:
                     base = parse_formula(source or "0")
                     parsed_source[source or "0"] = base
                 ast = shift_node(base, dcol, drow) if dcol or drow else base
+                if names_ast and has_names(ast):
+                    ast = substitute_names(ast, names_ast)
+                    names_resolved = True
             except ParseError:
                 parse_reason = "parse"
                 ast = None
@@ -508,7 +553,9 @@ def _prepare_tab(tab: dict) -> dict:
             "functions": names,
             "array_child": array_children.get(addr),
         }
-    return {
+        if names_resolved:
+            work[addr]["names_resolved"] = True
+    out = {
         "name": name,
         "cells": cells,
         "inputs": inputs,
@@ -517,6 +564,9 @@ def _prepare_tab(tab: dict) -> dict:
         "work": work,
         "merges": list(tab.get("merges") or []),
     }
+    if defined:
+        out["defined_names"] = defined
+    return out
 
 
 def _nearest_anchor(sheet_work: dict, col: int, row: int):
@@ -549,6 +599,11 @@ def _kept_reason(reason: str) -> str:
 
 
 def _clip_ref_cells(ref, sheet: str, dims: dict, formula_by_col: dict):
+    if is_all_sheets(ref):
+        found = []
+        for target in dims:
+            found.extend(_clip_ref_cells(replace(ref, sheet=target), target, dims, formula_by_col))
+        return found
     if ref.sheet is None:
         target = sheet
     else:
@@ -657,6 +712,9 @@ def _compute_workbook(
                 reasons[key] = item["reason"]
 
     known_sheets = {tab["name"] for tab in prepared}
+    names_by_sheet = {
+        tab["name"]: parse_defined_names(tab["defined_names"]) for tab in prepared if tab.get("defined_names")
+    }
     spill_keys = []
     array_child_keys = []
     for key, (_tab, info) in work_by_key.items():
@@ -701,7 +759,7 @@ def _compute_workbook(
         ast = info["ast"]
         if ast is None:
             continue
-        for ref in collect_refs(ast):
+        for ref in collect_read_refs(ast, names_by_sheet.get(key[0])):
             for dep in _clip_ref_cells(ref, key[0], dims, formula_by_col):
                 if dep != key:
                     deps[key].add(dep)
@@ -771,7 +829,7 @@ def _compute_workbook(
     def ctx_for(sheet: str) -> FidelityContext:
         found = ctx_by_sheet.get(sheet)
         if found is None:
-            found = FidelityContext(sheet, inputs, dims, work_by_key, memo, visiting)
+            found = FidelityContext(sheet, inputs, dims, work_by_key, memo, visiting, names=names_by_sheet.get(sheet))
             ctx_by_sheet[sheet] = found
         else:
             found.current_sheet = sheet
