@@ -102,7 +102,7 @@ A가 지금 내는 것(2026-11-27):
 | A8 묶음·병렬(D87) | 끝 | `pipeline/bundles.py`: 전수 조사 직후 1차 묶음(어댑터 배치 → 탭 이름 → 위쪽 줄 → 추정 `other`), 분류 모델은 묶음마다 병렬 호출, 분류 뒤 최종 묶음(분배 입력=참여 기록, 원본 보기는 투표 안 함) → `bundles.json`. 묶음 = 플랫폼 영역(길드관리·은행관리·기타메모). |
 | A9 자동 처리 2회(D88) | 끝 | 분류 모델 실패는 묶음마다 최대 2번 더, 검토 모델은 미정·거절 항목에 피드백을 달아 최대 2번 더(시도 번호가 캐시 열쇠에 들어가 같은 답을 다시 쓰지 않음). 그 뒤는 오류 줄 + 안내서의 대화창 문장. |
 | A10 운영 안내서(D88) | 끝 | `pipeline/guide.py`: `operator_guide.json`(묶음별 탭·화면·관리법·이용법, 확인할 것·자동 재시도 수·대화창에 붙여 넣을 문장, 다음 할 일) + GuildOps 면 토큰으로 그린 미리보기 HTML. 저장소 예시 `goals/streams/A-operator-guide-example.html`(합성, `bin/ax-pipeline example-guide`). |
-| A11 모델 비교(D89) | 진행 | `claude -p`로 Sonnet 5.5 높은 노력 vs Opus 5.5 낮은 노력, 세 길드 확정 기록과 비교(`pipeline/compare.py`). 결과는 `wiki/findings.md`. |
+| A11 모델 비교(D89) | 끝 | `claude -p`로 세 길드 확정 기록과 비교(`pipeline/compare.py`). Sonnet 5.5 높은 노력이 Opus 5.5 낮은 노력보다 낫고(정확 일치 331 vs 314/664, 돈 항목 109 vs 84/282, 비용 낮음) 기본 프로필이 됐다. 지시 보강 뒤 380/664, 돈 항목 197/282. 세 길드 모두 확정, 남은 미정 0. 표는 `wiki/findings.md`. |
 | A6 작업 서버 뼈대 | 끝(배포 안 함) | `ax-agent/jobserver/`: FastAPI `POST /jobs`(202, 대기열), `GET /jobs/{id}`, `POST /recalc`(입력 한 칸 → 의존 수식만 재계산, 수식 칸 거절), `GET /health`. 서버 간 토큰 `X-Job-Token`(환경 `GUILDOPS_JOB_TOKEN`, 없으면 503). 작업 처리기는 한 작업씩 `run_pipeline`을 돌리고 단계(`step`)·상태·오류 줄을 쓴다. 재시도 표시 오류는 api/local에서 한 번 다시 넣는다. 워크북 참조는 업로드 폴더(`GUILDOPS_UPLOAD_ROOT`) 안 xlsx만(밖·`..`은 `workbook_unreadable`). 저장은 로컬 SQLite(`var/ax-pipeline/jobs.sqlite`), 원격 표 제안 `ax-agent/jobserver/ingest_tables.sql`(적용 안 함). `bin/ax-pipeline serve`(기본 127.0.0.1:8790). `fastapi==0.165.0`, `uvicorn==0.54.0` 고정. 테스트 `test_jobserver.py` 6개. |
 
 실행 결과·산출물은 `var/ax-pipeline/<길드>/`(원본 저장소 `var/` 링크)다. 수동 결과는 덮어쓰지 않는다. 모델 캐시는 `var/ax-runs/triage`, 저장된 검토는 `var/ax-runs/review/<packet_hash>.json`.
