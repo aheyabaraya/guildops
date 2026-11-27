@@ -14,6 +14,8 @@ send, the prompt payload passes the allowlist guard (pipeline/prompt_guard.py).
 from __future__ import annotations
 
 import json
+import subprocess
+import tempfile
 import time
 from pathlib import Path
 
@@ -23,7 +25,8 @@ from service.triage_model import (
     DEFAULT_MODEL,
     JSON_ONLY_PROMPT,
     ModelTriageError,
-    default_local_runner,
+    _try_load_json,
+    clip_error_detail,
 )
 from service.usage_log import record_model_call
 
@@ -31,7 +34,24 @@ from service.usage_log import record_model_call
 # Cache read/write follow the usual 0.1x / 1.25x of input. An estimate for the cost column only.
 PRICES = {
     "claude-haiku-5-5": {"input": 0.10, "output": 0.50},
+    "claude-sonnet-5-5": {"input": 2.00, "output": 10.00},
+    "claude-opus-5-5": {"input": 4.00, "output": 20.00},
 }
+# Model profiles for the model nodes (D89 picks the default by measurement).
+PROFILES = {
+    "haiku": ("claude-haiku-5-5", "low"),
+    "sonnet-high": ("claude-sonnet-5-5", "high"),
+    "opus-low": ("claude-opus-5-5", "low"),
+}
+DEFAULT_PROFILE = "sonnet-high"
+# Server-side refusal fallback (claude-api guidance for Sonnet 5.5 / Opus 5.5).
+FALLBACK_MODELS = frozenset({"claude-sonnet-5-5", "claude-opus-5-5"})
+FALLBACK_BETA = "server-side-fallback-2026-07-01"
+LOCAL_TIMEOUT_SECONDS = 1200
+
+
+def profile(name: str | None) -> tuple[str, str]:
+    return PROFILES.get(name or DEFAULT_PROFILE) or PROFILES[DEFAULT_PROFILE]
 UNSUPPORTED_SCHEMA_KEYS = frozenset(
     {"minLength", "maxLength", "minimum", "maximum", "multipleOf", "pattern", "minItems", "maxItems", "title"}
 )
@@ -181,17 +201,21 @@ class AnthropicJsonRunner:
 
         client = self._client()
         started = time.monotonic()
+        request = {
+            "model": self.model,
+            "max_tokens": self.max_tokens,
+            "system": self.system,
+            "messages": [{"role": "user", "content": prompt}],
+            "output_config": {
+                "effort": self.effort,
+                "format": {"type": "json_schema", "schema": self.schema},
+            },
+        }
         try:
-            response = client.messages.create(
-                model=self.model,
-                max_tokens=self.max_tokens,
-                system=self.system,
-                messages=[{"role": "user", "content": prompt}],
-                output_config={
-                    "effort": self.effort,
-                    "format": {"type": "json_schema", "schema": self.schema},
-                },
-            )
+            if self.model in FALLBACK_MODELS:
+                response = client.beta.messages.create(betas=[FALLBACK_BETA], fallbacks="default", **request)
+            else:
+                response = client.messages.create(**request)
         except anthropic.RateLimitError as exc:
             self._log(ok=False, usage={}, latency_ms=_ms(started), error_kind="rate_limit", model=self.model)
             raise ModelTriageError("runner", "rate_limit") from exc
@@ -244,12 +268,46 @@ def _usage_dict(usage) -> dict:
     }}
 
 
-def guarded_local_runner(meter: UsageMeter, sink=None):
+def claude_cli_runner(schema: dict, model: str, effort: str):
+    """`claude -p` with model, effort and the node's own output schema. Tools and MCP off, empty cwd."""
+
+    def run(prompt: str) -> str:
+        cmd = [
+            "claude", "-p", "--model", model, "--effort", effort,
+            "--output-format", "json", "--json-schema", json.dumps(schema, ensure_ascii=False),
+            "--tools", "", "--strict-mcp-config", "--append-system-prompt", JSON_ONLY_PROMPT,
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            try:
+                result = subprocess.run(
+                    cmd, input=prompt, capture_output=True, text=True, encoding="utf-8",
+                    check=False, cwd=tmp, timeout=LOCAL_TIMEOUT_SECONDS,
+                )
+            except subprocess.TimeoutExpired as exc:
+                raise ModelTriageError("runner", "timeout") from exc
+            except OSError as exc:
+                raise ModelTriageError("runner", clip_error_detail(str(exc)) or "runner") from exc
+        stdout = result.stdout or ""
+        loaded = _try_load_json(stdout.strip())
+        failed = result.returncode != 0 or (isinstance(loaded, dict) and loaded.get("is_error") is True)
+        if failed:
+            detail = loaded.get("result") if isinstance(loaded, dict) and isinstance(loaded.get("result"), str) else ""
+            raise ModelTriageError("runner", clip_error_detail(result.stderr or "", detail) or "runner")
+        if not stdout.strip():
+            raise ModelTriageError("parse")
+        return stdout
+
+    return run
+
+
+def guarded_local_runner(meter: UsageMeter, sink=None, *, schema: dict | None = None, model: str = DEFAULT_MODEL, effort: str = "low", cli=None):
+    base = cli or claude_cli_runner(schema or {}, model, effort)
+
     def run(prompt: str) -> str:
         guard_prompt(prompt)
         started = time.monotonic()
         try:
-            out = default_local_runner(prompt)
+            out = base(prompt)
         except ModelTriageError:
             meter.add({"ok": False})
             raise
@@ -259,12 +317,12 @@ def guarded_local_runner(meter: UsageMeter, sink=None):
             meta = {}
         usage = meta.get("usage") or {}
         model_usage = meta.get("modelUsage") or {}
-        model = str(next(iter(model_usage))) if model_usage else DEFAULT_MODEL
+        used = str(next(iter(model_usage))) if model_usage else model
         row = record_model_call(
             None,
             feature="mapping",
             backend="claude_cli",
-            model=model,
+            model=used,
             input_tokens=int(usage.get("input_tokens") or 0),
             output_tokens=int(usage.get("output_tokens") or 0),
             cache_read_tokens=int(usage.get("cache_read_input_tokens") or 0),
@@ -286,18 +344,20 @@ def cache_only_runner(_prompt: str) -> str:
     raise ModelTriageError("cache_miss", "cache_miss")
 
 
-def build_runner(mode: str, schema: dict, *, meter: UsageMeter, sink=None, client=None):
+def build_runner(mode: str, schema: dict, *, meter: UsageMeter, sink=None, client=None, profile_name: str | None = None):
+    model, effort = profile(profile_name)
     if mode == "api":
-        return AnthropicJsonRunner(schema, client=client, sink=sink, meter=meter)
+        return AnthropicJsonRunner(schema, model=model, effort=effort, client=client, sink=sink, meter=meter)
     if mode == "local":
-        return guarded_local_runner(meter, sink)
+        return guarded_local_runner(meter, sink, schema=schema, model=model, effort=effort, cli=CLI_OVERRIDE["cli"])
     if mode == "cache":
         return cache_only_runner
     raise ModelTriageError("runner", f"mode_{mode}")
 
 
-# Tests inject a fake Anthropic client here (never a real key in tests).
+# Tests inject a fake Anthropic client or a fake `claude -p` here (never a real key in tests).
 CLIENT_OVERRIDE = {"client": None}
+CLI_OVERRIDE = {"cli": None}
 
 
 def triage_runner(state) -> tuple:
@@ -312,5 +372,6 @@ def triage_runner(state) -> tuple:
         meter=meter,
         sink=sink,
         client=CLIENT_OVERRIDE["client"],
+        profile_name=state.get("model_profile"),
     )
     return runner, meter

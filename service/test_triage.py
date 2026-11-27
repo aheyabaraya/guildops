@@ -563,7 +563,8 @@ class TriageTest(unittest.TestCase):
         self.assertEqual(len(calls), 1)
         self.assertEqual(first, second)
 
-    def test_headers_redact_roster_names(self):
+    def test_headers_go_raw_but_data_rows_never(self):
+        """D86: a header label (even a name used as a column header) goes as written; data rows do not."""
         path = self.dir / "roster.xlsx"
         write_xlsx(
             path,
@@ -573,7 +574,7 @@ class TriageTest(unittest.TestCase):
                     "cells": [
                         {"r": "A1", "t": "str", "v": "SynthAlpha"},
                         {"r": "B1", "t": "str", "v": "전투력"},
-                        {"r": "A2", "t": "str", "v": "SynthAlpha"},
+                        {"r": "A2", "t": "str", "v": "SynthDataRowName"},
                         {"r": "B2", "v": "100"},
                     ],
                 }
@@ -588,9 +589,10 @@ class TriageTest(unittest.TestCase):
 
         triage_for(path, "zeus", model="local", runner=runner, cache_dir=self.dir / "cache-redact")
         self.assertTrue(prompts)
-        self.assertIn("[가림]", prompts[0])
-        self.assertNotIn("SynthAlpha", prompts[0])
-
+        _head, _sep, tail = prompts[0].partition(PROMPT_SEPARATOR)
+        self.assertIn("SynthAlpha", tail)
+        self.assertNotIn("SynthDataRowName", tail)
+        self.assertNotIn("[가림]", tail)
     def test_redaction_allowlist_only(self):
         self.assertEqual(list(VOCAB_WORDS), sorted(VOCAB_WORDS))
         cases = (
@@ -610,7 +612,7 @@ class TriageTest(unittest.TestCase):
                 self.assertEqual(redact_label(text), REDACT)
                 self.assertNotIn(text, redact_label(text))
 
-    def test_tab_name_with_nickname_masked(self):
+    def test_tab_name_goes_raw_and_redact_label_still_masks(self):
         self.assertEqual(redact_label("합성 작업시트"), f"{REDACT} 작업시트")
         path = self._grade_book("합성 작업시트")
         prompts = []
@@ -623,12 +625,10 @@ class TriageTest(unittest.TestCase):
             path, "zeus", model="local", runner=runner, cache_dir=self.dir / "cache-tab-mask"
         )
         self.assertTrue(prompts)
-        self.assertNotIn("합성 작업시트", prompts[0])
         _head, _sep, tail = prompts[0].partition(PROMPT_SEPARATOR)
         payload = json.loads(tail)
         tabs = {item.get("tab") for item in payload}
-        self.assertIn(f"{REDACT} 작업시트", tabs)
-
+        self.assertIn("합성 작업시트", tabs)
     def test_generic_headers_pass(self):
         self.assertEqual(redact_label("분배 다이아"), "분배 다이아")
         self.assertEqual(redact_label("보스참여 횟수"), "보스참여 횟수")
@@ -637,7 +637,7 @@ class TriageTest(unittest.TestCase):
         self.assertEqual(redact_label("3월16일"), DATE_MARK)
         self.assertEqual(redact_label("9.8~9.16"), DATE_MARK)
 
-    def test_model_payload_has_opaque_ids_and_no_raw_tab_names(self):
+    def test_model_payload_has_opaque_ids_and_raw_tab_labels(self):
         path = self._grade_book("합성 작업시트")
         prompts = []
 
@@ -650,7 +650,6 @@ class TriageTest(unittest.TestCase):
         )
         self.assertTrue(prompts)
         prompt = prompts[0]
-        self.assertNotIn("합성 작업시트", prompt)
         self.assertNotIn("tab:합성", prompt)
         self.assertNotIn("ref:합성", prompt)
         self.assertNotIn("in:합성", prompt)
@@ -659,9 +658,8 @@ class TriageTest(unittest.TestCase):
         self.assertTrue(payload)
         for item in payload:
             self.assertRegex(item["id"], r"^i\d{4}$")
-            self.assertNotIn("합성", item.get("tab") or "")
-
-    def test_prompt_contains_only_vocab_tokens(self):
+        self.assertIn("합성 작업시트", {item.get("tab") for item in payload})
+    def test_prompt_labels_are_short_single_line_and_masked_mode_still_allowlists(self):
         path = self._grade_book("합성 작업시트")
         prompts = []
 
@@ -676,7 +674,16 @@ class TriageTest(unittest.TestCase):
         payload = json.loads(tail)
         self.assertTrue(payload)
         for item in payload:
-            labels = [item.get("tab") or "", *(item.get("headers") or [])]
+            for label in [item.get("tab") or "", *(item.get("headers") or [])]:
+                self.assertLessEqual(len(label), 60)
+                self.assertNotIn("\n", label)
+        from service.triage_headers import headers_for_binding
+        from service.triage import bind_definition, definition_and_prepared
+
+        definition, prepared = definition_and_prepared(path, "zeus")
+        binding = bind_definition(definition)
+        masked = headers_for_binding(prepared, definition, binding["items"], mode="masked")
+        for labels in masked.values():
             for label in labels:
                 for kind, raw in split_label(label):
                     if kind in {"space", "punct"}:
@@ -686,7 +693,6 @@ class TriageTest(unittest.TestCase):
                     if kind == "word" and normalize_vocab_token(raw) in VOCAB:
                         continue
                     self.fail(f"non-vocab token {raw!r} kind={kind} in {label!r}")
-
     def test_model_input_has_no_data_values(self):
         path = self.dir / "private-model.xlsx"
         write_xlsx(

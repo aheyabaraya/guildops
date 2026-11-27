@@ -92,7 +92,7 @@ class FakeMessages:
         return SimpleNamespace(
             content=[SimpleNamespace(type="text", text=body)],
             usage=SimpleNamespace(input_tokens=1200, output_tokens=80, cache_read_input_tokens=0, cache_creation_input_tokens=0),
-            model="claude-haiku-5-5",
+            model=kwargs["model"],
             stop_reason=self.owner.stop_reason,
         )
 
@@ -106,6 +106,7 @@ class FakeClient:
         self.body = body
         self.stop_reason = stop_reason
         self.messages = FakeMessages(self)
+        self.beta = SimpleNamespace(messages=self.messages)
 
 
 class ModelRunnerTest(unittest.TestCase):
@@ -136,7 +137,10 @@ class ModelRunnerTest(unittest.TestCase):
         result = run_pipeline(self.request(simple_book(self.dir / "b.xlsx", tab="SynthXYZ")))
         self.assertEqual(client.kinds, ["triage", "review"])
         sent = client.calls[0]
-        self.assertEqual(sent["model"], "claude-haiku-5-5")
+        self.assertEqual(sent["model"], models.profile(None)[0])
+        if sent["model"] in models.FALLBACK_MODELS:
+            self.assertEqual(sent["betas"], [models.FALLBACK_BETA])
+            self.assertEqual(sent["fallbacks"], "default")
         fmt = sent["output_config"]["format"]
         self.assertEqual(fmt["type"], "json_schema")
         self.assertNotIn("minLength", json.dumps(fmt["schema"]))
@@ -245,7 +249,7 @@ class ModelRunnerTest(unittest.TestCase):
         review = json.loads((self.dir / "work" / GUILD / "runs" / result["run_id"] / "review.json").read_text(encoding="utf-8"))
         self.assertEqual(review["changes"], [])
 
-    def test_review_prompt_has_opaque_tab_refs_and_no_names(self):
+    def test_review_prompt_has_raw_tab_label_but_no_names_in_shapes(self):
         prompts = []
 
         def responder(prompt, kind):
@@ -255,12 +259,12 @@ class ModelRunnerTest(unittest.TestCase):
         models.CLIENT_OVERRIDE["client"] = FakeClient(responder=responder)
         run_pipeline(self.request(cross_book(self.dir / "c.xlsx")))
         review_prompt = next(prompt for kind, prompt in prompts if kind == "review")
-        self.assertNotIn(PRIVATE_TAB, review_prompt)
         payload = json.loads(review_prompt.partition(PROMPT_SEPARATOR)[2])
+        self.assertIn(PRIVATE_TAB, {item["tab"] for item in payload})
         shapes = [shape for item in payload for shape in item["shapes"]]
         self.assertTrue(any("T1!" in shape for shape in shapes), shapes)
+        self.assertFalse(any(PRIVATE_TAB in shape for shape in shapes))
         self.assertEqual(payload_violations(payload), [])
-
     def test_review_model_failure_leaves_run_unconfirmed_with_issue(self):
         def responder(prompt, kind):
             if kind == "review":
@@ -280,6 +284,7 @@ class ModelRunnerTest(unittest.TestCase):
             return FakeMessages(client).create(**kwargs)
 
         client.messages = SimpleNamespace(create=create)
+        client.beta = SimpleNamespace(messages=client.messages)
         models.CLIENT_OVERRIDE["client"] = client
         result = run_pipeline(self.request(simple_book(self.dir / "b.xlsx", tab="SynthXYZ")))
         codes = [row["code"] for row in result["issues"] if row["kind"] == "model_failed"]
@@ -287,34 +292,54 @@ class ModelRunnerTest(unittest.TestCase):
         self.assertEqual(result["review_source"], "missing")
         self.assertEqual(result["status"], "needs_review")
 
-    def test_runner_refuses_prompt_with_non_vocab_label_before_sending(self):
+    def test_runner_refuses_prompt_with_free_text_before_sending(self):
         client = FakeClient()
         meter = UsageMeter()
         runner = AnthropicJsonRunner(SCHEMA, client=client, meter=meter)
-        payload = [{"id": "i0001", "type": "tab", "tab": "홍길동 정산", "headers": ["분배"]}]
+        payload = [{"id": "i0001", "type": "tab", "tab": "홍길동 정산", "headers": ["분배"], "cell_value": "SYNTH 1500"}]
         prompt = f"context\n{PROMPT_SEPARATOR}\n{json.dumps(payload, ensure_ascii=False)}\n"
         with self.assertRaises(ModelTriageError) as caught:
             runner(prompt)
         self.assertEqual(caught.exception.code, "prompt_guard")
         self.assertEqual(client.calls, [])
-
-    def test_guard_accepts_masked_and_vocab_labels_and_refuses_raw_names(self):
-        ok = [{"id": "i0001", "type": "family", "tab": "[가림] 작업시트", "headers": ["([가림])", "분배 다이아", "[숫자]주차 정산내역"],
+    def test_guard_lets_labels_through_and_refuses_other_free_text(self):
+        ok = [{"id": "i0001", "type": "family", "tab": "홍길동 정산", "headers": ["Hero123", "분배 다이아", "멸공 3주차"],
                "functions": ["SUMIFS"], "tab_kind": "calc", "placement": {"slot": "bank.settlements"}, "money_chain": True}]
         self.assertEqual(payload_violations(ok), [])
-        self.assertTrue(payload_violations([{"id": "i0001", "headers": ["Hero123"]}]))
+        self.assertTrue(payload_violations([{"id": "i0001", "headers": ["두 줄\n머리글"]}]))
+        self.assertTrue(payload_violations([{"id": "i0001", "tab": "가" * 61}]))
         self.assertTrue(payload_violations([{"id": "i0001", "note": "자유 문장"}]))
+        self.assertTrue(payload_violations([{"id": "i0001", "value": "1500"}]))
         self.assertTrue(payload_violations([{"id": "i0001", "r1c1": "='홍길동'!R1C1"}]))
         self.assertTrue(payload_violations([{"id": "i0001", "r1c1": "=Sheet1!R1C1"}]))
         self.assertEqual(payload_violations([{"id": "i0001", "r1c1": "=SUM(T3!R1C1:R2C1)"}]), [])
         with self.assertRaises(ModelTriageError):
             guard_prompt("no separator")
-
     def test_sanitize_shape_turns_tab_names_into_positions(self):
         positions = {"합성 탭": 1, "Sheet2": 2}
         self.assertEqual(sanitize_shape("='합성 탭'!R1C1+Sheet2!R2C2", positions), "=T1!R1C1+T2!R2C2")
         self.assertEqual(sanitize_shape("=Unknown!R1C1", positions), "=T0!R1C1")
         self.assertIsNone(sanitize_shape("=R1C1&\"이름\"", positions))
+
+    def test_profiles_pick_model_and_effort_for_api_and_cli(self):
+        client = FakeClient()
+        models.CLIENT_OVERRIDE["client"] = client
+        run_pipeline(self.request(simple_book(self.dir / "b.xlsx", tab="SynthXYZ"), model_profile="opus-low"))
+        self.assertEqual({call["model"] for call in client.calls}, {"claude-opus-5-5"})
+        self.assertEqual({call["output_config"]["effort"] for call in client.calls}, {"low"})
+        seen = []
+
+        def fake_cli(prompt):
+            seen.append(prompt)
+            return json.dumps({"structured_output": {"items": []}, "usage": {"input_tokens": 10, "output_tokens": 2}, "modelUsage": {"claude-sonnet-5-5": {}}})
+
+        models.CLI_OVERRIDE["cli"] = fake_cli
+        try:
+            result = run_pipeline(self.request(simple_book(self.dir / "c.xlsx", tab="SynthXYZ"), model="local", model_cache_dir=str(self.dir / "cli-cache"), work_dir=str(self.dir / "cli-work")))
+        finally:
+            models.CLI_OVERRIDE["cli"] = None
+        self.assertEqual(len(seen), 2)  # classification + review, each through the guard
+        self.assertEqual(result["cost"]["calls"], 2)
 
     def test_api_schema_spells_nullable_enum_as_anyof(self):
         out = api_schema(SCHEMA)

@@ -57,6 +57,7 @@ def main(argv: list[str] | None = None) -> int:
     run_p.add_argument("--game", required=True)
     run_p.add_argument("--guild", required=True)
     run_p.add_argument("--model", choices=MODES, default="cache")
+    run_p.add_argument("--profile", default="", help="haiku | sonnet-high | opus-low (default: models.DEFAULT_PROFILE)")
     run_p.add_argument("--actor", default="agent-review")
     run_p.add_argument("--work-dir", default=str(DEFAULT_WORK_DIR))
     run_p.add_argument("--model-cache", default=str(DEFAULT_MODEL_CACHE))
@@ -102,6 +103,7 @@ def main(argv: list[str] | None = None) -> int:
             "workbook_ref": args.xlsx,
             "actor": args.actor,
             "model": args.model,
+            "model_profile": args.profile,
             "work_dir": args.work_dir,
             "model_cache_dir": args.model_cache,
             "review_store": args.review_store,

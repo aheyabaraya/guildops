@@ -12,7 +12,8 @@ class PipelineState(TypedDict, total=False):
     game: str
     workbook_path: str
     actor: str
-    model: str  # none | api | local
+    model: str  # none | cache | api | local
+    model_profile: str  # haiku | sonnet-high | opus-low (pipeline/models.py PROFILES)
     work_dir: str
     model_cache_dir: str
     review_store: str

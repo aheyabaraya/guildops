@@ -14,10 +14,10 @@ import re
 from pathlib import Path
 
 from pipeline.models import UsageMeter, build_runner, jsonl_sink
-from pipeline.prompt_guard import label_violations, shape_violations
+from pipeline.prompt_guard import shape_violations
 
 from service.triage import validate_item_decision
-from service.triage_headers import REDACT, redact_label
+from service.triage_headers import label_text
 from service.triage_model import (
     PROMPT_SEPARATOR,
     ModelTriageError,
@@ -66,8 +66,7 @@ def origin_token(proposed_by: str) -> str:
 
 
 def _safe_label(text: str) -> str:
-    masked = redact_label(text or "")
-    return masked if not label_violations(masked) else REDACT
+    return label_text(text or "")
 
 
 def review_payload(packet: dict, definition: dict, forward: dict[str, str]) -> list[dict]:
@@ -202,7 +201,10 @@ def model_review(state, packet: dict, definition: dict, digest: str, cost: dict)
         from pipeline.models import CLIENT_OVERRIDE
 
         sink = jsonl_sink(Path(state["work_dir"]) / state["guild"] / "model_usage.jsonl")
-        runner = build_runner(state.get("model") or "none", schema(), meter=meter, sink=sink, client=CLIENT_OVERRIDE["client"])
+        runner = build_runner(
+            state.get("model") or "none", schema(), meter=meter, sink=sink,
+            client=CLIENT_OVERRIDE["client"], profile_name=state.get("model_profile"),
+        )
         try:
             raw_items, _meta = parse_model_stdout(runner(prompt))
         except ModelTriageError as exc:

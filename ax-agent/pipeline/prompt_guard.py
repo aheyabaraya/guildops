@@ -1,12 +1,12 @@
-"""Allowlist gate on every model prompt built from a real sheet (D81, memory: model-input-allowlist).
+"""Gate on every model prompt built from a real sheet (D86, which replaced the D81 allowlist).
 
 A prompt is `<context pack>\n-----\n<JSON payload>`. The context pack is repository text. The
-payload is the only part built from a sheet, so every string in it must be one of:
-  * a label (tab, headers, header) whose word tokens are all in service/triage_vocab.py
-    or are the masks [가림] [숫자] [날짜];
-  * an opaque id (i0001, t3) or an allowed enum token;
-  * ASCII structure text (function names, R1C1 shapes) with no letters run that could be a name
-    outside formula syntax: tab references in shapes must already be opaque (T3!).
+payload is the only part built from a sheet. D86 lets tab names and header labels through as
+written, so the gate now checks shape instead of vocabulary:
+  * only known keys; labels (tab, headers) are short single-line strings;
+  * every other string is an opaque id, an enum token, a function name or an R1C1 shape whose
+    literals are masked ("…") and whose tab references are T<n>;
+  * no other free text: cell values never have a key to ride in on.
 Anything else stops the call before it is sent.
 """
 
@@ -15,10 +15,9 @@ from __future__ import annotations
 import json
 import re
 
-from service.triage_headers import ALLOWED_MARKS, split_label
+from service.triage_headers import LABEL_MAX
 from service.triage_model import PROMPT_SEPARATOR
 from service.triage_model import ModelTriageError
-from service.triage_vocab import VOCAB, normalize_vocab_token
 
 LABEL_KEYS = frozenset({"tab", "headers", "header", "labels"})
 SHAPE_KEYS = frozenset({"r1c1", "shape", "shapes", "formula_shapes"})
@@ -32,14 +31,12 @@ SHAPE_SHEET_RE = re.compile(r"([A-Za-z_][A-Za-z0-9_.]*)!")
 
 def label_violations(label: str) -> list[str]:
     bad = []
-    for kind, raw in split_label(label or ""):
-        if kind in {"space", "punct"}:
-            continue
-        if kind == "mark" and raw in ALLOWED_MARKS:
-            continue
-        if kind == "word" and normalize_vocab_token(raw) in VOCAB:
-            continue
-        bad.append(kind)
+    if not isinstance(label, str):
+        return ["type"]
+    if len(label) > LABEL_MAX:
+        bad.append("long")
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in label):
+        bad.append("control")
     return bad
 
 
