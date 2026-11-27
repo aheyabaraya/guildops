@@ -24,7 +24,8 @@ _DATE_RE = (
     r"|\d{1,2}[./]\d{1,2}\s*[~\-]\s*\d{1,2}[./]\d{1,2}"
     r")"
 )
-_PUNCT_RE = r"[()\[\]{}<>/\\|@#$%^&*+=~`'\",.:;!?_·ㆍ—–-]+"
+# A punctuation run stops before a mask so "([가림])" scans as punct, mark, punct.
+_PUNCT_RE = r"(?:(?!\[(?:가림|숫자|날짜)\])[()\[\]{}<>/\\|@#$%^&*+=~`'\",.:;!?_·ㆍ—–-])+"
 _SCAN_RE = re.compile(
     rf"(?P<mark>\[(?:가림|숫자|날짜)\])"
     rf"|(?P<date>{_DATE_RE})"

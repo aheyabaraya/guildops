@@ -40,7 +40,7 @@
 | 단계 | 상태 | 내용 |
 |---|---|---|
 | A1 의존성·그래프 | 끝(2026-11-27) | `requirements-agent.txt`(langgraph 1.2.24, anthropic 2.14.0, 전이 의존성까지 고정). 작업트리 `.venv`는 `python3.14 -m venv .venv && .venv/bin/pip install -r requirements-agent.txt`. `ax-agent/pipeline/`: `state.py`(상태), `nodes.py`(아홉 노드 = 부품 + 산출물 검사), `graph.py`(`graph.yaml` 순서, 실패 시 END), `issues.py`(오류 종류표), `models.py`(실행기 모드 none·cache·api·local), `prompt_guard.py`(허용 어휘 관문), `review.py`(패킷 해시로 저장된 검토 재사용). 진입점 `bin/ax-pipeline run|import-review|test`. 세 실제 워크북: 엄격 PASS, 사슬 PASS, 확정 해시가 수동 확정(`var/packets/g-*/confirmed-*.json`)과 같다. 제우스 약 7분. |
-| A2 Anthropic API 실행기 | 진행 | `models.AnthropicJsonRunner`(`output_config.format` json_schema, 허용 어휘 관문, `model_usage_logs` 같은 필드). 실제 키 호출은 min 크레딧 뒤. |
+| A2 Anthropic API 실행기 | 끝(실제 키 호출만 남음) | `--model api` = `models.AnthropicJsonRunner`: `claude-haiku-5-5`(D61), `output_config.format` json_schema(지원 안 되는 제약은 빼고 사후 검증), effort low, 키는 환경에서만. 보내기 전 `prompt_guard`(허용 어휘·불투명 id·R1C1 탭 참조 `T<n>`). 호출 기록은 `var/ax-pipeline/<길드>/model_usage.jsonl`, 필드는 `model_usage_logs`(D64) 그대로. 오류·거절·잘림은 `model_failed`(재시도) 오류 줄, 규칙 분류가 남는다. `--model local`은 `claude -p`에 같은 관문. 가짜 클라이언트 테스트 9개(`test_models.py`). 실제 워크북 세 개 프롬프트가 관문을 통과(개수만 확인). 관문이 찾은 토크나이저 결함(`([가림])`의 가림을 낱말로 읽음)을 `service/triage_headers.py`에서 고쳤다(첫 가림 결과·캐시 해시는 그대로). 실제 키 호출은 min 크레딧 뒤. |
 | A3 에이전트 검토 모델 | 예정 | |
 | A4 오류·불일치 관리 | 진행 | 종류표 있음. 재업로드 비교·서비스 입력 어긋남 남음. |
 | A5 합성 다른 양식 | 예정 | |
