@@ -197,7 +197,9 @@ def cmd_set(
     cell: str,
     raw_value: str | None,
     clear: bool = False,
+    encoded: tuple | None = None,
 ) -> str:
+    """encoded=(kind, num, txt) writes an already stored value as is (no text parsing)."""
     loc = parse_a1(cell)
     if loc is None:
         raise CalcRuntimeError("bad_cell")
@@ -216,11 +218,12 @@ def cmd_set(
         if is_protected_cell(formulas, tab, col, row):
             raise CalcRuntimeError("not_input")
         existing = get_input(conn, def_id, tab, row, col)
-        if clear:
-            new_value = BLANK
+        if encoded is not None:
+            new_kind, new_num, new_txt = encoded
+        elif clear:
+            new_kind, new_num, new_txt = encode_value(BLANK)
         else:
-            new_value = parse_set_value("" if raw_value is None else raw_value)
-        new_kind, new_num, new_txt = encode_value(new_value)
+            new_kind, new_num, new_txt = encode_value(parse_set_value("" if raw_value is None else raw_value))
         old_kind = existing["kind"] if existing is not None else "blank"
         old_num = existing["num"] if existing is not None else None
         old_txt = existing["txt"] if existing is not None else None

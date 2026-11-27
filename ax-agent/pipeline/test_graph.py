@@ -286,6 +286,12 @@ class IssueCatalogTest(unittest.TestCase):
         bad = dict(row, kind="made_up")
         self.assertIn("unknown_kind", issue_reasons(bad))
 
+    def test_catalog_doc_matches_code(self):
+        doc = (ROOT / "goals" / "streams" / "A-langgraph-ax-agent.md").read_text(encoding="utf-8")
+        for kind, spec in CATALOG.items():
+            self.assertIn(f"| `{kind}` | {spec['severity']} |", doc, kind)
+            self.assertIn(spec["message"], doc, kind)
+
     def test_unknown_kind_stays_visible_as_unknown(self):
         from pipeline.issues import make_issue
 

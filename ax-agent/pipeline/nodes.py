@@ -14,16 +14,19 @@ import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
+from pipeline import history
 from pipeline import issues as issue_mod
 from pipeline.state import PipelineState
 
-from service.calc_runtime import CalcRuntimeError, cmd_load, cmd_verify
-from service.calc_store import connect, current_definition
+from service.calc_runtime import CalcRuntimeError, cmd_load, cmd_set, cmd_verify
+from service.calc_store import connect, current_definition, get_input, list_input_log
+from service.formula.values import a1
 from service.formula.workbook import load_prepared
 from service.packet import (
     PacketError,
     build_packet,
     check_binding,
+    refresh_packet,
     cmd_apply_review,
     load_packet_file,
     packet_hash,
@@ -117,7 +120,20 @@ def frame(state: PipelineState) -> dict:
     digest = sha256_file(path)
     run_dir = _guild_dir(state) / "runs" / state["run_id"]
     run_dir.mkdir(parents=True, exist_ok=True)
-    return {"workbook_sha256": digest, "run_dir": str(run_dir)}
+    update = {"workbook_sha256": digest, "run_dir": str(run_dir), "reupload": "first"}
+    last = history.load_last(state["work_dir"], guild)
+    if last is not None:
+        update["reupload"] = "changed"
+        binding = Path(last.get("confirmed_binding") or "")
+        if last.get("workbook_sha256") == digest and binding.is_file() and db_path(state).is_file():
+            update["reupload"] = "unchanged"
+            update["confirmed_hash"] = last["confirmed_hash"]
+            update["definition_hash"] = last.get("definition_hash") or ""
+            update["strict_pass"] = True
+            artifacts = dict(state.get("artifacts") or {})
+            artifacts["confirmed_binding"] = {"path": str(binding), "sha256": sha256_file(binding)}
+            update["artifacts"] = artifacts
+    return update
 
 
 # 2. evidence: F0 inventory.
@@ -221,10 +237,12 @@ def options(state: PipelineState) -> dict:
     path = Path(state["workbook_path"])
     db = db_path(state)
     db.parent.mkdir(parents=True, exist_ok=True)
+    kept = _service_inputs(state) if state.get("reupload") == "changed" else {}
     try:
         cmd_load(state["game"], state["guild"], db, path)
     except CalcRuntimeError as exc:
         raise NodeStop("artifact_rejected", "calc_definition:load") from exc
+    drift_issues = _carry_service_inputs(state, kept) if kept else []
     definition = _load_definition(state)
     _check("calc_definition", definition)
     out = _run_dir(state) / "calc_definition.json"
@@ -233,7 +251,57 @@ def options(state: PipelineState) -> dict:
     return {
         "artifacts": _record(state, "calc_definition", out, digest),
         "definition_hash": definition.get("definition_hash") or "",
+        "issues": list(state.get("issues") or []) + drift_issues,
     }
+
+
+def _service_inputs(state: PipelineState) -> dict:
+    """Inputs the service changed on the current definition, read before the new sheet replaces it."""
+    if not db_path(state).is_file():
+        return {}
+    conn = connect(db_path(state))
+    try:
+        row = current_definition(conn, state["guild"])
+        if row is None:
+            return {}
+        return history.service_inputs(list_input_log(conn, int(row["id"])))
+    finally:
+        conn.close()
+
+
+def _carry_service_inputs(state: PipelineState, kept: dict) -> list[dict]:
+    """Service input wins over the new sheet value (the sheet stays as history)."""
+    positions = tab_positions(_prepared(state))
+    conn = connect(db_path(state))
+    try:
+        row = current_definition(conn, state["guild"])
+        def_id = int(row["id"])
+        current = {key: get_input(conn, def_id, key[0], key[1], key[2]) for key in kept}
+    finally:
+        conn.close()
+    drift: dict[int | None, list[str]] = {}
+    lost: dict[int | None, list[str]] = {}
+    for (tab, row_no, col), value in sorted(kept.items()):
+        now = current.get((tab, row_no, col))
+        now_value = (now["kind"], now["num"], now["txt"]) if now is not None else ("blank", None, None)
+        if tuple(now_value) == tuple(value):
+            continue
+        cell = a1(col, row_no)
+        try:
+            cmd_set(state["guild"], db_path(state), history.CARRY_INPUT_ACTOR, tab, cell, None, encoded=tuple(value))
+        except CalcRuntimeError:
+            lost.setdefault(positions.get(tab), []).append(cell)
+            continue
+        drift.setdefault(positions.get(tab), []).append(cell)
+    rows = [
+        issue_mod.make_issue("service_input_drift", "options", tab_index=index, cells=cells, count=len(cells))
+        for index, cells in sorted(drift.items(), key=lambda pair: (pair[0] is None, pair[0] or 0))
+    ]
+    rows += [
+        issue_mod.make_issue("service_input_drift", "options", code="input_lost", tab_index=index, cells=cells, count=len(cells))
+        for index, cells in sorted(lost.items(), key=lambda pair: (pair[0] is None, pair[0] or 0))
+    ]
+    return rows
 
 
 def _definition(state: PipelineState) -> dict:
@@ -324,6 +392,8 @@ def human_packet(state: PipelineState) -> dict:
         )
     except PacketError as exc:
         raise NodeStop("artifact_rejected", f"packet:{exc}") from exc
+    memo["signatures"] = history.tab_signatures(_definition(state), packet.get("items") or [])
+    reupload_issues = _carry_decisions(state, packet, memo["signatures"])
     pdir = packets_dir(state)
     folder = pdir / state["guild"]
     working = folder / "working.json"
@@ -335,7 +405,7 @@ def human_packet(state: PipelineState) -> dict:
     review_path = _run_dir(state) / "review.json"
     review_digest = _write_json(review_path, review)
     artifacts["review"] = {"path": str(review_path), "sha256": review_digest}
-    new_issues = list(state.get("issues") or [])
+    new_issues = list(state.get("issues") or []) + reupload_issues
     for kind, code, count in codes:
         new_issues.append(issue_mod.make_issue(kind, "human_packet", code=code, count=count))
     if review_source == "missing":
@@ -357,6 +427,26 @@ def human_packet(state: PipelineState) -> dict:
         "issues": new_issues,
         "cost": cost,
     }
+
+
+def _carry_decisions(state: PipelineState, packet: dict, signatures: dict[str, str]) -> list[dict]:
+    """Re-upload: unchanged tabs keep the last confirmed decisions; changed tabs go to review."""
+    if state.get("reupload") != "changed":
+        return []
+    last = history.load_last(state["work_dir"], state["guild"]) or {}
+    binding_path = Path(last.get("confirmed_binding") or "")
+    previous_items = []
+    if binding_path.is_file():
+        previous_items = json.loads(binding_path.read_text(encoding="utf-8")).get("items") or []
+    changed = history.changed_tabs(last.get("tab_signatures") or {}, signatures)
+    unchanged = set(signatures) - set(changed)
+    history.carry_over(packet.get("items") or [], previous_items, unchanged)
+    refresh_packet(packet)
+    positions = tab_positions(_prepared(state))
+    return [
+        issue_mod.make_issue("reupload_changed_tab", "human_packet", tab_index=positions.get(name))
+        for name in changed
+    ]
 
 
 # 7. implement: apply the review through the same server validation, then confirm.
@@ -433,8 +523,27 @@ def handoff(state: PipelineState) -> dict:
     out = _run_dir(state) / "ingest_issues.json"
     digest = _write_json(out, {"issues": rows, "kind": "ingest_issues", "schema_version": "1"})
     artifacts = _record(state, "ingest_issues", out, digest)
+    if state.get("reupload") == "unchanged":
+        rows.append(issue_mod.make_issue("reupload_unchanged", "handoff"))
+        digest = _write_json(out, {"issues": rows, "kind": "ingest_issues", "schema_version": "1"})
+        artifacts = _record(state, "ingest_issues", out, digest)
+        return {"artifacts": artifacts, "issues": rows, "status": "unchanged" if state.get("verify_pass") else "needs_review"}
     confirmed = bool(state.get("confirmed_hash")) and state.get("verify_pass") and state.get("confirmed_ok")
     status = "confirmed" if confirmed else "needs_review"
+    if confirmed:
+        memo = _memo(state)
+        history.save_last(
+            state["work_dir"],
+            state["guild"],
+            {
+                "confirmed_binding": state["artifacts"]["confirmed_binding"]["path"],
+                "confirmed_hash": state["confirmed_hash"],
+                "definition_hash": state.get("definition_hash") or "",
+                "run_id": state["run_id"],
+                "tab_signatures": memo.get("signatures") or {},
+                "workbook_sha256": state.get("workbook_sha256") or "",
+            },
+        )
     return {"artifacts": artifacts, "status": status}
 
 
@@ -448,6 +557,9 @@ def timed(name: str, fn):
     def run(state: PipelineState) -> dict:
         started = time.monotonic()
         log = list(state.get("node_log") or [])
+        if state.get("reupload") == "unchanged" and name in SKIP_WHEN_UNCHANGED:
+            log.append({"node": name, "ok": True, "seconds": 0.0, "skipped": True})
+            return {"node_log": log}
         try:
             update = fn(state) or {}
         except NodeStop as exc:
@@ -467,6 +579,9 @@ def timed(name: str, fn):
 
     return run
 
+
+# Same bytes as the last confirmed workbook: nothing to reload, review or confirm again.
+SKIP_WHEN_UNCHANGED = frozenset({"evidence", "findings", "options", "structure", "human_packet", "implement"})
 
 NODE_FUNCS = {
     "frame": frame,

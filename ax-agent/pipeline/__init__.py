@@ -26,6 +26,7 @@ SUMMARY_KEYS = (
     "guild",
     "game",
     "workbook_sha256",
+    "reupload",
     "status",
     "failed_node",
     "fail_code",

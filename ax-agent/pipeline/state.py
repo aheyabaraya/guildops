@@ -18,6 +18,7 @@ class PipelineState(TypedDict, total=False):
     review_store: str
     # produced
     workbook_sha256: str
+    reupload: str  # first | changed | unchanged (vs the last confirmed run of this guild)
     run_dir: str
     artifacts: dict  # name -> {path, sha256}
     definition_hash: str

@@ -29,6 +29,52 @@
 - 입력: `{guild, game, workbook_ref(저장 위치), actor}`. 출력: DB 표 `ingest_jobs(status)`, `ingest_issues`, `calc_definitions/formulas/inputs/results`(`schema/v07/022_sheet_calc.sql`), `service_binding`.
 - C(대화창)는 그래프를 함수 호출 하나로 부르고, 단계별 진행·미정·불일치를 받아 대화로 보여 준다.
 
+## 오류·불일치 관리 (A4, 채택 전 제안)
+
+원본: `ax-agent/pipeline/issues.py`의 `CATALOG`. 이 표와 다르면 테스트가 실패한다(`test_catalog_doc_matches_code`).
+
+오류 줄 하나(`ingest_issues`, 값·이름 없음): `{kind, node, severity, guild_apply, retry, message, code, tab_index, cells, count}`. `tab_index`는 워크북 안 탭 순번(1부터)이고 탭 이름은 넣지 않는다. 화면(B)은 그 길드의 계산 정의(테넌트 DB)에서 순번으로 이름을 찾는다. `cells`는 A1 주소 최대 50개. `code`는 소문자 짧은 토큰. `severity=block`이 하나라도 있으면 확정하지 않는다.
+
+| 종류 | 심각도 | 길드 적용 | 자동 재시도 | 보일 문장 |
+|---|---|---|---|---|
+| `wrong_cell` | block | 그 탭 원본 보기 | 아니오 | 시트에 저장된 값과 엔진 계산이 다른 칸이 있습니다. 이 탭은 적용하지 않고 원본 보기로 둡니다. |
+| `rejected_function` | block | 그 탭 원본 보기 | 아니오 | 엔진이 계산하지 않는 함수가 있습니다(예: QUERY group by, 로캘 날짜). 이 탭은 원본 보기로 두고 정답 사례를 추가한 뒤 다시 검사합니다. |
+| `uncomparable_cell` | block | 그 탭 원본 보기 | 아니오 | 시트에 저장된 값이 없어 엔진 계산과 비교하지 못한 칸이 있습니다. 이 탭은 원본 보기로 둡니다. |
+| `missing_tab_ref` | warn | 적용 | 아니오 | 수식이 이 시트에 없는 탭을 참조합니다. 구글 시트 규칙대로 계산했고, 원본 시트에 그 탭이 있는지 확인이 필요합니다. |
+| `view_only_tab` | warn | 그 탭 원본 보기 | 아니오 | 검사기 100% 일치 전인 탭입니다. 적용하지 않고 원본 보기로만 둡니다. |
+| `unresolved_item` | block | 대기 | 아니오 | 분류가 정해지지 않은 항목이 있습니다. 에이전트 검토가 근거로 정하기 전에는 적용하지 않습니다. |
+| `model_failed` | warn | 대기 | 예 | AI 분류 호출이 실패했습니다. 규칙 분류로 대신 두고, 자동으로 다시 시도합니다. |
+| `model_rejected` | info | 대기 | 아니오 | AI 제안 일부가 허용 값 밖이라 버리고 규칙 분류를 남겼습니다. |
+| `review_rejected` | block | 적용 안 함 | 아니오 | 에이전트 검토가 서버 검증을 통과하지 못했습니다. 적용하지 않습니다. |
+| `review_missing` | block | 대기 | 예 | 에이전트 검토 결과가 없습니다. 검토가 끝나야 적용합니다. |
+| `confirm_refused` | block | 적용 안 함 | 아니오 | 확정 조건(미정 0, 엄격 검사 통과, 산출물 검사 통과)을 채우지 못해 확정하지 않았습니다. |
+| `chain_mismatch` | block | 적용 안 함 | 아니오 | 저장된 계산 결과와 엔진 전체 재계산이 다릅니다. 적용을 멈춥니다. |
+| `artifact_rejected` | block | 적용 안 함 | 아니오 | 단계 산출물이 규격 검사를 통과하지 못해 다음 단계로 가지 않았습니다. |
+| `workbook_unreadable` | block | 적용 안 함 | 아니오 | 올린 파일을 엑셀 통합 문서로 읽지 못했습니다. |
+| `reupload_changed_tab` | info | 대기 | 아니오 | 시트를 다시 올렸습니다. 이전 확정본과 바뀐 탭만 다시 검토합니다. |
+| `reupload_unchanged` | info | 적용 | 아니오 | 이전에 확정한 시트와 같은 내용입니다. 다시 적용하지 않습니다. |
+| `service_input_drift` | warn | 적용 | 아니오 | 적용 뒤 서비스에서 바꾼 입력이 시트와 다릅니다. 서비스 입력을 따르고 시트는 이력으로 둡니다. |
+| `unknown` | block | 적용 안 함 | 아니오 | 분류되지 않은 오류가 났습니다. 적용하지 않고 기록만 남깁니다. |
+
+처리 규칙:
+- 산출물 검사 실패(`artifact_rejected`, `workbook_unreadable`)만 그래프를 멈춘다(`failed`). 나머지는 끝까지 돌고 `needs_review`.
+- 시트 재업로드: 마지막 확정과 같은 바이트면 다시 적재하지 않는다(`unchanged`, 서비스에서 바꾼 입력이 옛 시트로 돌아가지 않는다). 구조 서명(역할·입력 범위·수식 모양·항목 id)이 같은 탭은 마지막 확정 결정을 이어받고, 바뀐 탭만 검토로 간다(`reupload_changed_tab`).
+- 적용 뒤 서비스 입력과 새 시트가 다르면 서비스 입력을 다시 쓰고(행위자 `service-input-carry`, 입력 변경 기록에 남음) 시트 값은 이력으로 둔다(`service_input_drift`). 그 칸이 수식이 되었으면 강제로 쓰지 않고 `code=input_lost`로 남긴다.
+
+## 다른 양식 (A5)
+
+합성 세트 `ax-agent/pipeline/synthetic_formats.py` 12종: 머리글이 아래에 있는 표(`header_offset`), 병합 머리글, 다른 탭을 SUMIF로 모은 요약(피벗 꼴), 한 탭 여러 표, 가로 표(날짜가 열), 날짜 탭 반복과 합계 탭, 엔진 밖 함수, 없는 탭 참조, 틀린 저장 값, 글만 있는 탭, 숨은 탭, 영어 머리글. 테스트 `test_formats.py`: 모두 아홉 노드를 실패 없이 돌고, 규칙이 모르는 항목은 미정(`unresolved_item`)으로 남아 확정을 막고, 엔진 밖 함수·틀린 값은 확정하지 않으며, 확정이면 엄격·사슬 PASS이고 막는 오류가 없다. 출력에 구성원 이름 대역 글자가 없다.
+
+### 엔진 밖 함수가 나오면
+
+1. 그래프가 `rejected_function`(코드 = 미지원 이유, 탭 순번)과 `view_only_tab`을 남긴다. 그 길드는 확정되지 않고 그 탭은 원본 보기다(D71·D75).
+2. 실제 시트를 쓰지 않고 그 함수의 합성 사례를 새 사례 파일(`ax-agent/oracle/cases_vN.json`)에 쓴다. 빈 칸·글·오류·배열 경우를 넣는다.
+3. `python3 check/formula_oracle.py build --cases ax-agent/oracle/cases_vN.json --out var/oracle/cases_vN.xlsx`로 사례 워크북을 만든다.
+4. 그 워크북을 구글 드라이브에 구글 시트로 올려 구글이 계산하게 하고 xlsx로 내려받는다(합성 값만).
+5. `python3 check/formula_oracle.py extract <내려받은.xlsx> --cases ax-agent/oracle/cases_vN.json --out ax-agent/oracle/google_oracle_vN.json`.
+6. `service/formula/`에 함수를 구현하고 `python3 check/formula_oracle.py verify --oracle ax-agent/oracle/google_oracle_vN.json --cases ax-agent/oracle/cases_vN.json`이 fail 0일 때만 엔진 함수 목록에 넣는다(D78).
+7. 그래프를 다시 돌려 그 탭이 엄격 PASS인지 본다.
+
 ## 완료 조건
 - `python3 -m ax-agent.pipeline run --game G --guild S <xlsx>`(또는 같은 뜻의 진입점) 한 번으로 세 실제 워크북이 끝까지 돈다: 엄격 PASS, 사슬 검사 PASS, 분류 확정, 표기 거절 0. 결과가 지금 수동 결과와 같다(분류는 검토 기록 비교).
 - 합성 다른 양식 세트에서 그래프가 실패 없이 끝나고 모르는 것은 미정·불일치로 남는다(테스트).
@@ -42,8 +88,8 @@
 | A1 의존성·그래프 | 끝(2026-11-27) | `requirements-agent.txt`(langgraph 1.2.24, anthropic 2.14.0, 전이 의존성까지 고정). 작업트리 `.venv`는 `python3.14 -m venv .venv && .venv/bin/pip install -r requirements-agent.txt`. `ax-agent/pipeline/`: `state.py`(상태), `nodes.py`(아홉 노드 = 부품 + 산출물 검사), `graph.py`(`graph.yaml` 순서, 실패 시 END), `issues.py`(오류 종류표), `models.py`(실행기 모드 none·cache·api·local), `prompt_guard.py`(허용 어휘 관문), `review.py`(패킷 해시로 저장된 검토 재사용). 진입점 `bin/ax-pipeline run|import-review|test`. 세 실제 워크북: 엄격 PASS, 사슬 PASS, 확정 해시가 수동 확정(`var/packets/g-*/confirmed-*.json`)과 같다. 제우스 약 7분. |
 | A2 Anthropic API 실행기 | 끝(실제 키 호출만 남음) | `--model api` = `models.AnthropicJsonRunner`: `claude-haiku-5-5`(D61), `output_config.format` json_schema(지원 안 되는 제약은 빼고 사후 검증), effort low, 키는 환경에서만. 보내기 전 `prompt_guard`(허용 어휘·불투명 id·R1C1 탭 참조 `T<n>`). 호출 기록은 `var/ax-pipeline/<길드>/model_usage.jsonl`, 필드는 `model_usage_logs`(D64) 그대로. 오류·거절·잘림은 `model_failed`(재시도) 오류 줄, 규칙 분류가 남는다. `--model local`은 `claude -p`에 같은 관문. 가짜 클라이언트 테스트 9개(`test_models.py`). 실제 워크북 세 개 프롬프트가 관문을 통과(개수만 확인). 관문이 찾은 토크나이저 결함(`([가림])`의 가림을 낱말로 읽음)을 `service/triage_headers.py`에서 고쳤다(첫 가림 결과·캐시 해시는 그대로). 실제 키 호출은 min 크레딧 뒤. |
 | A3 에이전트 검토 모델 | 끝(모델 품질은 열림) | 작업 단위 `agent_review`(노드 `human_packet`, `model-context/work_units/agent_review.md`, 출력 스키마 `model-output/agent_review.schema.json`, `check_context.py agent_review` ACCEPT). `pipeline/review_model.py`: 근거 = 가린 탭·머리글, R1C1 모양(리터럴 가림, 탭 참조 `T<n>`), 읽는 탭·읽히는 탭, 같은 탭 항목, 돈 표시. 출력은 항목마다 서버 검증 함수로 걸러 바뀐 것만 `apply-review` 파일로, 입력 해시 캐시(`var/ax-runs/review-model/`), 결과는 패킷 해시로 저장(`var/ax-runs/review/`). 실패는 `model_failed`(`review:*`), 허용 밖 제안은 `model_rejected`. 실제 세 패킷 프롬프트 관문 PASS(모양 153개 중 3개만 빠짐). 실제 확인(로컬 `claude -p`, 히트2 한 번): 탭·머리글이 모두 가려진 항목 3개를 모델이 미정으로 남겨 `needs_review`(추측 확정 없음). 수동 검토(14건 분배 조합)와는 다르다. 세 길드의 확정은 저장된 에이전트 검토로 재현한다. |
-| A4 오류·불일치 관리 | 진행 | 종류표 있음. 재업로드 비교·서비스 입력 어긋남 남음. |
-| A5 합성 다른 양식 | 예정 | |
+| A4 오류·불일치 관리 | 끝(채택 전 제안) | 종류표 18종과 처리 규칙은 아래 "오류·불일치 관리". `pipeline/history.py`: 마지막 확정 기록(`var/ax-pipeline/<길드>/confirmed.json`), 같은 바이트 재업로드는 다시 적재하지 않음(`unchanged`, 여섯 노드 건너뜀), 탭 구조 서명으로 바뀐 탭만 검토, 서비스 입력 우선(`calc_runtime.cmd_set(encoded=…)`로 저장 값 그대로 다시 씀). 테스트 `test_history.py` 4개. |
+| A5 합성 다른 양식 | 끝 | 아래 "다른 양식". 12종 모두 실패 없이 끝나고 모르는 것은 미정·불일치로 남는다. 엔진 밖 함수 절차 문서화. |
 | A6 작업 서버 뼈대 | 예정 | |
 
 실행 결과·산출물은 `var/ax-pipeline/<길드>/`(원본 저장소 `var/` 링크)다. 수동 결과는 덮어쓰지 않는다. 모델 캐시는 `var/ax-runs/triage`, 저장된 검토는 `var/ax-runs/review/<packet_hash>.json`.

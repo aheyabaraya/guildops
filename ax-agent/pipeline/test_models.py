@@ -169,11 +169,16 @@ class ModelRunnerTest(unittest.TestCase):
         models.CLIENT_OVERRIDE["client"] = client
         xlsx = simple_book(self.dir / "b.xlsx", tab="SynthXYZ")
         first = run_pipeline(self.request(xlsx))
-        second = run_pipeline(self.request(xlsx))
+        # Another guild folder, same model cache and review store: no new call, same result.
+        second = run_pipeline(self.request(xlsx, work_dir=str(self.dir / "work2")))
         self.assertEqual(client.kinds, ["triage", "review"])
         self.assertEqual(second["cost"]["calls"], 0)
         self.assertEqual(second["review_source"], "stored")
         self.assertEqual(second["confirmed_hash"], first["confirmed_hash"])
+        # Same guild, same bytes: nothing reloaded, nothing called.
+        third = run_pipeline(self.request(xlsx))
+        self.assertEqual(third["status"], "unchanged")
+        self.assertEqual(client.kinds, ["triage", "review"])
 
     def test_api_error_is_model_failed_issue_and_rules_remain(self):
         error = anthropic.APIConnectionError(request=httpx.Request("POST", "https://api.invalid/v1/messages"))

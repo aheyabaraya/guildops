@@ -78,6 +78,8 @@
 | R-A1 | 시트 분석은 LangGraph 그래프 한 번으로 아홉 노드를 `graph.yaml` 순서대로 돈다. 노드 산출물이 검사에 실패하면 다음 노드로 가지 않고 `failed`로 끝난다. 엄격 관문 실패·미정·검토 없음·검토 거절은 오류 목록 줄을 남기고 `needs_review`로 끝나며 확정하지 않는다. 오류 목록 줄은 정해진 종류·문장·적용 여부·재시도만 담고 탭 이름과 값을 담지 않는다. 같은 패킷 해시의 저장된 검토는 다시 쓰고, 검토는 `apply-review`와 같은 서버 검증을 지난다. 세 실제 워크북은 수동 확정과 같은 확정 해시에 닿는다. | `bin/ax-pipeline run`, `bin/ax-pipeline test`(`ax-agent/pipeline/test_graph.py`) |
 | R-A2 | `--model api`는 Anthropic API에 출력 스키마를 강제해 한 번 부르고, 보내기 전에 프롬프트의 시트 글이 허용 어휘·가림·불투명 id·`T<n>` 탭 참조뿐인지 검사해 아니면 보내지 않는다. 키는 환경에서만 읽는다. 호출마다 `model_usage_logs` 필드 줄을 남기고 프롬프트·결과 글은 남기지 않는다. API 오류·거절·잘림·허용 밖 제안은 그래프를 멈추지 않고 오류 줄과 규칙 분류로 남는다. 같은 입력 해시는 다시 부르지 않는다. | `ax-agent/pipeline/models.py`, `ax-agent/pipeline/prompt_guard.py`, `bin/ax-pipeline test`(`test_models.py`) |
 | R-A3 | 정지점 검토 모델은 가린 글·R1C1 모양(탭 참조 `T<n>`)·의존·돈 표시만 받고, 답의 각 변경은 서버의 항목 검증을 지나야 검토 파일에 들어간다. 돈 항목 버림·목록 밖 값은 버려지고 `model_rejected`로 남는다. 모델 실패면 검토 없음으로 확정하지 않는다. 같은 패킷 해시의 검토는 다시 쓴다. | `ax-agent/pipeline/review_model.py`, `python3 ax-agent/check_context.py agent_review`, `bin/ax-pipeline test` |
+| R-A4 | 마지막 확정과 같은 워크북 바이트는 다시 적재하지 않고(`unchanged`) 서비스에서 바꾼 입력을 그대로 둔다. 값만 바뀐 재업로드는 구조가 같은 탭의 마지막 확정 결정을 이어받고, 구조가 바뀐 탭만 검토로 보낸다. 적용 뒤 서비스에서 바꾼 입력은 새 시트 값보다 우선해 다시 쓰고 `service_input_drift` 줄을 남기며, 그 칸이 수식이 되었으면 쓰지 않고 `input_lost`로 남긴다. 오류 종류표와 인계 문서 표가 다르면 테스트가 실패한다. | `ax-agent/pipeline/history.py`, `bin/ax-pipeline test`(`test_history.py`, `test_catalog_doc_matches_code`) |
+| R-A5 | 예시 세 길드 밖 양식(머리글 위치, 병합, 피벗 꼴 요약, 한 탭 여러 표, 가로 표, 날짜 탭 반복, 숨은 탭, 영어 머리글, 엔진 밖 함수, 없는 탭, 틀린 저장 값)에서 그래프는 아홉 노드를 실패 없이 돌고, 규칙이 모르는 항목은 미정으로 남겨 확정하지 않는다. 엔진 밖 함수와 틀린 저장 값은 확정하지 않는다. | `ax-agent/pipeline/synthetic_formats.py`, `bin/ax-pipeline test`(`test_formats.py`) |
 
 ### 화면 스타일
 

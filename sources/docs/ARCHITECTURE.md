@@ -244,7 +244,7 @@ flowchart LR
 
 ## 2차 갈래 A — 시트 분석 그래프
 
-워크북 → `ax-agent/pipeline`(LangGraph `StateGraph`, 상태는 경로·해시·오류 줄·비용만) → 노드마다 기존 부품 호출과 산출물 검사 → `var/ax-pipeline/<길드>/calc.sqlite`(계산 정의·결과), `packets/`(정지점 패킷·확정 바인딩·검토 기록), `runs/<run_id>/`(노드 산출물, `ingest_issues.json`, `run.json`). 모델 노드는 `structure`(분류 제안)와 `human_packet`(에이전트 검토)뿐이다. 둘 다 입력·패킷 해시로 결과를 고정 저장하고 같은 해시면 다시 쓴다. 엔진 재계산은 `findings`, `options`, `judge_result`에서 일어난다. 작업 서버·MCP는 `run_pipeline` 함수 하나를 부른다.
+워크북 → `ax-agent/pipeline`(LangGraph `StateGraph`, 상태는 경로·해시·오류 줄·비용만) → 노드마다 기존 부품 호출과 산출물 검사 → `var/ax-pipeline/<길드>/calc.sqlite`(계산 정의·결과), `packets/`(정지점 패킷·확정 바인딩·검토 기록), `runs/<run_id>/`(노드 산출물, `ingest_issues.json`, `run.json`). 모델 노드는 `structure`(분류 제안)와 `human_packet`(에이전트 검토)뿐이다. 둘 다 입력·패킷 해시로 결과를 고정 저장하고 같은 해시면 다시 쓴다. 엔진 재계산은 `findings`, `options`, `judge_result`에서 일어난다. 작업 서버·MCP는 `run_pipeline` 함수 하나를 부른다. 확정되면 `confirmed.json`(워크북 해시, 확정 해시, 탭 구조 서명)을 남기고, 다음 업로드는 이것과 비교해 다시 적재·검토할 범위를 정한다.
 
 ## v0.7 목표 흐름
 
