@@ -67,6 +67,7 @@ def main(argv: list[str] | None = None) -> int:
     serve = sub.add_parser("serve")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8790)
+    sub.add_parser("example-guide")
     imp = sub.add_parser("import-review")
     imp.add_argument("--review-store", default=str(DEFAULT_REVIEW_STORE))
     imp.add_argument("review")
@@ -84,6 +85,11 @@ def main(argv: list[str] | None = None) -> int:
             uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
         finally:
             worker.stop()
+        return 0
+    if args.cmd == "example-guide":
+        from pipeline.example_guide import build
+
+        sys.stdout.write(f"wrote {build().relative_to(HERE.parents[1])}\n")
         return 0
     if args.cmd == "import-review":
         from pipeline.review import store_review

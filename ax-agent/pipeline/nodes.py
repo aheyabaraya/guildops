@@ -583,9 +583,12 @@ def handoff(state: PipelineState) -> dict:
         rows.append(issue_mod.make_issue("reupload_unchanged", "handoff"))
         digest = _write_json(out, {"issues": rows, "kind": "ingest_issues", "schema_version": "1"})
         artifacts = _record(state, "ingest_issues", out, digest)
-        return {"artifacts": artifacts, "issues": rows, "status": "unchanged" if state.get("verify_pass") else "needs_review"}
+        status = "unchanged" if state.get("verify_pass") else "needs_review"
+        artifacts.update(_write_guide(state, status, rows))
+        return {"artifacts": artifacts, "issues": rows, "status": status}
     confirmed = bool(state.get("confirmed_hash")) and state.get("verify_pass") and state.get("confirmed_ok")
     status = "confirmed" if confirmed else "needs_review"
+    artifacts.update(_write_guide(state, status, rows))
     if confirmed:
         memo = _memo(state)
         history.save_last(
@@ -601,6 +604,52 @@ def handoff(state: PipelineState) -> dict:
             },
         )
     return {"artifacts": artifacts, "status": status}
+
+
+def _guide_items(state: PipelineState) -> list[dict]:
+    artifacts = state.get("artifacts") or {}
+    if "confirmed_binding" in artifacts and Path(artifacts["confirmed_binding"]["path"]).is_file():
+        return json.loads(Path(artifacts["confirmed_binding"]["path"]).read_text(encoding="utf-8")).get("items") or []
+    if state.get("packet_hash"):
+        from pipeline.compare import effective_items
+
+        return effective_items(_run_dir(state), packets_dir(state), state["guild"], state["packet_hash"])
+    return []
+
+
+def _write_guide(state: PipelineState, status: str, rows: list[dict]) -> dict:
+    """Operator guide (D88): tenant data in the run folder; JSON for the platform, HTML as a preview."""
+    from pipeline import guide as guide_mod
+
+    memo = _memo(state)
+    bundles_doc = memo.get("bundles")
+    tab_names: dict[int, str] = {}
+    if "prepared" in memo:
+        tab_names = {index: name for name, index in tab_positions(memo["prepared"]).items()}
+    if state.get("reupload") == "unchanged":
+        last = history.load_last(state["work_dir"], state["guild"]) or {}
+        previous = _guild_dir(state) / "runs" / str(last.get("run_id") or "") / "operator_guide.json"
+        if previous.is_file():
+            old = json.loads(previous.read_text(encoding="utf-8"))
+            guide = dict(old, status=status, headline=guide_mod.HEADLINES["unchanged"], issues=[], next_steps=[])
+        else:
+            guide = guide_mod.build_guide(guild=state["guild"], status=status, bundles_doc=None, items=[], issues=[], retries={}, tab_names={})
+    else:
+        guide = guide_mod.build_guide(
+            guild=state["guild"], status=status, bundles_doc=bundles_doc, items=_guide_items(state),
+            issues=rows, retries=state.get("retries") or {}, tab_names=tab_names,
+        )
+    bad = guide_mod.guide_reasons(guide)
+    if bad:
+        raise NodeStop("artifact_rejected", f"operator_guide:{bad[0]}")
+    json_path = _run_dir(state) / "operator_guide.json"
+    html_path = _run_dir(state) / "operator_guide.html"
+    digest = _write_json(json_path, guide)
+    html_path.write_text(guide_mod.render_html(guide), encoding="utf-8")
+    return {
+        "operator_guide": {"path": str(json_path), "sha256": digest},
+        "operator_guide_html": {"path": str(html_path), "sha256": sha256_file(html_path)},
+    }
 
 
 def now_iso() -> str:

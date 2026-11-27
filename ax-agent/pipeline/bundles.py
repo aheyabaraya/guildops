@@ -19,7 +19,6 @@ SLOT_BUNDLE = {
     "guild.roster": "members",
     "guild.participation": "members",
     "guild.contribution": "members",
-    "guild.source": "members",
     "staff.raid": "members",
     "staff.bids": "bank",
     "bank.settlements": "bank",
@@ -95,9 +94,16 @@ def _needle(text: str) -> str | None:
     return None
 
 
+# Inputs of a distribution are participation records (who attended); the calculation is bank work.
+PARTICIPATION_INPUT_FEATURES = frozenset({"distribution", "siege_distribution"})
+
+
 def item_bundle(item: dict) -> str | None:
+    """Bundle an item votes for. `guild.source` (원본 보기) is open to every tab and does not vote."""
     if item.get("decision") in {"discard", "unresolved"}:
         return None
+    if item.get("feature") in PARTICIPATION_INPUT_FEATURES and item.get("part") == "input":
+        return "members"
     if item.get("feature") in FEATURE_BUNDLE:
         return FEATURE_BUNDLE[item["feature"]]
     if item.get("slot") in SLOT_BUNDLE:
