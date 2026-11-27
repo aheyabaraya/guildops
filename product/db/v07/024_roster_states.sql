@@ -68,7 +68,8 @@ create policy app_select on guildops_v07.roster_candidates
 
 grant select on guildops_v07.roster_candidates to guildops_app;
 
--- Guard 1: a confirmed roster is locked.
+-- Guard 1: a confirmed roster is locked. AFTER, so the tenancy foreign keys
+-- (RI triggers fire first by name) still report a cross-guild row as foreign_key_violation.
 create or replace function guildops_v07.trg_participations_roster_lock()
 returns trigger
 language plpgsql
@@ -93,7 +94,7 @@ $$;
 
 drop trigger if exists participations_roster_lock on guildops_v07.participations;
 create trigger participations_roster_lock
-  before insert or update or delete on guildops_v07.participations
+  after insert or update or delete on guildops_v07.participations
   for each row execute function guildops_v07.trg_participations_roster_lock();
 
 -- Guard 2: approve or post only after the roster is confirmed.

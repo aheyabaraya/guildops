@@ -1,4 +1,4 @@
-"""Apply schema/v07 to linked ax-guildops only. Does not touch public."""
+"""Apply product/db/v07 to linked ax-guildops only. Does not touch public."""
 
 from __future__ import annotations
 
@@ -8,12 +8,13 @@ import sys
 from product.service.store import (
     ALLOWED_REMOTE_PROJECT,
     ROOT,
+    SUPABASE_WORKDIR,
     linked_project_ref,
     remote_project,
     run_linked_sql,
 )
 
-V07_DIR = ROOT / "schema" / "v07"
+V07_DIR = ROOT / "product" / "db" / "v07"
 APPLY_FILES = (
     V07_DIR / "001_tenancy.sql",
     V07_DIR / "002_rls.sql",
@@ -58,7 +59,7 @@ def apply_v07() -> dict:
     linked_project_ref()
     for path in APPLY_FILES:
         result = subprocess.run(
-            ["supabase", "db", "query", "--linked", "--agent=yes", "--file", str(path)],
+            ["supabase", "db", "query", "--linked", "--agent=yes", "--workdir", str(SUPABASE_WORKDIR), "--file", str(path)],
             cwd=ROOT,
             capture_output=True,
             text=True,

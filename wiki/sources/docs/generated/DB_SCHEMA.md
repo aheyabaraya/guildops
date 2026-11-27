@@ -1021,7 +1021,7 @@ RLS · 처음 `001`
 | `trg_rm_combat_power_snapshots` | `combat_power_snapshots` | after insert or update or delete | `trg_rm_combat_power_snapshots` | `016` |
 | `trg_rm_events` | `events` | after insert or update or delete | `trg_rm_events` | `016` |
 | `trg_rm_ledger_entries` | `ledger_entries` | after insert or update or delete | `trg_rm_ledger_entries` | `016` |
-| `participations_roster_lock` | `participations` | before insert or update or delete | `trg_participations_roster_lock` | `024` |
+| `participations_roster_lock` | `participations` | after insert or update or delete | `trg_participations_roster_lock` | `024` |
 | `trg_rm_participations` | `participations` | after insert or update or delete | `trg_rm_participations` | `016` |
 | `settlement_roster_confirmed` | `settlement_runs` | before update | `trg_settlement_roster_confirmed` | `024` |
 | `trg_rm_settlement_runs` | `settlement_runs` | after insert or update or delete | `trg_rm_settlement_runs` | `016` |

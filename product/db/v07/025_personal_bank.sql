@@ -161,8 +161,10 @@ begin
     raise exception 'actor_mismatch';
   end if;
   v_guild := guild_uuid(p_guild);
-  select m.character_id into v_own from memberships m where m.guild_id = v_guild and m.user_id = p_actor;
-  if v_own is null or v_own is distinct from p_character then
+  -- A character is yours when characters.owner_user_id is you (same rule as face_read).
+  select c.id into v_own from characters c
+  where c.guild_id = v_guild and c.id = p_character and c.owner_user_id = p_actor;
+  if v_own is null then
     raise exception 'not_own_character';
   end if;
   if p_receive is distinct from p_character and not exists (
@@ -533,7 +535,10 @@ begin
   if v_role is null then
     raise exception 'not_member';
   end if;
-  select m.character_id into v_me from memberships m where m.guild_id = v_guild and m.user_id = p_actor;
+  select c.id into v_me from characters c
+  where c.guild_id = v_guild and c.owner_user_id = p_actor
+  order by c.id
+  limit 1;
   v_out := jsonb_build_object(
     'role', v_role,
     'me', case when v_me is null then null else jsonb_build_object(

@@ -17,6 +17,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMA_PATH = ROOT / "examples" / "db" / "draft" / "schema.sql"
 APPLY_SQL = ROOT / "examples" / "db" / "review" / "apply.sql"
+# The Supabase CLI folder lives in product/db/supabase; the CLI runs with --workdir product/db.
+SUPABASE_WORKDIR = ROOT / "product" / "db"
 PROJECT_REF_PATH = ROOT / "product" / "db" / "supabase" / ".temp" / "project-ref"
 ALLOWED_REMOTE_PROJECT = "ax-guildops"
 ALLOWED_REMOTE_REF = "hexctebqzssokukdgirt"
@@ -100,21 +102,68 @@ def _sql_literal(value) -> str:
     return "'" + text.replace("'", "''") + "'"
 
 
+LOCAL_DSN_ENV = "GUILDOPS_V07_LOCAL_DSN"
+LOCAL_HOST = re.compile(r"^postgres(?:ql)?://[^@/]*@(?:127\.0\.0\.1|localhost)(?::\d+)?/")
+LOCAL_RUNNER = """
+import postgres from "postgres";
+import { readFileSync } from "node:fs";
+const sql = postgres(process.env.GUILDOPS_V07_LOCAL_DSN, { max: 1, onnotice: () => {} });
+try {
+  const out = await sql.unsafe(readFileSync(process.argv[1], "utf8")).simple();
+  const sets = Array.isArray(out[0]) || (out.length && out.every((r) => Array.isArray(r))) ? out : [out];
+  const last = [...sets].reverse().find((r) => r.command === "SELECT" || (Array.isArray(r) && r.length)) || [];
+  process.stdout.write(JSON.stringify({ rows: [...last] }, (k, v) => (typeof v === "bigint" ? Number(v) : v)));
+} catch (err) {
+  process.stderr.write(String(err.message || err));
+  process.exitCode = 1;
+} finally {
+  await sql.end();
+}
+"""
+
+
+def local_dsn() -> str | None:
+    """A throwaway localhost Postgres for the v07 SQL tests. Never a remote host."""
+    dsn = os.environ.get(LOCAL_DSN_ENV)
+    if not dsn:
+        return None
+    if not LOCAL_HOST.match(dsn):
+        raise ValueError("local_dsn_not_localhost")
+    return dsn
+
+
+def _run_local_sql(path: Path) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        ["node", "--input-type=module", "-e", LOCAL_RUNNER, str(path)],
+        cwd=ROOT / "product" / "face",
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
 def run_linked_sql(sql: str) -> dict:
-    linked_project_ref()
+    local = local_dsn()
+    if not local:
+        linked_project_ref()
     handle, name = tempfile.mkstemp(prefix="guildops-remote-", suffix=".sql")
     path = Path(name)
     os.close(handle)
     try:
         path.write_text(sql if sql.endswith(";") or not sql.strip() else sql + "\n", encoding="utf-8")
-        result = subprocess.run(
-            ["supabase", "db", "query", "--linked", "--agent=yes", "--file", str(path)],
-            cwd=ROOT,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        if local:
+            result = _run_local_sql(path)
+        else:
+            result = subprocess.run(
+                ["supabase", "db", "query", "--linked", "--agent=yes", "--workdir", str(SUPABASE_WORKDIR), "--file", str(path)],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
         if result.returncode != 0:
+            if local and os.environ.get("GUILDOPS_V07_LOCAL_DEBUG") == "1":
+                print(result.stderr[-2000:])
             raise ValueError("remote_sql_failed")
         if not result.stdout.strip():
             return {"rows": []}

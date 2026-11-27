@@ -85,6 +85,8 @@ class RelayoutTest(unittest.TestCase):
         self.assertTrue(self.mod.stale_references(src, "product/service/test_x.py"))
         out = self.mod.rewrite_chains(src, "product/service/test_x.py")
         self.assertIn('ROOT / "product" / "face" / "components" / "x.css"', out)
+        multi = 'from product.service.store import (\n    ALLOWED,\n    ROOT,\n)\nV07 = ROOT / "schema" / "v07"\n'
+        self.assertTrue(self.mod.stale_references(multi, "product/service/v07_apply.py"))
 
     def test_chain_on_a_folder_root_is_left_alone(self):
         src = 'ROOT = Path(__file__).resolve().parent\nPACKS = ROOT / "model-context" / "nodes"\n'

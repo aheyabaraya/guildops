@@ -205,7 +205,7 @@ def _root_names(text: str, file_new: str) -> set[str]:
     if file_new.startswith("check/"):
         names |= {m.group(1) for m in _ASSIGN_CHECK_ROOT.finditer(text)}
     # ROOT imported from another module is that module's repo root.
-    if re.search(r"^from [\w.]+ import [^\n]*\bROOT\b", text, re.M):
+    if re.search(r"^from [\w.]+ import (?:[^\n(]*\bROOT\b|\([^)]*\bROOT\b[^)]*\))", text, re.M):
         names.add("ROOT")
     if names and re.search(r"\broot: Path = (" + "|".join(sorted(names)) + r")\b", text):
         names.add("root")

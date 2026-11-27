@@ -168,6 +168,8 @@ def _setup_sql(vector: dict) -> str:
         )
     bid_ids = {row["c"] for row in (vector.get("bids") or [])}
     if "A-alt" in bid_ids:
+        # 024: a confirmed roster is locked; the vector adds its participant while the roster is a draft.
+        parts.append(f"update guildops_v07.events set roster_status = 'draft' where id = {_sql_str(EVENT)}::uuid;")
         parts.append(
             "insert into guildops_v07.participations (guild_id, event_id, character_id, status) values ("
             f"{_sql_str(GUILD)}::uuid, {_sql_str(EVENT)}::uuid, {_sql_str(CHAR['A-alt'])}::uuid, 'present')"

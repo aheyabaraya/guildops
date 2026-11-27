@@ -924,7 +924,7 @@ def roster_state_reasons(sql: str) -> list[str]:
     if not re.search(r"alter\s+column\s+roster_status\s+set\s+default\s+'draft'", body, re.IGNORECASE):
         reasons.append("roster_default_not_draft")
     if not re.search(
-        r"create\s+trigger\s+participations_roster_lock\s+before\s+insert\s+or\s+update\s+or\s+delete\s+on\s+guildops_v07\.participations",
+        r"create\s+trigger\s+participations_roster_lock\s+after\s+insert\s+or\s+update\s+or\s+delete\s+on\s+guildops_v07\.participations",
         body,
         re.IGNORECASE,
     ) or "raise exception 'roster_confirmed'" not in body:

@@ -20,7 +20,7 @@ ROLE="guildops_app_login"
 [ -f "$REF_FILE" ] || { echo "supabase is not linked here" >&2; exit 1; }
 REF=$(cat "$REF_FILE")
 [ "$REF" = "$ALLOWED_REF" ] || { echo "linked project is not ax-guildops" >&2; exit 1; }
-[ -f "$POOLER_FILE" ] || { echo "pooler-url missing; run: supabase link --project-ref $ALLOWED_REF" >&2; exit 1; }
+[ -f "$POOLER_FILE" ] || { echo "pooler-url missing; run: supabase link --workdir product/db --project-ref $ALLOWED_REF" >&2; exit 1; }
 
 # host:port from the CLI's pooler URL (no password inside it); use transaction mode 6543.
 HOST=$(sed -E 's#^[a-z]+://[^@]*@([^:/]+).*#\1#' "$POOLER_FILE")
@@ -41,7 +41,7 @@ end \$\$;
 grant guildops_app to $ROLE;
 alter role $ROLE set role guildops_app;
 EOSQL
-supabase db query --linked --agent=yes --file "$SQL" >/dev/null
+supabase db query --linked --agent=yes --workdir "$ROOT/product/db" --file "$SQL" >/dev/null
 rm -f "$SQL"
 
 URL="postgresql://$ROLE.$REF:$PASS@$HOST:6543/postgres"

@@ -63,3 +63,25 @@ drop schema guildops_v07 cascade;
 - `016_read_models.sql`
 - `017_face_read.sql`
 - `018_login_role_default.sql`
+
+## 로컬 Postgres로 먼저 확인
+
+원격에 적용하기 전에 버리는 로컬 DB에서 001부터 순서대로 적용하고 SQL 테스트를 돌린다. 합성 시드만 쓴다.
+
+```sh
+brew install postgresql@17
+initdb -D <임시>/data -U postgres --auth=trust
+LC_ALL=en_US.UTF-8 pg_ctl -D <임시>/data -o "-p 54329 -c listen_addresses=127.0.0.1 -c unix_socket_directories=''" start
+psql -h 127.0.0.1 -p 54329 -U postgres -c "create database guildops" \
+  -c "create role anon nologin; create role authenticated nologin; create role service_role nologin"   # Supabase 기본 역할 대신
+psql ... -d guildops -c "create schema extensions; create extension pgcrypto with schema extensions"
+# product.service.v07_apply.APPLY_FILES 순서로 psql -v ON_ERROR_STOP=1 -f
+GUILDOPS_V07_LIVE=1 GUILDOPS_V07_LOCAL_DSN=postgres://postgres@127.0.0.1:54329/guildops \
+  python3 -m unittest product.service.test_v07_remote product.service.test_v07_session_remote \
+  product.service.test_v07_splits_remote product.service.test_v07_auctions_remote \
+  product.service.test_v07_intake_remote product.service.test_v07_read_models_remote \
+  product.service.test_v07_hardening_remote product.service.test_v07_platform_remote
+```
+
+`GUILDOPS_V07_LOCAL_DSN`은 `127.0.0.1`·`localhost`만 받는다(`product/service/store.py` `local_dsn`). 2026-11-27 기준 001–025 적용 성공, SQL 테스트 48개 통과(023–025 시나리오 `test_v07_platform_remote` 5개 포함).
+
