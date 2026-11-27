@@ -6,19 +6,19 @@
 
 ## 지금
 
-2026-11-24 min이 방향을 바꾸고 v0.7 문서와 화면 설계를 채택했다(D50–D60). 방향 원문은 `sources/implementation/GuildOps_AX_Direction_v0.7.md`, 열린 목표는 `goals/v0.7-direction.md`(플랜 13–19)다. 요약: AI는 스크린샷을 읽어 입력하고 금액은 코드가 계산한다. 분배는 그 길드 시트 공식, 없으면 균등. 총무는 등급과 내판가만 적는다. 판매는 봉인 범위 입찰과 동률 공개 추첨. 메인은 내 현황, 영역은 길드관리·은행관리·기타메모. 웹 배포가 Discord보다 먼저. 화면은 둥근·컴팩트·저채도로 새로 그린다.
+2026-11-24 min이 방향을 바꾸고 v0.7 문서와 화면 설계를 채택했다(D50–D60). 방향 원문은 `wiki/sources/implementation/GuildOps_AX_Direction_v0.7.md`, 열린 목표는 `goals/v0.7-direction.md`(플랜 13–19)다. 요약: AI는 스크린샷을 읽어 입력하고 금액은 코드가 계산한다. 분배는 그 길드 시트 공식, 없으면 균등. 총무는 등급과 내판가만 적는다. 판매는 봉인 범위 입찰과 동률 공개 추첨. 메인은 내 현황, 영역은 길드관리·은행관리·기타메모. 웹 배포가 Discord보다 먼저. 화면은 둥근·컴팩트·저채도로 새로 그린다.
 
-`face/`는 채택된 화면 설계(내 현황·세 영역·1일/7일/1달)다. 로컬 `serve` 정산은 `service/pipeline.py`의 균등 분배다. Next 면 정산은 `guildops_v07` 분배 함수다. `serve --remote`는 `ax-guildops`에 연결한다. 기본 `serve`는 SQLite다. Discord 로그인은 없다. 플랜 16a SQL·검사·적용 스크립트는 `schema/v07/`와 `./bin/guildops-v07-apply`다. 플랜 16 프로필 시드와 분배 함수는 `007`/`008`이다. 플랜 15a 세션·초대·데모 길드는 `face/lib/data/`다. 플랜 15b 사용량 화면은 `/admin/usage`다.
+`product/face/`는 채택된 화면 설계(내 현황·세 영역·1일/7일/1달)다. 로컬 `serve` 정산은 `product/service/pipeline.py`의 균등 분배다. Next 면 정산은 `guildops_v07` 분배 함수다. `serve --remote`는 `ax-guildops`에 연결한다. 기본 `serve`는 SQLite다. Discord 로그인은 없다. 플랜 16a SQL·검사·적용 스크립트는 `product/db/v07/`와 `./product/bin/guildops-v07-apply`다. 플랜 16 프로필 시드와 분배 함수는 `007`/`008`이다. 플랜 15a 세션·초대·데모 길드는 `product/face/lib/data/`다. 플랜 15b 사용량 화면은 `/admin/usage`다.
 
 ## 다음 손
 
-**2차: 시트 그대로.** 새 세션은 먼저 [`goals/v2-handoff.md`](goals/v2-handoff.md)를 읽는다. 작업은 브랜치 `feat/v2-sheet-fidelity`의 초안 PR에 쌓는다. 흐름은 순차·결정론이고 사람 정지점은 엑셀을 모두 받은 뒤 최종 매칭 직전 한 번이다. 1차 화면 업데이트(UI-01~10, 04b, 14, 15a, 15b)는 PR #17로 합쳤다. 다음은 [2차 마스터 플랜](goals/v2-sheet-fidelity.md)의 F0 전수 조사 → F1 검사기 → F2 길드별 계산 정의 → F3 개인 은행·출금 요청 → F4 기능 분류 → F5 배포 가능이다. 잠금 변경은 2026-11-26 채택(D71–D75), 출금 D76, 사진 저장 D77(비공개 표), 엔진 D78(자체 구현). **F0 끝**(`python3 -m service.sheet_inventory`). **F1a 끝**(`python3 -m service.sheet_fidelity`, 세 워크북 틀린 칸 0, 결과는 `wiki/findings.md`). **F1c 끝**: 구글 시트 정답 벡터 625건 fail 0, QUERY, 빈 결과, 엄격 관문(`--strict`). 세 워크북 틀림 0, 막힘은 없는 탭 참조뿐(제우스 196, 로드나인 104). 2차 정답 사례도 끝(합계 723건 fail 0). F2a 끝(계산 정의·로컬 저장·쓸 때 부분 재계산, 세 워크북 사슬 검사 PASS, D80 엔진 하나). 없는 탭 규칙(구글 확인)과 적재 속도도 끝: **세 워크북 `--strict` PASS**(모든 수식 칸 검증, 모든 탭 적용 가능). 살림·조합·버림 분류 끝(`python3 -m service.triage --model local`, 노드·작업 단위 컨텍스트, 출력 스키마 강제, 표기 거절 0). 정지점 검토는 에이전트가 한다(D82): 세 길드 분류 확정(`service.packet apply-review --actor agent-review`), 사슬 검사 PASS. 머리글 가림은 허용 목록. **F4e 끝**: 추적 파일의 작업시트 탭 이름에서 개인 이름 접두를 뺐다. 제우스 작업시트는 `name_contains`로 검토에 둔다. 검사 `test_repo_has_no_known_nickname_tabname`. **남은 일은 세 갈래로 나눴다(D85, `goals/streams/README.md`)**: A `feat/v3-a-langgraph` ax-agent에 LangGraph·Anthropic API(D83, 오류·불일치 관리 설계), B `feat/v3-b-platform` 플랫폼 최종 기능·UX(공성을 보탐과 같은 분류 D84, 개인 은행·출금, 시트 계산 결과 연결, 오류 관리 화면, CSV), C `feat/v3-c-operator-chat` 총무 AI 대화창. 신생 길드 템플릿은 마무리 뒤(메모 PR). **min 결정:** Python 엔진 실행 위치(권장: 싱가포르 Python 작업 서버, README). 그 뒤 F2에서 계산 정의를 SQL로 옮긴다(D79, JS 엔진 없음). **min:** 두 워크북이 참조하는 없는 탭(`var/missing-sheets.json`)이 원본 구글 시트에 있는지 확인. 열린 화면 일: UI-16 임시 사진(D70·D77, A안), UI-11·12. UI-17은 F3에 흡수(보류). 화면 확인은 `npm run build` 뒤 `./bin/guildops-face start`(dev는 Node 26에서 500).
+**2차: 시트 그대로.** 새 세션은 먼저 [`goals/v2-handoff.md`](goals/v2-handoff.md)를 읽는다. 작업은 브랜치 `feat/v2-sheet-fidelity`의 초안 PR에 쌓는다. 흐름은 순차·결정론이고 사람 정지점은 엑셀을 모두 받은 뒤 최종 매칭 직전 한 번이다. 1차 화면 업데이트(UI-01~10, 04b, 14, 15a, 15b)는 PR #17로 합쳤다. 다음은 [2차 마스터 플랜](goals/v2-sheet-fidelity.md)의 F0 전수 조사 → F1 검사기 → F2 길드별 계산 정의 → F3 개인 은행·출금 요청 → F4 기능 분류 → F5 배포 가능이다. 잠금 변경은 2026-11-26 채택(D71–D75), 출금 D76, 사진 저장 D77(비공개 표), 엔진 D78(자체 구현). **F0 끝**(`python3 -m product.service.sheet_inventory`). **F1a 끝**(`python3 -m product.service.sheet_fidelity`, 세 워크북 틀린 칸 0, 결과는 `wiki/findings.md`). **F1c 끝**: 구글 시트 정답 벡터 625건 fail 0, QUERY, 빈 결과, 엄격 관문(`--strict`). 세 워크북 틀림 0, 막힘은 없는 탭 참조뿐(제우스 196, 로드나인 104). 2차 정답 사례도 끝(합계 723건 fail 0). F2a 끝(계산 정의·로컬 저장·쓸 때 부분 재계산, 세 워크북 사슬 검사 PASS, D80 엔진 하나). 없는 탭 규칙(구글 확인)과 적재 속도도 끝: **세 워크북 `--strict` PASS**(모든 수식 칸 검증, 모든 탭 적용 가능). 살림·조합·버림 분류 끝(`python3 -m product.service.triage --model local`, 노드·작업 단위 컨텍스트, 출력 스키마 강제, 표기 거절 0). 정지점 검토는 에이전트가 한다(D82): 세 길드 분류 확정(`product.service.packet apply-review --actor agent-review`), 사슬 검사 PASS. 머리글 가림은 허용 목록. **F4e 끝**: 추적 파일의 작업시트 탭 이름에서 개인 이름 접두를 뺐다. 제우스 작업시트는 `name_contains`로 검토에 둔다. 검사 `test_repo_has_no_known_nickname_tabname`. **남은 일은 세 갈래로 나눴다(D85, `goals/streams/README.md`)**: A `feat/v3-a-langgraph` ax-agent에 LangGraph·Anthropic API(D83, 오류·불일치 관리 설계), B `feat/v3-b-platform` 플랫폼 최종 기능·UX(공성을 보탐과 같은 분류 D84, 개인 은행·출금, 시트 계산 결과 연결, 오류 관리 화면, CSV), C `feat/v3-c-operator-chat` 총무 AI 대화창. 신생 길드 템플릿은 마무리 뒤(메모 PR). **min 결정:** Python 엔진 실행 위치(권장: 싱가포르 Python 작업 서버, README). 그 뒤 F2에서 계산 정의를 SQL로 옮긴다(D79, JS 엔진 없음). **min:** 두 워크북이 참조하는 없는 탭(`var/missing-sheets.json`)이 원본 구글 시트에 있는지 확인. 열린 화면 일: UI-16 임시 사진(D70·D77, A안), UI-11·12. UI-17은 F3에 흡수(보류). 화면 확인은 `npm run build` 뒤 `./product/bin/guildops-face start`(dev는 Node 26에서 500).
 
 파운데이션 0.3.0. v0.7 플랜 13–20은 2026-11-24 끝났다. Vercel 프로젝트 `guildops`(root `face`, 지역 `sin1`). 운영 공개 주소는 2026-11-24 min 지시로 내렸고 미리보기만 있다(Vercel 로그인 필요). 공개 서비스 URL은 없다. `guildops_v07` 001–018 적용(2026-11-24). `public` 표는 그대로.
 
 1. **min:** Anthropic API 크레딧이 들어오면 Vercel의 `GUILDOPS_SCREENSHOT_BACKEND`(=off)를 지우고 미리보기를 다시 올려, 배포본 스샷 읽기(API 경로)를 한 번 실제로 돌린다. 그 전까지는 로컬 `claude -p`.
 2. **min:** 게임 프로필 세 개(`unverified`)를 실제 게임과 대조한다.
-3. **min:** 미리보기에서 실제 길드 시트를 시트 넣기로 올리고 초대 링크로 길드원을 들인다. `./bin/guildops-wire-db`는 실행할 때마다 비밀번호를 바꾸므로 그 뒤 다시 배포한다.
+3. **min:** 미리보기에서 실제 길드 시트를 시트 넣기로 올리고 초대 링크로 길드원을 들인다. `./product/bin/guildops-wire-db`는 실행할 때마다 비밀번호를 바꾸므로 그 뒤 다시 배포한다.
 4. R04 점검의 면 쪽(플랜 21b)은 이 변경에 들어왔다. SQL 쪽(플랜 21a)은 다른 worktree다. 21a 원격 적용은 검증자.
 5. 남은 작은 일: 세션 없는 시트 넣기 POST가 401이 아니라 400, 미리보기 로그에서 `[face_read]` 줄 확인.
 6. Discord 로그인·멤버십은 백로그다(세션 표 provider `discord`).
@@ -26,7 +26,7 @@
 
 ### 3차 갈래 B (`feat/v3-b-platform`, `goals/streams/B-platform-final.md`)
 
-B1 끝(공동 콘텐츠 보상, D84, `023_content_kind.sql` 원격 미적용). B1c 끝(참여 기록: 총무 `명단 기록`·구성원 `참여 내역`). B1d 끝(명단 작성 중·확정, 신규 인원 총무 승인, `024` 원격 미적용). B2 끝(개인 은행·출금 요청·처리함·사후 확인·시작 잔액, `025` 원격 미적용, UI-17 흡수). 생성 문서·CI 끝(`check/docgen.py`·`docsite.py`, HTML 사이트 `sources/docs/generated/site/`, `.github/workflows/docs.yml`; PR마다 `--write`, 통합 브랜치는 자동 갱신). **min:** 통합 브랜치 보호에서 GitHub Actions 봇 푸시를 막고 있으면 자동 갱신 단계가 실패한다 — 허용하거나, 병합한 사람이 `--write`로 맞춘다(AGENTS "최종 반영" 3). 병합을 막는 필수 검사로 `docs / check`를 걸지는 min이 정한다. **min:** 실제 폴더를 묶음대로 옮길지(지금은 보이는 트리만 묶음, 옮기려면 세 갈래 병합 뒤 한 번에, AGENTS 경로 잠금 v0.4 부록 B와 Vercel 루트 `face`를 같이 고쳐야 한다). **min:** 세 게임 패치 요일·시각(`face/lib/games/calendar.js`, 없으면 월요일 00:00 KST로 계산하고 미확인 표시). 2026-11-27 min 지시로 이 갈래는 Grok 위임 없이 감독 세션이 직접 구현한다. 다음 손 순서: B3 시트 결과 고정 자리, B4 작업·오류 화면, B5 CSV, B6 임시 사진·내판가 칸·메모 날짜. B1b 새 보상 기록 → 길드 계산 정의 기록 탭 → 엔진 재계산 → 초안 금액(`goals/plans/v3-b1b-record-to-sheet-calc.md`)은 ax-agent(갈래 A)가 끝난 뒤(min). 원격 SQL 023–029 적용·배포·병합은 min이 말할 때.
+B1 끝(공동 콘텐츠 보상, D84, `023_content_kind.sql` 원격 미적용). B1c 끝(참여 기록: 총무 `명단 기록`·구성원 `참여 내역`). B1d 끝(명단 작성 중·확정, 신규 인원 총무 승인, `024` 원격 미적용). B2 끝(개인 은행·출금 요청·처리함·사후 확인·시작 잔액, `025` 원격 미적용, UI-17 흡수). 생성 문서·CI 끝(`check/docgen.py`·`docsite.py`, HTML 사이트 `wiki/sources/docs/generated/site/`, `.github/workflows/docs.yml`; PR마다 `--write`, 통합 브랜치는 자동 갱신). **min:** 통합 브랜치 보호에서 GitHub Actions 봇 푸시를 막고 있으면 자동 갱신 단계가 실패한다 — 허용하거나, 병합한 사람이 `--write`로 맞춘다(AGENTS "최종 반영" 3). 병합을 막는 필수 검사로 `docs / check`를 걸지는 min이 정한다. 폴더 이동 끝(min 지시): 맨 위 `product/`·`ax-agent/`·`examples/`·`check/`·`.github/`·`wiki/`·`goals/`, 지도 `python3 check/relayout.py --map`. **min(병합 때):** Vercel 프로젝트 루트를 `face` → `product/face`로 바꾼다(그 전까지 이 브랜치 미리보기 빌드는 실패할 수 있다). 원본 worktree의 추적 안 되는 Supabase 링크 상태 폴더(`.temp`, 옛 자리 그대로 남는다)는 `product/db/supabase/.temp`로 옮긴다(`product/bin/guildops-wire-db`가 거기서 읽는다). 갈래 A·C는 이 브랜치와 합친 뒤 `python3 check/relayout.py --rewrite <자기 파일…>`과 `--check`(`goals/streams/README.md` 9). **min:** 세 게임 패치 요일·시각(`product/face/lib/games/calendar.js`, 없으면 월요일 00:00 KST로 계산하고 미확인 표시). 2026-11-27 min 지시로 이 갈래는 Grok 위임 없이 감독 세션이 직접 구현한다. 다음 손 순서: B3 시트 결과 고정 자리, B4 작업·오류 화면, B5 CSV, B6 임시 사진·내판가 칸·메모 날짜. B1b 새 보상 기록 → 길드 계산 정의 기록 탭 → 엔진 재계산 → 초안 금액(`goals/plans/v3-b1b-record-to-sheet-calc.md`)은 ax-agent(갈래 A)가 끝난 뒤(min). 원격 SQL 023–029 적용·배포·병합은 min이 말할 때.
 
 ## PR 확인
 
@@ -41,12 +41,12 @@ python3 check/check_mapping_proposal.py
 
 ## 작업 순서
 
-1. `AGENTS.md`, `wiki/INDEX.md`, 기획·설계 현재본(`sources/vision/PURPOSE.md`, `sources/docs/DASHBOARD_SPEC.md`, `sources/docs/SHEET_MERGE.md`, `goals/v0.7-direction.md`), 이 파일, `STATUS.md`를 읽는다.
+1. `AGENTS.md`, `wiki/INDEX.md`, 기획·설계 현재본(`wiki/sources/vision/PURPOSE.md`, `wiki/sources/docs/DASHBOARD_SPEC.md`, `wiki/sources/docs/SHEET_MERGE.md`, `goals/v0.7-direction.md`), 이 파일, `STATUS.md`를 읽는다.
 2. 손댈 계약, 모델 컨텍스트, 스킬을 읽는다.
-3. `schema/draft/schema.sql`과 `adapters/`는 로컬 초안이다. min 승인 없이 확정본으로 바꾸지 않는다.
-4. 게임별 동작은 `adapters/zeus`, `adapters/lordsnine`, `adapters/hit2`에 둔다. 데이터베이스는 하나다.
-5. 금액 계산은 `service/pipeline.py`의 균등 분배만 새 이벤트에 쓴다. 매핑 제안은 금액을 승인하지 않는다.
-6. `sources/docs/SERVICE_GAPS.md`의 항목은 그 항목을 구현하는 변경에서만 닫는다. 로컬 화면과 테스트 세션은 그 격차를 닫지 않는다.
+3. `examples/db/draft/schema.sql`과 `examples/adapters/`는 로컬 초안이다. min 승인 없이 확정본으로 바꾸지 않는다.
+4. 게임별 동작은 `examples/adapters/zeus`, `examples/adapters/lordsnine`, `examples/adapters/hit2`에 둔다. 데이터베이스는 하나다.
+5. 금액 계산은 `product/service/pipeline.py`의 균등 분배만 새 이벤트에 쓴다. 매핑 제안은 금액을 승인하지 않는다.
+6. `wiki/sources/docs/SERVICE_GAPS.md`의 항목은 그 항목을 구현하는 변경에서만 닫는다. 로컬 화면과 테스트 세션은 그 격차를 닫지 않는다.
 7. 문서만 바뀌어도 `CHANGELOG.md`, `wiki/status.md`, `wiki/decisions.md`, `wiki/versions.md`를 같은 변경에서 고친다.
 
 ## 외부 연결

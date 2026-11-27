@@ -391,7 +391,7 @@ $$;
         self.assertEqual(self.mod.hardening_reasons(sql), [])
 
     def _content_kind_sql(self) -> str:
-        return (ROOT / "schema" / "v07" / "023_content_kind.sql").read_text(encoding="utf-8")
+        return (ROOT / "product" / "db" / "v07" / "023_content_kind.sql").read_text(encoding="utf-8")
 
     def test_shipped_content_kind_sql_has_no_reasons(self):
         self.assertEqual(self.mod.content_kind_reasons(self._content_kind_sql()), [])
@@ -418,7 +418,7 @@ $$;
         self.assertIn("participation_roster_not_staff_only", self.mod.content_kind_reasons(sql))
 
     def _roster_sql(self) -> str:
-        return (ROOT / "schema" / "v07" / "024_roster_states.sql").read_text(encoding="utf-8")
+        return (ROOT / "product" / "db" / "v07" / "024_roster_states.sql").read_text(encoding="utf-8")
 
     def test_shipped_roster_sql_has_no_reasons(self):
         self.assertEqual(self.mod.roster_state_reasons(self._roster_sql()), [])
@@ -442,7 +442,7 @@ $$;
         self.assertIn("roster_candidates_not_staff_only", self.mod.roster_state_reasons(sql))
 
     def _bank_sql(self) -> str:
-        return (ROOT / "schema" / "v07" / "025_personal_bank.sql").read_text(encoding="utf-8")
+        return (ROOT / "product" / "db" / "v07" / "025_personal_bank.sql").read_text(encoding="utf-8")
 
     def test_shipped_bank_sql_has_no_reasons(self):
         self.assertEqual(self.mod.personal_bank_reasons(self._bank_sql()), [])

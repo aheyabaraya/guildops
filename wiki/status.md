@@ -1,11 +1,12 @@
 # 위키 상태
 
-갱신: 파운데이션 `0.3.1`. 목적과 분리된 구현 상태는 `STATUS.md`와 같다. 문서 지도는 `wiki/INDEX.md`다. 끝난 플랜은 `goals/archive/`다. `ax-guildops`에 `public` 표가 있다. v0.7 테넌트 SQL은 `schema/v07/`이다. 기본 `serve`는 SQLite다. `serve --remote`는 DualConn이다. 조회는 캐시, 쓰기는 원격이다.
+갱신: 파운데이션 `0.3.1`. 목적과 분리된 구현 상태는 `STATUS.md`와 같다. 문서 지도는 `wiki/INDEX.md`다. 끝난 플랜은 `goals/archive/`다. `ax-guildops`에 `public` 표가 있다. v0.7 테넌트 SQL은 `product/db/v07/`이다. 기본 `serve`는 SQLite다. `serve --remote`는 DualConn이다. 조회는 캐시, 쓰기는 원격이다.
 
 ## 있는 것
 
-- 3차 갈래 B(`feat/v3-b-platform`): B1 공동 콘텐츠 보상(D84) — 보상 등록의 `보탐 | 공성` 선택, 같은 흐름·같은 계산 경로, 배지, `023_content_kind.sql`(원격 미적용). B1c 참여 기록(총무 `명단 기록`·구성원 `참여 내역`). B1d 명단 작성 중·확정과 신규 인원 총무 승인. B2 개인 은행·출금 요청·처리함·사후 확인. 생성 문서(`sources/docs/generated/`)와 첫 CI(`.github/workflows/docs.yml`). B1b는 ax-agent 완료 뒤. 남은 B 플랜은 `goals/plans/v3-b2…b6`.
-- 2차 브랜치 `feat/v2-sheet-fidelity`(초안 PR #18). 정지점 하나·결정론 순차 흐름. D71–D78 채택. F0 전수 조사 도구(`service/sheet_inventory.py`, 하네스 스키마 `sheet_inventory.schema.json`, work_unit `sheet_inventory`)와 세 워크북 결과(개수만, `wiki/findings.md`). F1a 엔진·검사기(틀린 칸 0, 미지원·비교 불가 남음). F1c 구글 정답 벡터 fail 0, 엄격 관문(히트2 통과, 두 워크북은 없는 탭 참조로 막힘). F2a 계산 정의·로컬 저장·부분 재계산(사슬 검사 PASS). 세 워크북 엄격 관문 PASS. F4 살림·조합·버림 분류(모델 제안)와 정지점 확인 화면(로컬). 세 길드 분류 에이전트 검토로 확정(D82). 머리글 가림 허용 목록. F4e 추적 파일의 작업시트 탭 이름에서 개인 이름 접두를 뺐다(`name_contains`, 검사 `test_repo_has_no_known_nickname_tabname`).
+- 2026-11-27 폴더 이동(min 지시): 맨 위가 곧 묶음 — `product/`(face·service·db·bin), `ax-agent/`(feature-context·mcp·skills 포함), `examples/`, `check/`, `.github/`, `wiki/`(sources 포함), `goals/`. 지도·검사 `check/relayout.py`, CI가 옛 경로를 막는다. Vercel 루트 변경은 병합 때.
+- 3차 갈래 B(`feat/v3-b-platform`): B1 공동 콘텐츠 보상(D84) — 보상 등록의 `보탐 | 공성` 선택, 같은 흐름·같은 계산 경로, 배지, `023_content_kind.sql`(원격 미적용). B1c 참여 기록(총무 `명단 기록`·구성원 `참여 내역`). B1d 명단 작성 중·확정과 신규 인원 총무 승인. B2 개인 은행·출금 요청·처리함·사후 확인. 생성 문서(`wiki/sources/docs/generated/`)와 첫 CI(`.github/workflows/docs.yml`). B1b는 ax-agent 완료 뒤. 남은 B 플랜은 `goals/plans/v3-b2…b6`.
+- 2차 브랜치 `feat/v2-sheet-fidelity`(초안 PR #18). 정지점 하나·결정론 순차 흐름. D71–D78 채택. F0 전수 조사 도구(`product/service/sheet_inventory.py`, 하네스 스키마 `sheet_inventory.schema.json`, work_unit `sheet_inventory`)와 세 워크북 결과(개수만, `wiki/findings.md`). F1a 엔진·검사기(틀린 칸 0, 미지원·비교 불가 남음). F1c 구글 정답 벡터 fail 0, 엄격 관문(히트2 통과, 두 워크북은 없는 탭 참조로 막힘). F2a 계산 정의·로컬 저장·부분 재계산(사슬 검사 PASS). 세 워크북 엄격 관문 PASS. F4 살림·조합·버림 분류(모델 제안)와 정지점 확인 화면(로컬). 세 길드 분류 에이전트 검토로 확정(D82). 머리글 가림 허용 목록. F4e 추적 파일의 작업시트 탭 이름에서 개인 이름 접두를 뺐다(`name_contains`, 검사 `test_repo_has_no_known_nickname_tabname`).
 - 2026-11-26 2차 방향 `goals/v2-sheet-fidelity.md`(미실행). D70 임시 사진 보관 채택.
 - UI-15b 입찰 간소화와 확정 시 경매 자동 열기(`goals/plans/ui-15b-bid-simplify-and-hours.md`)는 자동 테스트까지 통과했다. 시각 확인은 미완료다.
 - UI-15a 기타메모 묶음·시트 넣기·전투력 문구 정리(`goals/plans/ui-15a-memo-intake-power-cleanup.md`)는 자동 테스트까지 통과했다. 시각 확인은 미완료다.
@@ -22,7 +23,7 @@
 - UI-06 은행관리에서 잔액·잔여·확정 분배와 정산 상세를 합성 화면으로 확인했다.
 
 - 2026-11-25 화면 업데이트 기준선. 합성 25개 화면을 1440px, 1024px, 375px의 라이트·다크에서 캡처했다. 실행 순서는 `goals/ui-redesign-master.md`다.
-- 화면 UI-02에서 라이트·다크의 버튼과 상태 대비, 포커스 및 좁은 화면의 터치 높이를 적용했다. 공통 컴포넌트는 `face/components/ui/`에 있다.
+- 화면 UI-02에서 라이트·다크의 버튼과 상태 대비, 포커스 및 좁은 화면의 터치 높이를 적용했다. 공통 컴포넌트는 `product/face/components/ui/`에 있다.
 - 화면 UI-03에서 데스크톱 사이드바와 위치·기간 표시를 구성했다. 모바일의 하단 네 탭과 권한별 상단 메뉴를 합성 화면에서 확인했다.
 - 화면 UI-04에서 내 현황의 잔액·확정 몫, 참여·입찰, 은행 활동을 배치했다. 합성 375px 화면에서 기간을 보존한 입찰 링크를 확인했다.
 - 화면 UI-05에서 명단의 화면 내 검색·클래스 선택과 캐릭터 상세, 읽기 전용 원본 보기를 적용했다.
@@ -31,23 +32,23 @@
 - 2026-11-24 플랜 20b: Next 면 `/g/[guild]`는 `faceRead` 한 번, 영역 이동은 `next/link`, 함수 지역 `sin1`, 쓰기 뒤 길드 캐시 무효화. D68은 기존 줄이다.
 - 2026-11-24 v0.7 플랜 13–19 완료: 세션 권한, 관리자 사용량, 분배 방식 함수, 스샷 읽기, 입찰·추첨, 계산 역할 시트 넣기(D67). 배포 https://guildops-gray.vercel.app (합성 데모).
 
-- 2026-11-24 v0.7 방향 추가본과 D50–D62. 열린 목표 `goals/v0.7-direction.md`(플랜 13–19). 화면 설계 `sources/docs/SCREEN_DESIGN.md`(채택)와 목업 `sources/references/screen-design-v0.7.html`(합성). 플랜 14가 `face/`를 그 화면에 맞췄다. DB 테넌트 설계 `sources/docs/DB_TENANCY_v0.7.md`. 구현 위임 진입점 `./bin/grok-implement`(D60). 새 레퍼런스 `sources/references/UX_REFERENCES_v0.7.md`.
+- 2026-11-24 v0.7 방향 추가본과 D50–D62. 열린 목표 `goals/v0.7-direction.md`(플랜 13–19). 화면 설계 `wiki/sources/docs/SCREEN_DESIGN.md`(채택)와 목업 `wiki/sources/references/screen-design-v0.7.html`(합성). 플랜 14가 `product/face/`를 그 화면에 맞췄다. DB 테넌트 설계 `wiki/sources/docs/DB_TENANCY_v0.7.md`. 구현 위임 진입점 `./product/bin/grok-implement`(D60). 새 레퍼런스 `wiki/sources/references/UX_REFERENCES_v0.7.md`.
 
 - v0.4 설계서와 목적 원고, v0.5 면 추가본, v0.6 스택 추가본. 덮어 쓰지 않음
-- 열린 플랜 `goals/v0.7-direction.md`. 플랜 10 로컬 Next 면은 `face/`. 11 JSON은 들어왔다. 12 SQL 함수는 플랜 16에 합쳤다
-- 목적 `sources/vision/PURPOSE.md`, 지금 숫자 `STATUS.md`, 다음 손 `NEXT.md`, 작업 방법 `AGENTS.md`
+- 열린 플랜 `goals/v0.7-direction.md`. 플랜 10 로컬 Next 면은 `product/face/`. 11 JSON은 들어왔다. 12 SQL 함수는 플랜 16에 합쳤다
+- 목적 `wiki/sources/vision/PURPOSE.md`, 지금 숫자 `STATUS.md`, 다음 손 `NEXT.md`, 작업 방법 `AGENTS.md`
 - 매핑 제안 계약 `0.1.0-unapproved`와 `python3 check/check_mapping_proposal.py`
 - PR 문서·버전 검사 `python3 check/check_pr_docs.py`
 - 합성 시트 어댑터, 매핑 승인, 균등 분배 원장, 길드 범위 조회
 - 7일 대시보드와 칸 요약 챗봇. 시트는 연결·기록 POST만. 전투력은 스펙 필드
 - 시트 MCP 넷. 원장 반영 도구 없음. 검사는 합성 시트
-- 세션 묶음 `ax-agent/sessions/service-face-v0.5/`. `serve`는 그래프를 호출하지 않음
-- 제품 팩 `model-context/features/`, 노드 팩 `ax-agent/model-context/`
-- `ax-guildops` 공개 스키마 표 26개, RLS, 합성 시드. DualConn. v0.7 테넌트 SQL `schema/v07/`(플랜 16a, 묶음 UUID·하위 bigint·복합 외래키)
-- 칸 규격 `sources/docs/DASHBOARD_SPEC.md`, 병합 `sources/docs/SHEET_MERGE.md`
-- 지금 동작 `sources/docs/FUNCTIONAL_SPEC.md`, `sources/docs/REQUIREMENTS.md`, `sources/docs/ARCHITECTURE.md`. 로컬 확인 주소와 DualConn·표 묶음 다이어그램이 있다
-- 문서 원본은 `sources/`. 매핑 계약은 `model-context/contracts/`. 어댑터는 게임 패키지와 그 `test/`
-- 로컬 Next 면은 내 현황 메인과 길드관리·은행관리·기타메모다. 기간은 1일·7일·1달이다. 분류와 화면 JSON 진입점이 있다. 라이브 면은 `var/`를 읽는다. 테스트 면은 합성이다. 배포 쿠키 `__Host-go_session`(로컬 `go_session`, 14일)과 초대 확인 POST, 데모 길드 읽기는 플랜 15a·21b. postgres 트랜잭션은 `guildops_app` 역할로 RLS를 탄다(15a2, `005_app_role.sql`은 저장소에만). 데이터 층은 `face/lib/data/`. 서비스 관리자만 `/admin/usage`를 본다(15b). SQL 분배와 게임 프로필 시드는 플랜 16(`007`/`008`은 이 변경에서 원격 적용하지 않았다). 스크린샷 읽기는 플랜 17(`009`는 저장소에만). 새 D##는 없다.
+- 세션 묶음 `examples/ax-agent/sessions/service-face-v0.5/`. `serve`는 그래프를 호출하지 않음
+- 제품 팩 `ax-agent/feature-context/features/`, 노드 팩 `ax-agent/model-context/`
+- `ax-guildops` 공개 스키마 표 26개, RLS, 합성 시드. DualConn. v0.7 테넌트 SQL `product/db/v07/`(플랜 16a, 묶음 UUID·하위 bigint·복합 외래키)
+- 칸 규격 `wiki/sources/docs/DASHBOARD_SPEC.md`, 병합 `wiki/sources/docs/SHEET_MERGE.md`
+- 지금 동작 `wiki/sources/docs/FUNCTIONAL_SPEC.md`, `wiki/sources/docs/REQUIREMENTS.md`, `wiki/sources/docs/ARCHITECTURE.md`. 로컬 확인 주소와 DualConn·표 묶음 다이어그램이 있다
+- 문서 원본은 `wiki/sources/`. 매핑 계약은 `ax-agent/feature-context/contracts/`. 어댑터는 게임 패키지와 그 `test/`
+- 로컬 Next 면은 내 현황 메인과 길드관리·은행관리·기타메모다. 기간은 1일·7일·1달이다. 분류와 화면 JSON 진입점이 있다. 라이브 면은 `var/`를 읽는다. 테스트 면은 합성이다. 배포 쿠키 `__Host-go_session`(로컬 `go_session`, 14일)과 초대 확인 POST, 데모 길드 읽기는 플랜 15a·21b. postgres 트랜잭션은 `guildops_app` 역할로 RLS를 탄다(15a2, `005_app_role.sql`은 저장소에만). 데이터 층은 `product/face/lib/data/`. 서비스 관리자만 `/admin/usage`를 본다(15b). SQL 분배와 게임 프로필 시드는 플랜 16(`007`/`008`은 이 변경에서 원격 적용하지 않았다). 스크린샷 읽기는 플랜 17(`009`는 저장소에만). 새 D##는 없다.
 - 채택 D14–D62. D26 한 시트 UI는 철회. D46 종이색은 철회. D47 캡처 구역은 철회(D57). D48은 Next 서버 경로와 입장. D49는 총무가 초안을 만들지 않고, 시트가 없으면 이 시스템에 참석을 적고, 시트가 있으면 로컬 워크북을 이 시스템으로 옮긴다. D44는 Next 면·SQL 정산·Python 어댑터. D45는 몫·은행·챗봇 / 명단 본문 / 줄 목록, 데스크톱 웹.
 - 비공개 소스 원격 `https://github.com/aheyabaraya/guildops`
 
@@ -62,7 +63,7 @@
 - Discord 멤버십 단위 RLS
 - `dashboard_view` JSON 진입점
 - 로고와 토스 SDK는 가져오지 않는다
-- `docs/review/` 보드, `service/ui.py` — 현재 트리에 없음
+- `docs/review/` 보드, `product/service/ui.py` — 현재 트리에 없음
 
 ## 다음으로 미룬 일
 

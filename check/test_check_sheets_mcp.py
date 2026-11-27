@@ -42,7 +42,7 @@ class SheetsMcpCheckTest(unittest.TestCase):
         self.assertIn("posting: refused", result.stdout)
 
     def test_posting_tool_in_schema_is_rejected(self):
-        schema = json.loads((ROOT / "mcp" / "sheets.json").read_text(encoding="utf-8"))
+        schema = json.loads((ROOT / "ax-agent" / "mcp" / "sheets.json").read_text(encoding="utf-8"))
         broken = copy.deepcopy(schema)
         broken["tools"].append({"name": "post_ledger", "description": "no"})
         reasons = self.mod.evaluate(broken)

@@ -20,7 +20,7 @@ PAGES = (
 )
 MERMAID = "https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"
 
-CSS = """/* GuildOps generated docs. Tokens follow sources/references/ui-redesign/DESIGN_SPEC.md.
+CSS = """/* GuildOps generated docs. Tokens follow wiki/sources/references/ui-redesign/DESIGN_SPEC.md.
    Layout: sticky page bar, one reading column; tables and diagrams scroll in their own box. */
 :root {
   --bg: #F5F6F8; --surface: #FFFFFF; --nav: #ECEEF2; --surface2: #F0F2F5; --line: #E3E6EB;
@@ -169,7 +169,7 @@ def index_page(data: dict) -> str:
 <section>
   <div class="eyebrow">생성 문서 · 코드에서 만듦</div>
   <h1>GuildOps 설계 문서</h1>
-  <p class="lede">이 사이트는 지금 코드에서 만든다. 화면·경로·작업은 <code>face/</code>, DB는 <code>schema/v07/*.sql</code>, 흐름은 <code>sources/docs/flows.json</code>을 코드와 대조한 결과다. 이유와 규칙 문장은 <code>sources/docs/FUNCTIONAL_SPEC.md</code>·<code>ARCHITECTURE.md</code>, 결정은 <code>wiki/decisions.md</code>.</p>
+  <p class="lede">이 사이트는 지금 코드에서 만든다. 화면·경로·작업은 <code>product/face/</code>, DB는 <code>product/db/v07/*.sql</code>, 흐름은 <code>wiki/sources/docs/flows.json</code>을 코드와 대조한 결과다. 이유와 규칙 문장은 <code>wiki/sources/docs/FUNCTIONAL_SPEC.md</code>·<code>ARCHITECTURE.md</code>, 결정은 <code>wiki/decisions.md</code>.</p>
 </section>
 <section class="stats">{stat_html}</section>
 <section><div class="cards">{card_html}</div></section>
@@ -184,7 +184,7 @@ def index_page(data: dict) -> str:
 </section>
 <section class="box">
   <h2>관리 규칙</h2>
-  <div class="rule"><p><code>python3 check/docgen.py --write</code>로 다시 만들고 <code>sources/docs/generated/</code>를 같이 커밋한다. 경로·영역·작업·SQL·폴더가 바뀌면 <code>flows.json</code>·<code>tree-notes.json</code>도 고친다.</p></div>
+  <div class="rule"><p><code>python3 check/docgen.py --write</code>로 다시 만들고 <code>wiki/sources/docs/generated/</code>를 같이 커밋한다. 경로·영역·작업·SQL·폴더가 바뀌면 <code>flows.json</code>·<code>tree-notes.json</code>도 고친다.</p></div>
   <p>PR: CI가 생성 문서가 코드와 다르면 실패시킨다. 통합 브랜치(<code>main</code>, 기준 브랜치)에 들어가면 CI가 다시 만들어 봇 커밋한다. 근거: <code>AGENTS.md</code> PR 확인 5번과 "최종 반영" 절, <code>.github/workflows/docs.yml</code>.</p>
 </section>
 """
@@ -222,7 +222,7 @@ def functional_page(data: dict) -> str:
     )
     total = sum(len(t["names"]) for t in tests)
     body = f"""
-<section><div class="eyebrow">생성 · face/lib/query.js, face/app</div><h1>기능 지도</h1>
+<section><div class="eyebrow">생성 · product/face/lib/query.js, product/face/app</div><h1>기능 지도</h1>
 <p class="lede">누가 어떤 화면을 열고 어떤 작업을 할 수 있는지. 역할은 경로 코드에 적힌 값이다.</p></section>
 <section class="box"><h2>영역과 역할</h2><div class="scroll"><table><thead><tr><th>영역</th><th>이름</th><th>구성원</th><th>총무</th><th>승인자</th></tr></thead><tbody>{area_rows}</tbody></table></div>
 <p class="muted">기간: {e(", ".join(p["label"] for p in q["periods"]))}</p></section>
@@ -261,7 +261,7 @@ def flows_page(data: dict, flow_mermaid) -> str:
             + f'<div class="scroll"><table><thead><tr><th class="num">#</th><th>누가</th><th>화면·호출</th><th>하는 일</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div></section>'
         )
     body = f"""
-<section><div class="eyebrow">생성 · sources/docs/flows.json ↔ 코드</div><h1>유저 플로우</h1>
+<section><div class="eyebrow">생성 · wiki/sources/docs/flows.json ↔ 코드</div><h1>유저 플로우</h1>
 <p class="lede">단계가 가리키는 영역·탭·경로·작업은 생성할 때 코드와 대조한다. 그 역할이 할 수 없는 단계가 있으면 CI가 실패한다. 점선 <b>또는</b>은 앞 단계 대신, 점선만 있는 단계는 건너뛸 수 있다.</p>
 <nav class="toc">{toc}</nav></section>
 <section class="box"><h2>한눈에</h2><p class="muted">흐름마다 한 줄. 상자는 같은 역할이 이어서 하는 단계 묶음이고, 화살표는 다음 사람에게 넘어가는 지점이다. 색: 구성원 파랑 · 총무 갈색 · 승인자 초록.</p>{mermaid_block(data["flows_overview"])}</section>
@@ -340,7 +340,7 @@ def db_page(data: dict, domains) -> str:
         for t in sorted(db["triggers"], key=lambda t: (t["table"], t["name"]))
     )
     body = f"""
-<section><div class="eyebrow">생성 · schema/v07/*.sql 최종 상태</div><h1>DB 아키텍처</h1>
+<section><div class="eyebrow">생성 · product/db/v07/*.sql 최종 상태</div><h1>DB 아키텍처</h1>
 <p class="lede">Supabase <code>ax-guildops</code>의 <code>guildops_v07</code>. 번호 순서로 읽고 뒤 파일의 alter·create or replace·drop을 반영했다. 저장소 SQL 기준이며 원격 적용 여부는 <code>STATUS.md</code>. 표 {len(tables)} · 함수 {len(db['functions'])}(앱 실행 {len(db['grants'])}) · 트리거 {len(db['triggers'])}.</p>
 <nav class="toc">{toc}<a href="#fn">함수</a><a href="#trg">트리거</a></nav></section>
 <section class="box"><h2>한눈에</h2><p class="muted">상자는 영역(표 묶음), 화살표는 아래 영역의 표가 위 영역의 표를 참조한다는 뜻이고 숫자는 외래키 수다.</p>{mermaid_block(data["db_overview"])}</section>
@@ -369,8 +369,8 @@ def tree_page(data: dict) -> str:
     )
     root_files = "".join(f"<li><code>{e(f)}</code></li>" for f in files if "/" not in f)
     body = f"""
-<section><div class="eyebrow">생성 · git ls-files + sources/docs/tree-notes.json</div><h1>코드 트리</h1>
-<p class="lede">파일 {len(files)}개. 사람이 보기 쉽게 묶음으로 보인다. 실제 경로는 그대로이고, <code>[루트 폴더]</code>는 다른 폴더 아래에 보이지만 실제로는 저장소 바로 아래에 있다는 뜻이다. 설명이 없거나 어느 묶음에도 없는 폴더가 생기면 CI가 실패한다.</p></section>
+<section><div class="eyebrow">생성 · git ls-files + wiki/sources/docs/tree-notes.json</div><h1>코드 트리</h1>
+<p class="lede">파일 {len(files)}개. 맨 위 폴더가 곧 묶음이다: <code>product/</code> 제품, <code>ax-agent/</code> AX 에이전트, <code>examples/</code> 예시·합성 자료, <code>check/</code>·<code>.github/</code> 검사·CI, <code>wiki/</code> 문서, <code>goals/</code> 플랜. 설명이 없거나 순서에 없는 맨 위 폴더가 생기면 CI가 실패한다.</p></section>
 <section class="box"><pre class="tree">{e(chr(10).join(data["tree_text"]))}</pre></section>
 {tables}
 <section class="box"><h2>루트 파일</h2><ul>{root_files}</ul></section>

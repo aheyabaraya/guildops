@@ -12,7 +12,7 @@ GUILD = ROOT.parent
 if str(GUILD) not in sys.path:
     sys.path.insert(0, str(GUILD))
 
-from service.triage import (  # noqa: E402
+from product.service.triage import (  # noqa: E402
     DECISIONS,
     DISCARD_REASON_VALUES,
     FEATURE_PARTS,

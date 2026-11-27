@@ -5,7 +5,7 @@
 ## Parallel-run contract
 
 - Create only the new files listed; edit only the listed existing files.
-- Do not edit docs, `service/v07_apply.py`, auction/bids files, `schema/v07/010_*`–`013_*`.
+- Do not edit docs, `product/service/v07_apply.py`, auction/bids files, `product/db/v07/010_*`–`013_*`.
 - Never read `var/`, real workbooks, screenshots, `.env*`, tokens. Synthetic xlsx built in tests only. No remote SQL, no commit/push/deploy.
 
 ## Concept
@@ -46,21 +46,21 @@ Only references to tab names that exist in the workbook create edges.
 
 | File | Content |
 | --- | --- |
-| `face/lib/intake/calc_graph.js` | `buildCalcGraph(tabs)` → `{edges: [{from, to}], perTab: {name: {formula_cells, literal_cells, numeric_cells, refs:[], flags:[]}}}`; `classifyCalcRoles(tabs, rules)` → array of the output objects above |
-| `face/lib/intake/calc_graph.test.mjs` | vectors below + reference-pattern unit tests |
+| `product/face/lib/intake/calc_graph.js` | `buildCalcGraph(tabs)` → `{edges: [{from, to}], perTab: {name: {formula_cells, literal_cells, numeric_cells, refs:[], flags:[]}}}`; `classifyCalcRoles(tabs, rules)` → array of the output objects above |
+| `product/face/lib/intake/calc_graph.test.mjs` | vectors below + reference-pattern unit tests |
 | `ax-agent/calc_graph.py` | same algorithm in Python for the ax-agent path (reads the same `ax-agent/intake_rules.json`) |
 | `ax-agent/test_calc_graph.py` | same vectors |
 | `ax-agent/calc_vectors.json` | shared vectors, both test files read it |
-| `schema/v07/014_sheet_tab_calc_role.sql` | `alter table guildops_v07.sheet_tabs add column if not exists calc_role text check (calc_role in ('input','result','ledger','none')), add column if not exists bank_tab text, add column if not exists feeds text[] not null default '{}', add column if not exists fed_by text[] not null default '{}', add column if not exists evidence text[] not null default '{}', add column if not exists flags text[] not null default '{}';` (keep the immutability trigger: these columns are written once at insert) |
+| `product/db/v07/014_sheet_tab_calc_role.sql` | `alter table guildops_v07.sheet_tabs add column if not exists calc_role text check (calc_role in ('input','result','ledger','none')), add column if not exists bank_tab text, add column if not exists feeds text[] not null default '{}', add column if not exists fed_by text[] not null default '{}', add column if not exists evidence text[] not null default '{}', add column if not exists flags text[] not null default '{}';` (keep the immutability trigger: these columns are written once at insert) |
 
 ## Existing files you edit
 
 - `ax-agent/intake_rules.json`: add `"ledger_any": ["입출금", "거래내역", "분배금", "지원", "지급", "창고"]`, `"input_any": ["참여", "출석", "보스", "전리품", "루팅", "보탐 내역", "미거래", "내판", "전투력", "명단", "가중", "비율"]`, `"result_any": ["정산", "포인트", "참여율", "참여 횟수", "현황판", "총괄"]`, `"memo_any": [the current memo keywords]`. Keep `version` bumped to `intake-rules-v2`. Keep the old `rules` array for backward compatibility; `classify_any` / `classifyTabs` keep working.
-- `face/app/g/[guild]/intake/route.js`: after parsing, call `classifyCalcRoles` instead of name-only classification; persist the new fields.
-- `face/lib/data/intake-fixture.js`, `face/lib/data/intake-postgres.js`: store/return the new fields.
-- `face/components/IntakeScreen.js` (+ its CSS module): show three groups — **"계산에 쓰는 시트"** (input + ledger), **"계산 결과 시트 (검산)"** (result), **"계산과 무관한 시트"** (none) — each row: tab name, area chip (editable), small evidence line such as "정산내역이 이 탭을 읽어요" / "수식 38칸" / "이름: 메모", and a `name_conflict` badge "이름은 메모인데 계산에 쓰여요". Counter "자리 없는 탭 N개" and disabled "넣어요" unchanged.
-- `face/components/SourceTabs.js`: show the calc role badge per tab.
-- `service/test_face_intake.py`: add tests (below). Do not rename existing helpers (`post_multipart_status`).
+- `product/face/app/g/[guild]/intake/route.js`: after parsing, call `classifyCalcRoles` instead of name-only classification; persist the new fields.
+- `product/face/lib/data/intake-fixture.js`, `product/face/lib/data/intake-postgres.js`: store/return the new fields.
+- `product/face/components/IntakeScreen.js` (+ its CSS module): show three groups — **"계산에 쓰는 시트"** (input + ledger), **"계산 결과 시트 (검산)"** (result), **"계산과 무관한 시트"** (none) — each row: tab name, area chip (editable), small evidence line such as "정산내역이 이 탭을 읽어요" / "수식 38칸" / "이름: 메모", and a `name_conflict` badge "이름은 메모인데 계산에 쓰여요". Counter "자리 없는 탭 N개" and disabled "넣어요" unchanged.
+- `product/face/components/SourceTabs.js`: show the calc role badge per tab.
+- `product/service/test_face_intake.py`: add tests (below). Do not rename existing helpers (`post_multipart_status`).
 
 ## Vectors (synthetic workbook built in tests with exceljs)
 
@@ -90,7 +90,7 @@ Also: a workbook with **no formulas at all** and names `시트1`, `시트2` → 
 
 ```sh
 cd face && npm install && node --test lib/ && cd ..
-python3 -m unittest ax-agent.test_calc_graph ax-agent.test_classify_any ax-agent.test_classify_frame service.test_face_intake
+python3 -m unittest ax-agent.test_calc_graph ax-agent.test_classify_any ax-agent.test_classify_frame product.service.test_face_intake
 python3 check/check_v07_schema.py
 ```
 

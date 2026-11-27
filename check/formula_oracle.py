@@ -12,14 +12,14 @@ from xml.sax.saxutils import escape
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-CASES_PATH = ROOT / "ax-agent" / "oracle" / "cases.json"
-CASES_V2_PATH = ROOT / "ax-agent" / "oracle" / "cases_v2.json"
-CASES_V3_PATH = ROOT / "ax-agent" / "oracle" / "cases_v3.json"
-CASES_V4_PATH = ROOT / "ax-agent" / "oracle" / "cases_v4.json"
-DEFAULT_ORACLE = ROOT / "ax-agent" / "oracle" / "google_oracle.json"
-DEFAULT_ORACLE_V2 = ROOT / "ax-agent" / "oracle" / "google_oracle_v2.json"
-DEFAULT_ORACLE_V3 = ROOT / "ax-agent" / "oracle" / "google_oracle_v3.json"
-DEFAULT_ORACLE_V4 = ROOT / "ax-agent" / "oracle" / "google_oracle_v4.json"
+CASES_PATH = ROOT / "examples" / "ax-agent" / "oracle" / "cases.json"
+CASES_V2_PATH = ROOT / "examples" / "ax-agent" / "oracle" / "cases_v2.json"
+CASES_V3_PATH = ROOT / "examples" / "ax-agent" / "oracle" / "cases_v3.json"
+CASES_V4_PATH = ROOT / "examples" / "ax-agent" / "oracle" / "cases_v4.json"
+DEFAULT_ORACLE = ROOT / "examples" / "ax-agent" / "oracle" / "google_oracle.json"
+DEFAULT_ORACLE_V2 = ROOT / "examples" / "ax-agent" / "oracle" / "google_oracle_v2.json"
+DEFAULT_ORACLE_V3 = ROOT / "examples" / "ax-agent" / "oracle" / "google_oracle_v3.json"
+DEFAULT_ORACLE_V4 = ROOT / "examples" / "ax-agent" / "oracle" / "google_oracle_v4.json"
 NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 PKG = "http://schemas.openxmlformats.org/package/2006/relationships"
@@ -158,7 +158,7 @@ def cmd_build(out: Path, cases_path: Path = CASES_PATH) -> int:
 
 
 def _cache_to_expect(item: dict):
-    from service.formula.values import ExcelError, as_python_number, is_number
+    from product.service.formula.values import ExcelError, as_python_number, is_number
 
     if not item.get("has_cache"):
         return ""
@@ -190,7 +190,7 @@ def _cache_to_expect(item: dict):
 
 
 def _is_spill_item(item: dict) -> bool:
-    from service.sheet_fidelity import SPILL_LITERAL, dummy_literal, unwrap_formula
+    from product.service.sheet_fidelity import SPILL_LITERAL, dummy_literal, unwrap_formula
 
     formula = item.get("formula") or ""
     if not formula:
@@ -235,7 +235,7 @@ def _trim_block(grid: list[list]):
 
 
 def _block_expect(cells: dict, col: int, row: int, next_row: int):
-    from service.formula.values import a1
+    from product.service.formula.values import a1
 
     height = max(1, next_row - row)
     width = MAX_ARRAY
@@ -263,8 +263,8 @@ def _block_expect(cells: dict, col: int, row: int, next_row: int):
 
 
 def cmd_extract(xlsx: Path, out: Path, cases_path: Path = CASES_PATH) -> int:
-    from service.formula.values import parse_a1
-    from service.sheet_fidelity import dummy_literal, read_xlsx, unwrap_formula
+    from product.service.formula.values import parse_a1
+    from product.service.sheet_fidelity import dummy_literal, read_xlsx, unwrap_formula
 
     data = load_cases(cases_path)
     cases = assign_case_cells(list(data.get("cases") or []))
@@ -311,7 +311,7 @@ def cmd_extract(xlsx: Path, out: Path, cases_path: Path = CASES_PATH) -> int:
 
 
 def _expect_cache(expect):
-    from service.formula.values import ExcelError
+    from product.service.formula.values import ExcelError
 
     if expect == "" or expect is None:
         return "", "string"
@@ -327,13 +327,13 @@ def _expect_cache(expect):
 
 
 def _empty_like(value) -> bool:
-    from service.formula.values import is_blank, is_empty_string
+    from product.service.formula.values import is_blank, is_empty_string
 
     return is_blank(value) or is_empty_string(value) or value is None or value == ""
 
 
 def _array_match(got_shape, expect_array) -> bool:
-    from service.formula.values import is_number, numbers_equal
+    from product.service.formula.values import is_number, numbers_equal
 
     if len(got_shape) != len(expect_array):
         return False
@@ -355,14 +355,14 @@ def _array_match(got_shape, expect_array) -> bool:
 
 
 def match_oracle(got, expect) -> str:
-    from service.formula.values import (
+    from product.service.formula.values import (
         Array,
         fidelity_match,
         is_blank,
         is_empty_string,
         public_shape,
     )
-    from service.formula.values import Unsupported
+    from product.service.formula.values import Unsupported
 
     if isinstance(got, Unsupported):
         return "unsupported"
@@ -385,8 +385,8 @@ def match_oracle(got, expect) -> str:
 
 
 def _verify_one(oracle_path: Path, cases_path: Path) -> tuple[int, int, int, int, int]:
-    from service.formula import evaluate_formula
-    from service.formula.values import public_shape
+    from product.service.formula import evaluate_formula
+    from product.service.formula.values import public_shape
 
     data = load_cases(cases_path)
     if not oracle_path.is_file():

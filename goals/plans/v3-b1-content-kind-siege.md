@@ -12,17 +12,17 @@ D72·D80: 길드 계산 정의(시트 기준 그대로)를 Python 엔진이 계�
 
 ## 데이터 이름
 - 콘텐츠 종류 `content_kind` = `boss`(보탐) | `siege`(공성). 폼 필드 `kind`는 스크린샷 종류라 재사용하지 않는다.
-- 라벨 한 곳: `face/lib/display.js` `contentKindLabel`.
+- 라벨 한 곳: `product/face/lib/display.js` `contentKindLabel`.
 
 ## 바꾸는 것
-- SQL `schema/v07/023_content_kind.sql`(새 파일, 원격 적용 안 함): `events.content_kind`(기본 `boss`, check). `face_read`를 019 본문 복사로 다시 만들고 `guild_raids` 행·`bank` `split` 행·`staff.pending_runs` 항목에 `content_kind`.
+- SQL `product/db/v07/023_content_kind.sql`(새 파일, 원격 적용 안 함): `events.content_kind`(기본 `boss`, check). `face_read`를 019 본문 복사로 다시 만들고 `guild_raids` 행·`bank` `split` 행·`staff.pending_runs` 항목에 `content_kind`.
 - 계약 `face_read.schema.json`: 위 세 곳에 `content_kind` 필수. 픽스처·라이브 face_read가 채운다.
 - 스토어(픽스처·포스트그레스) `recordAttendance({..., contentKind})`: 없으면 `boss`, 목록 밖이면 `content_kind_unknown` 거절. 이벤트·run에 저장. 분배는 보탐과 같은 경로.
 - 경로 `screenshot/confirm`, `tonight`: 폼 `content_kind`를 넘기고, 목록 밖이면 400.
 - 화면: 영역 라벨 `보탐 기록` → `보상 등록`, 위저드와 예전 폼에 `보탐 | 공성` 라디오(`name="content_kind"`, 기본 `boss`), 참여 기록·정산(분배) 표·승인 대기 줄에 `kind-badge` 글자 배지.
 
 ## 완료 조건
-`service/test_face_content_kind.py`:
+`product/service/test_face_content_kind.py`:
 - `test_siege_uses_same_draft_and_approval_flow`, `test_siege_author_cannot_approve`, `test_siege_and_boss_use_identical_split` (같은 참여·내판가면 보탐과 공성의 초안 금액이 같다 — 공성 전용 규칙 없음), `test_unknown_content_kind_is_rejected`, `test_member_cannot_post_siege`, `test_raids_and_split_rows_show_content_kind`, `test_reward_area_label_and_wizard_toggle`.
 JS: `raid-wizard` 기본·전환, `contentKindLabel`, 계약에서 `content_kind` 빠진 행 거절. `check_v07_schema.py` 023 단언. 기존 전부 통과, 기존 단언 약화 금지(`보탐 기록` → `보상 등록` 라벨 교체만).
 

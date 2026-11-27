@@ -10,9 +10,9 @@
 - 구성원에게 후보 목록은 없다. 구성원 참여 내역은 작성 중 행사에 `작성 중` 표시만 붙는다.
 
 ## 바뀐 곳
-- SQL `schema/v07/024_roster_states.sql`(원격 적용 안 함): `events.roster_status`, 두 트리거, `set_roster`·`confirm_roster`·`propose_roster_candidate`·`decide_roster_candidate`, 표 `roster_candidates`(RLS, 총무·승인자만 읽기), `face_read`에 `roster_status`·`candidates`.
+- SQL `product/db/v07/024_roster_states.sql`(원격 적용 안 함): `events.roster_status`, 두 트리거, `set_roster`·`confirm_roster`·`propose_roster_candidate`·`decide_roster_candidate`, 표 `roster_candidates`(RLS, 총무·승인자만 읽기), `face_read`에 `roster_status`·`candidates`.
 - `POST /g/[guild]/roster` `action` = `record`·`set`·`confirm`·`approve_candidate`·`reject_candidate`(총무), `candidate`(총무·승인자).
 - 화면: 명단 기록 행에 `작성 중`/`확정`, 작성 중이면 체크 목록 고치기와 `명단 확정`, `신규 인원 후보` 묶음. 반영 대기는 명단 확정 전 행사에 승인 버튼 대신 `명단 확정 전이라 승인할 수 없어요`, 기본 선택은 확정된 가장 최근 초안.
 
 ## 테스트
-`service.test_face_participation`의 `FaceRosterStateTest` 4개, JS `lib/roster-states.test.mjs` 6개, 스키마 검사 4개. 기존 `test_ui_approval_creator_forbidden`에 명단 확정 단계를 더했다(단언은 그대로).
+`product.service.test_face_participation`의 `FaceRosterStateTest` 4개, JS `lib/roster-states.test.mjs` 6개, 스키마 검사 4개. 기존 `test_ui_approval_creator_forbidden`에 명단 확정 단계를 더했다(단언은 그대로).

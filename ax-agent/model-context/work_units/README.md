@@ -6,4 +6,4 @@
 
 노드와 작업 단위의 대응은 `ax-agent/graph.yaml`의 `work_unit_nodes`다. 읽는 진입점은 `python3 ax-agent/context_for_node.py NODE APPLICATION --work-unit UNIT`이다. 모델에 보낼 머리부는 `--render`다.
 
-제품 팩 `model-context/features/`와 이 나무를 합치지 않는다. 루트 `AGENTS.md`는 모델 입력에 넣지 않는다.
+제품 팩 `ax-agent/feature-context/features/`와 이 나무를 합치지 않는다. 루트 `AGENTS.md`는 모델 입력에 넣지 않는다.

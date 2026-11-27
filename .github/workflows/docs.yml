@@ -1,4 +1,4 @@
-# Shared docs (sources/docs/generated: Markdown + HTML site) stay equal to the code.
+# Shared docs (wiki/sources/docs/generated: Markdown + HTML site) stay equal to the code.
 # Rule (AGENTS.md "최종 반영"): every final integration regenerates them.
 # - Pull requests and pushes to working branches: fail if the generated docs are stale
 #   (fix: python3 check/docgen.py --write, then commit). Static checks run too. No secrets.
@@ -45,6 +45,10 @@ jobs:
           python3 -m unittest check.test_check_v07_schema
       - name: Mapping contract check
         run: python3 check/check_mapping_proposal.py
+      - name: No old folder paths (check/relayout.py)
+        run: |
+          python3 check/relayout.py --check
+          python3 -m unittest check.test_relayout
 
   refresh-integration:
     if: github.event_name == 'push' && contains(fromJSON('["refs/heads/main","refs/heads/feat/v2-sheet-fidelity"]'), github.ref)
@@ -66,12 +70,14 @@ jobs:
         run: python3 check/docgen.py --check
       - name: Commit if changed
         run: |
-          if git diff --quiet -- sources/docs/generated && [ -z "$(git ls-files --others --exclude-standard sources/docs/generated)" ]; then
+          if git diff --quiet -- wiki/sources/docs/generated && [ -z "$(git ls-files --others --exclude-standard wiki/sources/docs/generated)" ]; then
             echo "generated docs already current"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A sources/docs/generated
+          git add -A wiki/sources/docs/generated
           git commit -m "생성 문서를 코드에 맞춘다 (docgen, 통합 브랜치 자동 갱신)"
           git push
+      - name: No old folder paths after the merge
+        run: python3 check/relayout.py --check

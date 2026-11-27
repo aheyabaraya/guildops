@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CONTRACT_RELATIVE = Path("model-context") / "contracts" / "mapping-proposal.v0.1.unapproved.json"
+CONTRACT_RELATIVE = Path("ax-agent") / "feature-context" / "contracts" / "mapping-proposal.v0.1.unapproved.json"
 CONTRACT_PATH = ROOT / CONTRACT_RELATIVE
 
 
@@ -51,19 +51,19 @@ REASON_ORDER = (
 )
 
 SUITE = (
-    ("fixtures/conforming-mapping-proposal.json", "ACCEPT", ()),
+    ("examples/mapping-proposal/conforming-mapping-proposal.json", "ACCEPT", ()),
     (
-        "fixtures/reject-target-outside-allowlist.json",
+        "examples/mapping-proposal/reject-target-outside-allowlist.json",
         "REJECT",
         ("target_outside_allowlist",),
     ),
     (
-        "fixtures/reject-missing-source-provenance.json",
+        "examples/mapping-proposal/reject-missing-source-provenance.json",
         "REJECT",
         ("missing_source_provenance",),
     ),
     (
-        "fixtures/reject-proposal-as-approved-posted-amount.json",
+        "examples/mapping-proposal/reject-proposal-as-approved-posted-amount.json",
         "REJECT",
         ("proposal_treated_as_approved_posted_amount",),
     ),

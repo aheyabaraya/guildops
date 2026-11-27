@@ -12,13 +12,13 @@
 실제 워크북, `~/Downloads`, `var/`(테스트는 임시 폴더만), 스크린샷, `.env`, 토큰. 원격 DB 접속 금지. 테스트는 합성 xlsx(테스트 안에서 `zipfile`로 생성)만.
 
 ## 건드릴 파일
-- `service/calc_definition.py` (신규) — 진입점 `python3 -m service.calc_definition --game G [--out PATH] <xlsx>`(기본 출력 `var/calc-definition.json`).
-- `service/calc_store.py` (신규) — SQLite 저장·읽기(표준 `sqlite3`).
-- `service/calc_runtime.py` (신규) — 진입점 아래.
-- `service/sheet_fidelity.py` — 계산 함수를 재사용할 수 있게 공개 함수로 꺼낸다(동작 변경 금지, 기존 테스트 그대로 통과). 필요하면 `service/formula/workbook.py`(신규)로 옮기고 검사기는 그것을 부른다.
-- `schema/v07/022_sheet_calc.sql` (신규) — 원격용, 적용하지 않음. `check/check_v07_schema.py`의 목록에 추가(그 검사가 통과해야 함). `bin/guildops-v07-apply` 목록에도 추가하되 실행하지 않는다.
+- `product/service/calc_definition.py` (신규) — 진입점 `python3 -m product.service.calc_definition --game G [--out PATH] <xlsx>`(기본 출력 `var/calc-definition.json`).
+- `product/service/calc_store.py` (신규) — SQLite 저장·읽기(표준 `sqlite3`).
+- `product/service/calc_runtime.py` (신규) — 진입점 아래.
+- `product/service/sheet_fidelity.py` — 계산 함수를 재사용할 수 있게 공개 함수로 꺼낸다(동작 변경 금지, 기존 테스트 그대로 통과). 필요하면 `product/service/formula/workbook.py`(신규)로 옮기고 검사기는 그것을 부른다.
+- `product/db/v07/022_sheet_calc.sql` (신규) — 원격용, 적용하지 않음. `check/check_v07_schema.py`의 목록에 추가(그 검사가 통과해야 함). `product/bin/guildops-v07-apply` 목록에도 추가하되 실행하지 않는다.
 - `ax-agent/harness/nodes/calc_definition.schema.json` (신규), `ax-agent/check_node_output.py`의 `check_artifact`에 `calc_definition` 추가, `graph.yaml` work_unit `calc_definition`.
-- 테스트: `service/test_calc_definition.py`, `service/test_calc_runtime.py` (신규), ax-agent 테스트 추가.
+- 테스트: `product/service/test_calc_definition.py`, `product/service/test_calc_runtime.py` (신규), ax-agent 테스트 추가.
 
 ## 1. 계산 정의 (`calc_definition`, 값 없음)
 ```json
@@ -38,7 +38,7 @@
 - `adoptable` = F1 `--strict` 기준으로 그 탭의 수식 칸이 모두 검증(틀림·미지원·비교 불가 0)되고, 그 탭이 기대는 탭도 모두 `adoptable`. 아니면 거짓이고 이유를 단다(D75: 원본 보기만).
 - `definition_hash` = 값·리터럴 없는 정의 본문(이 해시 자신 제외)의 정렬 JSON sha256. 같은 워크북은 같은 해시.
 
-## 2. 저장 (`service/calc_store.py`, SQLite)
+## 2. 저장 (`product/service/calc_store.py`, SQLite)
 표(로컬 파일 경로는 인자, 기본 `var/calc.sqlite`):
 - `calc_definitions(id integer pk, guild text, definition_hash text unique, definition_json text, confirmed_by text null, confirmed_at text null, created_at text)` — 확인 전에는 결과를 "적용됨"으로 내지 않는다.
 - `calc_formulas(definition_id, tab, addr, family_id, formula_text)` — 원래 수식(리터럴 포함). 값 등급.
@@ -47,12 +47,12 @@
 - `calc_input_log(id pk, definition_id, tab, row, col, old_kind, old_num, old_txt, new_kind, new_num, new_txt, actor text, created_at)` — 입력 변경 기록(정정은 덮어쓰지 않고 기록을 남긴다, D7).
 SQLite와 `022_sheet_calc.sql`(Postgres, `guildops_v07` 스키마, `guild_id uuid` 테넌트 복합 키 D58, RLS 켬, anon 접근 없음, 원래 수식·입력·결과 표는 총무·승인자만 읽기 — 구성원은 서비스 바인딩된 결과만 별도 읽기 모델로, F2b)의 열 이름은 같다.
 
-## 3. 런타임 (`service/calc_runtime.py`)
+## 3. 런타임 (`product/service/calc_runtime.py`)
 ```
-python3 -m service.calc_runtime load --game G --guild SLUG --db PATH <xlsx>     # 정의+수식+입력 저장, 전체 계산, 결과 저장, 시트 캐시와 비교
-python3 -m service.calc_runtime confirm --guild SLUG --db PATH --hash H --actor A  # 정지점 확인 기록(사람). 해시가 다르면 거절
-python3 -m service.calc_runtime set --guild SLUG --db PATH --actor A --tab T --cell B7 --value 123   # 입력 한 칸 바꾸고 기대는 수식만 재계산
-python3 -m service.calc_runtime verify --guild SLUG --db PATH                  # 사슬 검사
+python3 -m product.service.calc_runtime load --game G --guild SLUG --db PATH <xlsx>     # 정의+수식+입력 저장, 전체 계산, 결과 저장, 시트 캐시와 비교
+python3 -m product.service.calc_runtime confirm --guild SLUG --db PATH --hash H --actor A  # 정지점 확인 기록(사람). 해시가 다르면 거절
+python3 -m product.service.calc_runtime set --guild SLUG --db PATH --actor A --tab T --cell B7 --value 123   # 입력 한 칸 바꾸고 기대는 수식만 재계산
+python3 -m product.service.calc_runtime verify --guild SLUG --db PATH                  # 사슬 검사
 ```
 - `load`: F1 엔진으로 전체 계산(검사기와 같은 함수). 결과·상태 저장. 화면 출력은 개수만(`results N, verified V, blocked B, adoptable_tabs A/T`), 값·이름 없음.
 - `set`: 수식 칸이나 없는 탭·범위 밖 칸을 바꾸려 하면 거절(입력 칸만). 값 타입은 숫자로 읽히면 숫자, `TRUE/FALSE`는 불리언, 그 밖은 글. **의존 그래프로 영향받는 수식만** 다시 계산해 그 결과만 갱신한다. 재계산 칸 수를 출력한다(`recomputed K`). 바뀐 입력은 `calc_input_log`에 남긴다. `confirm` 전 정의에 대한 `set`은 허용하되 결과는 미확인 상태다.
@@ -63,13 +63,13 @@ python3 -m service.calc_runtime verify --guild SLUG --db PATH                  #
 - `calc_definition.schema.json` + `check_artifact("calc_definition", doc)`: 금지 키(`value`, `values`, `formula`, `formula_text`, `text`, `amount`, `nickname`, `cells_values`, `cached`, `computed`, `literal`) — 단, `cells`(범위 주소 글)와 `r1c1`(리터럴 가린 글)은 허용한다. `r1c1`에 가리지 않은 문자열 리터럴(`"…"` 아닌 `"x"`)이 있으면 거부.
 
 ## 완료 조건 (나쁜 경우를 실패시키는 테스트, 진입점 호출)
-`service/test_calc_definition.py`
+`product/service/test_calc_definition.py`
 - `test_definition_groups_copied_formulas_into_families` — 같은 R1C1 수식 3칸(공유·복사 섞음) → 묶음 1개 `cell_count` 3.
 - `test_definition_marks_reference_tables` — `VLOOKUP(A2,$G:$H,2,FALSE)` 묶음 → `$G:$H`가 기준표 `lookup`, `COUNTIF($C:$C,…)` → `criteria`.
 - `test_definition_has_no_literals_or_values` — 리터럴·입력 값·캐시에 `SYNTH_PRIVATE_합성값`, `987654321` → 정의 JSON·화면에 없음, `check_artifact` 통과.
 - `test_definition_adoptable_follows_strict` — 없는 탭을 참조하는 탭과 그 탭에 기대는 탭은 `adoptable:false`, 이유 `missing_sheet`/`depends_on_blocked`. 깨끗한 탭은 참.
 - `test_definition_hash_is_deterministic`.
-`service/test_calc_runtime.py`
+`product/service/test_calc_runtime.py`
 - `test_load_stores_results_matching_sheet_cache` — 캐시가 맞는 합성 워크북 → 결과 저장, verify 통과.
 - `test_set_recomputes_only_dependents_and_equals_full` — 입력 하나 바꾸면 `recomputed`가 의존 칸 수와 같고(독립 칸은 다시 계산하지 않음), 저장 결과 = 전체 재계산.
 - `test_set_chain_through_lookup_and_criteria` — 기준표 값(등급표)을 바꾸면 그 표를 VLOOKUP·SUMIFS로 읽는 묶음이 모두 바뀐다.
@@ -83,7 +83,7 @@ python3 -m service.calc_runtime verify --guild SLUG --db PATH                  #
 
 통과 명령:
 ```
-python3 -m unittest service.test_calc_definition service.test_calc_runtime service.test_formula_engine service.test_sheet_fidelity service.test_sheet_inventory service.test_formula_oracle
+python3 -m unittest product.service.test_calc_definition product.service.test_calc_runtime product.service.test_formula_engine product.service.test_sheet_fidelity product.service.test_sheet_inventory product.service.test_formula_oracle
 python3 -m unittest discover -s ax-agent -p 'test_*.py'
 python3 check/formula_oracle.py verify
 python3 check/check_v07_schema.py
@@ -95,7 +95,7 @@ python3 check/check_mapping_proposal.py
 - 실제 워크북·`var/` 읽기(테스트 임시 폴더 제외), 원격 DB 접속·SQL 적용, 외부 패키지, 모델 호출.
 - 수식을 SQL로 번역하기(D80). 엔진을 두 벌 만들기.
 - 금액을 AI가 정하거나 승인하기. 원장(`ledger`) 반영 — 이 플랜은 계산 결과 저장까지이고 원장 반영은 승인 경로(D16)를 따르는 별도 플랜이다.
-- 정답 JSON·기존 테스트 단언 약화, 문서 수정, `VERSION`·계약·`face/`·`adapters/` 수정, 커밋·푸시.
+- 정답 JSON·기존 테스트 단언 약화, 문서 수정, `VERSION`·계약·`product/face/`·`examples/adapters/` 수정, 커밋·푸시.
 
 ## 추가 수정 1 (감독자 실제 워크북 검증 뒤, 2026-11-26)
 테스트는 통과했지만 감독자가 세 실제 워크북을 `load` → `verify` 하니 모두 **verify FAIL**(제우스 7,456칸, 로드나인 1,771칸, 히트2 166칸). 원인 진단(값 없이): 원본 `sheet_fidelity` 준비 결과와 `reconstruct_prepared` 결과를 칸마다 비교하면 입력 값·타입은 모두 같고, **수식 참조가 181칸에서 다르다**(히트2, 모두 공유 수식 자식 칸: `E6*0.2*0.5` 꼴). 저장한 수식 글을 다시 읽을 때 공유 수식 이동(dcol, drow)을 두 번 하거나 빠뜨린다. 합성 테스트에 공유 수식 자식 칸이 없어서 못 잡았다.
@@ -112,7 +112,7 @@ python3 check/check_mapping_proposal.py
 ## 추가 수정 2 (2026-11-26, 감독자 확인 뒤)
 추가 수정 1은 실제 워크북 세 개에서 verify PASS, 실제 데이터 사본 무작위 편집 PASS였다(감독자 실행). 남은 두 가지.
 
-1. **없는 탭 참조는 구글처럼 `#REF!`.** 드라이브 원본 구글 시트에도 그 탭은 없다(감독자 확인). 구글 결과(정답, `ax-agent/oracle/cases_v3.json` / `google_oracle_v3.json`, 고치지 않는다):
+1. **없는 탭 참조는 구글처럼 `#REF!`.** 드라이브 원본 구글 시트에도 그 탭은 없다(감독자 확인). 구글 결과(정답, `examples/ax-agent/oracle/cases_v3.json` / `google_oracle_v3.json`, 고치지 않는다):
    `='없는탭'!A1` → `#REF!`, `=IFERROR('없는탭'!A1,"x")` → `"x"`, `=SUM('없는탭'!A1:A3)` → `#REF!`, `=COUNTIF('없는탭'!A:A,1)` → `#REF!`, `=IFERROR(VLOOKUP(1,'없는탭'!A:B,2,FALSE),0)` → 0, `=W!A1+'없는탭'!A1` → `#REF!`, `=ISNUMBER('없는탭'!A1)` → FALSE, `=NoSuchTab!A1` → `#REF!`, `=SUMIFS(W!A1:A3,'없는탭'!B1:B3,"k")` → `#VALUE!`, `=IFERROR('없는탭'!A1&"","e")` → `"e"`.
    - 엔진: 워크북에 없는 탭(정확 → 대소문자 무시·NFC 순으로 찾아도 없음)을 가리키는 칸·범위 참조는 `#REF!` 오류 값이다(칸 하나든 범위든). 그 오류는 보통 오류처럼 전파·IFERROR 처리된다. SUMIFS·COUNTIFS의 조건 범위가 그 오류면 정답대로 `#VALUE!`.
    - 검사기·런타임: `missing_sheet`는 더 이상 `unsupported`가 아니다. 그 칸은 계산해서 시트 캐시와 비교한다(match/mismatch). 출력에는 정보로 `missing_sheet_refs`(칸 수, 탭 이름 없이)를 남긴다. 계산 정의의 탭 `blocked_reasons`에서 빠지고, 대신 `notes.missing_sheet_refs`로 남긴다(사람 패킷에서 보이게).
@@ -122,7 +122,7 @@ python3 check/check_mapping_proposal.py
 통과 명령은 위와 같다.
 
 ## 추가 수정 3 (2026-11-26, 구글 정답 v4)
-실제 워크북 엄격 실행: 제우스 전부 검증(틀림 0·막힘 0), 히트2 전부 검증, 로드나인 7,519/7,520 — 남은 1칸은 `iferror(vlookup(B34,'없는탭'!$A:$B,2,false),0)-sumifs('없는탭'!$C:$C,'없는탭'!$B:$B,B34)`(B34 빈 칸)이고 구글 캐시는 `#N/A`, 엔진은 `#REF!`. 감독자가 없는 탭 참조를 함수별로 구글에 계산시켜 `ax-agent/oracle/cases_v4.json` / `google_oracle_v4.json`(28건, **정답, 고치지 않는다**)을 만들었다.
+실제 워크북 엄격 실행: 제우스 전부 검증(틀림 0·막힘 0), 히트2 전부 검증, 로드나인 7,519/7,520 — 남은 1칸은 `iferror(vlookup(B34,'없는탭'!$A:$B,2,false),0)-sumifs('없는탭'!$C:$C,'없는탭'!$B:$B,B34)`(B34 빈 칸)이고 구글 캐시는 `#N/A`, 엔진은 `#REF!`. 감독자가 없는 탭 참조를 함수별로 구글에 계산시켜 `examples/ax-agent/oracle/cases_v4.json` / `google_oracle_v4.json`(28건, **정답, 고치지 않는다**)을 만들었다.
 
 ### 구글 모델 (정답에서 읽은 규칙)
 1. **없는 탭 참조(칸이든 범위든) = `#REF!` 오류가 든 1×1 범위.** 그래서: `SUM` → `#REF!`(오류 전파), `COUNTA` → 1, `COUNTIFS(없는,조건)` → 0(오류 칸은 어떤 조건과도 맞지 않음, 빈 칸 조건 포함), 다른 범위와 크기가 다르면 `#VALUE!`(COUNTIFS·SUMIFS), `SUMIF(없는,"k")`(합계 범위 생략) → 0, `VLOOKUP`/`XLOOKUP`/`QUERY` → `#REF!`, `FILTER` 조건 → `#N/A`.

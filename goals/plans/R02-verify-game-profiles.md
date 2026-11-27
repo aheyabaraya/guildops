@@ -1,10 +1,10 @@
 # Research R02 — cross-check the three game profiles
 
-**Status: open.** Researcher: Grok 4.6. Research only. Another Grok run is changing `face/`, `service/`, `schema/`, docs at the same time.
+**Status: open.** Researcher: Grok 4.6. Research only. Another Grok run is changing `product/face/`, `product/service/`, `schema/`, docs at the same time.
 
 ## Write only
 
-`model-context/features/screenshot-read/games/hit2.json`, `lordsnine.json`, `zeus.json`. No other file.
+`ax-agent/feature-context/features/screenshot-read/games/hit2.json`, `lordsnine.json`, `zeus.json`. No other file.
 
 ## Never
 
@@ -25,4 +25,4 @@ Keep `"status": "unverified"` (only min sets `verified`). Add `"checked_at": "20
 
 ## Done when
 
-All three files parse with `python3 -c "import json,sys;[json.load(open(f)) for f in sys.argv[1:]]" model-context/features/screenshot-read/games/*.json`, and the final message gives per game: counts of confirmed / conflict / single_source, the grade order basis, and pages you could not open.
+All three files parse with `python3 -c "import json,sys;[json.load(open(f)) for f in sys.argv[1:]]" ax-agent/feature-context/features/screenshot-read/games/*.json`, and the final message gives per game: counts of confirmed / conflict / single_source, the grade order basis, and pages you could not open.

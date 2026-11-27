@@ -12,14 +12,14 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TENANCY_SQL = ROOT / "schema" / "v07" / "001_tenancy.sql"
-RLS_SQL = ROOT / "schema" / "v07" / "002_rls.sql"
-SEED_SQL = ROOT / "schema" / "v07" / "003_seed_synthetic.sql"
-EXTRA_SQL = ROOT / "schema" / "v07" / "004_demo_and_invites.sql"
-APP_ROLE_SQL = ROOT / "schema" / "v07" / "005_app_role.sql"
-PROFILES_SQL = ROOT / "schema" / "v07" / "007_profiles_and_splits.sql"
-SEED_PROFILES_SQL = ROOT / "schema" / "v07" / "008_seed_profiles.sql"
-SCREENSHOT_SQL = ROOT / "schema" / "v07" / "009_screenshot_writes.sql"
+TENANCY_SQL = ROOT / "product" / "db" / "v07" / "001_tenancy.sql"
+RLS_SQL = ROOT / "product" / "db" / "v07" / "002_rls.sql"
+SEED_SQL = ROOT / "product" / "db" / "v07" / "003_seed_synthetic.sql"
+EXTRA_SQL = ROOT / "product" / "db" / "v07" / "004_demo_and_invites.sql"
+APP_ROLE_SQL = ROOT / "product" / "db" / "v07" / "005_app_role.sql"
+PROFILES_SQL = ROOT / "product" / "db" / "v07" / "007_profiles_and_splits.sql"
+SEED_PROFILES_SQL = ROOT / "product" / "db" / "v07" / "008_seed_profiles.sql"
+SCREENSHOT_SQL = ROOT / "product" / "db" / "v07" / "009_screenshot_writes.sql"
 ALLOWED_SCHEMA = "guildops_v07"
 ALLOWED_PROJECT = "ax-guildops"
 SPLIT_FUNS = frozenset(
@@ -748,7 +748,7 @@ def hardening_reasons(sql: str) -> list[str]:
 
 
 def load_v07_sql_files() -> dict[str, str] | None:
-    folder = ROOT / "schema" / "v07"
+    folder = ROOT / "product" / "db" / "v07"
     try:
         return {
             path.name: path.read_text(encoding="utf-8")

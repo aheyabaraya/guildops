@@ -16,7 +16,7 @@ Formula evidence alone is not enough. Name category must decide the **area** for
 ## Data (committed, value-free)
 
 - `ax-agent/calc_real_structure.json` — per real tab: `name`, `formula_cells`, `literal_cells`, `numeric_cells`, `flags`; per workbook: `edges` (tab→tab formula references) exactly as `buildCalcGraph` produced them. **No cell values, no member names.**
-- `ax-agent/calc_real_expected.json` — expected `calc_role`, `area`, `bank_tab`, `flags` for all 73 tabs. Areas follow `sources/docs/SHEET_MERGE.md`. This file is the answer key; do not edit it.
+- `ax-agent/calc_real_expected.json` — expected `calc_role`, `area`, `bank_tab`, `flags` for all 73 tabs. Areas follow `wiki/sources/docs/SHEET_MERGE.md`. This file is the answer key; do not edit it.
 
 ## Required precedence (implement exactly, JS and Python)
 
@@ -38,7 +38,7 @@ The synthetic vectors in `ax-agent/calc_vectors.json` must still pass; if one co
 
 ## Files you may touch
 
-`face/lib/intake/calc_graph.js`, `face/lib/intake/calc_graph.test.mjs`, `ax-agent/calc_graph.py`, `ax-agent/test_calc_graph.py`, `ax-agent/intake_rules.json`, `ax-agent/calc_vectors.json` (only per the rule above), `face/components/IntakeScreen.js` (only if labels need the new bank_tab values), this file's Status line. Nothing else. No docs.
+`product/face/lib/intake/calc_graph.js`, `product/face/lib/intake/calc_graph.test.mjs`, `ax-agent/calc_graph.py`, `ax-agent/test_calc_graph.py`, `ax-agent/intake_rules.json`, `ax-agent/calc_vectors.json` (only per the rule above), `product/face/components/IntakeScreen.js` (only if labels need the new bank_tab values), this file's Status line. Nothing else. No docs.
 
 ## Tests that must FAIL the bad cases
 
@@ -56,7 +56,7 @@ Read `var/` or any `.xlsx` on disk (the structure file is all you need). Print o
 
 ```sh
 cd face && node --test lib/ && cd ..
-python3 -m unittest ax-agent.test_calc_graph ax-agent.test_classify_any ax-agent.test_classify_frame service.test_face_intake
+python3 -m unittest ax-agent.test_calc_graph ax-agent.test_classify_any ax-agent.test_classify_frame product.service.test_face_intake
 ```
 
 pass, and the final message reports "73/73 real tabs match".

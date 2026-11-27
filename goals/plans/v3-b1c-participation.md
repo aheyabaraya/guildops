@@ -10,7 +10,7 @@
 - 계약 `guild_raids`: 행 `attended_me`, `roster`(총무·승인자만, 구성원 null), `summary`. SQL은 `023_content_kind.sql`의 `face_read`(원격 적용 안 함), 검사기 `participation_roster_not_staff_only`.
 
 ## 테스트
-`service.test_face_participation` 5개, JS `lib/participation.test.mjs` 6개, `check.test_check_v07_schema` 1개 추가.
+`product.service.test_face_participation` 5개, JS `lib/participation.test.mjs` 6개, `check.test_check_v07_schema` 1개 추가.
 
 ## 남은 것 (gap)
 - 지난 명단 고치기(이미 반영된 분배가 있는 행사)는 없다. 고치면 분배와 어긋나므로 별도 설계.

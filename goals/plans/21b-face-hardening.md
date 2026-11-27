@@ -4,11 +4,11 @@
 
 ## Parallel-run contract
 
-Do not edit `schema/**`, `service/test_v07_*`, `check/check_v07_schema.py`, `bin/guildops-wire-db`. Never read `var/`, workbooks, screenshots, `.env*`, tokens. No commit/push/deploy, no Vercel/Supabase commands.
+Do not edit `schema/**`, `product/service/test_v07_*`, `check/check_v07_schema.py`, `product/bin/guildops-wire-db`. Never read `var/`, workbooks, screenshots, `.env*`, tokens. No commit/push/deploy, no Vercel/Supabase commands.
 
 ## Contract
 
-`face/lib/contract/face_read.schema.json` is now **v2** (`v: 2`, required `staff` block for operator/approver, `null` otherwise; 404 replaces 403). Update the fixture store and validators to v2. The SQL side (21a) adds `redeem_invite_create_session(p_invite_hash bytea, p_session_hash bytea, p_expires_at timestamptz, p_ip_hash bytea) returns jsonb {guild_slug, user_id}` and `revoke_all_sessions()`; `insert_session` is no longer callable by the app.
+`product/face/lib/contract/face_read.schema.json` is now **v2** (`v: 2`, required `staff` block for operator/approver, `null` otherwise; 404 replaces 403). Update the fixture store and validators to v2. The SQL side (21a) adds `redeem_invite_create_session(p_invite_hash bytea, p_session_hash bytea, p_expires_at timestamptz, p_ip_hash bytea) returns jsonb {guild_slug, user_id}` and `revoke_all_sessions()`; `insert_session` is no longer callable by the app.
 
 ## Changes
 
@@ -23,7 +23,7 @@ Do not edit `schema/**`, `service/test_v07_*`, `check/check_v07_schema.py`, `bin
 | S10 | Invite form shows only `member` for operators; staff roles only for admins (the DB enforces it too). |
 | S11 | Intake routes: every action with an `intake_id` checks it belongs to the URL guild (store method takes `guildId` and queries `where id = … and guild_id = guild_uuid(…)`); mismatch → 404. |
 | S14 | `POST /g/[guild]/connect` (local workbook path → Python): return 404 when `process.env.VERCEL` is set. Locally, spawn Python with a minimal env (`PATH`, `HOME`, `PYTHONPATH`, `GUILDOPS_*` only), never the whole `process.env`. |
-| S33 / S37 | Pin `"next": "15.5.29"` (exact) in `face/package.json`. Remove the unused `experimental.serverActions` config. |
+| S33 / S37 | Pin `"next": "15.5.29"` (exact) in `product/face/package.json`. Remove the unused `experimental.serverActions` config. |
 | O2 | Area nav links: default prefetch (do not pass `prefetch={true}`). Period and tab links: `prefetch={false}`. |
 | O3 | `page.js` stops calling `staffExtras`; operator/approver UI reads `payload.staff` from the same `faceRead`. Exactly one DB statement per `/g/[guild]` render for every role. |
 | O7 | Keep cache key by session hash, but cap: do not cache payloads with `status !== 200`, and do not cache staff payloads (they carry draft totals). |
@@ -42,13 +42,13 @@ Do not edit `schema/**`, `service/test_v07_*`, `check/check_v07_schema.py`, `bin
 9. connect route → 404 when `VERCEL=1`; spawned env has no unexpected keys;
 10. `/g/[guild]` issues exactly 1 statement for member **and** operator (fake sql counter); operator UI renders pending runs from `payload.staff`;
 11. period/tab links render `prefetch={false}` (RSC link payload `"prefetch":false`), area links do not force `true`;
-12. all existing face/bids/intake tests pass (update only for v2 contract and 404).
+12. all existing product/face/bids/intake tests pass (update only for v2 contract and 404).
 
 ## Done when
 
 ```sh
 cd face && npm install && node --test lib/ && npx next build && cd ..
-python3 -m unittest service.test_next_face service.test_face_bids service.test_face_intake
+python3 -m unittest product.service.test_next_face product.service.test_face_bids product.service.test_face_intake
 python3 check/check_pr_docs.py
 ```
 

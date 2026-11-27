@@ -1,12 +1,12 @@
 # Plan 17 — Screenshot read (participation, loot, combat power)
 
-**Status: implemented-pending-apply.** Implementer: Grok 4.6. Decisions: D53, D61, D64, D65. Read `model-context/features/screenshot-read/` (README, schema.json, games/*.json, PROFILE_FORMAT.md), `face/lib/data/`, `face/lib/usage.js`. SQL `009_screenshot_writes.sql` is in the repo. Verifier applies it with `./bin/guildops-v07-apply`.
+**Status: implemented-pending-apply.** Implementer: Grok 4.6. Decisions: D53, D61, D64, D65. Read `ax-agent/feature-context/features/screenshot-read/` (README, schema.json, games/*.json, PROFILE_FORMAT.md), `product/face/lib/data/`, `product/face/lib/usage.js`. SQL `009_screenshot_writes.sql` is in the repo. Verifier applies it with `./product/bin/guildops-v07-apply`.
 
 ## Goal
 
 The operator drops or pastes screenshots in 보탐 기록 (participation, loot) and 전투력 올리기 (combat power). The server reads each image **once, in memory**, with Claude Haiku 5.5, gets rows in the pack's schema, shows them for confirmation (unsure rows highlighted), and only confirmed rows are written. The image is never stored. Every model call writes one `model_usage_logs` row.
 
-## Reader — `face/lib/screenshot/read.js`
+## Reader — `product/face/lib/screenshot/read.js`
 
 One function `readScreenshot({bytes, mediaType, game, rosterNames, kindHint})` → `{kind, rows, usage}`. Two backends chosen by `GUILDOPS_SCREENSHOT_BACKEND`:
 
@@ -59,7 +59,7 @@ Inject a fake runner for both backends.
 7. >5 MB or `application/pdf` reaches the model → fail;
 8. combat power confirm overwrites instead of inserting a snapshot → fail.
 
-Optional manual check (not CI): `GUILDOPS_SCREENSHOT_SMOKE=1` runs one real `claude -p` call on a synthetic image generated in the test (draw text "synthetic-alpha" with node-canvas-free SVG→PNG or a committed synthetic PNG under `face/test-assets/`).
+Optional manual check (not CI): `GUILDOPS_SCREENSHOT_SMOKE=1` runs one real `claude -p` call on a synthetic image generated in the test (draw text "synthetic-alpha" with node-canvas-free SVG→PNG or a committed synthetic PNG under `product/face/test-assets/`).
 
 ## Never
 

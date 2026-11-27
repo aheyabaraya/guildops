@@ -72,7 +72,7 @@ class ContextForNodeTest(unittest.TestCase):
         headers = [line[4:].strip() for line in text.splitlines() if line.startswith("### ")]
         self.assertEqual(headers, RENDER_PATHS)
         joined = "\n".join(headers)
-        self.assertNotIn("model-context/features/", joined)
+        self.assertNotIn("ax-agent/feature-context/features/", joined)
         self.assertNotIn("var/", joined)
         self.assertNotIn("AGENTS.md", joined)
         for node_id in OTHER_NODES:

@@ -10,13 +10,13 @@
 실제 워크북, `~/Downloads`, `var/`, 스크린샷, `.env`, 토큰. 구글 드라이브 업로드·다운로드는 **감독자가** 한다. 이 플랜의 코드는 네트워크를 쓰지 않는다.
 
 ## 건드릴 파일
-- `service/formula/` — QUERY 부분 구현, 아래 규칙.
-- `service/sheet_fidelity.py` — 빈 결과 규칙, `complete`, `--strict`.
+- `product/service/formula/` — QUERY 부분 구현, 아래 규칙.
+- `product/service/sheet_fidelity.py` — 빈 결과 규칙, `complete`, `--strict`.
 - `ax-agent/harness/nodes/fidelity_report.schema.json`, `ax-agent/check_node_output.py` — `complete`(bool), `coverage`(개수 맵) 필드.
 - `check/formula_oracle.py` (신규) — 사례 워크북 만들기·정답 뽑기 도구(표준 라이브러리).
-- `ax-agent/oracle/cases.json` (신규) — 합성 사례 정의(입력 칸 + 수식).
-- `ax-agent/oracle/google_oracle.json` — **감독자가 만든다**(구글 결과에서 뽑음). Grok은 만들지 않는다. 테스트는 이 파일이 있으면 돌고, 없으면 `skipTest`가 아니라 **실패**한다(`test_google_oracle_present`). 감독자가 이 플랜 실행 뒤 파일을 넣는다.
-- 테스트: `service/test_formula_oracle.py`(신규), `service/test_sheet_fidelity.py`·`service/test_formula_engine.py`에 추가.
+- `examples/ax-agent/oracle/cases.json` (신규) — 합성 사례 정의(입력 칸 + 수식).
+- `examples/ax-agent/oracle/google_oracle.json` — **감독자가 만든다**(구글 결과에서 뽑음). Grok은 만들지 않는다. 테스트는 이 파일이 있으면 돌고, 없으면 `skipTest`가 아니라 **실패**한다(`test_google_oracle_present`). 감독자가 이 플랜 실행 뒤 파일을 넣는다.
+- 테스트: `product/service/test_formula_oracle.py`(신규), `product/service/test_sheet_fidelity.py`·`product/service/test_formula_engine.py`에 추가.
 
 ## 1. 빈 결과 규칙
 구글 시트는 수식 결과가 빈 문자열이면 `<v>`를 비우거나 생략해 내보낸다(감독자 확인: `IF(B1="","",1)` → `<c t="str"><f>…</f><v></v></c>`). 워크북이 구글 내보내기(`docProps/app.xml` 없음 **또는** `__xludf` 수식 존재)이면, 캐시가 없거나 빈 수식 칸은 캐시 `""`(문자열)로 보고 비교한다. 엔진 결과가 빈 칸 또는 `""`면 match. 엑셀 파일(app.xml 있음)은 지금처럼 `uncomparable`. 출력 워크북에 `dialect: "google_sheets" | "excel"`.
@@ -36,14 +36,14 @@
 ## 3. 엄격 관문
 - 워크북·탭 출력에 `complete`(bool) = mismatch 0 **그리고** unsupported 0 **그리고** uncomparable 0 **그리고** 수식 칸 ≥ 0. `display_only`(SPARKLINE)는 관문을 막지 않지만 `coverage.display_only`로 센다.
 - `coverage`: `{"formula_cells":N,"verified":match+spill_of 일치,"display_only":…,"blocked":mismatch+unsupported+uncomparable}`. `verified + display_only + blocked == formula_cells`를 코드가 단언하고(어긋나면 예외), 테스트가 확인한다.
-- `python3 -m service.sheet_fidelity --strict ...`: 어떤 워크북이라도 `complete`가 거짓이면 종료 코드 1, 화면 마지막 줄 `strict: FAIL`. 모두 참이면 `strict: PASS`.
+- `python3 -m product.service.sheet_fidelity --strict ...`: 어떤 워크북이라도 `complete`가 거짓이면 종료 코드 1, 화면 마지막 줄 `strict: FAIL`. 모두 참이면 `strict: PASS`.
 - 테스트 `test_strict_fails_on_any_unsupported`, `test_strict_fails_on_mismatch`, `test_strict_passes_clean_workbook`, `test_coverage_sums_to_formula_cells`.
 
 ## 4. 정답 벡터 도구 `check/formula_oracle.py`
 ```
 python3 check/formula_oracle.py build --out <cases.xlsx>          # cases.json → 수식만 있는 xlsx(값 캐시 없음)
-python3 check/formula_oracle.py extract <google.xlsx> --out ax-agent/oracle/google_oracle.json
-python3 check/formula_oracle.py verify [--oracle ax-agent/oracle/google_oracle.json]   # 엔진 vs 정답, 하나라도 다르면 종료 1
+python3 check/formula_oracle.py extract <google.xlsx> --out examples/ax-agent/oracle/google_oracle.json
+python3 check/formula_oracle.py verify [--oracle examples/ax-agent/oracle/google_oracle.json]   # 엔진 vs 정답, 하나라도 다르면 종료 1
 ```
 - `cases.json`: `{"version":"1","tabs":{"In":{셀:값}, "In2":{...}}, "cases":[{"id":"...","tab":"Cases","cell":"A1","formula":"=..."}]}`. build는 `In*` 탭 입력과 `Cases` 탭(사례마다 한 칸, 펼침 공간을 위해 사례 사이에 빈 줄·열을 충분히 둔다: 사례 칸은 `A`열 10줄 간격, 배열 결과는 최대 8×8로 제한)을 만든다.
 - extract: 구글 내보내기의 `Cases` 탭에서 사례 칸의 캐시 값(타입 포함), 펼쳐진 칸(COMPUTED_VALUE)으로 배열 결과를 모아 `{"id","formula","expect"}`로 쓴다. 구글이 바꿔 쓴 수식 글(DUMMYFUNCTION 감싸기)은 `google_formula`로 남긴다. 오류는 `{"error":"#N/A"}`, 배열은 `{"array":[[...]]}`, 빈 결과는 `""`.
@@ -66,7 +66,7 @@ python3 check/formula_oracle.py verify [--oracle ax-agent/oracle/google_oracle.j
 - 오류 전파: 각 함수에 오류 인수 1건 이상.
 
 ## 완료 조건
-- `python3 -m unittest service.test_formula_engine service.test_sheet_fidelity service.test_sheet_inventory service.test_formula_oracle`
+- `python3 -m unittest product.service.test_formula_engine product.service.test_sheet_fidelity product.service.test_sheet_inventory product.service.test_formula_oracle`
 - `python3 -m unittest discover -s ax-agent -p 'test_*.py'`, `python3 check/check_pr_docs.py`, `python3 check/check_mapping_proposal.py`
 - `python3 check/formula_oracle.py build --out var/oracle/cases.xlsx`가 돈다(감독자가 업로드).
 - `test_google_oracle_present`와 `test_engine_passes_google_oracle`은 **감독자가 정답 파일을 넣기 전까지 실패하는 것이 정상**이다. 보고에 그렇게 적는다. 나머지는 모두 통과.
@@ -74,10 +74,10 @@ python3 check/formula_oracle.py verify [--oracle ax-agent/oracle/google_oracle.j
 ## 금지
 - 네트워크·드라이브 호출, 실제 워크북·`var/` 읽기(쓰기는 `var/oracle/`만), 외부 패키지.
 - 정답 벡터를 손으로 만들거나 추측으로 채우기(`google_oracle.json`은 감독자만).
-- 기존 테스트 단언 약화, 문서 수정, `VERSION`·계약·`schema/`·`face/`·`adapters/` 수정, 커밋·푸시.
+- 기존 테스트 단언 약화, 문서 수정, `VERSION`·계약·`schema/`·`product/face/`·`examples/adapters/` 수정, 커밋·푸시.
 
 ## 추가 수정 1 (구글 정답 대조 뒤, 2026-11-26)
-감독자가 `var/oracle/cases.xlsx`를 구글 시트에 올려 계산하고 내려받아 `ax-agent/oracle/google_oracle.json`을 만들었다(625건, **이 파일은 정답이다. 고치지 않는다**). `python3 check/formula_oracle.py verify` 결과 pass 546, fail 77, unsupported 2. 아래 목록이 전부다(합성 값). 엔진을 **구글 시트 규칙**으로 고쳐 fail 0을 만든다. 기존 `formula_vectors.json`의 기대값이 구글 결과와 부딪히면 구글 쪽으로 고치고 바꾼 id를 보고한다(벡터 기대값은 추측이었고 정답 벡터가 이긴다).
+감독자가 `var/oracle/cases.xlsx`를 구글 시트에 올려 계산하고 내려받아 `examples/ax-agent/oracle/google_oracle.json`을 만들었다(625건, **이 파일은 정답이다. 고치지 않는다**). `python3 check/formula_oracle.py verify` 결과 pass 546, fail 77, unsupported 2. 아래 목록이 전부다(합성 값). 엔진을 **구글 시트 규칙**으로 고쳐 fail 0을 만든다. 기존 `formula_vectors.json`의 기대값이 구글 결과와 부딪히면 구글 쪽으로 고치고 바꾼 id를 보고한다(벡터 기대값은 추측이었고 정답 벡터가 이긴다).
 
 ### 고칠 규칙 (원인별)
 1. **추출 도구 버그 — 펼친 결과.** `SORT` 같은 네이티브 배열 결과는 구글이 앵커 칸에만 수식을 두고 옆 칸에 값만 둔다. extract가 앵커 값만 잡아 `google: 1`이 되었다. extract는 사례 칸부터 다음 사례 칸 전까지(10줄)·A~H 열 블록의 값을 모아, 값이 둘 이상이면 `{"array": ...}`(뒤쪽 빈 줄·열은 잘라냄)로 쓴다. 고친 뒤 감독자가 extract를 다시 돈다 — **너는 `google_oracle.json`을 다시 만들지 말고**, 같은 xlsx가 없으므로 extract 로직 테스트는 합성 파일로 한다(`test_extract_collects_native_spill`).
@@ -200,7 +200,7 @@ unsupported xlookup-mode-bad | =XLOOKUP(1,In!I1:I5,In!J1:J5,,0,2) | google: "a" 
 통과 명령은 위와 같고 `python3 check/formula_oracle.py verify`도 fail 0을 유지한다.
 
 ## 추가 수정 4 (2차 정답 사례 대조 뒤, 2026-11-26)
-감독자가 2차 합성 사례 `ax-agent/oracle/cases_v2.json`(98건)을 구글 시트로 계산해 `ax-agent/oracle/google_oracle_v2.json`을 뽑았다(**정답, 고치지 않는다**). verify: pass 70, fail 16, declined 10, unsupported 2. 1차 정답(`google_oracle.json`)은 fail 0을 유지해야 한다.
+감독자가 2차 합성 사례 `examples/ax-agent/oracle/cases_v2.json`(98건)을 구글 시트로 계산해 `examples/ax-agent/oracle/google_oracle_v2.json`을 뽑았다(**정답, 고치지 않는다**). verify: pass 70, fail 16, declined 10, unsupported 2. 1차 정답(`google_oracle.json`)은 fail 0을 유지해야 한다.
 
 ### 고칠 규칙
 1. **15자리 유효숫자.** 구글은 계산 결과 숫자를 유효숫자 15자리로 다룬다. `TRUNC`·`ROUNDDOWN`은 인수를 먼저 유효숫자 15자리로 반올림한 뒤 자른다(`TRUNC(4.35*100)`=435). 비교(`=`, 조건, 조회 일치)에도 같은 정규화를 쓸지는 기존 1차 정답 `0.1+0.2` 사례와 부딪히지 않게 정하고 보고한다.

@@ -1,6 +1,6 @@
 # 갈래 B · guildops 플랫폼 최종 기능·UX 마감
 
-브랜치 `feat/v3-b-platform`, worktree `../guildops-wt-b-platform`. 먼저 `goals/streams/README.md`(공통 규칙)를 읽는다. 화면은 지금 Vercel 미리보기의 UI/UX를 **그대로** 쓰고(레이아웃 고정, `sources/references/ui-redesign/DESIGN_SPEC.md`), 길드별 차이는 데이터로만(§5.3).
+브랜치 `feat/v3-b-platform`, worktree `../guildops-wt-b-platform`. 먼저 `goals/streams/README.md`(공통 규칙)를 읽는다. 화면은 지금 Vercel 미리보기의 UI/UX를 **그대로** 쓰고(레이아웃 고정, `wiki/sources/references/ui-redesign/DESIGN_SPEC.md`), 길드별 차이는 데이터로만(§5.3).
 
 ## 할 일 (우선순위순)
 1. **공통 기준 세 묶음(D84)**: ① 공동 콘텐츠 보상 등록·분배 — **보탐과 공성을 같은 분류** ② 참여 기록 ③ 길드 은행 자산 + 기타. 화면·데이터 이름을 이 구조로 정리. **공성 추가**: 보탐과 같은 기록·보상 등록·분배 흐름(단계형 입력, 분배 초안, 작성자≠승인자, 원장 반영은 승인 뒤). 공성 분배 기준은 길드 계산 정의(시트 기준 그대로, D72)를 따르고, 시트가 없으면 기본값.
@@ -13,9 +13,9 @@
 
 ## 하지 않는 것
 - 시트 분석 파이프라인 자체(갈래 A), 대화창(갈래 C).
-- 원격 SQL 적용·배포·병합은 min이 말할 때만(새 SQL 파일은 `schema/v07/0NN_*.sql`로 추가만, `check_v07_schema.py` 통과).
+- 원격 SQL 적용·배포·병합은 min이 말할 때만(새 SQL 파일은 `product/db/v07/0NN_*.sql`로 추가만, `check_v07_schema.py` 통과).
 
 ## 완료 조건
-- 각 기능에 나쁜 경우를 실패시키는 테스트(`service.test_next_face`·`test_face_*`, JS 테스트), `npm run build`, `check_v07_schema.py`, `check_pr_docs.py`, `check_mapping_proposal.py` 통과.
+- 각 기능에 나쁜 경우를 실패시키는 테스트(`product.service.test_next_face`·`test_face_*`, JS 테스트), `npm run build`, `check_v07_schema.py`, `check_pr_docs.py`, `check_mapping_proposal.py` 통과.
 - 로컬 실제 데이터 화면(`GUILDOPS_FACE_LIVE=1`, `goals/v2-handoff.md` §7)에서 세 길드의 확정 결과가 고정 레이아웃에 보인다(상태 코드·개수만 확인, 값 출력 금지).
 - 375px·1024·1440 × 라이트·다크 확인.

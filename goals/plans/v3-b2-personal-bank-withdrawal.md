@@ -14,7 +14,7 @@
 ## 읽지 않는다
 `var/`, `*.xlsx`, 스크린샷, `.env`, 토큰, `~/Downloads`. 실제 이름·금액 금지. 합성 값만.
 
-## 작업 A — SQL `schema/v07/025_personal_bank.sql` (새 파일만, 원격 적용 안 함)
+## 작업 A — SQL `product/db/v07/025_personal_bank.sql` (새 파일만, 원격 적용 안 함)
 1. 원장 확장(기존 표를 새 파일에서 `alter`):
    - `ledger_entries.run_id` not null 해제. 열 추가 `withdrawal_id bigint null`, `opening_batch_id bigint null`, `created_by uuid null references users(id)`.
    - `kind` check를 다시 정의(`drop constraint if exists ledger_entries_kind_check` 후 추가): `credit`,`remainder`,`adjustment`,`withdrawal`,`opening`.
@@ -35,19 +35,19 @@
    - 읽기 `bank_personal_read(p_guild, p_actor) returns jsonb`: 구성원은 `{me:{character_id,name,balance_minor,entries[최근 50, date/kind/label/amount_minor/confirmed]}, requests[본인 것], receivable[받을 수 있는 캐릭터 id/name]}`; 총무·승인자는 그 위에 `members[{character_id,name,balance_minor,open_request_minor}]`(최대 300). 다른 길드는 거절.
    - 읽기 `operator_inbox_read(p_guild, p_actor) returns jsonb`: 총무는 `withdrawals_open[]`, `deliveries_open[]`(마감 낙찰 중 전달 안 된 것), `auctions_to_close[]`(마감 시각 지난 열린 경매), `processed_unconfirmed` 개수. 승인자는 `to_confirm.withdrawals[]`, `to_confirm.deliveries[]`, `opening_batches[]`(draft). 구성원은 거절.
    - `revoke all ... from public`, `grant execute ... to guildops_app`(읽기·쓰기 함수만, `personal_balance` 제외).
-6. `check/check_v07_schema.py`: 025 목록·단언(새 표 RLS, 복합 FK, kind check, `withdrawal` 음수 check, 함수마다 `app.user_id` 확인과 역할 확인, `approver_must_differ`, `insufficient_balance`, `audit_events` insert, guildops_v07 밖 문장 없음). 적용 목록(`service/v07_apply.py` 또는 `bin/guildops-v07-apply`)에 025 추가(적용하지 않는다).
+6. `check/check_v07_schema.py`: 025 목록·단언(새 표 RLS, 복합 FK, kind check, `withdrawal` 음수 check, 함수마다 `app.user_id` 확인과 역할 확인, `approver_must_differ`, `insufficient_balance`, `audit_events` insert, guildops_v07 밖 문장 없음). 적용 목록(`product/service/v07_apply.py` 또는 `product/bin/guildops-v07-apply`)에 025 추가(적용하지 않는다).
 
 ## 작업 B — 주 경계
-- `face/lib/games/calendar.js`(신규, 한 곳): `WEEKLY_RESET = { zeus: null, lordsnine: null, hit2: null }`, 각 값의 모양 `{ weekday: 1-7, time: "HH:MM", timezone: "Asia/Seoul", status: "unverified", source: null }`. 게임 프로필 JSON(`model-context/features/screenshot-read/games/*.json`)은 전체가 모델 입력으로 가므로 **거기에 넣지 않는다**(이유를 파일 머리 주석에 한 줄).
-- `face/lib/games/week.js`(신규, 순수 함수): `weekRange(now, weeklyReset)` → `{ start, end, label, unverified }`, `weekOf(dateIso, weeklyReset)`, `groupByWeek(rows, weeklyReset)`. Asia/Seoul은 고정 +09:00로 계산(DST 없음)해 서버·테스트 같은 결과. 쿼리 `week=YYYY-MM-DD`로 주 이동.
+- `product/face/lib/games/calendar.js`(신규, 한 곳): `WEEKLY_RESET = { zeus: null, lordsnine: null, hit2: null }`, 각 값의 모양 `{ weekday: 1-7, time: "HH:MM", timezone: "Asia/Seoul", status: "unverified", source: null }`. 게임 프로필 JSON(`ax-agent/feature-context/features/screenshot-read/games/*.json`)은 전체가 모델 입력으로 가므로 **거기에 넣지 않는다**(이유를 파일 머리 주석에 한 줄).
+- `product/face/lib/games/week.js`(신규, 순수 함수): `weekRange(now, weeklyReset)` → `{ start, end, label, unverified }`, `weekOf(dateIso, weeklyReset)`, `groupByWeek(rows, weeklyReset)`. Asia/Seoul은 고정 +09:00로 계산(DST 없음)해 서버·테스트 같은 결과. 쿼리 `week=YYYY-MM-DD`로 주 이동.
 
 ## 작업 C — 스토어 (픽스처·포스트그레스 둘 다)
-- `face/lib/data/bank-fixture.js`·`bank-postgres.js`(신규), 각 store에 펼쳐 넣는다(`fixture.js`·`postgres.js`는 한 줄 spread만 추가). 메서드: `bankPersonal(guild, userId)`, `operatorInbox(guild, userId)`, `requestWithdrawal`, `cancelWithdrawal`, `processWithdrawal`, `rejectWithdrawal`, `confirmWithdrawal`, `markItemDelivered`, `undoItemDelivered`, `confirmItemDelivery`, `proposeOpeningBalances`, `approveOpeningBalances`, `rejectOpeningBalances`. 픽스처는 SQL과 같은 규칙·같은 오류 코드(위 이름 그대로). 픽스처 잔액도 원장(`state.ledger`) 합으로만 계산하고, 출금 원장 줄은 음수 `withdrawal`.
+- `product/face/lib/data/bank-fixture.js`·`bank-postgres.js`(신규), 각 store에 펼쳐 넣는다(`fixture.js`·`postgres.js`는 한 줄 spread만 추가). 메서드: `bankPersonal(guild, userId)`, `operatorInbox(guild, userId)`, `requestWithdrawal`, `cancelWithdrawal`, `processWithdrawal`, `rejectWithdrawal`, `confirmWithdrawal`, `markItemDelivered`, `undoItemDelivered`, `confirmItemDelivery`, `proposeOpeningBalances`, `approveOpeningBalances`, `rejectOpeningBalances`. 픽스처는 SQL과 같은 규칙·같은 오류 코드(위 이름 그대로). 픽스처 잔액도 원장(`state.ledger`) 합으로만 계산하고, 출금 원장 줄은 음수 `withdrawal`.
 - 픽스처 합성 시드: g-zeus에 이미 반영된(posted) 합성 분배 하나(구성원 `c-alpha`에 잔액이 생기도록), 마감된 합성 경매 하나(낙찰자 있음), 마감 시각 지난 열린 경매 하나. 기존 테스트가 세는 개수(승인 대기 개수 등)를 바꾸지 않게 시드는 `posted` 상태로만 넣는다. 바뀌는 기존 단언이 있으면 보고.
 - `postgres.js`의 오류 코드 목록에 새 코드 추가.
 
 ## 작업 D — 경로·화면 (레이아웃 고정, 기존 ID 유지)
-- `face/lib/query.js`: `BANK_TABS_ALL`에 `["personal","개인 은행"]`을 `split` 다음에 추가, `split` 라벨을 `정산 내역`으로. `AREAS`에 `tasks: { label: "처리함", roles: ["operator"] }` 추가. `week` 쿼리를 `faceHref`·`linkState`에 추가. `page.js`의 `contractAreaTab`은 face_read 계약 탭만 보내므로 `personal`이면 face_read에는 `split`을 보내고 화면 쪽에서 개인 은행을 따로 읽는다(face_read 계약은 이 플랜에서 바꾸지 않는다).
+- `product/face/lib/query.js`: `BANK_TABS_ALL`에 `["personal","개인 은행"]`을 `split` 다음에 추가, `split` 라벨을 `정산 내역`으로. `AREAS`에 `tasks: { label: "처리함", roles: ["operator"] }` 추가. `week` 쿼리를 `faceHref`·`linkState`에 추가. `page.js`의 `contractAreaTab`은 face_read 계약 탭만 보내므로 `personal`이면 face_read에는 `split`을 보내고 화면 쪽에서 개인 은행을 따로 읽는다(face_read 계약은 이 플랜에서 바꾸지 않는다).
 - 은행관리:
   - 상단 지표 `bank-guild-balance` 라벨 `현재 잔액` → `길드 보유금`(ID 그대로).
   - `정산 내역` 탭: 줄을 주 단위로 묶는다(`groupByWeek`, 머리 `11월 4주 · 11/20–11/26`), 각 줄 B1의 `보탐`/`공성` 배지. 주 경계 미확인이면 표 위에 `패치 시각 미확인`(class `note`).
@@ -58,11 +58,11 @@
   - `app/g/[guild]/withdrawals/route.js` POST `action=request|cancel` (모든 역할, 본인 것), `action=process|reject` (총무), `action=confirm` (승인자).
   - `app/g/[guild]/deliveries/route.js` POST `action=done|undo` (총무), `confirm` (승인자).
   - `app/g/[guild]/opening/route.js` POST `action=approve|reject` (승인자). (제안 생성은 B3.)
-  - 거절 응답은 기존 `deniedResponse`/400 모양. 오류 코드 → 한국어 notice(`face/lib/fixture.js` `noticeText`): `insufficient_balance` `잔액보다 많이 요청할 수 없어요.`, `approver_must_differ` `처리한 사람은 확인할 수 없어요.`, `reason_required` `거절 이유를 적어 주세요.` 등.
+  - 거절 응답은 기존 `deniedResponse`/400 모양. 오류 코드 → 한국어 notice(`product/face/lib/fixture.js` `noticeText`): `insufficient_balance` `잔액보다 많이 요청할 수 없어요.`, `approver_must_differ` `처리한 사람은 확인할 수 없어요.`, `reason_required` `거절 이유를 적어 주세요.` 등.
 - 375px 한 열, 버튼 44px, 기존 토큰만.
 
 ## 완료 조건 (나쁜 경우를 실패시키는 테스트)
-새 파일 `service/test_face_bank.py`(`NextFaceTest` 상속 관례):
+새 파일 `product/service/test_face_bank.py`(`NextFaceTest` 상속 관례):
 - `test_withdrawal_request_over_balance_is_refused` — 구성원이 잔액+1을 요청하면 거절 notice, 요청 목록·원장 그대로.
 - `test_withdrawal_open_requests_reserve_balance` — 잔액 전부를 한 번 요청한 뒤 1을 더 요청하면 거절.
 - `test_withdrawal_process_creates_one_negative_ledger_entry` — 총무가 처리하면 구성원 잔액이 정확히 요청액만큼 줄고(처리 전·후 화면 값 비교, 테스트 안에서 분배를 다시 계산하지 않는다) 내역에 `미확인` 출금 한 줄. 같은 요청을 두 번 처리하면 두 번째는 거절, 잔액 그대로.
@@ -75,9 +75,9 @@
 - `test_opening_balance_needs_different_approver` — (픽스처에 합성 draft 배치 하나 시드) 작성자 승인 거절, 다른 승인자 승인 뒤 해당 캐릭터 잔액이 배치 금액만큼 늘고 두 번째 배치 제안은 `opening_already_posted`.
 - `test_tasks_area_operator_only` — 구성원·승인자 `area=tasks` → 내 현황, 처리 폼 없음.
 - `test_settlements_grouped_by_week_with_kind_badge` — 정산 내역 탭에 주 머리와 `보탐`/`공성` 배지, `패치 시각 미확인`.
-JS (`npm test`): `face/lib/games/week.test.mjs` — 경계 직전·직후(합성 목요일 05:00), 값 없음 대체(월요일 00:00 KST, `unverified:true`), 주 이동, 서로 다른 게임 값이면 같은 시각이 다른 주. 픽스처 출금 규칙 단위 테스트 `face/lib/data/bank-fixture.test.mjs`(잔액 초과, 예약, 같은 사람 확인 거절, 음수 원장).
+JS (`npm test`): `product/face/lib/games/week.test.mjs` — 경계 직전·직후(합성 목요일 05:00), 값 없음 대체(월요일 00:00 KST, `unverified:true`), 주 이동, 서로 다른 게임 값이면 같은 시각이 다른 주. 픽스처 출금 규칙 단위 테스트 `product/face/lib/data/bank-fixture.test.mjs`(잔액 초과, 예약, 같은 사람 확인 거절, 음수 원장).
 SQL: `python3 check/check_v07_schema.py` 통과.
-기존 전부: `python3 -m unittest service.test_next_face service.test_face_bids service.test_face_intake service.test_face_content_kind`, `cd face && npm test && npm run build`, `python3 check/check_pr_docs.py`, `python3 check/check_mapping_proposal.py`. 기존 단언을 약하게 만들지 않는다(`현재 잔액`·`분배` 라벨 단언을 새 라벨로 바꾸는 것만 허용, 보고).
+기존 전부: `python3 -m unittest product.service.test_next_face product.service.test_face_bids product.service.test_face_intake product.service.test_face_content_kind`, `cd face && npm test && npm run build`, `python3 check/check_pr_docs.py`, `python3 check/check_mapping_proposal.py`. 기존 단언을 약하게 만들지 않는다(`현재 잔액`·`분배` 라벨 단언을 새 라벨로 바꾸는 것만 허용, 보고).
 
 ## 금지 범위
 - 분배 금액 함수(`splits.js`, `split_*` SQL), 승인·반영 규칙(`approve_settlement`, `post_settlement`), 입찰·경매 금액 규칙, 세션·권한 규칙, 모델 호출, 게임 프로필 JSON, `face_read` 계약·SQL.

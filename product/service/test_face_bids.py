@@ -1,0 +1,356 @@
+"""Face bid area. Subclasses NextFaceTest. Does not edit that module."""
+
+from __future__ import annotations
+
+import json
+import re
+from datetime import datetime, timezone
+from pathlib import Path
+
+from product.service.test_next_face import ROOT, NextFaceTest, _chunk, _visible
+
+
+DELETED_CARD_LINES = (
+    "마감 전에는 남의 입찰이 안 보여요",
+    "같으면 공개 추첨해요",
+    "최대값이 가장 높은 사람이 사요",
+    "이미 넣은 값은 이 칸에서 고쳐요",
+    "이 보탐에 참석한 사람만 입찰할 수 있어요",
+    "마감 시간이 아직 없어요",
+    "최댓값은 시작가",
+    "자격",
+    "우선 규칙",
+)
+
+
+def _card_for_item(page: str, item: str) -> str:
+    for auction_id in re.findall(r'id="(auction-[^"]+)"', page):
+        chunk = _chunk(page, auction_id)
+        if item in chunk:
+            return chunk
+    return ""
+
+
+def _auction_ids_for_item(page: str, item: str) -> list[str]:
+    ids: list[str] = []
+    for auction_id in re.findall(r'id="(auction-[^"]+)"', page):
+        chunk = _chunk(page, auction_id)
+        if item in chunk:
+            ids.append(auction_id.removeprefix("auction-"))
+    return ids
+
+
+CSS = ROOT / "product" / "face" / "components" / "BidArea.module.css"
+
+
+class FaceBidsTest(NextFaceTest):
+    def test_member_sees_bid_form_without_operator_controls(self):
+        page = _visible(self.get("/g/g-zeus?role=member&area=bid"))
+        self.assertIn('id="bid-form"', page)
+        self.assertIn("최솟값", page)
+        self.assertIn("최댓값", page)
+        howto = _chunk(page, "bid-howto")
+        self.assertIn("마감 전에는 남의 입찰이 안 보여요", howto)
+        self.assertNotIn('id="auction-open"', page)
+        self.assertNotIn('id="auction-close"', page)
+        self.assertNotIn("입찰을 열어요", page)
+        self.assertNotIn("마감해요", page)
+
+    def test_operator_sees_open_and_close(self):
+        page = self.get("/g/g-zeus?role=operator&area=bid")
+        self.assertIn('id="auction-open"', page)
+        self.assertIn('id="auction-close"', page)
+        self.assertIn("입찰을 열어요", page)
+        self.assertIn("마감해요", page)
+        self.assertIn('id="bid-form"', page)
+
+    def test_non_eligible_bid_is_refused(self):
+        code, body = self.post_status(
+            "/g/g-zeus/bids",
+            {
+                "role": "member",
+                "action": "place",
+                "auction_id": "a-sealed",
+                "character_id": "c-alpha",
+                "min_minor": "2300",
+                "max_minor": "3000",
+            },
+        )
+        self.assertEqual(code, 403)
+        self.assertIn("이 입찰은 할 수 없어요", body)
+        self.assertNotIn('id="my-chips"', body)
+
+    def test_ui_bid_sealed_before_close(self):
+        member = _visible(self.get("/g/g-zeus?role=member&area=bid"))
+        opened = _chunk(member, "auction-a-open")
+        sealed = _chunk(member, "auction-a-sealed")
+        closed = _chunk(member, "auction-a-closed")
+        self.assertTrue(opened)
+        self.assertTrue(sealed)
+        self.assertTrue(closed)
+        self.assertIn('id="bid-form"', opened)
+        self.assertIn("최솟값", opened)
+        self.assertIn("최댓값", opened)
+        self.assertIn("시작가", opened)
+        howto = _chunk(member, "bid-howto")
+        self.assertIn("마감 전에는 남의 입찰이 안 보여요", howto)
+        self.assertNotIn("마감 전에는 남의 입찰이 안 보여요", opened)
+        self.assertNotIn("입찰 공개", opened)
+        self.assertNotIn("입찰 공개", sealed)
+        for amount in ("2500", "2600", "3000", "3100", "3200"):
+            self.assertNotIn(amount, opened)
+            self.assertNotIn(amount, sealed)
+        self.assertIn("입찰 공개", closed)
+        self.assertIn("2500", closed)
+        self.assertIn("3200", closed)
+        self.assertIn("2600", closed)
+        self.assertIn("3000", closed)
+        live_open = json.loads(self.get("/g/g-zeus/auctions/a-open/live?role=member"))
+        live_sealed = json.loads(self.get("/g/g-zeus/auctions/a-sealed/live?role=member"))
+        live_closed = json.loads(self.get("/g/g-zeus/auctions/a-closed/live?role=member"))
+        open_text = json.dumps(live_open)
+        sealed_text = json.dumps(live_sealed)
+        self.assertTrue(live_open.get("ok"))
+        self.assertFalse(live_open.get("closed"))
+        self.assertIsNone(live_open.get("my_bid"))
+        self.assertIsNone(live_open.get("result"))
+        self.assertNotIn("bids", live_open)
+        for amount in ("2500", "2600", "3000", "3100", "3200"):
+            self.assertNotIn(amount, open_text)
+            self.assertNotIn(amount, sealed_text)
+        self.assertTrue(live_closed.get("closed") or live_closed.get("status") == "closed")
+        result = live_closed.get("result") or {}
+        self.assertIn(str(result.get("price_minor") or ""), ("3100", "3100.0"))
+        operator = _visible(self.get("/g/g-zeus?role=operator&area=bid"))
+        op_open = _chunk(operator, "auction-a-open")
+        for amount in ("2500", "2600", "3000", "3100", "3200"):
+            self.assertNotIn(amount, op_open)
+
+    def test_fold375_present_in_shipped_css(self):
+        css = CSS.read_text(encoding="utf-8")
+        self.assertIn("fold375", css)
+        self.assertIn("375px", css)
+        page = self.get("/g/g-zeus?role=member&area=bid")
+        self.assertIn("fold375", page)
+        self.assertTrue(CSS.is_file())
+        self.assertGreater(Path(CSS).stat().st_size, 0)
+
+    def test_ui_bid_card_has_no_explanatory_text(self):
+        member = _visible(self.get("/g/g-zeus?role=member&area=bid"))
+        opened = _chunk(member, "auction-a-open")
+        self.assertTrue(opened)
+        self.assertIn("synthetic-open-item", opened)
+        self.assertIn("희귀", opened)
+        self.assertIn("장신구", opened)
+        self.assertIn("시작가", opened)
+        self.assertIn("2000", opened)
+        self.assertIn("남았어요", opened)
+        self.assertIn("최솟값", opened)
+        self.assertIn("최댓값", opened)
+        self.assertIn("입찰해요", opened)
+        self.assertNotIn("data-rule-badge", opened)
+        self.assertNotIn("전투력 우선", opened)
+        self.assertNotIn("클래스 우선", opened)
+        for line in DELETED_CARD_LINES:
+            self.assertNotIn(line, opened)
+        howto = _chunk(member, "bid-howto")
+        self.assertIn("입찰 방법", howto)
+        self.assertIn("최대값이 가장 높은 사람이 사요. 값은 2등보다 한 단위 위까지만 내요.", howto)
+        self.assertIn("같으면 공개 추첨해요. 기록은 모두 볼 수 있어요.", howto)
+        self.assertIn("마감 전에는 남의 입찰이 안 보여요.", howto)
+        self.post(
+            "/g/g-zeus/auctions",
+            {
+                "role": "operator",
+                "action": "open",
+                "item": "synthetic-skill-blade",
+                "category": "스킬",
+                "qty": "1",
+                "start_minor": "1500",
+                "event_id": "e-sealed",
+            },
+        )
+        self.post(
+            "/g/g-zeus/auctions",
+            {
+                "role": "operator",
+                "action": "open",
+                "item": "synthetic-class-helm",
+                "category": "synthetic-class-cat",
+                "qty": "1",
+                "start_minor": "1800",
+                "event_id": "e-sealed",
+            },
+        )
+        after = _visible(self.get("/g/g-zeus?role=member&area=bid"))
+        power = _card_for_item(after, "synthetic-skill-blade")
+        klass = _card_for_item(after, "synthetic-class-helm")
+        self.assertTrue(power)
+        self.assertTrue(klass)
+        self.assertIn("전투력 우선", power)
+        self.assertIn('data-rule-badge="combat_power"', power)
+        self.assertNotIn("입찰한 사람 중 전투력이 가장 높은 사람이 시작가에 가져가요.", power)
+        self.assertIn("클래스 우선", klass)
+        self.assertIn('data-rule-badge="class"', klass)
+        default = _chunk(after, "auction-a-open")
+        self.assertNotIn("전투력 우선", default)
+        self.assertNotIn("클래스 우선", default)
+
+    def test_ui_raid_confirm_auto_opens_auction_for_graded_items(self):
+        self.post(
+            "/g/g-zeus/screenshot/confirm",
+            {
+                "role": "operator",
+                "kind": "raid",
+                "row_kind": ["participation", "loot", "loot"],
+                "row_text": ["synthetic-alpha", "synthetic-auto-blade", "synthetic-auto-gem"],
+                "row_name": ["synthetic-alpha", "", ""],
+                "row_sale": ["", "41", "42"],
+                "row_grade": ["", "영웅", "희귀"],
+                "row_category": ["", "무기", "장신구"],
+                "split_method": "equal_split",
+                "boss_name": "침공",
+            },
+        )
+        page = _visible(self.get("/g/g-zeus?role=operator&area=bid"))
+        blade_ids = _auction_ids_for_item(page, "synthetic-auto-blade")
+        gem_ids = _auction_ids_for_item(page, "synthetic-auto-gem")
+        self.assertEqual(len(blade_ids), 1)
+        self.assertEqual(len(gem_ids), 1)
+        blade = _card_for_item(page, "synthetic-auto-blade")
+        gem = _card_for_item(page, "synthetic-auto-gem")
+        self.assertIn("시작가 41", blade)
+        self.assertIn("시작가 42", gem)
+        self.assertIn("남았어요", blade)
+        listed = _chunk(page, "listed-items")
+        self.assertNotIn("synthetic-auto-blade", listed)
+        self.assertNotIn("synthetic-auto-gem", listed)
+        for auction_id in blade_ids + gem_ids:
+            live = json.loads(self.get(f"/g/g-zeus/auctions/{auction_id}/live?role=operator"))
+            self.assertTrue(live.get("ok"))
+            self.assertFalse(live.get("closed"))
+            closes = live.get("closes_at")
+            self.assertTrue(closes)
+            parsed = datetime.fromisoformat(str(closes).replace("Z", "+00:00"))
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=timezone.utc)
+            delta = (parsed - datetime.now(timezone.utc)).total_seconds()
+            self.assertGreater(delta, 23 * 3600)
+            self.assertLess(delta, 25 * 3600)
+
+    def test_ui_raid_confirm_does_not_open_unresolved_item(self):
+        self.post(
+            "/g/g-zeus/screenshot/confirm",
+            {
+                "role": "operator",
+                "kind": "raid",
+                "row_kind": ["participation", "loot"],
+                "row_text": ["synthetic-alpha", "synthetic-ungraded-ore"],
+                "row_name": ["synthetic-alpha", ""],
+                "row_sale": ["", "9"],
+                "row_grade": ["", ""],
+                "split_method": "equal_split",
+                "boss_name": "침공",
+            },
+        )
+        page = _visible(self.get("/g/g-zeus?role=operator&area=bid"))
+        self.assertEqual(_auction_ids_for_item(page, "synthetic-ungraded-ore"), [])
+        listed = _chunk(page, "listed-items")
+        self.assertIn("올라온 아이템", listed)
+        self.assertIn("synthetic-ungraded-ore", listed)
+        self.assertIn("경매 열기", listed)
+
+    def test_ui_raid_confirm_draft_survives_auction_failure(self):
+        body = self.post(
+            "/g/g-zeus/screenshot/confirm",
+            {
+                "role": "operator",
+                "kind": "raid",
+                "row_kind": ["participation", "loot"],
+                "row_text": ["synthetic-alpha", "synthetic-fail-open"],
+                "row_name": ["synthetic-alpha", ""],
+                "row_sale": ["", "55"],
+                "row_grade": ["", "영웅"],
+                "split_method": "equal_split",
+                "boss_name": "침공",
+            },
+        )
+        self.assertIn("계산됨 · 승인 전", body)
+        self.assertIn("경매를 열지 못한 아이템 1개", body)
+        page = _visible(self.get("/g/g-zeus?role=operator&area=bid"))
+        self.assertEqual(_auction_ids_for_item(page, "synthetic-fail-open"), [])
+        listed = _chunk(page, "listed-items")
+        self.assertIn("synthetic-fail-open", listed)
+
+    def test_ui_bid_operator_listed_item_opens_one_auction(self):
+        self.post(
+            "/g/g-zeus/screenshot/confirm",
+            {
+                "role": "operator",
+                "kind": "raid",
+                "row_kind": ["participation", "loot"],
+                "row_text": ["synthetic-alpha", "synthetic-listed-ore"],
+                "row_name": ["synthetic-alpha", ""],
+                "row_sale": ["", "12"],
+                "row_grade": ["", ""],
+                "split_method": "equal_split",
+                "boss_name": "침공",
+            },
+        )
+        page = _visible(self.get("/g/g-zeus?role=operator&area=bid"))
+        listed = _chunk(page, "listed-items")
+        self.assertIn("synthetic-listed-ore", listed)
+        row_id = None
+        for listed_id in re.findall(r'id="(listed-[^"]+)"', listed):
+            row = _chunk(page, listed_id)
+            if "synthetic-listed-ore" in row:
+                row_id = listed_id
+                break
+        self.assertTrue(row_id)
+        row = _chunk(page, row_id)
+        loot_id = re.search(r'name="loot_id"[^>]*value="([^"]+)"|value="([^"]+)"[^>]*name="loot_id"', row)
+        event_id = re.search(r'name="event_id"[^>]*value="([^"]+)"|value="([^"]+)"[^>]*name="event_id"', row)
+        self.assertTrue(loot_id)
+        self.assertTrue(event_id)
+        form = {
+            "role": "operator",
+            "action": "open",
+            "loot_id": loot_id.group(1) or loot_id.group(2),
+            "event_id": event_id.group(1) or event_id.group(2),
+            "item": "synthetic-listed-ore",
+            "category": "",
+            "qty": "1",
+            "start_minor": "12",
+        }
+        self.post("/g/g-zeus/auctions", form)
+        self.post("/g/g-zeus/auctions", form)
+        after = _visible(self.get("/g/g-zeus?role=operator&area=bid"))
+        after_listed = _chunk(after, "listed-items")
+        self.assertNotIn("synthetic-listed-ore", after_listed)
+        self.assertEqual(len(_auction_ids_for_item(after, "synthetic-listed-ore")), 1)
+
+    def test_ui_bid_member_has_no_open_controls(self):
+        self.post(
+            "/g/g-zeus/screenshot/confirm",
+            {
+                "role": "operator",
+                "kind": "raid",
+                "row_kind": ["participation", "loot"],
+                "row_text": ["synthetic-alpha", "synthetic-member-hidden-ore"],
+                "row_name": ["synthetic-alpha", ""],
+                "row_sale": ["", "8"],
+                "row_grade": ["", ""],
+                "split_method": "equal_split",
+                "boss_name": "침공",
+            },
+        )
+        for role in ("member", "approver"):
+            page = _visible(self.get(f"/g/g-zeus?role={role}&area=bid"))
+            self.assertNotIn("올라온 아이템", page)
+            self.assertNotIn("경매 열기", page)
+            self.assertNotIn("직접 아이템 적기", page)
+            self.assertNotIn('id="listed-items"', page)
+            self.assertNotIn('id="auction-open"', page)
+            self.assertNotIn('id="auction-open-manual"', page)
+            self.assertNotIn("입찰을 열어요", page)
+            self.assertNotIn("synthetic-member-hidden-ore", page)

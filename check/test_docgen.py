@@ -71,8 +71,8 @@ class DocgenTest(unittest.TestCase):
         self.assertTrue(any("has no POST" in e for e in errors))
 
     def test_tree_note_missing_and_stale_fail(self):
-        counts = {"face": 3, "face/lib": 2, "newdir": 1}
-        errors = self.mod.validate_tree(counts, {"face": "a", "face/lib": "b", "gone": "c"})
+        counts = {"app": 3, "app/lib": 2, "newdir": 1}
+        errors = self.mod.validate_tree(counts, {"app": "a", "app/lib": "b", "gone": "c"})
         self.assertIn("tree note missing: newdir", errors)
         self.assertIn("tree note for missing folder: gone", errors)
 
@@ -133,25 +133,27 @@ class DocgenTest(unittest.TestCase):
             stray.unlink(missing_ok=True)
 
 
-    def test_tree_groups_place_every_folder_once(self):
-        counts = {"face": 3, "face/lib": 2, "wiki": 1, "sources": 2, "sources/docs": 1, "extra": 1}
+    def test_tree_top_folder_must_be_in_order(self):
+        counts = {"app": 3, "app/lib": 2, "docs": 1, "extra": 1}
         notes = {k: "n" for k in counts}
-        groups = [
-            {"title": "제품", "items": [{"path": "face", "only": ["face/lib"]}]},
-            {"title": "문서", "items": [{"path": "wiki", "children": ["sources"]}, {"path": "face/lib"}]},
-        ]
-        grouped, errors = self.mod.group_tree(counts, notes, groups)
-        self.assertIn("tree folder not in a group: extra", errors)
-        self.assertTrue(any("placed twice: face/lib" in e for e in errors))
-        wiki = grouped[1]["nodes"][0]
-        self.assertEqual(wiki["children"][0]["label"], "sources/ [루트 폴더]")
+        grouped, errors = self.mod.group_tree(counts, notes, ["app", "docs", "gone"])
+        self.assertIn("tree top folder not in order: extra", errors)
+        self.assertIn("tree order names missing folder: gone", errors)
+        self.assertEqual([g["top"]["path"] for g in grouped], ["app", "docs"])
+        self.assertEqual(grouped[0]["nodes"][0]["label"], "lib/")
 
-    def test_shipped_tree_groups_are_complete(self):
+    def test_tree_goes_one_level_deeper_under_deep_folders(self):
+        files = ["app/web/lib/a.js", "tools/x/y/b.py"]
+        counts = self.mod.tree_dirs(files, ("app",))
+        self.assertIn("app/web/lib", counts)
+        self.assertNotIn("tools/x/y", counts)
+
+    def test_shipped_tree_order_is_complete(self):
         spec = json.loads(self.mod.TREE_NOTES.read_text(encoding="utf-8"))
-        files = [f for f in self.mod.tracked_files() if not f.startswith("sources/docs/generated/")]
-        counts = self.mod.tree_dirs(files + ["sources/docs/generated/" + n for n in self.mod.GENERATED])
-        _, errors = self.mod.group_tree(counts, spec["notes"], spec["groups"])
-        self.assertEqual(errors, [])
+        files = [f for f in self.mod.tracked_files() if not f.startswith("wiki/sources/docs/generated/")]
+        counts = self.mod.tree_dirs(files + ["wiki/sources/docs/generated/" + n for n in self.mod.GENERATED], tuple(spec["deep"]))
+        self.assertEqual(self.mod.validate_tree(counts, spec["notes"], spec["order"]), [])
+        self.assertEqual(spec["order"][:3], ["product", "ax-agent", "examples"])
 
     def test_overview_diagrams_open_flows_and_db_pages(self):
         docs = self.mod.build()

@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Generate the shared docs from code. Deterministic: same code, same output.
 
-    python3 check/docgen.py --write   # regenerate sources/docs/generated/*
+    python3 check/docgen.py --write   # regenerate wiki/sources/docs/generated/*
     python3 check/docgen.py --check   # exit 1 if a generated file is stale (CI, PR check)
 
 Outputs (never edit by hand):
 - FUNCTIONAL_MAP.md  areas and tabs per role, every route with roles and actions, test index
-- USER_FLOWS.md      flows from sources/docs/flows.json, validated against the routes and areas
-- DB_SCHEMA.md       final guildops_v07 tables, keys, RLS, functions and grants from schema/v07/*.sql
-- CODE_TREE.md       tracked folders with notes from sources/docs/tree-notes.json
+- USER_FLOWS.md      flows from wiki/sources/docs/flows.json, validated against the routes and areas
+- DB_SCHEMA.md       final guildops_v07 tables, keys, RLS, functions and grants from product/db/v07/*.sql
+- CODE_TREE.md       tracked folders with notes from wiki/sources/docs/tree-notes.json
 - site/*.html        the same, as a shareable HTML site with mermaid diagrams (check/docsite.py)
 
 Reads only tracked repository files. Never reads var/, workbooks, screenshots or env files.
@@ -27,11 +27,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from docsite import render_site  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "sources" / "docs" / "generated"
-FLOWS = ROOT / "sources" / "docs" / "flows.json"
-TREE_NOTES = ROOT / "sources" / "docs" / "tree-notes.json"
-APP = ROOT / "face" / "app"
-V07 = ROOT / "schema" / "v07"
+OUT = ROOT / "wiki" / "sources" / "docs" / "generated"
+FLOWS = ROOT / "wiki" / "sources" / "docs" / "flows.json"
+TREE_NOTES = ROOT / "wiki" / "sources" / "docs" / "tree-notes.json"
+APP = ROOT / "product" / "face" / "app"
+V07 = ROOT / "product" / "db" / "v07"
 HEADER = (
     "<!-- 생성 문서. `python3 check/docgen.py --write`로 만든다. 손으로 고치지 않는다. "
     "CI가 코드와 같은지 검사한다. -->\n\n"
@@ -71,7 +71,7 @@ def face_query() -> dict:
         "};"
         "process.stdout.write(JSON.stringify(out));"
     )
-    target = (ROOT / "face" / "lib" / "query.js").as_uri()
+    target = (ROOT / "product" / "face" / "lib" / "query.js").as_uri()
     result = subprocess.run(
         ["node", "--input-type=module", "-e", script, target],
         cwd=ROOT,
@@ -147,11 +147,11 @@ def scan_routes() -> list[dict]:
 
 def scan_tests() -> list[dict]:
     out = []
-    for path in sorted((ROOT / "service").glob("test_*face*.py")):
+    for path in sorted((ROOT / "product" / "service").glob("test_*face*.py")):
         text = path.read_text(encoding="utf-8")
         names = re.findall(r"^\s+def\s+(test_\w+)\s*\(", text, re.MULTILINE)
         out.append({"file": path.relative_to(ROOT).as_posix(), "names": names})
-    for path in sorted((ROOT / "face" / "lib").rglob("*.test.mjs")):
+    for path in sorted((ROOT / "product" / "face" / "lib").rglob("*.test.mjs")):
         text = path.read_text(encoding="utf-8")
         names = re.findall(r'^test\(\s*"((?:[^"\\]|\\.)*)"', text, re.MULTILINE)
         out.append({"file": path.relative_to(ROOT).as_posix(), "names": names})
@@ -166,7 +166,7 @@ def render_functional(query: dict, routes: list[dict], tests: list[dict]) -> str
     lines = [HEADER, "# 기능 지도 (생성)\n\n"]
     lines.append(
         "지금 코드가 여는 화면·경로·작업을 코드에서 뽑았다. 설명 문장과 이유는 "
-        "`sources/docs/FUNCTIONAL_SPEC.md`, 흐름은 `USER_FLOWS.md`, DB는 `DB_SCHEMA.md`.\n\n"
+        "`wiki/sources/docs/FUNCTIONAL_SPEC.md`, 흐름은 `USER_FLOWS.md`, DB는 `DB_SCHEMA.md`.\n\n"
     )
     lines.append("## 영역과 역할\n\n| 영역 | 이름 | 구성원 | 총무 | 승인자 |\n| --- | --- | --- | --- | --- |\n")
     for area in query["areas"]:
@@ -408,7 +408,7 @@ def render_flows(flows: dict, query: dict) -> str:
     labels = {a["id"]: a["label"] for a in query["areas"]}
     lines = [HEADER, "# 유저 플로우 (생성)\n\n"]
     lines.append(
-        "정의는 `sources/docs/flows.json`. 단계가 가리키는 영역·탭·경로·작업은 생성할 때 코드와 대조한다"
+        "정의는 `wiki/sources/docs/flows.json`. 단계가 가리키는 영역·탭·경로·작업은 생성할 때 코드와 대조한다"
         "(없으면 CI 실패). 역할별 열은 누가 그 단계를 하는지다.\n\n"
     )
     lines.append("## 한눈에\n\n흐름마다 한 줄. 상자는 같은 역할이 이어서 하는 단계 묶음이고, 화살표는 다음 사람에게 넘어가는 지점이다.\n\n")
@@ -616,10 +616,10 @@ def render_db(db: dict) -> str:
     tables = db["tables"]
     lines = [HEADER, "# DB 아키텍처 (생성)\n\n"]
     lines.append(
-        "대상: Supabase 프로젝트 `ax-guildops`의 스키마 `guildops_v07`. `schema/v07/*.sql`을 번호 순서로 읽은 **최종 상태**다"
+        "대상: Supabase 프로젝트 `ax-guildops`의 스키마 `guildops_v07`. `product/db/v07/*.sql`을 번호 순서로 읽은 **최종 상태**다"
         "(뒤 파일의 `alter`·`create or replace`가 앞을 덮는다). 저장소 SQL 기준이며 원격 적용 여부는 `STATUS.md`. "
-        "로컬 SQLite(`schema/draft`, `var/calc.sqlite`)와 public 표는 여기 없다. 설명은 `sources/docs/ARCHITECTURE.md`, "
-        "`sources/docs/DB_TENANCY_v0.7.md`.\n\n"
+        "로컬 SQLite(`schema/draft`, `var/calc.sqlite`)와 public 표는 여기 없다. 설명은 `wiki/sources/docs/ARCHITECTURE.md`, "
+        "`wiki/sources/docs/DB_TENANCY_v0.7.md`.\n\n"
     )
     lines.append(f"표 {len(tables)}개 · 함수 {len(db['functions'])}개(앱 역할 실행 {len(db['grants'])}개) · 트리거 {len(db['triggers'])}개\n\n")
     lines.append("## 한눈에\n\n상자는 영역(표 묶음), 화살표는 아래 영역의 표가 위 영역의 표를 참조한다는 뜻이고 숫자는 외래키 수다.\n\n")
@@ -691,73 +691,42 @@ def tracked_files() -> list[str]:
     )
 
 
-def tree_dirs(files: list[str]) -> dict[str, int]:
+def tree_dirs(files: list[str], deep: tuple[str, ...] = ()) -> dict[str, int]:
+    """File count per folder: depth 1 and 2 everywhere, depth 3 under the `deep` top folders."""
     counts: dict[str, int] = {}
     for path in files:
         parts = path.split("/")
-        for depth in range(1, min(len(parts), 3)):
+        limit = 4 if parts[0] in deep else 3
+        for depth in range(1, min(len(parts), limit)):
             key = "/".join(parts[:depth])
             counts[key] = counts.get(key, 0) + 1
     return counts
 
 
-def _subs(counts: dict[str, int], top: str) -> list[str]:
-    return sorted(d for d in counts if d.startswith(top + "/") and d.count("/") == 1)
+def _kids(counts: dict[str, int], folder: str) -> list[str]:
+    depth = folder.count("/") + 1
+    return sorted(d for d in counts if d.startswith(folder + "/") and d.count("/") == depth)
 
 
-def group_tree(counts: dict[str, int], notes: dict[str, str], groups: list[dict]) -> tuple[list[dict], list[str]]:
-    """Human grouping of the tree. Returns (groups of nodes, placement errors)."""
-    placed: dict[str, str] = {}
-    errors: list[str] = []
+def group_tree(counts: dict[str, int], notes: dict[str, str], order: list[str]) -> tuple[list[dict], list[str]]:
+    """The real tree, one group per top folder in `order`. Returns (groups, errors)."""
+    tops = sorted(d for d in counts if "/" not in d)
+    errors = [f"tree top folder not in order: {d}" for d in tops if d not in order]
+    errors += [f"tree order names missing folder: {d}" for d in order if d not in counts]
 
-    def place(folder: str, where: str) -> None:
-        if folder in placed:
-            errors.append(f"tree folder placed twice: {folder} ({placed[folder]}, {where})")
-        placed[folder] = where
-
-    explicit = set()
-    for group in groups:
-        for item in group.get("items", []):
-            explicit.add(item["path"])
-            explicit.update(item.get("children", []))
-            explicit.update(item.get("only", []))
-
-    def node(path: str, where: str, only: list[str] | None = None) -> dict:
-        place(path, where)
-        if "/" in path:
-            return {"label": path + "/", "count": counts.get(path, 0), "note": notes.get(path, ""), "children": []}
-        subs = only if only is not None else [d for d in _subs(counts, path) if d not in explicit]
-        kids = []
-        for sub in subs:
-            place(sub, where)
-            kids.append({"label": sub.split("/", 1)[1] + "/", "count": counts.get(sub, 0), "note": notes.get(sub, ""), "children": []})
-        count = counts.get(path, 0)
-        if only is not None:
-            direct = count - sum(counts.get(d, 0) for d in _subs(counts, path))
-            count = direct + sum(counts.get(d, 0) for d in only)
-        return {"label": path + "/", "count": count, "note": notes.get(path, ""), "children": kids}
+    def node(folder: str) -> dict:
+        return {
+            "label": folder.rsplit("/", 1)[-1] + "/",
+            "path": folder,
+            "count": counts.get(folder, 0),
+            "note": notes.get(folder, ""),
+            "children": [node(kid) for kid in _kids(counts, folder)],
+        }
 
     out = []
-    for group in groups:
-        nodes = []
-        for item in group.get("items", []):
-            path = item["path"]
-            if path not in counts:
-                errors.append(f"tree group names missing folder: {path}")
-                continue
-            entry = node(path, group["title"], item.get("only"))
-            for child in item.get("children", []):
-                if child in counts:
-                    shown = node(child, group["title"])
-                    shown["label"] += " [루트 폴더]"
-                    entry["children"].append(shown)
-                else:
-                    errors.append(f"tree group names missing folder: {child}")
-            nodes.append(entry)
-        out.append({"title": group["title"], "nodes": nodes})
-    for folder in sorted(counts):
-        if folder not in placed:
-            errors.append(f"tree folder not in a group: {folder}")
+    for top in order:
+        if top in counts:
+            out.append({"title": f"{top}/ — {notes.get(top, '')}", "top": node(top), "nodes": node(top)["children"]})
     return out, errors
 
 
@@ -771,26 +740,24 @@ def tree_text(grouped: list[dict]) -> list[str]:
             lines.append(f"{prefix}{'└── ' if last else '├── '}{n['label']} ({n['count']}){note}")
             walk(n["children"], prefix + ("    " if last else "│   "))
 
-    for gi, group in enumerate(grouped):
-        glast = gi == len(grouped) - 1
-        lines.append(f"{'└── ' if glast else '├── '}[{group['title']}]")
-        walk(group["nodes"], "    " if glast else "│   ")
+    walk([g["top"] for g in grouped], "")
     return lines
 
 
-def validate_tree(counts: dict[str, int], notes: dict[str, str], groups: list[dict] | None = None) -> list[str]:
+def validate_tree(counts: dict[str, int], notes: dict[str, str], order: list[str] | None = None) -> list[str]:
     errors = [f"tree note missing: {d}" for d in sorted(counts) if d not in notes]
     errors += [f"tree note for missing folder: {d}" for d in sorted(notes) if d not in counts]
-    if groups is not None:
-        errors += group_tree(counts, notes, groups)[1]
+    if order is not None:
+        errors += group_tree(counts, notes, order)[1]
     return errors
 
 
 def render_tree(files: list[str], grouped: list[dict]) -> str:
     lines = [HEADER, "# 코드 트리 (생성)\n\n"]
     lines.append(
-        f"파일 {len(files)}개 기준(`git ls-files`의 추적·새 파일, 무시 목록과 `var/` 제외). 사람이 보기 쉽게 **묶음**으로 보인다"
-        "(실제 경로는 그대로, 묶음 규칙은 `sources/docs/tree-notes.json`의 `groups`). 설명이 없거나 어느 묶음에도 없는 폴더가 생기면 CI가 실패한다. "
+        f"파일 {len(files)}개 기준(`git ls-files`의 추적·새 파일, 무시 목록과 `var/` 제외). 맨 위 폴더가 곧 묶음이다"
+        "(`product/` 제품, `ax-agent/` AX 에이전트, `examples/` 예시·합성 자료, `check/`·`.github/` 검사·CI, `wiki/` 문서, `goals/` 플랜). "
+        "폴더 설명과 순서는 `wiki/sources/docs/tree-notes.json`. 설명이 없거나 순서에 없는 맨 위 폴더가 생기면 CI가 실패한다. "
         "괄호는 그 아래 파일 수.\n\n```text\n"
     )
     lines.append("\n".join(tree_text(grouped)) + "\n```\n\n## 루트 파일\n\n")
@@ -809,20 +776,21 @@ def build() -> dict[str, str]:
     flows = json.loads(FLOWS.read_text(encoding="utf-8"))
     tree_spec = json.loads(TREE_NOTES.read_text(encoding="utf-8"))
     notes = tree_spec["notes"]
-    groups = tree_spec.get("groups", [])
+    order = tree_spec["order"]
+    deep = tuple(tree_spec.get("deep", []))
     errors = validate_flows(flows, query, routes)
     # The generated folder is counted by what this run writes, so one --write is a fixed point.
     files = sorted(
-        [f for f in tracked_files() if not f.startswith("sources/docs/generated/")]
-        + ["sources/docs/generated/" + name for name in GENERATED]
+        [f for f in tracked_files() if not f.startswith("wiki/sources/docs/generated/")]
+        + ["wiki/sources/docs/generated/" + name for name in GENERATED]
     )
-    counts = tree_dirs(files)
-    errors += validate_tree(counts, notes, groups)
+    counts = tree_dirs(files, deep)
+    errors += validate_tree(counts, notes, order)
     if errors:
         raise DocgenError("\n".join(errors))
     db = parse_v07()
     labels = {a["id"]: a["label"] for a in query["areas"]}
-    grouped = group_tree(counts, notes, groups)[0]
+    grouped = group_tree(counts, notes, order)[0]
     data = {
         "query": query,
         "routes": routes,
@@ -893,7 +861,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.check and stale:
         sys.stderr.write(
             "docgen: STALE " + ", ".join(stale) + "\n"
-            "run: python3 check/docgen.py --write  (then commit sources/docs/generated/)\n"
+            "run: python3 check/docgen.py --write  (then commit wiki/sources/docs/generated/)\n"
         )
         return 1
     sys.stdout.write(f"docgen: {'WROTE ' + ', '.join(stale) if args.write and stale else 'PASS'}\n")
