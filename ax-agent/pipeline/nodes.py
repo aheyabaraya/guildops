@@ -468,7 +468,7 @@ def _overlay_by_bundle(state, binding, definition, prepared, merges_by_tab, firs
         items, meter, attempts, failure = results[bundle]
         by_id.update({item["id"]: item for item in items})
         cost = meter.merge_into(cost)
-        extra += attempts - 1
+        extra = max(extra, attempts - 1)  # per bundle: the D88 limit (2) is per group, not summed
         if failure:
             failures.append(failure)
     merged = [by_id[item["id"]] for item in binding.get("items") or []]

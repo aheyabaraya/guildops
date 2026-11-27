@@ -1,0 +1,170 @@
+{
+  "application": "guildops-service",
+  "files": [
+    {
+      "path": "ax-agent/model-context/SHARED.md",
+      "sha256": "af872d2f0432a7c25770672345fcdca6b35892444e5d8a611c8e9e1dfdf26905"
+    },
+    {
+      "path": "ax-agent/model-context/applications/guildops-service.md",
+      "sha256": "a54137adabd5647bfdcd04d5cd1dcf28be731a1a50909caef6d7f43cc3873483"
+    },
+    {
+      "path": "ax-agent/model-context/nodes/findings.md",
+      "sha256": "6319aeb072afd9b3b539fef04a6d833454ed01ee67334a96ba2a16441cc59a3f"
+    },
+    {
+      "path": "ax-agent/model-context/nodes/human_packet.md",
+      "sha256": "8acd2aac62c694bb388ebbe2cc882c3caaf90af14c81d8149be34de77be11f31"
+    },
+    {
+      "path": "ax-agent/model-context/nodes/structure.md",
+      "sha256": "3959e1eb6d5cff8776ce288936d7efccf2a3865099f44c309e72adc441aa74aa"
+    },
+    {
+      "path": "ax-agent/model-context/work_units/agent_review.md",
+      "sha256": "e439a50389b9d910d4efe3111cda53616dc4b310a5221293cd1977aa9c908c85"
+    },
+    {
+      "path": "ax-agent/model-context/work_units/feature_split.md",
+      "sha256": "504845bbddcd1ad1b2917436822a209e757be106d3dcb01bdfe541605573792f"
+    },
+    {
+      "path": "ax-agent/model-context/work_units/missing_tab.md",
+      "sha256": "cb4445181c9b5e377786f31a0891c6accfa32a4dbe9fe6455f7331b432c009e0"
+    },
+    {
+      "path": "ax-agent/model-output/agent_review.schema.json",
+      "sha256": "d539ba9255bf84903b6beca16ea1dbedd2e65c4141409d1e76c408752e774aae"
+    },
+    {
+      "path": "ax-agent/model-output/feature_split.schema.json",
+      "sha256": "029ff3c4c0f3b7852798938567d116806d15578f0a1e1bff768ca116532029b1"
+    },
+    {
+      "path": "ax-agent/model-output/missing_tab.schema.json",
+      "sha256": "cb87113981f02d6d7a7c6cf2458259f9008fa81f6a357782fa5b4b1ee4a639b3"
+    }
+  ],
+  "kind": "model_context_manifest",
+  "runtime_files": [
+    {
+      "path": "ax-agent/context_for_node.py",
+      "sha256": "b5567c578f5698c6fb59a4541cc3fcf3bbd0bbd0ec76e174c98a3af5ac0c7eef"
+    },
+    {
+      "path": "ax-agent/check_node_output.py",
+      "sha256": "84951ddb14cc212b33085dbdb96c53d24a7603e9e51202cc5b24986e2d4a5099"
+    },
+    {
+      "path": "ax-agent/graph.yaml",
+      "sha256": "e990092a3059b9cca12247a549fb6748c395341b1598bf30131d9389529bface"
+    },
+    {
+      "path": "ax-agent/pipeline/prompt_guard.py",
+      "sha256": "167b60bb5e25f010bcd2ae321d1570f25d3086669c1f28d22986d77c841bc8bf"
+    }
+  ],
+  "schema_version": "1",
+  "units": [
+    {
+      "context_hash": "57bb165084e2bbdaf9ea40fd1a2a5329cd597a48fdfbfd21f78b367e6bc657a9",
+      "files": [
+        {
+          "bytes": 1642,
+          "path": "ax-agent/model-context/SHARED.md",
+          "sha256": "af872d2f0432a7c25770672345fcdca6b35892444e5d8a611c8e9e1dfdf26905"
+        },
+        {
+          "bytes": 5062,
+          "path": "ax-agent/model-context/applications/guildops-service.md",
+          "sha256": "a54137adabd5647bfdcd04d5cd1dcf28be731a1a50909caef6d7f43cc3873483"
+        },
+        {
+          "bytes": 4099,
+          "path": "ax-agent/model-context/nodes/human_packet.md",
+          "sha256": "8acd2aac62c694bb388ebbe2cc882c3caaf90af14c81d8149be34de77be11f31"
+        },
+        {
+          "bytes": 7234,
+          "path": "ax-agent/model-context/work_units/agent_review.md",
+          "sha256": "e439a50389b9d910d4efe3111cda53616dc4b310a5221293cd1977aa9c908c85"
+        },
+        {
+          "bytes": 2567,
+          "path": "ax-agent/model-output/agent_review.schema.json",
+          "sha256": "d539ba9255bf84903b6beca16ea1dbedd2e65c4141409d1e76c408752e774aae"
+        }
+      ],
+      "node": "human_packet",
+      "output_schema": "ax-agent/model-output/agent_review.schema.json",
+      "work_unit": "agent_review"
+    },
+    {
+      "context_hash": "ccc0cb9d629fa58dc030b913640f15e2dafd87e18cdadeadc49710e0ce82f57b",
+      "files": [
+        {
+          "bytes": 1642,
+          "path": "ax-agent/model-context/SHARED.md",
+          "sha256": "af872d2f0432a7c25770672345fcdca6b35892444e5d8a611c8e9e1dfdf26905"
+        },
+        {
+          "bytes": 5062,
+          "path": "ax-agent/model-context/applications/guildops-service.md",
+          "sha256": "a54137adabd5647bfdcd04d5cd1dcf28be731a1a50909caef6d7f43cc3873483"
+        },
+        {
+          "bytes": 4785,
+          "path": "ax-agent/model-context/nodes/structure.md",
+          "sha256": "3959e1eb6d5cff8776ce288936d7efccf2a3865099f44c309e72adc441aa74aa"
+        },
+        {
+          "bytes": 5237,
+          "path": "ax-agent/model-context/work_units/feature_split.md",
+          "sha256": "504845bbddcd1ad1b2917436822a209e757be106d3dcb01bdfe541605573792f"
+        },
+        {
+          "bytes": 2170,
+          "path": "ax-agent/model-output/feature_split.schema.json",
+          "sha256": "029ff3c4c0f3b7852798938567d116806d15578f0a1e1bff768ca116532029b1"
+        }
+      ],
+      "node": "structure",
+      "output_schema": "ax-agent/model-output/feature_split.schema.json",
+      "work_unit": "feature_split"
+    },
+    {
+      "context_hash": "ab61fe5aab39cc30de808208dac062d69ca53e6830b234e092cd6f925058f819",
+      "files": [
+        {
+          "bytes": 1642,
+          "path": "ax-agent/model-context/SHARED.md",
+          "sha256": "af872d2f0432a7c25770672345fcdca6b35892444e5d8a611c8e9e1dfdf26905"
+        },
+        {
+          "bytes": 5062,
+          "path": "ax-agent/model-context/applications/guildops-service.md",
+          "sha256": "a54137adabd5647bfdcd04d5cd1dcf28be731a1a50909caef6d7f43cc3873483"
+        },
+        {
+          "bytes": 4275,
+          "path": "ax-agent/model-context/nodes/findings.md",
+          "sha256": "6319aeb072afd9b3b539fef04a6d833454ed01ee67334a96ba2a16441cc59a3f"
+        },
+        {
+          "bytes": 2899,
+          "path": "ax-agent/model-context/work_units/missing_tab.md",
+          "sha256": "cb4445181c9b5e377786f31a0891c6accfa32a4dbe9fe6455f7331b432c009e0"
+        },
+        {
+          "bytes": 593,
+          "path": "ax-agent/model-output/missing_tab.schema.json",
+          "sha256": "cb87113981f02d6d7a7c6cf2458259f9008fa81f6a357782fa5b4b1ee4a639b3"
+        }
+      ],
+      "node": "findings",
+      "output_schema": "ax-agent/model-output/missing_tab.schema.json",
+      "work_unit": "missing_tab"
+    }
+  ]
+}

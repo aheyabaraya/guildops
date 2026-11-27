@@ -395,6 +395,28 @@ class ModelRunnerTest(unittest.TestCase):
         self.assertEqual(result["retries"].get("structure"), 2)
         self.assertIn("model_failed", result["issue_summary"]["by_kind"])
 
+    def test_every_bundle_failing_keeps_rule_classification_and_does_not_fail_the_run(self):
+        # Three bundles each retried twice must still read as "2 of 2" (D88 limit is per bundle),
+        # so the operator guide accepts it and the run ends needs_review, not failed.
+        write_xlsx(self.dir / "multi.xlsx", [
+            {"name": "길드원 명단", "cells": [{"r": "A1", "t": "str", "v": "이름"}, {"r": "A2", "t": "str", "v": "SYNTH"}]},
+            {"name": "은행 입출금", "cells": [{"r": "A1", "t": "str", "v": "입금"}, {"r": "A2", "v": "10"}, {"r": "A3", "v": "5"}, {"r": "A4", "f": "SUM(A2:A3)", "v": "15"}]},
+            {"name": "메모", "cells": [{"r": "A1", "t": "str", "v": "공지"}]},
+        ])
+        error = anthropic.APIConnectionError(request=httpx.Request("POST", "https://api.invalid"))
+        client = FakeClient()
+
+        def create(**kwargs):
+            raise error
+
+        client.messages = SimpleNamespace(create=create)
+        client.beta = SimpleNamespace(messages=client.messages)
+        models.CLIENT_OVERRIDE["client"] = client
+        result = run_pipeline(self.request(self.dir / "multi.xlsx"))
+        self.assertNotEqual(result["status"], "failed", result.get("fail_code"))
+        self.assertEqual(result["retries"].get("structure"), 2)
+        self.assertGreaterEqual(result["issue_summary"]["by_kind"].get("model_failed", 0), 3)
+
     def test_bundles_run_in_parallel_groups_and_map_features(self):
         write_xlsx(self.dir / "multi.xlsx", [
             {"name": "길드원 명단", "cells": [{"r": "A1", "t": "str", "v": "이름"}, {"r": "A2", "t": "str", "v": "SYNTH"}]},
