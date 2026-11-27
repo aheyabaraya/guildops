@@ -29,6 +29,7 @@ from product.service.formula.parser import (
     parse_formula,
     ParseError,
 )
+from product.service.formula.references import collect_read_refs, is_all_sheets, parse_defined_names
 from product.service.formula.values import (
     Array,
     BLANK,
@@ -352,6 +353,8 @@ def formula_text_for_store(info: dict) -> str:
     if kind == "array_spill" or info.get("array_child"):
         return item.get("formula") or ""
     ast = info.get("ast")
+    if info.get("names_resolved") and ast is not None:
+        return render_a1_formula(ast)
     if is_shared_child(item, kind) and ast is not None:
         return render_a1_formula(ast)
     return item.get("formula") or info.get("effective") or ""
@@ -478,8 +481,11 @@ def _depends_on_tabs(ast, current_tab: str, known_tabs: set[str]) -> set[str]:
     names = set()
     if ast is None:
         return names
-    for ref in collect_refs(ast):
+    for ref in collect_read_refs(ast):
         if not ref.sheet:
+            continue
+        if is_all_sheets(ref):
+            names |= {tab for tab in known_tabs if tab != current_tab}
             continue
         resolved = resolve_sheet_name(ref.sheet, known_tabs)
         if resolved and resolved != current_tab:
@@ -756,8 +762,13 @@ def build_calc_definition(
     return doc
 
 
+def _names_by_sheet(prepared: list[dict]) -> dict:
+    return {tab["name"]: parse_defined_names(tab["defined_names"]) for tab in prepared if tab.get("defined_names")}
+
+
 def formula_graph(prepared: list[dict]) -> tuple[dict, dict, dict, dict]:
     dims = {tab["name"]: (tab["max_col"], tab["max_row"]) for tab in prepared}
+    names_by_sheet = _names_by_sheet(prepared)
     formula_by_col: dict[tuple, list] = defaultdict(list)
     work_by_key = {}
     for tab in prepared:
@@ -785,7 +796,7 @@ def formula_graph(prepared: list[dict]) -> tuple[dict, dict, dict, dict]:
         ast = info.get("ast")
         if ast is None:
             continue
-        for ref in collect_refs(ast):
+        for ref in collect_read_refs(ast, names_by_sheet.get(key[0])):
             for dep in _clip_ref_cells(ref, key[0], dims, formula_by_col):
                 if dep != key:
                     deps[key].add(dep)
@@ -798,15 +809,18 @@ def formula_graph(prepared: list[dict]) -> tuple[dict, dict, dict, dict]:
 
 def dependents_of_input(prepared: list[dict], sheet: str, col: int, row: int) -> set:
     work_by_key, _deps, reverse, dims = formula_graph(prepared)
+    names_by_sheet = _names_by_sheet(prepared)
     known = set(dims)
     affected = set()
     for key, (_tab, info) in work_by_key.items():
         ast = info.get("ast")
         if ast is None:
             continue
-        for ref in collect_refs(ast):
+        for ref in collect_read_refs(ast, names_by_sheet.get(key[0])):
             if ref.sheet is None:
                 target = key[0]
+            elif is_all_sheets(ref):
+                target = sheet
             else:
                 target = resolve_sheet_name(ref.sheet, known)
                 if target is None:
@@ -1037,3 +1051,93 @@ def load_prepared(path) -> tuple[dict, list[dict]]:
     for index, tab in enumerate(prepared, start=1):
         tab["position"] = index
     return raw, prepared
+
+
+# Formula rules (D91): one stored row per family, expanded to cells on read.
+
+
+def shift_ast(node, dcol: int, drow: int):
+    """The same formula filled dcol columns right and drow rows down (relative parts move)."""
+    if isinstance(node, Ref):
+        def move(value: int, absolute: bool, delta: int, fixed: bool) -> int:
+            return value if (absolute or fixed) else value + delta
+
+        c1 = move(node.c1, node.abs_c1, dcol, node.whole_row)
+        c2 = move(node.c2, node.abs_c2, dcol, node.whole_row)
+        r1 = move(node.r1, node.abs_r1, drow, node.whole_col)
+        r2 = move(node.r2, node.abs_r2, drow, node.whole_col)
+        if min(c1, c2) < 1 or min(r1, r2) < 1:
+            raise ValueError("shifted_out_of_sheet")
+        return Ref(node.sheet, c1, r1, c2, r2, node.abs_c1, node.abs_r1, node.abs_c2, node.abs_r2, node.whole_col, node.whole_row)
+    if isinstance(node, Call):
+        return Call(node.name, [shift_ast(arg, dcol, drow) for arg in node.args])
+    if isinstance(node, BinOp):
+        return BinOp(node.op, shift_ast(node.left, dcol, drow), shift_ast(node.right, dcol, drow))
+    if isinstance(node, UnaryOp):
+        return UnaryOp(node.op, shift_ast(node.expr, dcol, drow))
+    if isinstance(node, Percent):
+        return Percent(shift_ast(node.expr, dcol, drow))
+    if isinstance(node, ArrayLit):
+        return ArrayLit([[shift_ast(item, dcol, drow) for item in row] for row in node.rows])
+    return node
+
+
+def _canonical(text: str) -> str | None:
+    try:
+        return render_a1_formula(parse_formula(text))
+    except (ParseError, ValueError, RecursionError):
+        return None
+
+
+def rule_text_at(anchor_ast, anchor: tuple[int, int], cell: tuple[int, int]) -> str | None:
+    try:
+        return render_a1_formula(shift_ast(anchor_ast, cell[0] - anchor[0], cell[1] - anchor[1]))
+    except ValueError:
+        return None
+
+
+def split_rule_cells(anchor_text: str, anchor_addr: str, cells: list[tuple[int, int, str]]) -> tuple[list, list]:
+    """cells = [(col, row, stored_text)]. Returns (rule_cells, exceptions): a cell joins the rule
+    only when filling the anchor formula to it gives the same formula as the sheet."""
+    loc = parse_a1(anchor_addr)
+    try:
+        anchor_ast = parse_formula(anchor_text)
+    except (ParseError, RecursionError):
+        return [], list(cells)
+    if loc is None:
+        return [], list(cells)
+    rule, exceptions = [], []
+    for col, row, text in cells:
+        own = _canonical(text)
+        filled = rule_text_at(anchor_ast, loc, (col, row))
+        if own is not None and filled is not None and own == filled:
+            rule.append((col, row))
+        else:
+            exceptions.append((col, row, text))
+    return rule, exceptions
+
+
+def expand_rule(rule: dict) -> list[dict]:
+    loc = parse_a1(rule["anchor"])
+    anchor_ast = parse_formula(rule["formula_text"])
+    out = []
+    for part in (rule.get("cells") or "").split(","):
+        part = part.strip()
+        if not part:
+            continue
+        for col, row in expand_ref(part):
+            text = rule_text_at(anchor_ast, loc, (col, row))
+            if text is None:
+                continue
+            array = (rule.get("kind") or "normal") == "array1"
+            out.append(
+                {
+                    "tab": rule["tab"],
+                    "addr": a1(col, row),
+                    "family_id": rule["family_id"],
+                    "formula_text": text,
+                    "array_ref": a1(col, row) if array else "",
+                    "kind": "array" if array else "normal",
+                }
+            )
+    return out

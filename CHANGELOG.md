@@ -723,6 +723,18 @@ R04 점검의 높음 3건과 중간 대부분을 고쳤다. 초대는 확인 화
 - F4e: 추적 파일의 탭 이름에서 개인 이름 접두를 뺐다. 제우스 작업시트는 `name_contains`로 검토에 둔다. 계산 구조·기대 탭 이름은 `작업시트`, 화면 검사는 `합성 작업시트`. 검사 `test_repo_has_no_known_nickname_tabname`.
 - D83(LangGraph·Anthropic API로 하네스 스크립트화), D84(공성은 보탐과 같은 공동 콘텐츠 분류), D85(세 갈래 분리). 갈래별 인계 문서 `goals/streams/`.
 
+## 3차 갈래 A — 2026-11-27 — ax-agent에 LangGraph (D83)
+
+- 갈래 A1(`feat/v3-a-langgraph`): `ax-agent/pipeline/` LangGraph 그래프. 아홉 노드가 기존 부품(F0·F1·F2a·F4·패킷·apply-review·verify)을 감싸고 노드마다 산출물 검사, 검사 실패 시 멈춤. 오류·불일치 종류표(`pipeline/issues.py`: 길드 적용 여부·문장·재시도). 에이전트 검토는 패킷 해시로 저장·재사용. `langgraph==1.2.24`, `anthropic==2.14.0` 고정(`requirements-agent.txt`). `service.packet.build_packet`이 앞 노드 결과를 받아 다시 계산하지 않는다. 세 실제 워크북이 한 번 실행으로 수동 확정과 같은 확정 해시에 닿았다(엄격 PASS, 사슬 PASS). 기계 버전은 올리지 않았다.
+- 갈래 A2: Anthropic API 실행기(`--model api`, 스키마 강제 출력, 허용 어휘 관문, `model_usage_logs` 필드 기록, 오류는 `model_failed` 오류 줄). `split_label`이 괄호 뒤 가림 표시를 낱말로 읽던 결함을 고쳤다(첫 가림 결과는 같음). 실제 키 호출은 아직 없다.
+- 갈래 A3: 정지점 에이전트 검토 모델(작업 단위 `agent_review`, 근거 = 가린 글·R1C1 모양·의존·돈 흐름, 서버 검증으로 거른 변경만 검토 파일). 히트2 실제 확인에서 모델은 다 가려진 항목을 미정으로 남겼다(확정 안 함). 세 길드 확정은 저장된 검토로 재현.
+- 갈래 A4: 오류·불일치 관리. 재업로드(같은 바이트는 다시 적재 안 함, 구조가 같은 탭은 마지막 확정 결정 이어받기, 바뀐 탭만 검토), 서비스 입력 우선(`service_input_drift`, 시트는 이력). 종류표를 인계 문서에 두고 코드와 맞는지 테스트한다. `calc_runtime.cmd_set`에 저장 값 그대로 쓰기(`encoded`)를 더했다.
+- 갈래 A5: 다른 양식 합성 세트 12종과 테스트(실패 없이 끝, 모르는 것은 미정, 불일치는 확정 안 함). 엔진 밖 함수가 나올 때 정답 사례 추가 절차를 인계 문서에 적었다.
+- 갈래 A6: 작업 서버 뼈대 `ax-agent/jobserver/`(FastAPI `POST /jobs`·`GET /jobs/{id}`·`POST /recalc`, 서버 간 토큰, 업로드 폴더 안 참조만, 처리기, 재시도 한 번), 원격 표 제안 `ingest_tables.sql`(적용 안 함), `bin/ax-pipeline serve`. `fastapi==0.165.0`, `uvicorn==0.54.0` 고정. 배포하지 않았다.
+- 갈래 A7–A10(D86–D90 채택): 모델에 탭 이름·머리글 원문 전송(가림 철회, 숫자 칸·데이터 줄은 안 보냄), 묶음 셋(길드원·참여 기록 / 은행 / 기타 = 길드관리 / 은행관리 / 기타메모)과 전수 조사 직후 1차 묶음·묶음별 병렬 분류, 자동 처리 2회 한도(검토는 피드백 재질문), 모델 프로필(haiku·sonnet-high·opus-low)과 `claude -p` 실행기의 노드별 스키마·노력, 총무 운영 안내서와 플랫폼 화면 예시. 임시 실행 위치는 Modal(min 준비).
+- 갈래 A12–A15(D91 채택): 시트를 칸째 DB로 옮기지 않는다. 분류 전에는 계산 정의(구조)만 저장하고, 확정 뒤 서비스 계획(`service/calc_plan.py`, 산출물 `service_plan.json`)이 확정 기능이 쓰는 수식 묶음·그 위쪽, 그 수식이 읽는 입력, 그 결과만 골라 증명(저장할 줄만으로 다시 계산 = 엔진 = 시트 저장 값) 뒤 저장한다. 수식은 묶음당 규칙 한 줄(`calc_rules`). 서비스가 안 읽는 칸 수정은 `not_calc_input`. 엄격 관문은 확정 계산이 쓰는 묶음에만. 외부 함수 칸은 올린 때 값으로 고정한 입력 + 제공처 + 오류 줄 `external_value` + 안내서 문장. 없는 탭 참조는 작업 단위 `missing_tab`(규칙 후보 → 모델 선택)로 후보를 고르고 결과가 그대로일 때만 고친다. 엔진에 INDIRECT·OFFSET·이름 붙인 범위(정답 v5). 검사기와 정의가 한 번 계산을 같이 쓴다. 대화창 다음 할 일 문장의 "빈칸" 표현을 뺐다.
+- 갈래 A11: 분류·검토 모델 비교(D89). Sonnet 5.5 높은 노력을 기본으로 두고, 돈 사슬 탭·블록 지시를 보강해 세 길드 확정 기록과의 돈 항목 일치를 109 → 197/282로 올렸다(개수는 `wiki/findings.md`).
+
 ## 3차 갈래 B — 2026-11-27 — 플랫폼 최종 기능·UX
 
 - B1 공동 콘텐츠 보상(D84): 공성을 보탐과 같은 분류로 둔다. 보상 등록(이전 이름 보탐 기록)에 `보탐 | 공성` 선택(`content_kind`), 참여 기록·분배·승인 대기 줄에 글자 배지. 공성은 보탐과 같은 기록·초안·승인·원장 흐름과 같은 계산 경로이고 공성 전용 규칙을 만들지 않는다(계산 규칙은 D72·D80 그대로). SQL `schema/v07/023_content_kind.sql`(`events.content_kind`, `face_read` 재정의)은 저장소에만 두고 원격 적용하지 않았다. 스키마 검사는 공성 전용 규칙(`siege_source` 등)이 들어오면 실패한다. 테스트 `service.test_face_content_kind` 7개, JS 8개. 기계 버전은 올리지 않았다.
@@ -738,3 +750,13 @@ R04 점검의 높음 3건과 중간 대부분을 고쳤다. 초대는 확인 화
 - `main` 병합(min 지시, 2026-11-27): PR #22를 기준 `main`으로 옮겨 병합(2차 #18 커밋 포함). Vercel 루트 `face` → `product/face`, main 미리보기 재배포. 원격 SQL 023–025는 적용하지 않았다.
 - 세션 기록: 진행 기록을 `goals/streams/B-platform-final.md` 끝에 두고, `NEXT.md`의 갈래 A·C PR 기준 문장을 사실대로 고쳤다(아직 `feat/v2-sheet-fidelity`, min 결정).
 - 갈래 A 인계 문서의 연결 계약에 B가 정의할 표 열(`ingest_files`, `ingest_jobs`, `ingest_issues`, `service_bindings`, `service_binding_items`)과 SQL 번호(B 023–029, A 030–039)를 적었다.
+
+## 3차 갈래 A — 2026-11-28 — `main` 기준으로 맞추기
+
+- PR #23(갈래 B 세션 기록, 문서만)을 `main`에 병합(min 승인). 이 브랜치에 `origin/main`을 merge commit으로 합쳤다(rebase 없음). 충돌 20개(내용 14, 위치 6)는 `main`의 폴더 구조·import 경로(`product.service`, `examples/ax-agent/oracle`)를 기준으로 A의 내용을 옮겨 풀었다. 옛 폴더에 새로 만든 파일(`cases_v5`·`google_oracle_v5`, `calc_plan.py`, `test_formula_references.py`, `formula/references.py`, `bin/ax-pipeline`)은 새 자리에 있다. A가 바꾼 파일 71개에 `check/relayout.py --rewrite`(36개 고침), `--check` PASS. `product/bin/ax-pipeline`의 저장소 뿌리를 두 단계 위로 고쳤다.
+- 문서 맞춤: `NEXT.md` 기준일·결정 범위(D91까지)·Vercel root `product/face`·#20/#21 기준, `STATUS.md` 2차·B 병합 사실, 원격 DB 문장(2026-11-28 읽기 확인: `guildops_v07` 표 37개, `019`까지 적용, `022`–`025`·`calc_rules`·`ingest_jobs`·`ingest_issues` 없음, `020`·`021`은 번호만, `026`–`029`는 B3–B6 몫), `goals/streams/README.md` 규칙 2를 D86으로, 실행 위치 절을 D90(Modal, Vercel Hobby 300초)과 "로컬 serve 먼저"(제안)로, A 인계 문서 A5 "13종"(위 2026-11-27 줄의 "12종"은 그때 기록, 지금 `CASES`는 13개). 생성 문서 나무 설명에 `ax-agent/pipeline`·`ax-agent/jobserver`를 더했다.
+- `product/face/package.json` `test`를 `node --test 'lib/**/*.test.*'`로(폴더 인자는 Node 24.22.3에서 "Cannot find module"). JS 164개 통과.
+- 작업 서버 요약에 `definition_hash`·`packet_hash`를 넣었다(연결 계약에 있던 키). 테스트 2개 추가: 업로드 폴더 안 심볼릭 링크가 밖 파일을 가리키면 `workbook_unreadable`, `/recalc`도 토큰이 없거나 틀리면 401.
+- 검증(개수만): 그래프 테스트 61 + 작업 서버 8, 서비스 1128(51 skip, main의 B 테스트 포함), JS 164, 구글 정답 v1–v5 실패 0, `check_pr_docs`·`check_mapping_proposal`·`check_v07_schema`·`relayout --check`·`docgen --check` PASS.
+- 실제 세 워크북 `--model cache`: 합친 상태 그대로는 세 길드 모두 분류·검토·없는 탭 모델 캐시가 빗나간다(`model_failed …:cache_miss`, 제우스·로드나인 `needs_review`). 캐시 열쇠가 노드 팩을 그린 글의 해시인데, 폴더 이동이 팩 안 경로 글(`model-context/` → `ax-agent/feature-context/`, `service/` → `product/service/` 등, 분류 9줄·검토 6줄·없는 탭 6줄)을 바꿨기 때문이다. 이동 전 팩 글을 작업 폴더에만 잠시 되돌려 돌리면 세 길드 확정, 확정·정의 해시가 D91 실행과 같다(코드 동등). 팩은 곧바로 되돌렸다. 캐시를 다시 잇거나 모델을 다시 부르는 일은 `NEXT.md`의 다음 손이다.
+- 로컬 작업 서버 시험(A17): 토큰 401, 세 작업 `confirmed`·해시 같음(제우스 293초), 업로드 폴더 밖 `workbook_unreadable`, `/recalc` 의존 1칸만 재계산·수식 칸 `not_input`. 결과는 `wiki/findings.md` 2026-11-28, 인계 문서 진행 표 A17.

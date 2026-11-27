@@ -11,7 +11,7 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-from product.service.triage_headers import headers_for_binding, redact_label
+from product.service.triage_headers import headers_for_binding, label_text
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMA_PATH = ROOT / "ax-agent" / "model-output" / "feature_split.schema.json"
@@ -309,7 +309,7 @@ def model_payload_items(
             {
                 "id": (id_map or {}).get(original_id, original_id),
                 "type": item.get("type"),
-                "tab": redact_label(item.get("tab") or ""),
+                "tab": label_text(item.get("tab") or ""),
                 "tab_kind": tab.get("calc_role") or "none",
                 "placement": placement if isinstance(placement, dict) else None,
                 "functions": list(family.get("functions") or []),

@@ -66,6 +66,21 @@ class CalcRuntimeTest(unittest.TestCase):
             args.extend(["--value", "" if value is None else str(value)])
         return self._run(args)
 
+    def _dependents(self, tab: str, cell: str) -> set:
+        from product.service.calc_store import connect as store_connect, current_definition as store_current, list_formulas as store_formulas, list_inputs as store_inputs
+        from product.service.formula.values import parse_a1
+        from product.service.formula.workbook import dependents_of_input, reconstruct_prepared
+
+        conn = store_connect(self.db)
+        try:
+            row = store_current(conn, GUILD)
+            definition = json.loads(row["definition_json"])
+            prepared = reconstruct_prepared(definition, store_formulas(conn, int(row["id"])), store_inputs(conn, int(row["id"])))
+        finally:
+            conn.close()
+        col, row_no = parse_a1(cell)
+        return dependents_of_input(prepared, tab, col, row_no)
+
     def _verify(self):
         return self._run(["verify", "--guild", GUILD, "--db", str(self.db)])
 
@@ -685,6 +700,11 @@ class CalcRuntimeTest(unittest.TestCase):
                     result = self._set(tab, cell, rng.choice(["TRUE", "FALSE", "z", "4"]))
                 else:
                     result = self._set(tab, cell, rng.choice(values))
+            if result.returncode != 0 and result.stderr.strip() == "not_calc_input":
+                # D91: a blank cell no formula reads is not a calc input; it must really be unread.
+                self.assertIn(kind, {"fill", "new"}, f"edit {index} {kind} {tab}!{cell}")
+                self.assertEqual(self._dependents(tab, cell), set(), f"edit {index} {tab}!{cell}")
+                continue
             self.assertEqual(
                 result.returncode,
                 0,

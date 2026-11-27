@@ -1,0 +1,89 @@
+<title>시트 분석 안내</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{--bg:#F5F6F8;--surface:#FFFFFF;--surface2:#F0F2F5;--line:#E3E6EB;--text:#1E2229;--muted:#6A717D;
+--accent:#5C7BA8;--accent-soft:#E6ECF5;--accent-ink:#46678F;--ok:#5E9478;--ok-soft:#E5F0EA;--ok-ink:#367253;
+--wait:#B8904F;--wait-soft:#F5EDE0;--wait-ink:#87632C;--warn:#B86E6E;--warn-soft:#F5E6E6;--warn-ink:#A2474C;
+--calc:#8A919C;--calc-soft:#ECEEF1;--calc-ink:#5B6470;--nav:#ECEEF2;--cta:#46678F;--cta-ink:#FFFFFF;--focus:#46678F;
+--r-card:12px;--r-ctl:8px;--shadow:0 1px 2px rgba(20,24,32,.06),0 1px 1px rgba(20,24,32,.03)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15171B;--surface:#1D2026;--surface2:#23272E;--line:#2E333B;
+--text:#E6E8EC;--muted:#9AA1AC;--accent:#88A2C8;--accent-soft:#263042;--accent-ink:#88A2C8;--ok:#7DB396;--ok-soft:#1F3229;--ok-ink:#7DB396;
+--wait:#D1AC6E;--wait-soft:#3A3122;--wait-ink:#D1AC6E;--warn:#D08C8C;--warn-soft:#3A2626;--warn-ink:#D08C8C;--calc:#9AA1AC;--calc-soft:#2A2E35;
+--calc-ink:#9AA1AC;--nav:#1A1D22;--cta:#88A2C8;--cta-ink:#15171B;--focus:#A8BDD8;--shadow:0 1px 2px rgba(0,0,0,.4);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15171B;--surface:#1D2026;--surface2:#23272E;--line:#2E333B;--text:#E6E8EC;--muted:#9AA1AC;--accent:#88A2C8;
+--accent-soft:#263042;--accent-ink:#88A2C8;--ok:#7DB396;--ok-soft:#1F3229;--ok-ink:#7DB396;--wait:#D1AC6E;--wait-soft:#3A3122;--wait-ink:#D1AC6E;
+--warn:#D08C8C;--warn-soft:#3A2626;--warn-ink:#D08C8C;--calc:#9AA1AC;--calc-soft:#2A2E35;--calc-ink:#9AA1AC;--nav:#1A1D22;--cta:#88A2C8;
+--cta-ink:#15171B;--focus:#A8BDD8;--shadow:0 1px 2px rgba(0,0,0,.4);color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font:13px/1.55 -apple-system,BlinkMacSystemFont,"Pretendard","Apple SD Gothic Neo",sans-serif;margin:0}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.topbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));background:var(--surface);border-bottom:1px solid var(--line)}
+.topbar .left,.topbar .right{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);font-size:12px;white-space:nowrap}
+.pill b{color:var(--text);font-weight:600}
+.layout{display:grid;grid-template-columns:200px minmax(0,1fr);min-height:100%}
+nav.side{background:var(--nav);padding:16px 10px;display:grid;gap:2px;align-content:start}
+nav.side a{display:block;padding:8px 10px;border-radius:var(--r-ctl);text-decoration:none;color:var(--text)}
+nav.side a.on{background:var(--surface);box-shadow:var(--shadow);font-weight:600}
+nav.side .group{margin-top:12px;padding:0 10px;color:var(--muted);font-size:11px;letter-spacing:.04em}
+main{padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px));display:grid;gap:16px;align-content:start;min-width:0}
+.head{display:grid;gap:6px}
+.head h1{font-size:18px;margin:0}
+.head p{margin:0;color:var(--muted)}
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.chip{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:10px 12px;display:grid;gap:2px}
+.chip .k{color:var(--muted);font-size:12px}
+.chip .v{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow);padding:14px 16px;display:grid;gap:10px;min-width:0}
+.card h2{font-size:14px;margin:0;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.card h2 span{font-weight:400;color:var(--muted);font-size:12px}
+.status{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.status::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.status.ok{background:var(--ok-soft);color:var(--ok-ink)}
+.status.wait{background:var(--wait-soft);color:var(--wait-ink)}
+.status.warn{background:var(--warn-soft);color:var(--warn-ink)}
+.status.calc{background:var(--calc-soft);color:var(--calc-ink)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabchip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:var(--r-ctl);padding:4px 8px;background:var(--surface2)}
+.tabchip .n{color:var(--muted);font-variant-numeric:tabular-nums}
+.tabchip.dashed{border-style:dashed;border-color:var(--wait)}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500;font-size:12px;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.scroll{overflow-x:auto}
+.issue{border:1px solid var(--line);border-radius:var(--r-card);padding:12px;display:grid;gap:8px;background:var(--surface)}
+.issue.block{border-left:4px solid var(--warn)}
+.issue.warn{border-left:4px solid var(--wait)}
+.issue.info{border-left:4px solid var(--calc)}
+.issue .meta{color:var(--muted);font-size:12px}
+.prompt{background:var(--accent-soft);border-radius:var(--r-ctl);padding:10px 12px;display:grid;gap:6px}
+.prompt .t{font-size:12px;color:var(--accent-ink);font-weight:600}
+.prompt p{margin:0}
+.copy{justify-self:start;min-height:32px;padding:4px 12px;border-radius:var(--r-ctl);border:0;background:var(--cta);color:var(--cta-ink);font:inherit;cursor:pointer}
+ol.steps{margin:0;padding-left:18px;display:grid;gap:4px}
+.launcher{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--cta);color:var(--cta-ink);border-radius:999px;padding:10px 14px;box-shadow:var(--shadow);font-weight:600}
+.note{color:var(--muted);font-size:12px}
+@media (max-width:760px){.layout{grid-template-columns:1fr}nav.side{display:flex;overflow-x:auto;gap:4px;padding:8px}nav.side .group{display:none}nav.side a{white-space:nowrap}.chips{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<div class="topbar"><div class="left"><span class="pill">길드 <b>예시길드</b></span><span class="pill">기간 <b>7일</b></span></div><div class="right"><span class="pill">역할 <b>총무</b></span></div></div>
+<div class="layout"><nav class="side" aria-label="영역"><a href="#">내 현황</a><a href="#">길드관리</a><a href="#">은행관리</a><a href="#">기타메모</a><div class="group">총무</div><a href="#">보탐 기록</a><a href="#">전투력 올리기</a><a class="on" href="#" aria-current="page">시트 넣기</a><a href="#">길드 규칙</a></nav><main>
+<div class="head"><h1>시트 분석 결과 <span class="status ok">확정됨</span></h1><p>시트를 그대로 옮겼어요. 아래 묶음별로 관리하면 돼요.</p><p class="note">합성 예시예요. 실제 길드 이름·캐릭터·금액이 아니에요. 화면 색과 배치는 GuildOps 면(face) 토큰을 따랐어요.</p></div>
+<div class="chips"><div class="chip"><span class="k">읽은 탭</span><span class="v">7</span></div><div class="chip"><span class="k">길드원·참여 기록</span><span class="v">2</span></div><div class="chip"><span class="k">은행</span><span class="v">4</span></div><div class="chip"><span class="k">확인 필요</span><span class="v">0</span></div></div>
+<section class="card"><h2>길드원·참여 기록 <span>길드관리</span></h2><p class="note">길드원과 참여 기록(보탐·공성·쟁)은 길드관리에서 같이 관리해요. 참여가 분배와 입찰의 근거가 돼요.</p><div class="tabs"><span class="tabchip"><span class="n">1</span>길드원 명단</span><span class="tabchip"><span class="n">2</span>보스 참여</span></div><div class="scroll"><table><thead><tr><th>어디서</th><th>어떻게 관리해요</th><th>이렇게 써요</th></tr></thead><tbody><tr><td>길드관리 › 명단</td><td>캐릭터가 들어오고 나가면 명단에서 고쳐요. 부캐는 본캐에 묶어요.</td><td>전투력·출석률로 정렬해 보탐·공성 자리를 정할 때 봐요.</td></tr><tr><td>길드관리 › 참여 기록</td><td>보탐·공성·쟁이 끝나면 총무 메뉴 ‘보탐 기록’에 참여 스샷을 올려요. AI가 줄을 만들고 총무가 확인해요.</td><td>참여 횟수가 분배와 입찰 자격의 근거가 돼요.</td></tr></tbody></table></div></section>
+<section class="card"><h2>은행 <span>은행관리</span></h2><p class="note">돈과 아이템은 은행관리에 모여요. 계산은 시트 공식 그대로이고, 승인자가 반영한 줄만 은행 숫자에 들어가요.</p><div class="tabs"><span class="tabchip"><span class="n">3</span>분배 계산</span><span class="tabchip"><span class="n">4</span>판매 입찰</span><span class="tabchip"><span class="n">5</span>은행 입출금</span><span class="tabchip"><span class="n">6</span>시세</span></div><div class="scroll"><table><thead><tr><th>어디서</th><th>어떻게 관리해요</th><th>이렇게 써요</th></tr></thead><tbody><tr><td>은행관리 › 분배</td><td>보탐 기록 4단계에서 길드 기본 방식(시트 공식)으로 자동 계산돼요. 승인자가 반영해야 은행 숫자에 들어가요.</td><td>구성원은 내 현황에서 자기 몫과 계산 근거를 봐요.</td></tr><tr><td>은행관리 › 판매·입찰</td><td>아이템마다 내판가(시작가)를 적어요.</td><td>입찰 시작가와 분배 기준 금액이 돼요.</td></tr><tr><td>은행관리 › 입출금</td><td>들어오고 나간 돈을 줄로 남겨요. 틀린 줄은 지우지 않고 정정 줄을 더해요.</td><td>길드 보유금과 검산의 근거예요.</td></tr><tr><td>길드관리 › 원본 보기</td><td>원본 칸은 바꾸지 않아요.</td><td>구성원도 읽기 전용으로 열어 봐요.</td></tr></tbody></table></div></section>
+<section class="card"><h2>기타 <span>기타메모</span></h2><p class="note">계산에 쓰이지 않는 탭은 기타메모나 원본 보기로 남아요. 지우지 않아요.</p><div class="tabs"><span class="tabchip"><span class="n">7</span>공지 메모</span></div><div class="scroll"><table><thead><tr><th>어디서</th><th>어떻게 관리해요</th><th>이렇게 써요</th></tr></thead><tbody><tr><td>기타메모 › 메모</td><td>메모 블록으로 옮겨졌어요. 공개·운영진만을 고를 수 있어요.</td><td>규칙·공지처럼 읽는 글로 써요.</td></tr></tbody></table></div></section>
+<section class="card"><h2>확인할 것 <span>자동으로 두 번까지 고치고, 그다음은 총무에게 안내해요</span></h2><div class="issue info"><div><span class="status calc">참고</span></div><div>시트 밖에서 값을 가져오는 칸이 있습니다(외부 함수). 올린 때의 값으로 고정해 계산하고, 이후에는 정해진 곳(같이 올린 시트, 정산 기준 시각, 공개 추첨, 총무 입력)에서 값을 받습니다.</div><div class="meta">탭 6 · 시세 · B1</div><div class="prompt"><span class="t">대화창에 붙여 넣을 문장</span><p id="fix-0">‘시세’ 탭 B1 칸은 시트 밖 시세를 가져오던 칸이라 올린 날 값으로 고정했어요. 값이 바뀌면 은행관리 시세에서 어떻게 고치는지 알려 주세요.</p><button class="copy" type="button" data-target="fix-0">복사해요</button></div></div></section>
+<section class="card"><h2>다음에 할 일</h2><ol class="steps"><li>보탐이 끝날 때마다 ‘보탐 기록’에 스샷을 올려요.</li><li>승인자가 ‘반영 대기’에서 분배를 반영하면 구성원 화면에 보여요.</li></ol></section>
+</main></div><div class="launcher" aria-hidden="true">왜 이 숫자예요?</div>
+<script>
+document.addEventListener('click', function (event) {
+  var button = event.target.closest('.copy');
+  if (!button) return;
+  var text = document.getElementById(button.dataset.target).textContent;
+  var done = function () { button.textContent = '복사했어요'; };
+  try { navigator.clipboard.writeText(text).then(done, function () { select(button.dataset.target); }); }
+  catch (error) { select(button.dataset.target); }
+  function select(id) { var range = document.createRange(); range.selectNodeContents(document.getElementById(id)); var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range); button.textContent = '선택했어요 · 복사하세요'; }
+});
+</script>

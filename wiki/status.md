@@ -4,10 +4,11 @@
 
 ## 있는 것
 
+- 갈래 A(`feat/v3-a-langgraph`, D83·D85): `product/bin/ax-pipeline run`이 아홉 노드를 LangGraph 한 번으로 돈다. 세 실제 워크북이 수동 확정과 같은 확정 해시. 오류 목록 줄 `ingest_issues`(값·이름 없음). Anthropic API 실행기(`--model api`)와 보내기 전 허용 어휘 관문. 에이전트 검토 모델, 재업로드·서비스 입력 우선, 다른 양식 13종, 작업 서버 뼈대(`product/bin/ax-pipeline serve`). D86–D90 반영: 원문 전송, 묶음 셋·병렬, 자동 2회, 운영 안내서. D91: 칸째 적재를 없애고 서비스 계획(쓰는 것만, 증명 뒤 저장), 외부 값 고정, 없는 탭 참조 AI 처리, 엔진 INDIRECT·OFFSET·이름 범위. 테스트 `product/bin/ax-pipeline test`. 2026-11-28 `main` 합침(A16)과 로컬 작업 서버 시험(A17) 끝.
 - 2026-11-27 갈래 B 일단 마감·`main` 병합(min): B1·B1c·B1d·B2·생성 문서·CI·폴더 이동·로컬 Postgres 확인까지 PR #22 → `main`. Vercel 루트 `product/face`, main 미리보기 Ready. 원격 SQL 023–025 미적용. 최종 QA·기능 점검은 ax-agent 마무리 뒤. 진행 기록 `goals/streams/B-platform-final.md` 끝.
 - 2026-11-27 폴더 이동(min 지시): 맨 위가 곧 묶음 — `product/`(face·service·db·bin), `ax-agent/`(feature-context·mcp·skills 포함), `examples/`, `check/`, `.github/`, `wiki/`(sources 포함), `goals/`. 지도·검사 `check/relayout.py`, CI가 옛 경로를 막는다. Vercel 루트 변경은 병합 때.
 - 3차 갈래 B(`feat/v3-b-platform`): B1 공동 콘텐츠 보상(D84) — 보상 등록의 `보탐 | 공성` 선택, 같은 흐름·같은 계산 경로, 배지, `023_content_kind.sql`(원격 미적용). B1c 참여 기록(총무 `명단 기록`·구성원 `참여 내역`). B1d 명단 작성 중·확정과 신규 인원 총무 승인. B2 개인 은행·출금 요청·처리함·사후 확인. 생성 문서(`wiki/sources/docs/generated/`)와 첫 CI(`.github/workflows/docs.yml`). B1b는 ax-agent 완료 뒤. 남은 B 플랜은 `goals/plans/v3-b2…b6`.
-- 2차 브랜치 `feat/v2-sheet-fidelity`(초안 PR #18). 정지점 하나·결정론 순차 흐름. D71–D78 채택. F0 전수 조사 도구(`product/service/sheet_inventory.py`, 하네스 스키마 `sheet_inventory.schema.json`, work_unit `sheet_inventory`)와 세 워크북 결과(개수만, `wiki/findings.md`). F1a 엔진·검사기(틀린 칸 0, 미지원·비교 불가 남음). F1c 구글 정답 벡터 fail 0, 엄격 관문(히트2 통과, 두 워크북은 없는 탭 참조로 막힘). F2a 계산 정의·로컬 저장·부분 재계산(사슬 검사 PASS). 세 워크북 엄격 관문 PASS. F4 살림·조합·버림 분류(모델 제안)와 정지점 확인 화면(로컬). 세 길드 분류 에이전트 검토로 확정(D82). 머리글 가림 허용 목록. F4e 추적 파일의 작업시트 탭 이름에서 개인 이름 접두를 뺐다(`name_contains`, 검사 `test_repo_has_no_known_nickname_tabname`).
+- 2차 브랜치 `feat/v2-sheet-fidelity`(PR #18, #22와 함께 `main`에 병합). 정지점 하나·결정론 순차 흐름. D71–D78 채택. F0 전수 조사 도구(`product/service/sheet_inventory.py`, 하네스 스키마 `sheet_inventory.schema.json`, work_unit `sheet_inventory`)와 세 워크북 결과(개수만, `wiki/findings.md`). F1a 엔진·검사기(틀린 칸 0, 미지원·비교 불가 남음). F1c 구글 정답 벡터 fail 0, 엄격 관문(히트2 통과, 두 워크북은 없는 탭 참조로 막힘). F2a 계산 정의·로컬 저장·부분 재계산(사슬 검사 PASS). 세 워크북 엄격 관문 PASS. F4 살림·조합·버림 분류(모델 제안)와 정지점 확인 화면(로컬). 세 길드 분류 에이전트 검토로 확정(D82). 머리글 가림 허용 목록. F4e 추적 파일의 작업시트 탭 이름에서 개인 이름 접두를 뺐다(`name_contains`, 검사 `test_repo_has_no_known_nickname_tabname`).
 - 2026-11-26 2차 방향 `goals/v2-sheet-fidelity.md`(미실행). D70 임시 사진 보관 채택.
 - UI-15b 입찰 간소화와 확정 시 경매 자동 열기(`goals/plans/ui-15b-bid-simplify-and-hours.md`)는 자동 테스트까지 통과했다. 시각 확인은 미완료다.
 - UI-15a 기타메모 묶음·시트 넣기·전투력 문구 정리(`goals/plans/ui-15a-memo-intake-power-cleanup.md`)는 자동 테스트까지 통과했다. 시각 확인은 미완료다.
@@ -68,4 +69,4 @@
 
 ## 다음으로 미룬 일
 
-다음 손은 `NEXT.md`다. 파운데이션 0.3.0, v0.7 플랜 13–20 완료. 플랜 21b 면 경화는 이 변경. `guildops_v07` 001–018 적용(2026-11-24). `public` 표는 그대로.
+다음 손은 `NEXT.md`다. 파운데이션 0.3.0, v0.7 플랜 13–20 완료. 플랜 21b 면 경화는 이 변경. 원격 `guildops_v07`은 표 37개, `019`까지 적용(2026-11-28 읽기 확인). `022`–`025`·`calc_rules`·`ingest_jobs`·`ingest_issues`는 원격에 없다. `public` 표는 그대로.

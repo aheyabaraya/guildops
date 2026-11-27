@@ -24,7 +24,8 @@ _DATE_RE = (
     r"|\d{1,2}[./]\d{1,2}\s*[~\-]\s*\d{1,2}[./]\d{1,2}"
     r")"
 )
-_PUNCT_RE = r"[()\[\]{}<>/\\|@#$%^&*+=~`'\",.:;!?_·ㆍ—–-]+"
+# A punctuation run stops before a mask so "([가림])" scans as punct, mark, punct.
+_PUNCT_RE = r"(?:(?!\[(?:가림|숫자|날짜)\])[()\[\]{}<>/\\|@#$%^&*+=~`'\",.:;!?_·ㆍ—–-])+"
 _SCAN_RE = re.compile(
     rf"(?P<mark>\[(?:가림|숫자|날짜)\])"
     rf"|(?P<date>{_DATE_RE})"
@@ -89,6 +90,17 @@ def _redact_word(word: str) -> str:
     if _is_jamo_token(word) or _is_repeated_token(word):
         return REDACT
     return REDACT
+
+
+LABEL_MAX = 60
+_CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
+
+
+def label_text(text: str) -> str:
+    """D86: a sheet label goes to the model as written; only whitespace, control chars and length are cleaned."""
+    clean = _CONTROL_RE.sub(" ", text or "")
+    clean = " ".join(clean.split())
+    return clean[:LABEL_MAX]
 
 
 def redact_label(text: str) -> str:
@@ -187,8 +199,12 @@ def headers_for_binding(
     definition: dict,
     items: list[dict],
     merges_by_tab: dict[str, list[str]] | None = None,
+    *,
+    mode: str = "raw",
 ) -> dict[str, list[str]]:
+    """Header texts per item. mode="raw" (D86, default) keeps the written label; "masked" is the old D81 allowlist."""
     merges_by_tab = merges_by_tab or {}
+    shape = label_text if mode == "raw" else redact_label
     prepared_by_name = {tab["name"]: tab for tab in prepared}
     tabs = list(definition.get("tabs") or [])
     tabs_by_name = {tab["name"]: tab for tab in tabs}
@@ -219,5 +235,5 @@ def headers_for_binding(
                         if text not in seen:
                             seen.add(text)
                             raw.append(text)
-        out[item["id"]] = [redact_label(text) for text in raw]
+        out[item["id"]] = [shape(text) for text in raw]
     return out

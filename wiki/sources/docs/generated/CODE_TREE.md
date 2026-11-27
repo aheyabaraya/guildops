@@ -2,12 +2,12 @@
 
 # 코드 트리 (생성)
 
-파일 587개 기준(`git ls-files`의 추적·새 파일, 무시 목록과 `var/` 제외). 맨 위 폴더가 곧 묶음이다(`product/` 제품, `ax-agent/` AX 에이전트, `examples/` 예시·합성 자료, `check/`·`.github/` 검사·CI, `wiki/` 문서, `goals/` 플랜). 폴더 설명과 순서는 `wiki/sources/docs/tree-notes.json`. 설명이 없거나 순서에 없는 맨 위 폴더가 생기면 CI가 실패한다. 괄호는 그 아래 파일 수.
+파일 629개 기준(`git ls-files`의 추적·새 파일, 무시 목록과 `var/` 제외). 맨 위 폴더가 곧 묶음이다(`product/` 제품, `ax-agent/` AX 에이전트, `examples/` 예시·합성 자료, `check/`·`.github/` 검사·CI, `wiki/` 문서, `goals/` 플랜). 폴더 설명과 순서는 `wiki/sources/docs/tree-notes.json`. 설명이 없거나 순서에 없는 맨 위 폴더가 생기면 CI가 실패한다. 괄호는 그 아래 파일 수.
 
 ```text
 GuildOps
-├── product/ (275)  제품 — 사람이 쓰는 서비스(화면·Python 서비스·DB·실행 진입점)
-│   ├── bin/ (7)  로컬 실행 진입점(serve, face, v07 적용, Grok 위임)
+├── product/ (279)  제품 — 사람이 쓰는 서비스(화면·Python 서비스·DB·실행 진입점)
+│   ├── bin/ (8)  로컬 실행 진입점(serve, face, v07 적용, Grok 위임)
 │   ├── db/ (27)  DB: v0.7 테넌트 SQL과 외부 연결 메모
 │   │   ├── prisma/ (1)  원격 public 표 Prisma 스키마(DualConn 대조용)
 │   │   ├── supabase/ (2)  Supabase CLI 링크 메모(--workdir product/db)
@@ -17,32 +17,34 @@ GuildOps
 │   │   ├── components/ (25)  공통 UI 컴포넌트(고정 레이아웃)
 │   │   ├── features/ (21)  영역별 화면(내 현황·길드관리·은행·메모·보상 등록·처리함·입찰·시트)
 │   │   └── lib/ (88)  화면 로직: 데이터 층, 계약, 스크린샷 읽기, 입찰 규칙, 주 경계
-│   └── service/ (68)  Python 서비스(패키지 product.service): 로컬 serve, 시트 전수 조사·검사기·계산 엔진·분류·정지점
-│       └── formula/ (7)  자체 수식 엔진(D78, 표준 라이브러리)
-├── ax-agent/ (74)  AX 에이전트 — 시트 분석 제작 그래프, 모델 컨텍스트, MCP, 스킬(갈래 A)
+│   └── service/ (71)  Python 서비스(패키지 product.service): 로컬 serve, 시트 전수 조사·검사기·계산 엔진·분류·정지점
+│       └── formula/ (8)  자체 수식 엔진(D78, 표준 라이브러리)
+├── ax-agent/ (107)  AX 에이전트 — 시트 분석 제작 그래프, 모델 컨텍스트, MCP, 스킬(갈래 A)
 │   ├── feature-context/ (16)  제품 기능 단위 모델 컨텍스트와 매핑 계약(노드 팩과 합치지 않는다)
 │   │   ├── contracts/ (4)  매핑 제안 계약 JSON(VERSION과 같아야 함)
 │   │   └── features/ (11)  기능별 모델 팩(스크린샷 읽기, 질문 답 등)
 │   ├── harness/ (13)  노드별 산출물 스키마(하네스)
 │   │   └── nodes/ (13)  노드 하나에 스키마 하나
+│   ├── jobserver/ (6)  작업 서버 뼈대(FastAPI /jobs·/recalc, 로컬 SQLite 대기열, 배포 안 함)
 │   ├── mcp/ (1)  시트 MCP 설정
-│   ├── model-context/ (19)  그래프 노드·작업 단위 모델 컨텍스트 팩
+│   ├── model-context/ (21)  그래프 노드·작업 단위 모델 컨텍스트 팩
 │   │   ├── applications/ (2)  적용 대상(guildops-service) 팩
 │   │   ├── nodes/ (10)  노드별 분석 기준
 │   │   ├── phases/ (3)  단계별 기준
-│   │   └── work_units/ (2)  작업 단위 팩
-│   ├── model-output/ (1)  모델 출력 스키마(강제용)
+│   │   └── work_units/ (4)  작업 단위 팩
+│   ├── model-output/ (3)  모델 출력 스키마(강제용)
+│   ├── pipeline/ (23)  시트 분석 LangGraph 그래프(아홉 노드, 오류 종류표, 서비스 계획 연결, 운영 안내서)
 │   └── skills/ (2)  스킬
 │       ├── ax-workflow/ (1)  ax-workflow 스킬
 │       └── source-to-schema/ (1)  시트 → 스키마 매핑 스킬
-├── examples/ (49)  예시·합성 자료 — 검사기·엔진·어댑터가 읽는 합성 예시(실제 이름·금액 없음)
+├── examples/ (51)  예시·합성 자료 — 검사기·엔진·어댑터가 읽는 합성 예시(실제 이름·금액 없음)
 │   ├── adapters/ (11)  게임별 시트 어댑터(로컬 초안 슬라이스, 패키지 examples.adapters)
 │   │   ├── hit2/ (3)  히트2 시트 모양
 │   │   ├── lordsnine/ (3)  로드나인 시트 모양
 │   │   └── zeus/ (3)  제우스 시트 모양
-│   ├── ax-agent/ (26)  ax-agent 단위 예시
+│   ├── ax-agent/ (28)  ax-agent 단위 예시
 │   │   ├── fixtures/ (8)  노드 출력 검사기의 나쁜 경우·맞는 경우
-│   │   ├── oracle/ (8)  구글 시트가 계산한 합성 정답 벡터
+│   │   ├── oracle/ (10)  구글 시트가 계산한 합성 정답 벡터
 │   │   └── sessions/ (10)  과거 세션 산출물 묶음
 │   ├── db/ (7)  DB 단위 예시
 │   │   ├── draft/ (3)  로컬 SQLite 초안 스키마와 한 달 시나리오
@@ -59,11 +61,11 @@ GuildOps
 │       ├── origin/ (2)  기원 대화
 │       ├── references/ (26)  외부 레퍼런스·UI 규격
 │       └── vision/ (3)  목적 원고
-└── goals/ (98)  플랜 — 플랜·인계·보고서. 끝난 것은 archive
+└── goals/ (100)  플랜 — 플랜·인계·보고서. 끝난 것은 archive
     ├── archive/ (30)  끝난 플랜과 목표 원문
     ├── plans/ (57)  실행 플랜(NN-*, ui-*, v2-*, v3-b*)
     ├── reports/ (2)  점검 보고서
-    └── streams/ (4)  세 갈래 인계 문서(D85)
+    └── streams/ (6)  세 갈래 인계 문서(D85)
 ```
 
 ## 루트 파일
@@ -76,3 +78,4 @@ GuildOps
 - `README.md`
 - `STATUS.md`
 - `VERSION`
+- `requirements-agent.txt`

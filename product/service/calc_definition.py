@@ -6,7 +6,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from product.service.formula.parser import collect_refs
+from product.service.formula.references import collect_read_refs, is_all_sheets
 from product.service.formula.values import BLANK, is_number, resolve_sheet_name
 from product.service.formula.workbook import (
     ENGINE_VERSION,
@@ -50,8 +50,8 @@ def _roles_and_placement(prepared: list[dict], game: str) -> tuple[dict[str, str
             ast = info.get("ast")
             if ast is None:
                 continue
-            for ref in collect_refs(ast):
-                if not ref.sheet:
+            for ref in collect_read_refs(ast):
+                if not ref.sheet or is_all_sheets(ref):
                     continue
                 resolved = resolve_sheet_name(ref.sheet, known)
                 if resolved and resolved != sheet:

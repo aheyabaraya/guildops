@@ -24,6 +24,7 @@ from product.service.formula.parser import (
     parse_formula,
     ParseError,
 )
+from product.service.formula.references import MAX_NAME_DEPTH, parse_defined_names, substitute_names
 from product.service.formula.values import (
     Array,
     BLANK,
@@ -62,8 +63,11 @@ class Context:
         formulas=None,
         memo=None,
         visiting=None,
+        names=None,
     ):
         self.current_sheet = current_sheet
+        self.names = names or {}
+        self._name_depth = 0
         self.inputs = inputs
         self.dims = dims
         self.formulas = formulas or {}
@@ -216,7 +220,7 @@ def eval_node(node, ctx: Context):
     if isinstance(node, Err):
         return ExcelError(node.code)
     if isinstance(node, Name):
-        return Unsupported("defined_name")
+        return eval_name(node, ctx)
     if isinstance(node, Ref):
         return eval_ref(node, ctx)
     if isinstance(node, Percent):
@@ -239,6 +243,17 @@ def eval_node(node, ctx: Context):
     if isinstance(node, Call):
         return eval_call(node, ctx)
     return ExcelError("#VALUE!")
+
+
+def eval_name(node: Name, ctx: Context):
+    target = (getattr(ctx, "names", None) or {}).get(node.name.upper()) if node.sheet is None else None
+    if target is None or ctx._name_depth >= MAX_NAME_DEPTH:
+        return Unsupported("defined_name")
+    ctx._name_depth += 1
+    try:
+        return eval_node(target, ctx)
+    finally:
+        ctx._name_depth -= 1
 
 
 def eval_ref(node: Ref, ctx: Context):
@@ -505,12 +520,17 @@ def ast_unsupported(node) -> Unsupported | None:
     return None
 
 
-def evaluate_formula(formula, sheet, workbook_values):
-    """Public engine entry. Returns a Python value, Array, ExcelError, or Unsupported."""
+def evaluate_formula(formula, sheet, workbook_values, names=None):
+    """Public engine entry. Returns a Python value, Array, ExcelError, or Unsupported.
+
+    names: optional {defined name: target text} (workbook-level named ranges).
+    """
     try:
         ast = parse_formula(formula)
     except ParseError:
         return Unsupported("parse")
+    names_ast = parse_defined_names(names)
+    ast = substitute_names(ast, names_ast)
     flagged = ast_unsupported(ast)
     if flagged is not None and flagged.reason.startswith("function:"):
         return flagged
@@ -518,7 +538,7 @@ def evaluate_formula(formula, sheet, workbook_values):
     if sheet not in inputs:
         inputs[sheet] = {}
         dims[sheet] = (1, 1)
-    ctx = Context(sheet, inputs, dims)
+    ctx = Context(sheet, inputs, dims, names=names_ast)
     if flagged is not None and flagged.reason == "defined_name":
         return flagged
     try:

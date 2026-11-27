@@ -18,6 +18,7 @@ from product.service.calc_store import (
     insert_formulas,
     insert_inputs,
     insert_results,
+    insert_rules,
     list_formulas,
     list_inputs,
     list_results,
@@ -58,7 +59,58 @@ def _load_json(row) -> dict:
     return json.loads(row["definition_json"])
 
 
+def build_definition(game: str, xlsx: Path) -> dict:
+    """Reads the workbook once, computes it, and builds the calc definition. Nothing is stored."""
+    try:
+        raw, prepared = load_prepared(xlsx)
+    except FidelityError as exc:
+        raise CalcRuntimeError(str(exc)) from exc
+    dialect = raw.get("dialect") or "excel"
+    computed = compute_workbook(prepared, dialect)
+    try:
+        roles, placements = _roles_and_placement(prepared, game)
+    except CalcDefinitionError as exc:
+        raise CalcRuntimeError(str(exc)) from exc
+    definition = build_calc_definition(raw, prepared, computed, game, roles, placements)
+    return {"raw": raw, "prepared": prepared, "computed": computed, "definition": definition, "dialect": dialect}
+
+
+def cmd_register(guild: str, db_path: Path, definition: dict) -> int:
+    """Stores the definition only (structure, no cells). Cells go in after the classification (D91)."""
+    conn = connect(db_path)
+    try:
+        def_id = replace_definition(conn, guild, definition["definition_hash"], dumps_definition(definition))
+        conn.commit()
+    finally:
+        conn.close()
+    return def_id
+
+
+def cmd_load_plan(guild: str, db_path: Path, definition_hash: str, rows: dict) -> dict:
+    """Stores what the service plan keeps: family rules, exception formulas, read inputs, results."""
+    from product.service.calc_store import count_rows
+
+    conn = connect(db_path)
+    try:
+        row = definition_by_hash(conn, guild, definition_hash)
+        if row is None:
+            raise CalcRuntimeError("hash_mismatch")
+        def_id = int(row["id"])
+        for table in ("calc_formulas", "calc_rules", "calc_inputs", "calc_results"):
+            conn.execute(f"DELETE FROM {table} WHERE definition_id = ?", (def_id,))
+        insert_rules(conn, def_id, [(def_id, *item) for item in rows["rules"]])
+        insert_formulas(conn, def_id, [(def_id, *item) for item in rows["formulas"]])
+        insert_inputs(conn, def_id, [(def_id, *item) for item in rows["inputs"]])
+        insert_results(conn, def_id, [(def_id, *item) for item in rows["results"]])
+        conn.commit()
+        return count_rows(conn, def_id)
+    finally:
+        conn.close()
+
+
 def cmd_load(game: str, guild: str, db_path: Path, xlsx: Path) -> str:
+    """Every cell of the workbook. Synthetic engine tests only; the ax-agent pipeline stores the
+    service plan instead (cmd_register + cmd_load_plan, D91)."""
     try:
         raw, prepared = load_prepared(xlsx)
     except FidelityError as exc:
@@ -197,7 +249,9 @@ def cmd_set(
     cell: str,
     raw_value: str | None,
     clear: bool = False,
+    encoded: tuple | None = None,
 ) -> str:
+    """encoded=(kind, num, txt) writes an already stored value as is (no text parsing)."""
     loc = parse_a1(cell)
     if loc is None:
         raise CalcRuntimeError("bad_cell")
@@ -216,11 +270,12 @@ def cmd_set(
         if is_protected_cell(formulas, tab, col, row):
             raise CalcRuntimeError("not_input")
         existing = get_input(conn, def_id, tab, row, col)
-        if clear:
-            new_value = BLANK
+        if encoded is not None:
+            new_kind, new_num, new_txt = encoded
+        elif clear:
+            new_kind, new_num, new_txt = encode_value(BLANK)
         else:
-            new_value = parse_set_value("" if raw_value is None else raw_value)
-        new_kind, new_num, new_txt = encode_value(new_value)
+            new_kind, new_num, new_txt = encode_value(parse_set_value("" if raw_value is None else raw_value))
         old_kind = existing["kind"] if existing is not None else "blank"
         old_num = existing["num"] if existing is not None else None
         old_txt = existing["txt"] if existing is not None else None
@@ -229,6 +284,8 @@ def cmd_set(
         prepared = reconstruct_prepared(definition, formulas, inputs)
         dialect = ((definition.get("workbook") or {}).get("dialect")) or "excel"
         affected = dependents_of_input(prepared, tab, col, row)
+        if existing is None and not affected:
+            raise CalcRuntimeError("not_calc_input")
         preset = _preset_from_store(results)
         recomputed = compute_workbook(
             prepared,

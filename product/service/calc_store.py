@@ -69,7 +69,19 @@ CREATE TABLE IF NOT EXISTS calc_input_log (
   created_at TEXT NOT NULL,
   FOREIGN KEY (definition_id) REFERENCES calc_definitions(id)
 );
+CREATE TABLE IF NOT EXISTS calc_rules (
+  definition_id INTEGER NOT NULL,
+  tab TEXT NOT NULL,
+  family_id TEXT NOT NULL,
+  anchor TEXT NOT NULL,
+  formula_text TEXT NOT NULL,
+  cells TEXT NOT NULL,
+  kind TEXT NOT NULL DEFAULT 'normal' CHECK (kind IN ('normal', 'array1')),
+  PRIMARY KEY (definition_id, tab, family_id, kind),
+  FOREIGN KEY (definition_id) REFERENCES calc_definitions(id)
+);
 CREATE INDEX IF NOT EXISTS calc_formulas_def_idx ON calc_formulas (definition_id);
+CREATE INDEX IF NOT EXISTS calc_rules_def_idx ON calc_rules (definition_id);
 CREATE INDEX IF NOT EXISTS calc_inputs_def_idx ON calc_inputs (definition_id);
 CREATE INDEX IF NOT EXISTS calc_results_def_idx ON calc_results (definition_id);
 CREATE INDEX IF NOT EXISTS calc_input_log_def_idx ON calc_input_log (definition_id);
@@ -134,6 +146,7 @@ def replace_definition(
             (guild, definition_json, def_id),
         )
         conn.execute("DELETE FROM calc_formulas WHERE definition_id = ?", (def_id,))
+        conn.execute("DELETE FROM calc_rules WHERE definition_id = ?", (def_id,))
         conn.execute("DELETE FROM calc_inputs WHERE definition_id = ?", (def_id,))
         conn.execute("DELETE FROM calc_results WHERE definition_id = ?", (def_id,))
         return def_id
@@ -169,13 +182,46 @@ def insert_results(conn: sqlite3.Connection, definition_id: int, rows: list[tupl
     )
 
 
+def insert_rules(conn: sqlite3.Connection, definition_id: int, rows: list[tuple]) -> None:
+    """One row per formula family (D91): the anchor formula and the cells it fills.
+    kind array1 = a single-cell array formula in every cell (Sheets exports XLOOKUP this way)."""
+    conn.executemany(
+        "INSERT INTO calc_rules (definition_id, tab, family_id, anchor, formula_text, cells, kind) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+        rows,
+    )
+
+
+def list_rules(conn: sqlite3.Connection, definition_id: int) -> list[dict]:
+    rows = conn.execute(
+        "SELECT tab, family_id, anchor, formula_text, cells, kind FROM calc_rules WHERE definition_id = ?",
+        (definition_id,),
+    ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def count_rows(conn: sqlite3.Connection, definition_id: int) -> dict[str, int]:
+    out = {}
+    for table in ("calc_rules", "calc_formulas", "calc_inputs", "calc_results"):
+        out[table] = int(
+            conn.execute(f"SELECT COUNT(*) FROM {table} WHERE definition_id = ?", (definition_id,)).fetchone()[0]
+        )
+    return out
+
+
 def list_formulas(conn: sqlite3.Connection, definition_id: int) -> list[dict]:
+    """Per-cell formulas: exception rows plus every cell a rule fills (expanded from its anchor)."""
+    from product.service.formula.workbook import expand_rule
+
     rows = conn.execute(
         "SELECT tab, addr, family_id, formula_text, array_ref, kind "
         "FROM calc_formulas WHERE definition_id = ?",
         (definition_id,),
     ).fetchall()
-    return [dict(row) for row in rows]
+    out = [dict(row) for row in rows]
+    for rule in list_rules(conn, definition_id):
+        out.extend(expand_rule(rule))
+    return out
 
 
 def list_inputs(conn: sqlite3.Connection, definition_id: int) -> list[dict]:

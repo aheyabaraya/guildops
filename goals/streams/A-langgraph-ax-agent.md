@@ -26,7 +26,16 @@
 7. **작업 서버 뼈대**(README의 권장안): FastAPI 엔드포인트 `POST /jobs`(업로드 참조), 작업 처리기(그래프 실행), `POST /recalc`(입력 한 칸), DB 쓰기 함수. 배포는 하지 않는다. MCP 서버로 올릴 때를 위해 그래프 호출을 함수 하나로 감싼다.
 
 ## 연결 계약 (B·C가 의존)
-- 입력: `{guild, game, workbook_ref(저장 위치), actor}`. 출력: DB 표 `ingest_jobs(status)`, `ingest_issues`, `calc_definitions/formulas/inputs/results`(`product/db/v07/022_sheet_calc.sql`), `service_binding`.
+
+A가 지금 내는 것(2026-11-27):
+- 함수: `run_pipeline({guild, game, workbook_ref, actor, model?}, on_step=fn)` → 요약 `{run_id, status(confirmed|needs_review|unchanged|failed), reupload, strict_pass, verify_pass, review_source, confirmed_hash, definition_hash, packet_hash, issues[], issue_summary, cost, node_log[]}`. `on_step(node, 요약)`은 노드마다 한 번(C 대화창의 단계 표시용).
+- 작업 서버: `POST /jobs {guild, game, workbook_ref, actor}` → `202 {job_id, status:"queued"}`, `GET /jobs/{id}` → 작업 줄 + `summary` + `issues`. 표 제안 `ax-agent/jobserver/ingest_tables.sql`(`guildops_v07.ingest_jobs`, `ingest_issues`, 값·이름 없음). B가 `product/db/v07/`로 옮길 때 이 파일을 원본으로 쓰고, 원격 적용은 min이 말할 때.
+- `POST /recalc {guild, tab, cell, value|clear, actor}` → `{recomputed}`.
+- 운영 안내서(D88) `operator_guide.json`: `{kind, schema_version, guild, status, headline, bundles[{bundle(members|bank|other), label, area(길드관리|은행관리|기타메모), summary, tabs[{tab_index, name, screens[], undecided, first, changed}], features[{key, screen, manage, use}]}], issues[{kind, severity, label, message, tab_index, tab_name, cells[], count, auto_retries, retry_limit(2), fix_prompt}], next_steps[]}`. 탭 이름이 들어가는 테넌트 데이터라 그 길드 안에서만 보인다. B는 시트 넣기 결과 화면을, C는 대화창 첫 안내와 `fix_prompt` 붙여 넣기를 이 형식으로 읽는다. 모습 예시는 `goals/streams/A-operator-guide-example.html`.
+
+- 입력: `{guild, game, workbook_ref(저장 위치), actor}`. 출력: DB 표 `ingest_jobs(status)`, `ingest_issues`, `calc_definitions/rules/formulas/inputs/results`(`product/db/v07/022_sheet_calc.sql`), `service_binding`, `service_plan`.
+- 계산 표(D91, B가 `022_sheet_calc.sql`로 옮길 원본은 `product/service/calc_store.py`): 분류 전에는 `calc_definitions` 한 줄(구조)만 생긴다. 확정 뒤 새 표 `calc_rules(definition_id, tab, family_id, anchor, formula_text, cells, kind normal|array1)` = 묶음당 한 줄, `calc_formulas`는 규칙에 안 맞는 칸만, `calc_inputs`는 수식이 읽는 칸만, `calc_results`는 남긴 수식 칸만. 읽는 쪽은 `list_formulas`(규칙을 칸으로 펼침)를 쓴다. 원격 적용은 min이 말할 때.
+- 서비스 계획 `service_plan.json`: `{kind, schema_version, definition_hash, sheet{tabs, formula_cells, input_cells, families, functions}, keep{families, pulled_in, formula_cells, inputs, inputs_in_records, external_frozen}, dropped{...}, records[{slot, tab_index, cells}], repairs[{id, source, cells, needed_cells, target_tab_index, changed_results, status}], features[{feature, rules, results, formula_cells, inputs, inputs_in_records, records}], external[{tab_index, cell, function, provider, needed}], load{before, after}, proof{kept_cells, engine_diff, sheet_diff, cell_set_diff, from_sheet_cache, pass}}`. 값·이름 없음. `records`는 B가 기록 표(명단·참여·은행)로 넣을 범위이고, `inputs_in_records`는 계산이 그 기록을 읽는 칸 수다. 기록 표가 생기면 계산은 거기서 읽고 계산 표의 그 입력은 뺀다(다음 손).
 - C(대화창)는 그래프를 함수 호출 하나로 부르고, 단계별 진행·미정·불일치를 받아 대화로 보여 준다.
 - **표 열(갈래 B가 `product/db/v07/027_ingest_jobs.sql`·`026_service_binding.sql`로 정의, 2026-11-27 B가 추가):**
   - `ingest_files(id, guild_id, sha256, bytes, size_bytes, uploaded_by, uploaded_at, delete_after)` — 원본 워크북은 여기서만 읽는다(`workbook_ref` = `ingest_files.id`).
@@ -35,8 +44,107 @@
   - `service_bindings(id, guild_id, definition_id, binding_hash, binding_json, confirmed_by, confirmed_at)`와 `service_binding_items(guild_id, binding_id, item_id, tab, r1, c1, r2, c2, decision ∈ keep|combine, slot, feature, part, screen, member_visible)` — 칸 주소는 쓰는 쪽이 풀어 넣는다. `screen`은 `product/face/lib/binding/screen-map.json`으로 정한다. 로컬 적재 진입점 `python3 -m product.service.binding_store load --guild <g>`(B).
   - 작업 가져가기·갱신 함수(`for update skip locked` 등)는 A가 SQL 번호 **030–039**로 추가한다. B는 023–029를 쓴다.
 
+## 오류·불일치 관리 (A4, 채택 전 제안)
+
+원본: `ax-agent/pipeline/issues.py`의 `CATALOG`. 이 표와 다르면 테스트가 실패한다(`test_catalog_doc_matches_code`).
+
+오류 줄 하나(`ingest_issues`, 값·이름 없음): `{kind, node, severity, guild_apply, retry, message, code, tab_index, cells, count}`. `tab_index`는 워크북 안 탭 순번(1부터)이고 탭 이름은 넣지 않는다. 화면(B)은 그 길드의 계산 정의(테넌트 DB)에서 순번으로 이름을 찾는다. `cells`는 A1 주소 최대 50개. `code`는 소문자 짧은 토큰. `severity=block`이 하나라도 있으면 확정하지 않는다.
+
+| 종류 | 심각도 | 길드 적용 | 자동 재시도 | 보일 문장 |
+|---|---|---|---|---|
+| `wrong_cell` | block | 그 탭 원본 보기 | 아니오 | 시트에 저장된 값과 엔진 계산이 다른 칸이 있습니다. 이 탭은 적용하지 않고 원본 보기로 둡니다. |
+| `rejected_function` | block | 그 탭 원본 보기 | 아니오 | 엔진이 계산하지 않는 함수가 있습니다(예: QUERY group by, 로캘 날짜). 이 탭은 원본 보기로 두고 정답 사례를 추가한 뒤 다시 검사합니다. |
+| `uncomparable_cell` | block | 그 탭 원본 보기 | 아니오 | 시트에 저장된 값이 없어 엔진 계산과 비교하지 못한 칸이 있습니다. 이 탭은 원본 보기로 둡니다. |
+| `missing_tab_ref` | warn | 적용 | 아니오 | 수식이 이 시트에 없는 탭을 참조합니다. 구글 시트 규칙대로 계산했고, AI가 뜻했던 탭을 고른 뒤 필요한 결과가 바뀌지 않으면 고쳐 두고, 바뀌면 승인자에게 묻습니다. |
+| `external_value` | info | 적용 | 아니오 | 시트 밖에서 값을 가져오는 칸이 있습니다(외부 함수). 올린 때의 값으로 고정해 계산하고, 이후에는 정해진 곳(같이 올린 시트, 정산 기준 시각, 공개 추첨, 총무 입력)에서 값을 받습니다. |
+| `view_only_tab` | warn | 그 탭 원본 보기 | 아니오 | 검사기 100% 일치 전인 탭입니다. 적용하지 않고 원본 보기로만 둡니다. |
+| `unresolved_item` | block | 대기 | 아니오 | 분류가 정해지지 않은 항목이 있습니다. 에이전트 검토가 근거로 정하기 전에는 적용하지 않습니다. |
+| `model_failed` | warn | 대기 | 예 | AI 분류 호출이 실패했습니다. 규칙 분류로 대신 두고, 자동으로 다시 시도합니다. |
+| `model_rejected` | info | 대기 | 아니오 | AI 제안 일부가 허용 값 밖이라 버리고 규칙 분류를 남겼습니다. |
+| `review_rejected` | block | 적용 안 함 | 아니오 | 에이전트 검토가 서버 검증을 통과하지 못했습니다. 적용하지 않습니다. |
+| `review_missing` | block | 대기 | 예 | 에이전트 검토 결과가 없습니다. 검토가 끝나야 적용합니다. |
+| `confirm_refused` | block | 적용 안 함 | 아니오 | 확정 조건(미정 0, 엄격 검사 통과, 산출물 검사 통과)을 채우지 못해 확정하지 않았습니다. |
+| `chain_mismatch` | block | 적용 안 함 | 아니오 | 저장된 계산 결과와 엔진 전체 재계산이 다릅니다. 적용을 멈춥니다. |
+| `artifact_rejected` | block | 적용 안 함 | 아니오 | 단계 산출물이 규격 검사를 통과하지 못해 다음 단계로 가지 않았습니다. |
+| `workbook_unreadable` | block | 적용 안 함 | 아니오 | 올린 파일을 엑셀 통합 문서로 읽지 못했습니다. |
+| `reupload_changed_tab` | info | 대기 | 아니오 | 시트를 다시 올렸습니다. 이전 확정본과 바뀐 탭만 다시 검토합니다. |
+| `reupload_unchanged` | info | 적용 | 아니오 | 이전에 확정한 시트와 같은 내용입니다. 다시 적용하지 않습니다. |
+| `service_input_drift` | warn | 적용 | 아니오 | 적용 뒤 서비스에서 바꾼 입력이 시트와 다릅니다. 서비스 입력을 따르고 시트는 이력으로 둡니다. |
+| `unknown` | block | 적용 안 함 | 아니오 | 분류되지 않은 오류가 났습니다. 적용하지 않고 기록만 남깁니다. |
+
+처리 규칙:
+- 산출물 검사 실패(`artifact_rejected`, `workbook_unreadable`)만 그래프를 멈춘다(`failed`). 나머지는 끝까지 돌고 `needs_review`.
+- 시트 재업로드: 마지막 확정과 같은 바이트면 다시 적재하지 않는다(`unchanged`, 서비스에서 바꾼 입력이 옛 시트로 돌아가지 않는다). 구조 서명(역할·입력 범위·수식 모양·항목 id)이 같은 탭은 마지막 확정 결정을 이어받고, 바뀐 탭만 검토로 간다(`reupload_changed_tab`).
+- 적용 뒤 서비스 입력과 새 시트가 다르면 서비스 입력을 다시 쓰고(행위자 `service-input-carry`, 입력 변경 기록에 남음) 시트 값은 이력으로 둔다(`service_input_drift`). 그 칸이 수식이 되었으면 강제로 쓰지 않고 `code=input_lost`로 남긴다.
+
+## 다른 양식 (A5)
+
+합성 세트 `ax-agent/pipeline/synthetic_formats.py` 13종: 머리글이 아래에 있는 표(`header_offset`), 병합 머리글, 다른 탭을 SUMIF로 모은 요약(피벗 꼴), 한 탭 여러 표, 가로 표(날짜가 열), 날짜 탭 반복과 합계 탭, 시트 밖 값 함수(분배가 읽음, D91), 엔진 밖 함수(분배 안), 없는 탭 참조, 틀린 저장 값, 글만 있는 탭, 숨은 탭, 영어 머리글. 테스트 `test_formats.py`: 모두 아홉 노드를 실패 없이 돌고, 규칙이 모르는 항목은 미정(`unresolved_item`)으로 남아 확정을 막고, 분배가 쓰는 엔진 밖 함수·틀린 값은 확정하지 않으며, 시트 밖 값은 `external_value`로 남고 막지 않으며, 확정이면 엄격·사슬 PASS이고 막는 오류가 없다. 출력에 구성원 이름 대역 글자가 없다.
+
+### 시트 밖 값을 읽는 함수 (D91)
+
+IMPORTRANGE·GOOGLEFINANCE·IMPORT*·NOW·TODAY·RAND*는 엔진에 넣지 않는다. 올린 때 값으로 고정한 입력과 제공처(`product/service/calc_plan.EXTERNAL_PROVIDERS`)로 처리하고 안내서에 남긴다. 아래 절차는 그 밖의 엔진 밖 함수다.
+
+### 엔진 밖 함수가 나오면
+
+1. 그래프가 `rejected_function`(코드 = 미지원 이유, 탭 순번)과 `view_only_tab`을 남긴다. 그 길드는 확정되지 않고 그 탭은 원본 보기다(D71·D75).
+2. 실제 시트를 쓰지 않고 그 함수의 합성 사례를 새 사례 파일(`examples/ax-agent/oracle/cases_vN.json`)에 쓴다. 빈 칸·글·오류·배열 경우를 넣는다.
+3. `python3 check/formula_oracle.py build --cases examples/ax-agent/oracle/cases_vN.json --out var/oracle/cases_vN.xlsx`로 사례 워크북을 만든다.
+4. 그 워크북을 구글 드라이브에 구글 시트로 올려 구글이 계산하게 하고 xlsx로 내려받는다(합성 값만).
+5. `python3 check/formula_oracle.py extract <내려받은.xlsx> --cases examples/ax-agent/oracle/cases_vN.json --out examples/ax-agent/oracle/google_oracle_vN.json`.
+6. `product/service/formula/`에 함수를 구현하고 `python3 check/formula_oracle.py verify --oracle examples/ax-agent/oracle/google_oracle_vN.json --cases examples/ax-agent/oracle/cases_vN.json`이 fail 0일 때만 엔진 함수 목록에 넣는다(D78).
+7. 그래프를 다시 돌려 그 탭이 엄격 PASS인지 본다.
+
 ## 완료 조건
 - `python3 -m ax-agent.pipeline run --game G --guild S <xlsx>`(또는 같은 뜻의 진입점) 한 번으로 세 실제 워크북이 끝까지 돈다: 엄격 PASS, 사슬 검사 PASS, 분류 확정, 표기 거절 0. 결과가 지금 수동 결과와 같다(분류는 검토 기록 비교).
 - 합성 다른 양식 세트에서 그래프가 실패 없이 끝나고 모르는 것은 미정·불일치로 남는다(테스트).
 - 모델 프롬프트 토큰 검사 테스트(허용 어휘만).
 - 기존 테스트 전부 통과.
+
+## 진행
+
+| 단계 | 상태 | 내용 |
+|---|---|---|
+| A1 의존성·그래프 | 끝(2026-11-27) | `requirements-agent.txt`(langgraph 1.2.24, anthropic 2.14.0, 전이 의존성까지 고정). 작업트리 `.venv`는 `python3.14 -m venv .venv && .venv/bin/pip install -r requirements-agent.txt`. `ax-agent/pipeline/`: `state.py`(상태), `nodes.py`(아홉 노드 = 부품 + 산출물 검사), `graph.py`(`graph.yaml` 순서, 실패 시 END), `issues.py`(오류 종류표), `models.py`(실행기 모드 none·cache·api·local), `prompt_guard.py`(허용 어휘 관문), `review.py`(패킷 해시로 저장된 검토 재사용). 진입점 `product/bin/ax-pipeline run|import-review|test`. 세 실제 워크북: 엄격 PASS, 사슬 PASS, 확정 해시가 수동 확정(`var/packets/g-*/confirmed-*.json`)과 같다. 제우스 약 7분. |
+| A2 Anthropic API 실행기 | 끝(실제 키 호출만 남음) | `--model api` = `models.AnthropicJsonRunner`: `claude-haiku-5-5`(D61), `output_config.format` json_schema(지원 안 되는 제약은 빼고 사후 검증), effort low, 키는 환경에서만. 보내기 전 `prompt_guard`(허용 어휘·불투명 id·R1C1 탭 참조 `T<n>`). 호출 기록은 `var/ax-pipeline/<길드>/model_usage.jsonl`, 필드는 `model_usage_logs`(D64) 그대로. 오류·거절·잘림은 `model_failed`(재시도) 오류 줄, 규칙 분류가 남는다. `--model local`은 `claude -p`에 같은 관문. 가짜 클라이언트 테스트 9개(`test_models.py`). 실제 워크북 세 개 프롬프트가 관문을 통과(개수만 확인). 관문이 찾은 토크나이저 결함(`([가림])`의 가림을 낱말로 읽음)을 `product/service/triage_headers.py`에서 고쳤다(첫 가림 결과·캐시 해시는 그대로). 실제 키 호출은 min 크레딧 뒤. |
+| A3 에이전트 검토 모델 | 끝(모델 품질은 열림) | 작업 단위 `agent_review`(노드 `human_packet`, `ax-agent/feature-context/work_units/agent_review.md`, 출력 스키마 `model-output/agent_review.schema.json`, `check_context.py agent_review` ACCEPT). `pipeline/review_model.py`: 근거 = 가린 탭·머리글, R1C1 모양(리터럴 가림, 탭 참조 `T<n>`), 읽는 탭·읽히는 탭, 같은 탭 항목, 돈 표시. 출력은 항목마다 서버 검증 함수로 걸러 바뀐 것만 `apply-review` 파일로, 입력 해시 캐시(`var/ax-runs/review-model/`), 결과는 패킷 해시로 저장(`var/ax-runs/review/`). 실패는 `model_failed`(`review:*`), 허용 밖 제안은 `model_rejected`. 실제 세 패킷 프롬프트 관문 PASS(모양 153개 중 3개만 빠짐). 실제 확인(로컬 `claude -p`, 히트2 한 번): 탭·머리글이 모두 가려진 항목 3개를 모델이 미정으로 남겨 `needs_review`(추측 확정 없음). 수동 검토(14건 분배 조합)와는 다르다. 세 길드의 확정은 저장된 에이전트 검토로 재현한다. |
+| A4 오류·불일치 관리 | 끝(채택 전 제안) | 종류표 19종(D91로 `external_value` 추가)과 처리 규칙은 아래 "오류·불일치 관리". `pipeline/history.py`: 마지막 확정 기록(`var/ax-pipeline/<길드>/confirmed.json`), 같은 바이트 재업로드는 다시 적재하지 않음(`unchanged`, 여섯 노드 건너뜀), 탭 구조 서명으로 바뀐 탭만 검토, 서비스 입력 우선(`calc_runtime.cmd_set(encoded=…)`로 저장 값 그대로 다시 씀). 테스트 `test_history.py` 4개. |
+| A5 합성 다른 양식 | 끝 | 아래 "다른 양식". 13종 모두 실패 없이 끝나고 모르는 것은 미정·불일치로 남는다. 엔진 밖 함수 절차 문서화. |
+| A7 원문 전송(D86) | 끝 | 탭 이름·머리글은 원문(한 줄·60자), 숫자 칸·데이터 줄은 안 보냄. 관문은 모양 검사(정해진 키, 라벨 길이·줄바꿈, 그 밖 자유 글 금지, 수식 모양 탭 참조 `T<n>`). 옛 가림은 `headers_for_binding(mode="masked")`로 남김. |
+| A8 묶음·병렬(D87) | 끝 | `pipeline/bundles.py`: 전수 조사 직후 1차 묶음(어댑터 배치 → 탭 이름 → 위쪽 줄 → 추정 `other`), 분류 모델은 묶음마다 병렬 호출, 분류 뒤 최종 묶음(분배 입력=참여 기록, 원본 보기는 투표 안 함) → `bundles.json`. 묶음 = 플랫폼 영역(길드관리·은행관리·기타메모). |
+| A9 자동 처리 2회(D88) | 끝 | 분류 모델 실패는 묶음마다 최대 2번 더, 검토 모델은 미정·거절 항목에 피드백을 달아 최대 2번 더(시도 번호가 캐시 열쇠에 들어가 같은 답을 다시 쓰지 않음). 그 뒤는 오류 줄 + 안내서의 대화창 문장. |
+| A10 운영 안내서(D88) | 끝 | `pipeline/guide.py`: `operator_guide.json`(묶음별 탭·화면·관리법·이용법, 확인할 것·자동 재시도 수·대화창에 붙여 넣을 문장, 다음 할 일) + GuildOps 면 토큰으로 그린 미리보기 HTML. 저장소 예시 `goals/streams/A-operator-guide-example.html`(합성, `product/bin/ax-pipeline example-guide`). |
+| A11 모델 비교(D89) | 끝 | `claude -p`로 세 길드 확정 기록과 비교(`pipeline/compare.py`). Sonnet 5.5 높은 노력이 Opus 5.5 낮은 노력보다 낫고(정확 일치 331 vs 314/664, 돈 항목 109 vs 84/282, 비용 낮음) 기본 프로필이 됐다. 지시 보강 뒤 380/664, 돈 항목 197/282. 세 길드 모두 확정, 남은 미정 0. 표는 `wiki/findings.md`. |
+| A12 서비스 계획(D91) | 끝 | 시트를 칸째 DB로 옮기지 않는다. `options`는 정의(구조)만 저장(`calc_runtime.cmd_register`), 확정 뒤 `implement`가 `product/service/calc_plan.build_plan`으로 확정 기능이 쓰는 수식 묶음과 그 위쪽, 그 수식이 읽는 빈칸 아닌 입력, 그 결과만 골라 증명(저장할 줄만으로 다시 계산 = 엔진 = 시트 저장 값) 뒤 `cmd_load_plan`으로 저장. 수식은 묶음당 규칙 한 줄(`calc_rules`, 채우기로 같은 수식이 되는 칸만, 단일 칸 배열 수식은 `array1`), 나머지는 예외 줄. 산출물 `service_plan.json`(칸 수·함수·남김/버림·기록 범위·외부 값·없는 탭 처리·적재 전후 줄 수·증명). 서비스가 읽지 않는 칸을 고치려 하면 `not_calc_input`. 검사기와 정의는 한 번 계산을 같이 쓴다(전에는 두 번). 엄격 관문은 확정 계산이 쓰는 묶음에만(`calc_plan.scoped_strict_ok`, 패킷 `strict_scope`). 세 실제 워크북: 히트2 입력 94,716 → 206, 로드나인 90,541 → 75,963(75,590은 참여·입출금 기록 범위), 제우스 106,793 → 8,639, 수식 190 → 3줄, 7,520 → 33줄, 23,694 → 3,705줄, 세 길드 증명 0건 차이. 테스트 `test_plan.py`. |
+| A13 외부 값(D91) | 끝 | 시트 밖을 읽는 함수 칸은 올린 때 값으로 고정한 입력이 되고 제공처가 붙는다: IMPORTRANGE `upload_source`, GOOGLEFINANCE·IMPORT* `frozen_input`(공개 시세 자동 수집 안 함), NOW·TODAY `settlement_time`, RAND* `platform_draw`. 오류 줄 `external_value`(info)와 안내서 대화창 문장(제공처별). 그 값만 읽어 계산 못 하던 칸은 고정 값으로 계산되어 확정을 막지 않는다. 실제 세 시트는 0건. |
+| A14 없는 탭 참조 처리(D91) | 끝 | 작업 단위 `missing_tab`(노드 `findings`, `ax-agent/feature-context/work_units/missing_tab.md`, 출력 스키마 `model-output/missing_tab.schema.json`, `pipeline/repair.py`). 규칙 후보(이름이 가장 가깝고 열이 충분한 탭) 뒤 모델이 탭 이름·머리글·수식 모양만 보고 고른다(D86, 값 없음, 입력 해시 캐시 `var/ax-runs/missing-tab/`). 서비스 계획이 그 탭으로 바꿔 다시 계산해서 필요한 결과가 그대로면 고친 수식을 저장(`applied`), 바뀌면 바뀌는 칸 수와 함께 승인자에게(`needs_approval`), 후보가 없으면 `no_candidate`, 계산이 안 쓰면 `not_used`. 시트 수식은 사람 승인 없이 바꾸지 않는다. |
+| A15 엔진 빈틈(D91) | 끝 | INDIRECT·OFFSET·이름 붙인 범위(`product/service/formula/references.py`). 합성 사례 `examples/ax-agent/oracle/cases_v5.json` 59건을 구글 드라이브 왕복으로 `google_oracle_v5.json`: v5 통과 58, 실패 0, 1건(모르는 이름)은 의도적으로 계산 안 함. v1–v4 그대로 실패 0. 의존 관계는 인자가 고정값이면 그 칸, 아니면 그 탭 전체(탭도 실행 때 정해지면 모든 탭). xlsx 읽기가 이름 정의를 읽고 저장 수식은 참조로 남긴다. 서비스 계획도 같은 읽기(`collect_read_refs`)로 남길 입력을 고른다. 계산 안 함으로 남긴 것: 상대 R1C1 글 주소, 음수 크기 OFFSET. 실제 세 시트는 이 함수 0건이라 결과 그대로(정의 해시 같음). 구글 드라이브의 합성 사례 파일 하나("guildops-formula-oracle-cases_v5 (synthetic)")는 지워도 된다. |
+| A6 작업 서버 뼈대 | 끝(배포 안 함) | `ax-agent/jobserver/`: FastAPI `POST /jobs`(202, 대기열), `GET /jobs/{id}`, `POST /recalc`(입력 한 칸 → 의존 수식만 재계산, 수식 칸 거절), `GET /health`. 서버 간 토큰 `X-Job-Token`(환경 `GUILDOPS_JOB_TOKEN`, 없으면 503). 작업 처리기는 한 작업씩 `run_pipeline`을 돌리고 단계(`step`)·상태·오류 줄을 쓴다. 재시도 표시 오류는 api/local에서 한 번 다시 넣는다. 워크북 참조는 업로드 폴더(`GUILDOPS_UPLOAD_ROOT`) 안 xlsx만(밖·`..`은 `workbook_unreadable`). 저장은 로컬 SQLite(`var/ax-pipeline/jobs.sqlite`), 원격 표 제안 `ax-agent/jobserver/ingest_tables.sql`(적용 안 함). `product/bin/ax-pipeline serve`(기본 127.0.0.1:8790). `fastapi==0.165.0`, `uvicorn==0.54.0` 고정. 테스트 `test_jobserver.py` 6개. |
+| A16 `main` 맞추기 | 끝(2026-11-28) | #23 병합 뒤 `origin/main`을 merge(충돌 20개는 `main` 폴더 구조 기준), `relayout --rewrite`·`--check` PASS. 테스트: 그래프 61 + 작업 서버 8, 서비스 1128(51 skip), JS 164, 정답 v1–v5 실패 0. 실제 세 워크북 `--model cache`는 이동이 팩 경로 글을 바꿔 캐시가 빗나감(`wiki/findings.md` 2026-11-28). 이동 전 팩 글로 돌리면 세 길드 확정·해시 같음. 작업 서버 요약에 `definition_hash`·`packet_hash`. |
+| A17 로컬 serve 시험 | 끝(2026-11-28) | `product/bin/ax-pipeline serve`(127.0.0.1, 임시 토큰·업로드 폴더·작업 폴더, `GUILDOPS_PIPELINE_MODEL=cache`, 이동 전 팩 글로 캐시를 맞춤). `/health` 200, 토큰 없음·틀림 401(`/jobs`·`GET /jobs`·`/recalc`). `POST /jobs` 세 개 202 → 세 길드 `confirmed`, 확정·정의 해시가 D91과 같음, 오류 줄 2·3·0, 단계 `handoff`. 소요: 제우스 293초, 로드나인 25초, 히트2 7초(캐시라 모델 호출 없음). 업로드 폴더 밖(`../`, 절대 경로) 2건 `failed`·`workbook_unreadable`, 응답에 `workbook_ref` 없음. `POST /recalc`(히트2 입력 한 칸) 200 `recomputed 1`(결과 190칸 중), 되돌림 200, 수식 칸 400 `not_input`. 서버는 내렸다. 자동 테스트로 더한 것: 심볼릭 링크로 밖을 가리키는 업로드 거절, `/recalc` 토큰, 요약 해시 키. |
+
+실행 결과·산출물은 `var/ax-pipeline/<길드>/`(원본 저장소 `var/` 링크)다. 수동 결과는 덮어쓰지 않는다. 모델 캐시는 `var/ax-runs/triage`, 저장된 검토는 `var/ax-runs/review/<packet_hash>.json`.
+
+
+## 세션 노트 2026-11-27 (D91 마무리)
+
+min 지시: "모든 칸을 DB로 절대 옮기면 안된다. AI가 받고서 분석을 하고서 들어가야지." → D91 채택("지금 내가 말한 것들과 … 그대로 적용해서 ax-agent 마무리").
+
+한 것(커밋 `5dc9c88`, `01b06da`, `297e8e0`):
+- 서비스 계획(A12): 분류 전 정의만, 확정 뒤 쓰는 수식 묶음(규칙 한 줄)·읽는 입력·결과만 증명 뒤 저장.
+- 외부 값(A13), 없는 탭 참조 AI 처리(A14), 엔진 INDIRECT·OFFSET·이름 범위(A15, 구글 정답 v5, 별도 작업트리 포크가 만들고 cherry-pick).
+- 테스트: `product/bin/ax-pipeline test` 61 + 6, 서비스 632(46 skip), 정답 v1–v5 실패 0, `check_pr_docs` PASS.
+- 설명 페이지·안내서 예시 다시 게시(claude.ai 아티팩트 NyahhYatDPMUL7WGuyUStq, HKim3gjNhcZMxXF4woUQfb).
+
+실제 세 워크북 처음부터 끝까지(새 폴더 `var/ax-pipeline-d91`, `--model local` Sonnet 높은 노력, 저장된 검토 없이 새 AI 분석):
+- 히트2: 확정, 엄격·사슬 PASS, 오류 0, 저장 입력 206·규칙 2·예외 1·결과 190, 모델 4번 약 $0.45, 약 70초.
+- 로드나인: 확정, 엄격·사슬 PASS, 저장 입력 75,963·규칙 16·예외 17·결과 7,520, 없는 탭 2개는 AI가 후보 없음(`no_candidate`)으로 판단해 사람에게, 모델 5번 약 $0.96, 약 124초.
+- 제우스: 확정, 엄격·사슬 PASS, 저장 입력 8,639·규칙 60·예외 3,645·결과 23,526, 없는 탭 1개는 AI가 후보 없음(`no_candidate`)으로 판단해 사람에게, 모델 6번 약 $2.65, 약 13분(전에는 약 7분: 이번엔 모델 호출과 증명 재계산이 더해짐).
+- 기본 모델 캐시 `var/ax-runs`에는 가림 시절(D81) 분류 답만 있어 이번 실행은 새로 불렀다. D89 비교 때 답은 비교용 캐시에 있다.
+
+다음 손:
+1. 제우스 한 번 약 13분: 증명 재계산·계획의 의존 그래프를 줄여 Modal 시간 안에 넣기.
+2. B: `calc_rules`를 `022_sheet_calc.sql`로, 기록 범위(`service_plan.records`)를 기록 표로 넣고 계산이 거기서 읽게 → 계산 표의 기록 입력 제거(로드나인 75,590칸).
+3. min: Modal 준비 → 작업 서버를 요청 안 실행으로 바꿔 올리기. 원격 표 적용은 min 지시 때.
+4. 정리: 구글 드라이브의 합성 정답 사례 파일 "guildops-formula-oracle-cases_v5 (synthetic)"는 지워도 됨. 포크 작업트리 `.claude/worktrees/agent-acd5825deecc15424`는 커밋이 들어왔으니 지워도 됨.
+5. 남은 엔진 한계: 상대 R1C1 글 주소, 음수 크기 OFFSET은 계산 안 함으로 남김. 서비스가 다시 짠 뒤 `INDIRECT("이름")`은 이름 목록이 없어 `#REF!`가 되고 사슬 검사가 잡는다.

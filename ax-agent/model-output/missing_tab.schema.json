@@ -1,0 +1,22 @@
+{
+  "title": "missing_tab",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["items"],
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "tab_ref", "evidence", "reason"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "tab_ref": {"type": ["string", "null"]},
+          "evidence": {"type": "array", "items": {"enum": ["name", "columns", "headers"]}},
+          "reason": {"type": "string"}
+        }
+      }
+    }
+  }
+}

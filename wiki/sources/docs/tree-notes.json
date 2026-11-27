@@ -41,6 +41,8 @@
     "ax-agent/feature-context/contracts": "매핑 제안 계약 JSON(VERSION과 같아야 함)",
     "ax-agent/feature-context/features": "기능별 모델 팩(스크린샷 읽기, 질문 답 등)",
     "ax-agent/model-output": "모델 출력 스키마(강제용)",
+    "ax-agent/pipeline": "시트 분석 LangGraph 그래프(아홉 노드, 오류 종류표, 서비스 계획 연결, 운영 안내서)",
+    "ax-agent/jobserver": "작업 서버 뼈대(FastAPI /jobs·/recalc, 로컬 SQLite 대기열, 배포 안 함)",
     "ax-agent/mcp": "시트 MCP 설정",
     "ax-agent/skills": "스킬",
     "ax-agent/skills/ax-workflow": "ax-workflow 스킬",
