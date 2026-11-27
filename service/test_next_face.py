@@ -2000,7 +2000,7 @@ class NextFaceTest(unittest.TestCase):
             self.assertNotIn("100", area)
             self.assertNotIn("100", table)
             self.assertNotIn("153", area)
-            self.assertIn("현재 잔액", area)
+            self.assertIn("길드 보유금", area)
             self.assertIn("길드 잔여", area)
             self.assertIn("기간 확정 분배", area)
             self.assertIn("지금 잔액", area)

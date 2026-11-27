@@ -618,6 +618,13 @@ h2 { font-size: 13px; margin: 0; font-weight: 650; }
   font-size: 13px;
 }
 .roster-record { margin: 0 0 12px; }
+.withdraw-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin: 12px 0; }
+.withdraw-form label { display: flex; flex-direction: column; gap: 4px; }
+.request-list, .task-list { list-style: none; margin: 0; padding: 0; }
+.task-row { flex-wrap: wrap; gap: 8px; }
+.task-reject > summary { cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; }
+.task-reject form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.tasks-area, .post-confirm { display: grid; gap: 12px; }
 .roster-edit { display: grid; gap: 8px; padding: 0 12px 12px; }
 .roster-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .roster-candidates { margin: 0 0 12px; display: grid; gap: 8px; }

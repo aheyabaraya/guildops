@@ -21,9 +21,10 @@ async function reward(store, participants, sale = "90") {
 test("a draft roster blocks approval; confirming the roster allows it", async () => {
   const store = createFixtureStore();
   const { runId, eventId } = await reward(store, ["c-alpha", "c-bravo"]);
+  const ledgerBefore = store.state.ledger.length;
   await assert.rejects(store.approveAndPost({ guildId: "g-zeus", actorId: AP, runId }), /roster_not_confirmed/);
   assert.equal(store.state.runs.find((row) => row.id === runId).status, "draft");
-  assert.equal(store.state.ledger.length, 0);
+  assert.equal(store.state.ledger.length, ledgerBefore);
   await store.confirmRoster({ guildId: "g-zeus", actorId: OP, eventId });
   const posted = await store.approveAndPost({ guildId: "g-zeus", actorId: AP, runId });
   assert.equal(posted.ok, true);

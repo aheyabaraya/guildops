@@ -6,6 +6,7 @@ import { hash, newToken } from "./session.js";
 import { emptyTotals, periodWindow, usageRowsFromRows, usageTotalsFromRows } from "./usage-query.js";
 import { intakePostgresMethods } from "./intake-postgres.js";
 import { bidsPostgresMethods } from "./bids-postgres.js";
+import { bankPostgresMethods } from "./bank-postgres.js";
 import { bumpSqlStatements } from "./timing.js";
 import { contentKindError, isRosterOnly, parseContentKind } from "../content-kind.js";
 
@@ -78,6 +79,20 @@ async function asUser(userId, fn) {
       "candidate_name_invalid",
       "candidate_already_member",
       "candidate_not_pending",
+      "not_own_character",
+      "receive_not_linked",
+      "amount_invalid",
+      "insufficient_balance",
+      "withdrawal_not_open",
+      "withdrawal_not_processed",
+      "reason_required",
+      "not_approver",
+      "task_not_ready",
+      "delivery_not_open",
+      "opening_already_posted",
+      "opening_lines_required",
+      "opening_not_draft",
+      "not_member",
       "missing_power",
       "pct_not_100",
       "formula_unresolved",
@@ -764,6 +779,7 @@ export function createPostgresStore() {
     },
     ...intakePostgresMethods(asUser),
     ...bidsPostgresMethods(asUser),
+    ...bankPostgresMethods(asUser),
   };
 }
 

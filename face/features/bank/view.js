@@ -8,6 +8,9 @@ import { figureMinor, stateLabel } from "../../lib/display";
 import { bankTabsFor } from "../../lib/query";
 import { TabNav } from "../shell/TabNav";
 import { BankTable } from "./client/BankTable";
+import { PersonalBank } from "./personal";
+import { weeklyResetFor } from "../../lib/games/calendar";
+import { weekRange } from "../../lib/games/week";
 
 function BankTotals({ totals }) {
   if (!hasBankTotals(totals)) return null;
@@ -16,7 +19,7 @@ function BankTotals({ totals }) {
       <MetricCard
         id="bank-guild-balance"
         className="bank-balance"
-        label="현재 잔액"
+        label="길드 보유금"
         scope="지금 잔액"
         value={figureMinor(totals.guild_bank_minor)}
       />
@@ -74,17 +77,42 @@ function ChecksPanel({ rows }) {
   );
 }
 
-export function BankArea({ guild, state, data, tab, frame }) {
+// 정산 내역: each row carries the week it falls in (game weekly reset, or Monday 00:00 KST).
+function withWeeks(rows, game) {
+  const reset = weeklyResetFor(game);
+  let unverified = false;
+  const out = rows.map((row) => {
+    const range = weekRange(row.date, reset);
+    if (!range) return row;
+    if (range.unverified) unverified = true;
+    return { ...row, week_label: range.label };
+  });
+  return { rows: out, unverified };
+}
+
+export function BankArea({ guild, role, game, state, data, tab, frame }) {
   const tabs = bankTabsFor(frame);
   const includeAmounts = tab !== "checks";
-  const rows = publicBankRows(data.rows, { includeAmounts });
+  const base = publicBankRows(data.rows, { includeAmounts });
+  const weekly = tab === "split" ? withWeeks(base, game) : { rows: base, unverified: false };
+  const rows = weekly.rows;
   return (
     <section className="bank-area" id="bank-area">
       <PageHeader title="은행관리" description="누구나 봐요. 은행에 넣는 건 승인자만 해요." />
       <BankTotals totals={data.totals} />
       <div className="card">
         <TabNav guild={guild} state={state} tabs={tabs} current={tab} />
-        {tab === "split" ? <BankTable id="bank-table" rows={rows} empty="분배 줄이 아직 없어요." /> : null}
+        {tab === "split" ? (
+          <>
+            {weekly.unverified ? (
+              <p className="note" id="week-unverified">
+                패치 시각 미확인 · 월요일 00:00 기준
+              </p>
+            ) : null}
+            <BankTable id="bank-table" rows={rows} empty="정산 내역이 아직 없어요." />
+          </>
+        ) : null}
+        {tab === "personal" ? <PersonalBank guild={guild} role={role} state={state} live={Boolean(frame)} /> : null}
         {tab === "sales" ? <EmptyState>판매·입찰은 다음 단계에서 열려요.</EmptyState> : null}
         {tab === "ledger" ? (
           <div id="ledger">

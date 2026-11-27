@@ -122,6 +122,23 @@ export const REVIEWS = [
 ];
 
 export const NOTICES = {
+  "withdraw-requested": "출금을 요청했어요. 총무가 게임 안에서 준 뒤 처리해요.",
+  "withdraw-cancelled": "출금 요청을 취소했어요.",
+  "withdraw-processed": "출금을 처리했어요. 다른 승인자가 확인하기 전에는 미확인으로 보여요.",
+  "withdraw-rejected": "출금 요청을 거절했어요.",
+  "withdraw-confirmed": "출금 처리를 확인했어요.",
+  "insufficient-balance": "잔액보다 많이 요청할 수 없어요.",
+  "amount-invalid": "금액은 1 이상의 정수로 적어 주세요.",
+  "reason-required": "거절 이유를 적어 주세요.",
+  "not-open": "이미 처리됐거나 열려 있지 않은 요청이에요.",
+  "same-person": "처리한 사람은 확인할 수 없어요.",
+  "delivered": "아이템을 전달했어요.",
+  "delivery-undone": "전달 표시를 되돌렸어요.",
+  "delivery-confirmed": "아이템 전달을 확인했어요.",
+  "task-not-ready": "아직 마감되지 않았거나 낙찰자가 없는 경매예요.",
+  "opening-posted": "시작 잔액을 원장에 넣었어요.",
+  "opening-rejected": "시작 잔액 제안을 거절했어요.",
+  "opening-exists": "시작 잔액은 한 번만 넣을 수 있어요.",
   "roster-saved": "명단을 기록했어요. 보상이 없어서 분배 초안은 만들지 않았어요.",
   "roster-updated": "명단을 고쳤어요. 승인 전 분배 초안은 같은 방식으로 다시 계산했어요.",
   "roster-updated-custom": "명단을 고쳤어요. 비율 분배 초안은 비율을 다시 적어야 해서 지웠어요.",

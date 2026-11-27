@@ -21,6 +21,7 @@ export function publicBankRows(rows, options = {}) {
     ...(row?.content_kind === "boss" || row?.content_kind === "siege"
       ? { content_kind: row.content_kind }
       : {}),
+    ...(row?.week_label ? { week_label: String(row.week_label) } : {}),
   }));
 }
 

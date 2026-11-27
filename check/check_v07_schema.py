@@ -781,6 +781,7 @@ REQUIRED_V07_SQL = (
     "022_sheet_calc.sql",
     "023_content_kind.sql",
     "024_roster_states.sql",
+    "025_personal_bank.sql",
 )
 
 RM_TABLES = frozenset(
@@ -824,6 +825,7 @@ def repo_reasons(files: dict[str, str] | None = None) -> list[str]:
     sheet_calc_sql = files["022_sheet_calc.sql"]
     content_kind_sql = files["023_content_kind.sql"]
     roster_sql = files["024_roster_states.sql"]
+    bank_sql = files["025_personal_bank.sql"]
     reasons = evaluate(tenancy_sql, rls_sql, complete=True)
     reasons += seed_reasons(seed_sql)
     reasons += extra_reasons(extra_sql)
@@ -842,6 +844,8 @@ def repo_reasons(files: dict[str, str] | None = None) -> list[str]:
     reasons += content_kind_reasons(content_kind_sql)
     reasons += extra_reasons(roster_sql)
     reasons += roster_state_reasons(roster_sql)
+    reasons += extra_reasons(bank_sql)
+    reasons += personal_bank_reasons(bank_sql)
     reasons += split_function_reasons(profiles_sql)
     reasons += read_model_reasons(
         read_models_sql
@@ -855,6 +859,8 @@ def repo_reasons(files: dict[str, str] | None = None) -> list[str]:
         + content_kind_sql
         + "\n"
         + roster_sql
+        + "\n"
+        + bank_sql
     )
     combined = "\n".join(files[name] for name in sorted(files))
     reasons += privilege_reasons(combined)
@@ -947,6 +953,73 @@ def roster_state_reasons(sql: str) -> list[str]:
         re.IGNORECASE,
     ):
         reasons.append("roster_candidates_not_staff_only")
+    return reasons
+
+
+BANK_WRITE_FUNS = (
+    "request_withdrawal",
+    "cancel_withdrawal",
+    "process_withdrawal",
+    "reject_withdrawal",
+    "confirm_withdrawal",
+    "mark_item_delivered",
+    "undo_item_delivered",
+    "confirm_item_delivery",
+    "propose_opening_balances",
+    "decide_opening_balances",
+)
+
+
+def _fn_body(body: str, name: str) -> str:
+    match = re.search(
+        r"function\s+guildops_v07\." + name + r"\s*\([\s\S]*?\$\$([\s\S]*?)\$\$",
+        body,
+        re.IGNORECASE,
+    )
+    return match.group(1) if match else ""
+
+
+def personal_bank_reasons(sql: str) -> list[str]:
+    """025: withdrawals are negative ledger rows after in-game payment (D76), confirmed by another approver."""
+    reasons: list[str] = []
+    body = strip_sql_comments(sql)
+    if not re.search(
+        r"check\s*\(\s*kind\s+in\s*\(\s*'credit'\s*,\s*'remainder'\s*,\s*'adjustment'\s*,\s*'withdrawal'\s*,\s*'opening'\s*\)\s*\)",
+        body,
+        re.IGNORECASE,
+    ):
+        reasons.append("ledger_kind_check_missing")
+    if not re.search(r"kind\s*=\s*'withdrawal'[^)]*amount_minor\s*<\s*0", body, re.IGNORECASE):
+        reasons.append("withdrawal_not_negative")
+    for table in ("withdrawal_requests", "item_deliveries", "opening_balance_batches", "opening_balance_lines"):
+        if not re.search(
+            r"alter\s+table\s+guildops_v07\." + table + r"\s+enable\s+row\s+level\s+security",
+            body,
+            re.IGNORECASE,
+        ):
+            reasons.append(f"{table}_rls_missing")
+    for name in BANK_WRITE_FUNS:
+        fn = _fn_body(body, name)
+        if not fn:
+            reasons.append(f"{name}_missing")
+            continue
+        if "insert into audit_events" not in fn:
+            reasons.append(f"{name}_not_audited")
+    for name in ("process_withdrawal", "reject_withdrawal", "mark_item_delivered", "undo_item_delivered", "propose_opening_balances"):
+        if "is distinct from 'operator'" not in _fn_body(body, name):
+            reasons.append(f"{name}_not_operator_only")
+    for name in ("confirm_withdrawal", "confirm_item_delivery", "decide_opening_balances"):
+        fn = _fn_body(body, name)
+        if "is distinct from 'approver'" not in fn or "raise exception 'approver_must_differ'" not in fn:
+            reasons.append(f"{name}_same_person_allowed")
+    request = _fn_body(body, "request_withdrawal")
+    if "raise exception 'not_own_character'" not in request or "raise exception 'insufficient_balance'" not in request:
+        reasons.append("withdrawal_request_unchecked")
+    if "raise exception 'insufficient_balance'" not in _fn_body(body, "process_withdrawal"):
+        reasons.append("withdrawal_process_unchecked")
+    read = _fn_body(body, "bank_personal_read")
+    if not re.search(r"'members'\s*,\s*case\s+when\s+v_role\s+in\s*\(\s*'operator'\s*,\s*'approver'\s*\)", read):
+        reasons.append("bank_members_not_staff_only")
     return reasons
 
 

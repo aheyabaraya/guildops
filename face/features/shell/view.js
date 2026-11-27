@@ -23,6 +23,7 @@ import { MemoArea } from "../memo/view";
 import { BidArea } from "../bid/server";
 import { IntakeArea } from "../intake/view";
 import { ApproveArea, PlaceholderArea, PowerArea, RaidArea } from "../staff/view";
+import { PostConfirm, TasksArea } from "../tasks/view";
 import { AreaNav, extraGroupLabel, extrasForRole } from "./AreaNav";
 import { InviteForm } from "./InviteForm";
 import { PeriodNav } from "./PeriodNav";
@@ -134,17 +135,27 @@ function EmptyGuild() {
   );
 }
 
-function WorkBody({ guild, role, view, state, data, frame, extras, emptyFrame, people, noticeCode, auctionFailed }) {
+function WorkBody({ guild, role, game, view, state, data, frame, extras, emptyFrame, people, noticeCode, auctionFailed }) {
   if (view.area === "guild") {
     return <GuildArea guild={guild} role={role} state={state} data={data} tab={view.tab} people={people} />;
   }
-  if (view.area === "bank") return <BankArea guild={guild} state={state} data={data} tab={view.tab} frame={frame} />;
+  if (view.area === "bank") {
+    return <BankArea guild={guild} role={role} game={game} state={state} data={data} tab={view.tab} frame={frame} />;
+  }
+  if (view.area === "tasks") return <TasksArea guild={guild} role={role} state={state} live={Boolean(frame)} />;
   if (view.area === "memo") return <MemoArea data={data} role={role} />;
   if (view.area === "raid") return <RaidArea guild={guild} role={role} people={people} extras={{ ...extras, period: state.period, notice: noticeCode, auctionFailed }} />;
   if (view.area === "intake") return <IntakeArea guild={guild} role={role} />;
   if (view.area === "rules") return <PlaceholderArea title="길드 규칙" />;
   if (view.area === "power") return <PowerArea guild={guild} role={role} extras={{ ...extras, period: state.period }} />;
-  if (view.area === "approve") return <ApproveArea guild={guild} extras={extras} />;
+  if (view.area === "approve") {
+    return (
+      <>
+        <ApproveArea guild={guild} extras={extras} />
+        <PostConfirm guild={guild} role={role} state={state} live={Boolean(frame)} />
+      </>
+    );
+  }
   if (view.area === "bid") return <BidArea guild={guild} role={role} state={state} />;
   return <HomeArea guild={guild} state={state} data={data} emptyFrame={emptyFrame} />;
 }
@@ -204,6 +215,7 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
           <WorkBody
             guild={guild}
             role={role}
+            game={payload.guild?.game || ""}
             view={view}
             state={state}
             data={data}

@@ -86,7 +86,9 @@ export function BankTable({ id, rows, empty, wrapClassName }) {
     dialogRef.current?.close();
   }
 
+  const hasWeeks = visible.some((row) => row.week_label);
   const columns = [
+    ...(hasWeeks ? [{ key: "week", label: "주", render: (row) => row.week_label || "—" }] : []),
     {
       key: "state",
       label: "상태",

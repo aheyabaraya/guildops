@@ -4,7 +4,7 @@
 
 ## 있는 것
 
-- 3차 갈래 B(`feat/v3-b-platform`): B1 공동 콘텐츠 보상(D84) — 보상 등록의 `보탐 | 공성` 선택, 같은 흐름·같은 계산 경로, 배지, `023_content_kind.sql`(원격 미적용). B1c 참여 기록(총무 `명단 기록`·구성원 `참여 내역`). B1d 명단 작성 중·확정과 신규 인원 총무 승인. B1b는 ax-agent 완료 뒤. 남은 B 플랜은 `goals/plans/v3-b2…b6`.
+- 3차 갈래 B(`feat/v3-b-platform`): B1 공동 콘텐츠 보상(D84) — 보상 등록의 `보탐 | 공성` 선택, 같은 흐름·같은 계산 경로, 배지, `023_content_kind.sql`(원격 미적용). B1c 참여 기록(총무 `명단 기록`·구성원 `참여 내역`). B1d 명단 작성 중·확정과 신규 인원 총무 승인. B2 개인 은행·출금 요청·처리함·사후 확인. B1b는 ax-agent 완료 뒤. 남은 B 플랜은 `goals/plans/v3-b2…b6`.
 - 2차 브랜치 `feat/v2-sheet-fidelity`(초안 PR #18). 정지점 하나·결정론 순차 흐름. D71–D78 채택. F0 전수 조사 도구(`service/sheet_inventory.py`, 하네스 스키마 `sheet_inventory.schema.json`, work_unit `sheet_inventory`)와 세 워크북 결과(개수만, `wiki/findings.md`). F1a 엔진·검사기(틀린 칸 0, 미지원·비교 불가 남음). F1c 구글 정답 벡터 fail 0, 엄격 관문(히트2 통과, 두 워크북은 없는 탭 참조로 막힘). F2a 계산 정의·로컬 저장·부분 재계산(사슬 검사 PASS). 세 워크북 엄격 관문 PASS. F4 살림·조합·버림 분류(모델 제안)와 정지점 확인 화면(로컬). 세 길드 분류 에이전트 검토로 확정(D82). 머리글 가림 허용 목록. F4e 추적 파일의 작업시트 탭 이름에서 개인 이름 접두를 뺐다(`name_contains`, 검사 `test_repo_has_no_known_nickname_tabname`).
 - 2026-11-26 2차 방향 `goals/v2-sheet-fidelity.md`(미실행). D70 임시 사진 보관 채택.
 - UI-15b 입찰 간소화와 확정 시 경매 자동 열기(`goals/plans/ui-15b-bid-simplify-and-hours.md`)는 자동 테스트까지 통과했다. 시각 확인은 미완료다.

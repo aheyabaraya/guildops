@@ -441,6 +441,34 @@ $$;
         )
         self.assertIn("roster_candidates_not_staff_only", self.mod.roster_state_reasons(sql))
 
+    def _bank_sql(self) -> str:
+        return (ROOT / "schema" / "v07" / "025_personal_bank.sql").read_text(encoding="utf-8")
+
+    def test_shipped_bank_sql_has_no_reasons(self):
+        self.assertEqual(self.mod.personal_bank_reasons(self._bank_sql()), [])
+
+    def test_positive_withdrawal_is_rejected(self):
+        sql = self._bank_sql().replace("withdrawal_id is not null and amount_minor < 0", "withdrawal_id is not null")
+        self.assertIn("withdrawal_not_negative", self.mod.personal_bank_reasons(sql))
+
+    def test_same_person_confirm_is_rejected(self):
+        sql = self._bank_sql()
+        start = sql.index("function guildops_v07.confirm_withdrawal")
+        head, rest = sql[:start], sql[start:]
+        rest = rest.replace("raise exception 'approver_must_differ'", "null", 1)
+        self.assertIn("confirm_withdrawal_same_person_allowed", self.mod.personal_bank_reasons(head + rest))
+
+    def test_unchecked_withdrawal_request_is_rejected(self):
+        sql = self._bank_sql()
+        start = sql.index("function guildops_v07.request_withdrawal")
+        head, rest = sql[:start], sql[start:]
+        rest = rest.replace("raise exception 'insufficient_balance'", "null", 1)
+        self.assertIn("withdrawal_request_unchecked", self.mod.personal_bank_reasons(head + rest))
+
+    def test_bank_members_for_member_role_is_rejected(self):
+        sql = self._bank_sql().replace("'members', case when v_role in ('operator', 'approver')", "'members', case when true")
+        self.assertIn("bank_members_not_staff_only", self.mod.personal_bank_reasons(sql))
+
     def test_insert_session_execute_grant_to_app_is_rejected(self):
         sql = HEADER + """
 grant execute on function guildops_v07.insert_session(uuid, bytea, text, timestamptz) to guildops_app;
