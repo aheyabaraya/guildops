@@ -37,8 +37,8 @@ export async function invitePost(request) {
   if (!redeemed?.ok) {
     return clearInviteCookie(deniedResponse("이 초대는 쓸 수 없어요."));
   }
-  const dest = new URL(`/g/${redeemed.guildId}`, request.url);
-  const response = new Response(null, { status: 303, headers: { Location: dest.href } });
+  // 같은 출처 경로만 쓴다(redirectFace와 같은 이유). request.url의 호스트를 옮기지 않는다.
+  const response = new Response(null, { status: 303, headers: { Location: `/g/${redeemed.guildId}` } });
   attachSessionCookie(response, redeemed.sessionToken);
   return clearInviteCookie(response);
 }

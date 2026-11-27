@@ -1,5 +1,11 @@
 # GuildOps changelog
 
+## 2026-11-28 — 갈래 B QA 후속
+
+- POST 뒤 리다이렉트(`redirectFace`, 초대 세션 `invite-flow`)가 `Location`을 같은 출처 경로로 준다. 로컬 `next start`에서 `localhost`로 튀어 쿠키와 탭이 끊기던 문제를 고쳤다.
+- 테스트: `product/face/lib/redirect.test.mjs`, `product.service.test_face_redirect`.
+- 결정 대기(코드 미변경): 입찰·출금 거절의 빈 페이지, 낙찰 정정 이유의 숨은 고정 값, 스샷 획득 행의 명단 이름 연결. `NEXT.md` 갈래 B 절.
+
 ## 0.1.0 — 2026-11-20 — 파운데이션
 
 기준선: GuildOps AX v0.4 설계서와 목적 원고. 설계서 기준일 2026-11-20. 의사결정 표기는 min. 이 버전은 min의 스키마 승인이 아니다.

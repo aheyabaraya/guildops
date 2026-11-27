@@ -263,10 +263,13 @@ export async function gateWrite(request, guildId, roles) {
   return { access, fields };
 }
 
+// 303 Location은 같은 출처의 경로만 준다. request.url은 로컬 next start에서 localhost로 보일 수 있어서
+// 절대 주소로 만들면 127.0.0.1에서 연 탭이 localhost로 튄다(다른 호스트라 쿠키도 안 따라간다).
 export function redirectFace(request, guild, params) {
-  const dest = new URL(`/g/${guild}`, request.url);
+  const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
-    if (value) dest.searchParams.set(key, value);
+    if (value) query.set(key, value);
   }
-  return new Response(null, { status: 303, headers: { Location: dest.href } });
+  const search = query.toString();
+  return new Response(null, { status: 303, headers: { Location: `/g/${guild}${search ? `?${search}` : ""}` } });
 }

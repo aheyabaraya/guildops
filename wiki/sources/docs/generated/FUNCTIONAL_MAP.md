@@ -78,7 +78,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (260개 이름)
+## 테스트 목록 (264개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -150,6 +150,13 @@
 - test_roster_actions_are_operator_only
 - test_new_member_needs_operator_approval
 - test_manual_candidate_and_exact_name_guard
+
+</details>
+
+<details><summary><code>product/service/test_face_redirect.py</code> · 2</summary>
+
+- test_redirect_after_post_is_same_origin_path_not_localhost
+- test_refused_post_does_not_redirect_to_another_host
 
 </details>
 
@@ -438,6 +445,13 @@
 - canAdvance enables next when a read exists or reading is off
 - toConfirmFields ships row_kind and sale_minor and skips empty participation
 - wizard client reads json over fetch and does not keep a photo preview
+
+</details>
+
+<details><summary><code>product/face/lib/redirect.test.mjs</code> · 2</summary>
+
+- redirectFace answers with a same-origin path, never an absolute localhost URL
+- redirectFace drops empty params and keeps the role/area/notice query
 
 </details>
 
