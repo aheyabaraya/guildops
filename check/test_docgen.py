@@ -106,5 +106,32 @@ class DocgenTest(unittest.TestCase):
             target.write_text(original, encoding="utf-8")
 
 
+    def test_site_pages_and_mermaid_escaping(self):
+        docs = self.mod.build()
+        self.assertEqual(sorted(docs), sorted(self.mod.GENERATED))
+        flows_html = docs["site/flows.html"]
+        flows = json.loads(self.mod.FLOWS.read_text(encoding="utf-8"))
+        for flow in flows["flows"]:
+            self.assertIn(f'id="{flow["id"]}"', flows_html)
+        self.assertIn('<pre class="mermaid">flowchart LR', flows_html)
+        self.assertIn("&lt;br/&gt;", flows_html)
+        self.assertNotIn("<br/><small>", flows_html)
+        self.assertIn('<pre class="mermaid">erDiagram', docs["site/db.html"])
+        for name in ("index", "functional", "flows", "db", "tree"):
+            page = docs[f"site/{name}.html"]
+            self.assertIn('href="site.css"', page)
+            self.assertIn(f'href="{name}.html" aria-current="page"', page)
+
+    def test_stray_file_in_generated_folder_is_stale(self):
+        stray = self.mod.OUT / "site" / "hand-made.html"
+        try:
+            stray.write_text("hand", encoding="utf-8")
+            result = subprocess.run([sys.executable, str(CHECK), "--check"], cwd=ROOT, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("hand-made.html (not generated)", result.stderr)
+        finally:
+            stray.unlink(missing_ok=True)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -26,7 +26,7 @@
 
 ### 3차 갈래 B (`feat/v3-b-platform`, `goals/streams/B-platform-final.md`)
 
-B1 끝(공동 콘텐츠 보상, D84, `023_content_kind.sql` 원격 미적용). B1c 끝(참여 기록: 총무 `명단 기록`·구성원 `참여 내역`). B1d 끝(명단 작성 중·확정, 신규 인원 총무 승인, `024` 원격 미적용). B2 끝(개인 은행·출금 요청·처리함·사후 확인·시작 잔액, `025` 원격 미적용, UI-17 흡수). 생성 문서·CI 끝(`check/docgen.py`, `.github/workflows/docs.yml`; PR마다 `--write`). **min:** `main` 브랜치 보호에서 GitHub Actions 봇 푸시를 막고 있으면 `main` 자동 갱신 단계가 실패한다 — 그때는 허용하거나 갱신 단계를 PR로 바꾼다. **min:** 세 게임 패치 요일·시각(`face/lib/games/calendar.js`, 없으면 월요일 00:00 KST로 계산하고 미확인 표시). 2026-11-27 min 지시로 이 갈래는 Grok 위임 없이 감독 세션이 직접 구현한다. 다음 손 순서: B3 시트 결과 고정 자리, B4 작업·오류 화면, B5 CSV, B6 임시 사진·내판가 칸·메모 날짜. B1b 새 보상 기록 → 길드 계산 정의 기록 탭 → 엔진 재계산 → 초안 금액(`goals/plans/v3-b1b-record-to-sheet-calc.md`)은 ax-agent(갈래 A)가 끝난 뒤(min). 원격 SQL 023–029 적용·배포·병합은 min이 말할 때.
+B1 끝(공동 콘텐츠 보상, D84, `023_content_kind.sql` 원격 미적용). B1c 끝(참여 기록: 총무 `명단 기록`·구성원 `참여 내역`). B1d 끝(명단 작성 중·확정, 신규 인원 총무 승인, `024` 원격 미적용). B2 끝(개인 은행·출금 요청·처리함·사후 확인·시작 잔액, `025` 원격 미적용, UI-17 흡수). 생성 문서·CI 끝(`check/docgen.py`·`docsite.py`, HTML 사이트 `sources/docs/generated/site/`, `.github/workflows/docs.yml`; PR마다 `--write`, 통합 브랜치는 자동 갱신). **min:** 통합 브랜치 보호에서 GitHub Actions 봇 푸시를 막고 있으면 자동 갱신 단계가 실패한다 — 허용하거나, 병합한 사람이 `--write`로 맞춘다(AGENTS "최종 반영" 3). 병합을 막는 필수 검사로 `docs / check`를 걸지는 min이 정한다. **min:** 세 게임 패치 요일·시각(`face/lib/games/calendar.js`, 없으면 월요일 00:00 KST로 계산하고 미확인 표시). 2026-11-27 min 지시로 이 갈래는 Grok 위임 없이 감독 세션이 직접 구현한다. 다음 손 순서: B3 시트 결과 고정 자리, B4 작업·오류 화면, B5 CSV, B6 임시 사진·내판가 칸·메모 날짜. B1b 새 보상 기록 → 길드 계산 정의 기록 탭 → 엔진 재계산 → 초안 금액(`goals/plans/v3-b1b-record-to-sheet-calc.md`)은 ax-agent(갈래 A)가 끝난 뒤(min). 원격 SQL 023–029 적용·배포·병합은 min이 말할 때.
 
 ## PR 확인
 

@@ -40,7 +40,17 @@ PR을 열거나 마무리할 때 아래를 같은 변경에서 맞춘다. 사람
 2. `STATUS.md` — 지금 숫자만. 목적 문장을 여기 적지 않는다.
 3. `wiki/decisions.md` — 이 PR에서 채택한 것이 있으면 올리고, 없으면 기존 D##가 그대로인지 확인한다.
 4. 계약 버전 — `python3 check/check_pr_docs.py`. `VERSION`과 계약 JSON이 같아야 한다. 계약 값이 바뀌면 새 계약 파일을 추가하고 `VERSION`을 맞춘다.
-5. 생성 문서 — `python3 check/docgen.py --write` 뒤 `sources/docs/generated/`를 같이 커밋한다(기능 지도·유저 플로우·DB 아키텍처·코드 트리). 경로·영역·작업·SQL·폴더가 바뀌면 흐름 정의 `sources/docs/flows.json`과 폴더 설명 `sources/docs/tree-notes.json`도 고친다. CI(`.github/workflows/docs.yml`)가 PR에서 어긋남을 실패로 보고, `main`에서는 자동으로 다시 만든다.
+5. 생성 문서 — `python3 check/docgen.py --write` 뒤 `sources/docs/generated/`를 같이 커밋한다(기능 지도·유저 플로우·DB 아키텍처·코드 트리의 Markdown과 HTML 사이트 `site/`). 경로·영역·작업·SQL·폴더가 바뀌면 흐름 정의 `sources/docs/flows.json`과 폴더 설명 `sources/docs/tree-notes.json`도 고친다. CI(`.github/workflows/docs.yml`)가 PR에서 어긋남을 실패로 본다.
+
+## 최종 반영(병합·통합) 때 생성 문서
+
+PR 병합, 통합 브랜치(`main`과 갈래 PR의 기준 브랜치) 반영, 직접 통합 커밋처럼 **최종 반영할 때는 항상** 생성 문서가 그 결과 코드와 같아야 한다.
+
+1. 병합 전: PR 머리에서 `python3 check/docgen.py --check`가 통과해야 한다(CI `check`). 실패하면 병합하지 않고 `--write`로 다시 만들어 커밋한다.
+2. 병합 뒤: CI `refresh-integration`이 통합 브랜치에서 다시 만들어 바뀌면 봇이 커밋한다. 두 PR이 각자 맞았어도 합친 결과는 다를 수 있어서다.
+3. 봇 푸시가 막혀 그 단계가 실패하면, 병합한 사람이 통합 브랜치에서 `--write` 뒤 커밋한다. 생성 문서가 어긋난 채로 통합 브랜치를 두지 않는다.
+4. 아키텍처·mermaid·그래프·표로 설명하는 HTML은 손으로 새로 만들지 않고 생성기(`check/docgen.py`, `check/docsite.py`)와 그 입력(`flows.json`, `tree-notes.json`)에 넣는다. 갈래가 손으로 쓴 설명 페이지는 `goals/streams/*.html`에 두고, 생성 사이트 개요가 자동으로 링크한다.
+5. 통합 브랜치 목록은 `.github/workflows/docs.yml`의 `INTEGRATION_REFS`다. 기준 브랜치가 바뀌면 같이 고친다.
 
 문서만 바뀌어도 `CHANGELOG.md`, `wiki/status.md`, `wiki/versions.md`를 같은 변경에서 고친다. `wiki/versions.md`의 “지금” 표는 `VERSION`을 보여 주는 창이다. 포트폴리오 `docs/09_CHANGELOG.md`는 채용 패키지 이력이며 여기 숫자를 바꾸지 않는다.
 

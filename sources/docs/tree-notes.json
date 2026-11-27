@@ -2,7 +2,7 @@
   "about": "One-line notes for folders in the code tree. check/docgen.py fails when a tracked folder at depth 1 or 2 has no note here.",
   "notes": {
     ".github": "GitHub 설정",
-    ".github/workflows": "CI: 생성 문서가 코드와 같은지 검사, main에서는 자동 갱신(docs.yml)",
+    ".github/workflows": "CI: 생성 문서 검사(PR·작업 브랜치), 통합 브랜치에서 자동 갱신(docs.yml)",
     "adapters": "게임별 시트 어댑터(로컬 초안 슬라이스). 공통 파서에 게임 분기를 넣지 않는다.",
     "adapters/hit2": "히트2 시트 모양",
     "adapters/lordsnine": "로드나인 시트 모양",
@@ -16,7 +16,7 @@
     "ax-agent/sessions": "과거 세션 산출물 묶음",
     "ax-agent/skills": "ax-workflow 스킬",
     "bin": "로컬 실행 진입점(serve, face, v07 적용, Grok 위임)",
-    "check": "검사기와 생성 문서(docgen). PR 확인과 CI가 부른다.",
+    "check": "검사기와 생성 문서(docgen·docsite). PR 확인과 CI가 부른다.",
     "face": "Next 화면(로컬·Vercel). 화면 계약 face_read, 픽스처·포스트그레스 데이터 층",
     "face/app": "Next 경로: 페이지와 POST 경로",
     "face/components": "공통 UI 컴포넌트(고정 레이아웃)",

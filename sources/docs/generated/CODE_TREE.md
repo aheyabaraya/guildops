@@ -2,12 +2,12 @@
 
 # 코드 트리 (생성)
 
-파일 575개 기준(`git ls-files`의 추적·새 파일, 무시 목록과 `var/` 제외). 폴더 설명은 `sources/docs/tree-notes.json`이고, 설명 없는 새 폴더(깊이 1·2)가 생기면 CI가 실패한다. 괄호는 그 아래 파일 수.
+파일 582개 기준(`git ls-files`의 추적·새 파일, 무시 목록과 `var/` 제외). 폴더 설명은 `sources/docs/tree-notes.json`이고, 설명 없는 새 폴더(깊이 1·2)가 생기면 CI가 실패한다. 괄호는 그 아래 파일 수.
 
 ```text
 guildops/
 ├── .github/ (1)  GitHub 설정
-│   └── workflows/ (1)  CI: 생성 문서가 코드와 같은지 검사, main에서는 자동 갱신(docs.yml)
+│   └── workflows/ (1)  CI: 생성 문서 검사(PR·작업 브랜치), 통합 브랜치에서 자동 갱신(docs.yml)
 ├── adapters/ (11)  게임별 시트 어댑터(로컬 초안 슬라이스). 공통 파서에 게임 분기를 넣지 않는다.
 │   ├── hit2/ (3)  히트2 시트 모양
 │   ├── lordsnine/ (3)  로드나인 시트 모양
@@ -21,7 +21,7 @@ guildops/
 │   ├── sessions/ (10)  과거 세션 산출물 묶음
 │   └── skills/ (1)  ax-workflow 스킬
 ├── bin/ (7)  로컬 실행 진입점(serve, face, v07 적용, Grok 위임)
-├── check/ (15)  검사기와 생성 문서(docgen). PR 확인과 CI가 부른다.
+├── check/ (16)  검사기와 생성 문서(docgen·docsite). PR 확인과 CI가 부른다.
 ├── face/ (172)  Next 화면(로컬·Vercel). 화면 계약 face_read, 픽스처·포스트그레스 데이터 층
 │   ├── app/ (31)  Next 경로: 페이지와 POST 경로
 │   ├── components/ (25)  공통 UI 컴포넌트(고정 레이아웃)
@@ -46,9 +46,9 @@ guildops/
 │   └── formula/ (7)  자체 수식 엔진(D78, 표준 라이브러리)
 ├── skills/ (1)  저장소 스킬
 │   └── source-to-schema/ (1)  시트 → 스키마 매핑 스킬
-├── sources/ (53)  기획·설계 원문과 지금 동작 문서
+├── sources/ (59)  기획·설계 원문과 지금 동작 문서
 │   ├── disagreements/ (1)  원문 사이 차이 기록
-│   ├── docs/ (15)  지금 동작 문서(기능명세·요구사항·아키텍처)와 생성 문서
+│   ├── docs/ (21)  지금 동작 문서(기능명세·요구사항·아키텍처)와 생성 문서
 │   ├── implementation/ (5)  설계 기준선 v0.4와 추가본 v0.5–v0.7(덮어쓰지 않음)
 │   ├── origin/ (2)  기원 대화
 │   ├── references/ (26)  외부 레퍼런스·UI 규격

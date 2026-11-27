@@ -1,9 +1,11 @@
-# Shared docs stay equal to the code.
-# - Pull requests and pushes to working branches: fail if sources/docs/generated/* is stale
+# Shared docs (sources/docs/generated: Markdown + HTML site) stay equal to the code.
+# Rule (AGENTS.md "최종 반영"): every final integration regenerates them.
+# - Pull requests and pushes to working branches: fail if the generated docs are stale
 #   (fix: python3 check/docgen.py --write, then commit). Static checks run too. No secrets.
-# - Push to main (after a merge): regenerate and commit if anything changed, so the shared
-#   main docs are always current. Working branches are never written by the bot (several
+# - Push to an integration branch (a merged PR or a direct integration): regenerate and
+#   commit if anything changed. Working branches are never written by the bot (several
 #   agent sessions push to them; a bot commit there would cause push conflicts).
+# Integration branches: main, and the current base branch of the stream PRs.
 name: docs
 
 on:
@@ -17,9 +19,12 @@ concurrency:
   group: docs-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  INTEGRATION_REFS: '["refs/heads/main","refs/heads/feat/v2-sheet-fidelity"]'
+
 jobs:
   check:
-    if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
+    if: github.event_name == 'pull_request' || !contains(fromJSON(env.INTEGRATION_REFS), github.ref)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -43,8 +48,8 @@ jobs:
       - name: Mapping contract check
         run: python3 check/check_mapping_proposal.py
 
-  refresh-main:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+  refresh-integration:
+    if: github.event_name == 'push' && contains(fromJSON(env.INTEGRATION_REFS), github.ref)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -59,14 +64,16 @@ jobs:
           node-version: "22"
       - name: Regenerate shared docs
         run: python3 check/docgen.py --write
+      - name: Generated docs are a fixed point
+        run: python3 check/docgen.py --check
       - name: Commit if changed
         run: |
-          if git diff --quiet -- sources/docs/generated; then
+          if git diff --quiet -- sources/docs/generated && [ -z "$(git ls-files --others --exclude-standard sources/docs/generated)" ]; then
             echo "generated docs already current"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add sources/docs/generated
-          git commit -m "생성 문서를 코드에 맞춘다 (docgen, main 자동 갱신)"
+          git add -A sources/docs/generated
+          git commit -m "생성 문서를 코드에 맞춘다 (docgen, 통합 브랜치 자동 갱신)"
           git push

@@ -9,6 +9,7 @@ Outputs (never edit by hand):
 - USER_FLOWS.md      flows from sources/docs/flows.json, validated against the routes and areas
 - DB_SCHEMA.md       final guildops_v07 tables, keys, RLS, functions and grants from schema/v07/*.sql
 - CODE_TREE.md       tracked folders with notes from sources/docs/tree-notes.json
+- site/*.html        the same, as a shareable HTML site with mermaid diagrams (check/docsite.py)
 
 Reads only tracked repository files. Never reads var/, workbooks, screenshots or env files.
 """
@@ -22,6 +23,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from docsite import render_site  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "sources" / "docs" / "generated"
 FLOWS = ROOT / "sources" / "docs" / "flows.json"
@@ -31,6 +35,18 @@ V07 = ROOT / "schema" / "v07"
 HEADER = (
     "<!-- 생성 문서. `python3 check/docgen.py --write`로 만든다. 손으로 고치지 않는다. "
     "CI가 코드와 같은지 검사한다. -->\n\n"
+)
+GENERATED = (
+    "FUNCTIONAL_MAP.md",
+    "USER_FLOWS.md",
+    "DB_SCHEMA.md",
+    "CODE_TREE.md",
+    "site/site.css",
+    "site/index.html",
+    "site/functional.html",
+    "site/flows.html",
+    "site/db.html",
+    "site/tree.html",
 )
 ROLES = ("member", "operator", "approver")
 ROLE_KO = {"member": "구성원", "operator": "총무", "approver": "승인자"}
@@ -283,25 +299,7 @@ def render_flows(flows: dict, query: dict) -> str:
         lines.append(f"## {flow['title']}\n\n")
         if flow.get("decisions"):
             lines.append("근거: " + ", ".join(flow["decisions"]) + "\n\n")
-        lines.append("```mermaid\nflowchart LR\n")
-        actors = [r for r in ROLES if any(s.get("actor") == r for s in flow["steps"])]
-        for role in actors:
-            lines.append(f"  subgraph {role}[\"{ROLE_KO[role]}\"]\n")
-            for index, step in enumerate(flow["steps"], start=1):
-                if step.get("actor") != role:
-                    continue
-                if "screen" in step:
-                    sc = step["screen"]
-                    where = labels.get(sc["area"], sc["area"]) + (f" · {sc['tab']}" if sc.get("tab") else "")
-                else:
-                    call = step["call"]
-                    where = f"{call.get('method', 'POST')} {call['route']}" + (
-                        f" {call['action']}" if call.get("action") else ""
-                    )
-                lines.append(f"    s{index}[\"{index}. {_mermaid_label(step['label'])}<br/><small>{_mermaid_label(where)}</small>\"]\n")
-            lines.append("  end\n")
-        lines += flow_edges(flow["steps"])
-        lines.append("```\n\n| # | 누가 | 화면·호출 | 하는 일 |\n| --- | --- | --- | --- |\n")
+        lines.append("```mermaid\n" + flow_mermaid(flow, labels) + "```\n\n| # | 누가 | 화면·호출 | 하는 일 |\n| --- | --- | --- | --- |\n")
         for index, step in enumerate(flow["steps"], start=1):
             if "screen" in step:
                 sc = step["screen"]
@@ -314,6 +312,28 @@ def render_flows(flows: dict, query: dict) -> str:
             tag = " (또는)" if step.get("alt") else " (선택)" if step.get("optional") else ""
             lines.append(f"| {index}{tag} | {ROLE_KO.get(step.get('actor'), '?')} | {where} | {step['label']} |\n")
         lines.append("\n")
+    return "".join(lines)
+
+
+def flow_mermaid(flow: dict, labels: dict) -> str:
+    lines = ["flowchart LR\n"]
+    actors = [r for r in ROLES if any(s.get("actor") == r for s in flow["steps"])]
+    for role in actors:
+        lines.append(f"  subgraph {role}[\"{ROLE_KO[role]}\"]\n")
+        for index, step in enumerate(flow["steps"], start=1):
+            if step.get("actor") != role:
+                continue
+            if "screen" in step:
+                sc = step["screen"]
+                where = labels.get(sc["area"], sc["area"]) + (f" · {sc['tab']}" if sc.get("tab") else "")
+            else:
+                call = step["call"]
+                where = f"{call.get('method', 'POST')} {call['route']}" + (
+                    f" {call['action']}" if call.get("action") else ""
+                )
+            lines.append(f"    s{index}[\"{index}. {_mermaid_label(step['label'])}<br/><small>{_mermaid_label(where)}</small>\"]\n")
+        lines.append("  end\n")
+    lines += flow_edges(flow["steps"])
     return "".join(lines)
 
 
@@ -599,17 +619,50 @@ def build() -> dict[str, str]:
     flows = json.loads(FLOWS.read_text(encoding="utf-8"))
     notes = json.loads(TREE_NOTES.read_text(encoding="utf-8"))["notes"]
     errors = validate_flows(flows, query, routes)
-    files = tracked_files()
+    # The generated folder is counted by what this run writes, so one --write is a fixed point.
+    files = sorted(
+        [f for f in tracked_files() if not f.startswith("sources/docs/generated/")]
+        + ["sources/docs/generated/" + name for name in GENERATED]
+    )
     counts = tree_dirs(files)
     errors += validate_tree(counts, notes)
     if errors:
         raise DocgenError("\n".join(errors))
-    return {
+    db = parse_v07()
+    labels = {a["id"]: a["label"] for a in query["areas"]}
+    data = {
+        "query": query,
+        "routes": routes,
+        "tests": tests,
+        "flows": flows,
+        "db": db,
+        "files": files,
+        "counts": counts,
+        "notes": notes,
+        "explainers": explainer_pages(files),
+    }
+    docs = {
         "FUNCTIONAL_MAP.md": render_functional(query, routes, tests),
         "USER_FLOWS.md": render_flows(flows, query),
-        "DB_SCHEMA.md": render_db(parse_v07()),
+        "DB_SCHEMA.md": render_db(db),
         "CODE_TREE.md": render_tree(files, counts, notes),
     }
+    docs.update(render_site(data, lambda flow: flow_mermaid(flow, labels), DOMAINS))
+    if tuple(sorted(docs)) != tuple(sorted(GENERATED)):
+        raise DocgenError("GENERATED list does not match the rendered files")
+    return docs
+
+
+def explainer_pages(files: list[str]) -> list[dict]:
+    """Hand-written stream explainer pages (goals/streams/*.html), linked from the site index."""
+    out = []
+    for path in files:
+        if not re.fullmatch(r"goals/streams/[^/]+\.html", path):
+            continue
+        text = (ROOT / path).read_text(encoding="utf-8", errors="replace")[:8192]
+        match = re.search(r"<title>([^<]*)</title>", text, re.IGNORECASE)
+        out.append({"path": path, "title": (match.group(1).strip() if match else path), "href": "../../../../" + path})
+    return out
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -630,8 +683,16 @@ def main(argv: list[str] | None = None) -> int:
         if current != content:
             stale.append(name)
             if args.write:
-                OUT.mkdir(parents=True, exist_ok=True)
+                target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_text(content, encoding="utf-8")
+    expected = set(docs)
+    extra = sorted(
+        p.relative_to(OUT).as_posix() for p in OUT.rglob("*") if p.is_file() and p.relative_to(OUT).as_posix() not in expected
+    ) if OUT.exists() else []
+    for name in extra:
+        stale.append(f"{name} (not generated)")
+        if args.write:
+            (OUT / name).unlink()
     if args.check and stale:
         sys.stderr.write(
             "docgen: STALE " + ", ".join(stale) + "\n"
