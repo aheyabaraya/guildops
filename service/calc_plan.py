@@ -175,33 +175,47 @@ def _input_index(prepared: list[dict]) -> dict:
 
 
 def _read_inputs(prepared: list[dict], keys: set, work_by_key: dict, dims: dict, index: dict) -> set:
+    """Non-empty inputs the given formulas may read, including static INDIRECT/OFFSET/name reads;
+    a dynamic tab ("any tab") counts every tab's inputs in the referenced area."""
+    from service.formula.references import collect_read_refs, is_all_sheets, parse_defined_names
+
     names = set(dims)
+    names_by_sheet = {tab["name"]: parse_defined_names(tab["defined_names"]) for tab in prepared if tab.get("defined_names")}
     read = set()
     for key in keys:
         _tab, info = work_by_key[key]
         ast = info.get("ast")
         if ast is None:
             continue
-        for ref in collect_refs(ast):
-            target = key[0] if ref.sheet is None else resolve_sheet_name(ref.sheet, names)
-            if target is None:
-                continue
-            max_col, max_row = dims[target]
-            c1, c2, r1, r2 = ref.c1, ref.c2, ref.r1, ref.r2
-            if ref.whole_col:
-                r1, r2 = 1, max_row
-            if ref.whole_row:
-                c1, c2 = 1, max_col
-            r_lo, r_hi = min(r1, r2), max(r1, r2)
-            for col in range(min(c1, c2), min(max(c1, c2), max_col) + 1):
-                rows = index.get((target, col))
-                if not rows:
+        for ref in collect_read_refs(ast, names_by_sheet.get(key[0])):
+            if is_all_sheets(ref):
+                targets = sorted(names)
+            else:
+                target = key[0] if ref.sheet is None else resolve_sheet_name(ref.sheet, names)
+                if target is None:
                     continue
-                i = bisect.bisect_left(rows, r_lo)
-                j = bisect.bisect_right(rows, r_hi)
-                for row in rows[i:j]:
-                    read.add((target, col, row))
+                targets = [target]
+            for target in targets:
+                _add_reads(read, ref, target, dims, index)
     return read
+
+
+def _add_reads(read: set, ref, target: str, dims: dict, index: dict) -> None:
+    max_col, max_row = dims[target]
+    c1, c2, r1, r2 = ref.c1, ref.c2, ref.r1, ref.r2
+    if ref.whole_col:
+        r1, r2 = 1, max_row
+    if ref.whole_row:
+        c1, c2 = 1, max_col
+    r_lo, r_hi = min(r1, r2), max(r1, r2)
+    for col in range(min(c1, c2), min(max(c1, c2), max_col) + 1):
+        rows = index.get((target, col))
+        if not rows:
+            continue
+        i = bisect.bisect_left(rows, r_lo)
+        j = bisect.bisect_right(rows, r_hi)
+        for row in rows[i:j]:
+            read.add((target, col, row))
 
 
 def _range_cells(tab_name: str, ranges: str, index_by_tab: dict) -> set:

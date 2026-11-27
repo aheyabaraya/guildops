@@ -138,6 +138,22 @@ class PlanTest(unittest.TestCase):
             cmd_set(GUILD, self.db, "operator", "Synth분배", "D100", "1")
         self.assertEqual(str(caught.exception), "not_calc_input")
 
+    def test_inputs_read_through_indirect_are_kept_and_proven(self):
+        xlsx = self.dir / "b.xlsx"
+        cells = [{"r": "A1", "t": "str", "v": "분배"}, {"r": "A2", "v": "3"}, {"r": "A3", "v": "4"}, {"r": "A9", "v": "100"},
+                 {"r": "B2", "f": 'SUM(INDIRECT("A2:A3"))*2', "v": "14"}]
+        write_xlsx(xlsx, [{"name": "Synth분배", "cells": cells}])
+        result = self.confirm(xlsx)
+        self.assertEqual(result["status"], "confirmed", result["issue_summary"])
+        self.assertTrue(result["plan"]["proof"])
+        conn = connect(self.db)
+        try:
+            kept = sorted((r, c) for r, c in conn.execute("SELECT row, col FROM calc_inputs"))
+        finally:
+            conn.close()
+        self.assertEqual(kept, [(2, 1), (3, 1)])  # A9 is not read
+        self.assertEqual(cmd_set(GUILD, self.db, "operator", "Synth분배", "A3", "6"), "recomputed 1\n")
+
     def test_rule_split_keeps_a_cell_that_does_not_fit_as_exception(self):
         cells = [(2, row, f"A{row}*2") for row in range(2, 6)] + [(2, 6, "A6*3")]
         rule, exceptions = split_rule_cells("A2*2", "B2", cells)
