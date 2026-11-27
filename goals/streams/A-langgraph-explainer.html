@@ -74,43 +74,29 @@ a { color: var(--accent); }
 <header>
   <div class="eyebrow">갈래 A · feat/v3-a-langgraph · PR #21 · 2026-11-27</div>
   <h1>GuildOps 시트 분석 그래프</h1>
-  <p class="lead">시트 한 개가 들어와서 확정되기까지 지나는 아홉 노드, 노드 사이를 막는 스키마, 모델에 들어가는 지시(컨텍스트), 그리고 모델에 보내는 글을 거르는 허용 어휘 가림을 정리한다. 예시는 모두 합성 값이다.</p>
+  <p class="lead">시트 한 개가 들어와서 확정되기까지 지나는 아홉 노드, 노드 사이를 막는 스키마, 모델에 들어가는 지시(컨텍스트), 모델에 보내는 글(D86), 오류 대응과 총무 안내서를 정리한다. 예시는 모두 합성 값이다.</p>
 </header>
 
 <section id="mask">
-  <h2>1. 허용 어휘 가림이란</h2>
-  <p>실제 시트의 글(탭 이름, 머리글)을 AI 모델에 보낼 때, <strong>미리 정해 둔 일반 낱말 목록(허용 어휘)에 있는 낱말만 원문 그대로 보내고, 목록 밖 낱말은 전부 <span class="mask">[가림]</span>으로 바꿔 보내는 방식</strong>이다. 숫자는 <span class="mask">[숫자]</span>, 날짜는 <span class="mask">[날짜]</span>로 바꾼다.</p>
-  <p>예전에는 반대로 "명단에서 본 이름이면 가린다"(차단 목록)였다. 이 방식은 명단에 없는 닉네임, 구성원별 열 머리글, 탭 이름 안의 닉네임을 놓쳐 실제 닉네임 일부가 모델로 나간 사고가 있었다(D81 위반, 2026-11-27). 그래서 "모르는 낱말은 모두 가린다"로 뒤집었다. 허용 어휘는 <code>service/triage_vocab.py</code>에 사람이 손으로 쓴 길드 운영 일반어(분배, 다이아, 정산, 참여, 보스, 공성, 은행, 잔액 …)이고, 실제 데이터에서 자동으로 만들지 않는다.</p>
+  <h2>1. 모델에 무엇을 보내나 (D86, 2026-11-27 채택)</h2>
+  <p>처음에는 "허용 어휘 가림"을 썼다. 시트 글(탭 이름, 머리글) 중 미리 정한 일반 낱말만 원문으로 보내고 나머지는 <span class="mask">[가림]</span>으로 바꾸는 방식이다. 그런데 길드·캐릭터 이름은 예측할 수 없어서(예: 길드 이름 "멸공") 탭 이름과 머리글이 통째로 가려지고, 모델이 판단할 근거가 사라졌다. 히트2의 검토 모델이 다 가려진 항목을 정하지 못한 것이 그 결과다.</p>
+  <p>그래서 D86으로 바꿨다. <strong>탭 이름과 머리글(표 첫 줄 글, 수식 위 가장 가까운 글)은 원문 그대로 보낸다.</strong> 숫자 칸 값, 금액, 데이터 줄(구성원 명단 줄 등)은 처음부터 보내지 않는다. 보낸 글과 답은 저장하지 않는다. 동의는 개인정보처리방침·이용약관(PoS·ToS) 고지로 받는다. 저장소·테스트·커밋·채팅에는 지금도 실제 이름을 넣지 않는다.</p>
   <div class="scroll">
     <table>
-      <thead><tr><th>시트에 적힌 글 (합성)</th><th>모델이 받는 글</th><th>이유</th></tr></thead>
+      <thead><tr><th>시트에 적힌 것 (합성)</th><th>모델이 받는 것</th></tr></thead>
       <tbody>
-        <tr><td>홍길동 작업시트</td><td><span class="mask">[가림]</span> 작업시트</td><td>"홍길동"은 목록 밖이라 가림, "작업시트"는 목록 안</td></tr>
-        <tr><td>분배 다이아</td><td>분배 다이아</td><td>두 낱말 모두 목록 안</td></tr>
-        <tr><td>3주차 정산내역</td><td><span class="mask">[날짜]</span> 정산내역</td><td>날짜 꼴은 정규화</td></tr>
-        <tr><td>9.8~9.16 정산</td><td><span class="mask">[날짜]</span> 정산</td><td>기간 꼴도 날짜</td></tr>
-        <tr><td>Hero123</td><td><span class="mask">[가림]</span><span class="mask">[숫자]</span></td><td>영문 닉네임도 목록 밖</td></tr>
-        <tr><td>ㅈㅈ</td><td><span class="mask">[가림]</span></td><td>자음만 있는 낱말</td></tr>
-        <tr><td>(닉네임)</td><td>(<span class="mask">[가림]</span>)</td><td>괄호는 남고 낱말만 가림</td></tr>
+        <tr><td>탭 이름 "멸공 정산"</td><td>멸공 정산</td></tr>
+        <tr><td>머리글 "분배 다이아"</td><td>분배 다이아</td></tr>
+        <tr><td>구성원별 열 머리글 "Hero123"</td><td>Hero123</td></tr>
+        <tr><td>명단 2번째 줄 이후의 이름들</td><td>보내지 않음</td></tr>
+        <tr><td>금액 칸 1500</td><td>보내지 않음</td></tr>
+        <tr><td>수식 <code>='멸공 정산'!B2*"보너스"</code></td><td><code>=T3!R[1]C[1]*"…"</code> (탭 참조는 순번, 글자 상수는 가림)</td></tr>
       </tbody>
     </table>
   </div>
-  <div class="grid2">
-    <div class="box">
-      <h3>가림과 함께 하는 일</h3>
-      <ul>
-        <li>항목 id는 탭 이름이 든 원래 id 대신 불투명 id(<code>i0001</code>…)로 보내고, 답을 받은 뒤 원래 id로 되돌린다.</li>
-        <li>수식 모양(R1C1)의 탭 참조는 <code>T3!</code>처럼 탭 순번으로 바꾸고, 글자 상수는 <code>"…"</code>로 가린다.</li>
-        <li>구성원 이름·금액·데이터 칸 값은 처음부터 넣지 않는다. 머리글 줄만 넣는다.</li>
-      </ul>
-    </div>
-    <div class="box">
-      <h3>보내기 직전 관문</h3>
-      <p><code>ax-agent/pipeline/prompt_guard.py</code>가 실제 전송 직전에 프롬프트의 시트 부분을 다시 검사한다. 낱말이 하나라도 허용 어휘·가림 표시·불투명 id·<code>T&lt;n&gt;</code> 밖이면 <strong>보내지 않고</strong> 모델 실패로 처리한다. 세 실제 워크북의 분류·검토 프롬프트는 이 관문을 모두 통과했다(개수만 확인).</p>
-    </div>
-  </div>
-  <div class="note">
-    <p><strong>대가</strong>: 탭 이름과 머리글이 모두 목록 밖이면 모델은 글로 된 근거를 하나도 받지 못한다. 히트2의 몇 항목이 그랬고, 검토 모델은 추측하지 않고 미정으로 남겼다. 허용 어휘를 늘리는 것(사람이 일반어만 추가)이나 총무에게 그 탭의 쓰임을 묻는 것(갈래 C 대화창)이 다음 개선 후보다.</p>
+  <div class="box">
+    <h3>보내기 직전 관문</h3>
+    <p><code>ax-agent/pipeline/prompt_guard.py</code>가 전송 직전에 프롬프트의 시트 부분을 검사한다. 이제 어휘가 아니라 모양을 본다. 정해진 키만 있는지, 라벨이 한 줄·60자 이하인지, 라벨 밖에 자유 글(칸 값이 숨어들 자리)이 없는지, 수식 모양의 탭 참조가 <code>T&lt;n&gt;</code>인지. 하나라도 어긋나면 보내지 않는다. 옛 가림 방식은 <code>headers_for_binding(mode="masked")</code>로 남아 있다.</p>
   </div>
 </section>
 
@@ -119,10 +105,10 @@ a { color: var(--accent); }
   <p>순서는 <code>ax-agent/graph.yaml</code>의 <code>order</code> 그대로다. 그래프를 만들 때 이 순서와 코드의 노드 목록이 다르면 시작하지 않는다. 각 노드 뒤에는 "실패 상태면 끝, 아니면 다음 노드" 갈림이 붙는다. 정지점은 <code>human_packet</code> 하나이고 <code>implement</code>보다 반드시 앞이다.</p>
   <div class="flow" aria-label="노드 흐름">
     <span class="step">1 frame</span><span class="arrow">→</span>
-    <span class="step">2 evidence</span><span class="arrow">→</span>
+    <span class="step">2 evidence + 1차 묶음</span><span class="arrow">→</span>
     <span class="step">3 findings</span><span class="arrow">→</span>
     <span class="step">4 options</span><span class="arrow">→</span>
-    <span class="step m">5 structure (모델)</span><span class="arrow">→</span>
+    <span class="step m">5 structure (묶음별 병렬 모델)</span><span class="arrow">→</span>
     <span class="step m">6 human_packet (모델)</span><span class="arrow">→</span>
     <span class="step">7 implement</span><span class="arrow">→</span>
     <span class="step">8 judge_result</span><span class="arrow">→</span>
@@ -134,14 +120,14 @@ a { color: var(--accent); }
       <thead><tr><th>#</th><th>노드</th><th>하는 일 (부품)</th><th>입력</th><th>출력</th><th>통과 조건 (검사)</th></tr></thead>
       <tbody>
         <tr><td class="n">1</td><td><code>frame</code><br><span class="pill det">결정론</span></td><td>요청 확인, 워크북 해시, 실행 폴더, 지난 확정과 비교</td><td><code>{guild, game, workbook_ref, actor}</code></td><td>워크북 해시, <code>reupload</code>(first · changed · unchanged)</td><td>길드 이름 형식, 게임 목록, xlsx(zip) 여부. 아니면 <span class="pill stop">failed</span></td></tr>
-        <tr><td class="n">2</td><td><code>evidence</code><br><span class="pill det">결정론</span></td><td>F0 전수 조사 <code>service/sheet_inventory.py</code></td><td>xlsx</td><td><code>sheet_inventory.json</code> (개수·함수 이름, 값 없음)</td><td>스키마 <code>harness/nodes/sheet_inventory.schema.json</code> + 값 키 금지 + 배치 검사</td></tr>
+        <tr><td class="n">2</td><td><code>evidence</code><br><span class="pill det">결정론</span></td><td>F0 전수 조사 <code>service/sheet_inventory.py</code>, 이어서 탭마다 1차 묶음(길드원·참여 기록 / 은행 / 기타): 게임 어댑터 배치 → 탭 이름 → 위쪽 줄 글 → 추정</td><td>xlsx</td><td><code>sheet_inventory.json</code> (개수·함수 이름, 값 없음), 1차 묶음</td><td>스키마 <code>harness/nodes/sheet_inventory.schema.json</code> + 값 키 금지 + 배치 검사</td></tr>
         <tr><td class="n">3</td><td><code>findings</code><br><span class="pill det">결정론</span></td><td>F1 검사기 <code>service/sheet_fidelity.py</code> (엔진 <code>service/formula/</code>)</td><td>xlsx</td><td><code>fidelity_report.json</code>, 엄격 결과, 오류 줄(틀린 칸·거절 함수·비교 불가·없는 탭)</td><td>스키마 <code>fidelity_report.schema.json</code> + 틀린 칸 주소·함수별 수 검사. 엄격 실패는 멈추지 않고 기록</td></tr>
         <tr><td class="n">4</td><td><code>options</code><br><span class="pill det">결정론</span></td><td>F2a 계산 정의 저장 <code>calc_runtime load</code>, 서비스 입력 다시 쓰기</td><td>xlsx, 이전 서비스 입력 기록</td><td><code>calc.sqlite</code>(정의·수식·입력·결과), <code>calc_definition.json</code></td><td>스키마 <code>calc_definition.schema.json</code> + R1C1 글자 상수 가림 검사</td></tr>
-        <tr><td class="n">5</td><td><code>structure</code><br><span class="pill model">모델</span></td><td>F4 살림·조합·버림 <code>service/triage.py</code>: 규칙 → 모델 제안(작업 단위 <code>feature_split</code>)</td><td>계산 정의, 탭 머리글(가림)</td><td><code>service_binding.json</code></td><td>모델 답: 출력 스키마 <code>model-output/feature_split.schema.json</code> 강제 + 항목별 사후 거름. 산출물: <code>service_binding.schema.json</code> + 모든 항목 정확히 한 번 + 돈 항목 버림 금지</td></tr>
-        <tr><td class="n">6</td><td><code>human_packet</code><br><span class="pill model">모델</span></td><td>정지점 패킷 <code>service/packet.py build</code>, 재업로드 이어받기, 에이전트 검토(D82): 저장된 검토 → 검토 모델(작업 단위 <code>agent_review</code>) → 없음</td><td>바인딩, 계산 정의, 지난 확정</td><td>패킷, <code>review.json</code>(바꿀 항목만)</td><td>모델 답: <code>model-output/agent_review.schema.json</code> 강제 + 변경마다 서버 항목 검증. 검토가 없고 미정이 있으면 <code>review_missing</code></td></tr>
+        <tr><td class="n">5</td><td><code>structure</code><br><span class="pill model">모델</span></td><td>F4 살림·조합·버림 <code>service/triage.py</code>: 규칙 → 모델 제안(작업 단위 <code>feature_split</code>)을 묶음마다 병렬 스레드로. 실패한 묶음은 최대 2번 더</td><td>계산 정의, 탭 이름·머리글(원문)</td><td><code>service_binding.json</code>, <code>bundles.json</code>(최종 묶음)</td><td>모델 답: 출력 스키마 <code>model-output/feature_split.schema.json</code> 강제 + 항목별 사후 거름. 산출물: <code>service_binding.schema.json</code> + 모든 항목 정확히 한 번 + 돈 항목 버림 금지</td></tr>
+        <tr><td class="n">6</td><td><code>human_packet</code><br><span class="pill model">모델</span></td><td>정지점 패킷 <code>service/packet.py build</code>, 재업로드 이어받기, 에이전트 검토(D82): 저장된 검토 → 검토 모델(작업 단위 <code>agent_review</code>, 미정·거절이 남으면 피드백을 달아 최대 2번 더) → 없음</td><td>바인딩, 계산 정의, 지난 확정</td><td>패킷, <code>review.json</code>(바꿀 항목만)</td><td>모델 답: <code>model-output/agent_review.schema.json</code> 강제 + 변경마다 서버 항목 검증. 검토가 없고 미정이 있으면 <code>review_missing</code></td></tr>
         <tr><td class="n">7</td><td><code>implement</code><br><span class="pill det">결정론</span></td><td><code>packet apply-review</code>와 같은 서버 검증으로 적용·확정, <code>calc_runtime confirm</code></td><td><code>review.json</code></td><td>확정 바인딩 <code>confirmed-&lt;hash&gt;.json</code>, 검토 기록</td><td>미정 0, 엄격 PASS, 돈 항목 버림 0, 바인딩 검사 통과, 패킷 해시 일치. 아니면 확정 안 함(오류 줄)</td></tr>
         <tr><td class="n">8</td><td><code>judge_result</code><br><span class="pill det">결정론</span></td><td>사슬 검사 <code>calc_runtime verify</code>, 확정 바인딩 재검사</td><td><code>calc.sqlite</code>, 확정 바인딩</td><td><code>verify_pass</code>, <code>confirmed_ok</code></td><td>저장 결과 = 엔진 전체 재계산. 다르면 <code>chain_mismatch</code></td></tr>
-        <tr><td class="n">9</td><td><code>handoff</code><br><span class="pill det">결정론</span></td><td>오류 줄 정리, 요약, 확정 기록</td><td>모든 오류 줄</td><td><code>ingest_issues.json</code>, <code>run.json</code>, 확정이면 <code>confirmed.json</code></td><td>오류 줄마다 고정 필드·종류표 값 검사(<code>pipeline/issues.py</code>). 이름·값이 들어갈 칸이 없음</td></tr>
+        <tr><td class="n">9</td><td><code>handoff</code><br><span class="pill det">결정론</span></td><td>오류 줄 정리, 요약, 확정 기록, 총무 운영 안내서</td><td>모든 오류 줄, 묶음, 확정 분류</td><td><code>ingest_issues.json</code>, <code>run.json</code>, <code>operator_guide.json</code>·미리보기 HTML, 확정이면 <code>confirmed.json</code></td><td>오류 줄마다 고정 필드·종류표 값 검사(<code>pipeline/issues.py</code>). 이름·값이 들어갈 칸이 없음</td></tr>
       </tbody>
     </table>
   </div>
@@ -206,29 +192,20 @@ context_hash: 5cf0…
     </div>
     <div class="box">
       <h3>지시문과 코드가 어긋나지 않게</h3>
-      <p><code>python3 ax-agent/check_context.py &lt;작업 단위&gt;</code>가 팩의 제목 순서, 팩에 적힌 허용 값 목록과 스키마 enum, 그리고 코드 상수(<code>service/triage.py</code>의 자리·기능·부분·버림 이유)가 모두 같은지, 예시 4개가 스키마를 통과하는지 본다. 모델 호출은 <code>claude-haiku-5-5</code>, effort low. 기록은 <code>model_usage_logs</code>(D64)와 같은 필드이고 프롬프트·답 글은 남기지 않는다.</p>
+      <p><code>python3 ax-agent/check_context.py &lt;작업 단위&gt;</code>가 팩의 제목 순서, 팩에 적힌 허용 값 목록과 스키마 enum, 그리고 코드 상수(<code>service/triage.py</code>의 자리·기능·부분·버림 이유)가 모두 같은지, 예시 4개가 스키마를 통과하는지 본다. 모델은 프로필로 고른다: <code>haiku</code>, <code>sonnet-high</code>(Sonnet 5.5 높은 노력), <code>opus-low</code>(Opus 5.5 낮은 노력). 기본은 D89 비교 결과로 정한다. 기록은 <code>model_usage_logs</code>(D64)와 같은 필드이고 프롬프트·답 글은 남기지 않는다.</p>
     </div>
   </div>
   <div class="note">
-    <p><strong>남은 손질</strong>: <code>model-context/nodes/human_packet.md</code>는 아직 예전 문장("사람이 읽을 보고를 적는다")이다. 실제 검토 지시는 작업 단위 <code>agent_review.md</code>가 하지만, D82(에이전트 검토)에 맞게 노드 문장도 고쳐야 한다.</p>
+    <p><strong>정리됨</strong>: <code>model-context/nodes/human_packet.md</code>를 D82(에이전트 검토)에 맞게 고쳤고, 작업 단위 팩의 입력 설명을 D86(원문)에 맞췄다.</p>
   </div>
 </section>
 
 <section id="server">
-  <h2>5. Python 작업 서버를 무료로 돌리는 방법</h2>
-  <p>제우스 한 번이 CPU 하나로 약 7분(약 420 vCPU초) 걸린다. 길드 수십 곳이 한 달 몇 번 올리는 정도면 아래 무료 범위 안이다. 메모리 최댓값은 아직 재지 않았다.</p>
-  <div class="scroll">
-    <table>
-      <thead><tr><th>선택지</th><th>무료 범위</th><th>맞는 점</th><th>걸리는 점</th></tr></thead>
-      <tbody>
-        <tr><td><strong>Google Cloud Run</strong> (권장)</td><td>월 무료 할당(요청 기반 18만 vCPU초 등, 지역 등급에 따라 다름)</td><td>안 쓸 때 0대로 내려가 돈이 안 듦. Docker 하나로 배포. 싱가포르 지역 있음</td><td>결제 카드 등록 필요. 최대 인스턴스 1·예산 알림을 걸어 둬야 함. 0대로 내려가면 뒤에서 도는 작업 스레드가 멈추므로 작업은 요청 안에서 처리하거나 Cloud Run Jobs로 돌려야 함. 싱가포르 지역의 무료 등급은 콘솔에서 확인 필요</td></tr>
-        <tr><td><strong>Oracle Cloud Always Free</strong></td><td>ARM VM 4코어·24GB를 기간 제한 없이</td><td>항상 켜진 서버라 지금 뼈대(작업 스레드 + 대기열) 그대로 돌아감. 넉넉한 메모리</td><td>가입 때 고른 지역에서만 무료. 싱가포르는 자리 부족(out of capacity) 보고가 있음. 서버 관리(보안 업데이트)를 직접 해야 함</td></tr>
-        <tr><td>Render 무료</td><td>512MB·0.1 CPU, 15분 무요청 시 잠듦</td><td>설정이 쉬움</td><td>0.1 CPU면 제우스가 한 시간 넘게 걸릴 수 있고 메모리도 모자랄 수 있음. 맞지 않음</td></tr>
-        <tr><td>min의 맥 + Cloudflare Tunnel</td><td>무료</td><td>지금 코드 그대로, 실제 데이터가 맥 밖으로 안 나감</td><td>맥이 켜져 있어야 함. 운영용으로는 불안정</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <p>권장: <strong>Cloud Run 무료 범위 + 최대 인스턴스 1 + 예산 알림</strong>. 그러려면 배포 전에 작업 처리를 "요청 안에서 그래프 실행"으로 바꾸고, 원격 표(<code>ingest_jobs</code>, <code>ingest_issues</code>)에 쓰는 저장소를 붙인다. 카드 등록이 싫거나 항상 켜진 서버가 낫다면 Oracle Always Free가 대안이다. 실행 위치는 min이 정한다.</p>
+  <h2>5. 오류가 나면, 그리고 결과물</h2>
+  <p>같은 문제는 자동으로 두 번까지만 다시 처리하고 세 번째는 하지 않는다(D88). 분류 모델 호출 실패는 묶음마다 다시 부르고, 검토 모델이 미정이나 거절된 변경을 남기면 그 항목에 <code>feedback</code>(<code>still_unresolved</code> · <code>rejected</code>)을 달아 다시 묻는다. 그래도 남으면 오류 줄과 함께 총무에게 넘긴다.</p>
+  <p>마지막 노드가 총무 운영 안내서를 쓴다. 묶음(길드원·참여 기록 = 길드관리, 은행 = 은행관리, 기타 = 기타메모)마다 어느 탭이 들어왔는지, 서비스 어느 화면에서 어떻게 관리하고 어떻게 쓰는지, 그리고 확인할 것마다 "대화창에 붙여 넣을 문장"을 준비해 둔다. 화면 모습은 <code>goals/streams/A-operator-guide-example.html</code>(합성 예시, GuildOps 면 토큰)이다.</p>
+  <h3>Python 작업 서버</h3>
+  <p>Vercel Hobby는 함수 최대 300초라 제우스 한 번(약 7분)이 안 된다. 임시로 Modal에서 돌린다(D90, Starter 플랜 월 $30 크레딧, 계정·배포 준비는 min). 올리기 전에 작업 처리를 "요청 안에서 그래프 실행"으로 바꾼다.</p>
 </section>
 
 <footer>

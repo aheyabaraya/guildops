@@ -43,7 +43,7 @@ PROFILES = {
     "sonnet-high": ("claude-sonnet-5-5", "high"),
     "opus-low": ("claude-opus-5-5", "low"),
 }
-DEFAULT_PROFILE = "sonnet-high"
+DEFAULT_PROFILE = "sonnet-high"  # D89: better than opus-low on the three guilds (wiki/findings.md)
 # Server-side refusal fallback (claude-api guidance for Sonnet 5.5 / Opus 5.5).
 FALLBACK_MODELS = frozenset({"claude-sonnet-5-5", "claude-opus-5-5"})
 FALLBACK_BETA = "server-side-fallback-2026-07-01"

@@ -81,6 +81,10 @@
 | R-A4 | 마지막 확정과 같은 워크북 바이트는 다시 적재하지 않고(`unchanged`) 서비스에서 바꾼 입력을 그대로 둔다. 값만 바뀐 재업로드는 구조가 같은 탭의 마지막 확정 결정을 이어받고, 구조가 바뀐 탭만 검토로 보낸다. 적용 뒤 서비스에서 바꾼 입력은 새 시트 값보다 우선해 다시 쓰고 `service_input_drift` 줄을 남기며, 그 칸이 수식이 되었으면 쓰지 않고 `input_lost`로 남긴다. 오류 종류표와 인계 문서 표가 다르면 테스트가 실패한다. | `ax-agent/pipeline/history.py`, `bin/ax-pipeline test`(`test_history.py`, `test_catalog_doc_matches_code`) |
 | R-A5 | 예시 세 길드 밖 양식(머리글 위치, 병합, 피벗 꼴 요약, 한 탭 여러 표, 가로 표, 날짜 탭 반복, 숨은 탭, 영어 머리글, 엔진 밖 함수, 없는 탭, 틀린 저장 값)에서 그래프는 아홉 노드를 실패 없이 돌고, 규칙이 모르는 항목은 미정으로 남겨 확정하지 않는다. 엔진 밖 함수와 틀린 저장 값은 확정하지 않는다. | `ax-agent/pipeline/synthetic_formats.py`, `bin/ax-pipeline test`(`test_formats.py`) |
 | R-A6 | 작업 서버는 토큰 없는 요청을 거절하고(토큰 환경값이 없으면 503), 작업을 대기열에 넣은 뒤 처리기가 그래프를 한 번 돌려 상태·단계·오류 줄을 쓴다. 업로드 폴더 밖 워크북 참조는 실패 작업으로 보이게 남는다. 입력 한 칸 재계산은 수식 칸을 거절한다. 예상하지 못한 예외도 실패 작업과 `unknown` 오류 줄로 남는다. | `bin/ax-pipeline serve`, `ax-agent/jobserver/`, `bin/ax-pipeline test`(`test_jobserver.py`) |
+| R-A7 | 모델에는 탭 이름·머리글을 원문(한 줄, 60자)으로 보내고 숫자 칸 값·데이터 줄은 보내지 않는다(D86). 보내기 전 관문은 정해진 키 밖의 자유 글, 줄바꿈·긴 라벨, 수식 모양 속 탭 이름을 거절한다. | `service/triage_headers.py`, `ax-agent/pipeline/prompt_guard.py`, `service.test_triage`, `bin/ax-pipeline test` |
+| R-A8 | 전수 조사 직후 탭마다 1차 묶음(길드원·참여 기록 / 은행 / 기타)을 정하고 분류 모델을 묶음마다 병렬로 부른다. 분류 뒤 최종 묶음과 1차의 차이를 `bundles.json`에 남기며, 모든 탭이 정확히 한 번 들어간다(D87). | `ax-agent/pipeline/bundles.py`, `bin/ax-pipeline test` |
+| R-A9 | 같은 문제는 자동으로 두 번까지만 다시 처리한다. 분류 모델 실패는 묶음마다, 검토 모델은 미정·거절 항목에 피드백을 달아 다시 묻고, 그 뒤는 오류 줄과 대화창 문장으로 총무에게 넘긴다(D88). | `ax-agent/pipeline/nodes.py`, `review_model.py`, `bin/ax-pipeline test` |
+| R-A10 | 마지막 노드는 운영 안내서(묶음별 탭·화면·관리법·이용법, 확인할 것·대화창 문장)를 JSON과 GuildOps 면 토큰 미리보기로 쓴다. 오류 종류마다 대화창 문장이 있고, 저장소 예시는 합성이며 생성기 결과와 같다. | `ax-agent/pipeline/guide.py`, `bin/ax-pipeline example-guide`, `test_guide.py` |
 
 ### 화면 스타일
 
