@@ -16,6 +16,34 @@
 <section><div class="eyebrow">생성 · schema/v07/*.sql 최종 상태</div><h1>DB 아키텍처</h1>
 <p class="lede">Supabase <code>ax-guildops</code>의 <code>guildops_v07</code>. 번호 순서로 읽고 뒤 파일의 alter·create or replace·drop을 반영했다. 저장소 SQL 기준이며 원격 적용 여부는 <code>STATUS.md</code>. 표 46 · 함수 65(앱 실행 44) · 트리거 8.</p>
 <nav class="toc"><a href="#d0">테넌트·세션</a><a href="#d1">캐릭터·명단</a><a href="#d2">행사·참여·아이템</a><a href="#d3">분배·원장·은행</a><a href="#d4">경매</a><a href="#d5">게임 프로필</a><a href="#d6">시트 넣기·계산</a><a href="#d7">읽기 모델</a><a href="#d8">감사·사용량·검토</a><a href="#fn">함수</a><a href="#trg">트리거</a></nav></section>
+<section class="box"><h2>한눈에</h2><p class="muted">상자는 영역(표 묶음), 화살표는 아래 영역의 표가 위 영역의 표를 참조한다는 뜻이고 숫자는 외래키 수다.</p><pre class="mermaid">flowchart LR
+  d0[&quot;&lt;b&gt;테넌트·세션&lt;/b&gt; · 표 7&lt;br/&gt;&lt;small&gt;auth_attempts, games, guilds, invites 외 3&lt;/small&gt;&quot;]
+  d1[&quot;&lt;b&gt;캐릭터·명단&lt;/b&gt; · 표 4&lt;br/&gt;&lt;small&gt;character_links, characters, combat_power_snapshots, roster_candidates&lt;/small&gt;&quot;]
+  d2[&quot;&lt;b&gt;행사·참여·아이템&lt;/b&gt; · 표 3&lt;br/&gt;&lt;small&gt;events, loot_records, participations&lt;/small&gt;&quot;]
+  d3[&quot;&lt;b&gt;분배·원장·은행&lt;/b&gt; · 표 8&lt;br/&gt;&lt;small&gt;guild_policies, item_deliveries, ledger_entries, opening_balance_batches 외 4&lt;/small&gt;&quot;]
+  d4[&quot;&lt;b&gt;경매&lt;/b&gt; · 표 5&lt;br/&gt;&lt;small&gt;auction_results, auctions, bids, draws 외 1&lt;/small&gt;&quot;]
+  d5[&quot;&lt;b&gt;게임 프로필&lt;/b&gt; · 표 3&lt;br/&gt;&lt;small&gt;game_classes, game_grades, game_item_categories&lt;/small&gt;&quot;]
+  d6[&quot;&lt;b&gt;시트 넣기·계산&lt;/b&gt; · 표 8&lt;br/&gt;&lt;small&gt;calc_definitions, calc_formulas, calc_input_log, calc_inputs 외 4&lt;/small&gt;&quot;]
+  d7[&quot;&lt;b&gt;읽기 모델&lt;/b&gt; · 표 5&lt;br/&gt;&lt;small&gt;rm_character_bank, rm_character_day, rm_character_power, rm_guild_day 외 1&lt;/small&gt;&quot;]
+  d8[&quot;&lt;b&gt;감사·사용량·검토&lt;/b&gt; · 표 3&lt;br/&gt;&lt;small&gt;audit_events, model_usage_logs, validation_issues&lt;/small&gt;&quot;]
+  d0 --&gt;|10| d1
+  d0 --&gt;|4| d2
+  d0 --&gt;|19| d3
+  d0 --&gt;|4| d4
+  d0 --&gt;|3| d5
+  d0 --&gt;|2| d6
+  d0 --&gt;|2| d7
+  d0 --&gt;|5| d8
+  d1 --&gt;|2| d2
+  d1 --&gt;|6| d3
+  d1 --&gt;|2| d4
+  d1 --&gt;|3| d7
+  d2 --&gt;|1| d1
+  d2 --&gt;|1| d3
+  d2 --&gt;|1| d4
+  d4 --&gt;|1| d3
+  d5 --&gt;|1| d1
+</pre></section>
 <section class="box"><h2>전체 관계</h2><pre class="mermaid">erDiagram
   auctions ||--o{ auction_results : &quot;guild_id_auction_id&quot;
   guilds ||--o{ auctions : &quot;guild_id&quot;

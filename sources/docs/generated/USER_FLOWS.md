@@ -4,6 +4,73 @@
 
 정의는 `sources/docs/flows.json`. 단계가 가리키는 영역·탭·경로·작업은 생성할 때 코드와 대조한다(없으면 CI 실패). 역할별 열은 누가 그 단계를 하는지다.
 
+## 한눈에
+
+흐름마다 한 줄. 상자는 같은 역할이 이어서 하는 단계 묶음이고, 화살표는 다음 사람에게 넘어가는 지점이다.
+
+```mermaid
+flowchart TB
+  subgraph f0["공동 콘텐츠 보상: 보탐·공성 기록 → 분배 반영"]
+    direction LR
+    f0s0["<b>총무</b><br/>보상 등록 → 사진 읽기 → 줄 확인·초안 → 길드관리/명단 기록 → 명단 고치기 …"]:::operator
+    f0s1["<b>승인자</b><br/>반영 대기 → 은행 반영"]:::approver
+    f0s2["<b>구성원</b><br/>은행관리/정산 내역"]:::member
+    f0s0 --> f0s1
+    f0s1 --> f0s2
+  end
+  subgraph f1["명단 기록(보상 없음) → 참여 내역"]
+    direction LR
+    f1s0["<b>총무</b><br/>길드관리/명단 기록 → 명단만 기록 → 명단 확정"]:::operator
+    f1s1["<b>구성원</b><br/>길드관리/참여 내역"]:::member
+    f1s0 --> f1s1
+  end
+  subgraph f2["신규 인원: 후보 → 총무 승인"]
+    direction LR
+    f2s0["<b>총무</b><br/>줄 확인·초안 → 길드관리/명단 기록 → 명단에 넣기"]:::operator
+  end
+  subgraph f3["개인 은행 출금: 요청 → 총무 처리 → 사후 확인"]
+    direction LR
+    f3s0["<b>구성원</b><br/>은행관리/개인 은행 → 출금 요청"]:::member
+    f3s1["<b>총무</b><br/>처리함 → 출금 처리"]:::operator
+    f3s2["<b>승인자</b><br/>반영 대기 → 사후 확인"]:::approver
+    f3s3["<b>구성원</b><br/>은행관리/개인 은행"]:::member
+    f3s0 --> f3s1
+    f3s1 --> f3s2
+    f3s2 --> f3s3
+  end
+  subgraph f4["입찰 → 마감 → 아이템 전달"]
+    direction LR
+    f4s0["<b>총무</b><br/>경매 열기"]:::operator
+    f4s1["<b>구성원</b><br/>입찰"]:::member
+    f4s2["<b>총무</b><br/>경매 마감 → 처리함 → 전달함"]:::operator
+    f4s3["<b>승인자</b><br/>전달 확인"]:::approver
+    f4s0 --> f4s1
+    f4s1 --> f4s2
+    f4s2 --> f4s3
+  end
+  subgraph f5["시트의 기존 잔액 → 시작 잔액"]
+    direction LR
+    f5s0["<b>승인자</b><br/>반영 대기 → 시작 잔액 승인"]:::approver
+    f5s1["<b>구성원</b><br/>은행관리/개인 은행"]:::member
+    f5s0 --> f5s1
+  end
+  subgraph f6["시트 넣기"]
+    direction LR
+    f6s0["<b>총무</b><br/>시트 넣기 → 탭 자리 정하기 → 넣기 확정"]:::operator
+    f6s1["<b>구성원</b><br/>길드관리/원본 보기"]:::member
+    f6s0 --> f6s1
+  end
+  subgraph f7["초대와 입장"]
+    direction LR
+    f7s0["<b>총무</b><br/>초대 링크"]:::operator
+    f7s1["<b>구성원</b><br/>링크 열기 → 들어가기 → 내 현황"]:::member
+    f7s0 --> f7s1
+  end
+  classDef member fill:#E6ECF4,stroke:#46678F,color:#1E2229
+  classDef operator fill:#F5EDE0,stroke:#87632C,color:#1E2229
+  classDef approver fill:#E5F0EA,stroke:#367253,color:#1E2229
+```
+
 ## 공동 콘텐츠 보상: 보탐·공성 기록 → 분배 반영
 
 근거: D84, D16, D72, D80

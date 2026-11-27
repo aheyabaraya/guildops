@@ -133,5 +133,37 @@ class DocgenTest(unittest.TestCase):
             stray.unlink(missing_ok=True)
 
 
+    def test_tree_groups_place_every_folder_once(self):
+        counts = {"face": 3, "face/lib": 2, "wiki": 1, "sources": 2, "sources/docs": 1, "extra": 1}
+        notes = {k: "n" for k in counts}
+        groups = [
+            {"title": "제품", "items": [{"path": "face", "only": ["face/lib"]}]},
+            {"title": "문서", "items": [{"path": "wiki", "children": ["sources"]}, {"path": "face/lib"}]},
+        ]
+        grouped, errors = self.mod.group_tree(counts, notes, groups)
+        self.assertIn("tree folder not in a group: extra", errors)
+        self.assertTrue(any("placed twice: face/lib" in e for e in errors))
+        wiki = grouped[1]["nodes"][0]
+        self.assertEqual(wiki["children"][0]["label"], "sources/ [루트 폴더]")
+
+    def test_shipped_tree_groups_are_complete(self):
+        spec = json.loads(self.mod.TREE_NOTES.read_text(encoding="utf-8"))
+        files = [f for f in self.mod.tracked_files() if not f.startswith("sources/docs/generated/")]
+        counts = self.mod.tree_dirs(files + ["sources/docs/generated/" + n for n in self.mod.GENERATED])
+        _, errors = self.mod.group_tree(counts, spec["notes"], spec["groups"])
+        self.assertEqual(errors, [])
+
+    def test_overview_diagrams_open_flows_and_db_pages(self):
+        docs = self.mod.build()
+        flows_html = docs["site/flows.html"]
+        first = flows_html.index('<pre class="mermaid">')
+        self.assertTrue(flows_html[first:].startswith('<pre class="mermaid">flowchart TB'))
+        db_html = docs["site/db.html"]
+        first = db_html.index('<pre class="mermaid">')
+        self.assertTrue(db_html[first:].startswith('<pre class="mermaid">flowchart LR'))
+        self.assertLess(docs["USER_FLOWS.md"].index("## 한눈에"), docs["USER_FLOWS.md"].index("## 공동 콘텐츠"))
+        self.assertLess(docs["DB_SCHEMA.md"].index("## 한눈에"), docs["DB_SCHEMA.md"].index("## 관계"))
+
+
 if __name__ == "__main__":
     unittest.main()

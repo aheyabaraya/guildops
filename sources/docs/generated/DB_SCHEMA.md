@@ -6,6 +6,40 @@
 
 표 46개 · 함수 65개(앱 역할 실행 44개) · 트리거 8개
 
+## 한눈에
+
+상자는 영역(표 묶음), 화살표는 아래 영역의 표가 위 영역의 표를 참조한다는 뜻이고 숫자는 외래키 수다.
+
+```mermaid
+flowchart LR
+  d0["<b>테넌트·세션</b> · 표 7<br/><small>auth_attempts, games, guilds, invites 외 3</small>"]
+  d1["<b>캐릭터·명단</b> · 표 4<br/><small>character_links, characters, combat_power_snapshots, roster_candidates</small>"]
+  d2["<b>행사·참여·아이템</b> · 표 3<br/><small>events, loot_records, participations</small>"]
+  d3["<b>분배·원장·은행</b> · 표 8<br/><small>guild_policies, item_deliveries, ledger_entries, opening_balance_batches 외 4</small>"]
+  d4["<b>경매</b> · 표 5<br/><small>auction_results, auctions, bids, draws 외 1</small>"]
+  d5["<b>게임 프로필</b> · 표 3<br/><small>game_classes, game_grades, game_item_categories</small>"]
+  d6["<b>시트 넣기·계산</b> · 표 8<br/><small>calc_definitions, calc_formulas, calc_input_log, calc_inputs 외 4</small>"]
+  d7["<b>읽기 모델</b> · 표 5<br/><small>rm_character_bank, rm_character_day, rm_character_power, rm_guild_day 외 1</small>"]
+  d8["<b>감사·사용량·검토</b> · 표 3<br/><small>audit_events, model_usage_logs, validation_issues</small>"]
+  d0 -->|10| d1
+  d0 -->|4| d2
+  d0 -->|19| d3
+  d0 -->|4| d4
+  d0 -->|3| d5
+  d0 -->|2| d6
+  d0 -->|2| d7
+  d0 -->|5| d8
+  d1 -->|2| d2
+  d1 -->|6| d3
+  d1 -->|2| d4
+  d1 -->|3| d7
+  d2 -->|1| d1
+  d2 -->|1| d3
+  d2 -->|1| d4
+  d4 -->|1| d3
+  d5 -->|1| d1
+```
+
 ## 관계
 
 ```mermaid

@@ -264,6 +264,7 @@ def flows_page(data: dict, flow_mermaid) -> str:
 <section><div class="eyebrow">생성 · sources/docs/flows.json ↔ 코드</div><h1>유저 플로우</h1>
 <p class="lede">단계가 가리키는 영역·탭·경로·작업은 생성할 때 코드와 대조한다. 그 역할이 할 수 없는 단계가 있으면 CI가 실패한다. 점선 <b>또는</b>은 앞 단계 대신, 점선만 있는 단계는 건너뛸 수 있다.</p>
 <nav class="toc">{toc}</nav></section>
+<section class="box"><h2>한눈에</h2><p class="muted">흐름마다 한 줄. 상자는 같은 역할이 이어서 하는 단계 묶음이고, 화살표는 다음 사람에게 넘어가는 지점이다. 색: 구성원 파랑 · 총무 갈색 · 승인자 초록.</p>{mermaid_block(data["flows_overview"])}</section>
 {''.join(parts)}
 """
     return page("flows.html", "GuildOps 유저 플로우", body)
@@ -342,6 +343,7 @@ def db_page(data: dict, domains) -> str:
 <section><div class="eyebrow">생성 · schema/v07/*.sql 최종 상태</div><h1>DB 아키텍처</h1>
 <p class="lede">Supabase <code>ax-guildops</code>의 <code>guildops_v07</code>. 번호 순서로 읽고 뒤 파일의 alter·create or replace·drop을 반영했다. 저장소 SQL 기준이며 원격 적용 여부는 <code>STATUS.md</code>. 표 {len(tables)} · 함수 {len(db['functions'])}(앱 실행 {len(db['grants'])}) · 트리거 {len(db['triggers'])}.</p>
 <nav class="toc">{toc}<a href="#fn">함수</a><a href="#trg">트리거</a></nav></section>
+<section class="box"><h2>한눈에</h2><p class="muted">상자는 영역(표 묶음), 화살표는 아래 영역의 표가 위 영역의 표를 참조한다는 뜻이고 숫자는 외래키 수다.</p>{mermaid_block(data["db_overview"])}</section>
 <section class="box"><h2>전체 관계</h2>{mermaid_block(chr(10).join(rel))}</section>
 {''.join(sections)}
 <section class="box" id="fn"><h2>함수</h2><div class="scroll"><table><thead><tr><th>함수</th><th>인자</th><th>반환</th><th>보안</th><th>앱 실행</th><th>마지막 정의</th></tr></thead><tbody>{fn_rows}</tbody></table></div></section>
@@ -351,25 +353,26 @@ def db_page(data: dict, domains) -> str:
 
 
 def tree_page(data: dict) -> str:
-    files, counts, notes = data["files"], data["counts"], data["notes"]
-    top = sorted(d for d in counts if "/" not in d)
-    lines = ["guildops/"]
-    for i, d in enumerate(top):
-        last = i == len(top) - 1
-        lines.append(f"{'└── ' if last else '├── '}{d}/ ({counts[d]})  {notes.get(d, '')}")
-        subs = sorted(s for s in counts if s.startswith(d + "/"))
-        for j, s in enumerate(subs):
-            prefix = "    " if last else "│   "
-            lines.append(f"{prefix}{'└── ' if j == len(subs) - 1 else '├── '}{s.split('/', 1)[1]}/ ({counts[s]})  {notes.get(s, '')}")
-    rows = "".join(
-        f"<tr><td><code>{e(d)}/</code></td><td class=\"num\">{counts[d]}</td><td>{e(notes.get(d, ''))}</td></tr>" for d in sorted(counts)
+    files, grouped = data["files"], data["grouped"]
+
+    def rows(nodes, depth=0):
+        out = []
+        for n in nodes:
+            pad = "&nbsp;" * (depth * 4)
+            out.append(f"<tr><td>{pad}<code>{e(n['label'])}</code></td><td class=\"num\">{n['count']}</td><td>{e(n['note'])}</td></tr>")
+            out += rows(n["children"], depth + 1)
+        return out
+
+    tables = "".join(
+        f"<section class=\"box\"><h2>{e(g['title'])}</h2><div class=\"scroll\"><table><thead><tr><th>폴더</th><th class=\"num\">파일</th><th>하는 일</th></tr></thead><tbody>{''.join(rows(g['nodes']))}</tbody></table></div></section>"
+        for g in grouped
     )
     root_files = "".join(f"<li><code>{e(f)}</code></li>" for f in files if "/" not in f)
     body = f"""
 <section><div class="eyebrow">생성 · git ls-files + sources/docs/tree-notes.json</div><h1>코드 트리</h1>
-<p class="lede">파일 {len(files)}개(추적·새 파일, 무시 목록과 <code>var/</code> 제외). 설명 없는 새 폴더(깊이 1·2)가 생기면 CI가 실패한다.</p></section>
-<section class="box"><pre class="tree">{e(chr(10).join(lines))}</pre></section>
-<section class="box"><h2>폴더 표</h2><div class="scroll"><table><thead><tr><th>폴더</th><th class="num">파일</th><th>하는 일</th></tr></thead><tbody>{rows}</tbody></table></div></section>
+<p class="lede">파일 {len(files)}개. 사람이 보기 쉽게 묶음으로 보인다. 실제 경로는 그대로이고, <code>[루트 폴더]</code>는 다른 폴더 아래에 보이지만 실제로는 저장소 바로 아래에 있다는 뜻이다. 설명이 없거나 어느 묶음에도 없는 폴더가 생기면 CI가 실패한다.</p></section>
+<section class="box"><pre class="tree">{e(chr(10).join(data["tree_text"]))}</pre></section>
+{tables}
 <section class="box"><h2>루트 파일</h2><ul>{root_files}</ul></section>
 """
     return page("tree.html", "GuildOps 코드 트리", body)

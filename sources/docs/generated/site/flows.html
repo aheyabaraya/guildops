@@ -16,6 +16,67 @@
 <section><div class="eyebrow">생성 · sources/docs/flows.json ↔ 코드</div><h1>유저 플로우</h1>
 <p class="lede">단계가 가리키는 영역·탭·경로·작업은 생성할 때 코드와 대조한다. 그 역할이 할 수 없는 단계가 있으면 CI가 실패한다. 점선 <b>또는</b>은 앞 단계 대신, 점선만 있는 단계는 건너뛸 수 있다.</p>
 <nav class="toc"><a href="#reward">공동 콘텐츠 보상: 보탐·공성 기록 → 분배 반영</a><a href="#roster_only">명단 기록(보상 없음) → 참여 내역</a><a href="#new_member">신규 인원: 후보 → 총무 승인</a><a href="#withdrawal">개인 은행 출금: 요청 → 총무 처리 → 사후 확인</a><a href="#auction">입찰 → 마감 → 아이템 전달</a><a href="#opening">시트의 기존 잔액 → 시작 잔액</a><a href="#sheet_intake">시트 넣기</a><a href="#invite">초대와 입장</a></nav></section>
+<section class="box"><h2>한눈에</h2><p class="muted">흐름마다 한 줄. 상자는 같은 역할이 이어서 하는 단계 묶음이고, 화살표는 다음 사람에게 넘어가는 지점이다. 색: 구성원 파랑 · 총무 갈색 · 승인자 초록.</p><pre class="mermaid">flowchart TB
+  subgraph f0[&quot;공동 콘텐츠 보상: 보탐·공성 기록 → 분배 반영&quot;]
+    direction LR
+    f0s0[&quot;&lt;b&gt;총무&lt;/b&gt;&lt;br/&gt;보상 등록 → 사진 읽기 → 줄 확인·초안 → 길드관리/명단 기록 → 명단 고치기 …&quot;]:::operator
+    f0s1[&quot;&lt;b&gt;승인자&lt;/b&gt;&lt;br/&gt;반영 대기 → 은행 반영&quot;]:::approver
+    f0s2[&quot;&lt;b&gt;구성원&lt;/b&gt;&lt;br/&gt;은행관리/정산 내역&quot;]:::member
+    f0s0 --&gt; f0s1
+    f0s1 --&gt; f0s2
+  end
+  subgraph f1[&quot;명단 기록(보상 없음) → 참여 내역&quot;]
+    direction LR
+    f1s0[&quot;&lt;b&gt;총무&lt;/b&gt;&lt;br/&gt;길드관리/명단 기록 → 명단만 기록 → 명단 확정&quot;]:::operator
+    f1s1[&quot;&lt;b&gt;구성원&lt;/b&gt;&lt;br/&gt;길드관리/참여 내역&quot;]:::member
+    f1s0 --&gt; f1s1
+  end
+  subgraph f2[&quot;신규 인원: 후보 → 총무 승인&quot;]
+    direction LR
+    f2s0[&quot;&lt;b&gt;총무&lt;/b&gt;&lt;br/&gt;줄 확인·초안 → 길드관리/명단 기록 → 명단에 넣기&quot;]:::operator
+  end
+  subgraph f3[&quot;개인 은행 출금: 요청 → 총무 처리 → 사후 확인&quot;]
+    direction LR
+    f3s0[&quot;&lt;b&gt;구성원&lt;/b&gt;&lt;br/&gt;은행관리/개인 은행 → 출금 요청&quot;]:::member
+    f3s1[&quot;&lt;b&gt;총무&lt;/b&gt;&lt;br/&gt;처리함 → 출금 처리&quot;]:::operator
+    f3s2[&quot;&lt;b&gt;승인자&lt;/b&gt;&lt;br/&gt;반영 대기 → 사후 확인&quot;]:::approver
+    f3s3[&quot;&lt;b&gt;구성원&lt;/b&gt;&lt;br/&gt;은행관리/개인 은행&quot;]:::member
+    f3s0 --&gt; f3s1
+    f3s1 --&gt; f3s2
+    f3s2 --&gt; f3s3
+  end
+  subgraph f4[&quot;입찰 → 마감 → 아이템 전달&quot;]
+    direction LR
+    f4s0[&quot;&lt;b&gt;총무&lt;/b&gt;&lt;br/&gt;경매 열기&quot;]:::operator
+    f4s1[&quot;&lt;b&gt;구성원&lt;/b&gt;&lt;br/&gt;입찰&quot;]:::member
+    f4s2[&quot;&lt;b&gt;총무&lt;/b&gt;&lt;br/&gt;경매 마감 → 처리함 → 전달함&quot;]:::operator
+    f4s3[&quot;&lt;b&gt;승인자&lt;/b&gt;&lt;br/&gt;전달 확인&quot;]:::approver
+    f4s0 --&gt; f4s1
+    f4s1 --&gt; f4s2
+    f4s2 --&gt; f4s3
+  end
+  subgraph f5[&quot;시트의 기존 잔액 → 시작 잔액&quot;]
+    direction LR
+    f5s0[&quot;&lt;b&gt;승인자&lt;/b&gt;&lt;br/&gt;반영 대기 → 시작 잔액 승인&quot;]:::approver
+    f5s1[&quot;&lt;b&gt;구성원&lt;/b&gt;&lt;br/&gt;은행관리/개인 은행&quot;]:::member
+    f5s0 --&gt; f5s1
+  end
+  subgraph f6[&quot;시트 넣기&quot;]
+    direction LR
+    f6s0[&quot;&lt;b&gt;총무&lt;/b&gt;&lt;br/&gt;시트 넣기 → 탭 자리 정하기 → 넣기 확정&quot;]:::operator
+    f6s1[&quot;&lt;b&gt;구성원&lt;/b&gt;&lt;br/&gt;길드관리/원본 보기&quot;]:::member
+    f6s0 --&gt; f6s1
+  end
+  subgraph f7[&quot;초대와 입장&quot;]
+    direction LR
+    f7s0[&quot;&lt;b&gt;총무&lt;/b&gt;&lt;br/&gt;초대 링크&quot;]:::operator
+    f7s1[&quot;&lt;b&gt;구성원&lt;/b&gt;&lt;br/&gt;링크 열기 → 들어가기 → 내 현황&quot;]:::member
+    f7s0 --&gt; f7s1
+  end
+  classDef member fill:#E6ECF4,stroke:#46678F,color:#1E2229
+  classDef operator fill:#F5EDE0,stroke:#87632C,color:#1E2229
+  classDef approver fill:#E5F0EA,stroke:#367253,color:#1E2229
+</pre></section>
 <section class="box" id="reward"><h2>공동 콘텐츠 보상: 보탐·공성 기록 → 분배 반영</h2><p class="muted">근거 D84, D16, D72, D80</p><pre class="mermaid">flowchart LR
   subgraph member[&quot;구성원&quot;]
     s9[&quot;9. 정산 내역에서 반영된 분배를 본다&lt;br/&gt;&lt;small&gt;은행관리 · split&lt;/small&gt;&quot;]

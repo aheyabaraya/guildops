@@ -288,6 +288,122 @@ def flow_edges(steps: list[dict]) -> list[str]:
     return edges
 
 
+# Short Korean verbs for calls in the one-picture overview. Unknown calls fall back to the path.
+CALL_KO = {
+    ("/g/[guild]/screenshot", None): "사진 읽기",
+    ("/g/[guild]/screenshot/confirm", None): "줄 확인·초안",
+    ("/g/[guild]/roster", "record"): "명단만 기록",
+    ("/g/[guild]/roster", "set"): "명단 고치기",
+    ("/g/[guild]/roster", "confirm"): "명단 확정",
+    ("/g/[guild]/roster", "candidate"): "후보 올리기",
+    ("/g/[guild]/roster", "approve_candidate"): "명단에 넣기",
+    ("/g/[guild]/roster", "reject_candidate"): "후보 빼기",
+    ("/g/[guild]/approve", None): "은행 반영",
+    ("/g/[guild]/withdrawals", "request"): "출금 요청",
+    ("/g/[guild]/withdrawals", "cancel"): "요청 취소",
+    ("/g/[guild]/withdrawals", "process"): "출금 처리",
+    ("/g/[guild]/withdrawals", "reject"): "출금 거절",
+    ("/g/[guild]/withdrawals", "confirm"): "사후 확인",
+    ("/g/[guild]/auctions", "open"): "경매 열기",
+    ("/g/[guild]/auctions", "close"): "경매 마감",
+    ("/g/[guild]/bids", "place"): "입찰",
+    ("/g/[guild]/deliveries", "done"): "전달함",
+    ("/g/[guild]/deliveries", "confirm"): "전달 확인",
+    ("/g/[guild]/opening", "approve"): "시작 잔액 승인",
+    ("/g/[guild]/intake", "place"): "탭 자리 정하기",
+    ("/g/[guild]/intake", "commit"): "넣기 확정",
+    ("/g/[guild]/invites", None): "초대 링크",
+    ("/invite/[token]", None): "링크 열기",
+    ("/invite", None): "들어가기",
+}
+
+
+def _place(step: dict, labels: dict, tab_labels: dict) -> str:
+    if "screen" in step:
+        sc = step["screen"]
+        name = labels.get(sc["area"], sc["area"])
+        if sc.get("tab"):
+            name += "/" + tab_labels.get((sc["area"], sc["tab"], step.get("actor")), sc["tab"])
+        return name
+    call = step["call"]
+    known = CALL_KO.get((call["route"], call.get("action")))
+    if known:
+        return known
+    tail = call["route"].rstrip("/").split("/")[-1]
+    return f"{tail} {call['action']}" if call.get("action") else tail
+
+
+def flows_overview(flows: dict, query: dict) -> str:
+    """All flows on one picture: each flow is a lane of role hand-offs (consecutive steps by the
+    same role fold into one box listing the screens and actions)."""
+    labels = {a["id"]: a["label"] for a in query["areas"]}
+    tab_labels = {}
+    for role in ROLES:
+        for tab, label in query["guildTabs"][role]:
+            tab_labels[("guild", tab, role)] = label
+        for tab, label in query["bankTabs"]:
+            tab_labels[("bank", tab, role)] = label
+    lines = ["flowchart TB\n"]
+    for fi, flow in enumerate(flows.get("flows", [])):
+        segments: list[tuple[str, list[str]]] = []
+        for step in flow["steps"]:
+            if step.get("alt"):
+                continue
+            # An optional step by another role is a side path, not a hand-off on the main line.
+            if step.get("optional") and segments and segments[-1][0] != step["actor"]:
+                continue
+            place = _place(step, labels, tab_labels)
+            if segments and segments[-1][0] == step["actor"]:
+                if place not in segments[-1][1]:
+                    segments[-1][1].append(place)
+            else:
+                segments.append((step["actor"], [place]))
+        lines.append(f"  subgraph f{fi}[\"{_mermaid_label(flow['title'])}\"]\n    direction LR\n")
+        for si, (actor, places) in enumerate(segments):
+            body = " → ".join(_mermaid_label(p) for p in places[:5]) + (" …" if len(places) > 5 else "")
+            lines.append(f"    f{fi}s{si}[\"<b>{ROLE_KO[actor]}</b><br/>{body}\"]:::{actor}\n")
+        for si in range(1, len(segments)):
+            lines.append(f"    f{fi}s{si - 1} --> f{fi}s{si}\n")
+        lines.append("  end\n")
+    lines.append("  classDef member fill:#E6ECF4,stroke:#46678F,color:#1E2229\n")
+    lines.append("  classDef operator fill:#F5EDE0,stroke:#87632C,color:#1E2229\n")
+    lines.append("  classDef approver fill:#E5F0EA,stroke:#367253,color:#1E2229\n")
+    return "".join(lines)
+
+
+def db_overview(db: dict) -> str:
+    """Domains as boxes; an arrow means tables in the target domain reference tables in the source
+    domain (parent → child), labelled with the number of foreign keys."""
+    tables = db["tables"]
+    domain_of = {}
+    for di, (title, names) in enumerate(DOMAINS):
+        for name in names:
+            if name in tables:
+                domain_of[name] = di
+    other = len(DOMAINS)
+    for name in tables:
+        domain_of.setdefault(name, other)
+    titles = [t for t, _ in DOMAINS] + ["기타"]
+    members: dict[int, list[str]] = {}
+    for name, di in domain_of.items():
+        members.setdefault(di, []).append(name)
+    edges: dict[tuple[int, int], int] = {}
+    for name in tables:
+        for _col, target in tables[name]["fks"]:
+            if target in tables:
+                a, b = domain_of[target], domain_of[name]
+                if a != b:
+                    edges[(a, b)] = edges.get((a, b), 0) + 1
+    lines = ["flowchart LR\n"]
+    for di in sorted(members):
+        names = sorted(members[di])
+        shown = ", ".join(names[:4]) + (f" 외 {len(names) - 4}" if len(names) > 4 else "")
+        lines.append(f"  d{di}[\"<b>{_mermaid_label(titles[di])}</b> · 표 {len(names)}<br/><small>{_mermaid_label(shown)}</small>\"]\n")
+    for (a, b), n in sorted(edges.items()):
+        lines.append(f"  d{a} -->|{n}| d{b}\n")
+    return "".join(lines)
+
+
 def render_flows(flows: dict, query: dict) -> str:
     labels = {a["id"]: a["label"] for a in query["areas"]}
     lines = [HEADER, "# 유저 플로우 (생성)\n\n"]
@@ -295,6 +411,8 @@ def render_flows(flows: dict, query: dict) -> str:
         "정의는 `sources/docs/flows.json`. 단계가 가리키는 영역·탭·경로·작업은 생성할 때 코드와 대조한다"
         "(없으면 CI 실패). 역할별 열은 누가 그 단계를 하는지다.\n\n"
     )
+    lines.append("## 한눈에\n\n흐름마다 한 줄. 상자는 같은 역할이 이어서 하는 단계 묶음이고, 화살표는 다음 사람에게 넘어가는 지점이다.\n\n")
+    lines.append("```mermaid\n" + flows_overview(flows, query) + "```\n\n")
     for flow in flows.get("flows", []):
         lines.append(f"## {flow['title']}\n\n")
         if flow.get("decisions"):
@@ -504,6 +622,8 @@ def render_db(db: dict) -> str:
         "`sources/docs/DB_TENANCY_v0.7.md`.\n\n"
     )
     lines.append(f"표 {len(tables)}개 · 함수 {len(db['functions'])}개(앱 역할 실행 {len(db['grants'])}개) · 트리거 {len(db['triggers'])}개\n\n")
+    lines.append("## 한눈에\n\n상자는 영역(표 묶음), 화살표는 아래 영역의 표가 위 영역의 표를 참조한다는 뜻이고 숫자는 외래키 수다.\n\n")
+    lines.append("```mermaid\n" + db_overview(db) + "```\n\n")
     lines.append("## 관계\n\n```mermaid\nerDiagram\n")
     for name in sorted(tables):
         for col, target in sorted(tables[name]["fks"]):
@@ -581,30 +701,100 @@ def tree_dirs(files: list[str]) -> dict[str, int]:
     return counts
 
 
-def validate_tree(counts: dict[str, int], notes: dict[str, str]) -> list[str]:
+def _subs(counts: dict[str, int], top: str) -> list[str]:
+    return sorted(d for d in counts if d.startswith(top + "/") and d.count("/") == 1)
+
+
+def group_tree(counts: dict[str, int], notes: dict[str, str], groups: list[dict]) -> tuple[list[dict], list[str]]:
+    """Human grouping of the tree. Returns (groups of nodes, placement errors)."""
+    placed: dict[str, str] = {}
+    errors: list[str] = []
+
+    def place(folder: str, where: str) -> None:
+        if folder in placed:
+            errors.append(f"tree folder placed twice: {folder} ({placed[folder]}, {where})")
+        placed[folder] = where
+
+    explicit = set()
+    for group in groups:
+        for item in group.get("items", []):
+            explicit.add(item["path"])
+            explicit.update(item.get("children", []))
+            explicit.update(item.get("only", []))
+
+    def node(path: str, where: str, only: list[str] | None = None) -> dict:
+        place(path, where)
+        if "/" in path:
+            return {"label": path + "/", "count": counts.get(path, 0), "note": notes.get(path, ""), "children": []}
+        subs = only if only is not None else [d for d in _subs(counts, path) if d not in explicit]
+        kids = []
+        for sub in subs:
+            place(sub, where)
+            kids.append({"label": sub.split("/", 1)[1] + "/", "count": counts.get(sub, 0), "note": notes.get(sub, ""), "children": []})
+        count = counts.get(path, 0)
+        if only is not None:
+            direct = count - sum(counts.get(d, 0) for d in _subs(counts, path))
+            count = direct + sum(counts.get(d, 0) for d in only)
+        return {"label": path + "/", "count": count, "note": notes.get(path, ""), "children": kids}
+
+    out = []
+    for group in groups:
+        nodes = []
+        for item in group.get("items", []):
+            path = item["path"]
+            if path not in counts:
+                errors.append(f"tree group names missing folder: {path}")
+                continue
+            entry = node(path, group["title"], item.get("only"))
+            for child in item.get("children", []):
+                if child in counts:
+                    shown = node(child, group["title"])
+                    shown["label"] += " [루트 폴더]"
+                    entry["children"].append(shown)
+                else:
+                    errors.append(f"tree group names missing folder: {child}")
+            nodes.append(entry)
+        out.append({"title": group["title"], "nodes": nodes})
+    for folder in sorted(counts):
+        if folder not in placed:
+            errors.append(f"tree folder not in a group: {folder}")
+    return out, errors
+
+
+def tree_text(grouped: list[dict]) -> list[str]:
+    lines = ["GuildOps"]
+
+    def walk(nodes: list[dict], prefix: str) -> None:
+        for i, n in enumerate(nodes):
+            last = i == len(nodes) - 1
+            note = f"  {n['note']}" if n["note"] else ""
+            lines.append(f"{prefix}{'└── ' if last else '├── '}{n['label']} ({n['count']}){note}")
+            walk(n["children"], prefix + ("    " if last else "│   "))
+
+    for gi, group in enumerate(grouped):
+        glast = gi == len(grouped) - 1
+        lines.append(f"{'└── ' if glast else '├── '}[{group['title']}]")
+        walk(group["nodes"], "    " if glast else "│   ")
+    return lines
+
+
+def validate_tree(counts: dict[str, int], notes: dict[str, str], groups: list[dict] | None = None) -> list[str]:
     errors = [f"tree note missing: {d}" for d in sorted(counts) if d not in notes]
     errors += [f"tree note for missing folder: {d}" for d in sorted(notes) if d not in counts]
+    if groups is not None:
+        errors += group_tree(counts, notes, groups)[1]
     return errors
 
 
-def render_tree(files: list[str], counts: dict[str, int], notes: dict[str, str]) -> str:
+def render_tree(files: list[str], grouped: list[dict]) -> str:
     lines = [HEADER, "# 코드 트리 (생성)\n\n"]
     lines.append(
-        f"파일 {len(files)}개 기준(`git ls-files`의 추적·새 파일, 무시 목록과 `var/` 제외). 폴더 설명은 `sources/docs/tree-notes.json`이고, "
-        "설명 없는 새 폴더(깊이 1·2)가 생기면 CI가 실패한다. 괄호는 그 아래 파일 수.\n\n```text\nguildops/\n"
+        f"파일 {len(files)}개 기준(`git ls-files`의 추적·새 파일, 무시 목록과 `var/` 제외). 사람이 보기 쉽게 **묶음**으로 보인다"
+        "(실제 경로는 그대로, 묶음 규칙은 `sources/docs/tree-notes.json`의 `groups`). 설명이 없거나 어느 묶음에도 없는 폴더가 생기면 CI가 실패한다. "
+        "괄호는 그 아래 파일 수.\n\n```text\n"
     )
-    top = sorted(d for d in counts if "/" not in d)
-    for i, d in enumerate(top):
-        last = i == len(top) - 1
-        lines.append(f"{'└── ' if last else '├── '}{d}/ ({counts[d]})  {notes.get(d, '')}\n")
-        subs = sorted(s for s in counts if s.startswith(d + "/"))
-        for j, s in enumerate(subs):
-            sub_last = j == len(subs) - 1
-            prefix = "    " if last else "│   "
-            lines.append(f"{prefix}{'└── ' if sub_last else '├── '}{s.split('/', 1)[1]}/ ({counts[s]})  {notes.get(s, '')}\n")
-    root_files = [f for f in files if "/" not in f]
-    lines.append("```\n\n## 루트 파일\n\n")
-    for name in root_files:
+    lines.append("\n".join(tree_text(grouped)) + "\n```\n\n## 루트 파일\n\n")
+    for name in [f for f in files if "/" not in f]:
         lines.append(f"- `{name}`\n")
     return "".join(lines)
 
@@ -617,7 +807,9 @@ def build() -> dict[str, str]:
     routes = scan_routes()
     tests = scan_tests()
     flows = json.loads(FLOWS.read_text(encoding="utf-8"))
-    notes = json.loads(TREE_NOTES.read_text(encoding="utf-8"))["notes"]
+    tree_spec = json.loads(TREE_NOTES.read_text(encoding="utf-8"))
+    notes = tree_spec["notes"]
+    groups = tree_spec.get("groups", [])
     errors = validate_flows(flows, query, routes)
     # The generated folder is counted by what this run writes, so one --write is a fixed point.
     files = sorted(
@@ -625,11 +817,12 @@ def build() -> dict[str, str]:
         + ["sources/docs/generated/" + name for name in GENERATED]
     )
     counts = tree_dirs(files)
-    errors += validate_tree(counts, notes)
+    errors += validate_tree(counts, notes, groups)
     if errors:
         raise DocgenError("\n".join(errors))
     db = parse_v07()
     labels = {a["id"]: a["label"] for a in query["areas"]}
+    grouped = group_tree(counts, notes, groups)[0]
     data = {
         "query": query,
         "routes": routes,
@@ -640,12 +833,16 @@ def build() -> dict[str, str]:
         "counts": counts,
         "notes": notes,
         "explainers": explainer_pages(files),
+        "grouped": grouped,
+        "tree_text": tree_text(grouped),
+        "flows_overview": flows_overview(flows, query),
+        "db_overview": db_overview(db),
     }
     docs = {
         "FUNCTIONAL_MAP.md": render_functional(query, routes, tests),
         "USER_FLOWS.md": render_flows(flows, query),
         "DB_SCHEMA.md": render_db(db),
-        "CODE_TREE.md": render_tree(files, counts, notes),
+        "CODE_TREE.md": render_tree(files, grouped),
     }
     docs.update(render_site(data, lambda flow: flow_mermaid(flow, labels), DOMAINS))
     if tuple(sorted(docs)) != tuple(sorted(GENERATED)):

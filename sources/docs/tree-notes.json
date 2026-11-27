@@ -1,5 +1,5 @@
 {
-  "about": "One-line notes for folders in the code tree. check/docgen.py fails when a tracked folder at depth 1 or 2 has no note here.",
+  "about": "Folder notes and the human grouping of the code tree. check/docgen.py fails when a tracked folder at depth 1 or 2 has no note, or is not placed in exactly one group. Groups only change how the tree is shown; real paths stay as they are.",
   "notes": {
     ".github": "GitHub 설정",
     ".github/workflows": "CI: 생성 문서 검사(PR·작업 브랜치), 통합 브랜치에서 자동 갱신(docs.yml)",
@@ -50,5 +50,112 @@
     "sources/vision": "목적 원고",
     "supabase": "Supabase CLI 링크 메모",
     "wiki": "지도: 상태·결정·버전·조사 기록"
-  }
+  },
+  "groups": [
+    {
+      "title": "제품 — 사람이 쓰는 서비스",
+      "items": [
+        {
+          "path": "face"
+        },
+        {
+          "path": "service"
+        },
+        {
+          "path": "schema",
+          "only": [
+            "schema/v07"
+          ]
+        },
+        {
+          "path": "bin"
+        }
+      ]
+    },
+    {
+      "title": "AX 에이전트 — 시트 분석과 모델",
+      "items": [
+        {
+          "path": "ax-agent",
+          "only": [
+            "ax-agent/harness",
+            "ax-agent/model-context",
+            "ax-agent/model-output",
+            "ax-agent/skills"
+          ]
+        },
+        {
+          "path": "model-context"
+        },
+        {
+          "path": "mcp"
+        },
+        {
+          "path": "skills"
+        }
+      ]
+    },
+    {
+      "title": "예시·합성 자료 — 검사와 테스트가 쓰는 본보기",
+      "items": [
+        {
+          "path": "fixtures"
+        },
+        {
+          "path": "adapters"
+        },
+        {
+          "path": "ax-agent/fixtures"
+        },
+        {
+          "path": "ax-agent/oracle"
+        },
+        {
+          "path": "ax-agent/sessions"
+        },
+        {
+          "path": "schema/draft"
+        },
+        {
+          "path": "schema/review"
+        }
+      ]
+    },
+    {
+      "title": "검사·CI",
+      "items": [
+        {
+          "path": "check"
+        },
+        {
+          "path": ".github"
+        }
+      ]
+    },
+    {
+      "title": "문서 — 사람이 읽는 것",
+      "items": [
+        {
+          "path": "wiki",
+          "children": [
+            "sources"
+          ]
+        },
+        {
+          "path": "goals"
+        }
+      ]
+    },
+    {
+      "title": "외부 연결 메모",
+      "items": [
+        {
+          "path": "prisma"
+        },
+        {
+          "path": "supabase"
+        }
+      ]
+    }
+  ]
 }
