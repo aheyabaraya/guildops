@@ -60,11 +60,20 @@ class GuideTest(unittest.TestCase):
         wrong = [row for row in guide["issues"] if row["kind"] == "wrong_cell"][0]
         self.assertEqual(wrong["tab_name"], "분배")
         self.assertEqual(wrong["cells"], ["B2"])
-        self.assertIn("‘분배’ 탭의 B2 칸", wrong["fix_prompt"])
+        self.assertIn("‘분배’ 탭 B2 칸", wrong["fix_prompt"])
+        for row in guide["issues"]:
+            self.assertNotIn("[", row["fix_prompt"])  # no blanks for the operator to fill
         self.assertEqual(guide["issues"][0]["severity"], "block")
         html = (self.dir / "work" / "synth-guild" / "runs" / result["run_id"] / "operator_guide.html").read_text(encoding="utf-8")
         self.assertIn("대화창에 붙여 넣을 문장", html)
         self.assertIn("--accent:#5C7BA8", html)  # GuildOps face tokens
+
+    def test_empty_prompt_kinds_stay_empty_not_unknown(self):
+        for kind in ("view_only_tab", "confirm_refused", "reupload_unchanged"):
+            guide = build_guide(guild="g", status="needs_review", bundles_doc=None, items=[],
+                                issues=[make_issue(kind, "implement", code="strict_fail")], retries={}, tab_names={})
+            rows = guide["issues"]
+            self.assertTrue(all(row["fix_prompt"] == "" for row in rows), kind)
 
     def test_retry_count_shown_and_capped(self):
         issue = make_issue("model_failed", "structure", code="members:runner")

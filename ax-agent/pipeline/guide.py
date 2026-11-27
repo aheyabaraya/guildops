@@ -48,25 +48,28 @@ BUNDLE_LINES = {
     "bank": "돈과 아이템은 은행관리에 모여요. 계산은 시트 공식 그대로이고, 승인자가 반영한 줄만 은행 숫자에 들어가요.",
     "other": "계산에 쓰이지 않는 탭은 기타메모나 원본 보기로 남아요. 지우지 않아요.",
 }
+# Sentences the operator can paste into the operator chat. No blanks to fill: each is a concrete
+# question the system cannot answer by itself. Empty means "no question": the cause is shown
+# by another issue row, or nothing is needed from the operator.
 FIX_PROMPTS = {
-    "wrong_cell": "시트 ‘{tab}’ 탭의 {cells} 칸이 계산과 다르다고 나왔어요. 원본 시트에서 그 칸의 수식을 확인하고 고쳐서 다시 올렸어요. 다시 검사해 주세요. 고치지 않았다면 이 칸이 왜 다른지 수식 모양으로 설명해 주세요.",
-    "rejected_function": "‘{tab}’ 탭에 계산 엔진이 아직 계산하지 않는 함수가 있어요({code}). 이 탭은 원본 보기로 두고 나머지만 적용해도 되는지, 아니면 같은 계산을 지원되는 함수로 바꾸는 방법을 알려 주세요.",
-    "uncomparable_cell": "‘{tab}’ 탭 {cells} 칸에 저장된 값이 없어 비교하지 못했어요. 구글 시트에서 파일 › 다운로드 › Microsoft Excel(.xlsx)로 다시 받아 올릴게요. 그래도 같으면 원인을 알려 주세요.",
-    "missing_tab_ref": "수식이 이 파일에 없는 탭을 {count}곳에서 참조해요. 원본 구글 시트에 그 탭이 [있어요 / 없어요]. 있으면 그 탭을 넣어 다시 내려받아 올릴게요. 없으면 지금 계산을 그대로 써도 되는지 알려 주세요.",
-    "view_only_tab": "‘{tab}’ 탭이 원본 보기로만 남았어요. 이 탭은 [무엇을] 기록하던 탭이에요. 이 설명으로 적용할 수 있는지 다시 봐 주세요.",
-    "unresolved_item": "‘{tab}’ 탭의 쓰임이 정해지지 않았어요. 이 탭은 [길드원·참여 기록 / 은행 / 기타] 용도이고, [무엇을] 기록해요. 이 설명으로 다시 분류해 주세요.",
-    "model_failed": "AI 분류가 두 번 다시 시도했는데도 실패했어요({code}). 잠시 뒤 다시 돌려 주세요. 계속 실패하면 어떤 단계에서 멈췄는지 알려 주세요.",
-    "model_rejected": "AI 제안 {count}건이 허용 값 밖이라 버려졌어요. 버려진 항목을 하나씩 보여 주세요. 어디에 둘지 제가 알려 드릴게요.",
+    "wrong_cell": "‘{tab}’ 탭 {cells} 칸이 시트에 저장된 값과 수식으로 다시 계산한 값이 다르다고 나와요. 왜 다른지, 시트에서 무엇을 고치면 되는지 알려 주세요.",
+    "rejected_function": "‘{tab}’ 탭은 서비스에서 계산하지 않는 함수({code})를 써서 원본 보기로 두었어요. 이 탭 값이 분배나 은행 계산에 들어가는지 확인해 주세요.",
+    "uncomparable_cell": "‘{tab}’ 탭 {cells} 칸에 저장된 값이 없어 확인하지 못했어요. 구글 시트에서 xlsx로 다시 내려받아 올리면 되는지 알려 주세요.",
+    "missing_tab_ref": "수식이 이 파일에 없는 탭을 {count}곳에서 참조해요. 원본 구글 시트에 그 탭이 있는지, 있다면 어떻게 넣어 올리면 되는지 알려 주세요.",
+    "view_only_tab": "",
+    "unresolved_item": "‘{tab}’ 탭이 무엇을 기록하는 탭인지 정하지 못했어요. 이 탭이 길드원·참여 기록, 은행, 기타 중 어디에 가까운지 같이 정해 주세요.",
+    "model_failed": "AI 분류가 자동으로 두 번 다시 시도했는데도 실패했어요({code}). 다시 돌려 주세요.",
+    "model_rejected": "AI 제안 {count}건이 허용 값 밖이라 버려졌어요. 버려진 항목을 보여 주세요.",
     "review_rejected": "검토 결과가 서버 검증을 통과하지 못했어요({code}). 어떤 항목이 왜 거절됐는지 보여 주세요.",
-    "review_missing": "검토가 끝나지 않았어요. 정해지지 않은 항목을 하나씩 보여 주세요. 용도를 제가 알려 드릴게요.",
-    "confirm_refused": "확정이 거절됐어요({code}). 확정하려면 무엇을 먼저 해야 하는지 순서대로 알려 주세요.",
-    "chain_mismatch": "저장된 계산과 다시 계산한 값이 {count}칸 달라요. 마지막으로 바꾼 입력이 무엇인지 보여 주고, 되돌릴지 같이 정해 주세요.",
-    "artifact_rejected": "단계 검사({code})에서 멈췄어요. 이 파일을 어떻게 고쳐 다시 올리면 되는지 알려 주세요.",
-    "workbook_unreadable": "파일을 읽지 못했어요. 구글 시트에서 파일 › 다운로드 › Microsoft Excel(.xlsx)로 다시 받아 올릴게요.",
-    "reupload_changed_tab": "‘{tab}’ 탭 구조가 바뀌었어요. 바뀐 점은 [새 열·새 수식·옮긴 표]예요. 이 설명으로 그 탭만 다시 분류해 주세요.",
+    "review_missing": "정해지지 않은 항목이 남았어요. 하나씩 보여 주세요.",
+    "confirm_refused": "",
+    "chain_mismatch": "저장된 계산과 다시 계산한 값이 {count}칸 달라요. 마지막으로 바꾼 입력을 보여 주세요.",
+    "artifact_rejected": "단계 검사({code})에서 멈췄어요. 파일을 어떻게 고쳐 다시 올리면 되는지 알려 주세요.",
+    "workbook_unreadable": "파일을 읽지 못했어요. 구글 시트에서 xlsx로 다시 내려받아 올리면 되는지 알려 주세요.",
+    "reupload_changed_tab": "‘{tab}’ 탭의 구조가 지난번과 달라졌어요. 무엇이 바뀌었는지 보여 주세요.",
     "reupload_unchanged": "",
-    "service_input_drift": "서비스에서 바꾼 ‘{tab}’ 탭 {cells} 값이 새 시트와 달라 서비스 값을 썼어요. [서비스 값이 맞아요 / 시트 값으로 바꿔 주세요].",
-    "unknown": "알 수 없는 오류가 났어요({code}). 어떤 단계에서 났는지, 다시 돌려도 되는지 알려 주세요.",
+    "service_input_drift": "서비스에서 바꾼 ‘{tab}’ 탭 {cells} 값이 새 시트와 달라 서비스 값을 썼어요. 시트 값이 맞는 경우 어떻게 바꾸는지 알려 주세요.",
+    "unknown": "알 수 없는 오류가 났어요({code}). 다시 돌려도 되는지 알려 주세요.",
 }
 HEADLINES = {
     "confirmed": "시트를 그대로 옮겼어요. 아래 묶음별로 관리하면 돼요.",
@@ -78,7 +81,9 @@ SEVERITY_LABEL = {"block": "확인 필요", "warn": "알림", "info": "참고"}
 
 
 def fix_prompt(issue: dict, tab_name: str | None) -> str:
-    template = FIX_PROMPTS.get(issue["kind"]) or FIX_PROMPTS["unknown"]
+    template = FIX_PROMPTS.get(issue["kind"], FIX_PROMPTS["unknown"])
+    if not template:
+        return ""
     cells = ", ".join(issue.get("cells") or []) or "해당"
     return template.format(tab=tab_name or "해당", cells=cells, count=issue.get("count") or 0, code=issue.get("code") or "-")
 
