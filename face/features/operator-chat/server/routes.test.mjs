@@ -124,7 +124,7 @@ test("turn route streams stages, answers settle a tab, confirm, csv download", a
 
 test("refused turns get a status before any stream opens", async () => {
   const id = await newConversation();
-  const big = await postTurn(post(`/${id}/turn`, "x", { headers: { "content-length": String(11 * 1024 * 1024) } }), { guild: G, id });
+  const big = await postTurn(post(`/${id}/turn`, "x", { headers: { "content-length": String(21 * 1024 * 1024) } }), { guild: G, id });
   assert.equal(big.status, 413);
   const csvForm = new FormData();
   csvForm.set("file", new Blob(["a,b\n"]), "a.csv");

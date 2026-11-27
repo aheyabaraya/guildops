@@ -506,7 +506,7 @@ export function OperatorChat({ guild, guildLabel, roleHint, initialConversations
       return;
     }
     if (picked.size > MAX_CLIENT_BYTES) {
-      setNotice("파일이 너무 커요. 10MB 이하 .xlsx만 받을 수 있어요.");
+      setNotice("파일이 너무 커요. 20MB 이하 .xlsx만 받을 수 있어요.");
       event.target.value = "";
       return;
     }
@@ -640,7 +640,7 @@ export function OperatorChat({ guild, guildLabel, roleHint, initialConversations
                 onKeyDown={onKeyDown}
               />
               <div className={styles.composerBar}>
-                <label className={styles.iconBtn} aria-label="엑셀 첨부" title="엑셀 첨부 (.xlsx, 10MB)">
+                <label className={styles.iconBtn} aria-label="엑셀 첨부" title="엑셀 첨부 (.xlsx, 20MB)">
                   <PaperclipIcon />
                   <input ref={fileRef} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className={styles.fileInput} onChange={onPickFile} disabled={busy} />
                 </label>

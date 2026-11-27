@@ -129,6 +129,7 @@
 진입점은 `/g/[guild]/operator-chat/api/[id]/turn`(처리 `features/operator-chat/server/routes.js` → `engine/conversation.js`의 `handleTurn`)이다. 테스트는 `cd face && node --test features/`.
 
 - 총무·승인자만 쓴다. 구성원은 403(화면 404), 세션 없음 401, 다른 출처 쓰기 403.
+- 대화창 한도를 넘는 압축(시트 하나 96MB·합계 192MB·압축률 100배 초과)은 `attachment_zip_limit`(413)으로 거절한다. 공용 시트 넣기 기본 한도는 바뀌지 않는다.
 - 크기 초과(413), 형식 거절·빈 턴(400), 없는 대화(404)는 스트림을 열기 전에 답한다. 같은 대화에 턴이 진행 중이면 `turn_busy`.
 - 요청을 끊으면 모델 호출도 멈춘다.
 

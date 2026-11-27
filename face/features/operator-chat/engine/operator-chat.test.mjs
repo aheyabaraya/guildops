@@ -9,19 +9,21 @@ import test from "node:test";
 
 import { zipSync } from "fflate";
 
-import { parseWorkbook } from "../../../lib/intake/parse.js";
+import { MAX_COLS, MAX_ROWS, parseWorkbook } from "../../../lib/intake/parse.js";
+import { assertZipLimits, craftZipWithDeclaredSize, inspectZip } from "../../../lib/zip.js";
 import { CHOICE_IDS } from "./bundles.js";
 import {
   MAX_ATTACHMENT_BYTES,
   MAX_TEXT_CHARS,
   TurnRejected,
+  WORKBOOK_LIMITS,
   confirmState,
   handleTurn,
   publicView,
 } from "./conversation.js";
 import { checksCsv, classificationCsv } from "./csv.js";
 import { runFakeGraph, runRemoteGraph } from "./graph.js";
-import { claudeCliArgv, fakeModel, parseCliLine, renderTranscript } from "./model.js";
+import { CHAT_MODEL, anthropicModel, apiRequest, claudeCliArgv, fakeModel, parseCliLine, renderTranscript } from "./model.js";
 import { PromptRefused, buildModelInput, findLeaks, maskUserText } from "./prompt.js";
 import { _vectors, labelIsAllowlisted, redactLabel } from "./redact.js";
 import { createFileStore } from "./store.js";
@@ -60,6 +62,8 @@ async function syntheticWorkbook() {
   calc.addRow([NICK, AMOUNT]);
   calc.getCell("C2").value = { formula: "FOOBAR(B2)", result: 1 };
   calc.getCell("D2").value = { formula: 'QUERY(A1:B2,"select A")', result: NICK };
+  calc.getCell("E2").value = { formula: "_xlfn.XLOOKUP(A2,A1:A2,B1:B2)", result: 1 };
+  calc.getCell("F2").value = { formula: '__xludf.DUMMYFUNCTION("FILTER(A1:B2,B1:B2>0)")', result: 1 };
   return Buffer.from(await wb.xlsx.writeBuffer());
 }
 
@@ -325,7 +329,7 @@ test("attachment limits: size, type and zip signature are checked before parsing
     await assert.rejects(call({ name: "a.xlsx", size: big.length, buffer: big }), (err) => err.code === "attachment_too_large" && err.status === 413);
     await assert.rejects(call({ name: "a.csv", size: 4, buffer: Buffer.from("a,b\n") }), (err) => err.code === "attachment_type_refused");
     await assert.rejects(call({ name: "a.xlsx", size: 8, buffer: Buffer.from("notazip!") }), (err) => err.code === "attachment_type_refused");
-    // An entry past the shared zip guard (lib/zip.js) is refused, not parsed.
+    // A zip-bomb ratio is refused by the chat's zip limits, not parsed.
     const bomb = Buffer.from(zipSync({ "xl/worksheets/sheet1.xml": new Uint8Array(21 * 1024 * 1024) }));
     await assert.rejects(call({ name: "a.xlsx", size: bomb.length, buffer: bomb }), (err) => err.code === "attachment_zip_limit" && err.status === 413);
     await assert.rejects(call(null, "가".repeat(MAX_TEXT_CHARS + 1)), (err) => err.code === "text_too_long");
@@ -389,4 +393,76 @@ test("claude cli backend: no tools, system prompt passed, stream-json parsed", (
   assert.deepEqual(parseCliLine(JSON.stringify({ type: "stream_event", event: { type: "content_block_delta", delta: { type: "text_delta", text: "안" } } })), { type: "text", text: "안" });
   assert.equal(parseCliLine("not json"), null);
   assert.ok(renderTranscript([{ role: "user", content: "q" }]).endsWith("도우미:"));
+});
+
+test("chat zip limits read a sheet the intake default refuses, and still refuse bombs", () => {
+  // Declares 25MB unzipped from 1MB stored (ratio 25): past the 20MB intake default, inside the chat limit.
+  const zip = craftZipWithDeclaredSize({ name: "xl/worksheets/sheet1.xml", data: Buffer.alloc(1024 * 1024, 0x41), uncompressedSize: 25 * 1024 * 1024 });
+  assert.throws(() => inspectZip(zip), (err) => err.reason === "entry_too_large");
+  assert.ok(inspectZip(zip, WORKBOOK_LIMITS.zipLimits).length === 1);
+  const MB = 1024 * 1024;
+  assert.throws(() => assertZipLimits([{ originalSize: 97 * MB, size: 2 * MB }], WORKBOOK_LIMITS.zipLimits), (err) => err.reason === "entry_too_large");
+  assert.throws(() => assertZipLimits([{ originalSize: 90 * MB, size: 90 * MB }, { originalSize: 90 * MB, size: 90 * MB }, { originalSize: 20 * MB, size: 20 * MB }], WORKBOOK_LIMITS.zipLimits), (err) => err.reason === "zip_too_large");
+  assert.throws(() => assertZipLimits([{ originalSize: 50 * MB, size: 0.4 * MB }], WORKBOOK_LIMITS.zipLimits), (err) => err.reason === "zip_ratio");
+});
+
+test("chat reads long and wide sheets without truncation; intake defaults still truncate", async () => {
+  const wb = new ExcelJS.Workbook();
+  const long = wb.addWorksheet("참여 기록");
+  long.addRow(["날짜", "참여", "횟수"]);
+  for (let i = 0; i < MAX_ROWS + 50; i += 1) long.addRow(["2026-11-01", "O", 1]);
+  const wide = wb.addWorksheet("전투력");
+  wide.addRow(Array.from({ length: MAX_COLS + 30 }, (_, i) => (i === 0 ? "전투력" : i)));
+  const buffer = Buffer.from(await wb.xlsx.writeBuffer());
+  const intake = await parseWorkbook(buffer);
+  assert.ok(intake.some((t) => t.truncated), "intake defaults unchanged");
+  const chat = await parseWorkbook(buffer, WORKBOOK_LIMITS);
+  assert.ok(chat.every((t) => !t.truncated));
+  assert.equal(buildStructure(chat).tabs.find((t) => t.name === "참여 기록").rows, MAX_ROWS + 51);
+});
+
+test("haiku is the chat model for now; no refusal fallback is sent for it", async () => {
+  assert.equal(CHAT_MODEL, "claude-haiku-5-5");
+  const haiku = apiRequest({ model: "claude-haiku-5-5", system: "s", messages: [{ role: "user", content: "q" }] });
+  assert.equal(haiku.model, "claude-haiku-5-5");
+  assert.ok(!("fallbacks" in haiku) && !("betas" in haiku));
+  assert.deepEqual(haiku.output_config, { effort: "low" });
+  const sonnet = apiRequest({ model: "claude-sonnet-5-5", system: "s", messages: [] });
+  assert.equal(sonnet.fallbacks, "default");
+  assert.equal(claudeCliArgv({ system: "s" })[claudeCliArgv({ system: "s" }).indexOf("--model") + 1], "claude-haiku-5-5");
+
+  const sent = [];
+  const client = {
+    beta: {
+      messages: {
+        stream(params, opts) {
+          sent.push({ params, opts });
+          const events = [
+            { type: "content_block_delta", delta: { type: "text_delta", text: "가" } },
+            { type: "content_block_delta", delta: { type: "text_delta", text: "나" } },
+          ];
+          return {
+            async *[Symbol.asyncIterator]() {
+              yield* events;
+            },
+            finalMessage: async () => ({ stop_reason: "end_turn", usage: { input_tokens: 3, output_tokens: 2 }, model: params.model }),
+          };
+        },
+      },
+    },
+  };
+  const it = anthropicModel({ client }).stream({ system: "s", messages: [{ role: "user", content: "q" }] });
+  let text = "";
+  let result;
+  for (;;) {
+    const { value, done } = await it.next();
+    if (done) {
+      result = value;
+      break;
+    }
+    text += value.text;
+  }
+  assert.equal(text, "가나");
+  assert.equal(sent[0].params.model, "claude-haiku-5-5");
+  assert.equal(result.usage.output_tokens, 2);
 });

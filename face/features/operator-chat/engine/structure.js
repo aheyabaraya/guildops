@@ -19,7 +19,11 @@ const HEADER_SCAN_ROWS = 10;
 function secretWord(word) {
   return word.length >= 2 && !isVocabWord(word) && !MARK_WORDS.has(word);
 }
-const FN_RE = /([A-Z][A-Z0-9.]*)\s*\(/g;
+const FN_RE = /([A-Z_][A-Z0-9_.]*)\s*\(/g;
+// Excel future-function prefixes; Google export wraps formulas in __xludf.DUMMYFUNCTION("…"),
+// whose inner functions are matched from the string itself.
+const FN_PREFIX_RE = /^(?:_XLFN\.|_XLWS\.|__XLUDF\.)+/;
+const WRAPPERS = new Set(["DUMMYFUNCTION"]);
 
 function stringCell(cell) {
   if (!cell || cell.f) return null;
@@ -48,7 +52,8 @@ function headerRow(rows) {
 function functionsIn(formula) {
   const found = new Set();
   for (const match of String(formula || "").toUpperCase().matchAll(FN_RE)) {
-    found.add(match[1].replace(/^_XLFN\./, "").replace(/^_XLWS\./, ""));
+    const name = match[1].replace(FN_PREFIX_RE, "");
+    if (name && !WRAPPERS.has(name) && /^[A-Z]/.test(name)) found.add(name);
   }
   return found;
 }

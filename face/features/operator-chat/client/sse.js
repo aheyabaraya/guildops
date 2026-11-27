@@ -1,5 +1,5 @@
 // Client helpers shared by the chat UI and its tests. No React here.
-export const MAX_CLIENT_BYTES = 10 * 1024 * 1024;
+export const MAX_CLIENT_BYTES = 20 * 1024 * 1024;
 
 // Splits a buffer of SSE text into complete events and the unfinished rest.
 export function parseSseChunk(buffer) {

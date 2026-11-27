@@ -8,7 +8,24 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-export const CHAT_MODEL = process.env.GUILDOPS_CHAT_MODEL || "claude-sonnet-5-5";
+// 2026-11-27 min: Haiku reads for now. Override with GUILDOPS_CHAT_MODEL.
+export const CHAT_MODEL = process.env.GUILDOPS_CHAT_MODEL || "claude-haiku-5-5";
+
+// Server-side refusal fallback exists for these lines; Haiku 5.5 has none.
+export function refusalFallback(model) {
+  return /^claude-(opus|sonnet|fable)-/.test(model) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" } : {};
+}
+
+export function apiRequest({ model, system, messages }) {
+  return {
+    model,
+    max_tokens: CHAT_MAX_TOKENS,
+    system,
+    messages,
+    output_config: { effort: "low" },
+    ...refusalFallback(model),
+  };
+}
 export const CHAT_MAX_TOKENS = 16000;
 
 export class ModelUnavailable extends Error {
@@ -87,19 +104,7 @@ export function anthropicModel({ client: givenClient, model = CHAT_MODEL } = {})
         client = new Anthropic();
       }
       const started = Date.now();
-      const stream = client.beta.messages.stream(
-        {
-          model,
-          max_tokens: CHAT_MAX_TOKENS,
-          system,
-          messages,
-          output_config: { effort: "low" },
-          // Refusal fallback (server-side) so a declined turn continues on a fallback model.
-          betas: ["server-side-fallback-2026-07-01"],
-          fallbacks: "default",
-        },
-        { signal },
-      );
+      const stream = client.beta.messages.stream(apiRequest({ model, system, messages }), { signal });
       for await (const event of stream) {
         if (event.type === "content_block_delta" && event.delta?.type === "text_delta") {
           yield { type: "text", text: event.delta.text };

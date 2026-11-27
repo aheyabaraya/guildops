@@ -2,16 +2,17 @@
 // app/g/[guild]/operator-chat/api/ only re-export these, so the same code is
 // what tests call. Access: operator or approver of that guild (requireGuildRole
 // via resolveWriteAccess); writes also need a same-origin request.
-import { MAX_REQUEST_BYTES } from "../../../lib/intake/parse.js";
 import { resolveWriteAccess } from "../../../lib/data/access.js";
 import { getStore } from "../../../lib/data/store.js";
 import { cookieValue, requireSameOrigin } from "../../../lib/http.js";
-import { MESSAGES, TurnRejected, handleTurn, precheckTurn, publicView } from "../engine/conversation.js";
+import { MAX_ATTACHMENT_BYTES, MESSAGES, TurnRejected, handleTurn, precheckTurn, publicView } from "../engine/conversation.js";
 import { checksCsv, classificationCsv } from "../engine/csv.js";
 import { createModel } from "../engine/model.js";
 import { createFileStore } from "../engine/store.js";
 
 export const CHAT_ROLES = ["operator", "approver"];
+// One attachment plus form fields.
+export const MAX_REQUEST_BYTES = MAX_ATTACHMENT_BYTES + 512 * 1024;
 
 let chatStore = null;
 export function getChatStore() {
