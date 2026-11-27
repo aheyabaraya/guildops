@@ -780,6 +780,7 @@ REQUIRED_V07_SQL = (
     "019_hardening.sql",
     "022_sheet_calc.sql",
     "023_content_kind.sql",
+    "024_roster_states.sql",
 )
 
 RM_TABLES = frozenset(
@@ -822,6 +823,7 @@ def repo_reasons(files: dict[str, str] | None = None) -> list[str]:
     hardening_sql = files["019_hardening.sql"]
     sheet_calc_sql = files["022_sheet_calc.sql"]
     content_kind_sql = files["023_content_kind.sql"]
+    roster_sql = files["024_roster_states.sql"]
     reasons = evaluate(tenancy_sql, rls_sql, complete=True)
     reasons += seed_reasons(seed_sql)
     reasons += extra_reasons(extra_sql)
@@ -838,6 +840,8 @@ def repo_reasons(files: dict[str, str] | None = None) -> list[str]:
     reasons += extra_reasons(sheet_calc_sql)
     reasons += extra_reasons(content_kind_sql)
     reasons += content_kind_reasons(content_kind_sql)
+    reasons += extra_reasons(roster_sql)
+    reasons += roster_state_reasons(roster_sql)
     reasons += split_function_reasons(profiles_sql)
     reasons += read_model_reasons(
         read_models_sql
@@ -849,6 +853,8 @@ def repo_reasons(files: dict[str, str] | None = None) -> list[str]:
         + hardening_sql
         + "\n"
         + content_kind_sql
+        + "\n"
+        + roster_sql
     )
     combined = "\n".join(files[name] for name in sorted(files))
     reasons += privilege_reasons(combined)
@@ -900,6 +906,47 @@ def content_kind_reasons(sql: str) -> list[str]:
         re.IGNORECASE,
     ):
         reasons.append("content_kind_face_read_grant_missing")
+    return reasons
+
+
+def roster_state_reasons(sql: str) -> list[str]:
+    """024: roster draft/confirmed, approval only after confirm, operator-approved new members."""
+    reasons: list[str] = []
+    body = strip_sql_comments(sql)
+    if not re.search(r"check\s*\(\s*roster_status\s+in\s*\(\s*'draft'\s*,\s*'confirmed'\s*\)\s*\)", body, re.IGNORECASE):
+        reasons.append("roster_status_check_missing")
+    if not re.search(r"alter\s+column\s+roster_status\s+set\s+default\s+'draft'", body, re.IGNORECASE):
+        reasons.append("roster_default_not_draft")
+    if not re.search(
+        r"create\s+trigger\s+participations_roster_lock\s+before\s+insert\s+or\s+update\s+or\s+delete\s+on\s+guildops_v07\.participations",
+        body,
+        re.IGNORECASE,
+    ) or "raise exception 'roster_confirmed'" not in body:
+        reasons.append("roster_lock_trigger_missing")
+    if not re.search(
+        r"create\s+trigger\s+settlement_roster_confirmed\s+before\s+update\s+on\s+guildops_v07\.settlement_runs",
+        body,
+        re.IGNORECASE,
+    ) or "raise exception 'roster_not_confirmed'" not in body:
+        reasons.append("settlement_roster_guard_missing")
+    for name in ("set_roster", "confirm_roster", "decide_roster_candidate"):
+        match = re.search(
+            r"function\s+guildops_v07\." + name + r"\s*\([\s\S]*?\$\$([\s\S]*?)\$\$",
+            body,
+            re.IGNORECASE,
+        )
+        if not match or not re.search(r"v_role\s+is\s+distinct\s+from\s+'operator'", match.group(1)):
+            reasons.append(f"{name}_not_operator_only")
+    if "raise exception 'candidate_already_member'" not in body:
+        reasons.append("candidate_exact_name_guard_missing")
+    if not re.search(r"alter\s+table\s+guildops_v07\.roster_candidates\s+enable\s+row\s+level\s+security", body, re.IGNORECASE):
+        reasons.append("roster_candidates_rls_missing")
+    if not re.search(
+        r"'candidates'\s*,\s*case\s+when\s+v_role\s+in\s*\(\s*'operator'\s*,\s*'approver'\s*\)\s+then[\s\S]{0,900}?else\s+null\s+end",
+        body,
+        re.IGNORECASE,
+    ):
+        reasons.append("roster_candidates_not_staff_only")
     return reasons
 
 

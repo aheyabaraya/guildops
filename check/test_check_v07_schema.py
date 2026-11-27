@@ -417,6 +417,30 @@ $$;
         )
         self.assertIn("participation_roster_not_staff_only", self.mod.content_kind_reasons(sql))
 
+    def _roster_sql(self) -> str:
+        return (ROOT / "schema" / "v07" / "024_roster_states.sql").read_text(encoding="utf-8")
+
+    def test_shipped_roster_sql_has_no_reasons(self):
+        self.assertEqual(self.mod.roster_state_reasons(self._roster_sql()), [])
+
+    def test_roster_without_approval_guard_is_rejected(self):
+        sql = self._roster_sql().replace("raise exception 'roster_not_confirmed'", "return NEW")
+        self.assertIn("settlement_roster_guard_missing", self.mod.roster_state_reasons(sql))
+
+    def test_candidate_decision_by_any_staff_is_rejected(self):
+        sql = self._roster_sql()
+        start = sql.index("function guildops_v07.decide_roster_candidate")
+        head, rest = sql[:start], sql[start:]
+        rest = rest.replace("v_role is distinct from 'operator'", "v_role is null", 1)
+        self.assertIn("decide_roster_candidate_not_operator_only", self.mod.roster_state_reasons(head + rest))
+
+    def test_roster_candidates_for_members_is_rejected(self):
+        sql = self._roster_sql().replace(
+            "'candidates', case\n        when v_role in ('operator', 'approver') then",
+            "'candidates', case\n        when true then",
+        )
+        self.assertIn("roster_candidates_not_staff_only", self.mod.roster_state_reasons(sql))
+
     def test_insert_session_execute_grant_to_app_is_rejected(self):
         sql = HEADER + """
 grant execute on function guildops_v07.insert_session(uuid, bytea, text, timestamptz) to guildops_app;

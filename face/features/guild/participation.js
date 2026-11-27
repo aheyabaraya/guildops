@@ -54,6 +54,7 @@ export function MemberParticipation({ data, periodLabel }) {
                 <KindBadge kind={row.content_kind} />
                 {row.boss}
               </span>
+              {row.roster_status === "draft" ? <span className="dim">작성 중</span> : null}
               {row.attended_me ? (
                 <span className="badge b-ok">참석</span>
               ) : (
@@ -104,12 +105,117 @@ function RosterForm({ guild, role, state, people }) {
   );
 }
 
+function RosterStatus({ status }) {
+  return status === "confirmed" ? (
+    <span className="badge b-ok" data-roster="confirmed">확정</span>
+  ) : (
+    <span className="badge b-wait" data-roster="draft">작성 중</span>
+  );
+}
+
+function RosterEdit({ guild, role, state, row, people }) {
+  const present = new Set((row.roster || []).map((person) => person.character_id));
+  return (
+    <div className="roster-edit" id={`roster-edit-${row.event_id}`}>
+      <form method="post" action={`/g/${guild}/roster`}>
+        <input type="hidden" name="role" value={role} />
+        <input type="hidden" name="action" value="set" />
+        <input type="hidden" name="event_id" value={row.event_id} />
+        <input type="hidden" name="period" value={state.period || "7d"} />
+        <div className="people">
+          {(people || []).map((person) => (
+            <div className="person-row" key={person.id}>
+              <label>
+                <input
+                  type="checkbox"
+                  name="participant"
+                  value={person.id}
+                  defaultChecked={present.has(String(person.id))}
+                />{" "}
+                {person.name}
+              </label>
+            </div>
+          ))}
+        </div>
+        <button className="btn ghost" type="submit">
+          명단 저장
+        </button>
+      </form>
+      <form method="post" action={`/g/${guild}/roster`} className="roster-confirm">
+        <input type="hidden" name="role" value={role} />
+        <input type="hidden" name="action" value="confirm" />
+        <input type="hidden" name="event_id" value={row.event_id} />
+        <input type="hidden" name="period" value={state.period || "7d"} />
+        <PrimaryButton type="submit">명단 확정</PrimaryButton>
+        <span className="dim">확정하면 고치지 않아요. 분배 승인은 확정 뒤에만 돼요.</span>
+      </form>
+    </div>
+  );
+}
+
+function Candidates({ guild, role, state, candidates }) {
+  if (!Array.isArray(candidates)) return null;
+  return (
+    <section id="roster-candidates" className="roster-candidates">
+      <h3 className="sub">신규 인원 후보</h3>
+      {candidates.length ? (
+        <ul className="candidate-list">
+          {candidates.map((row) => (
+            <li key={row.candidate_id} className="row" data-candidate={row.candidate_id}>
+              <span className="main">{row.name}</span>
+              <span className="dim">{row.source === "screenshot" ? "사진에서 읽음" : "직접 올림"}</span>
+              {role === "operator" ? (
+                <span className="candidate-actions">
+                  <form method="post" action={`/g/${guild}/roster`}>
+                    <input type="hidden" name="role" value={role} />
+                    <input type="hidden" name="action" value="approve_candidate" />
+                    <input type="hidden" name="candidate_id" value={row.candidate_id} />
+                    <input type="hidden" name="period" value={state.period || "7d"} />
+                    <PrimaryButton type="submit">명단에 넣기</PrimaryButton>
+                  </form>
+                  <form method="post" action={`/g/${guild}/roster`}>
+                    <input type="hidden" name="role" value={role} />
+                    <input type="hidden" name="action" value="reject_candidate" />
+                    <input type="hidden" name="candidate_id" value={row.candidate_id} />
+                    <input type="hidden" name="period" value={state.period || "7d"} />
+                    <button className="btn ghost" type="submit">
+                      빼기
+                    </button>
+                  </form>
+                </span>
+              ) : (
+                <span className="dim">총무 승인 대기</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="dim">기다리는 후보가 없어요.</p>
+      )}
+      <form method="post" action={`/g/${guild}/roster`} className="candidate-form" id="candidate-form">
+        <input type="hidden" name="role" value={role} />
+        <input type="hidden" name="action" value="candidate" />
+        <input type="hidden" name="period" value={state.period || "7d"} />
+        <label>
+          새 인원 이름
+          <input type="text" name="candidate_name" maxLength={40} required />
+        </label>
+        <button className="btn ghost" type="submit">
+          후보로 올리기
+        </button>
+        <span className="dim">총무가 승인해야 명단에 들어가요.</span>
+      </form>
+    </section>
+  );
+}
+
 export function StaffRoster({ guild, role, state, data, people, periodLabel }) {
   const rows = data.rows || [];
   return (
     <div id="roster-log">
       <Summary summary={data.summary} periodLabel={periodLabel} staff />
       {role === "operator" ? <RosterForm guild={guild} role={role} state={state} people={people} /> : null}
+      <Candidates guild={guild} role={role} state={state} candidates={data.candidates} />
       <div id="raid-log">
         {rows.length ? (
           rows.map((row) => (
@@ -120,6 +226,7 @@ export function StaffRoster({ guild, role, state, data, people, periodLabel }) {
                   <KindBadge kind={row.content_kind} />
                   {row.boss}
                 </span>
+                <RosterStatus status={row.roster_status} />
                 <span className="badge b-ok">{`${row.attendees}명`}</span>
               </summary>
               {(row.roster || []).length ? (
@@ -131,6 +238,10 @@ export function StaffRoster({ guild, role, state, data, people, periodLabel }) {
               ) : (
                 <p className="dim">참석으로 적힌 사람이 없어요.</p>
               )}
+              {row.roster_status === "draft" && role === "operator" ? (
+                <RosterEdit guild={guild} role={role} state={state} row={row} people={people} />
+              ) : null}
+              {row.roster_status === "confirmed" ? <p className="dim">확정한 명단은 고치지 않아요.</p> : null}
             </details>
           ))
         ) : (

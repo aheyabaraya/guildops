@@ -200,7 +200,8 @@
               "total_minor",
               "remainder_minor",
               "created_by_me",
-              "content_kind"
+              "content_kind",
+              "roster_status"
             ],
             "properties": {
               "run_id": {
@@ -236,6 +237,13 @@
                   "siege"
                 ],
                 "description": "D84 shared-content reward kind. Boss raid and siege share one flow."
+              },
+              "roster_status": {
+                "enum": [
+                  "draft",
+                  "confirmed"
+                ],
+                "description": "명단 상태: draft 작성 중(고칠 수 있음), confirmed 확정(잠김). Approval needs confirmed."
               }
             }
           }
@@ -490,7 +498,8 @@
       "required": [
         "kind",
         "rows",
-        "summary"
+        "summary",
+        "candidates"
       ],
       "properties": {
         "kind": {
@@ -509,7 +518,8 @@
               "attendees",
               "content_kind",
               "attended_me",
-              "roster"
+              "roster",
+              "roster_status"
             ],
             "properties": {
               "event_id": {
@@ -561,6 +571,13 @@
                     }
                   }
                 }
+              },
+              "roster_status": {
+                "enum": [
+                  "draft",
+                  "confirmed"
+                ],
+                "description": "명단 상태: draft 작성 중(고칠 수 있음), confirmed 확정(잠김). Approval needs confirmed."
               }
             }
           }
@@ -597,6 +614,48 @@
                 "null"
               ],
               "minimum": 0
+            }
+          }
+        },
+        "candidates": {
+          "description": "신규 인원 후보 (pending), operator/approver only; null for members",
+          "type": [
+            "array",
+            "null"
+          ],
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "candidate_id",
+              "name",
+              "source",
+              "event_id",
+              "proposed_at"
+            ],
+            "properties": {
+              "candidate_id": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              },
+              "source": {
+                "enum": [
+                  "screenshot",
+                  "manual"
+                ]
+              },
+              "event_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "proposed_at": {
+                "type": "string"
+              }
             }
           }
         }

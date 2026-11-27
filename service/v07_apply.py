@@ -36,6 +36,7 @@ APPLY_FILES = (
     V07_DIR / "019_hardening.sql",
     V07_DIR / "022_sheet_calc.sql",
     V07_DIR / "023_content_kind.sql",
+    V07_DIR / "024_roster_states.sql",
 )
 
 

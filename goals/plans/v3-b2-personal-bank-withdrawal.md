@@ -12,7 +12,7 @@
 ## 읽지 않는다
 `var/`, `*.xlsx`, 스크린샷, `.env`, 토큰, `~/Downloads`. 실제 이름·금액 금지. 합성 값만.
 
-## 작업 A — SQL `schema/v07/024_personal_bank.sql` (새 파일만, 원격 적용 안 함)
+## 작업 A — SQL `schema/v07/025_personal_bank.sql` (새 파일만, 원격 적용 안 함)
 1. 원장 확장(기존 표를 새 파일에서 `alter`):
    - `ledger_entries.run_id` not null 해제. 열 추가 `withdrawal_id bigint null`, `opening_batch_id bigint null`, `created_by uuid null references users(id)`.
    - `kind` check를 다시 정의(`drop constraint if exists ledger_entries_kind_check` 후 추가): `credit`,`remainder`,`adjustment`,`withdrawal`,`opening`.
@@ -33,7 +33,7 @@
    - 읽기 `bank_personal_read(p_guild, p_actor) returns jsonb`: 구성원은 `{me:{character_id,name,balance_minor,entries[최근 50, date/kind/label/amount_minor/confirmed]}, requests[본인 것], receivable[받을 수 있는 캐릭터 id/name]}`; 총무·승인자는 그 위에 `members[{character_id,name,balance_minor,open_request_minor}]`(최대 300). 다른 길드는 거절.
    - 읽기 `operator_inbox_read(p_guild, p_actor) returns jsonb`: 총무는 `withdrawals_open[]`, `deliveries_open[]`(마감 낙찰 중 전달 안 된 것), `auctions_to_close[]`(마감 시각 지난 열린 경매), `processed_unconfirmed` 개수. 승인자는 `to_confirm.withdrawals[]`, `to_confirm.deliveries[]`, `opening_batches[]`(draft). 구성원은 거절.
    - `revoke all ... from public`, `grant execute ... to guildops_app`(읽기·쓰기 함수만, `personal_balance` 제외).
-6. `check/check_v07_schema.py`: 024 목록·단언(새 표 RLS, 복합 FK, kind check, `withdrawal` 음수 check, 함수마다 `app.user_id` 확인과 역할 확인, `approver_must_differ`, `insufficient_balance`, `audit_events` insert, guildops_v07 밖 문장 없음). 적용 목록(`service/v07_apply.py` 또는 `bin/guildops-v07-apply`)에 024 추가(적용하지 않는다).
+6. `check/check_v07_schema.py`: 025 목록·단언(새 표 RLS, 복합 FK, kind check, `withdrawal` 음수 check, 함수마다 `app.user_id` 확인과 역할 확인, `approver_must_differ`, `insufficient_balance`, `audit_events` insert, guildops_v07 밖 문장 없음). 적용 목록(`service/v07_apply.py` 또는 `bin/guildops-v07-apply`)에 025 추가(적용하지 않는다).
 
 ## 작업 B — 주 경계
 - `face/lib/games/calendar.js`(신규, 한 곳): `WEEKLY_RESET = { zeus: null, lordsnine: null, hit2: null }`, 각 값의 모양 `{ weekday: 1-7, time: "HH:MM", timezone: "Asia/Seoul", status: "unverified", source: null }`. 게임 프로필 JSON(`model-context/features/screenshot-read/games/*.json`)은 전체가 모델 입력으로 가므로 **거기에 넣지 않는다**(이유를 파일 머리 주석에 한 줄).
@@ -83,4 +83,4 @@ SQL: `python3 check/check_v07_schema.py` 통과.
 - 디자인 토큰·레이아웃 변경, 기존 ID 변경.
 
 ## 완료 보고
-변경 파일, 실행 명령과 결과, 바꾼 기존 단언, 024 원격 미적용, `weekly_reset` 위치와 이유, 새 gap.
+변경 파일, 실행 명령과 결과, 바꾼 기존 단언, 025 원격 미적용, `weekly_reset` 위치와 이유, 새 gap.

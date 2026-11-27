@@ -1236,6 +1236,14 @@ class NextFaceTest(unittest.TestCase):
                 "participant": ["c-bravo", "c-charlie"],
             },
         )
+        # D84 ②: the roster must be confirmed (명단 확정) before the approver can approve.
+        staff = self.get("/g/g-zeus?role=operator&area=guild&tab=raids&period=1d")
+        newest = re.search(r'id="roster-edit-([^"]+)"', staff)
+        self.assertIsNotNone(newest)
+        self.post(
+            "/g/g-zeus/roster",
+            {"role": "operator", "action": "confirm", "event_id": newest.group(1), "period": "1d"},
+        )
         approver = _visible(self.get("/g/g-zeus?role=approver&area=approve"))
         desk = _chunk(approver, "approve-desk")
         self.assertTrue(desk)

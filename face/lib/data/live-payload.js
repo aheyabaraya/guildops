@@ -29,10 +29,12 @@ export function liveAreaData(frame, view) {
         date: row.date || "",
         boss: row.event,
         content_kind: liveContentKind(row.event),
+        roster_status: "confirmed",
         attendees: row.attend === "참석" ? 1 : 0,
         attended_me: row.attend === "참석",
         roster: null,
       })),
+      candidates: null,
       summary: {
         events: raids.length,
         attended_me: attended,

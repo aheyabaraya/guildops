@@ -146,6 +146,70 @@ function seedState() {
   };
 }
 
+function fixtureError(code) {
+  const err = new Error(code);
+  err.code = code;
+  return err;
+}
+
+// The same split functions the draft path has always used; roster edits reuse them.
+function computeSplit(state, guildId, method, budget, ids, splitPcts) {
+  if (method === "combat_power") {
+    return splitByPower(
+      budget,
+      ids.map((id) => state.powers[id]),
+    );
+  }
+  if (method === "custom") return splitCustomPct(budget, parsePcts(splitPcts));
+  if (method === "sheet_formula") {
+    const params = state.policies[guildId]?.params || { w_participation: 0.5, w_power: 0.5 };
+    return splitSheetFormula(
+      budget,
+      params,
+      ids.map((id) => ({
+        character_id: id,
+        participation: 1,
+        power: state.powers[id] ?? 0,
+      })),
+    );
+  }
+  return splitEqual(budget, ids.length);
+}
+
+function draftRun(state, { guildId, eventId, boss, kind, method, budget, ids, actorId, splitPcts }) {
+  const result = computeSplit(state, guildId, method, budget, ids, splitPcts);
+  return {
+    id: randomUUID(),
+    guildId,
+    eventId,
+    event: boss || "침공",
+    contentKind: kind,
+    status: "draft",
+    method,
+    budget: Number(budget),
+    remainder: Number(result.remainder),
+    createdBy: actorId,
+    approvedBy: null,
+    postedIdemKey: null,
+    ledgerCount: 0,
+    lines: [
+      ...ids.map((id, index) => ({
+        characterId: id,
+        amount: Number(result.shares[index]),
+        kind: "credit",
+      })),
+      { characterId: null, amount: Number(result.remainder), kind: "remainder" },
+    ],
+  };
+}
+
+// Runs without an event (the legacy seed draft) predate roster states and stay approvable.
+function runRosterStatus(state, run) {
+  if (!run?.eventId) return "confirmed";
+  const event = (state.attendance || []).find((row) => row.id === run.eventId);
+  return event?.rosterStatus || "confirmed";
+}
+
 export function createFixtureStore() {
   const state = seedState();
   let inviteSeq = 1;
@@ -229,6 +293,7 @@ export function createFixtureStore() {
         contentKind: kind,
         participants: ids,
         saleMinor: saleMinor || "",
+        rosterStatus: "draft",
         at: new Date().toISOString(),
       });
       const recordedLoot = [];
@@ -268,50 +333,17 @@ export function createFixtureStore() {
       }
       const method = splitMethod || state.policies[guildId]?.splitMethod || "equal_split";
       const budget = BigInt(String(saleMinor || "0") || "0");
-      let result;
-      if (method === "combat_power") {
-        result = splitByPower(
-          budget,
-          ids.map((id) => state.powers[id]),
-        );
-      } else if (method === "custom") {
-        result = splitCustomPct(budget, parsePcts(splitPcts));
-      } else if (method === "sheet_formula") {
-        const params = state.policies[guildId]?.params || { w_participation: 0.5, w_power: 0.5 };
-        result = splitSheetFormula(
-          budget,
-          params,
-          ids.map((id) => ({
-            character_id: id,
-            participation: 1,
-            power: state.powers[id] ?? 0,
-          })),
-        );
-      } else {
-        result = splitEqual(budget, ids.length);
-      }
-      const run = {
-        id: randomUUID(),
+      const run = draftRun(state, {
         guildId,
-        event: boss || "침공",
-        contentKind: kind,
-        status: "draft",
+        eventId,
+        boss,
+        kind,
         method,
-        budget: Number(budget),
-        remainder: Number(result.remainder),
-        createdBy: actorId,
-        approvedBy: null,
-        postedIdemKey: null,
-        ledgerCount: 0,
-        lines: [
-          ...ids.map((id, index) => ({
-            characterId: id,
-            amount: Number(result.shares[index]),
-            kind: "credit",
-          })),
-          { characterId: null, amount: Number(result.remainder), kind: "remainder" },
-        ],
-      };
+        budget,
+        ids,
+        actorId,
+        splitPcts,
+      });
       state.runs.push(run);
       bump();
       return { ok: true, runId: run.id, eventId, loot: recordedLoot };
@@ -350,11 +382,20 @@ export function createFixtureStore() {
     async approveAndPost({ guildId, actorId, runId, idemKey }) {
       const run =
         state.runs.find((row) => row.id === runId) ||
+        [...state.runs]
+          .reverse()
+          .find(
+            (row) =>
+              row.guildId === guildId && row.status === "draft" && runRosterStatus(state, row) === "confirmed",
+          ) ||
         [...state.runs].reverse().find((row) => row.guildId === guildId && row.status === "draft");
       if (!run) {
         const err = new Error("run_missing");
         err.code = "run_missing";
         throw err;
+      }
+      if (run.status !== "posted" && runRosterStatus(state, run) !== "confirmed") {
+        throw fixtureError("roster_not_confirmed");
       }
       if (run.createdBy === actorId) {
         const err = new Error("approver_must_differ");
@@ -388,6 +429,107 @@ export function createFixtureStore() {
       }
       bump();
       return { ok: true, count: run.ledgerCount };
+    },
+    async setRoster({ guildId, actorId, eventId, characterIds }) {
+      const event = state.attendance.find((row) => row.id === eventId && row.guildId === guildId);
+      if (!event) throw fixtureError("event_missing");
+      if (event.rosterStatus === "confirmed") throw fixtureError("roster_confirmed");
+      const ids = [...new Set((characterIds || []).map(String).filter(Boolean))];
+      if (!ids.length) throw fixtureError("participants_required");
+      const known = new Set(state.characters.filter((row) => row.guildId === guildId).map((row) => row.id));
+      if (ids.some((id) => !known.has(id))) throw fixtureError("unknown_character");
+      const runs = state.runs.filter((row) => row.eventId === eventId);
+      if (runs.some((row) => row.status !== "draft")) throw fixtureError("settlement_not_draft");
+      event.participants = ids;
+      state.runs = state.runs.filter((row) => !(row.eventId === eventId && row.status === "draft"));
+      let droppedCustom = false;
+      for (const old of runs) {
+        if (old.method === "custom") {
+          droppedCustom = true;
+          continue;
+        }
+        state.runs.push(
+          draftRun(state, {
+            guildId,
+            eventId,
+            boss: event.boss,
+            kind: event.contentKind,
+            method: old.method,
+            budget: BigInt(old.budget || 0),
+            ids,
+            actorId,
+          }),
+        );
+      }
+      bump();
+      return { ok: true, recalculated: runs.length - (droppedCustom ? 1 : 0), droppedCustom };
+    },
+    async confirmRoster({ guildId, actorId, eventId }) {
+      const event = state.attendance.find((row) => row.id === eventId && row.guildId === guildId);
+      if (!event || event.rosterStatus !== "draft") throw fixtureError("roster_not_draft");
+      event.rosterStatus = "confirmed";
+      event.rosterConfirmedBy = actorId;
+      event.rosterConfirmedAt = new Date().toISOString();
+      bump();
+      return { ok: true };
+    },
+    async proposeCandidate({ guildId, actorId, name, source, eventId }) {
+      const clean = String(name || "").trim();
+      if (clean.length < 1 || clean.length > 40) throw fixtureError("candidate_name_invalid");
+      if (state.characters.some((row) => row.guildId === guildId && row.name === clean)) {
+        throw fixtureError("candidate_already_member");
+      }
+      state.rosterCandidates = state.rosterCandidates || [];
+      const pending = state.rosterCandidates.find(
+        (row) => row.guildId === guildId && row.name === clean && row.status === "pending",
+      );
+      if (pending) return { ok: true, id: pending.id };
+      const row = {
+        id: state.rosterCandidates.length + 1,
+        guildId,
+        name: clean,
+        source: source === "screenshot" ? "screenshot" : "manual",
+        eventId: eventId || null,
+        status: "pending",
+        proposedBy: actorId,
+        proposedAt: new Date().toISOString(),
+      };
+      state.rosterCandidates.push(row);
+      bump();
+      return { ok: true, id: row.id };
+    },
+    async decideCandidate({ guildId, actorId, candidateId, approve }) {
+      const row = (state.rosterCandidates || []).find(
+        (item) => item.guildId === guildId && Number(item.id) === Number(candidateId),
+      );
+      if (!row || row.status !== "pending") throw fixtureError("candidate_not_pending");
+      row.decidedBy = actorId;
+      row.decidedAt = new Date().toISOString();
+      if (!approve) {
+        row.status = "rejected";
+        bump();
+        return { ok: true, characterId: null };
+      }
+      if (state.characters.some((item) => item.guildId === guildId && item.name === row.name)) {
+        throw fixtureError("candidate_already_member");
+      }
+      const characterId = randomUUID();
+      state.characters.push({ id: characterId, guildId, name: row.name });
+      row.status = "approved";
+      row.characterId = characterId;
+      const event = row.eventId ? state.attendance.find((item) => item.id === row.eventId) : null;
+      let added = false;
+      if (event && event.rosterStatus === "draft") {
+        await store.setRoster({
+          guildId,
+          actorId,
+          eventId: event.id,
+          characterIds: [...(event.participants || []), characterId],
+        });
+        added = true;
+      }
+      bump();
+      return { ok: true, characterId, addedToEvent: added };
     },
     async createInvite({ guildId, createdBy, role, characterId, expiresAt }) {
       const token = newToken();

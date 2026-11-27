@@ -67,6 +67,17 @@ async function asUser(userId, fn) {
     for (const code of [
       "approver_must_differ",
       "settlement_not_approved",
+      "roster_not_confirmed",
+      "roster_confirmed",
+      "roster_not_draft",
+      "settlement_not_draft",
+      "unknown_character",
+      "event_missing",
+      "not_operator",
+      "not_staff",
+      "candidate_name_invalid",
+      "candidate_already_member",
+      "candidate_not_pending",
       "missing_power",
       "pct_not_100",
       "formula_unresolved",
@@ -82,6 +93,33 @@ async function asUser(userId, fn) {
     }
     throw wrapped;
   }
+}
+
+// Replace a draft roster, then recreate unapproved drafts with the same method and
+// budget through create_split_draft (the split stays in SQL). Custom-percent drafts
+// are dropped because their percentages are not stored.
+async function setRosterTx(tx, { guildId, actorId, eventId, characterIds }) {
+  const ids = [...new Set((characterIds || []).map(String).filter(Boolean))];
+  const rows = await tx`
+    select guildops_v07.set_roster(${guildId}, ${actorId}::uuid, ${eventId}::uuid, ${ids}::uuid[]) as drafts
+  `;
+  const raw = rows[0]?.drafts;
+  const drafts = typeof raw === "string" ? JSON.parse(raw) : raw || [];
+  let droppedCustom = false;
+  let recalculated = 0;
+  for (const draft of drafts) {
+    if (draft.method === "custom") {
+      droppedCustom = true;
+      continue;
+    }
+    await tx`
+      select guildops_v07.create_split_draft(
+        ${eventId}::uuid, ${draft.method}, ${Number(draft.budget_minor) || 0}::bigint, ${actorId}::uuid, '{}'::jsonb
+      )
+    `;
+    recalculated += 1;
+  }
+  return { ok: true, recalculated, droppedCustom };
 }
 
 function asGuild(row) {
@@ -413,6 +451,56 @@ export function createPostgresStore() {
           `;
         }
         return { ok: true, eventId: String(eventId), loot: recordedLoot, rosterOnly: onlyRoster };
+      });
+    },
+    async setRoster({ guildId, actorId, eventId, characterIds }) {
+      return asUser(actorId, async (tx) => setRosterTx(tx, { guildId, actorId, eventId, characterIds }));
+    },
+    async confirmRoster({ guildId, actorId, eventId }) {
+      return asUser(actorId, async (tx) => {
+        await tx`select guildops_v07.confirm_roster(${guildId}, ${actorId}::uuid, ${eventId}::uuid)`;
+        return { ok: true };
+      });
+    },
+    async proposeCandidate({ guildId, actorId, name, source, eventId }) {
+      return asUser(actorId, async (tx) => {
+        const rows = await tx`
+          select guildops_v07.propose_roster_candidate(
+            ${guildId}, ${actorId}::uuid, ${name || ""}, ${source === "screenshot" ? "screenshot" : "manual"},
+            ${eventId || null}::uuid
+          ) as id
+        `;
+        return { ok: true, id: Number(rows[0].id) };
+      });
+    },
+    async decideCandidate({ guildId, actorId, candidateId, approve }) {
+      return asUser(actorId, async (tx) => {
+        const rows = await tx`
+          select guildops_v07.decide_roster_candidate(
+            ${guildId}, ${actorId}::uuid, ${Number(candidateId)}::bigint, ${Boolean(approve)}
+          ) as character_id
+        `;
+        const characterId = rows[0]?.character_id ? String(rows[0].character_id) : null;
+        if (!approve || !characterId) return { ok: true, characterId: null };
+        const events = await tx`
+          select e.id
+          from guildops_v07.roster_candidates rc
+          join guildops_v07.events e on e.id = rc.event_id
+          where rc.id = ${Number(candidateId)}::bigint and e.roster_status = 'draft'
+        `;
+        if (!events.length) return { ok: true, characterId, addedToEvent: false };
+        const eventId = String(events[0].id);
+        const present = await tx`
+          select character_id from guildops_v07.participations
+          where event_id = ${eventId}::uuid and status = 'present'
+        `;
+        await setRosterTx(tx, {
+          guildId,
+          actorId,
+          eventId,
+          characterIds: [...present.map((row) => String(row.character_id)), characterId],
+        });
+        return { ok: true, characterId, addedToEvent: true };
       });
     },
     async getFaceState({ guildId, userId, role }) {

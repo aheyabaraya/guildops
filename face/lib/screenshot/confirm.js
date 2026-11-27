@@ -16,6 +16,28 @@ function knownCharacter(row, maps) {
   return null;
 }
 
+// A participation name that is not on the roster is never invented as a character.
+// It becomes a 신규 인원 후보 that only an operator can approve into the roster.
+function unknownName(row, maps) {
+  if (knownCharacter(row, maps)) return "";
+  const name = String(row?.name_guess || row?.text || "").trim();
+  return name.length >= 1 && name.length <= 40 ? name : "";
+}
+
+async function proposeUnknown({ store, guildId, actorId, eventId, names }) {
+  if (typeof store.proposeCandidate !== "function" || !eventId) return 0;
+  let count = 0;
+  for (const name of [...new Set(names)].slice(0, 50)) {
+    try {
+      await store.proposeCandidate({ guildId, actorId, name, source: "screenshot", eventId });
+      count += 1;
+    } catch {
+      /* exact same name already a member, or invalid: nothing to propose */
+    }
+  }
+  return count;
+}
+
 function saleOf(rows, fallback) {
   if (fallback != null && String(fallback) !== "") return String(fallback);
   let total = 0n;
@@ -70,6 +92,7 @@ export async function confirmRead({
   if (kind === "raid") {
     const participants = [];
     const loot = [];
+    const unknownNames = [];
     for (const row of list) {
       if (row?.row_kind === "loot") {
         const character = knownCharacter(row, maps);
@@ -87,6 +110,8 @@ export async function confirmRead({
       if (row?.row_kind !== "participation") continue;
       const character = knownCharacter(row, maps);
       if (character && !participants.includes(character.id)) participants.push(character.id);
+      const unknown = unknownName(row, maps);
+      if (unknown) unknownNames.push(unknown);
     }
     const attendance = await store.recordAttendance({
       guildId,
@@ -102,11 +127,19 @@ export async function confirmRead({
       splitPcts,
       loot,
     });
-    return finishConfirm({ store, guildId, actorId, kind, attendance, participants, loot });
+    const candidates = await proposeUnknown({
+      store,
+      guildId,
+      actorId,
+      eventId: attendance?.eventId,
+      names: unknownNames,
+    });
+    return finishConfirm({ store, guildId, actorId, kind, attendance, participants, loot, candidates });
   }
 
   const participants = [];
   const loot = [];
+  const unknownNames = [];
   for (const row of list) {
     if (kind === "loot") {
       const character = knownCharacter(row, maps);
@@ -123,6 +156,10 @@ export async function confirmRead({
     }
     const character = knownCharacter(row, maps);
     if (character && !participants.includes(character.id)) participants.push(character.id);
+    if (kind === "participation") {
+      const unknown = unknownName(row, maps);
+      if (unknown) unknownNames.push(unknown);
+    }
   }
 
   const attendance = await store.recordAttendance({
@@ -136,10 +173,17 @@ export async function confirmRead({
     splitPcts,
     loot,
   });
-  return finishConfirm({ store, guildId, actorId, kind, attendance, participants, loot });
+  const candidates = await proposeUnknown({
+    store,
+    guildId,
+    actorId,
+    eventId: attendance?.eventId,
+    names: unknownNames,
+  });
+  return finishConfirm({ store, guildId, actorId, kind, attendance, participants, loot, candidates });
 }
 
-async function finishConfirm({ store, guildId, actorId, kind, attendance, participants, loot }) {
+async function finishConfirm({ store, guildId, actorId, kind, attendance, participants, loot, candidates = 0 }) {
   const auto = await autoOpenGradedLoot({
     store,
     guildId,
@@ -152,6 +196,7 @@ async function finishConfirm({ store, guildId, actorId, kind, attendance, partic
     kind,
     ...attendance,
     participantCount: participants.length,
+    candidateCount: candidates,
     lootCount: loot.length,
     auctionOpened: auto.opened,
     auctionFailed: auto.failed,

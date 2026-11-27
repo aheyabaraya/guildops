@@ -8,6 +8,7 @@ export async function extrasFromStaff(payload, { store, guild } = {}) {
       runId: run.run_id,
       run_id: run.run_id,
       contentKind: run.content_kind === "siege" ? "siege" : "boss",
+      rosterStatus: run.roster_status === "draft" ? "draft" : "confirmed",
       status: run.state === "pending" ? "approved" : "draft",
       method: run.method,
       createdBy: run.created_by_me ? "me" : "other",

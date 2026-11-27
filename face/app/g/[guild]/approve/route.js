@@ -33,6 +33,14 @@ export async function POST(request, context) {
         notice: "same",
       });
     }
+    if (String(code).includes("roster_not_confirmed")) {
+      return redirectFace(request, guild, {
+        role: access.role,
+        area: "approve",
+        period: fields.period,
+        notice: "roster-not-confirmed",
+      });
+    }
     return redirectFace(request, guild, {
       role: access.role,
       area: "approve",

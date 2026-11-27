@@ -125,3 +125,146 @@ class FaceParticipationTest(NextFaceTest):
         self.assertNotIn("계산됨 · 승인 전", body)
         self.assertEqual(self._approve_count(), before)
         self.assertIn("합성 무보상", _chunk(self.get("/g/g-zeus?role=operator&area=guild&tab=raids&period=1d"), "raid-log"))
+
+
+def _event_block(page: str, name: str) -> tuple[str, str]:
+    """(event_id, details block) of the newest 명단 기록 row showing `name`."""
+    for match in re.finditer(r'<details class="roster-event"[^>]*id="roster-([^"]+)"', page):
+        block = page[match.start() : match.start() + 6000]
+        end = block.find("</details>")
+        block = block[: end if end > 0 else len(block)]
+        if name in block:
+            return match.group(1), block
+    return "", ""
+
+
+class FaceRosterStateTest(NextFaceTest):
+    """명단 draft/확정 and operator-approved new members (D84 ②)."""
+
+    def _staff_raids(self, role: str = "operator") -> str:
+        return self.get(f"/g/g-zeus?role={role}&area=guild&tab=raids&period=1d")
+
+    def _reward(self, name: str, names: list[str], sales=("45", "45")) -> None:
+        n = len(names)
+        self.post(
+            "/g/g-zeus/screenshot/confirm",
+            {
+                "role": "operator",
+                "kind": "raid",
+                "content_kind": "boss",
+                "row_kind": ["participation"] * n + ["loot", "loot"],
+                "row_text": names + ["synthetic-ring", "synthetic-gem"],
+                "row_name": names + ["", ""],
+                "row_sale": [""] * n + list(sales),
+                "row_grade": [""] * (n + 2),
+                "row_confidence": ["sure"] * (n + 2),
+                "split_method": "equal_split",
+                "boss_name": name,
+            },
+        )
+
+    def test_draft_roster_edit_then_confirm_locks(self):
+        self._reward("합성 명단 고치기", ["synthetic-alpha", "synthetic-bravo"])
+        event_id, block = _event_block(self._staff_raids(), "합성 명단 고치기")
+        self.assertTrue(event_id)
+        self.assertIn('data-roster="draft"', block)
+        self.assertIn("2명", block)
+        self.assertIn(f'id="roster-edit-{event_id}"', block)
+        desk = self.get("/g/g-zeus?role=approver&area=approve")
+        self.assertIn("명단 확정 전", desk)
+        body = self.post(
+            "/g/g-zeus/roster",
+            {
+                "role": "operator",
+                "action": "set",
+                "event_id": event_id,
+                "participant": ["c-alpha", "c-bravo", "c-charlie"],
+                "period": "1d",
+            },
+        )
+        self.assertIn("명단을 고쳤어요", body)
+        _, block = _event_block(self._staff_raids(), "합성 명단 고치기")
+        self.assertIn("3명", block)
+        self.assertIn("synthetic-charlie", block)
+        body = self.post(
+            "/g/g-zeus/roster", {"role": "operator", "action": "confirm", "event_id": event_id, "period": "1d"}
+        )
+        self.assertIn("명단을 확정했어요", body)
+        _, block = _event_block(self._staff_raids(), "합성 명단 고치기")
+        self.assertIn('data-roster="confirmed"', block)
+        self.assertNotIn("roster-edit-", block)
+        locked = self.post(
+            "/g/g-zeus/roster",
+            {"role": "operator", "action": "set", "event_id": event_id, "participant": ["c-alpha"], "period": "1d"},
+        )
+        self.assertIn("확정한 명단은 고칠 수 없어요", locked)
+        _, block = _event_block(self._staff_raids(), "합성 명단 고치기")
+        self.assertIn("3명", block)
+
+    def test_roster_actions_are_operator_only(self):
+        self._reward("합성 명단 권한", ["synthetic-alpha"])
+        event_id, _ = _event_block(self._staff_raids(), "합성 명단 권한")
+        for role in ("member", "approver"):
+            for action in ("set", "confirm"):
+                code, _ = self.post_status(
+                    "/g/g-zeus/roster",
+                    {"role": role, "action": action, "event_id": event_id, "participant": ["c-alpha"]},
+                )
+                self.assertEqual(code, 403, (role, action))
+        code, _ = self.post_status("/g/g-zeus/roster", {"role": "operator", "action": "drop_all"})
+        self.assertEqual(code, 400)
+
+    def test_new_member_needs_operator_approval(self):
+        self._reward("합성 신규", ["synthetic-alpha", "synthetic-newcomer"])
+        staff = self._staff_raids()
+        candidates = _chunk(staff, "roster-candidates")
+        self.assertIn("synthetic-newcomer", candidates)
+        self.assertIn("사진에서 읽음", candidates)
+        self.assertNotIn("synthetic-newcomer", self.get("/g/g-zeus?role=operator&area=guild&tab=roster"))
+        member = self.get("/g/g-zeus?role=member&area=guild&tab=raids&period=1d")
+        self.assertNotIn('id="roster-candidates"', member)
+        self.assertNotIn("synthetic-newcomer", member)
+        approver = self._staff_raids("approver")
+        self.assertIn("총무 승인 대기", _chunk(approver, "roster-candidates"))
+        self.assertNotIn('value="approve_candidate"', approver)
+        candidate_id = re.search(r'data-candidate="(\d+)"[\s\S]*?synthetic-newcomer', candidates)
+        self.assertIsNotNone(candidate_id)
+        cid = re.findall(r'data-candidate="(\d+)"', candidates)[0]
+        code, _ = self.post_status(
+            "/g/g-zeus/roster", {"role": "approver", "action": "approve_candidate", "candidate_id": cid}
+        )
+        self.assertEqual(code, 403)
+        self.assertNotIn("synthetic-newcomer", self.get("/g/g-zeus?role=operator&area=guild&tab=roster"))
+        body = self.post(
+            "/g/g-zeus/roster",
+            {"role": "operator", "action": "approve_candidate", "candidate_id": cid, "period": "1d"},
+        )
+        self.assertIn("신규 인원을 명단에 넣었어요", body)
+        self.assertIn("synthetic-newcomer", self.get("/g/g-zeus?role=operator&area=guild&tab=roster"))
+        _, block = _event_block(self._staff_raids(), "합성 신규")
+        self.assertIn("synthetic-newcomer", block)
+        self.assertIn("2명", block)
+
+    def test_manual_candidate_and_exact_name_guard(self):
+        body = self.post(
+            "/g/g-zeus/roster",
+            {"role": "approver", "action": "candidate", "candidate_name": "synthetic-walkin", "period": "1d"},
+        )
+        self.assertIn("신규 인원 후보로 올렸어요", body)
+        self.assertIn("synthetic-walkin", _chunk(self._staff_raids(), "roster-candidates"))
+        same = self.post(
+            "/g/g-zeus/roster",
+            {"role": "operator", "action": "candidate", "candidate_name": "synthetic-alpha", "period": "1d"},
+        )
+        self.assertIn("같은 이름이 이미 명단에 있어요", same)
+        code, _ = self.post_status(
+            "/g/g-zeus/roster", {"role": "member", "action": "candidate", "candidate_name": "synthetic-x"}
+        )
+        self.assertEqual(code, 403)
+        cid = re.findall(r'data-candidate="(\d+)"', _chunk(self._staff_raids(), "roster-candidates"))[-1]
+        body = self.post(
+            "/g/g-zeus/roster",
+            {"role": "operator", "action": "reject_candidate", "candidate_id": cid, "period": "1d"},
+        )
+        self.assertIn("신규 인원 후보를 뺐어요", body)
+        self.assertNotIn("synthetic-walkin", self.get("/g/g-zeus?role=operator&area=guild&tab=roster"))

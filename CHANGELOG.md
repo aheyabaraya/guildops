@@ -727,4 +727,5 @@ R04 점검의 높음 3건과 중간 대부분을 고쳤다. 초대는 확인 화
 
 - B1 공동 콘텐츠 보상(D84): 공성을 보탐과 같은 분류로 둔다. 보상 등록(이전 이름 보탐 기록)에 `보탐 | 공성` 선택(`content_kind`), 참여 기록·분배·승인 대기 줄에 글자 배지. 공성은 보탐과 같은 기록·초안·승인·원장 흐름과 같은 계산 경로이고 공성 전용 규칙을 만들지 않는다(계산 규칙은 D72·D80 그대로). SQL `schema/v07/023_content_kind.sql`(`events.content_kind`, `face_read` 재정의)은 저장소에만 두고 원격 적용하지 않았다. 스키마 검사는 공성 전용 규칙(`siege_source` 등)이 들어오면 실패한다. 테스트 `service.test_face_content_kind` 7개, JS 8개. 기계 버전은 올리지 않았다.
 - B1c 참여 기록(D84 ②): 같은 탭이 총무·승인자에게 `명단 기록`(행사별 참석 이름, 총무 `명단 기록하기`), 구성원에게 `참여 내역`(기간·전체 누적 참여, 행사별 참석/미체크)이다. 보상 없는 참여는 0원 초안 없이 명단만 남긴다. 계약 `guild_raids`에 `attended_me`·`roster`(총무·승인자만)·`summary`. 테스트 `service.test_face_participation` 5개, JS 6개. B1b(새 기록 → 시트 기록 탭)는 ax-agent 완료 뒤로 미뤘다(min).
+- B1d 명단 작성 중·확정과 신규 인원 승인: 명단은 작성 중일 때만 고치고(승인 전 초안 재계산) 확정 뒤 잠긴다. 승인은 확정된 명단의 분배만. 사진·직접 입력의 새 이름은 신규 인원 후보이고 총무 승인으로만 캐릭터가 된다. SQL `024_roster_states.sql`(원격 적용 안 함). B2 이후 SQL 번호를 하나씩 미루고 B6은 한 파일(`029`)로 합쳤다. 테스트 JS 6개, Python 4개, 스키마 검사 4개.
 - 갈래 A 인계 문서의 연결 계약에 B가 정의할 표 열(`ingest_files`, `ingest_jobs`, `ingest_issues`, `service_bindings`, `service_binding_items`)과 SQL 번호(B 023–029, A 030–039)를 적었다.

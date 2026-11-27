@@ -70,6 +70,9 @@ export function RaidArea({ guild, role, people, extras }) {
             <p id="auction-open-failed">{`경매를 열지 못한 아이템 ${Number(extras.auctionFailed)}개`}</p>
           ) : null}
           <p className="raid-wizard-hint">다른 승인자가 승인하면 은행에 반영돼요</p>
+          <p id="roster-confirm-hint">
+            승인 전에 <a href={faceHref(guild, { role, area: "guild", tab: "raids", period })}>명단 기록</a>에서 명단을 확정해요
+          </p>
           <p>
             <a href={faceHref(guild, { role, area: "raid", period })}>새 사진 올리기</a>
           </p>
@@ -243,7 +246,9 @@ function ApproveEvidence({ run }) {
 
 export function ApproveArea({ guild, extras }) {
   const pending = extras?.pendingRuns || [];
-  const current = pending[pending.length - 1];
+  // Select the newest run whose roster is confirmed; unconfirmed rosters cannot be approved.
+  const approvable = pending.filter((run) => run.rosterStatus !== "draft");
+  const current = approvable[approvable.length - 1] || pending[pending.length - 1];
   return (
     <section id="approve-desk" className="card approve-desk">
       <PageHeader title="반영 대기" description="초안을 만든 사람은 승인할 수 없어요" />
@@ -252,6 +257,7 @@ export function ApproveArea({ guild, extras }) {
           {pending.map((run) => {
             const selected = runIdOf(run) === runIdOf(current);
             const draft = run.status === "approved" ? "승인됨" : "승인 전";
+            const rosterNote = run.rosterStatus === "draft" ? " · 명단 확정 전" : "";
             return (
               <li
                 key={runIdOf(run)}
@@ -264,9 +270,13 @@ export function ApproveArea({ guild, extras }) {
                       <KindBadge kind={run.contentKind || "boss"} />
                       {bossOf(run)}
                     </strong>
-                    <div className="dim">{`상태 초안 · ${draft}`}</div>
+                    <div className="dim">{`상태 초안 · ${draft}${rosterNote}`}</div>
                   </div>
-                  {selected ? (
+                  {selected && run.rosterStatus === "draft" ? (
+                    <span className="dim" id="approve-roster-draft">
+                      명단 확정 전이라 승인할 수 없어요
+                    </span>
+                  ) : selected ? (
                     <form method="post" action={`/g/${guild}/approve`}>
                       <input type="hidden" name="role" value="approver" />
                       <input type="hidden" name="actor" value={ACTOR.approver} />

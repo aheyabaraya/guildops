@@ -21,7 +21,7 @@
 - 목록 밖 slot·feature는 그리지 않고 `unplaced` 개수로 센다(조용히 새 화면을 만들지 않는다).
 
 ## 작업 A — 저장 (SQL·로컬 SQLite·적재 진입점)
-1. `schema/v07/025_service_binding.sql`(새 파일만, 원격 적용 안 함):
+1. `schema/v07/026_service_binding.sql`(새 파일만, 원격 적용 안 함):
    - `service_bindings`: `id uuid pk`, `guild_id uuid`, `definition_id uuid`(복합 FK → `calc_definitions(guild_id,id)`), `binding_hash text`, `binding_json text`, `confirmed_by text not null`, `confirmed_at timestamptz not null`, `unique(guild_id, binding_hash)`, `unique(guild_id,id)`.
    - `service_binding_items`: `id bigint identity`, `guild_id`, `binding_id`(복합 FK), `item_id text`, `tab text`, `r1 int, c1 int, r2 int, c2 int`(칸 주소를 쓰는 쪽이 풀어 넣는다, 1부터), `decision text check in ('keep','combine')`(버림·미정은 넣지 않는다), `slot text null`, `feature text null`, `part text null`, `screen text not null`, `member_visible boolean not null`. `unique(binding_id,item_id,r1,c1)`.
    - 둘 다 RLS. 원본 칸 표(`calc_inputs`/`calc_results`) 규칙(022: 총무·승인자만 직접 읽기)은 그대로 둔다.

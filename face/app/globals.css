@@ -618,6 +618,13 @@ h2 { font-size: 13px; margin: 0; font-weight: 650; }
   font-size: 13px;
 }
 .roster-record { margin: 0 0 12px; }
+.roster-edit { display: grid; gap: 8px; padding: 0 12px 12px; }
+.roster-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.roster-candidates { margin: 0 0 12px; display: grid; gap: 8px; }
+.candidate-list { list-style: none; margin: 0; padding: 0; }
+.candidate-actions { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.candidate-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.candidate-form label { display: flex; flex-direction: column; gap: 4px; }
 .roster-record > summary {
   cursor: pointer;
   min-height: 44px;

@@ -16,7 +16,7 @@
   - 총무·승인자: 길드 전체. `splits`에 초안은 `상태` 열로 구분(`반영됨`/`계산됨`).
   - 열(한국어 머리글): participation `날짜,콘텐츠,보스,캐릭터,참여`; splits `날짜,콘텐츠,보스,분배 방식,캐릭터,금액,상태`; ledger `날짜,종류,캐릭터,금액,확인`; balances `캐릭터,잔액,요청 중 출금`. 콘텐츠는 B1 `보탐`/`공성`.
   - 응답 헤더: `Content-Type: text/csv; charset=utf-8`, `Content-Disposition: attachment; filename="..."`, `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`.
-  - 데이터는 스토어 메서드 `exportRows({guild, userId, role, kind, period})`(픽스처·포스트그레스 각각, 포스트그레스는 새 SQL 함수 `export_rows(p_guild,p_actor,p_kind,p_period) returns jsonb`를 `schema/v07/027_export.sql`에 — 역할에 따라 거르는 일은 SQL 안에서, `app.user_id` 확인).
+  - 데이터는 스토어 메서드 `exportRows({guild, userId, role, kind, period})`(픽스처·포스트그레스 각각, 포스트그레스는 새 SQL 함수 `export_rows(p_guild,p_actor,p_kind,p_period) returns jsonb`를 `schema/v07/028_export.sql`에 — 역할에 따라 거르는 일은 SQL 안에서, `app.user_id` 확인).
   - 한 번에 최대 5000줄, 넘으면 마지막 줄 대신 응답 헤더 `X-Truncated: 1`과 화면 안내.
 - 화면: 길드관리 `참여 기록` 탭, 은행 `정산 내역`·`입출금`·`개인 은행` 탭 머리에 작은 링크 `CSV 내려받기`(`class="export-link"`, `download` 속성, 현재 기간 유지). 레이아웃 고정, 새 토큰 없음.
 

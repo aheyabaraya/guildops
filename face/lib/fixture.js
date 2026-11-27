@@ -123,6 +123,15 @@ export const REVIEWS = [
 
 export const NOTICES = {
   "roster-saved": "명단을 기록했어요. 보상이 없어서 분배 초안은 만들지 않았어요.",
+  "roster-updated": "명단을 고쳤어요. 승인 전 분배 초안은 같은 방식으로 다시 계산했어요.",
+  "roster-updated-custom": "명단을 고쳤어요. 비율 분배 초안은 비율을 다시 적어야 해서 지웠어요.",
+  "roster-confirmed": "명단을 확정했어요. 확정한 명단은 고치지 않아요.",
+  "roster-locked": "확정한 명단은 고칠 수 없어요.",
+  "roster-not-confirmed": "명단을 확정하기 전에는 승인할 수 없어요.",
+  "candidate-added": "신규 인원 후보로 올렸어요. 총무가 승인하면 명단에 들어가요.",
+  "candidate-member": "같은 이름이 이미 명단에 있어요.",
+  "candidate-approved": "신규 인원을 명단에 넣었어요.",
+  "candidate-rejected": "신규 인원 후보를 뺐어요.",
   same: "초안을 만든 사람은 승인할 수 없어요. 상태는 초안이에요.",
   held: "초안은 그대로예요. 원장에는 넣지 않아요. 게시는 은행 반영이 아니에요.",
   "sheet-closed": "이 면은 시트를 열지 않아요. 변환은 로컬 적재가 해요.",

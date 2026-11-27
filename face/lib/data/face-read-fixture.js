@@ -62,6 +62,12 @@ function failPayload({ status, area, tab, period }) {
   };
 }
 
+function rosterStatusOf(store, run) {
+  if (!run?.eventId) return "confirmed";
+  const event = (store.state.attendance || []).find((row) => row.id === run.eventId);
+  return event?.rosterStatus === "draft" ? "draft" : "confirmed";
+}
+
 function buildStaff(store, { guildId, role, userId }) {
   if (role !== "operator" && role !== "approver") return null;
   const policy = store.state.policies[guildId] || { splitMethod: "equal_split" };
@@ -73,6 +79,7 @@ function buildStaff(store, { guildId, role, userId }) {
       date: "2026-11-23",
       boss: row.event || "침공",
       content_kind: row.contentKind === "siege" ? "siege" : "boss",
+      roster_status: rosterStatusOf(store, row),
       method: row.method || policy.splitMethod || "equal_split",
       state: row.status === "approved" ? "pending" : "calculated",
       total_minor: Number(row.budget) || 0,
@@ -210,6 +217,21 @@ function buildHome(store, { guildId, characterId, period }) {
 
 function buildGuildRoster(store, { guildId, period }) {
   const of = period === "1d" ? 1 : period === "30d" ? 30 : 7;
+  // Characters added later (operator-approved new members) follow the static synthetic rows.
+  const listed = new Set(ROSTER.map((row) => row.id));
+  const added = DISPLAY_GUILDS.has(guildId)
+    ? store.state.characters
+        .filter((row) => row.guildId === guildId && !listed.has(row.id))
+        .map((row) => ({
+          character_id: row.id,
+          name: row.name,
+          class: null,
+          role: null,
+          power: null,
+          attend_n: 0,
+          attend_of: of,
+        }))
+    : [];
   const rows = DISPLAY_GUILDS.has(guildId)
     ? ROSTER.map((row) => {
         const rate = parseRate(row.rate);
@@ -234,7 +256,7 @@ function buildGuildRoster(store, { guildId, period }) {
           attend_n: 0,
           attend_of: of,
         }));
-  return { kind: "guild_roster", rows };
+  return { kind: "guild_roster", rows: [...rows, ...added] };
 }
 
 // The fixture runs on a frozen calendar (PERIODS ends 2026-11-23). Events recorded
@@ -251,6 +273,7 @@ function raidEvents(store, guildId) {
       date: FIXTURE_TODAY,
       boss: row.boss || "침공",
       content_kind: row.contentKind === "siege" ? "siege" : "boss",
+      roster_status: row.rosterStatus === "confirmed" ? "confirmed" : "draft",
       roster: (row.participants || []).map(String),
     }));
   const history = DISPLAY_GUILDS.has(guildId)
@@ -259,6 +282,7 @@ function raidEvents(store, guildId) {
         date: row.date,
         boss: row.event,
         content_kind: row.kind === "siege" ? "siege" : "boss",
+        roster_status: "confirmed",
         roster: row.roster || [],
       }))
     : [];
@@ -275,6 +299,7 @@ function buildGuildRaids(store, { guildId, period, role, characterId }) {
     date: row.date,
     boss: row.boss,
     content_kind: row.content_kind,
+    roster_status: row.roster_status,
     attendees: row.roster.length,
     attended_me: mine(row),
     roster: staff
@@ -284,9 +309,22 @@ function buildGuildRaids(store, { guildId, period, role, characterId }) {
         }))
       : null,
   }));
+  const candidates = staff
+    ? (store.state.rosterCandidates || [])
+        .filter((row) => row.guildId === guildId && row.status === "pending")
+        .slice(0, 100)
+        .map((row) => ({
+          candidate_id: Number(row.id),
+          name: row.name,
+          source: row.source,
+          event_id: row.eventId ? String(row.eventId) : null,
+          proposed_at: FIXTURE_TODAY,
+        }))
+    : null;
   return {
     kind: "guild_raids",
     rows,
+    candidates,
     summary: {
       events: inRange.length,
       attended_me: characterId ? inRange.filter((row) => mine(row)).length : null,
