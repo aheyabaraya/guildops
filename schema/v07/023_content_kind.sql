@@ -23,7 +23,9 @@ end
 $$;
 
 -- face_read: 019 body with content_kind on guild raids rows, bank split rows,
--- and staff pending runs. Same signature, same grants.
+-- and staff pending runs. The guild raids tab is 명단 기록 for staff (roster names
+-- per event) and 참여 내역 for members (own attendance, period and all-time counts).
+-- Same signature, same grants.
 create or replace function guildops_v07.face_read(
   p_token_hash bytea,
   p_guild text,
@@ -457,7 +459,27 @@ begin
               from participations p
               where p.event_id = e.id
                 and p.status = 'present'
-            )
+            ),
+            'attended_me', case
+              when v_me_id is null then null
+              else exists (
+                select 1 from participations p
+                where p.event_id = e.id
+                  and p.character_id = v_me_id
+                  and p.status = 'present'
+              )
+            end,
+            -- roster names: operator/approver only (명단 기록). Members get null.
+            'roster', case
+              when v_role in ('operator', 'approver') then coalesce((
+                select jsonb_agg(jsonb_build_object('character_id', c.id::text, 'name', c.name) order by c.name)
+                from participations p
+                join characters c on c.id = p.character_id and c.guild_id = p.guild_id
+                where p.event_id = e.id
+                  and p.status = 'present'
+              ), '[]'::jsonb)
+              else null
+            end
           ) as rec
           from events e
           where e.guild_id = v_guild
@@ -465,7 +487,35 @@ begin
           order by e.happened_at desc, e.id
           limit 100
         ) x
-      ), '[]'::jsonb)
+      ), '[]'::jsonb),
+      -- 참여 내역 summary: this period and all time. Counts only.
+      'summary', jsonb_build_object(
+        'events', (
+          select count(*)::int from events e
+          where e.guild_id = v_guild
+            and e.happened_at >= v_from and e.happened_at < v_to
+        ),
+        'attended_me', case when v_me_id is null then null else (
+          select count(*)::int
+          from events e
+          join participations p on p.event_id = e.id
+          where e.guild_id = v_guild
+            and e.happened_at >= v_from and e.happened_at < v_to
+            and p.character_id = v_me_id
+            and p.status = 'present'
+        ) end,
+        'events_all', (
+          select count(*)::int from events e where e.guild_id = v_guild
+        ),
+        'attended_me_all', case when v_me_id is null then null else (
+          select count(*)::int
+          from events e
+          join participations p on p.event_id = e.id
+          where e.guild_id = v_guild
+            and p.character_id = v_me_id
+            and p.status = 'present'
+        ) end
+      )
     );
   elsif v_area = 'guild' and v_tab = 'contribution' then
     v_data := jsonb_build_object(

@@ -244,7 +244,7 @@ flowchart LR
 
 ## 3차 갈래 B — 공동 콘텐츠 보상 (D84)
 
-보상 등록 화면의 `content_kind`(`boss`|`siege`) → `screenshot/confirm` 또는 `tonight` 경로가 값 검사(목록 밖 400) → 스토어 `recordAttendance`가 `events.content_kind`에 저장 → 분배 초안은 보탐과 같은 경로 → `face_read`가 참여 기록·분배·승인 대기 줄에 `content_kind`를 싣는다(`schema/v07/023_content_kind.sql`, 원격 적용 안 함). 새 기록을 길드 계산 정의의 기록 탭 입력 칸에 써서 엔진이 계산하게 하는 연결은 아직 없다(다음 B1b).
+보상 등록 화면의 `content_kind`(`boss`|`siege`) → `screenshot/confirm` 또는 `tonight` 경로가 값 검사(목록 밖 400) → 스토어 `recordAttendance`가 `events.content_kind`에 저장 → 분배 초안은 보탐과 같은 경로 → `face_read`가 참여 기록·분배·승인 대기 줄에 `content_kind`를 싣는다(`schema/v07/023_content_kind.sql`, 원격 적용 안 함). 참여 탭은 같은 `face_read` 응답에 행별 `attended_me`, 총무·승인자만 `roster`, `summary`(기간·전체 개수)를 싣고 화면이 역할에 따라 `명단 기록`/`참여 내역`으로 그린다. `POST /roster`는 `recordAttendance(rosterOnly)`로 이벤트·참여만 쓴다. 새 기록을 길드 계산 정의의 기록 탭 입력 칸에 써서 엔진이 계산하게 하는 연결은 아직 없다(B1b, ax-agent 완료 뒤).
 
 ## v0.7 목표 흐름
 

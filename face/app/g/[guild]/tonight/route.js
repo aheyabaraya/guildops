@@ -9,7 +9,7 @@ export async function POST(request, context) {
   const { access, fields } = gated;
   const contentKind = parseContentKind(fields.content_kind);
   if (!contentKind) return badRequestResponse("보탐 또는 공성만 고를 수 있어요.");
-  await access.store.recordAttendance({
+  const recorded = await access.store.recordAttendance({
     guildId: guild,
     actorId: access.session?.userId,
     boss: fields.boss_name,
@@ -20,6 +20,15 @@ export async function POST(request, context) {
     splitPcts: fields.split_pcts,
   });
   await invalidateGuild(guild);
+  if (recorded?.rosterOnly) {
+    return redirectFace(request, guild, {
+      role: access.role,
+      area: "guild",
+      tab: "raids",
+      period: fields.period,
+      notice: "roster-saved",
+    });
+  }
   return redirectFace(request, guild, {
     role: access.role,
     area: "raid",

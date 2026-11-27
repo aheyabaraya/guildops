@@ -7,7 +7,7 @@ import { emptyTotals, periodWindow, usageRowsFromRows, usageTotalsFromRows } fro
 import { intakePostgresMethods } from "./intake-postgres.js";
 import { bidsPostgresMethods } from "./bids-postgres.js";
 import { bumpSqlStatements } from "./timing.js";
-import { contentKindError, parseContentKind } from "../content-kind.js";
+import { contentKindError, isRosterOnly, parseContentKind } from "../content-kind.js";
 
 export const sqlCalls = new AsyncLocalStorage();
 
@@ -334,9 +334,21 @@ export function createPostgresStore() {
         return { ok: true, id: Number(rows[0].id), characterId, value: Number(value) };
       });
     },
-    async recordAttendance({ guildId, actorId, boss, contentKind, participants, saleMinor, splitMethod, splitPcts, loot }) {
+    async recordAttendance({
+      guildId,
+      actorId,
+      boss,
+      contentKind,
+      participants,
+      saleMinor,
+      splitMethod,
+      splitPcts,
+      loot,
+      rosterOnly,
+    }) {
       const kind = parseContentKind(contentKind);
       if (!kind) throw contentKindError();
+      const onlyRoster = isRosterOnly({ rosterOnly, loot, saleMinor });
       return asUser(actorId, async (tx) => {
         const eventRows = await tx`
           insert into guildops_v07.events (guild_id, boss, content_kind, happened_at)
@@ -378,7 +390,7 @@ export function createPostgresStore() {
             characterId: item.characterId || null,
           });
         }
-        if (ids.length) {
+        if (ids.length && !onlyRoster) {
           const method = splitMethod || "equal_split";
           const extra =
             method === "custom"
@@ -400,7 +412,7 @@ export function createPostgresStore() {
             )
           `;
         }
-        return { ok: true, eventId: String(eventId), loot: recordedLoot };
+        return { ok: true, eventId: String(eventId), loot: recordedLoot, rosterOnly: onlyRoster };
       });
     },
     async getFaceState({ guildId, userId, role }) {

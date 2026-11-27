@@ -23,3 +23,17 @@ export function contentKindError() {
   err.code = "content_kind_unknown";
   return err;
 }
+
+// 명단 기록: participation with no reward (no items, sale empty or 0) records the
+// event and roster only. It never becomes a zero-amount settlement draft.
+export function isRosterOnly({ rosterOnly, loot, saleMinor } = {}) {
+  if (rosterOnly) return true;
+  if (Array.isArray(loot) && loot.length) return false;
+  const raw = String(saleMinor ?? "").trim();
+  if (raw === "") return true;
+  try {
+    return BigInt(raw) === 0n;
+  } catch {
+    return false;
+  }
+}

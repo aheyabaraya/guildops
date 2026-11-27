@@ -8,7 +8,7 @@ import { usageRowsFromRows, usageTotalsFromRows } from "./usage-query.js";
 import USAGE_FIXTURE from "./usage-fixture.json" with { type: "json" };
 import { intakeFixtureMethods } from "./intake-fixture.js";
 import { bidsFixtureMethods } from "./bids-fixture.js";
-import { contentKindError, parseContentKind } from "../content-kind.js";
+import { contentKindError, isRosterOnly, parseContentKind } from "../content-kind.js";
 
 export const DEMO = "g-demo";
 export const ADMIN_USER = "u-admin";
@@ -205,7 +205,18 @@ export function createFixtureStore() {
       bump();
       return { ok: true, ...row };
     },
-    async recordAttendance({ guildId, actorId, boss, contentKind, participants, saleMinor, splitMethod, splitPcts, loot }) {
+    async recordAttendance({
+      guildId,
+      actorId,
+      boss,
+      contentKind,
+      participants,
+      saleMinor,
+      splitMethod,
+      splitPcts,
+      loot,
+      rosterOnly,
+    }) {
       const kind = parseContentKind(contentKind);
       if (!kind) throw contentKindError();
       const ids = Array.isArray(participants) ? participants.slice() : [];
@@ -251,6 +262,10 @@ export function createFixtureStore() {
         recordedLoot.push(recorded);
       }
       if (!ids.length) return { ok: true, eventId, loot: recordedLoot };
+      if (isRosterOnly({ rosterOnly, loot, saleMinor })) {
+        bump();
+        return { ok: true, eventId, loot: recordedLoot, rosterOnly: true };
+      }
       const method = splitMethod || state.policies[guildId]?.splitMethod || "equal_split";
       const budget = BigInt(String(saleMinor || "0") || "0");
       let result;

@@ -75,6 +75,7 @@
 | R67 | 시트에서 가져온 모든 항목은 살림·조합·버림·미정 중 정확히 하나다. 돈 사슬·돈 후보는 버릴 수 없다. 모델은 머리글만 받고(D81) 입력은 노드·작업 단위 렌더로만 만들며, 출력은 스키마로 강제하고 사후 검증으로 다시 거른다. 모델 실패는 종료 코드 1로 드러난다. 미정이 남으면 확인을 받지 않는다. | `python3 -m service.triage`, `python3 ax-agent/context_for_node.py --work-unit --render`, `service.test_triage` |
 | R68 | 정지점 확인 화면은 `127.0.0.1`에만 바인드하고 일회 토큰 없는 요청을 거절한다. 서버는 화면을 믿지 않고 수정마다 다시 검사한다. 미정이 있거나 엄격 관문이 실패하면 확정을 거절하고, 오래된 패킷 해시와 두 번째 확정도 거절한다. 확정은 수정 기록(이전→이후, 확인자, 시각)을 남긴다. | `python3 -m service.packet`, `service.test_packet` |
 | R70 | 공동 콘텐츠 보상은 보탐(`boss`)과 공성(`siege`) 두 종류이고 같은 흐름·같은 계산 경로다(D84). 종류가 없으면 보탐, 목록 밖이면 기록·초안 없이 400이다. 같은 참여·내판가면 보탐과 공성의 초안 금액이 같다. 화면 계약의 참여 기록·분배·승인 대기 줄은 `content_kind`를 반드시 가진다. | `face/lib/content-kind.js`, `POST /g/[guild]/screenshot/confirm`, `POST /g/[guild]/tonight`, `schema/v07/023_content_kind.sql`, `service.test_face_content_kind` |
+| R71 | 참여 탭은 총무·승인자에게 `명단 기록`, 구성원에게 `참여 내역`이다. 구성원 응답에는 다른 구성원 이름(`roster`)이 없고 자기 참석과 기간·전체 누적 개수만 있다. 명단 기록 POST는 총무만, 명단 밖 캐릭터·빈 참석자·목록 밖 종류는 400이다. 보상 없는 참여는 분배 초안을 만들지 않는다. | `face/features/guild/participation.js`, `POST /g/[guild]/roster`, `isRosterOnly`, `service.test_face_participation` |
 | R69 | 모델에 보내는 실제 시트 글(머리글·탭 이름)은 허용 어휘 토큰만 원문으로 가고 나머지는 `[가림]`이며, 모델은 불투명 id만 받는다. 정지점 검토는 에이전트 검토 파일로 적용하고, 변경 하나라도 서버 검증에 실패하면 아무것도 적용하지 않는다. | `service/triage_headers.py`, `service/triage_vocab.py`, `python3 -m service.packet apply-review`, `service.test_triage`, `service.test_packet` |
 
 ### 화면 스타일

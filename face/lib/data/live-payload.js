@@ -19,15 +19,26 @@ function raidState(row) {
 export function liveAreaData(frame, view) {
   const model = liveModel(frame, view);
   if (view.area === "guild" && view.tab === "raids") {
+    // The local frame carries only the viewer's own mark per event, no per-event roster.
+    const raids = model.raids || [];
+    const attended = raids.filter((row) => row.attend === "참석").length;
     return {
       kind: "guild_raids",
-      rows: (model.raids || []).map((row, index) => ({
+      rows: raids.map((row, index) => ({
         event_id: `live-raid-${index}`,
         date: row.date || "",
         boss: row.event,
         content_kind: liveContentKind(row.event),
         attendees: row.attend === "참석" ? 1 : 0,
+        attended_me: row.attend === "참석",
+        roster: null,
       })),
+      summary: {
+        events: raids.length,
+        attended_me: attended,
+        events_all: raids.length,
+        attended_me_all: attended,
+      },
     };
   }
   if (view.area === "guild" && view.tab === "contribution") {

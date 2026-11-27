@@ -237,17 +237,63 @@ function buildGuildRoster(store, { guildId, period }) {
   return { kind: "guild_roster", rows };
 }
 
-function buildGuildRaids({ guildId, period }) {
-  const rows = DISPLAY_GUILDS.has(guildId)
-    ? HISTORY.filter((row) => inPeriod(row.date, period)).map((row, index) => ({
+// The fixture runs on a frozen calendar (PERIODS ends 2026-11-23). Events recorded
+// during a fixture session are dated on that last day so every period shows them.
+const FIXTURE_TODAY = PERIODS["1d"].end;
+
+function raidEvents(store, guildId) {
+  const recorded = (store.state.attendance || [])
+    .filter((row) => row.guildId === guildId)
+    .slice()
+    .reverse()
+    .map((row) => ({
+      event_id: String(row.id),
+      date: FIXTURE_TODAY,
+      boss: row.boss || "침공",
+      content_kind: row.contentKind === "siege" ? "siege" : "boss",
+      roster: (row.participants || []).map(String),
+    }));
+  const history = DISPLAY_GUILDS.has(guildId)
+    ? HISTORY.map((row, index) => ({
         event_id: `evt-${row.date}-${index}`,
         date: row.date,
         boss: row.event,
         content_kind: row.kind === "siege" ? "siege" : "boss",
-        attendees: row.attend === "참석" ? 1 : 0,
+        roster: row.roster || [],
       }))
     : [];
-  return { kind: "guild_raids", rows };
+  return [...recorded, ...history];
+}
+
+function buildGuildRaids(store, { guildId, period, role, characterId }) {
+  const staff = role === "operator" || role === "approver";
+  const all = raidEvents(store, guildId);
+  const inRange = all.filter((row) => inPeriod(row.date, period));
+  const mine = (row) => (characterId ? row.roster.includes(String(characterId)) : null);
+  const rows = inRange.map((row) => ({
+    event_id: row.event_id,
+    date: row.date,
+    boss: row.boss,
+    content_kind: row.content_kind,
+    attendees: row.roster.length,
+    attended_me: mine(row),
+    roster: staff
+      ? row.roster.map((id) => ({
+          character_id: id,
+          name: store.state.characters.find((item) => item.id === id)?.name || "이름 없음",
+        }))
+      : null,
+  }));
+  return {
+    kind: "guild_raids",
+    rows,
+    summary: {
+      events: inRange.length,
+      attended_me: characterId ? inRange.filter((row) => mine(row)).length : null,
+      events_all: all.length,
+      attended_me_all: characterId ? all.filter((row) => mine(row)).length : null,
+    },
+  };
 }
 
 function buildGuildContribution({ guildId, period }) {
@@ -393,7 +439,14 @@ export async function buildFixtureFaceRead(store, opts = {}) {
   }
   const { area, tab } = requested;
   let data;
-  if (area === "guild" && tab === "raids") data = buildGuildRaids({ guildId: opts.guild, period });
+  if (area === "guild" && tab === "raids") {
+    data = buildGuildRaids(store, {
+      guildId: opts.guild,
+      period,
+      role: resolved.role,
+      characterId: resolved.characterId,
+    });
+  }
   else if (area === "guild" && tab === "contribution") data = buildGuildContribution({ guildId: opts.guild, period });
   else if (area === "guild" && tab === "source") data = buildGuildSource({ guildId: opts.guild });
   else if (area === "guild") data = buildGuildRoster(store, { guildId: opts.guild, period });

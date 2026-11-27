@@ -410,6 +410,13 @@ $$;
         sql = self._content_kind_sql().replace("'content_kind', e.content_kind,", "")
         self.assertIn("content_kind_face_read_fields_missing", self.mod.content_kind_reasons(sql))
 
+    def test_participation_roster_for_members_is_rejected(self):
+        sql = self._content_kind_sql().replace(
+            "when v_role in ('operator', 'approver') then coalesce((\n                select jsonb_agg(jsonb_build_object('character_id', c.id::text, 'name', c.name)",
+            "when true then coalesce((\n                select jsonb_agg(jsonb_build_object('character_id', c.id::text, 'name', c.name)",
+        )
+        self.assertIn("participation_roster_not_staff_only", self.mod.content_kind_reasons(sql))
+
     def test_insert_session_execute_grant_to_app_is_rejected(self):
         sql = HEADER + """
 grant execute on function guildops_v07.insert_session(uuid, bytea, text, timestamptz) to guildops_app;

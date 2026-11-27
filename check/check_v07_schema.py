@@ -886,6 +886,14 @@ def content_kind_reasons(sql: str) -> list[str]:
         text = blocks[-1][2]
         if len(re.findall(r"\be\.content_kind\b", text)) < 3:
             reasons.append("content_kind_face_read_fields_missing")
+        # 명단 기록 roster names are staff-only; members get null.
+        if not re.search(
+            r"'roster'\s*,\s*case\s+when\s+v_role\s+in\s*\(\s*'operator'\s*,\s*'approver'\s*\)\s+then"
+            r"[\s\S]{0,400}?c\.name[\s\S]{0,600}?else\s+null\s+end",
+            body,
+            re.IGNORECASE,
+        ):
+            reasons.append("participation_roster_not_staff_only")
     if not re.search(
         r"grant\s+execute\s+on\s+function\s+guildops_v07\.face_read\s*\([^)]*\)\s+to\s+guildops_app",
         body,

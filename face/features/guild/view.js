@@ -1,11 +1,9 @@
 import { SourceTabs } from "../../components/SourceTabs";
 import { DataTable } from "../../components/ui/DataTable";
-import { EmptyState } from "../../components/ui/EmptyState";
-import { KindBadge } from "../../components/ui/KindBadge";
 import { PageHeader } from "../../components/ui/PageHeader";
-import { StatusLabel } from "../../components/ui/StatusLabel";
 import { publicRosterRows } from "../../lib/roster-filter";
-import { GUILD_TABS } from "../../lib/query";
+import { PERIODS, guildTabsFor } from "../../lib/query";
+import { MemberParticipation, StaffRoster } from "./participation";
 import { TabNav } from "../shell/TabNav";
 import { RosterTable } from "./client/RosterSort";
 
@@ -18,31 +16,22 @@ function sourceTabList(tabs) {
   }));
 }
 
-export function GuildArea({ guild, state, data, tab }) {
+export function GuildArea({ guild, role, state, data, tab, people }) {
   const sourceTabs = sourceTabList(data.tabs);
+  const staff = role === "operator" || role === "approver";
+  const periodLabel = PERIODS[state?.period]?.label || "7일";
   return (
     <section>
       <PageHeader title="길드관리" description="정렬은 보기만 바꿔요. 금액은 바뀌지 않아요." />
       <div className="card">
-        <TabNav guild={guild} state={state} tabs={GUILD_TABS} current={tab} />
+        <TabNav guild={guild} state={state} tabs={guildTabsFor(role)} current={tab} />
         {tab === "roster" ? <RosterTable rows={publicRosterRows(data.rows)} sort={state.sort} /> : null}
         {tab === "raids" ? (
-          <div id="raid-log">
-            {(data.rows || []).length ? (
-              data.rows.map((row) => (
-                <div className="row" key={row.event_id}>
-                  <span className="dim">{row.date}</span>
-                  <span className="main">
-                    <KindBadge kind={row.content_kind} />
-                    {row.boss}
-                  </span>
-                  <StatusLabel status="반영됨">{row.attendees}명</StatusLabel>
-                </div>
-              ))
-            ) : (
-              <EmptyState>참여 기록이 아직 없어요.</EmptyState>
-            )}
-          </div>
+          staff ? (
+            <StaffRoster guild={guild} role={role} state={state} data={data} people={people} periodLabel={periodLabel} />
+          ) : (
+            <MemberParticipation data={data} periodLabel={periodLabel} />
+          )
         ) : null}
         {tab === "contribution" ? (
           <DataTable

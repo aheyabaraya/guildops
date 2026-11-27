@@ -53,6 +53,7 @@ export const HISTORY = [
   {
     event: "일 침공",
     date: "2026-11-23",
+    roster: ["c-alpha", "c-bravo", "c-charlie"],
     share: "33",
     attend: "참석",
     status: "반영됨",
@@ -62,6 +63,7 @@ export const HISTORY = [
     event: "목 공성",
     kind: "siege",
     date: "2026-11-20",
+    roster: ["c-bravo", "c-charlie"],
     share: "—",
     attend: "미체크",
     status: "계산됨",
@@ -70,6 +72,7 @@ export const HISTORY = [
   {
     event: "월 침공",
     date: "2026-11-17",
+    roster: ["c-alpha", "c-bravo"],
     share: "—",
     attend: "참석",
     status: "승인 대기",
@@ -78,6 +81,7 @@ export const HISTORY = [
   {
     event: "10월 침공",
     date: "2026-10-26",
+    roster: ["c-alpha", "c-charlie"],
     share: "—",
     attend: "참석",
     status: "반영됨",
@@ -118,6 +122,7 @@ export const REVIEWS = [
 ];
 
 export const NOTICES = {
+  "roster-saved": "명단을 기록했어요. 보상이 없어서 분배 초안은 만들지 않았어요.",
   same: "초안을 만든 사람은 승인할 수 없어요. 상태는 초안이에요.",
   held: "초안은 그대로예요. 원장에는 넣지 않아요. 게시는 은행 반영이 아니에요.",
   "sheet-closed": "이 면은 시트를 열지 않아요. 변환은 로컬 적재가 해요.",

@@ -489,7 +489,8 @@
       "additionalProperties": false,
       "required": [
         "kind",
-        "rows"
+        "rows",
+        "summary"
       ],
       "properties": {
         "kind": {
@@ -506,7 +507,9 @@
               "date",
               "boss",
               "attendees",
-              "content_kind"
+              "content_kind",
+              "attended_me",
+              "roster"
             ],
             "properties": {
               "event_id": {
@@ -527,7 +530,73 @@
                   "siege"
                 ],
                 "description": "D84 shared-content reward kind. Boss raid and siege share one flow."
+              },
+              "attended_me": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "viewer's own present mark; null when the viewer has no character. Unchecked is not absent."
+              },
+              "roster": {
+                "description": "명단 기록: present characters for operator/approver; null for members",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "maxItems": 300,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "character_id",
+                    "name"
+                  ],
+                  "properties": {
+                    "character_id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  }
+                }
               }
+            }
+          }
+        },
+        "summary": {
+          "description": "참여 내역 counts: this period and all time. Counts only, never amounts.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "events",
+            "attended_me",
+            "events_all",
+            "attended_me_all"
+          ],
+          "properties": {
+            "events": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "attended_me": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "events_all": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "attended_me_all": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
             }
           }
         }

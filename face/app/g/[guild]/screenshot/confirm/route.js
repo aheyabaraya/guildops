@@ -44,6 +44,15 @@ export async function POST(request, context) {
         : kind === "loot" || kind === "participation"
           ? "screenshot-saved"
           : "screenshot-saved";
+  if (confirmed?.rosterOnly && kind !== "combat_power") {
+    return redirectFace(request, guild, {
+      role: access.role,
+      area: "guild",
+      tab: "raids",
+      period: fields.period,
+      notice: "roster-saved",
+    });
+  }
   const failed = Number(confirmed?.auctionFailed) || 0;
   return redirectFace(request, guild, {
     role: access.role,

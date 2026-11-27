@@ -55,6 +55,12 @@ export const BANK_TABS_ALL = [
   ["warehouse", "길드창고"],
 ];
 
+// D84 ② 참여 기록: same tab id, label follows the viewer (명단 기록 / 참여 내역).
+export function guildTabsFor(role) {
+  const staff = role === "operator" || role === "approver";
+  return GUILD_TABS.map(([id, label]) => [id, id === "raids" ? (staff ? "명단 기록" : "참여 내역") : label]);
+}
+
 const BANK_TAB_IDS = new Set(BANK_TABS_ALL.map(([id]) => id));
 const GUILD_TAB_IDS = new Set(GUILD_TABS.map(([id]) => id));
 
