@@ -37,7 +37,13 @@ CATALOG: dict[str, dict] = {
         "severity": "warn",
         "guild_apply": "applied",
         "retry": False,
-        "message": "수식이 이 시트에 없는 탭을 참조합니다. 구글 시트 규칙대로 계산했고, 원본 시트에 그 탭이 있는지 확인이 필요합니다.",
+        "message": "수식이 이 시트에 없는 탭을 참조합니다. 구글 시트 규칙대로 계산했고, AI가 뜻했던 탭을 고른 뒤 필요한 결과가 바뀌지 않으면 고쳐 두고, 바뀌면 승인자에게 묻습니다.",
+    },
+    "external_value": {
+        "severity": "info",
+        "guild_apply": "applied",
+        "retry": False,
+        "message": "시트 밖에서 값을 가져오는 칸이 있습니다(외부 함수). 올린 때의 값으로 고정해 계산하고, 이후에는 정해진 곳(같이 올린 시트, 정산 기준 시각, 공개 추첨, 총무 입력)에서 값을 받습니다.",
     },
     "view_only_tab": {
         "severity": "warn",

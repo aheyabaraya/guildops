@@ -20,10 +20,11 @@ from pipeline import history
 from pipeline import issues as issue_mod
 from pipeline.state import PipelineState
 
-from service.calc_runtime import CalcRuntimeError, cmd_load, cmd_set, cmd_verify
+from service.calc_runtime import CalcRuntimeError, build_definition, cmd_load_plan, cmd_register, cmd_set, cmd_verify
+from service import calc_plan as plan_mod
 from service.calc_store import connect, current_definition, get_input, list_input_log
 from service.formula.values import a1
-from service.formula.workbook import load_prepared
+from service.formula.workbook import formula_graph, load_prepared
 from service.packet import (
     PacketError,
     build_packet,
@@ -166,13 +167,29 @@ def evidence(state: PipelineState) -> dict:
     return {"artifacts": _record(state, "sheet_inventory", out, digest), "bundle_first": counts}
 
 
-def _fidelity_issues(book: dict, positions: dict[str, int]) -> list[dict]:
+def _fidelity_issues(book: dict, positions: dict[str, int], external: dict | None = None, computed: dict | None = None,
+                     prepared: list[dict] | None = None) -> list[dict]:
     found: list[dict] = []
     reasons = book.get("unsupported_reasons") or {}
-    reason_code = next(iter(reasons)) if len(reasons) == 1 else "unsupported"
+    external = external or {}
+    covered = plan_mod.external_covered(external, computed or {}, prepared or []) if external else set()
+    covered_by_tab: dict[str, int] = {}
+    for key in covered:
+        covered_by_tab[key[0]] = covered_by_tab.get(key[0], 0) + 1
+    ext_by_tab: dict[tuple, list[str]] = {}
+    for key, info in sorted(external.items()):
+        ext_by_tab.setdefault((key[0], info["provider"]), []).append(a1(key[1], key[2]))
+    other_reasons = [r for r in reasons if not any(r.endswith(":" + fn.lower()) or r.endswith(":" + fn) for fn in plan_mod.EXTERNAL_PROVIDERS)]
+    reason_code = other_reasons[0] if len(other_reasons) == 1 else "unsupported"
     for tab in book.get("tabs") or []:
         totals = tab.get("totals") or {}
         index = positions.get(tab.get("name"))
+        unsupported = int(totals.get("unsupported") or 0) - covered_by_tab.get(tab.get("name"), 0)
+        for (tab_name, provider), cells in sorted(ext_by_tab.items()):
+            if tab_name == tab.get("name"):
+                found.append(
+                    issue_mod.make_issue("external_value", "findings", code=provider, tab_index=index, cells=cells[:20], count=len(cells))
+                )
         if totals.get("mismatch"):
             found.append(
                 issue_mod.make_issue(
@@ -183,14 +200,14 @@ def _fidelity_issues(book: dict, positions: dict[str, int]) -> list[dict]:
                     count=int(totals["mismatch"]),
                 )
             )
-        if totals.get("unsupported"):
+        if unsupported > 0:
             found.append(
                 issue_mod.make_issue(
                     "rejected_function",
                     "findings",
                     code=str(reason_code)[:80].lower(),
                     tab_index=index,
-                    count=int(totals["unsupported"]),
+                    count=unsupported,
                 )
             )
         if totals.get("uncomparable"):
@@ -202,12 +219,12 @@ def _fidelity_issues(book: dict, positions: dict[str, int]) -> list[dict]:
                     count=int(totals["uncomparable"]),
                 )
             )
-        if not tab.get("complete"):
+        if not tab.get("complete") and (unsupported > 0 or totals.get("mismatch") or totals.get("uncomparable")):
             found.append(issue_mod.make_issue("view_only_tab", "findings", tab_index=index))
     if book.get("missing_sheet_refs"):
         found.append(
             issue_mod.make_issue(
-                "missing_tab_ref", "findings", count=int(book["missing_sheet_refs"])
+                "missing_tab_ref", "findings", code="found", count=int(book["missing_sheet_refs"])
             )
         )
     return found
@@ -216,23 +233,37 @@ def _fidelity_issues(book: dict, positions: dict[str, int]) -> list[dict]:
 # 3. findings: F1 fidelity checker (strict gate recorded, not raised).
 def findings(state: PipelineState) -> dict:
     path = Path(state["workbook_path"])
+    memo = _memo(state)
     try:
-        book = fidelity_workbook(path, state["game"], 1)
-    except FidelityError as exc:
+        built = build_definition(state["game"], path)
+        book = fidelity_workbook(path, state["game"], 1, built=built)
+    except (FidelityError, CalcRuntimeError) as exc:
         raise NodeStop("workbook_unreadable", "fidelity") from exc
+    memo["built"] = built
+    memo["prepared"] = built["prepared"]
+    memo["computed"] = built["computed"]
+    memo["dialect"] = built["dialect"]
     prepared = _prepared(state)
     doc = fidelity_document([book])
     _check("fidelity_report", doc)
     out = _run_dir(state) / "fidelity_report.json"
     digest = _write_json(out, doc)
-    memo = _memo(state)
     memo["report"] = book
     positions = tab_positions(prepared)
-    new_issues = list(state.get("issues") or []) + _fidelity_issues(book, positions)
+    external = plan_mod.external_cells(prepared)
+    memo["external"] = external
+    new_issues = list(state.get("issues") or []) + _fidelity_issues(book, positions, external, built["computed"], prepared)
+    from pipeline import repair as repair_mod
+
+    repairs, cost, codes = repair_mod.choose(state, prepared, dict(state.get("cost") or {}))
+    memo["repairs"] = repairs
+    for kind, code, count in codes:
+        new_issues.append(issue_mod.make_issue(kind, "findings", code=code, count=count))
     return {
         "artifacts": _record(state, "fidelity_report", out, digest),
         "strict_pass": bool(book.get("complete")),
         "issues": new_issues,
+        "cost": cost,
     }
 
 
@@ -247,27 +278,54 @@ def _load_definition(state: PipelineState) -> dict:
     return json.loads(row["definition_json"])
 
 
-# 4. options: F2a calc definition, stored per guild (deterministic engine, D80).
+# 4. options: F2a calc definition (deterministic engine, D80). Only the definition is stored here;
+# no cell goes to the DB before the classification decides what the service needs (D91).
 def options(state: PipelineState) -> dict:
     path = Path(state["workbook_path"])
     db = db_path(state)
     db.parent.mkdir(parents=True, exist_ok=True)
-    kept = _service_inputs(state) if state.get("reupload") == "changed" else {}
+    memo = _memo(state)
+    carry = _service_inputs(state) if state.get("reupload") == "changed" else {}
     try:
-        cmd_load(state["game"], state["guild"], db, path)
+        built = memo.get("built") or build_definition(state["game"], path)
+        cmd_register(state["guild"], db, built["definition"])
     except CalcRuntimeError as exc:
         raise NodeStop("artifact_rejected", "calc_definition:load") from exc
-    drift_issues = _carry_service_inputs(state, kept) if kept else []
-    definition = _load_definition(state)
+    carry, lost_issues = _precheck_carry(state, carry, built["prepared"])
+    memo["carry_inputs"] = carry
+    definition = built["definition"]
     _check("calc_definition", definition)
     out = _run_dir(state) / "calc_definition.json"
     digest = _write_json(out, definition)
-    _memo(state)["definition"] = definition
+    memo["definition"] = definition
+    memo["prepared"] = built["prepared"]
+    memo["computed"] = built["computed"]
+    memo["dialect"] = built["dialect"]
     return {
         "artifacts": _record(state, "calc_definition", out, digest),
         "definition_hash": definition.get("definition_hash") or "",
-        "issues": list(state.get("issues") or []) + drift_issues,
+        "issues": list(state.get("issues") or []) + lost_issues,
     }
+
+
+def _precheck_carry(state: PipelineState, carry: dict, prepared: list[dict]) -> tuple[dict, list[dict]]:
+    """A service-entered input whose cell became a formula in the new sheet is reported, not forced."""
+    if not carry:
+        return carry, []
+    positions = tab_positions(prepared)
+    formula_cells = {(tab["name"], info["item"]["row"], info["item"]["col"]) for tab in prepared for info in tab["work"].values()}
+    lost: dict[int | None, list[str]] = {}
+    kept = {}
+    for key, value in carry.items():
+        if key in formula_cells:
+            lost.setdefault(positions.get(key[0]), []).append(a1(key[2], key[1]))
+        else:
+            kept[key] = value
+    rows = [
+        issue_mod.make_issue("service_input_drift", "options", code="input_lost", tab_index=index, cells=cells, count=len(cells))
+        for index, cells in sorted(lost.items(), key=lambda pair: (pair[0] is None, pair[0] or 0))
+    ]
+    return kept, rows
 
 
 def _service_inputs(state: PipelineState) -> dict:
@@ -444,6 +502,7 @@ def human_packet(state: PipelineState) -> dict:
             xlsx=Path(state["workbook_path"]),
             report=memo.get("report"),
             prepared=_prepared(state),
+            blocked_families=_blocked_scope(state),
         )
     except PacketError as exc:
         raise NodeStop("artifact_rejected", f"packet:{exc}") from exc
@@ -485,6 +544,25 @@ def human_packet(state: PipelineState) -> dict:
     }
 
 
+def _computed(state: PipelineState) -> tuple[dict, str]:
+    memo = _memo(state)
+    if "computed" not in memo:
+        built = build_definition(state["game"], Path(state["workbook_path"]))
+        memo["prepared"] = built["prepared"]
+        memo["computed"] = built["computed"]
+        memo["dialect"] = built["dialect"]
+    return memo["computed"], memo.get("dialect") or "excel"
+
+
+def _blocked_scope(state: PipelineState) -> dict | None:
+    """Only when the whole-workbook strict check fails: which families block, and what reads them."""
+    if state.get("strict_pass"):
+        return None
+    computed, _dialect = _computed(state)
+    prepared = _prepared(state)
+    return plan_mod.blocked_families(_definition(state), prepared, computed, plan_mod.external_cells(prepared))
+
+
 def _carry_decisions(state: PipelineState, packet: dict, signatures: dict[str, str]) -> list[dict]:
     """Re-upload: unchanged tabs keep the last confirmed decisions; changed tabs go to review."""
     if state.get("reupload") != "changed":
@@ -510,9 +588,6 @@ def implement(state: PipelineState) -> dict:
     new_issues = list(state.get("issues") or [])
     if state.get("review_source") == "missing":
         return {"confirmed_hash": ""}
-    if not state.get("strict_pass"):
-        new_issues.append(issue_mod.make_issue("confirm_refused", "implement", code="strict_fail"))
-        return {"issues": new_issues, "confirmed_hash": ""}
     review_path = Path(state["artifacts"]["review"]["path"])
     try:
         text = cmd_apply_review(
@@ -543,7 +618,51 @@ def implement(state: PipelineState) -> dict:
     review_log = folder / f"review-{confirmed}.json"
     if review_log.is_file():
         artifacts["review_log"] = {"path": str(review_log), "sha256": sha256_file(review_log)}
-    return {"confirmed_hash": confirmed, "artifacts": artifacts}
+    update = {"confirmed_hash": confirmed, "artifacts": artifacts}
+    if binding_path.is_file():
+        update.update(_store_plan(state, json.loads(binding_path.read_text(encoding="utf-8")), artifacts, new_issues))
+    return update
+
+
+def _store_plan(state: PipelineState, binding: dict, artifacts: dict, new_issues: list[dict]) -> dict:
+    """D91: keep only what the confirmed features need, prove it, then store just that."""
+    computed, dialect = _computed(state)
+    prepared = _prepared(state)
+    definition = _definition(state)
+    plan, rows = plan_mod.build_plan(definition, binding, prepared, computed, dialect, repairs=_memo(state).get("repairs"))
+    for row in plan.get("repairs") or []:
+        count = row["changed_results"] if row["status"] == "needs_approval" else row["cells"]
+        new_issues.append(
+            issue_mod.make_issue("missing_tab_ref", "implement", code=row["status"], tab_index=row.get("target_tab_index"), count=count)
+        )
+    bad = plan_mod.plan_reasons(plan)
+    if bad:
+        raise NodeStop("artifact_rejected", f"service_plan:{bad[0]}")
+    out = _run_dir(state) / "service_plan.json"
+    artifacts["service_plan"] = {"path": str(out), "sha256": _write_json(out, plan)}
+    _memo(state)["plan"] = plan
+    if not plan["proof"]["pass"]:
+        new_issues.append(issue_mod.make_issue("chain_mismatch", "implement", code="plan_proof", count=plan["proof"]["engine_diff"] + plan["proof"]["sheet_diff"]))
+        return {"issues": new_issues, "plan": _plan_summary(plan, None)}
+    try:
+        stored = cmd_load_plan(state["guild"], db_path(state), definition["definition_hash"], rows)
+    except CalcRuntimeError as exc:
+        raise NodeStop("artifact_rejected", "service_plan:load") from exc
+    kept = _memo(state).get("carry_inputs") or {}
+    if kept:
+        new_issues.extend(_carry_service_inputs(state, kept))
+    return {"issues": new_issues, "plan": _plan_summary(plan, stored)}
+
+
+def _plan_summary(plan: dict, stored: dict | None) -> dict:
+    return {
+        "before": dict(plan["load"]["before"]),
+        "after": dict(plan["load"]["after"]),
+        "stored": dict(stored or {}),
+        "records": sum(int(rec["cells"]) for rec in plan.get("records") or []),
+        "external": len(plan.get("external") or []),
+        "proof": bool(plan["proof"]["pass"]),
+    }
 
 
 # 8. judge_result: chain check (stored = engine full recompute) and confirmed binding check.
@@ -553,8 +672,9 @@ def judge_result(state: PipelineState) -> dict:
         code, text = cmd_verify(state["guild"], db_path(state))
     except CalcRuntimeError as exc:
         raise NodeStop("artifact_rejected", "verify:missing_definition") from exc
-    verify_pass = code == 0
-    if not verify_pass:
+    plan = _memo(state).get("plan")
+    verify_pass = code == 0 and (plan is None or bool(plan["proof"]["pass"]))
+    if code != 0:
         count = 0
         for line in text.splitlines():
             if line.startswith("mismatched "):

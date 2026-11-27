@@ -34,6 +34,7 @@ class PipelineState(TypedDict, total=False):
     retries: dict  # node -> automatic extra attempts used (D88: at most 2 per problem)
     bundle_first: dict  # first-pass bundle counts after the inventory (D87)
     bundles: dict  # final bundle counts after classification
+    plan: dict  # D91 service plan summary: rows before/after, proof
     node_log: list  # {node, ok, seconds}
     status: str  # running | failed | needs_review | confirmed
     failed_node: str

@@ -33,7 +33,9 @@ A가 지금 내는 것(2026-11-27):
 - `POST /recalc {guild, tab, cell, value|clear, actor}` → `{recomputed}`.
 - 운영 안내서(D88) `operator_guide.json`: `{kind, schema_version, guild, status, headline, bundles[{bundle(members|bank|other), label, area(길드관리|은행관리|기타메모), summary, tabs[{tab_index, name, screens[], undecided, first, changed}], features[{key, screen, manage, use}]}], issues[{kind, severity, label, message, tab_index, tab_name, cells[], count, auto_retries, retry_limit(2), fix_prompt}], next_steps[]}`. 탭 이름이 들어가는 테넌트 데이터라 그 길드 안에서만 보인다. B는 시트 넣기 결과 화면을, C는 대화창 첫 안내와 `fix_prompt` 붙여 넣기를 이 형식으로 읽는다. 모습 예시는 `goals/streams/A-operator-guide-example.html`.
 
-- 입력: `{guild, game, workbook_ref(저장 위치), actor}`. 출력: DB 표 `ingest_jobs(status)`, `ingest_issues`, `calc_definitions/formulas/inputs/results`(`schema/v07/022_sheet_calc.sql`), `service_binding`.
+- 입력: `{guild, game, workbook_ref(저장 위치), actor}`. 출력: DB 표 `ingest_jobs(status)`, `ingest_issues`, `calc_definitions/rules/formulas/inputs/results`(`schema/v07/022_sheet_calc.sql`), `service_binding`, `service_plan`.
+- 계산 표(D91, B가 `022_sheet_calc.sql`로 옮길 원본은 `service/calc_store.py`): 분류 전에는 `calc_definitions` 한 줄(구조)만 생긴다. 확정 뒤 새 표 `calc_rules(definition_id, tab, family_id, anchor, formula_text, cells, kind normal|array1)` = 묶음당 한 줄, `calc_formulas`는 규칙에 안 맞는 칸만, `calc_inputs`는 수식이 읽는 칸만, `calc_results`는 남긴 수식 칸만. 읽는 쪽은 `list_formulas`(규칙을 칸으로 펼침)를 쓴다. 원격 적용은 min이 말할 때.
+- 서비스 계획 `service_plan.json`: `{kind, schema_version, definition_hash, sheet{tabs, formula_cells, input_cells, families, functions}, keep{families, pulled_in, formula_cells, inputs, inputs_in_records, external_frozen}, dropped{...}, records[{slot, tab_index, cells}], repairs[{id, source, cells, needed_cells, target_tab_index, changed_results, status}], features[{feature, rules, results, formula_cells, inputs, inputs_in_records, records}], external[{tab_index, cell, function, provider, needed}], load{before, after}, proof{kept_cells, engine_diff, sheet_diff, cell_set_diff, from_sheet_cache, pass}}`. 값·이름 없음. `records`는 B가 기록 표(명단·참여·은행)로 넣을 범위이고, `inputs_in_records`는 계산이 그 기록을 읽는 칸 수다. 기록 표가 생기면 계산은 거기서 읽고 계산 표의 그 입력은 뺀다(다음 손).
 - C(대화창)는 그래프를 함수 호출 하나로 부르고, 단계별 진행·미정·불일치를 받아 대화로 보여 준다.
 
 ## 오류·불일치 관리 (A4, 채택 전 제안)
@@ -47,7 +49,8 @@ A가 지금 내는 것(2026-11-27):
 | `wrong_cell` | block | 그 탭 원본 보기 | 아니오 | 시트에 저장된 값과 엔진 계산이 다른 칸이 있습니다. 이 탭은 적용하지 않고 원본 보기로 둡니다. |
 | `rejected_function` | block | 그 탭 원본 보기 | 아니오 | 엔진이 계산하지 않는 함수가 있습니다(예: QUERY group by, 로캘 날짜). 이 탭은 원본 보기로 두고 정답 사례를 추가한 뒤 다시 검사합니다. |
 | `uncomparable_cell` | block | 그 탭 원본 보기 | 아니오 | 시트에 저장된 값이 없어 엔진 계산과 비교하지 못한 칸이 있습니다. 이 탭은 원본 보기로 둡니다. |
-| `missing_tab_ref` | warn | 적용 | 아니오 | 수식이 이 시트에 없는 탭을 참조합니다. 구글 시트 규칙대로 계산했고, 원본 시트에 그 탭이 있는지 확인이 필요합니다. |
+| `missing_tab_ref` | warn | 적용 | 아니오 | 수식이 이 시트에 없는 탭을 참조합니다. 구글 시트 규칙대로 계산했고, AI가 뜻했던 탭을 고른 뒤 필요한 결과가 바뀌지 않으면 고쳐 두고, 바뀌면 승인자에게 묻습니다. |
+| `external_value` | info | 적용 | 아니오 | 시트 밖에서 값을 가져오는 칸이 있습니다(외부 함수). 올린 때의 값으로 고정해 계산하고, 이후에는 정해진 곳(같이 올린 시트, 정산 기준 시각, 공개 추첨, 총무 입력)에서 값을 받습니다. |
 | `view_only_tab` | warn | 그 탭 원본 보기 | 아니오 | 검사기 100% 일치 전인 탭입니다. 적용하지 않고 원본 보기로만 둡니다. |
 | `unresolved_item` | block | 대기 | 아니오 | 분류가 정해지지 않은 항목이 있습니다. 에이전트 검토가 근거로 정하기 전에는 적용하지 않습니다. |
 | `model_failed` | warn | 대기 | 예 | AI 분류 호출이 실패했습니다. 규칙 분류로 대신 두고, 자동으로 다시 시도합니다. |
@@ -71,6 +74,10 @@ A가 지금 내는 것(2026-11-27):
 ## 다른 양식 (A5)
 
 합성 세트 `ax-agent/pipeline/synthetic_formats.py` 12종: 머리글이 아래에 있는 표(`header_offset`), 병합 머리글, 다른 탭을 SUMIF로 모은 요약(피벗 꼴), 한 탭 여러 표, 가로 표(날짜가 열), 날짜 탭 반복과 합계 탭, 엔진 밖 함수, 없는 탭 참조, 틀린 저장 값, 글만 있는 탭, 숨은 탭, 영어 머리글. 테스트 `test_formats.py`: 모두 아홉 노드를 실패 없이 돌고, 규칙이 모르는 항목은 미정(`unresolved_item`)으로 남아 확정을 막고, 엔진 밖 함수·틀린 값은 확정하지 않으며, 확정이면 엄격·사슬 PASS이고 막는 오류가 없다. 출력에 구성원 이름 대역 글자가 없다.
+
+### 시트 밖 값을 읽는 함수 (D91)
+
+IMPORTRANGE·GOOGLEFINANCE·IMPORT*·NOW·TODAY·RAND*는 엔진에 넣지 않는다. 올린 때 값으로 고정한 입력과 제공처(`service/calc_plan.EXTERNAL_PROVIDERS`)로 처리하고 안내서에 남긴다. 아래 절차는 그 밖의 엔진 밖 함수다.
 
 ### 엔진 밖 함수가 나오면
 
@@ -102,6 +109,9 @@ A가 지금 내는 것(2026-11-27):
 | A9 자동 처리 2회(D88) | 끝 | 분류 모델 실패는 묶음마다 최대 2번 더, 검토 모델은 미정·거절 항목에 피드백을 달아 최대 2번 더(시도 번호가 캐시 열쇠에 들어가 같은 답을 다시 쓰지 않음). 그 뒤는 오류 줄 + 안내서의 대화창 문장. |
 | A10 운영 안내서(D88) | 끝 | `pipeline/guide.py`: `operator_guide.json`(묶음별 탭·화면·관리법·이용법, 확인할 것·자동 재시도 수·대화창에 붙여 넣을 문장, 다음 할 일) + GuildOps 면 토큰으로 그린 미리보기 HTML. 저장소 예시 `goals/streams/A-operator-guide-example.html`(합성, `bin/ax-pipeline example-guide`). |
 | A11 모델 비교(D89) | 끝 | `claude -p`로 세 길드 확정 기록과 비교(`pipeline/compare.py`). Sonnet 5.5 높은 노력이 Opus 5.5 낮은 노력보다 낫고(정확 일치 331 vs 314/664, 돈 항목 109 vs 84/282, 비용 낮음) 기본 프로필이 됐다. 지시 보강 뒤 380/664, 돈 항목 197/282. 세 길드 모두 확정, 남은 미정 0. 표는 `wiki/findings.md`. |
+| A12 서비스 계획(D91) | 끝 | 시트를 칸째 DB로 옮기지 않는다. `options`는 정의(구조)만 저장(`calc_runtime.cmd_register`), 확정 뒤 `implement`가 `service/calc_plan.build_plan`으로 확정 기능이 쓰는 수식 묶음과 그 위쪽, 그 수식이 읽는 빈칸 아닌 입력, 그 결과만 골라 증명(저장할 줄만으로 다시 계산 = 엔진 = 시트 저장 값) 뒤 `cmd_load_plan`으로 저장. 수식은 묶음당 규칙 한 줄(`calc_rules`, 채우기로 같은 수식이 되는 칸만, 단일 칸 배열 수식은 `array1`), 나머지는 예외 줄. 산출물 `service_plan.json`(칸 수·함수·남김/버림·기록 범위·외부 값·없는 탭 처리·적재 전후 줄 수·증명). 서비스가 읽지 않는 칸을 고치려 하면 `not_calc_input`. 검사기와 정의는 한 번 계산을 같이 쓴다(전에는 두 번). 엄격 관문은 확정 계산이 쓰는 묶음에만(`calc_plan.scoped_strict_ok`, 패킷 `strict_scope`). 세 실제 워크북: 히트2 입력 94,716 → 206, 로드나인 90,541 → 75,963(75,590은 참여·입출금 기록 범위), 제우스 106,793 → 8,639, 수식 190 → 3줄, 7,520 → 33줄, 23,694 → 3,705줄, 세 길드 증명 0건 차이. 테스트 `test_plan.py`. |
+| A13 외부 값(D91) | 끝 | 시트 밖을 읽는 함수 칸은 올린 때 값으로 고정한 입력이 되고 제공처가 붙는다: IMPORTRANGE `upload_source`, GOOGLEFINANCE·IMPORT* `frozen_input`(공개 시세 자동 수집 안 함), NOW·TODAY `settlement_time`, RAND* `platform_draw`. 오류 줄 `external_value`(info)와 안내서 대화창 문장(제공처별). 그 값만 읽어 계산 못 하던 칸은 고정 값으로 계산되어 확정을 막지 않는다. 실제 세 시트는 0건. |
+| A14 없는 탭 참조 처리(D91) | 끝 | 작업 단위 `missing_tab`(노드 `findings`, `model-context/work_units/missing_tab.md`, 출력 스키마 `model-output/missing_tab.schema.json`, `pipeline/repair.py`). 규칙 후보(이름이 가장 가깝고 열이 충분한 탭) 뒤 모델이 탭 이름·머리글·수식 모양만 보고 고른다(D86, 값 없음, 입력 해시 캐시 `var/ax-runs/missing-tab/`). 서비스 계획이 그 탭으로 바꿔 다시 계산해서 필요한 결과가 그대로면 고친 수식을 저장(`applied`), 바뀌면 바뀌는 칸 수와 함께 승인자에게(`needs_approval`), 후보가 없으면 `no_candidate`, 계산이 안 쓰면 `not_used`. 시트 수식은 사람 승인 없이 바꾸지 않는다. |
 | A6 작업 서버 뼈대 | 끝(배포 안 함) | `ax-agent/jobserver/`: FastAPI `POST /jobs`(202, 대기열), `GET /jobs/{id}`, `POST /recalc`(입력 한 칸 → 의존 수식만 재계산, 수식 칸 거절), `GET /health`. 서버 간 토큰 `X-Job-Token`(환경 `GUILDOPS_JOB_TOKEN`, 없으면 503). 작업 처리기는 한 작업씩 `run_pipeline`을 돌리고 단계(`step`)·상태·오류 줄을 쓴다. 재시도 표시 오류는 api/local에서 한 번 다시 넣는다. 워크북 참조는 업로드 폴더(`GUILDOPS_UPLOAD_ROOT`) 안 xlsx만(밖·`..`은 `workbook_unreadable`). 저장은 로컬 SQLite(`var/ax-pipeline/jobs.sqlite`), 원격 표 제안 `ax-agent/jobserver/ingest_tables.sql`(적용 안 함). `bin/ax-pipeline serve`(기본 127.0.0.1:8790). `fastapi==0.165.0`, `uvicorn==0.54.0` 고정. 테스트 `test_jobserver.py` 6개. |
 
 실행 결과·산출물은 `var/ax-pipeline/<길드>/`(원본 저장소 `var/` 링크)다. 수동 결과는 덮어쓰지 않는다. 모델 캐시는 `var/ax-runs/triage`, 저장된 검토는 `var/ax-runs/review/<packet_hash>.json`.

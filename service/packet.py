@@ -186,8 +186,11 @@ def build_packet(
     xlsx: Path,
     report: dict | None = None,
     prepared: list[dict] | None = None,
+    blocked_families: dict | None = None,
 ) -> dict:
-    """report/prepared let the ax-agent pipeline reuse what earlier nodes already computed."""
+    """report/prepared let the ax-agent pipeline reuse what earlier nodes already computed.
+    blocked_families (D91): families the engine cannot reproduce -> families downstream of them.
+    With it, confirm checks strict only on what the confirmed calculation needs."""
     guild = safe_guild(guild)
     if not xlsx.is_file():
         raise PacketError("missing workbook: 1")
@@ -228,6 +231,7 @@ def build_packet(
             "strict_pass": bool(report.get("complete")),
             "verified": int(coverage.get("verified") or 0),
         },
+        **({"strict_scope": {"blocked_families": blocked_families}} if blocked_families is not None else {}),
         "guild": guild,
         "items": items,
         "missing_sheet_refs": int(report.get("missing_sheet_refs") or 0),
@@ -653,7 +657,11 @@ class PacketState:
             ):
                 return 409, {"ok": False, "reason": "money_chain_discard"}
             if not (self.packet.get("fidelity") or {}).get("strict_pass"):
-                return 409, {"ok": False, "reason": "strict_fail"}
+                from service.calc_plan import scoped_strict_ok
+
+                scope = (self.packet.get("strict_scope") or {}).get("blocked_families")
+                if not scoped_strict_ok(scope, self.packet.get("items") or []):
+                    return 409, {"ok": False, "reason": "strict_fail"}
             binding = binding_from_packet(self.packet)
             reasons = check_binding(binding, self.definition)
             if reasons:

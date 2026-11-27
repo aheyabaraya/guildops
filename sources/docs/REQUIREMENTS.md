@@ -84,6 +84,8 @@
 | R-A7 | 모델에는 탭 이름·머리글을 원문(한 줄, 60자)으로 보내고 숫자 칸 값·데이터 줄은 보내지 않는다(D86). 보내기 전 관문은 정해진 키 밖의 자유 글, 줄바꿈·긴 라벨, 수식 모양 속 탭 이름을 거절한다. | `service/triage_headers.py`, `ax-agent/pipeline/prompt_guard.py`, `service.test_triage`, `bin/ax-pipeline test` |
 | R-A8 | 전수 조사 직후 탭마다 1차 묶음(길드원·참여 기록 / 은행 / 기타)을 정하고 분류 모델을 묶음마다 병렬로 부른다. 분류 뒤 최종 묶음과 1차의 차이를 `bundles.json`에 남기며, 모든 탭이 정확히 한 번 들어간다(D87). | `ax-agent/pipeline/bundles.py`, `bin/ax-pipeline test` |
 | R-A9 | 같은 문제는 자동으로 두 번까지만 다시 처리한다. 분류 모델 실패는 묶음마다, 검토 모델은 미정·거절 항목에 피드백을 달아 다시 묻고, 그 뒤는 오류 줄과 대화창 문장으로 총무에게 넘긴다(D88). | `ax-agent/pipeline/nodes.py`, `review_model.py`, `bin/ax-pipeline test` |
+| R-A11 | 분류 전에는 계산 표에 칸을 넣지 않는다(정의 한 줄만). 확정 뒤에는 확정 기능이 쓰는 수식 묶음과 그 위쪽, 그 수식이 읽는 빈칸 아닌 입력, 그 결과만 넣고, 저장할 줄만으로 다시 계산한 값이 엔진·시트 저장 값과 한 칸이라도 다르면 넣지 않는다. 채우기로 같은 수식이 되는 칸은 규칙 한 줄로 넣는다. 수식이 읽지 않는 칸을 고치려 하면 거절한다(`not_calc_input`). 엔진이 못 하는 함수는 확정 계산이 쓸 때만 확정을 막는다(D91). | `service/calc_plan.py`, `service/calc_runtime.py`(`cmd_register`, `cmd_load_plan`), `service/calc_store.py`(`calc_rules`), `ax-agent/pipeline/test_plan.py` |
+| R-A12 | 시트 밖 값을 읽는 함수 칸(IMPORTRANGE·GOOGLEFINANCE·IMPORT*·NOW·TODAY·RAND*)은 올린 때 값으로 고정한 입력으로 계산하고 제공처와 오류 줄 `external_value`, 안내서 문장을 남긴다. 없는 탭 참조는 규칙·모델이 고른 후보로 바꿔 다시 계산해 필요한 결과가 그대로일 때만 고치고, 바뀌면 바뀌는 칸 수로 승인자에게 묻는다. 모델에는 탭 이름·머리글·수식 모양만 간다(D86·D91). | `service/calc_plan.py`, `ax-agent/pipeline/repair.py`, `ax-agent/model-context/work_units/missing_tab.md`, `ax-agent/pipeline/test_plan.py` |
 | R-A10 | 마지막 노드는 운영 안내서(묶음별 탭·화면·관리법·이용법, 확인할 것·대화창 문장)를 JSON과 GuildOps 면 토큰 미리보기로 쓴다. 오류 종류마다 대화창 문장이 있고, 저장소 예시는 합성이며 생성기 결과와 같다. | `ax-agent/pipeline/guide.py`, `bin/ax-pipeline example-guide`, `test_guide.py` |
 
 ### 화면 스타일

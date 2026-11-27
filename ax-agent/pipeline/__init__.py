@@ -42,6 +42,7 @@ SUMMARY_KEYS = (
     "retries",
     "bundle_first",
     "bundles",
+    "plan",
     "node_log",
 )
 

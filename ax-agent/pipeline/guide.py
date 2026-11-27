@@ -55,8 +55,17 @@ FIX_PROMPTS = {
     "wrong_cell": "‘{tab}’ 탭 {cells} 칸이 시트에 저장된 값과 수식으로 다시 계산한 값이 다르다고 나와요. 왜 다른지, 시트에서 무엇을 고치면 되는지 알려 주세요.",
     "rejected_function": "‘{tab}’ 탭은 서비스에서 계산하지 않는 함수({code})를 써서 원본 보기로 두었어요. 이 탭 값이 분배나 은행 계산에 들어가는지 확인해 주세요.",
     "uncomparable_cell": "‘{tab}’ 탭 {cells} 칸에 저장된 값이 없어 확인하지 못했어요. 구글 시트에서 xlsx로 다시 내려받아 올리면 되는지 알려 주세요.",
-    "missing_tab_ref": "수식이 이 파일에 없는 탭을 {count}곳에서 참조해요. 원본 구글 시트에 그 탭이 있는지, 있다면 어떻게 넣어 올리면 되는지 알려 주세요.",
+    "missing_tab_ref": {
+        "needs_approval": "수식이 이 파일에 없는 탭을 가리켜요. ‘{tab}’ 탭을 뜻한 것으로 보이는데, 그렇게 고치면 필요한 결과 {count}칸이 바뀌어요. 바뀌는 칸을 보여 주고 고칠지 정하게 해 주세요.",
+        "no_candidate": "수식 {count}칸이 이 파일에 없는 탭을 가리키는데, 남은 탭 중 대신할 탭을 찾지 못했어요. 원본 구글 시트에 그 탭이 있는지, 있다면 같이 올리는 방법을 알려 주세요.",
+    },
     "view_only_tab": "",
+    "external_value": {
+        "upload_source": "‘{tab}’ 탭 {cells} 칸은 다른 구글 시트에서 값을 가져와요(IMPORTRANGE). 그 시트도 xlsx로 내려받아 같이 올리는 방법을 알려 주세요. 그전까지는 올린 날 값으로 계산해요.",
+        "frozen_input": "‘{tab}’ 탭 {cells} 칸은 시트 밖 시세를 가져오던 칸이라 올린 날 값으로 고정했어요. 값이 바뀌면 은행관리 시세에서 어떻게 고치는지 알려 주세요.",
+        "settlement_time": "‘{tab}’ 탭 {cells} 칸은 오늘 날짜·시각을 쓰던 칸이에요. 서비스에서는 정산 기준 시각이 들어가요. 기준 시각이 언제인지 알려 주세요.",
+        "platform_draw": "‘{tab}’ 탭 {cells} 칸은 무작위 값을 쓰던 칸이에요. 서비스에서는 공개 추첨으로 정해요. 추첨 결과를 어디서 보는지 알려 주세요.",
+    },
     "unresolved_item": "‘{tab}’ 탭이 무엇을 기록하는 탭인지 정하지 못했어요. 이 탭이 길드원·참여 기록, 은행, 기타 중 어디에 가까운지 같이 정해 주세요.",
     "model_failed": "AI 분류가 자동으로 두 번 다시 시도했는데도 실패했어요({code}). 다시 돌려 주세요.",
     "model_rejected": "AI 제안 {count}건이 허용 값 밖이라 버려졌어요. 버려진 항목을 보여 주세요.",
@@ -82,6 +91,8 @@ SEVERITY_LABEL = {"block": "확인 필요", "warn": "알림", "info": "참고"}
 
 def fix_prompt(issue: dict, tab_name: str | None) -> str:
     template = FIX_PROMPTS.get(issue["kind"], FIX_PROMPTS["unknown"])
+    if isinstance(template, dict):
+        template = template.get(issue.get("code") or "", "")
     if not template:
         return ""
     cells = ", ".join(issue.get("cells") or []) or "해당"
@@ -139,7 +150,7 @@ def build_guide(*, guild: str, status: str, bundles_doc: dict | None, items: lis
     blocking = sum(1 for row in issue_rows if row["severity"] == "block")
     steps = []
     if blocking:
-        steps.append(f"확인 필요 {blocking}건의 ‘대화창에 붙여 넣을 문장’을 복사해 총무 대화창에 넣고 빈칸을 채워요.")
+        steps.append(f"확인 필요 {blocking}건의 ‘대화창에 붙여 넣을 문장’을 복사해 총무 대화창에 넣어요.")
     if status == "confirmed":
         steps += ["보탐이 끝날 때마다 ‘보탐 기록’에 스샷을 올려요.", "승인자가 ‘반영 대기’에서 분배를 반영하면 구성원 화면에 보여요."]
     return {

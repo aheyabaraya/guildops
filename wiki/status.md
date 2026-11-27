@@ -4,7 +4,7 @@
 
 ## 있는 것
 
-- 갈래 A(`feat/v3-a-langgraph`, D83·D85): `bin/ax-pipeline run`이 아홉 노드를 LangGraph 한 번으로 돈다. 세 실제 워크북이 수동 확정과 같은 확정 해시. 오류 목록 줄 `ingest_issues`(값·이름 없음). Anthropic API 실행기(`--model api`)와 보내기 전 허용 어휘 관문. 에이전트 검토 모델, 재업로드·서비스 입력 우선, 다른 양식 12종, 작업 서버 뼈대(`bin/ax-pipeline serve`). D86–D90 반영: 원문 전송, 묶음 셋·병렬, 자동 2회, 운영 안내서. 테스트 `bin/ax-pipeline test`.
+- 갈래 A(`feat/v3-a-langgraph`, D83·D85): `bin/ax-pipeline run`이 아홉 노드를 LangGraph 한 번으로 돈다. 세 실제 워크북이 수동 확정과 같은 확정 해시. 오류 목록 줄 `ingest_issues`(값·이름 없음). Anthropic API 실행기(`--model api`)와 보내기 전 허용 어휘 관문. 에이전트 검토 모델, 재업로드·서비스 입력 우선, 다른 양식 12종, 작업 서버 뼈대(`bin/ax-pipeline serve`). D86–D90 반영: 원문 전송, 묶음 셋·병렬, 자동 2회, 운영 안내서. D91: 칸째 적재를 없애고 서비스 계획(쓰는 것만, 증명 뒤 저장), 외부 값 고정, 없는 탭 참조 AI 처리, 엔진 INDIRECT·OFFSET·이름 범위. 테스트 `bin/ax-pipeline test`.
 - 2차 브랜치 `feat/v2-sheet-fidelity`(초안 PR #18). 정지점 하나·결정론 순차 흐름. D71–D78 채택. F0 전수 조사 도구(`service/sheet_inventory.py`, 하네스 스키마 `sheet_inventory.schema.json`, work_unit `sheet_inventory`)와 세 워크북 결과(개수만, `wiki/findings.md`). F1a 엔진·검사기(틀린 칸 0, 미지원·비교 불가 남음). F1c 구글 정답 벡터 fail 0, 엄격 관문(히트2 통과, 두 워크북은 없는 탭 참조로 막힘). F2a 계산 정의·로컬 저장·부분 재계산(사슬 검사 PASS). 세 워크북 엄격 관문 PASS. F4 살림·조합·버림 분류(모델 제안)와 정지점 확인 화면(로컬). 세 길드 분류 에이전트 검토로 확정(D82). 머리글 가림 허용 목록. F4e 추적 파일의 작업시트 탭 이름에서 개인 이름 접두를 뺐다(`name_contains`, 검사 `test_repo_has_no_known_nickname_tabname`).
 - 2026-11-26 2차 방향 `goals/v2-sheet-fidelity.md`(미실행). D70 임시 사진 보관 채택.
 - UI-15b 입찰 간소화와 확정 시 경매 자동 열기(`goals/plans/ui-15b-bid-simplify-and-hours.md`)는 자동 테스트까지 통과했다. 시각 확인은 미완료다.

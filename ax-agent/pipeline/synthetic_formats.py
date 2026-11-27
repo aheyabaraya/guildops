@@ -81,8 +81,28 @@ def date_tabs() -> list[dict]:
     return sheets
 
 
+def external_function() -> list[dict]:
+    """A value read from outside the sheet feeds the distribution: frozen at its upload value (D91)."""
+    return [
+        {"name": "시세", "cells": [{"r": "A1", "t": "str", "v": "가격"}, {"r": "B1", "f": "GOOGLEFINANCE(A1)", "v": "1"}]},
+        {"name": "분배", "cells": [{"r": "A1", "t": "str", "v": "분배"}, {"r": "B1", "f": "시세!B1*2", "v": "2"}]},
+    ]
+
+
 def unsupported_function() -> list[dict]:
-    return [{"name": "시세", "cells": [{"r": "A1", "t": "str", "v": "가격"}, {"r": "B1", "f": "GOOGLEFINANCE(A1)", "v": "1"}]}]
+    """A function the engine does not compute, inside the distribution itself: never confirmed."""
+    return [
+        {
+            "name": "분배",
+            "cells": [
+                {"r": "A1", "t": "str", "v": "분배"},
+                {"r": "A2", "v": "3"},
+                {"r": "A3", "v": "5"},
+                {"r": "B2", "f": "MEDIAN(A2:A3)", "v": "4"},
+                {"r": "C2", "f": "B2*2", "v": "8"},
+            ],
+        }
+    ]
 
 
 def missing_tab() -> list[dict]:
@@ -119,6 +139,7 @@ CASES = {
     "multi_table": (multi_table, (), False),
     "horizontal": (horizontal, (), False),
     "date_tabs": (date_tabs, (), False),
+    "external_function": (external_function, ("external_value",), False),
     "unsupported_function": (unsupported_function, ("rejected_function", "view_only_tab"), True),
     "missing_tab": (missing_tab, ("missing_tab_ref",), False),
     "wrong_cache": (wrong_cache, ("wrong_cell", "view_only_tab"), True),

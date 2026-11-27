@@ -980,11 +980,17 @@ def _status_totals(counts: dict) -> dict:
     }
 
 
-def fidelity_workbook(path: Path, game: str, index: int) -> dict:
-    raw = read_xlsx(path, index)
-    prepared = [_prepare_tab(tab) for tab in raw["tabs"]]
-    dialect = raw.get("dialect") or "excel"
-    result = _compute_workbook(prepared, dialect)
+def fidelity_workbook(path: Path, game: str, index: int, built: dict | None = None) -> dict:
+    """built = {"raw", "prepared", "computed"} from one earlier read+compute (the ax-agent graph
+    computes a workbook once and shares it between the checker and the calc definition)."""
+    if built is None:
+        raw = read_xlsx(path, index)
+        prepared = [_prepare_tab(tab) for tab in raw["tabs"]]
+        dialect = raw.get("dialect") or "excel"
+        result = _compute_workbook(prepared, dialect)
+    else:
+        raw, prepared, result = built["raw"], built["prepared"], built["computed"]
+        dialect = raw.get("dialect") or "excel"
     status_map = result["status"]
     reasons_map = result["reasons"]
     work_by_key = result["work_by_key"]
