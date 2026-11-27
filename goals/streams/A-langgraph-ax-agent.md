@@ -34,3 +34,17 @@
 - 합성 다른 양식 세트에서 그래프가 실패 없이 끝나고 모르는 것은 미정·불일치로 남는다(테스트).
 - 모델 프롬프트 토큰 검사 테스트(허용 어휘만).
 - 기존 테스트 전부 통과.
+
+## 진행
+
+| 단계 | 상태 | 내용 |
+|---|---|---|
+| A1 의존성·그래프 | 끝(2026-11-27) | `requirements-agent.txt`(langgraph 1.2.24, anthropic 2.14.0, 전이 의존성까지 고정). 작업트리 `.venv`는 `python3.14 -m venv .venv && .venv/bin/pip install -r requirements-agent.txt`. `ax-agent/pipeline/`: `state.py`(상태), `nodes.py`(아홉 노드 = 부품 + 산출물 검사), `graph.py`(`graph.yaml` 순서, 실패 시 END), `issues.py`(오류 종류표), `models.py`(실행기 모드 none·cache·api·local), `prompt_guard.py`(허용 어휘 관문), `review.py`(패킷 해시로 저장된 검토 재사용). 진입점 `bin/ax-pipeline run|import-review|test`. 세 실제 워크북: 엄격 PASS, 사슬 PASS, 확정 해시가 수동 확정(`var/packets/g-*/confirmed-*.json`)과 같다. 제우스 약 7분. |
+| A2 Anthropic API 실행기 | 진행 | `models.AnthropicJsonRunner`(`output_config.format` json_schema, 허용 어휘 관문, `model_usage_logs` 같은 필드). 실제 키 호출은 min 크레딧 뒤. |
+| A3 에이전트 검토 모델 | 예정 | |
+| A4 오류·불일치 관리 | 진행 | 종류표 있음. 재업로드 비교·서비스 입력 어긋남 남음. |
+| A5 합성 다른 양식 | 예정 | |
+| A6 작업 서버 뼈대 | 예정 | |
+
+실행 결과·산출물은 `var/ax-pipeline/<길드>/`(원본 저장소 `var/` 링크)다. 수동 결과는 덮어쓰지 않는다. 모델 캐시는 `var/ax-runs/triage`, 저장된 검토는 `var/ax-runs/review/<packet_hash>.json`.
+

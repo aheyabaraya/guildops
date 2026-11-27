@@ -151,6 +151,10 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 
 모델 컨텍스트는 `ax-agent/model-context/`에서 공통 절차, 노드 산문 아홉 개, 적용 팩으로 나뉜다. 제품 팩 `model-context/features/`와 다른 파일이다. `python3 ax-agent/context_for_node.py`는 그 노드가 읽을 경로만 낸다. 금액 규칙과 충돌하면 루트 `AGENTS.md`와 매핑 계약이 이긴다. 이 그래프는 금액을 승인하지 않고, 신원을 합치지 않고, 목록 밖 표를 만들지 않는다. 시트를 받아 명단과 은행을 채우는 실행기가 아니다. `serve`는 이 그래프를 호출하지 않는다. 세션 묶음은 `ax-agent/sessions/service-face-v0.5/`다. 검사 `python3 ax-agent/check_session.py`. 금액 상태 `approved`/`posted`/`locked`는 거부한다.
 
+### 시트 분석 그래프 (갈래 A, D83)
+
+`bin/ax-pipeline run --game G --guild S [--model none|cache|api|local] XLSX`가 위 아홉 노드를 LangGraph 그래프 한 번으로 돈다(`ax-agent/pipeline/`, 의존성 `requirements-agent.txt`, 작업트리 `.venv`). 노드와 부품: `frame`(요청·워크북 해시) → `evidence`(F0 전수 조사) → `findings`(F1 검사기, 엄격 결과 기록) → `options`(F2a 계산 정의 저장) → `structure`(F4 분류, 모델 제안은 해시 캐시) → `human_packet`(정지점 패킷 + 에이전트 검토, D82) → `implement`(`apply-review`와 같은 서버 검증으로 확정) → `judge_result`(사슬 검사, 확정 바인딩 재검사) → `handoff`(`ingest_issues` 줄, `run.json`). 각 노드 산출물은 `check_node_output.py`의 산출물 검사를 지나야 다음 노드로 간다. 검사에 실패하면 그 노드에서 `failed`로 끝난다. 시트 문제(틀린 칸, 계산 거절 함수, 없는 탭 참조, 미정, 검토 없음)는 오류 목록 줄이 되고 그래프는 끝까지 돈다. 그때 상태는 `needs_review`이고 확정하지 않는다. 출력은 개수·해시·탭 순번·칸 주소뿐이다. 함수 호출은 `run_pipeline(request, on_step=...)` 하나다. 산출물은 `var/ax-pipeline/<길드>/`다. 에이전트 검토는 같은 패킷 해시로 저장된 검토를 다시 쓴다(`bin/ax-pipeline import-review`).
+
 ## Next 면
 
 `face/`가 제품 면이다. 진입점은 `./bin/guildops-face`이고 `next dev`·`next start` 모두 `127.0.0.1`만 연다. 기본 포트는 3456이다. 검사는 `python3 -m unittest service.test_next_face`가 그 서버를 띄워 호출한다. 데이터 층·사용량 로거 단위 검사는 `cd face && node --test lib/`다.

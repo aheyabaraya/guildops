@@ -722,3 +722,4 @@ R04 점검의 높음 3건과 중간 대부분을 고쳤다. 초대는 확인 화
 - 이름 유출 사고 대응: 분류 모델 머리글 가림을 허용 목록으로, 모델에는 불투명 id. D82: 정지점 검토는 에이전트(`service.packet apply-review`). 세 길드 분류 확정, 사슬 검사 PASS.
 - F4e: 추적 파일의 탭 이름에서 개인 이름 접두를 뺐다. 제우스 작업시트는 `name_contains`로 검토에 둔다. 계산 구조·기대 탭 이름은 `작업시트`, 화면 검사는 `합성 작업시트`. 검사 `test_repo_has_no_known_nickname_tabname`.
 - D83(LangGraph·Anthropic API로 하네스 스크립트화), D84(공성은 보탐과 같은 공동 콘텐츠 분류), D85(세 갈래 분리). 갈래별 인계 문서 `goals/streams/`.
+- 갈래 A1(`feat/v3-a-langgraph`): `ax-agent/pipeline/` LangGraph 그래프. 아홉 노드가 기존 부품(F0·F1·F2a·F4·패킷·apply-review·verify)을 감싸고 노드마다 산출물 검사, 검사 실패 시 멈춤. 오류·불일치 종류표(`pipeline/issues.py`: 길드 적용 여부·문장·재시도). 에이전트 검토는 패킷 해시로 저장·재사용. `langgraph==1.2.24`, `anthropic==2.14.0` 고정(`requirements-agent.txt`). `service.packet.build_packet`이 앞 노드 결과를 받아 다시 계산하지 않는다. 세 실제 워크북이 한 번 실행으로 수동 확정과 같은 확정 해시에 닿았다(엄격 PASS, 사슬 PASS). 기계 버전은 올리지 않았다.

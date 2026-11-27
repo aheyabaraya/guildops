@@ -75,6 +75,7 @@
 | R67 | 시트에서 가져온 모든 항목은 살림·조합·버림·미정 중 정확히 하나다. 돈 사슬·돈 후보는 버릴 수 없다. 모델은 머리글만 받고(D81) 입력은 노드·작업 단위 렌더로만 만들며, 출력은 스키마로 강제하고 사후 검증으로 다시 거른다. 모델 실패는 종료 코드 1로 드러난다. 미정이 남으면 확인을 받지 않는다. | `python3 -m service.triage`, `python3 ax-agent/context_for_node.py --work-unit --render`, `service.test_triage` |
 | R68 | 정지점 확인 화면은 `127.0.0.1`에만 바인드하고 일회 토큰 없는 요청을 거절한다. 서버는 화면을 믿지 않고 수정마다 다시 검사한다. 미정이 있거나 엄격 관문이 실패하면 확정을 거절하고, 오래된 패킷 해시와 두 번째 확정도 거절한다. 확정은 수정 기록(이전→이후, 확인자, 시각)을 남긴다. | `python3 -m service.packet`, `service.test_packet` |
 | R69 | 모델에 보내는 실제 시트 글(머리글·탭 이름)은 허용 어휘 토큰만 원문으로 가고 나머지는 `[가림]`이며, 모델은 불투명 id만 받는다. 정지점 검토는 에이전트 검토 파일로 적용하고, 변경 하나라도 서버 검증에 실패하면 아무것도 적용하지 않는다. | `service/triage_headers.py`, `service/triage_vocab.py`, `python3 -m service.packet apply-review`, `service.test_triage`, `service.test_packet` |
+| R-A1 | 시트 분석은 LangGraph 그래프 한 번으로 아홉 노드를 `graph.yaml` 순서대로 돈다. 노드 산출물이 검사에 실패하면 다음 노드로 가지 않고 `failed`로 끝난다. 엄격 관문 실패·미정·검토 없음·검토 거절은 오류 목록 줄을 남기고 `needs_review`로 끝나며 확정하지 않는다. 오류 목록 줄은 정해진 종류·문장·적용 여부·재시도만 담고 탭 이름과 값을 담지 않는다. 같은 패킷 해시의 저장된 검토는 다시 쓰고, 검토는 `apply-review`와 같은 서버 검증을 지난다. 세 실제 워크북은 수동 확정과 같은 확정 해시에 닿는다. | `bin/ax-pipeline run`, `bin/ax-pipeline test`(`ax-agent/pipeline/test_graph.py`) |
 
 ### 화면 스타일
 

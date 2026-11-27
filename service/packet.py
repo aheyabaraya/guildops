@@ -184,7 +184,10 @@ def build_packet(
     db_path: Path,
     binding_path: Path,
     xlsx: Path,
+    report: dict | None = None,
+    prepared: list[dict] | None = None,
 ) -> dict:
+    """report/prepared let the ax-agent pipeline reuse what earlier nodes already computed."""
     guild = safe_guild(guild)
     if not xlsx.is_file():
         raise PacketError("missing workbook: 1")
@@ -195,11 +198,12 @@ def build_packet(
     except json.JSONDecodeError as exc:
         raise PacketError("bad_binding") from exc
     try:
-        report = fidelity_workbook(xlsx, game, 1)
-        raw, prepared = load_prepared(xlsx)
+        if report is None:
+            report = fidelity_workbook(xlsx, game, 1)
+        if prepared is None:
+            _raw, prepared = load_prepared(xlsx)
     except FidelityError as exc:
         raise PacketError(str(exc)) from exc
-    del raw
     definition = _load_definition(db_path, guild)
     digest = definition.get("definition_hash") or ""
     if binding.get("definition_hash") and binding.get("definition_hash") != digest:

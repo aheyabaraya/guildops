@@ -242,6 +242,10 @@ flowchart LR
 
 워크북 → `service.sheet_inventory`(표준 라이브러리 zip·XML, 값 없음) → `var/sheet-inventory.json` → `check_node_output.py --artifact sheet_inventory`. 이 산출물이 `evidence` 노드의 work_unit `sheet_inventory`다. 다음 F1 검사기(`findings`, work_unit `sheet_fidelity_check`)는 워크북 → `service.sheet_fidelity`(엔진 `service/formula/`) → `var/sheet-fidelity.json` → `check_node_output.py --artifact fidelity_report`다. 계산 엔진은 저장소 안 자체 구현(D78)이고, 서비스 계산은 같은 엔진이 쓸 때 다시 계산하고 결과를 DB에 저장한다(D80): 워크북 → `service.calc_runtime load`(정의·수식·입력·결과 저장) → 입력 변경 `set`(의존 수식만 재계산) → `verify`(사슬 검사). 화면은 저장된 결과를 읽는다. `classify_frame.placement`는 `name_contains`로 이름 일부만 맞아도 자리를 정한다. 제우스 작업시트는 검토다. 추적 파일의 탭 이름에는 개인 이름 접두가 없다.
 
+## 2차 갈래 A — 시트 분석 그래프
+
+워크북 → `ax-agent/pipeline`(LangGraph `StateGraph`, 상태는 경로·해시·오류 줄·비용만) → 노드마다 기존 부품 호출과 산출물 검사 → `var/ax-pipeline/<길드>/calc.sqlite`(계산 정의·결과), `packets/`(정지점 패킷·확정 바인딩·검토 기록), `runs/<run_id>/`(노드 산출물, `ingest_issues.json`, `run.json`). 모델 노드는 `structure`(분류 제안)와 `human_packet`(에이전트 검토)뿐이다. 둘 다 입력·패킷 해시로 결과를 고정 저장하고 같은 해시면 다시 쓴다. 엔진 재계산은 `findings`, `options`, `judge_result`에서 일어난다. 작업 서버·MCP는 `run_pipeline` 함수 하나를 부른다.
+
 ## v0.7 목표 흐름
 
 2026-11-24 D50–D65. 위 절들은 지금 코드다. Next 면은 플랜 14 화면(D57), 플랜 15a 세션, 플랜 17 스크린샷 읽기다. 아래 그림의 올리기→확인→참석·전리품·전투력 스냅샷은 지금 코드다. 입찰·추첨과 Vercel 배포는 아직 코드가 아니다. Vercel 프로젝트는 플랜 15에서 만든다(D56).
