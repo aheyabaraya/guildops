@@ -39,7 +39,7 @@ class MappingProposalCheckTest(unittest.TestCase):
     def setUpClass(cls):
         cls.mod = load_checker()
         cls.contract = cls.mod.load_json(cls.mod.ROOT / cls.mod.current_contract_relative())
-        cls.conforming = cls.mod.load_json(ROOT / "fixtures" / "conforming-mapping-proposal.json")
+        cls.conforming = cls.mod.load_json(ROOT / "examples" / "mapping-proposal" / "conforming-mapping-proposal.json")
 
     def test_version_file_matches_contract(self):
         text = self.mod.VERSION_PATH.read_text(encoding="utf-8")
@@ -92,10 +92,10 @@ class MappingProposalCheckTest(unittest.TestCase):
 
     def test_shipped_fixtures_match_the_three_required_rejections(self):
         expected = {
-            "fixtures/conforming-mapping-proposal.json": [],
-            "fixtures/reject-target-outside-allowlist.json": ["target_outside_allowlist"],
-            "fixtures/reject-missing-source-provenance.json": ["missing_source_provenance"],
-            "fixtures/reject-proposal-as-approved-posted-amount.json": [
+            "examples/mapping-proposal/conforming-mapping-proposal.json": [],
+            "examples/mapping-proposal/reject-target-outside-allowlist.json": ["target_outside_allowlist"],
+            "examples/mapping-proposal/reject-missing-source-provenance.json": ["missing_source_provenance"],
+            "examples/mapping-proposal/reject-proposal-as-approved-posted-amount.json": [
                 "proposal_treated_as_approved_posted_amount"
             ],
         }
@@ -104,7 +104,7 @@ class MappingProposalCheckTest(unittest.TestCase):
             self.assertEqual(self.mod.evaluate_proposal(proposal, self.contract), reasons, relative)
 
     def test_model_context_lists_every_allowlisted_entity(self):
-        text = (ROOT / "model-context" / "MODEL_CONTEXT.md").read_text(encoding="utf-8")
+        text = (ROOT / "ax-agent" / "feature-context" / "MODEL_CONTEXT.md").read_text(encoding="utf-8")
         for entity in self.contract["allowlisted_target_entities"]:
             self.assertIn(f"`{entity}`", text)
 

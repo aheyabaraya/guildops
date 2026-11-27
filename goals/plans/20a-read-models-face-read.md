@@ -10,21 +10,21 @@
 
 ## Contract (fixed, do not change)
 
-`face/lib/contract/face_read.schema.json` — the JSON one page receives. Your SQL must return exactly that shape (validate in tests). Plan 20b builds the face against the same file.
+`product/face/lib/contract/face_read.schema.json` — the JSON one page receives. Your SQL must return exactly that shape (validate in tests). Plan 20b builds the face against the same file.
 
 ## Parallel-run contract
 
-- Create only the files listed. Do not edit `face/**` except adding `face/lib/contract/` test fixtures if needed, docs, `VERSION`, other plans' files.
-- Never read `var/`, workbooks, screenshots, `.env*`, `supabase/.temp`, tokens. No remote SQL, no commit/push/deploy. The verifier applies SQL and runs live tests.
+- Create only the files listed. Do not edit `product/face/**` except adding `product/face/lib/contract/` test fixtures if needed, docs, `VERSION`, other plans' files.
+- Never read `var/`, workbooks, screenshots, `.env*`, `product/db/supabase/.temp`, tokens. No remote SQL, no commit/push/deploy. The verifier applies SQL and runs live tests.
 
 ## Files you create
 
 | File | Content |
 | --- | --- |
-| `schema/v07/016_read_models.sql` | rollup tables, guild version, triggers, `rebuild_read_models(guild)` |
-| `schema/v07/017_face_read.sql` | `face_read(...)`, `auction_live(...)` |
-| `schema/v07/018_login_role_default.sql` | `alter role guildops_app_login set role guildops_app;` guarded with `do $$ … if exists … $$` (role may not exist in a fresh project) |
-| `service/test_v07_read_models_remote.py` | live tests (skipped unless `GUILDOPS_V07_LIVE=1`) |
+| `product/db/v07/016_read_models.sql` | rollup tables, guild version, triggers, `rebuild_read_models(guild)` |
+| `product/db/v07/017_face_read.sql` | `face_read(...)`, `auction_live(...)` |
+| `product/db/v07/018_login_role_default.sql` | `alter role guildops_app_login set role guildops_app;` guarded with `do $$ … if exists … $$` (role may not exist in a fresh project) |
+| `product/service/test_v07_read_models_remote.py` | live tests (skipped unless `GUILDOPS_V07_LIVE=1`) |
 | `check/test_check_v07_schema.py` additions | static rules below (edit `check/check_v07_schema.py` too) |
 
 ## 016 — read models (computed on write)
@@ -84,7 +84,7 @@ Return `jsonb_build_object(...)` matching the contract. Cap arrays at the contra
 ## Tests that must FAIL the bad cases
 
 Live (`GUILDOPS_V07_LIVE=1`, `begin … rollback`, as `guildops_app` where it matters):
-1. `face_read` output for every area/tab validates against `face/lib/contract/face_read.schema.json` (use `jsonschema` if installed, else a small validator in the test);
+1. `face_read` output for every area/tab validates against `product/face/lib/contract/face_read.schema.json` (use `jsonschema` if installed, else a small validator in the test);
 2. member payload never has a non-null `amount_minor`/`share_minor` on a row whose state is not `posted`;
 3. no session + non-demo guild → status 401 and `data` null; other guild's member → 403; unknown slug → 404;
 4. after inserting synthetic participations/ledger rows, rollups equal a from-scratch recomputation (compare with `rebuild_read_models` result on a copy or recompute inline);

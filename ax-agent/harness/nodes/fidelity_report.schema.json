@@ -1,0 +1,244 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "schema_version",
+    "report_hash",
+    "engine_functions",
+    "workbooks"
+  ],
+  "properties": {
+    "kind": {
+      "const": "fidelity_report"
+    },
+    "schema_version": {
+      "const": "1"
+    },
+    "report_hash": {
+      "type": "string",
+      "minLength": 1
+    },
+    "engine_functions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "workbooks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "index",
+          "game",
+          "sha256",
+          "dialect",
+          "complete",
+          "coverage",
+          "totals",
+          "by_function",
+          "unsupported_reasons",
+          "tabs"
+        ],
+        "properties": {
+          "index": {
+            "type": "integer"
+          },
+          "game": {
+            "enum": [
+              "zeus",
+              "lordsnine",
+              "hit2"
+            ]
+          },
+          "sha256": {
+            "type": "string",
+            "minLength": 1
+          },
+          "dialect": {
+            "enum": [
+              "google_sheets",
+              "excel"
+            ]
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "coverage": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "blocked",
+              "display_only",
+              "formula_cells",
+              "verified"
+            ],
+            "properties": {
+              "blocked": {
+                "type": "integer"
+              },
+              "display_only": {
+                "type": "integer"
+              },
+              "formula_cells": {
+                "type": "integer"
+              },
+              "verified": {
+                "type": "integer"
+              }
+            }
+          },
+          "totals": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "display_only",
+              "formula_cells",
+              "match",
+              "mismatch",
+              "spill_of",
+              "uncomparable",
+              "unsupported"
+            ],
+            "properties": {
+              "display_only": {
+                "type": "integer"
+              },
+              "formula_cells": {
+                "type": "integer"
+              },
+              "match": {
+                "type": "integer"
+              },
+              "mismatch": {
+                "type": "integer"
+              },
+              "spill_of": {
+                "type": "integer"
+              },
+              "uncomparable": {
+                "type": "integer"
+              },
+              "unsupported": {
+                "type": "integer"
+              }
+            }
+          },
+          "by_function": {
+            "type": "object"
+          },
+          "unsupported_reasons": {
+            "type": "object"
+          },
+          "missing_sheet_refs": {
+            "type": "integer"
+          },
+          "tabs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "complete",
+                "coverage",
+                "totals",
+                "fully_matched",
+                "mismatch_cells",
+                "mismatch_cells_truncated",
+                "mismatch_by_function"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "complete": {
+                  "type": "boolean"
+                },
+                "coverage": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "blocked",
+                    "display_only",
+                    "formula_cells",
+                    "verified"
+                  ],
+                  "properties": {
+                    "blocked": {
+                      "type": "integer"
+                    },
+                    "display_only": {
+                      "type": "integer"
+                    },
+                    "formula_cells": {
+                      "type": "integer"
+                    },
+                    "verified": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                "totals": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "display_only",
+                    "formula_cells",
+                    "match",
+                    "mismatch",
+                    "spill_of",
+                    "uncomparable",
+                    "unsupported"
+                  ],
+                  "properties": {
+                    "display_only": {
+                      "type": "integer"
+                    },
+                    "formula_cells": {
+                      "type": "integer"
+                    },
+                    "match": {
+                      "type": "integer"
+                    },
+                    "mismatch": {
+                      "type": "integer"
+                    },
+                    "spill_of": {
+                      "type": "integer"
+                    },
+                    "uncomparable": {
+                      "type": "integer"
+                    },
+                    "unsupported": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                "fully_matched": {
+                  "type": "boolean"
+                },
+                "mismatch_cells": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "mismatch_cells_truncated": {
+                  "type": "boolean"
+                },
+                "mismatch_by_function": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

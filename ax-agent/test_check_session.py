@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHECKER = Path(__file__).resolve().parent / "check_session.py"
-SESSION = Path(__file__).resolve().parent / "sessions" / "service-face-v0.5"
+SESSION = ROOT / "examples" / "ax-agent" / "sessions" / "service-face-v0.5"
 NODE_CHECKER = Path(__file__).resolve().parent / "check_node_output.py"
 
 
@@ -31,7 +31,7 @@ class SessionBundleTest(unittest.TestCase):
 
     def test_cli_accepts_service_face_bundle(self):
         result = subprocess.run(
-            [sys.executable, str(CHECKER), "ax-agent/sessions/service-face-v0.5"],
+            [sys.executable, str(CHECKER), "examples/ax-agent/sessions/service-face-v0.5"],
             cwd=ROOT,
             capture_output=True,
             text=True,
@@ -67,15 +67,15 @@ class SessionBundleTest(unittest.TestCase):
 
     def test_serve_does_not_call_the_graph(self):
         self.assertFalse(self.mod.serve_calls_graph(ROOT))
-        web = (ROOT / "service" / "web.py").read_text(encoding="utf-8")
+        web = (ROOT / "product" / "service" / "web.py").read_text(encoding="utf-8")
         self.assertNotIn("ax-agent", web)
         self.assertNotIn("graph.yaml", web)
 
     def test_mapping_and_dashboard_are_linked(self):
         sources = " ".join(self.mod.session_sources(SESSION))
         self.assertIn("check/check_mapping_proposal.py", sources)
-        self.assertIn("service/web.py", sources)
-        self.assertIn("adapters/", sources)
+        self.assertIn("product/service/web.py", sources)
+        self.assertIn("examples/adapters/", sources)
 
     def test_work_units_are_not_extra_nodes(self):
         spec = importlib.util.spec_from_file_location(
@@ -87,6 +87,50 @@ class SessionBundleTest(unittest.TestCase):
         self.assertEqual(len(graph["order"]), 9)
         self.assertIn("graph_handoff", graph["work_units"])
         self.assertIn("sheet_merge", graph["work_units"])
+        self.assertTrue(set(graph["work_units"]).isdisjoint(graph["order"]))
+
+    def test_graph_has_sheet_inventory_work_unit(self):
+        spec = importlib.util.spec_from_file_location(
+            "guildops_check_node_output_sheet_inventory", NODE_CHECKER
+        )
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        graph = module.load_graph()
+        self.assertEqual(len(graph["order"]), 9)
+        self.assertIn("sheet_inventory", graph["work_units"])
+        self.assertTrue(set(graph["work_units"]).isdisjoint(graph["order"]))
+
+    def test_graph_has_sheet_fidelity_work_unit(self):
+        spec = importlib.util.spec_from_file_location(
+            "guildops_check_node_output_sheet_fidelity", NODE_CHECKER
+        )
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        graph = module.load_graph()
+        self.assertEqual(len(graph["order"]), 9)
+        self.assertIn("sheet_fidelity_check", graph["work_units"])
+        self.assertTrue(set(graph["work_units"]).isdisjoint(graph["order"]))
+
+    def test_graph_has_calc_definition_work_unit(self):
+        spec = importlib.util.spec_from_file_location(
+            "guildops_check_node_output_calc_definition", NODE_CHECKER
+        )
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        graph = module.load_graph()
+        self.assertEqual(len(graph["order"]), 9)
+        self.assertIn("calc_definition", graph["work_units"])
+        self.assertTrue(set(graph["work_units"]).isdisjoint(graph["order"]))
+
+    def test_graph_has_feature_split_work_unit(self):
+        spec = importlib.util.spec_from_file_location(
+            "guildops_check_node_output_feature_split", NODE_CHECKER
+        )
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        graph = module.load_graph()
+        self.assertEqual(len(graph["order"]), 9)
+        self.assertIn("feature_split", graph["work_units"])
         self.assertTrue(set(graph["work_units"]).isdisjoint(graph["order"]))
 
 

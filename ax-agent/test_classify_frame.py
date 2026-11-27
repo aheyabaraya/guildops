@@ -47,3 +47,12 @@ class ClassifyFrameTest(unittest.TestCase):
         self.assertEqual(hit["slots"]["central"][0]["sheet"], "길드창고")
         self.assertEqual(zeus["amount_effect"], "none")
         self.assertFalse(zeus["empty_frame"])
+
+    def test_name_contains_places_work_sheet(self):
+        payload = _run("--game", "zeus", "--sheets", "합성 작업시트")
+        memo = payload["slots"]["memo"]
+        self.assertTrue(memo)
+        self.assertEqual(memo[0]["destination"], "review")
+        self.assertEqual(memo[0]["sheet"], "합성 작업시트")
+        self.assertEqual(payload["amount_effect"], "none")
+        self.assertEqual(payload["status"], "proposed")

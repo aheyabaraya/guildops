@@ -1,0 +1,349 @@
+// Review draft for the local GuildOps slice. Not a Phase 0 lock.
+// The running tests use examples/db/draft/schema.sql on SQLite.
+// @@map table names match examples/db/draft/schema.sql and examples/db/review/apply.sql.
+// Target project is ax-guildops only. Do not point this at aheyabaraya_prod.
+// A person applies examples/db/review/apply.sql. This file does not apply SQL.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("GUILDOPS_DATABASE_URL")
+}
+
+enum MembershipRole {
+  operator
+  approver
+  member
+}
+
+enum ParticipationStatus {
+  present
+  unmarked
+}
+
+enum PolicyStatus {
+  active_for_new_events
+  review_required
+}
+
+enum ImportStatus {
+  rejected
+  review_required
+  mapping_approved
+}
+
+enum IssueStatus {
+  open
+  kept
+}
+
+enum EventOrigin {
+  import
+  operator_entry
+}
+
+enum EventKind {
+  boss
+  siege
+  fortress
+  invasion
+  other
+}
+
+enum ItemGrade {
+  unknown
+  normal
+  advanced
+  rare
+  hero
+  ancient
+  legendary
+  mythic
+}
+
+enum ReviewState {
+  review_required
+  kept
+  unresolved
+  recorded
+}
+
+enum SettlementStatus {
+  draft
+  approved
+  posted
+}
+
+enum LedgerKind {
+  credit
+  remainder
+  adjustment
+}
+
+model Game {
+  gameKey String  @id @map("game_key")
+  guilds  Guild[]
+  @@map("games")
+}
+
+model Guild {
+  guildId     String   @id @map("guild_id")
+  gameKey     String   @map("game_key")
+  displayName String   @map("display_name")
+  game        Game     @relation(fields: [gameKey], references: [gameKey])
+  @@map("guilds")
+}
+
+// Local play-sheet connection. Not applied remotely in this slice.
+model SourceWorkbook {
+  guildId      String @id @map("guild_id")
+  path         String
+  sheetId      String @default("") @map("sheet_id")
+  lastSyncAt   String @default("") @map("last_sync_at")
+  lastFileHash String @default("") @map("last_file_hash")
+  connectedBy  String @map("connected_by")
+  @@map("source_workbooks")
+}
+
+model User {
+  userId      String @id @map("user_id")
+  displayName String @map("display_name")
+  @@map("users")
+}
+
+model Membership {
+  membershipId String         @id @map("membership_id")
+  guildId      String         @map("guild_id")
+  userId       String         @map("user_id")
+  role         MembershipRole
+  @@unique([guildId, userId])
+  @@map("memberships")
+}
+
+model Character {
+  characterId String @id @map("character_id")
+  guildId     String @map("guild_id")
+  displayName String @map("display_name")
+  @@map("characters")
+}
+
+// Spec fields. Combat power and points are not ledger credits. Not applied remotely.
+model CharacterSpec {
+  specId            String  @id @map("spec_id")
+  guildId           String  @map("guild_id")
+  batchId           String? @map("batch_id")
+  displayName       String  @map("display_name")
+  characterId       String? @map("character_id")
+  kind              String
+  writtenValue      String  @map("written_value")
+  mergeDestination  String  @map("merge_destination")
+  sourceSheet       String  @map("source_sheet")
+  sourceCell        String  @map("source_cell")
+  status            String
+  amountEffect      String  @map("amount_effect")
+  @@map("character_specs")
+}
+
+model Event {
+  eventId       String      @id @map("event_id")
+  guildId       String      @map("guild_id")
+  name          String
+  occurredOn    String      @default("") @map("occurred_on")
+  bossName      String      @default("") @map("boss_name")
+  sourceBatchId String?     @map("source_batch_id")
+  origin        EventOrigin
+  eventKind     EventKind   @default(boss) @map("event_kind")
+  startsAt      String      @default("") @map("starts_at")
+  @@map("events")
+}
+
+model Participation {
+  participationId String              @id @map("participation_id")
+  eventId         String              @map("event_id")
+  characterId     String              @map("character_id")
+  status          ParticipationStatus
+  @@unique([eventId, characterId])
+  @@map("participations")
+}
+
+model PolicyVersion {
+  policyVersionId String       @id @map("policy_version_id")
+  guildId         String       @map("guild_id")
+  policyType      String       @map("policy_type")
+  paramsJson      String       @map("params_json")
+  status          PolicyStatus
+  note            String
+  @@map("policy_versions")
+}
+
+model ImportBatch {
+  batchId        String       @id @map("batch_id")
+  guildId        String       @map("guild_id")
+  gameKey        String       @map("game_key")
+  fileHash       String       @map("file_hash")
+  sheet          String
+  status         ImportStatus
+  proposalJson   String       @map("proposal_json")
+  payloadJson    String       @map("payload_json")
+  checkerReasons String       @map("checker_reasons")
+  createdBy      String       @map("created_by")
+  @@unique([guildId, fileHash, sheet])
+  @@map("import_batches")
+}
+
+model SourceRef {
+  sourceRefId String @id @map("source_ref_id")
+  batchId     String @map("batch_id")
+  sheet       String
+  cell        String
+  rawValue    String @map("raw_value")
+  @@map("source_refs")
+}
+
+model ValidationIssue {
+  issueId String      @id @map("issue_id")
+  batchId String?     @map("batch_id")
+  guildId String      @map("guild_id")
+  code    String
+  detail  String
+  status  IssueStatus
+  @@map("validation_issues")
+}
+
+model AuditEvent {
+  auditId  String @id @map("audit_id")
+  guildId  String @map("guild_id")
+  actorId  String @map("actor_id")
+  action   String
+  targetId String @map("target_id")
+  detail   String
+  @@map("audit_events")
+}
+
+model SettlementRun {
+  runId            String           @id @map("run_id")
+  guildId          String           @map("guild_id")
+  eventId          String           @map("event_id")
+  policyVersionId  String           @map("policy_version_id")
+  budgetMinor      Int              @map("budget_minor")
+  remainderMinor   Int              @map("remainder_minor")
+  currency         String
+  status           SettlementStatus
+  idempotencyKey   String?          @map("idempotency_key")
+  createdBy        String           @map("created_by")
+  approvedBy       String?          @map("approved_by")
+  correctsRunId    String?          @map("corrects_run_id")
+  @@map("settlement_runs")
+}
+
+model SettlementLine {
+  lineId      String @id @map("line_id")
+  runId       String @map("run_id")
+  characterId String @map("character_id")
+  amountMinor Int    @map("amount_minor")
+  @@unique([runId, characterId])
+  @@map("settlement_lines")
+}
+
+model LedgerEntry {
+  entryId        String     @id @map("entry_id")
+  runId          String     @map("run_id")
+  guildId        String     @map("guild_id")
+  characterId    String?    @map("character_id")
+  amountMinor    Int        @map("amount_minor")
+  kind           LedgerKind
+  idempotencyKey String     @map("idempotency_key")
+  @@map("ledger_entries")
+}
+
+model Trade {
+  tradeId            String @id @map("trade_id")
+  guildId            String @map("guild_id")
+  batchId            String @map("batch_id")
+  itemLabel          String @map("item_label")
+  writtenAmountText  String @map("written_amount_text")
+  formulaText        String @map("formula_text")
+  status             String
+  @@map("trades")
+}
+
+model Alias {
+  aliasId     String @id @map("alias_id")
+  characterId String @map("character_id")
+  displayName String @map("display_name")
+  status      String
+  @@map("aliases")
+}
+
+model CharacterLink {
+  linkId      String  @id @map("link_id")
+  characterId String  @map("character_id")
+  userId      String? @map("user_id")
+  status      String
+  @@map("character_links")
+}
+
+model Evidence {
+  evidenceId String  @id @map("evidence_id")
+  guildId    String  @map("guild_id")
+  batchId    String? @map("batch_id")
+  note       String
+  @@map("evidence")
+}
+
+model Item {
+  itemId      String    @id @map("item_id")
+  guildId     String    @map("guild_id")
+  gameKey     String    @map("game_key")
+  itemName    String    @map("item_name")
+  grade       ItemGrade
+  gradeStatus String    @map("grade_status")
+  @@map("items")
+}
+
+model LootRecord {
+  lootId      String  @id @map("loot_id")
+  guildId     String  @map("guild_id")
+  eventId     String  @map("event_id")
+  itemId      String  @map("item_id")
+  characterId String? @map("character_id")
+  status      String
+  @@map("loot_records")
+}
+
+model Payout {
+  payoutId    String  @id @map("payout_id")
+  guildId     String  @map("guild_id")
+  runId       String? @map("run_id")
+  characterId String? @map("character_id")
+  amountMinor Int?    @map("amount_minor")
+  kind        String
+  status      String
+  @@map("payouts")
+}
+
+model OpeningBalance {
+  openingId   String  @id @map("opening_id")
+  guildId     String  @map("guild_id")
+  characterId String? @map("character_id")
+  amountMinor Int?    @map("amount_minor")
+  currency    String
+  status      String
+  @@map("opening_balances")
+}
+
+model SheetRecord {
+  recordId    String  @id @map("record_id")
+  guildId     String  @map("guild_id")
+  kind        String
+  occurredOn  String  @default("") @map("occurred_on")
+  label       String
+  amountMinor Int?    @map("amount_minor")
+  sheet       String
+  cell        String
+  note        String  @default("")
+  @@map("sheet_records")
+}

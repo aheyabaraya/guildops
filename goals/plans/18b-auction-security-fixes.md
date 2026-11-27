@@ -1,21 +1,21 @@
 # Plan 18b — Fix two live-DB bugs in auctions (parallel run)
 
-**Status: done.** Implementer: Grok 4.6, implementation only. Follow-up to plan 18. Runs in worktree branch `feat/p18b-fixes` at the same time as plan 19b. Do not edit docs, `service/v07_apply.py`, intake files, or anything outside "Files you may touch".
+**Status: done.** Implementer: Grok 4.6, implementation only. Follow-up to plan 18. Runs in worktree branch `feat/p18b-fixes` at the same time as plan 19b. Do not edit docs, `product/service/v07_apply.py`, intake files, or anything outside "Files you may touch".
 
 ## Findings (verifier, live `ax-guildops`, as `guildops_app`)
 
-Run `GUILDOPS_V07_LIVE=1 python3 -m unittest service.test_v07_auctions_remote` → 13 errors. Root causes:
+Run `GUILDOPS_V07_LIVE=1 python3 -m unittest product.service.test_v07_auctions_remote` → 13 errors. Root causes:
 
-1. **Seed readable before close.** `test_seed_not_selectable_before_close` raises `seed_selectable`. `schema/v07/010_auctions.sql` line ~120 does `revoke select (seed) on guildops_v07.auctions from guildops_app`, but `guildops_app` already holds a **table-level** `select` on `auctions` (from 005's broad grants). In Postgres a column-level revoke does not cancel a table-level grant, so the seed stays readable. A bidder could predict the draw.
+1. **Seed readable before close.** `test_seed_not_selectable_before_close` raises `seed_selectable`. `product/db/v07/010_auctions.sql` line ~120 does `revoke select (seed) on guildops_v07.auctions from guildops_app`, but `guildops_app` already holds a **table-level** `select` on `auctions` (from 005's broad grants). In Postgres a column-level revoke does not cancel a table-level grant, so the seed stays readable. A bidder could predict the draw.
 2. **Members cannot bid.** `test_member_sees_only_own_bid_before_close` fails with `new row violates row-level security policy for table "bids"` inside `place_bid` (it does `insert … on conflict … do update`). With `ON CONFLICT DO UPDATE`, the inserted row must also pass the table's **SELECT** and **UPDATE** policies, not only the INSERT policy. The `bids` select policy before close limits a member to their own bids via character ownership; the synthetic setup / policy combination rejects the row. The vector tests error for the same reason (their setup places bids as members).
 
 `012_app_crypto_grants.sql` (already applied) fixed an earlier `permission denied for schema extensions`.
 
 ## Files you may touch
 
-- New: `schema/v07/013_auction_fixes.sql` (idempotent, `guildops_v07` only; do **not** edit `010_auctions.sql`)
-- `service/test_v07_auctions_remote.py` (only to fix test setup if a test, not the schema, is wrong — explain why in the final message)
-- `face/lib/data/bids-postgres.js` (only if reads must move to `auctions_public`)
+- New: `product/db/v07/013_auction_fixes.sql` (idempotent, `guildops_v07` only; do **not** edit `010_auctions.sql`)
+- `product/service/test_v07_auctions_remote.py` (only to fix test setup if a test, not the schema, is wrong — explain why in the final message)
+- `product/face/lib/data/bids-postgres.js` (only if reads must move to `auctions_public`)
 - `check/check_v07_schema.py` + its test (add a static rule, see below)
 - this file's Status line
 

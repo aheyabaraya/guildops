@@ -1,0 +1,54 @@
+{
+  "node_id": "findings",
+  "application": "guildops-service",
+  "status": "proposed",
+  "purpose_link": {
+    "harm": "A member still cannot see a basis if this node closes the conflict or invents a payout policy.",
+    "ax_goal": "Findings keep the open conflict and the unapplied remote schema visible without locking a policy.",
+    "evidence_ids": ["e1", "e2"]
+  },
+  "evidence": [
+    {
+      "id": "e1",
+      "source": "prior-node:frame",
+      "checked": "purpose_link.harm",
+      "observation": "The frame says a treasurer holds input and explanations alone.",
+      "limit": "A prior node is not a payout policy."
+    },
+    {
+      "id": "e2",
+      "source": "repo:examples/db/review/PACKET.md",
+      "checked": "사람 검토 패킷 heading and apply warning",
+      "observation": "The review packet says a person applies ax-guildops SQL and this process does not execute it.",
+      "limit": "The packet is not a schema lock."
+    }
+  ],
+  "ai_judgment": {
+    "risk": {
+      "text": "Closing the conflict here would hide it from the member.",
+      "evidence_ids": ["e1"]
+    },
+    "efficiency": {
+      "text": "Passing the open remote-apply item forward avoids a second search.",
+      "evidence_ids": ["e2"]
+    },
+    "maintainability": {
+      "text": "The prior-node source shows which frame field was read.",
+      "evidence_ids": ["e1"]
+    },
+    "extensibility": {
+      "text": "The same findings shape accepts another application's open conflicts.",
+      "evidence_ids": ["e2"]
+    },
+    "recommendation": {
+      "text": "Leave the conflict open and keep adopted, decision, and locked_policy out of the keys.",
+      "evidence_ids": ["e1"]
+    }
+  },
+  "unresolved": [
+    {
+      "item": "ax-guildops public schema still has no GuildOps tables from this process",
+      "why_open": "PACKET.md says a person applies SQL. This node does not apply it."
+    }
+  ]
+}

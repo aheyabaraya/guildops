@@ -1,6 +1,6 @@
 # Plan 18 — Range bids, public draw, priority rules (parallel run)
 
-**Status: done.** Implementer: Grok 4.6, **implementation only**. Structure, names, and rules below are fixed by the verifier; do not redesign them. Decisions: D54. Rules source: `sources/implementation/GuildOps_AX_Direction_v0.7.md` §05.2 (B1–B15) and §05.3 — read both fully before writing SQL.
+**Status: done.** Implementer: Grok 4.6, **implementation only**. Structure, names, and rules below are fixed by the verifier; do not redesign them. Decisions: D54. Rules source: `wiki/sources/implementation/GuildOps_AX_Direction_v0.7.md` §05.2 (B1–B15) and §05.3 — read both fully before writing SQL.
 
 ## Parallel-run contract (read first)
 
@@ -8,37 +8,37 @@ This plan runs **at the same time** as plan 17 (screenshot read, main checkout) 
 
 - **Create only the new files listed in "Files you create".**
 - **Shared files: only the exact one-line edits in "Allowed edits to shared files".** Nothing else in them — no reformatting, no reordering imports, no CSS in `globals.css`.
-- **Do not edit any docs** (`STATUS.md`, `NEXT.md`, `CHANGELOG.md`, `wiki/*`, `sources/docs/*`, `goals/*` except setting this file's Status line). The verifier writes docs at merge.
-- **Do not edit** `service/v07_apply.py`, `service/test_next_face.py`, `face/lib/data/fixture.js` body, `face/lib/data/postgres.js` body, `face/components/areas.js`, `face/app/globals.css`, `VERSION`.
-- Never read `var/`, workbooks, screenshots, `.env*`, `supabase/.temp`, tokens. Never print connection strings. No remote SQL. No commit/push/deploy.
+- **Do not edit any docs** (`STATUS.md`, `NEXT.md`, `CHANGELOG.md`, `wiki/*`, `wiki/sources/docs/*`, `goals/*` except setting this file's Status line). The verifier writes docs at merge.
+- **Do not edit** `product/service/v07_apply.py`, `product/service/test_next_face.py`, `product/face/lib/data/fixture.js` body, `product/face/lib/data/postgres.js` body, `product/face/components/areas.js`, `product/face/app/globals.css`, `VERSION`.
+- Never read `var/`, workbooks, screenshots, `.env*`, `product/db/supabase/.temp`, tokens. Never print connection strings. No remote SQL. No commit/push/deploy.
 
 ## Files you create
 
 | File | Content |
 | --- | --- |
-| `schema/v07/010_auctions.sql` | all SQL below, idempotent, `guildops_v07` only |
-| `face/lib/data/bids-fixture.js` | `export function bidsFixtureMethods(state)` → object of store methods (fixture) |
-| `face/lib/data/bids-postgres.js` | `export function bidsPostgresMethods(asUser)` → same methods via SQL functions |
-| `face/lib/bids/rules.js` | pure JS mirror of `close_auction` decision (for fixture + tests): `decideAuction({startMinor, unit, qty, rule, ruleClasses, bids, powers, classes, links, balances, seedHex})` |
-| `face/lib/bids/rules.test.mjs` | `node --test` cases B1–B15 + priority rules (vectors below) |
-| `face/lib/bids/vectors.mjs` | shared test vectors used by both JS and live SQL tests |
-| `face/components/BidArea.js` | member bid screen + operator auction controls |
-| `face/components/BidArea.module.css` | styles using existing tokens (`var(--surface)`, `var(--r-card)` …); mobile fold under 760px |
-| `face/app/g/[guild]/bids/route.js` | `POST` place/edit/withdraw bid (member/operator/approver who is eligible) |
-| `face/app/g/[guild]/auctions/route.js` | `POST` open/close/extend/cancel (operator only) |
-| `service/test_v07_auctions_remote.py` | live tests, skipped unless `GUILDOPS_V07_LIVE=1` |
-| `service/test_face_bids.py` | face tests; subclass `service.test_next_face.NextFaceTest` (import it; do not edit it) |
+| `product/db/v07/010_auctions.sql` | all SQL below, idempotent, `guildops_v07` only |
+| `product/face/lib/data/bids-fixture.js` | `export function bidsFixtureMethods(state)` → object of store methods (fixture) |
+| `product/face/lib/data/bids-postgres.js` | `export function bidsPostgresMethods(asUser)` → same methods via SQL functions |
+| `product/face/lib/bids/rules.js` | pure JS mirror of `close_auction` decision (for fixture + tests): `decideAuction({startMinor, unit, qty, rule, ruleClasses, bids, powers, classes, links, balances, seedHex})` |
+| `product/face/lib/bids/rules.test.mjs` | `node --test` cases B1–B15 + priority rules (vectors below) |
+| `product/face/lib/bids/vectors.mjs` | shared test vectors used by both JS and live SQL tests |
+| `product/face/components/BidArea.js` | member bid screen + operator auction controls |
+| `product/face/components/BidArea.module.css` | styles using existing tokens (`var(--surface)`, `var(--r-card)` …); mobile fold under 760px |
+| `product/face/app/g/[guild]/bids/route.js` | `POST` place/edit/withdraw bid (member/operator/approver who is eligible) |
+| `product/face/app/g/[guild]/auctions/route.js` | `POST` open/close/extend/cancel (operator only) |
+| `product/service/test_v07_auctions_remote.py` | live tests, skipped unless `GUILDOPS_V07_LIVE=1` |
+| `product/service/test_face_bids.py` | face tests; subclass `product.service.test_next_face.NextFaceTest` (import it; do not edit it) |
 
 ## Allowed edits to shared files (exactly these)
 
-1. `face/lib/data/fixture.js`: add `import { bidsFixtureMethods } from "./bids-fixture.js";` at the end of the import block, and inside `createFixtureStore` add one line `...bidsFixtureMethods(state),` as the **last** property of the `store` object literal.
-2. `face/lib/data/postgres.js`: add `import { bidsPostgresMethods } from "./bids-postgres.js";` after the last import, and `...bidsPostgresMethods(asUser),` as the **last** property of the object returned by `createPostgresStore`. Add the error codes `bid_below_start`, `bid_min_over_max`, `auction_closed`, `bid_not_eligible` to the `for (const code of [...])` list in `asUser` (append at the end of the array).
-3. `face/lib/query.js`: add one entry to `AREAS` after `power`: `bid: { label: "입찰", roles: ["member", "operator", "approver"] },`.
-4. `face/components/GuildFace.js`: add `import { BidArea } from "./BidArea";` after the `./ChatLauncher` import, and one line in `WorkBody` before the final `return <HomeArea …/>`: `if (view.area === "bid") return <BidArea guild={guild} role={role} state={state} />;`.
+1. `product/face/lib/data/fixture.js`: add `import { bidsFixtureMethods } from "./bids-fixture.js";` at the end of the import block, and inside `createFixtureStore` add one line `...bidsFixtureMethods(state),` as the **last** property of the `store` object literal.
+2. `product/face/lib/data/postgres.js`: add `import { bidsPostgresMethods } from "./bids-postgres.js";` after the last import, and `...bidsPostgresMethods(asUser),` as the **last** property of the object returned by `createPostgresStore`. Add the error codes `bid_below_start`, `bid_min_over_max`, `auction_closed`, `bid_not_eligible` to the `for (const code of [...])` list in `asUser` (append at the end of the array).
+3. `product/face/lib/query.js`: add one entry to `AREAS` after `power`: `bid: { label: "입찰", roles: ["member", "operator", "approver"] },`.
+4. `product/face/components/GuildFace.js`: add `import { BidArea } from "./BidArea";` after the `./ChatLauncher` import, and one line in `WorkBody` before the final `return <HomeArea …/>`: `if (view.area === "bid") return <BidArea guild={guild} role={role} state={state} />;`.
 
 If an edit does not apply cleanly because plan 17 changed the same spot in your worktree's base, stop and report — do not improvise.
 
-## SQL — `schema/v07/010_auctions.sql`
+## SQL — `product/db/v07/010_auctions.sql`
 
 Extend existing tables (they exist from 001; use `add column if not exists`):
 
@@ -94,7 +94,7 @@ Functions (`language plpgsql`, `security invoker`, `set search_path = guildops_v
 | `close_auction(p_auction uuid, p_actor uuid) returns int` | operator only; idempotent (already closed → return existing result count). Steps below |
 | `cancel_auction_result(p_result bigint, p_reason text, p_actor uuid)` | B14: mark result `cancelled`, insert a correction note; never delete |
 
-`close_auction` steps (must match `face/lib/bids/rules.js` exactly):
+`close_auction` steps (must match `product/face/lib/bids/rules.js` exactly):
 
 1. Effective bids = not withdrawn, `max >= start`. B9: collapse linked characters (`character_links` main/alt) to one bidder — keep the bid with the highest `max` (tie → earliest `placed_at`).
 2. No effective bids → one `auction_results` row `character_id null, decided_by 'no_bids'`; loot stays unsold (B5). Status `closed`.
@@ -110,7 +110,7 @@ Functions (`language plpgsql`, `security invoker`, `set search_path = guildops_v
 
 RLS for new/changed tables (`to guildops_app`): members of the guild select auctions/bids/results; **before close a member sees only their own bids** (others: count only, via a `security definer` function `auction_bid_count(p_auction)`); `seed` column must not be readable before `closed_at` — expose auctions through a view `auctions_public` that returns `case when closed_at is not null then seed end as seed` and revoke select on `auctions.seed` from `guildops_app` (column privilege) or keep the view as the only read path. Insert/update only through the functions (grant execute; no direct insert grant on `auction_results`).
 
-## Test vectors (`face/lib/bids/vectors.mjs`, used by JS and SQL tests)
+## Test vectors (`product/face/lib/bids/vectors.mjs`, used by JS and SQL tests)
 
 Write one vector per row, each `{name, startMinor, unit, qty, rule, ruleClasses, bids:[{c,min,max,at}], powers:{c:v}, classes:{c:name}, links:[[main,alt]], balances:{c:n}, expect:{winners:[{c,price,decidedBy}]}}`:
 
@@ -142,15 +142,15 @@ Store methods (both backends, same names): `listAuctions(guildId, userId)`, `ope
 
 ## Tests that must FAIL the bad cases
 
-- `node --test face/lib/bids/` — every vector above.
-- `service/test_v07_auctions_remote.py` (`GUILDOPS_V07_LIVE=1`, each test in `begin … rollback`, **as `guildops_app`** via `set local role guildops_app` + `set_config('app.user_id', …)`): every vector produces the same winners/prices as JS; seed not selectable before close; member sees only own bid before close; bid after close → `auction_closed`; member cannot `open_auction`/`close_auction`.
-- `service/test_face_bids.py`: member sees bid form, no operator controls; operator sees open/close; POST bid by non-eligible → refused; 375px fold class present in shipped CSS.
+- `node --test product/face/lib/bids/` — every vector above.
+- `product/service/test_v07_auctions_remote.py` (`GUILDOPS_V07_LIVE=1`, each test in `begin … rollback`, **as `guildops_app`** via `set local role guildops_app` + `set_config('app.user_id', …)`): every vector produces the same winners/prices as JS; seed not selectable before close; member sees only own bid before close; bid after close → `auction_closed`; member cannot `open_auction`/`close_auction`.
+- `product/service/test_face_bids.py`: member sees bid form, no operator controls; operator sees open/close; POST bid by non-eligible → refused; 375px fold class present in shipped CSS.
 
 ## Done when (run in your worktree)
 
 ```sh
 cd face && npm install && node --test lib/ && cd ..
-python3 -m unittest service.test_face_bids service.test_next_face
+python3 -m unittest product.service.test_face_bids product.service.test_next_face
 python3 check/check_v07_schema.py
 ```
 

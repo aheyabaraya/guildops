@@ -5,14 +5,15 @@
   "evidence_repo_prefixes": [
     "ax-agent/",
     "goals/",
-    "schema/draft/",
-    "schema/review/",
+    "examples/db/draft/",
+    "examples/db/review/",
     "check/",
-    "model-context/",
-    "service/",
-    "adapters/",
-    "mcp/",
-    "sources/"
+    "ax-agent/feature-context/",
+    "examples/ax-agent/",
+    "product/service/",
+    "examples/adapters/",
+    "ax-agent/mcp/",
+    "wiki/sources/"
   ],
   "dashboard_views": [
     "roster",
@@ -126,7 +127,7 @@
         {"name": "하드 루미아 관리", "game": "hit2", "destination": "review"},
         {"name": "메모장", "game": "lordsnine", "destination": "review"},
         {"name": "짱탑 메모장", "game": "lordsnine", "destination": "review"},
-        {"name": "힐순실 작업시트", "game": "zeus", "destination": "review"},
+        {"name": "작업시트", "match": "name_contains", "game": "zeus", "destination": "review"},
         {"name": "연합 규칙", "game": "lordsnine", "destination": "review"}
       ]
     }

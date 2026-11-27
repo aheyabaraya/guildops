@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SHEET_MERGE = ROOT / "sources" / "docs" / "SHEET_MERGE.md"
+SHEET_MERGE = ROOT / "wiki" / "sources" / "docs" / "SHEET_MERGE.md"
 
 UNKNOWN = [
     "synthetic-orphan-alpha",

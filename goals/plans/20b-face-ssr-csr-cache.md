@@ -11,19 +11,19 @@
 
 ## Contract (fixed, do not change)
 
-`face/lib/contract/face_read.schema.json`. Plan 20a implements it in SQL (`guildops_v07.face_read(token_hash, guild, area, tab, period)`). You implement the face against it. The fixture store must return the **same shape**.
+`product/face/lib/contract/face_read.schema.json`. Plan 20a implements it in SQL (`guildops_v07.face_read(token_hash, guild, area, tab, period)`). You implement the face against it. The fixture store must return the **same shape**.
 
 ## Parallel-run contract
 
-Do not edit `schema/**`, `service/test_v07_*`, `check/check_v07_schema.py`. Edit docs at the end (you own docs in this pair). Never read `var/`, workbooks, screenshots, `.env*`, tokens. No commit/push/deploy, no Vercel/Supabase commands.
+Do not edit `schema/**`, `product/service/test_v07_*`, `check/check_v07_schema.py`. Edit docs at the end (you own docs in this pair). Never read `var/`, workbooks, screenshots, `.env*`, tokens. No commit/push/deploy, no Vercel/Supabase commands.
 
 ## 1. Region
 
-`face/vercel.json`: add `"regions": ["sin1"]` (Singapore, same as `ax-guildops`). Keep `"framework": "nextjs"`.
+`product/face/vercel.json`: add `"regions": ["sin1"]` (Singapore, same as `ax-guildops`). Keep `"framework": "nextjs"`.
 
 ## 2. One read per page
 
-- `face/lib/data/read.js`: `faceRead({ cookieValue, guild, area, tab, period })`.
+- `product/face/lib/data/read.js`: `faceRead({ cookieValue, guild, area, tab, period })`.
   - postgres backend: `sql\`select guildops_v07.face_read(${tokenHash}, ${guild}, ${area}, ${tab}, ${period}) as r\`` — **one statement, no `sql.begin`, no `set local role`** (020a sets the login role default; `face_read` sets `app.user_id` itself). `tokenHash` = sha256 of the cookie or null.
   - fixture backend: build the same payload from the fixture state (move synthetic constants out of `lib/model.js` into the fixture store so there is one source of truth).
   - validate the payload in dev/test against the contract (`ajv` dev dependency is fine) and throw on mismatch.
@@ -45,7 +45,7 @@ Do not edit `schema/**`, `service/test_v07_*`, `check/check_v07_schema.py`. Edit
 | Intake tab chips, unplaced counter | **CSR** | interactive |
 | Admin usage tables | **SSR** | admin-only data |
 
-Put client components under `face/components/client/` with `"use client"`; they receive only the fields they display.
+Put client components under `product/face/components/client/` with `"use client"`; they receive only the fields they display.
 
 ## 4. Per-route data
 
@@ -64,11 +64,11 @@ Put client components under `face/components/client/` with `"use client"`; they 
 
 ## 6. Observability
 
-Add `Server-Timing: db;dur=<ms>;desc="face_read", rt;desc="<n>"` on `/g/[guild]` responses (n = DB statements issued for the request). Count statements with a thin wrapper around the postgres tagged function in `face/lib/data/postgres.js`.
+Add `Server-Timing: db;dur=<ms>;desc="face_read", rt;desc="<n>"` on `/g/[guild]` responses (n = DB statements issued for the request). Count statements with a thin wrapper around the postgres tagged function in `product/face/lib/data/postgres.js`.
 
 ## Feature-unit layout
 
-Move code toward `face/features/<area>/{server.js, view.js, client/*.js}` for home, guild, bank, memo, bid, intake. Keep imports pointing one way: `app/*` → `features/*` → `lib/*`.
+Move code toward `product/face/features/<area>/{server.js, view.js, client/*.js}` for home, guild, bank, memo, bid, intake. Keep imports pointing one way: `app/*` → `features/*` → `lib/*`.
 
 ## Tests that must FAIL the bad cases
 
@@ -79,13 +79,13 @@ Move code toward `face/features/<area>/{server.js, view.js, client/*.js}` for ho
 5. write routes call `revalidateTag` (unit test with a spy);
 6. auction live route sends `Cache-Control: no-store`;
 7. `vercel.json` has `regions: ["sin1"]`;
-8. existing face/bids/intake tests still pass; 375px fold still present.
+8. existing product/face/bids/intake tests still pass; 375px fold still present.
 
 ## Done when
 
 ```sh
 cd face && npm install && node --test lib/ && npx next build && cd ..
-python3 -m unittest service.test_next_face service.test_face_bids service.test_face_intake
+python3 -m unittest product.service.test_next_face product.service.test_face_bids product.service.test_face_intake
 python3 check/check_pr_docs.py
 ```
 

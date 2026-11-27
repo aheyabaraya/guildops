@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SCHEMA_PATH = ROOT / "mcp" / "sheets.json"
+SCHEMA_PATH = ROOT / "ax-agent" / "mcp" / "sheets.json"
 REQUIRED_TOOLS = ("connect_sheet", "pull_sheet", "record_participation", "record_sale")
 FORBIDDEN_MARKERS = ("post_ledger", "post_amount", "write_bank_total", "merge_identity", "post_settlement")
 

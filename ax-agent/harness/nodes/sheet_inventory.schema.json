@@ -1,0 +1,267 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "schema_version",
+    "inventory_hash",
+    "workbooks"
+  ],
+  "properties": {
+    "kind": {
+      "const": "sheet_inventory"
+    },
+    "schema_version": {
+      "const": "1"
+    },
+    "inventory_hash": {
+      "type": "string",
+      "minLength": 1
+    },
+    "workbooks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "index",
+          "game",
+          "sha256",
+          "macro_present",
+          "totals",
+          "functions",
+          "tabs",
+          "unread_tabs"
+        ],
+        "properties": {
+          "index": {
+            "type": "integer"
+          },
+          "game": {
+            "enum": [
+              "zeus",
+              "lordsnine",
+              "hit2"
+            ]
+          },
+          "sha256": {
+            "type": "string",
+            "minLength": 1
+          },
+          "macro_present": {
+            "type": "boolean"
+          },
+          "functions": {
+            "type": "object"
+          },
+          "unread_tabs": {
+            "type": "integer"
+          },
+          "totals": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "array_formula_cells",
+              "charts",
+              "conditional_formats",
+              "cross_sheet_ref_cells",
+              "data_table_cells",
+              "data_validations",
+              "defined_names",
+              "error_cells",
+              "external_links",
+              "external_ref_cells",
+              "formula_cells",
+              "formula_without_cache",
+              "future_function_cells",
+              "hidden_tabs",
+              "merged_ranges",
+              "nonempty_cells",
+              "pivot_tables",
+              "shared_formula_cells",
+              "sheets_only_function_cells",
+              "tabs",
+              "very_hidden_tabs"
+            ],
+            "properties": {
+              "array_formula_cells": {
+                "type": "integer"
+              },
+              "charts": {
+                "type": "integer"
+              },
+              "conditional_formats": {
+                "type": "integer"
+              },
+              "cross_sheet_ref_cells": {
+                "type": "integer"
+              },
+              "data_table_cells": {
+                "type": "integer"
+              },
+              "data_validations": {
+                "type": "integer"
+              },
+              "defined_names": {
+                "type": "integer"
+              },
+              "error_cells": {
+                "type": "integer"
+              },
+              "external_links": {
+                "type": "integer"
+              },
+              "external_ref_cells": {
+                "type": "integer"
+              },
+              "formula_cells": {
+                "type": "integer"
+              },
+              "formula_without_cache": {
+                "type": "integer"
+              },
+              "future_function_cells": {
+                "type": "integer"
+              },
+              "hidden_tabs": {
+                "type": "integer"
+              },
+              "merged_ranges": {
+                "type": "integer"
+              },
+              "nonempty_cells": {
+                "type": "integer"
+              },
+              "pivot_tables": {
+                "type": "integer"
+              },
+              "shared_formula_cells": {
+                "type": "integer"
+              },
+              "sheets_only_function_cells": {
+                "type": "integer"
+              },
+              "tabs": {
+                "type": "integer"
+              },
+              "very_hidden_tabs": {
+                "type": "integer"
+              }
+            }
+          },
+          "tabs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "array_formula_cells",
+                "calc_role",
+                "conditional_formats",
+                "cross_sheet_ref_cells",
+                "data_table_cells",
+                "data_validations",
+                "error_cells",
+                "external_ref_cells",
+                "formula_cells",
+                "formula_without_cache",
+                "functions",
+                "merged_ranges",
+                "name",
+                "nonempty_cells",
+                "placement",
+                "position",
+                "shared_formula_cells",
+                "sheets_only_function_cells",
+                "state",
+                "unread"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "position": {
+                  "type": "integer"
+                },
+                "state": {
+                  "enum": [
+                    "visible",
+                    "hidden",
+                    "veryHidden"
+                  ]
+                },
+                "nonempty_cells": {
+                  "type": "integer"
+                },
+                "formula_cells": {
+                  "type": "integer"
+                },
+                "shared_formula_cells": {
+                  "type": "integer"
+                },
+                "sheets_only_function_cells": {
+                  "type": "integer"
+                },
+                "array_formula_cells": {
+                  "type": "integer"
+                },
+                "data_table_cells": {
+                  "type": "integer"
+                },
+                "formula_without_cache": {
+                  "type": "integer"
+                },
+                "error_cells": {
+                  "type": "object"
+                },
+                "cross_sheet_ref_cells": {
+                  "type": "integer"
+                },
+                "external_ref_cells": {
+                  "type": "integer"
+                },
+                "functions": {
+                  "type": "object"
+                },
+                "merged_ranges": {
+                  "type": "integer"
+                },
+                "data_validations": {
+                  "type": "integer"
+                },
+                "conditional_formats": {
+                  "type": "integer"
+                },
+                "calc_role": {
+                  "enum": [
+                    "input",
+                    "result",
+                    "none",
+                    "ledger"
+                  ]
+                },
+                "placement": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "cluster": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "destination": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "unread": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

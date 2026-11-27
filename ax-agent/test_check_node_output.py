@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHECKER = Path(__file__).resolve().parent / "check_node_output.py"
-FIXTURES = Path(__file__).resolve().parent / "fixtures"
+FIXTURES = ROOT / "examples" / "ax-agent" / "fixtures"
 NODES = Path(__file__).resolve().parent / "model-context" / "nodes"
 HEADINGS = [
     "## 이 노드의 목적",
@@ -111,7 +111,7 @@ class NodeOutputTest(unittest.TestCase):
 
     def test_cli_accepts_one_good_output(self):
         result = subprocess.run(
-            [sys.executable, "ax-agent/check_node_output.py", "ax-agent/fixtures/good-frame.json"],
+            [sys.executable, "ax-agent/check_node_output.py", "examples/ax-agent/fixtures/good-frame.json"],
             cwd=ROOT,
             capture_output=True,
             text=True,
@@ -317,6 +317,288 @@ class NodeOutputTest(unittest.TestCase):
             reasons = self.check.evaluate(sufficient_payload(node_id))
             self.assertEqual(reasons, [], node_id)
 
+    def _minimal_inventory(self):
+        tab = {
+            "array_formula_cells": 0,
+            "calc_role": "none",
+            "conditional_formats": 0,
+            "cross_sheet_ref_cells": 0,
+            "data_table_cells": 0,
+            "data_validations": 0,
+            "error_cells": {},
+            "external_ref_cells": 0,
+            "formula_cells": 0,
+            "formula_without_cache": 0,
+            "functions": {},
+            "merged_ranges": 0,
+            "name": "SynthTab",
+            "nonempty_cells": 0,
+            "placement": None,
+            "position": 1,
+            "shared_formula_cells": 0,
+            "sheets_only_function_cells": 0,
+            "state": "visible",
+            "unread": False,
+        }
+        totals = {
+            "array_formula_cells": 0,
+            "charts": 0,
+            "conditional_formats": 0,
+            "cross_sheet_ref_cells": 0,
+            "data_table_cells": 0,
+            "data_validations": 0,
+            "defined_names": 0,
+            "error_cells": 0,
+            "external_links": 0,
+            "external_ref_cells": 0,
+            "formula_cells": 0,
+            "formula_without_cache": 0,
+            "future_function_cells": 0,
+            "hidden_tabs": 0,
+            "merged_ranges": 0,
+            "nonempty_cells": 0,
+            "pivot_tables": 0,
+            "shared_formula_cells": 0,
+            "sheets_only_function_cells": 0,
+            "tabs": 1,
+            "very_hidden_tabs": 0,
+        }
+        return {
+            "inventory_hash": "a",
+            "kind": "sheet_inventory",
+            "schema_version": "1",
+            "workbooks": [
+                {
+                    "functions": {},
+                    "game": "zeus",
+                    "index": 1,
+                    "macro_present": False,
+                    "sha256": "b",
+                    "tabs": [tab],
+                    "totals": totals,
+                    "unread_tabs": 0,
+                }
+            ],
+        }
+
+    def test_artifact_check_rejects_value_keys(self):
+        doc = self._minimal_inventory()
+        self.assertEqual(self.check.check_artifact("sheet_inventory", doc), [])
+        doc["workbooks"][0]["tabs"][0]["values"] = {"A1": "x"}
+        reasons = self.check.check_artifact("sheet_inventory", doc)
+        self.assertTrue(reasons)
+        self.assertTrue(
+            any(reason in {"forbidden_key:values", "additional:values"} for reason in reasons),
+            reasons,
+        )
+
+    def test_artifact_check_rejects_negative_counts(self):
+        doc = self._minimal_inventory()
+        doc["workbooks"][0]["functions"]["SUM"] = -1
+        reasons = self.check.check_artifact("sheet_inventory", doc)
+        self.assertTrue(any(reason.startswith("count:") for reason in reasons), reasons)
+
+    def _minimal_fidelity(self):
+        totals = {
+            "display_only": 0,
+            "formula_cells": 1,
+            "match": 1,
+            "mismatch": 0,
+            "spill_of": 0,
+            "uncomparable": 0,
+            "unsupported": 0,
+        }
+        coverage = {
+            "blocked": 0,
+            "display_only": 0,
+            "formula_cells": 1,
+            "verified": 1,
+        }
+        return {
+            "engine_functions": ["SUM"],
+            "kind": "fidelity_report",
+            "report_hash": "a",
+            "schema_version": "1",
+            "workbooks": [
+                {
+                    "by_function": {"SUM": {"match": 1}},
+                    "complete": True,
+                    "coverage": dict(coverage),
+                    "dialect": "excel",
+                    "game": "zeus",
+                    "index": 1,
+                    "sha256": "b",
+                    "tabs": [
+                        {
+                            "complete": True,
+                            "coverage": dict(coverage),
+                            "fully_matched": True,
+                            "mismatch_by_function": {},
+                            "mismatch_cells": [],
+                            "mismatch_cells_truncated": False,
+                            "name": "SynthTab",
+                            "totals": dict(totals),
+                        }
+                    ],
+                    "totals": dict(totals),
+                    "unsupported_reasons": {},
+                }
+            ],
+        }
+
+    def test_fidelity_artifact_rejects_value_keys(self):
+        doc = self._minimal_fidelity()
+        self.assertEqual(self.check.check_artifact("fidelity_report", doc), [])
+        doc["workbooks"][0]["tabs"][0]["value"] = 1
+        reasons = self.check.check_artifact("fidelity_report", doc)
+        self.assertTrue(reasons)
+        self.assertTrue(
+            any(reason in {"forbidden_key:value", "additional:value"} for reason in reasons),
+            reasons,
+        )
+
+    def test_fidelity_artifact_rejects_bad_cell_address(self):
+        doc = self._minimal_fidelity()
+        doc["workbooks"][0]["tabs"][0]["mismatch_cells"] = ["1A"]
+        doc["workbooks"][0]["tabs"][0]["fully_matched"] = False
+        reasons = self.check.check_artifact("fidelity_report", doc)
+        self.assertTrue(any(reason == "mismatch_cells" for reason in reasons), reasons)
+
+    def _minimal_calc_definition(self):
+        return {
+            "kind": "calc_definition",
+            "schema_version": "1",
+            "definition_hash": "a",
+            "engine_version": "1",
+            "workbook": {"sha256": "b", "dialect": "excel", "game": "zeus"},
+            "tabs": [
+                {
+                    "name": "SynthTab",
+                    "calc_role": "none",
+                    "placement": None,
+                    "adoptable": True,
+                    "blocked_reasons": {},
+                    "input_ranges": ["A1"],
+                    "families": ["f1"],
+                }
+            ],
+            "families": [
+                {
+                    "id": "f1",
+                    "tab": "SynthTab",
+                    "anchor": "B1",
+                    "cells": "B1",
+                    "cell_count": 1,
+                    "r1c1": '=COUNTIF(C,"…")',
+                    "functions": ["COUNTIF"],
+                    "kind": "normal",
+                    "depends_on_tabs": [],
+                }
+            ],
+            "reference_tables": [
+                {
+                    "tab": "SynthTab",
+                    "range": "$C:$C",
+                    "used_by": ["f1"],
+                    "role": "criteria",
+                }
+            ],
+            "results": [{"tab": "SynthTab", "cells": "B1", "family": "f1"}],
+            "graph": {"edges": 0, "order_hash": "c"},
+        }
+
+    def test_calc_definition_artifact_rejects_literal(self):
+        doc = self._minimal_calc_definition()
+        self.assertEqual(self.check.check_artifact("calc_definition", doc), [])
+        doc["families"][0]["r1c1"] = '=COUNTIF(C,"hello")'
+        reasons = self.check.check_artifact("calc_definition", doc)
+        self.assertTrue(reasons)
+        self.assertIn("unmasked_literal", reasons)
+
+    def _minimal_service_binding(self):
+        return {
+            "kind": "service_binding",
+            "schema_version": "1",
+            "definition_hash": "a",
+            "items": [
+                {
+                    "cells": "*",
+                    "decision": "keep",
+                    "feature": None,
+                    "id": "tab:SynthTab",
+                    "money_chain": False,
+                    "money_candidate": False,
+                    "proposed_by": "rule:4",
+                    "reason": "slot_map",
+                    "part": None,
+                    "slot": "guild.source",
+                    "tab": "SynthTab",
+                    "type": "tab",
+                }
+            ],
+            "coverage": {
+                "combine": 0,
+                "discard": 0,
+                "keep": 1,
+                "total": 1,
+                "unresolved": 0,
+            },
+            "features": {},
+        }
+
+    def test_service_binding_artifact_rejects_money_chain_discard(self):
+        doc = self._minimal_service_binding()
+        self.assertEqual(self.check.check_artifact("service_binding", doc), [])
+        doc["items"][0]["decision"] = "discard"
+        doc["items"][0]["money_chain"] = True
+        doc["items"][0]["slot"] = None
+        doc["items"][0]["reason"] = "display_only"
+        doc["coverage"] = {
+            "combine": 0,
+            "discard": 1,
+            "keep": 0,
+            "total": 1,
+            "unresolved": 0,
+        }
+        reasons = self.check.check_artifact("service_binding", doc)
+        self.assertTrue(reasons)
+        self.assertIn("money_chain_discard", reasons)
+
+    def test_service_binding_artifact_rejects_forbidden_key(self):
+        doc = self._minimal_service_binding()
+        doc["items"][0]["value"] = 1
+        reasons = self.check.check_artifact("service_binding", doc)
+        self.assertTrue(reasons)
+        self.assertTrue(
+            any(reason in {"forbidden_key:value", "additional:value"} for reason in reasons),
+            reasons,
+        )
+
+    def test_service_binding_artifact_rejects_keep_without_slot(self):
+        doc = self._minimal_service_binding()
+        doc["items"][0]["slot"] = None
+        reasons = self.check.check_artifact("service_binding", doc)
+        self.assertTrue(reasons)
+        self.assertIn("keep_slot", reasons)
+
+    def test_service_binding_artifact_rejects_money_candidate_discard(self):
+        doc = self._minimal_service_binding()
+        doc["items"][0]["decision"] = "discard"
+        doc["items"][0]["money_candidate"] = True
+        doc["items"][0]["slot"] = None
+        doc["items"][0]["reason"] = "no_consumer"
+        doc["coverage"] = {
+            "combine": 0,
+            "discard": 1,
+            "keep": 0,
+            "total": 1,
+            "unresolved": 0,
+        }
+        reasons = self.check.check_artifact("service_binding", doc)
+        self.assertTrue(reasons)
+        self.assertIn("money_chain_discard", reasons)
+
 
 if __name__ == "__main__":
     unittest.main()
+

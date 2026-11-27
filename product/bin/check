@@ -1,0 +1,5 @@
+#!/bin/sh
+# Run the mapping-proposal contract check from any working directory.
+set -eu
+ROOT=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd)
+exec python3 "$ROOT/check/check_mapping_proposal.py"

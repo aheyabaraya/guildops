@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MAPPING_CHECK = ROOT / "check" / "check_mapping_proposal.py"
-CONTRACT_RELATIVE = Path("model-context") / "contracts" / "mapping-proposal.v0.1.unapproved.json"
+CONTRACT_RELATIVE = Path("ax-agent") / "feature-context" / "contracts" / "mapping-proposal.v0.1.unapproved.json"
 CONTRACT_PATH = ROOT / CONTRACT_RELATIVE
 VERSION_PATH = ROOT / "VERSION"
 
@@ -27,25 +27,25 @@ REQUIRED_FILES = (
     "wiki/decisions.md",
     "wiki/status.md",
     "wiki/versions.md",
-    "sources/vision/PURPOSE.md",
-    "sources/docs/FUNCTIONAL_SPEC.md",
-    "sources/docs/REQUIREMENTS.md",
-    "sources/docs/ARCHITECTURE.md",
-    "sources/docs/DASHBOARD_SPEC.md",
-    "sources/docs/SHEET_MERGE.md",
-    "sources/docs/SERVICE_GAPS.md",
-    "model-context/MODEL_CONTEXT.md",
-    "model-context/contracts/mapping-proposal.v0.1.unapproved.json",
-    "model-context/contracts/mapping-proposal.foundation-0.3.0.json",
-    "model-context/contracts/mapping-proposal.foundation-0.3.1.json",
+    "wiki/sources/vision/PURPOSE.md",
+    "wiki/sources/docs/FUNCTIONAL_SPEC.md",
+    "wiki/sources/docs/REQUIREMENTS.md",
+    "wiki/sources/docs/ARCHITECTURE.md",
+    "wiki/sources/docs/DASHBOARD_SPEC.md",
+    "wiki/sources/docs/SHEET_MERGE.md",
+    "wiki/sources/docs/SERVICE_GAPS.md",
+    "ax-agent/feature-context/MODEL_CONTEXT.md",
+    "ax-agent/feature-context/contracts/mapping-proposal.v0.1.unapproved.json",
+    "ax-agent/feature-context/contracts/mapping-proposal.foundation-0.3.0.json",
+    "ax-agent/feature-context/contracts/mapping-proposal.foundation-0.3.1.json",
     "ax-agent/model-context/SHARED.md",
-    "sources/implementation/GuildOps_AX_Data_Architecture_Implementation_Plan_v0.4.md",
-    "sources/implementation/GuildOps_AX_Service_Face_and_Graph_v0.5.md",
+    "wiki/sources/implementation/GuildOps_AX_Data_Architecture_Implementation_Plan_v0.4.md",
+    "wiki/sources/implementation/GuildOps_AX_Service_Face_and_Graph_v0.5.md",
     "goals/archive/README.md",
 )
 
 REQUIRED_DIRS = (
-    "model-context/features",
+    "ax-agent/feature-context/features",
     "ax-agent/model-context/nodes",
     "goals/archive/plans",
 )
@@ -95,7 +95,7 @@ def evaluate(root: Path = ROOT) -> list[str]:
     versions = _read(root / "wiki/versions.md")
     index = _read(root / "wiki/INDEX.md")
     decisions = _read(root / "wiki/decisions.md")
-    model_ctx = _read(root / "model-context/MODEL_CONTEXT.md")
+    model_ctx = _read(root / "ax-agent/feature-context/MODEL_CONTEXT.md")
     agent_ctx = _read(root / "ax-agent/model-context/SHARED.md")
 
     if foundation and foundation not in status:
@@ -118,7 +118,7 @@ def evaluate(root: Path = ROOT) -> list[str]:
         reasons.append("next_missing_decision_check")
     if "D" not in decisions:
         reasons.append("decisions_empty")
-    if "model-context/features" not in index or "ax-agent/model-context" not in index:
+    if "ax-agent/feature-context/features" not in index or "ax-agent/model-context" not in index:
         reasons.append("index_missing_model_context_trees")
     if "VERSION" not in index:
         reasons.append("index_missing_version_source")

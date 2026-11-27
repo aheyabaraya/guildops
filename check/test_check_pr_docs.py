@@ -87,29 +87,29 @@ class PrDocsCheckTest(unittest.TestCase):
             "wiki/decisions.md",
             "wiki/status.md",
             "wiki/versions.md",
-            "sources/vision/PURPOSE.md",
-            "sources/docs/FUNCTIONAL_SPEC.md",
-            "sources/docs/REQUIREMENTS.md",
-            "sources/docs/ARCHITECTURE.md",
-            "sources/docs/DASHBOARD_SPEC.md",
-            "sources/docs/SHEET_MERGE.md",
-            "sources/docs/SERVICE_GAPS.md",
-            "model-context/MODEL_CONTEXT.md",
-            "model-context/contracts/mapping-proposal.v0.1.unapproved.json",
-            "model-context/contracts/mapping-proposal.foundation-0.3.0.json",
-            "model-context/contracts/mapping-proposal.foundation-0.3.1.json",
+            "wiki/sources/vision/PURPOSE.md",
+            "wiki/sources/docs/FUNCTIONAL_SPEC.md",
+            "wiki/sources/docs/REQUIREMENTS.md",
+            "wiki/sources/docs/ARCHITECTURE.md",
+            "wiki/sources/docs/DASHBOARD_SPEC.md",
+            "wiki/sources/docs/SHEET_MERGE.md",
+            "wiki/sources/docs/SERVICE_GAPS.md",
+            "ax-agent/feature-context/MODEL_CONTEXT.md",
+            "ax-agent/feature-context/contracts/mapping-proposal.v0.1.unapproved.json",
+            "ax-agent/feature-context/contracts/mapping-proposal.foundation-0.3.0.json",
+            "ax-agent/feature-context/contracts/mapping-proposal.foundation-0.3.1.json",
             "ax-agent/model-context/SHARED.md",
             "goals/archive/README.md",
             "check/check_mapping_proposal.py",
-            "sources/implementation/GuildOps_AX_Data_Architecture_Implementation_Plan_v0.4.md",
-            "sources/implementation/GuildOps_AX_Service_Face_and_Graph_v0.5.md",
+            "wiki/sources/implementation/GuildOps_AX_Data_Architecture_Implementation_Plan_v0.4.md",
+            "wiki/sources/implementation/GuildOps_AX_Service_Face_and_Graph_v0.5.md",
         ):
             src = ROOT / rel
             target = dest / rel
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(src, target)
         for rel in (
-            "model-context/features",
+            "ax-agent/feature-context/features",
             "ax-agent/model-context/nodes",
             "goals/archive/plans",
         ):

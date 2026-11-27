@@ -1,6 +1,6 @@
 # Plan 16a — DB tenancy schema, sessions, model usage log
 
-**Status: code ready; remote apply pending.** Implementer: Grok 4.6 (`./bin/grok-implement goals/plans/16a-db-tenancy.md`). Verifier: the planning session. Decisions: D58, D62, D64. Design: `sources/docs/DB_TENANCY_v0.7.md` (read it fully; its SQL is a reference, not final).
+**Status: code ready; remote apply pending.** Implementer: Grok 4.6 (`./product/bin/grok-implement goals/plans/16a-db-tenancy.md`). Verifier: the planning session. Decisions: D58, D62, D64. Design: `wiki/sources/docs/DB_TENANCY_v0.7.md` (read it fully; its SQL is a reference, not final).
 
 min asked on 2026-11-24 to apply 16a now. That approval covers **only** creating the new schema `guildops_v07` in the linked `ax-guildops` project. It does not cover touching `public`, dropping anything outside `guildops_v07`, or any other project.
 
@@ -10,11 +10,11 @@ Create the v0.7 tenancy schema as versioned SQL, apply it to `ax-guildops` in a 
 
 ## Read first
 
-`AGENTS.md`, `sources/docs/DB_TENANCY_v0.7.md`, `sources/implementation/GuildOps_AX_Direction_v0.7.md` §05–06, `service/store.py` (`run_linked_sql`, `remote_project`, forbidden project guard), `check/check_remote_schema.py`, `check/check_rls.py`, `schema/review/` (existing apply style).
+`AGENTS.md`, `wiki/sources/docs/DB_TENANCY_v0.7.md`, `wiki/sources/implementation/GuildOps_AX_Direction_v0.7.md` §05–06, `product/service/store.py` (`run_linked_sql`, `remote_project`, forbidden project guard), `check/check_remote_schema.py`, `check/check_rls.py`, `examples/db/review/` (existing apply style).
 
 ## Never
 
-- Read `var/`, `.xlsx/.xls`, screenshots, `.env`, `supabase/.temp` secrets, tokens, `~/Downloads`. Do not print connection strings.
+- Read `var/`, `.xlsx/.xls`, screenshots, `.env`, `product/db/supabase/.temp` secrets, tokens, `~/Downloads`. Do not print connection strings.
 - Alter, drop, or write `public.*` or any schema other than `guildops_v07`. Never target `aheyabaraya_prod`.
 - Put real names or amounts in seeds, tests, or docs. Seeds use `synthetic-*`.
 - Commit, push, deploy, create a Vercel project.
@@ -23,14 +23,14 @@ Create the v0.7 tenancy schema as versioned SQL, apply it to `ax-guildops` in a 
 
 | File | Content |
 | --- | --- |
-| `schema/v07/001_tenancy.sql` | `create schema if not exists guildops_v07;` and every table below inside it. Idempotent (`if not exists`) |
-| `schema/v07/002_rls.sql` | `enable row level security` on every guild-scoped table; select policies by membership using `nullif(current_setting('app.user_id', true), '')::uuid`; revoke all from `anon`, `authenticated` on the schema |
-| `schema/v07/003_seed_synthetic.sql` | one demo game set (3 games, 1 guild each, 3 synthetic characters each, 1 event, participations) |
-| `schema/v07/README.md` | what each file does, how to apply, how to drop (`drop schema guildops_v07 cascade` — only by a human) |
+| `product/db/v07/001_tenancy.sql` | `create schema if not exists guildops_v07;` and every table below inside it. Idempotent (`if not exists`) |
+| `product/db/v07/002_rls.sql` | `enable row level security` on every guild-scoped table; select policies by membership using `nullif(current_setting('app.user_id', true), '')::uuid`; revoke all from `anon`, `authenticated` on the schema |
+| `product/db/v07/003_seed_synthetic.sql` | one demo game set (3 games, 1 guild each, 3 synthetic characters each, 1 event, participations) |
+| `product/db/v07/README.md` | what each file does, how to apply, how to drop (`drop schema guildops_v07 cascade` — only by a human) |
 | `check/check_v07_schema.py` | static check of the SQL files (see Tests) — no network |
 | `check/test_check_v07_schema.py` | unit tests for that check |
-| `service/test_v07_remote.py` | live constraint tests against `guildops_v07`, skipped unless `GUILDOPS_V07_LIVE=1` |
-| `bin/guildops-v07-apply` | applies 001→002→003 to the linked project via `supabase db query --linked --file`, refuses if the linked ref is not `ax-guildops` (reuse `service.store` guard) |
+| `product/service/test_v07_remote.py` | live constraint tests against `guildops_v07`, skipped unless `GUILDOPS_V07_LIVE=1` |
+| `product/bin/guildops-v07-apply` | applies 001→002→003 to the linked project via `supabase db query --linked --file`, refuses if the linked ref is not `ax-guildops` (reuse `product.service.store` guard) |
 
 ## Tables (all in `guildops_v07`)
 
@@ -73,11 +73,11 @@ create table if not exists guildops_v07.model_usage_logs (
 );
 ```
 
-- Add a small Python helper `service/usage_log.py` with `record_model_call(conn_or_runner, **fields)` that maps a `claude -p --output-format json` result (`usage.input_tokens`, `usage.output_tokens`, `usage.cache_read_input_tokens`, `usage.cache_creation_input_tokens`, `total_cost_usd`, `duration_ms`, `is_error`, model from `modelUsage` keys) into one row. It must refuse fields named `prompt`, `image`, `result`, `text`. Unit test it with a synthetic JSON dict (no network).
+- Add a small Python helper `product/service/usage_log.py` with `record_model_call(conn_or_runner, **fields)` that maps a `claude -p --output-format json` result (`usage.input_tokens`, `usage.output_tokens`, `usage.cache_read_input_tokens`, `usage.cache_creation_input_tokens`, `total_cost_usd`, `duration_ms`, `is_error`, model from `modelUsage` keys) into one row. It must refuse fields named `prompt`, `image`, `result`, `text`. Unit test it with a synthetic JSON dict (no network).
 
 ## Apply
 
-After static checks pass, run `./bin/guildops-v07-apply` once. Then run `GUILDOPS_V07_LIVE=1 python3 -m unittest service.test_v07_remote`. Live tests must wrap their inserts so nothing they add remains (use one SQL file per test with `begin; … rollback;` or delete what they insert).
+After static checks pass, run `./product/bin/guildops-v07-apply` once. Then run `GUILDOPS_V07_LIVE=1 python3 -m unittest product.service.test_v07_remote`. Live tests must wrap their inserts so nothing they add remains (use one SQL file per test with `begin; … rollback;` or delete what they insert).
 
 ## Tests that must FAIL the bad cases
 
@@ -88,27 +88,27 @@ Static (`check/test_check_v07_schema.py`, no network):
 4. any statement touching `public.` or a schema other than `guildops_v07` → reject;
 5. a guild-scoped table without RLS enabled → reject.
 
-Live (`service/test_v07_remote.py`, `GUILDOPS_V07_LIVE=1`):
+Live (`product/service/test_v07_remote.py`, `GUILDOPS_V07_LIVE=1`):
 6. inserting a participation that joins guild A's event with guild B's character fails;
 7. inserting a character whose `game_id` differs from its guild's game fails;
 8. inserting a `model_usage_logs` row with negative tokens fails;
 9. the seed's three guilds exist and each has three synthetic characters.
 
-`service/test_usage_log.py`:
+`product/service/test_usage_log.py`:
 10. mapping a synthetic `claude -p` JSON yields the right token/cost/latency fields;
 11. passing `prompt=` or `image=` raises.
 
 ## Docs in the same change
 
-`sources/docs/DB_TENANCY_v0.7.md` (state "applied to `guildops_v07` on <date>"), `sources/docs/REQUIREMENTS.md` (move V13 and the table part of V20 into R rows with entry points), `sources/docs/ARCHITECTURE.md` (one paragraph), `sources/docs/SERVICE_GAPS.md` (G4: schema-level tenancy exists; RLS by session still plan 15a), `STATUS.md`, `NEXT.md` (16a done → next 15a), `CHANGELOG.md`, `wiki/status.md`, `wiki/decisions.md` session note. Do not bump `VERSION`.
+`wiki/sources/docs/DB_TENANCY_v0.7.md` (state "applied to `guildops_v07` on <date>"), `wiki/sources/docs/REQUIREMENTS.md` (move V13 and the table part of V20 into R rows with entry points), `wiki/sources/docs/ARCHITECTURE.md` (one paragraph), `wiki/sources/docs/SERVICE_GAPS.md` (G4: schema-level tenancy exists; RLS by session still plan 15a), `STATUS.md`, `NEXT.md` (16a done → next 15a), `CHANGELOG.md`, `wiki/status.md`, `wiki/decisions.md` session note. Do not bump `VERSION`.
 
 ## Done when
 
 ```sh
-python3 -m unittest check.test_check_v07_schema service.test_usage_log
+python3 -m unittest check.test_check_v07_schema product.service.test_usage_log
 python3 check/check_v07_schema.py
-GUILDOPS_V07_LIVE=1 python3 -m unittest service.test_v07_remote
-python3 -m unittest service.test_pipeline service.test_remote check.test_check_remote_schema check.test_check_rls
+GUILDOPS_V07_LIVE=1 python3 -m unittest product.service.test_v07_remote
+python3 -m unittest product.service.test_pipeline product.service.test_remote check.test_check_remote_schema check.test_check_rls
 python3 check/check_pr_docs.py
 ```
 

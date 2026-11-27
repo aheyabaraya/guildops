@@ -1,7 +1,7 @@
 # Never upload local guild data or tooling state to Vercel.
 var/
 .venv/
-supabase/.temp/
+product/db/supabase/.temp/
 **/*.xlsx
 **/*.xls
 **/*.sqlite

@@ -1,0 +1,155 @@
+{
+ "version": "4",
+ "tabs": {
+  "W": {
+   "A1": 1,
+   "A2": 2,
+   "A3": 3,
+   "B1": "k",
+   "B2": "m",
+   "C1": "k"
+  }
+ },
+ "cases": [
+  {
+   "id": "v4-sumifs-missing-both-blankcrit",
+   "tab": "Cases",
+   "formula": "=SUMIFS('없는탭'!$C:$C,'없는탭'!$B:$B,W!Z1)"
+  },
+  {
+   "id": "v4-sumifs-missing-both-textcrit",
+   "tab": "Cases",
+   "formula": "=SUMIFS('없는탭'!$C:$C,'없는탭'!$B:$B,W!C1)"
+  },
+  {
+   "id": "v4-sumifs-missing-both-literal",
+   "tab": "Cases",
+   "formula": "=SUMIFS('없는탭'!$C:$C,'없는탭'!$B:$B,\"k\")"
+  },
+  {
+   "id": "v4-sumifs-missing-sum-only",
+   "tab": "Cases",
+   "formula": "=SUMIFS('없는탭'!$C:$C,W!B1:B3,\"k\")"
+  },
+  {
+   "id": "v4-sumifs-missing-crit-only-blank",
+   "tab": "Cases",
+   "formula": "=SUMIFS(W!A1:A3,'없는탭'!B1:B3,W!Z1)"
+  },
+  {
+   "id": "v4-c34-shape-blank",
+   "tab": "Cases",
+   "formula": "=IFERROR(VLOOKUP(W!Z1,'없는탭'!$A:$B,2,FALSE),0)-SUMIFS('없는탭'!$C:$C,'없는탭'!$B:$B,W!Z1)"
+  },
+  {
+   "id": "v4-c34-shape-text",
+   "tab": "Cases",
+   "formula": "=IFERROR(VLOOKUP(W!C1,'없는탭'!$A:$B,2,FALSE),0)-SUMIFS('없는탭'!$C:$C,'없는탭'!$B:$B,W!C1)"
+  },
+  {
+   "id": "v4-sumif-missing-blankcrit",
+   "tab": "Cases",
+   "formula": "=SUMIF('없는탭'!$B:$B,W!Z1,'없는탭'!$C:$C)"
+  },
+  {
+   "id": "v4-countifs-missing-blankcrit",
+   "tab": "Cases",
+   "formula": "=COUNTIFS('없는탭'!$B:$B,W!Z1)"
+  },
+  {
+   "id": "v4-countif-missing-blankcrit",
+   "tab": "Cases",
+   "formula": "=COUNTIF('없는탭'!$B:$B,W!Z1)"
+  },
+  {
+   "id": "v4-sumifs-missing-wholecol-vs-range",
+   "tab": "Cases",
+   "formula": "=SUMIFS('없는탭'!C1:C3,'없는탭'!B1:B3,\"k\")"
+  },
+  {
+   "id": "v4-sum-missing-wholecol",
+   "tab": "Cases",
+   "formula": "=SUM('없는탭'!$C:$C)"
+  },
+  {
+   "id": "v4b-countifs-missing-literal",
+   "tab": "Cases",
+   "formula": "=COUNTIFS('없는탭'!$B:$B,\"k\")"
+  },
+  {
+   "id": "v4b-countifs-missing-textcell",
+   "tab": "Cases",
+   "formula": "=COUNTIFS('없는탭'!$B:$B,W!C1)"
+  },
+  {
+   "id": "v4b-countifs-missing-num",
+   "tab": "Cases",
+   "formula": "=COUNTIFS('없는탭'!B1:B3,1)"
+  },
+  {
+   "id": "v4b-countifs-valid-then-missing",
+   "tab": "Cases",
+   "formula": "=COUNTIFS(W!B1:B3,\"k\",'없는탭'!B1:B3,\"k\")"
+  },
+  {
+   "id": "v4b-countifs-missing-then-valid",
+   "tab": "Cases",
+   "formula": "=COUNTIFS('없는탭'!B1:B3,\"k\",W!B1:B3,\"k\")"
+  },
+  {
+   "id": "v4b-countifs-missing-blank-valid",
+   "tab": "Cases",
+   "formula": "=COUNTIFS('없는탭'!B1:B3,W!Z1,W!B1:B3,\"k\")"
+  },
+  {
+   "id": "v4b-countif-missing-literal",
+   "tab": "Cases",
+   "formula": "=COUNTIF('없는탭'!$B:$B,\"k\")"
+  },
+  {
+   "id": "v4b-sumifs-valid-missing-two",
+   "tab": "Cases",
+   "formula": "=SUMIFS(W!A1:A3,W!B1:B3,\"k\",'없는탭'!B1:B3,\"k\")"
+  },
+  {
+   "id": "v4b-sumif-missing-sum-valid-crit",
+   "tab": "Cases",
+   "formula": "=SUMIF(W!B1:B3,\"k\",'없는탭'!C1:C3)"
+  },
+  {
+   "id": "v4b-sumif-missing-crit-no-sum",
+   "tab": "Cases",
+   "formula": "=SUMIF('없는탭'!B1:B3,\"k\")"
+  },
+  {
+   "id": "v4b-iferror-sumifs-missing",
+   "tab": "Cases",
+   "formula": "=IFERROR(SUMIFS('없는탭'!$C:$C,'없는탭'!$B:$B,\"k\"),-1)"
+  },
+  {
+   "id": "v4b-vlookup-missing-direct",
+   "tab": "Cases",
+   "formula": "=VLOOKUP(1,'없는탭'!A:B,2,FALSE)"
+  },
+  {
+   "id": "v4b-xlookup-missing",
+   "tab": "Cases",
+   "formula": "=XLOOKUP(1,'없는탭'!A1:A3,W!A1:A3)"
+  },
+  {
+   "id": "v4b-counta-missing",
+   "tab": "Cases",
+   "formula": "=COUNTA('없는탭'!A1:A3)"
+  },
+  {
+   "id": "v4b-filter-missing",
+   "tab": "Cases",
+   "formula": "=FILTER(W!A1:A3,'없는탭'!A1:A3>0)"
+  },
+  {
+   "id": "v4b-query-missing",
+   "tab": "Cases",
+   "formula": "=QUERY('없는탭'!A1:B3,\"select A\",0)"
+  }
+ ]
+}

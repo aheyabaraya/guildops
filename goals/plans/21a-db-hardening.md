@@ -4,13 +4,13 @@
 
 ## Parallel-run contract
 
-- Create only `schema/v07/019_hardening.sql`, `service/test_v07_hardening_remote.py`; edit only `check/check_v07_schema.py` + its test, `bin/guildops-wire-db`, this file's Status line.
-- Do not edit `face/**`, docs, `service/v07_apply.py`, earlier SQL files (do not rewrite 001–018; override with `create or replace` in 019).
-- Never read `var/`, workbooks, screenshots, `.env*`, `supabase/.temp`, tokens. No remote SQL, no commit/push/deploy.
+- Create only `product/db/v07/019_hardening.sql`, `product/service/test_v07_hardening_remote.py`; edit only `check/check_v07_schema.py` + its test, `product/bin/guildops-wire-db`, this file's Status line.
+- Do not edit `product/face/**`, docs, `product/service/v07_apply.py`, earlier SQL files (do not rewrite 001–018; override with `create or replace` in 019).
+- Never read `var/`, workbooks, screenshots, `.env*`, `product/db/supabase/.temp`, tokens. No remote SQL, no commit/push/deploy.
 
 ## Contract
 
-`face/lib/contract/face_read.schema.json` is now **v2**: top-level `v: 2`, new required `staff` (object for operator/approver, `null` otherwise), and status 404 replaces 403. `face_read` must return exactly this.
+`product/face/lib/contract/face_read.schema.json` is now **v2**: top-level `v: 2`, new required `staff` (object for operator/approver, `null` otherwise), and status 404 replaces 403. `face_read` must return exactly this.
 
 ## Changes in `019_hardening.sql`
 
@@ -21,7 +21,7 @@
 | S9 | Table `auth_attempts(id bigint identity, ip_hash bytea, kind text, ok boolean, at timestamptz default now())` (RLS on, no grants). `redeem_invite_create_session` refuses with `rate_limited` when the same `ip_hash` has ≥ 10 failed attempts in 15 minutes, and records every attempt. Old rows: delete > 1 day old inside the same function (cheap housekeeping). |
 | S10 | `create_invite` (or the invite insert policy): an operator may create only `role = 'member'` invites. `operator`/`approver` invites require `users.is_admin` for the caller. Raise `invite_role_forbidden`. |
 | S12 | In `place_bid`, `withdraw_bid`, `close_auction`, `cancel_auction_result`, `extend_auction`, `open_auction` (definers): first line `if nullif(current_setting('app.user_id', true), '')::uuid is distinct from p_actor then raise exception 'actor_mismatch'; end if;` |
-| S13 | `face_read` and `auction_live`: first line `if current_user <> 'guildops_app' then raise exception 'app_role_required'; end if;` so they can never run with the owner's rights. `bin/guildops-wire-db`: after the password step also run `alter role guildops_app_login set role guildops_app;` |
+| S13 | `face_read` and `auction_live`: first line `if current_user <> 'guildops_app' then raise exception 'app_role_required'; end if;` so they can never run with the owner's rights. `product/bin/guildops-wire-db`: after the password step also run `alter role guildops_app_login set role guildops_app;` |
 | S16 | `face_read`: no session → 401 for **any** non-demo slug, known or unknown. Session but not a member, or unknown slug → **404**. Never 403. |
 | O3 | `face_read` returns `staff` for operator/approver: `split_method_default` from `guild_policies` and up to 50 non-posted runs (state `calculated`/`pending`, totals, `created_by_me`). Members and anonymous: `staff: null`. |
 | O5 | Replace date-cast filters (`(happened_at at time zone …)::date between …`) with timestamptz bounds computed once: `v_from := (v_start::timestamp at time zone 'Asia/Seoul'); v_to := ((v_end + 1)::timestamp at time zone 'Asia/Seoul');` and `happened_at >= v_from and happened_at < v_to` (same for ledger `created_at`). |
@@ -40,7 +40,7 @@ Keep `face_read` one statement, `security invoker`, `set search_path = guildops_
 7. `face_read` called as the owner role (no `set local role`) → `app_role_required`;
 8. no session: unknown slug and real non-demo slug both 401; member of A asking for B and unknown slug both 404;
 9. operator payload has `staff` with pending runs; member payload `staff` is null; both validate against the v2 contract;
-10. all previous live suites still pass (`service.test_v07_*`), updating only assertions that the v2 contract changes (403 → 404, `v` 1 → 2).
+10. all previous live suites still pass (`product.service.test_v07_*`), updating only assertions that the v2 contract changes (403 → 404, `v` 1 → 2).
 
 Static: `check/check_v07_schema.py` requires every definer that takes `p_actor` to compare it to `app.user_id`; rejects `grant execute on function guildops_v07.insert_session` to `guildops_app`.
 

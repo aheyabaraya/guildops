@@ -49,13 +49,13 @@ class RemoteSchemaCheckTest(unittest.TestCase):
 
     def test_sqlite_prisma_and_apply_share_table_names(self):
         sqlite_names = self.mod.table_names(
-            (ROOT / "schema" / "draft" / "schema.sql").read_text(encoding="utf-8")
+            (ROOT / "examples" / "db" / "draft" / "schema.sql").read_text(encoding="utf-8")
         )
         apply_names = self.mod.table_names(
-            (ROOT / "schema" / "review" / "apply.sql").read_text(encoding="utf-8")
+            (ROOT / "examples" / "db" / "review" / "apply.sql").read_text(encoding="utf-8")
         )
         prisma_names = self.mod.prisma_tables(
-            (ROOT / "prisma" / "schema.prisma").read_text(encoding="utf-8")
+            (ROOT / "product" / "db" / "prisma" / "schema.prisma").read_text(encoding="utf-8")
         )
         self.assertEqual(sqlite_names, apply_names)
         self.assertEqual(set(sqlite_names), set(prisma_names))
@@ -81,13 +81,13 @@ class RemoteSchemaCheckTest(unittest.TestCase):
         self.assertIn("apply_is_human_action", allowed["reasons"])
 
     def test_apply_sql_has_no_insert(self):
-        sql = (ROOT / "schema" / "review" / "apply.sql").read_text(encoding="utf-8")
+        sql = (ROOT / "examples" / "db" / "review" / "apply.sql").read_text(encoding="utf-8")
         self.assertIsNone(self.mod.INSERT_STMT.search(sql))
         self.assertIn("ax-guildops", sql)
         self.assertIn("aheyabaraya_prod", sql)
 
     def test_security_gaps_stay_open(self):
-        text = (ROOT / "sources" / "docs" / "SERVICE_GAPS.md").read_text(encoding="utf-8")
+        text = (ROOT / "wiki" / "sources" / "docs" / "SERVICE_GAPS.md").read_text(encoding="utf-8")
         self.assertEqual(self.mod.gap_reasons(text), [])
         for gap_id in ("G1", "G2", "G3", "G4"):
             self.assertRegex(text, rf"\| {gap_id} \|.*\| 열림")
@@ -102,24 +102,24 @@ class RemoteSchemaCheckTest(unittest.TestCase):
             self.assertEqual(self.mod.token_file_reasons(root), ["secret_file_in_repo"])
 
     def test_table_name_drift_is_rejected(self):
-        sqlite_sql = (ROOT / "schema" / "draft" / "schema.sql").read_text(encoding="utf-8")
-        prisma_text = (ROOT / "prisma" / "schema.prisma").read_text(encoding="utf-8")
-        apply_sql = (ROOT / "schema" / "review" / "apply.sql").read_text(encoding="utf-8")
-        packet = (ROOT / "schema" / "review" / "PACKET.md").read_text(encoding="utf-8")
+        sqlite_sql = (ROOT / "examples" / "db" / "draft" / "schema.sql").read_text(encoding="utf-8")
+        prisma_text = (ROOT / "product" / "db" / "prisma" / "schema.prisma").read_text(encoding="utf-8")
+        apply_sql = (ROOT / "examples" / "db" / "review" / "apply.sql").read_text(encoding="utf-8")
+        packet = (ROOT / "examples" / "db" / "review" / "PACKET.md").read_text(encoding="utf-8")
         drifted = apply_sql.replace("CREATE TABLE games", "CREATE TABLE games_other", 1)
         reasons = self.mod.alignment_reasons(sqlite_sql, prisma_text, drifted, packet)
         self.assertIn("table_names_disagree", reasons)
 
     def test_thin_packet_is_rejected(self):
-        sqlite_sql = (ROOT / "schema" / "draft" / "schema.sql").read_text(encoding="utf-8")
-        prisma_text = (ROOT / "prisma" / "schema.prisma").read_text(encoding="utf-8")
-        apply_sql = (ROOT / "schema" / "review" / "apply.sql").read_text(encoding="utf-8")
+        sqlite_sql = (ROOT / "examples" / "db" / "draft" / "schema.sql").read_text(encoding="utf-8")
+        prisma_text = (ROOT / "product" / "db" / "prisma" / "schema.prisma").read_text(encoding="utf-8")
+        apply_sql = (ROOT / "examples" / "db" / "review" / "apply.sql").read_text(encoding="utf-8")
         thin = "Phase 0. ax-guildops. aheyabaraya_prod.\n"
         reasons = self.mod.alignment_reasons(sqlite_sql, prisma_text, apply_sql, thin)
         self.assertIn("packet_too_thin", reasons)
 
     def test_store_stays_sqlite(self):
-        from service.store import active_backend, connect, remote_project, source_of_truth
+        from product.service.store import active_backend, connect, remote_project, source_of_truth
 
         self.assertEqual(active_backend({}), "sqlite")
         self.assertEqual(source_of_truth({}), "sqlite")

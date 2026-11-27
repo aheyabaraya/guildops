@@ -1,0 +1,922 @@
+{
+  "$id": "guildops/face_read/v2",
+  "title": "face_read v2 — one payload per page, only the active area, staff block for operator/approver",
+  "description": "Returned by SQL guildops_v07.face_read(...) and by the fixture store. Shared contract for plans 20a (SQL) and 20b (face). Amount fields are integers in the game's minimum unit. A member payload never contains draft amounts: rows with state 'calculated' or 'pending' carry amount_minor = null unless role is operator/approver.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "ok",
+    "status",
+    "role",
+    "guild",
+    "me",
+    "version",
+    "area",
+    "tab",
+    "period",
+    "range",
+    "data",
+    "staff"
+  ],
+  "properties": {
+    "v": {
+      "const": 2
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "status": {
+      "enum": [
+        200,
+        401,
+        403,
+        404
+      ],
+      "description": "401: no session on a non-demo or unknown guild. 404: session but not a member, or unknown guild (same answer to avoid guild enumeration, R04 S16). 403 is no longer returned."
+    },
+    "role": {
+      "enum": [
+        "member",
+        "operator",
+        "approver",
+        null
+      ]
+    },
+    "guild": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "slug",
+        "name",
+        "game",
+        "is_demo"
+      ],
+      "properties": {
+        "slug": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "game": {
+          "enum": [
+            "zeus",
+            "lordsnine",
+            "hit2"
+          ]
+        },
+        "is_demo": {
+          "type": "boolean"
+        }
+      }
+    },
+    "me": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "character_id",
+        "name"
+      ],
+      "properties": {
+        "character_id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    },
+    "version": {
+      "type": "integer",
+      "description": "guild read-model version; bumps on every write to this guild"
+    },
+    "area": {
+      "enum": [
+        "home",
+        "guild",
+        "bank",
+        "memo"
+      ]
+    },
+    "tab": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "period": {
+      "enum": [
+        "1d",
+        "7d",
+        "30d"
+      ]
+    },
+    "range": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "end"
+      ],
+      "properties": {
+        "start": {
+          "type": "string",
+          "format": "date"
+        },
+        "end": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "data": {
+      "description": "Exactly one of the area shapes below, matching `area` (and `tab` for guild/bank). Null when ok=false.",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/home"
+        },
+        {
+          "$ref": "#/$defs/guild_roster"
+        },
+        {
+          "$ref": "#/$defs/guild_raids"
+        },
+        {
+          "$ref": "#/$defs/guild_contribution"
+        },
+        {
+          "$ref": "#/$defs/guild_source"
+        },
+        {
+          "$ref": "#/$defs/bank_rows"
+        },
+        {
+          "$ref": "#/$defs/memo"
+        }
+      ]
+    },
+    "staff": {
+      "description": "Only for operator/approver; null for members and anonymous viewers. Folds the old staff_extras round trip into face_read (R04 O3).",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "split_method_default",
+        "pending_runs"
+      ],
+      "properties": {
+        "split_method_default": {
+          "enum": [
+            "equal_split",
+            "combat_power",
+            "sheet_formula",
+            "custom"
+          ]
+        },
+        "pending_runs": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "run_id",
+              "date",
+              "boss",
+              "method",
+              "state",
+              "total_minor",
+              "remainder_minor",
+              "created_by_me",
+              "content_kind",
+              "roster_status"
+            ],
+            "properties": {
+              "run_id": {
+                "type": "string"
+              },
+              "date": {
+                "type": "string"
+              },
+              "boss": {
+                "type": "string"
+              },
+              "method": {
+                "type": "string"
+              },
+              "state": {
+                "enum": [
+                  "calculated",
+                  "pending"
+                ]
+              },
+              "total_minor": {
+                "type": "integer"
+              },
+              "remainder_minor": {
+                "type": "integer"
+              },
+              "created_by_me": {
+                "type": "boolean"
+              },
+              "content_kind": {
+                "enum": [
+                  "boss",
+                  "siege"
+                ],
+                "description": "D84 shared-content reward kind. Boss raid and siege share one flow."
+              },
+              "roster_status": {
+                "enum": [
+                  "draft",
+                  "confirmed"
+                ],
+                "description": "명단 상태: draft 작성 중(고칠 수 있음), confirmed 확정(잠김). Approval needs confirmed."
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "money_row_state": {
+      "enum": [
+        "posted",
+        "calculated",
+        "pending"
+      ]
+    },
+    "home": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "chips",
+        "combat",
+        "raids",
+        "items",
+        "bank_lines"
+      ],
+      "properties": {
+        "kind": {
+          "const": "home"
+        },
+        "chips": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "share_minor",
+            "bank_minor",
+            "attend_count",
+            "open_bids"
+          ],
+          "properties": {
+            "share_minor": {
+              "type": "integer",
+              "description": "posted shares in range only"
+            },
+            "bank_minor": {
+              "type": "integer",
+              "description": "posted balance, all time"
+            },
+            "attend_count": {
+              "type": "integer"
+            },
+            "open_bids": {
+              "type": "integer"
+            }
+          }
+        },
+        "combat": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "measured_at"
+          ],
+          "properties": {
+            "value": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "measured_at": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "raids": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "event_id",
+              "date",
+              "boss",
+              "attended",
+              "state",
+              "share_minor"
+            ],
+            "properties": {
+              "event_id": {
+                "type": "string"
+              },
+              "date": {
+                "type": "string"
+              },
+              "boss": {
+                "type": "string"
+              },
+              "attended": {
+                "type": "boolean"
+              },
+              "state": {
+                "$ref": "#/$defs/money_row_state"
+              },
+              "share_minor": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "items": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "auction_id",
+              "item",
+              "grade",
+              "status",
+              "price_minor"
+            ],
+            "properties": {
+              "auction_id": {
+                "type": "string"
+              },
+              "item": {
+                "type": "string"
+              },
+              "grade": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "status": {
+                "enum": [
+                  "open",
+                  "won",
+                  "lost",
+                  "drawn_lost"
+                ]
+              },
+              "price_minor": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "bank_lines": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "date",
+              "label",
+              "amount_minor"
+            ],
+            "properties": {
+              "date": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "amount_minor": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      }
+    },
+    "guild_roster": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "rows"
+      ],
+      "properties": {
+        "kind": {
+          "const": "guild_roster"
+        },
+        "rows": {
+          "type": "array",
+          "maxItems": 300,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "character_id",
+              "name",
+              "class",
+              "role",
+              "power",
+              "attend_n",
+              "attend_of"
+            ],
+            "properties": {
+              "character_id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "role": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "power": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "attend_n": {
+                "type": "integer"
+              },
+              "attend_of": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      }
+    },
+    "guild_raids": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "rows",
+        "summary",
+        "candidates"
+      ],
+      "properties": {
+        "kind": {
+          "const": "guild_raids"
+        },
+        "rows": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "event_id",
+              "date",
+              "boss",
+              "attendees",
+              "content_kind",
+              "attended_me",
+              "roster",
+              "roster_status"
+            ],
+            "properties": {
+              "event_id": {
+                "type": "string"
+              },
+              "date": {
+                "type": "string"
+              },
+              "boss": {
+                "type": "string"
+              },
+              "attendees": {
+                "type": "integer"
+              },
+              "content_kind": {
+                "enum": [
+                  "boss",
+                  "siege"
+                ],
+                "description": "D84 shared-content reward kind. Boss raid and siege share one flow."
+              },
+              "attended_me": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "viewer's own present mark; null when the viewer has no character. Unchecked is not absent."
+              },
+              "roster": {
+                "description": "명단 기록: present characters for operator/approver; null for members",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "maxItems": 300,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "character_id",
+                    "name"
+                  ],
+                  "properties": {
+                    "character_id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "roster_status": {
+                "enum": [
+                  "draft",
+                  "confirmed"
+                ],
+                "description": "명단 상태: draft 작성 중(고칠 수 있음), confirmed 확정(잠김). Approval needs confirmed."
+              }
+            }
+          }
+        },
+        "summary": {
+          "description": "참여 내역 counts: this period and all time. Counts only, never amounts.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "events",
+            "attended_me",
+            "events_all",
+            "attended_me_all"
+          ],
+          "properties": {
+            "events": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "attended_me": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "events_all": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "attended_me_all": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            }
+          }
+        },
+        "candidates": {
+          "description": "신규 인원 후보 (pending), operator/approver only; null for members",
+          "type": [
+            "array",
+            "null"
+          ],
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "candidate_id",
+              "name",
+              "source",
+              "event_id",
+              "proposed_at"
+            ],
+            "properties": {
+              "candidate_id": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              },
+              "source": {
+                "enum": [
+                  "screenshot",
+                  "manual"
+                ]
+              },
+              "event_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "proposed_at": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "guild_contribution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "rows"
+      ],
+      "properties": {
+        "kind": {
+          "const": "guild_contribution"
+        },
+        "rows": {
+          "type": "array",
+          "maxItems": 300,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "character_id",
+              "name",
+              "attend_n",
+              "share_minor"
+            ],
+            "properties": {
+              "character_id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "attend_n": {
+                "type": "integer"
+              },
+              "share_minor": {
+                "type": "integer",
+                "description": "posted only"
+              }
+            }
+          }
+        }
+      }
+    },
+    "guild_source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "tabs"
+      ],
+      "properties": {
+        "kind": {
+          "const": "guild_source"
+        },
+        "tabs": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "tab_id",
+              "name",
+              "area",
+              "calc_role"
+            ],
+            "properties": {
+              "tab_id": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              },
+              "area": {
+                "type": "string"
+              },
+              "calc_role": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "bank_rows": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "tab",
+        "totals",
+        "rows"
+      ],
+      "properties": {
+        "kind": {
+          "const": "bank"
+        },
+        "tab": {
+          "enum": [
+            "split",
+            "sales",
+            "ledger",
+            "support",
+            "checks",
+            "warehouse"
+          ]
+        },
+        "totals": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "guild_bank_minor",
+            "remainder_minor",
+            "posted_in_range_minor",
+            "pending_runs"
+          ],
+          "properties": {
+            "guild_bank_minor": {
+              "type": "integer"
+            },
+            "remainder_minor": {
+              "type": "integer"
+            },
+            "posted_in_range_minor": {
+              "type": "integer"
+            },
+            "pending_runs": {
+              "type": "integer"
+            }
+          }
+        },
+        "rows": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "date",
+              "label",
+              "state",
+              "amount_minor"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "date": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "state": {
+                "$ref": "#/$defs/money_row_state"
+              },
+              "amount_minor": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "method": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "content_kind": {
+                "enum": [
+                  "boss",
+                  "siege",
+                  null
+                ],
+                "description": "split tab only; absent on other bank tabs"
+              }
+            }
+          }
+        }
+      }
+    },
+    "memo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "notes",
+        "reviews"
+      ],
+      "properties": {
+        "kind": {
+          "const": "memo"
+        },
+        "notes": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "title",
+              "visibility"
+            ],
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "visibility": {
+                "enum": [
+                  "public",
+                  "staff"
+                ]
+              },
+              "date": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "reviews": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "title",
+              "severity"
+            ],
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "severity": {
+                "enum": [
+                  "info",
+                  "check",
+                  "blocked"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

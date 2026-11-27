@@ -11,11 +11,11 @@ mcp_credentials.json
 var/
 *.sqlite
 *.sqlite3
-supabase/config.toml
-supabase/.temp/
+product/db/supabase/config.toml
+product/db/supabase/.temp/
 .venv/
-face/node_modules/
-face/.next/
+product/face/node_modules/
+product/face/.next/
 
 # Real guild workbooks and link state never enter git.
 *.xlsx

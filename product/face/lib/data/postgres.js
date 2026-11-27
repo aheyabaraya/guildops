@@ -1,0 +1,791 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+
+import postgres from "postgres";
+
+import { hash, newToken } from "./session.js";
+import { emptyTotals, periodWindow, usageRowsFromRows, usageTotalsFromRows } from "./usage-query.js";
+import { intakePostgresMethods } from "./intake-postgres.js";
+import { bidsPostgresMethods } from "./bids-postgres.js";
+import { bankPostgresMethods } from "./bank-postgres.js";
+import { bumpSqlStatements } from "./timing.js";
+import { contentKindError, isRosterOnly, parseContentKind } from "../content-kind.js";
+
+export const sqlCalls = new AsyncLocalStorage();
+
+let client = null;
+let sqlForTest = null;
+
+export function wrapSql(sql) {
+  const tagged = (...args) => {
+    const store = sqlCalls.getStore();
+    if (store) store.n += 1;
+    bumpSqlStatements(1);
+    return sql(...args);
+  };
+  return new Proxy(tagged, {
+    get(_target, prop) {
+      if (prop === "begin") {
+        return (fn) => sql.begin((tx) => fn(wrapSql(tx)));
+      }
+      const value = sql[prop];
+      return typeof value === "function" ? value.bind(sql) : value;
+    },
+    apply(_target, _this, args) {
+      const store = sqlCalls.getStore();
+      if (store) store.n += 1;
+      bumpSqlStatements(1);
+      return sql(...args);
+    },
+  });
+}
+
+export function setSqlForTest(sql) {
+  sqlForTest = sql;
+}
+
+export function getSql() {
+  if (sqlForTest) return sqlForTest;
+  const url = process.env.GUILDOPS_DATABASE_URL;
+  if (!url) throw new Error("database_url_missing");
+  if (!client) {
+    client = wrapSql(postgres(url, { max: 4, prepare: false }));
+  }
+  return client;
+}
+
+async function asUser(userId, fn) {
+  const sql = getSql();
+  try {
+    return await sql.begin(async (tx) => {
+      await tx`set local role guildops_app`;
+      await tx`select set_config('app.user_id', ${userId ?? ""}, true)`;
+      return fn(tx);
+    });
+  } catch (err) {
+    const text = String(err?.message || "");
+    const wrapped = new Error("v07_query_failed");
+    wrapped.cause = err;
+    for (const code of [
+      "approver_must_differ",
+      "settlement_not_approved",
+      "roster_not_confirmed",
+      "roster_confirmed",
+      "roster_not_draft",
+      "settlement_not_draft",
+      "unknown_character",
+      "event_missing",
+      "not_operator",
+      "not_staff",
+      "candidate_name_invalid",
+      "candidate_already_member",
+      "candidate_not_pending",
+      "not_own_character",
+      "receive_not_linked",
+      "amount_invalid",
+      "insufficient_balance",
+      "withdrawal_not_open",
+      "withdrawal_not_processed",
+      "reason_required",
+      "not_approver",
+      "task_not_ready",
+      "delivery_not_open",
+      "opening_already_posted",
+      "opening_lines_required",
+      "opening_not_draft",
+      "not_member",
+      "missing_power",
+      "pct_not_100",
+      "formula_unresolved",
+      "participants_required",
+      "intake_unplaced_tabs",
+      "intake_not_operator",
+      "bid_below_start",
+      "bid_min_over_max",
+      "auction_closed",
+      "bid_not_eligible",
+    ]) {
+      if (text.includes(code)) wrapped.code = code;
+    }
+    throw wrapped;
+  }
+}
+
+// Replace a draft roster, then recreate unapproved drafts with the same method and
+// budget through create_split_draft (the split stays in SQL). Custom-percent drafts
+// are dropped because their percentages are not stored.
+async function setRosterTx(tx, { guildId, actorId, eventId, characterIds }) {
+  const ids = [...new Set((characterIds || []).map(String).filter(Boolean))];
+  const rows = await tx`
+    select guildops_v07.set_roster(${guildId}, ${actorId}::uuid, ${eventId}::uuid, ${ids}::uuid[]) as drafts
+  `;
+  const raw = rows[0]?.drafts;
+  const drafts = typeof raw === "string" ? JSON.parse(raw) : raw || [];
+  let droppedCustom = false;
+  let recalculated = 0;
+  for (const draft of drafts) {
+    if (draft.method === "custom") {
+      droppedCustom = true;
+      continue;
+    }
+    await tx`
+      select guildops_v07.create_split_draft(
+        ${eventId}::uuid, ${draft.method}, ${Number(draft.budget_minor) || 0}::bigint, ${actorId}::uuid, '{}'::jsonb
+      )
+    `;
+    recalculated += 1;
+  }
+  return { ok: true, recalculated, droppedCustom };
+}
+
+function asGuild(row) {
+  if (!row) return null;
+  return {
+    id: String(row.id),
+    label: row.name,
+    isDemo: Boolean(row.is_demo),
+    gameId: row.game_id ? String(row.game_id) : "",
+    game: row.game_slug || row.slug || "",
+  };
+}
+
+function emptyModel(label) {
+  return {
+    chips: { share: "아직 없어요", bank: "아직 없어요", attendance: "0회", bids: "0건" },
+    raids: [],
+    items: [],
+    bankLines: [],
+    roster: [],
+    contribution: [],
+    sources: [],
+    memos: [],
+    splits: [],
+    checks: [],
+    support: [],
+    warehouse: [],
+    ledger: [],
+    combat: "아직 연결 전",
+    gaps: [],
+    emptyFrame: true,
+    people: [],
+    me: "아직 연결 전",
+    gameLabel: label || "길드",
+  };
+}
+
+function mapHome(txRows, guild) {
+  const model = emptyModel(guild?.label);
+  const characters = txRows.characters || [];
+  const events = txRows.events || [];
+  const lines = txRows.lines || [];
+  model.roster = characters.map((row) => ({
+    id: String(row.id),
+    name: row.name,
+    attend: "—",
+    klass: "—",
+    combat: "아직 연결 전",
+    rate: "—",
+  }));
+  model.people = model.roster;
+  model.contribution = model.roster.map((row) => ({ name: row.name, points: "—" }));
+  model.me = model.roster[0]?.name || "아직 연결 전";
+  model.raids = events.map((row) => ({
+    event: row.boss,
+    date: String(row.happened_at || "").slice(0, 10),
+    share: "—",
+    attend: "참석",
+    status: "반영됨",
+    posted: false,
+  }));
+  const statusLabel = {
+    draft: "계산됨",
+    approved: "승인 대기",
+    posted: "반영됨",
+  };
+  model.splits = lines.map((row) => ({
+    event: "분배",
+    date: "",
+    status: statusLabel[row.status] || "반영됨",
+    amount: String(row.amount_minor ?? "—"),
+  }));
+  model.emptyFrame = model.roster.length === 0;
+  return model;
+}
+
+function asSession(row) {
+  if (!row) return null;
+  return {
+    id: String(row.id),
+    userId: String(row.user_id),
+    tokenHash: row.token_hash,
+    provider: row.provider,
+    createdAt: row.created_at,
+    expiresAt: row.expires_at,
+    revokedAt: row.revoked_at,
+  };
+}
+
+function asUsage(row) {
+  if (!row) return null;
+  return {
+    id: Number(row.id),
+    createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at),
+    feature: row.feature,
+    backend: row.backend,
+    model: row.model,
+    guildId: row.guild_id ? String(row.guild_id) : null,
+    userId: row.user_id ? String(row.user_id) : null,
+    inputTokens: Number(row.input_tokens) || 0,
+    outputTokens: Number(row.output_tokens) || 0,
+    cacheReadTokens: Number(row.cache_read_tokens) || 0,
+    cacheWriteTokens: Number(row.cache_write_tokens) || 0,
+    costUsd: row.cost_usd == null ? 0 : Number(row.cost_usd),
+    latencyMs: row.latency_ms == null ? null : Number(row.latency_ms),
+    ok: Boolean(row.ok),
+    errorKind: row.error_kind || null,
+  };
+}
+
+async function loadUsageRows(tx, period) {
+  const spec = periodWindow(period);
+  const rows = await tx`
+    select
+      id, created_at, feature, backend, model, guild_id, user_id,
+      input_tokens, output_tokens, cache_read_tokens, cache_write_tokens,
+      cost_usd, latency_ms, ok, error_kind
+    from guildops_v07.model_usage_logs
+    where created_at::date >= ${spec.start}::date
+      and created_at::date <= ${spec.end}::date
+    order by created_at desc
+  `;
+  return rows.map(asUsage);
+}
+
+export function createPostgresStore() {
+  return {
+    name: "postgres",
+    async listGuildsForUser(userId) {
+      return asUser(userId, async (tx) => {
+        const rows = await tx`
+          select g.id, g.name, g.game_id, g.is_demo, gm.slug as game_slug
+          from guildops_v07.guilds g
+          join guildops_v07.games gm on gm.id = g.game_id
+        `;
+        return rows.map(asGuild);
+      });
+    },
+    async getGuild(guildId, userId) {
+      return asUser(userId || "", async (tx) => {
+        const rows = await tx`
+          select g.id, g.name, g.game_id, g.is_demo, gm.slug as game_slug
+          from guildops_v07.guilds g
+          join guildops_v07.games gm on gm.id = g.game_id
+          where g.id = guildops_v07.guild_uuid(${guildId})
+        `;
+        return asGuild(rows[0]);
+      });
+    },
+    async getHome(guildId, characterId, period, userId) {
+      try {
+        return await asUser(userId || "", async (tx) => {
+          void characterId;
+          void period;
+          const guildRows = await tx`
+            select g.id, g.name, g.game_id, g.is_demo, gm.slug as game_slug
+            from guildops_v07.guilds g
+            join guildops_v07.games gm on gm.id = g.game_id
+            where g.id = guildops_v07.guild_uuid(${guildId})
+          `;
+          const guild = asGuild(guildRows[0]);
+          const characters = await tx`
+            select id, name from guildops_v07.characters
+            where guild_id = guildops_v07.guild_uuid(${guildId})
+          `;
+          const events = await tx`
+            select id, boss, happened_at from guildops_v07.events
+            where guild_id = guildops_v07.guild_uuid(${guildId})
+            order by happened_at desc
+          `;
+          const lines = await tx`
+            select sl.amount_minor, sr.status
+            from guildops_v07.settlement_lines sl
+            join guildops_v07.settlement_runs sr on sr.id = sl.run_id
+            where sl.guild_id = guildops_v07.guild_uuid(${guildId})
+              and sl.kind = 'credit'
+          `;
+          return mapHome({ characters, events, lines }, guild);
+        });
+      } catch {
+        return emptyModel();
+      }
+    },
+    async getGuildArea(guildId, tab, period, userId) {
+      void tab;
+      return this.getHome(guildId, null, period, userId);
+    },
+    async getBankArea(guildId, tab, period, userId) {
+      void tab;
+      return this.getHome(guildId, null, period, userId);
+    },
+    async getMemoArea(guildId, userId) {
+      return this.getHome(guildId, null, "7d", userId);
+    },
+    async listRoster(guildId, userId) {
+      return asUser(userId || "", async (tx) => {
+        const rows = await tx`
+          select id, name from guildops_v07.characters
+          where guild_id = guildops_v07.guild_uuid(${guildId})
+          order by name
+        `;
+        return rows.map((row) => ({ id: String(row.id), name: row.name }));
+      });
+    },
+    async listCombatPowerSnapshots(guildId, characterId, userId) {
+      return asUser(userId || "", async (tx) => {
+        const rows = characterId
+          ? await tx`
+              select id, character_id, value, measured_at, source, confirmed_by
+              from guildops_v07.combat_power_snapshots
+              where guild_id = guildops_v07.guild_uuid(${guildId}) and character_id = ${characterId}::uuid
+              order by measured_at, id
+            `
+          : await tx`
+              select id, character_id, value, measured_at, source, confirmed_by
+              from guildops_v07.combat_power_snapshots
+              where guild_id = guildops_v07.guild_uuid(${guildId})
+              order by measured_at, id
+            `;
+        return rows.map((row) => ({
+          id: Number(row.id),
+          characterId: String(row.character_id),
+          value: Number(row.value),
+          measuredAt: row.measured_at,
+          source: row.source,
+          confirmedBy: String(row.confirmed_by),
+        }));
+      });
+    },
+    async insertCombatPowerSnapshot({ guildId, characterId, value, source, confirmedBy, measuredAt }) {
+      return asUser(confirmedBy, async (tx) => {
+        const known = await tx`
+          select id from guildops_v07.characters
+          where guild_id = guildops_v07.guild_uuid(${guildId}) and id = ${characterId}::uuid
+        `;
+        if (!known[0]) return { ok: false, reason: "unknown_character" };
+        const rows = await tx`
+          insert into guildops_v07.combat_power_snapshots (
+            guild_id, character_id, value, measured_at, source, confirmed_by
+          ) values (
+            guildops_v07.guild_uuid(${guildId}),
+            ${characterId}::uuid,
+            ${Number(value)}::bigint,
+            ${measuredAt || new Date().toISOString()}::timestamptz,
+            ${source || "screenshot_read"},
+            ${confirmedBy}::uuid
+          )
+          returning id
+        `;
+        return { ok: true, id: Number(rows[0].id), characterId, value: Number(value) };
+      });
+    },
+    async recordAttendance({
+      guildId,
+      actorId,
+      boss,
+      contentKind,
+      participants,
+      saleMinor,
+      splitMethod,
+      splitPcts,
+      loot,
+      rosterOnly,
+    }) {
+      const kind = parseContentKind(contentKind);
+      if (!kind) throw contentKindError();
+      const onlyRoster = isRosterOnly({ rosterOnly, loot, saleMinor });
+      return asUser(actorId, async (tx) => {
+        const eventRows = await tx`
+          insert into guildops_v07.events (guild_id, boss, content_kind, happened_at)
+          values (guildops_v07.guild_uuid(${guildId}), ${boss || "침공"}, ${kind}, now())
+          returning id
+        `;
+        const eventId = eventRows[0].id;
+        const ids = Array.isArray(participants) ? participants : [];
+        for (const characterId of ids) {
+          await tx`
+            insert into guildops_v07.participations (guild_id, event_id, character_id, status)
+            values (guildops_v07.guild_uuid(${guildId}), ${eventId}::uuid, ${characterId}::uuid, 'present')
+          `;
+        }
+        const recordedLoot = [];
+        for (const item of loot || []) {
+          const rows = await tx`
+            insert into guildops_v07.loot_records (
+              guild_id, event_id, character_id, item_name, grade, status
+            ) values (
+              guildops_v07.guild_uuid(${guildId}),
+              ${eventId}::uuid,
+              ${item.characterId || null}::uuid,
+              ${item.itemName || ""},
+              ${item.grade || null},
+              ${item.status || (item.grade ? "recorded" : "unresolved")}
+            )
+            returning id, item_name, grade, status
+          `;
+          recordedLoot.push({
+            id: Number(rows[0].id),
+            eventId: String(eventId),
+            itemName: rows[0].item_name,
+            grade: rows[0].grade,
+            status: rows[0].status,
+            category: item.category || null,
+            quantity: item.quantity == null ? 1 : item.quantity,
+            saleMinor: item.saleMinor ?? "",
+            characterId: item.characterId || null,
+          });
+        }
+        if (ids.length && !onlyRoster) {
+          const method = splitMethod || "equal_split";
+          const extra =
+            method === "custom"
+              ? {
+                  pcts: String(splitPcts || "")
+                    .split(",")
+                    .map((part) => part.trim())
+                    .filter(Boolean)
+                    .map((part) => Number(part)),
+                }
+              : {};
+          await tx`
+            select guildops_v07.create_split_draft(
+              ${eventId}::uuid,
+              ${method},
+              ${Number(saleMinor) || 0}::bigint,
+              ${actorId || null}::uuid,
+              ${tx.json(extra)}::jsonb
+            )
+          `;
+        }
+        return { ok: true, eventId: String(eventId), loot: recordedLoot, rosterOnly: onlyRoster };
+      });
+    },
+    async setRoster({ guildId, actorId, eventId, characterIds }) {
+      return asUser(actorId, async (tx) => setRosterTx(tx, { guildId, actorId, eventId, characterIds }));
+    },
+    async confirmRoster({ guildId, actorId, eventId }) {
+      return asUser(actorId, async (tx) => {
+        await tx`select guildops_v07.confirm_roster(${guildId}, ${actorId}::uuid, ${eventId}::uuid)`;
+        return { ok: true };
+      });
+    },
+    async proposeCandidate({ guildId, actorId, name, source, eventId }) {
+      return asUser(actorId, async (tx) => {
+        const rows = await tx`
+          select guildops_v07.propose_roster_candidate(
+            ${guildId}, ${actorId}::uuid, ${name || ""}, ${source === "screenshot" ? "screenshot" : "manual"},
+            ${eventId || null}::uuid
+          ) as id
+        `;
+        return { ok: true, id: Number(rows[0].id) };
+      });
+    },
+    async decideCandidate({ guildId, actorId, candidateId, approve }) {
+      return asUser(actorId, async (tx) => {
+        const rows = await tx`
+          select guildops_v07.decide_roster_candidate(
+            ${guildId}, ${actorId}::uuid, ${Number(candidateId)}::bigint, ${Boolean(approve)}
+          ) as character_id
+        `;
+        const characterId = rows[0]?.character_id ? String(rows[0].character_id) : null;
+        if (!approve || !characterId) return { ok: true, characterId: null };
+        const events = await tx`
+          select e.id
+          from guildops_v07.roster_candidates rc
+          join guildops_v07.events e on e.id = rc.event_id
+          where rc.id = ${Number(candidateId)}::bigint and e.roster_status = 'draft'
+        `;
+        if (!events.length) return { ok: true, characterId, addedToEvent: false };
+        const eventId = String(events[0].id);
+        const present = await tx`
+          select character_id from guildops_v07.participations
+          where event_id = ${eventId}::uuid and status = 'present'
+        `;
+        await setRosterTx(tx, {
+          guildId,
+          actorId,
+          eventId,
+          characterIds: [...present.map((row) => String(row.character_id)), characterId],
+        });
+        return { ok: true, characterId, addedToEvent: true };
+      });
+    },
+    async getFaceState({ guildId, userId, role }) {
+      try {
+        return await asUser(userId || "", async (tx) => {
+          const policies = await tx`
+            select split_method, params
+            from guildops_v07.guild_policies
+            where guild_id = guildops_v07.guild_uuid(${guildId})
+            limit 1
+          `;
+          const runs = await tx`
+            select id, status, method, remainder_minor, created_by
+            from guildops_v07.settlement_runs
+            where guild_id = guildops_v07.guild_uuid(${guildId})
+            order by id
+          `;
+          const pending = runs.filter((row) => row.status !== "posted");
+          const latest = [...pending].at(-1);
+          let lines = [];
+          if (latest) {
+            lines = await tx`
+              select character_id, amount_minor, kind
+              from guildops_v07.settlement_lines
+              where run_id = ${latest.id}::uuid
+            `;
+          }
+          const staff = role === "operator" || role === "approver";
+          const guildRows = await tx`
+            select gm.slug as game_slug
+            from guildops_v07.guilds g
+            join guildops_v07.games gm on gm.id = g.game_id
+            where g.id = guildops_v07.guild_uuid(${guildId})
+          `;
+          const rosterRows = await tx`
+            select id, name from guildops_v07.characters
+            where guild_id = guildops_v07.guild_uuid(${guildId})
+            order by name
+          `;
+          const snapRows = await tx`
+            select id, character_id, value, measured_at, source, confirmed_by
+            from guildops_v07.combat_power_snapshots
+            where guild_id = guildops_v07.guild_uuid(${guildId})
+            order by measured_at, id
+          `;
+          return {
+            splitMethod: policies[0]?.split_method || "equal_split",
+            splitPreview:
+              staff && latest
+                ? {
+                    runId: String(latest.id),
+                    status: latest.status,
+                    method: latest.method,
+                    remainder: Number(latest.remainder_minor),
+                    lines: lines.map((row) => ({
+                      characterId: row.character_id ? String(row.character_id) : null,
+                      amount: Number(row.amount_minor),
+                      kind: row.kind,
+                    })),
+                    label: "계산됨 · 승인 전",
+                  }
+                : null,
+            pendingRuns: staff
+              ? pending.map((row) => ({
+                  id: String(row.id),
+                  status: row.status,
+                  method: row.method,
+                  createdBy: String(row.created_by),
+                }))
+              : [],
+            userId: userId || "",
+            game: guildRows[0]?.game_slug || "zeus",
+            roster: rosterRows.map((row) => ({ id: String(row.id), name: row.name })),
+            powerSnapshots: snapRows.map((row) => ({
+              id: Number(row.id),
+              characterId: String(row.character_id),
+              value: Number(row.value),
+              measuredAt: row.measured_at,
+              source: row.source,
+              confirmedBy: String(row.confirmed_by),
+            })),
+            powers: Object.fromEntries(snapRows.map((row) => [String(row.character_id), Number(row.value)])),
+          };
+        });
+      } catch {
+        return {
+          splitMethod: "equal_split",
+          splitPreview: null,
+          pendingRuns: [],
+          userId: userId || "",
+          game: "zeus",
+          roster: [],
+          powerSnapshots: [],
+          powers: {},
+        };
+      }
+    },
+    async approveAndPost({ guildId, actorId, runId, idemKey }) {
+      return asUser(actorId, async (tx) => {
+        let id = runId;
+        if (!id) {
+          const rows = await tx`
+            select id from guildops_v07.settlement_runs
+            where guild_id = guildops_v07.guild_uuid(${guildId}) and status = 'draft'
+            order by id desc
+            limit 1
+          `;
+          id = rows[0]?.id ? String(rows[0].id) : "";
+        }
+        if (!id) {
+          const err = new Error("run_missing");
+          err.code = "run_missing";
+          throw err;
+        }
+        await tx`select guildops_v07.approve_settlement(${id}::uuid, ${actorId || null}::uuid)`;
+        const posted = await tx`
+          select guildops_v07.post_settlement(${id}::uuid, ${idemKey || id}) as n
+        `;
+        return { ok: true, count: Number(posted[0]?.n || 0) };
+      });
+    },
+    async createInvite({ guildId, createdBy, role, characterId, expiresAt }) {
+      const token = newToken();
+      const codeHash = hash(token);
+      const exp = expiresAt || new Date(Date.now() + 7 * 864e5);
+      await asUser(createdBy, async (tx) => {
+        await tx`
+          select guildops_v07.insert_invite(
+            guildops_v07.guild_uuid(${guildId}),
+            ${createdBy}::uuid,
+            ${codeHash},
+            ${role},
+            ${exp},
+            ${characterId || null}::uuid
+          )
+        `;
+      });
+      return { token, path: `/invite/${token}` };
+    },
+    async redeemInviteCreateSession({ inviteHash, sessionHash, expiresAt, ipHash }) {
+      return asUser("", async (tx) => {
+        const rows = await tx`
+          select guildops_v07.redeem_invite_create_session(
+            ${inviteHash},
+            ${sessionHash},
+            ${expiresAt},
+            ${ipHash}
+          ) as r
+        `;
+        const raw = rows[0]?.r ?? rows[0];
+        const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+        if (!parsed || parsed.ok === false) {
+          return { ok: false, reason: parsed?.reason || "invalid" };
+        }
+        const guildId = parsed.guild_slug || parsed.guild_id;
+        const userId = parsed.user_id;
+        if (!guildId || !userId) return { ok: false, reason: parsed?.reason || "invalid" };
+        return {
+          ok: true,
+          userId: String(userId),
+          guildId: String(guildId),
+          guild_slug: String(guildId),
+          role: parsed.role || "member",
+        };
+      });
+    },
+    async findSession(tokenHash) {
+      return asUser("", async (tx) => {
+        const rows = await tx`
+          select id, user_id, token_hash, provider, created_at, expires_at, revoked_at
+          from guildops_v07.find_session(${tokenHash})
+        `;
+        return asSession(rows[0]);
+      });
+    },
+    async revokeSession(id) {
+      return asUser("", async (tx) => {
+        await tx`select guildops_v07.revoke_session(${id}::uuid)`;
+      });
+    },
+    async revokeAllSessions(userId) {
+      return asUser(userId || "", async (tx) => {
+        await tx`select guildops_v07.revoke_all_sessions()`;
+      });
+    },
+    async membership(userId, guildId) {
+      return asUser(userId, async (tx) => {
+        const rows = await tx`
+          select m.role, c.id as character_id
+          from guildops_v07.memberships m
+          left join guildops_v07.characters c
+            on c.owner_user_id = m.user_id and c.guild_id = m.guild_id
+          where m.user_id = ${userId || null}::uuid and m.guild_id = guildops_v07.guild_uuid(${guildId})
+          limit 1
+        `;
+        const row = rows[0];
+        if (!row) return null;
+        return {
+          userId,
+          guildId,
+          role: row.role,
+          characterId: row.character_id ? String(row.character_id) : null,
+        };
+      });
+    },
+    async sessionForRole() {
+      return null;
+    },
+    async sessionForAdmin() {
+      return null;
+    },
+    async isAdmin(userId) {
+      if (!userId) return false;
+      try {
+        return await asUser(userId, async (tx) => {
+          const rows = await tx`
+            select is_admin from guildops_v07.users where id = ${userId || null}::uuid
+          `;
+          return Boolean(rows[0]?.is_admin);
+        });
+      } catch {
+        return false;
+      }
+    },
+    async usageTotals({ period, groupBy, userId } = {}) {
+      return asUser(userId || "", async (tx) => {
+        const rows = await loadUsageRows(tx, period);
+        return usageTotalsFromRows(rows, { period, groupBy });
+      }).catch(() => ({ totals: emptyTotals(), groups: [] }));
+    },
+    async usageRows({ period, limit, userId } = {}) {
+      return asUser(userId || "", async (tx) => {
+        const rows = await loadUsageRows(tx, period);
+        return usageRowsFromRows(rows, { period, limit });
+      }).catch(() => []);
+    },
+    async insertUsageLog(row) {
+      return asUser(row.userId || "", async (tx) => {
+        await tx`
+          insert into guildops_v07.model_usage_logs (
+            feature, backend, model, guild_id, user_id,
+            input_tokens, output_tokens, cache_read_tokens, cache_write_tokens,
+            cost_usd, latency_ms, ok, error_kind
+          ) values (
+            ${row.feature},
+            ${row.backend},
+            ${row.model},
+            ${row.guildId || null}::uuid,
+            ${row.userId || null}::uuid,
+            ${row.inputTokens || 0},
+            ${row.outputTokens || 0},
+            ${row.cacheReadTokens || 0},
+            ${row.cacheWriteTokens || 0},
+            ${row.costUsd},
+            ${row.latencyMs},
+            ${Boolean(row.ok)},
+            ${row.errorKind || null}
+          )
+        `;
+      });
+    },
+    ...intakePostgresMethods(asUser),
+    ...bidsPostgresMethods(asUser),
+    ...bankPostgresMethods(asUser),
+  };
+}
+
+let singleton = null;
+
+export function getPostgresStore() {
+  if (!singleton) singleton = createPostgresStore();
+  return singleton;
+}

@@ -1,5 +1,5 @@
 {
- "note": "Structure only, extracted 2026-11-24 from the three local workbooks. No cell values, no member names. Tab names already appear in sources/docs/SHEET_MERGE.md.",
+ "note": "Structure only, extracted 2026-11-24 from the three local workbooks. No cell values, no member names. Tab names already appear in wiki/sources/docs/SHEET_MERGE.md.",
  "workbooks": [
   {
    "game": "zeus",
@@ -166,7 +166,7 @@
      "flags": []
     },
     {
-     "name": "힐순실 작업시트",
+     "name": "작업시트",
      "formula_cells": 0,
      "literal_cells": 550,
      "numeric_cells": 109,
@@ -187,7 +187,7 @@
     },
     {
      "from": "연합원 총괄 현황판",
-     "to": "힐순실 작업시트"
+     "to": "작업시트"
     },
     {
      "from": "클래스별 전투력",

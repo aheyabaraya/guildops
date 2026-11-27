@@ -24,16 +24,16 @@ Find every problem that merging PR #13 (`feat/v07-functions` → `main`) would c
    ```
    Live tests are skipped without `GUILDOPS_V07_LIVE` — that is expected; note it.
 5. Static merge hazards to check and report:
-   - files that exist on both sides with different intent (e.g. two copies of a helper, duplicated CSS selectors, duplicated `AREAS` keys, duplicated SQL file numbers in `schema/v07/`);
-   - `service/v07_apply.py` file list vs files present in `schema/v07/` (missing, extra, out of order);
+   - files that exist on both sides with different intent (e.g. two copies of a helper, duplicated CSS selectors, duplicated `AREAS` keys, duplicated SQL file numbers in `product/db/v07/`);
+   - `product/service/v07_apply.py` file list vs files present in `product/db/v07/` (missing, extra, out of order);
    - `VERSION` vs contract JSON vs `STATUS.md`/`wiki/versions.md` (the PR changed a lot of code but `VERSION` is still `0.2.8` — report whether `AGENTS.md` requires a bump);
-   - stray files that should not be merged (`package-lock.json` at repo root, `.vercel/`, `supabase/.temp`, anything under `var/`, any `.xlsx`/`.png` with real data);
+   - stray files that should not be merged (`package-lock.json` at repo root, `.vercel/`, `product/db/supabase/.temp`, anything under `var/`, any `.xlsx`/`.png` with real data);
    - `.gitignore`/`.vercelignore` gaps.
 6. Clean up: `git merge --abort` if still merging; leave the worktree as is.
 
 ## Never
 
-Read `var/`, real workbooks, screenshots, `.env*`, tokens, `supabase/.temp`. No commits to any branch that exists on the remote.
+Read `var/`, real workbooks, screenshots, `.env*`, tokens, `product/db/supabase/.temp`. No commits to any branch that exists on the remote.
 
 ## Output
 

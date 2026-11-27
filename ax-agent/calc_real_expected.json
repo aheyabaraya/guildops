@@ -1,5 +1,5 @@
 {
- "note": "Expected calc role and area per real tab (verifier, 2026-11-24). Area follows sources/docs/SHEET_MERGE.md. Memo-named tabs that other tabs formulas read keep area memo, role input, flag name_conflict.",
+ "note": "Expected calc role and area per real tab (verifier, 2026-11-24). Area follows wiki/sources/docs/SHEET_MERGE.md. Memo-named tabs that other tabs formulas read keep area memo, role input, flag name_conflict.",
  "tabs": [
   {
    "game": "zeus",
@@ -187,7 +187,7 @@
   },
   {
    "game": "zeus",
-   "name": "힐순실 작업시트",
+   "name": "작업시트",
    "calc_role": "input",
    "area": "memo",
    "bank_tab": null,

@@ -1,0 +1,174 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "schema_version",
+    "definition_hash",
+    "items",
+    "coverage",
+    "features"
+  ],
+  "properties": {
+    "kind": {
+      "const": "service_binding"
+    },
+    "schema_version": {
+      "const": "1"
+    },
+    "definition_hash": {
+      "type": "string",
+      "minLength": 1
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "type",
+          "tab",
+          "cells",
+          "decision",
+          "slot",
+          "feature",
+          "part",
+          "reason",
+          "money_chain",
+          "money_candidate",
+          "proposed_by"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "enum": [
+              "family",
+              "tab",
+              "reference_table",
+              "input_range"
+            ]
+          },
+          "tab": {
+            "type": "string",
+            "minLength": 1
+          },
+          "cells": {
+            "type": "string",
+            "minLength": 1
+          },
+          "decision": {
+            "enum": [
+              "keep",
+              "combine",
+              "discard",
+              "unresolved"
+            ]
+          },
+          "slot": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "feature": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "part": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "money_chain": {
+            "type": "boolean"
+          },
+          "money_candidate": {
+            "type": "boolean"
+          },
+          "proposed_by": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total",
+        "keep",
+        "combine",
+        "discard",
+        "unresolved"
+      ],
+      "properties": {
+        "total": {
+          "type": "integer"
+        },
+        "keep": {
+          "type": "integer"
+        },
+        "combine": {
+          "type": "integer"
+        },
+        "discard": {
+          "type": "integer"
+        },
+        "unresolved": {
+          "type": "integer"
+        }
+      }
+    },
+    "features": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "inputs",
+          "reference",
+          "calc",
+          "result"
+        ],
+        "properties": {
+          "inputs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reference": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "calc": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "result": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

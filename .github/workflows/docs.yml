@@ -1,0 +1,83 @@
+# Shared docs (wiki/sources/docs/generated: Markdown + HTML site) stay equal to the code.
+# Rule (AGENTS.md "최종 반영"): every final integration regenerates them.
+# - Pull requests and pushes to working branches: fail if the generated docs are stale
+#   (fix: python3 check/docgen.py --write, then commit). Static checks run too. No secrets.
+# - Push to an integration branch (a merged PR or a direct integration): regenerate and
+#   commit if anything changed. Working branches are never written by the bot (several
+#   agent sessions push to them; a bot commit there would cause push conflicts).
+# Integration branches: main, and the current base branch of the stream PRs. The list
+# appears in both job conditions below (job-level `if` cannot read `env`); keep them equal.
+name: docs
+
+on:
+  pull_request:
+  push:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    if: github.event_name == 'pull_request' || !contains(fromJSON('["refs/heads/main","refs/heads/feat/v2-sheet-fidelity"]'), github.ref)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Generated docs match the code
+        run: python3 check/docgen.py --check
+      - name: Doc generator tests
+        run: python3 -m unittest check.test_docgen
+      - name: PR docs and version
+        run: python3 check/check_pr_docs.py
+      - name: v0.7 schema check
+        run: |
+          python3 check/check_v07_schema.py
+          python3 -m unittest check.test_check_v07_schema
+      - name: Mapping contract check
+        run: python3 check/check_mapping_proposal.py
+      - name: No old folder paths (check/relayout.py)
+        run: |
+          python3 check/relayout.py --check
+          python3 -m unittest check.test_relayout
+
+  refresh-integration:
+    if: github.event_name == 'push' && contains(fromJSON('["refs/heads/main","refs/heads/feat/v2-sheet-fidelity"]'), github.ref)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Regenerate shared docs
+        run: python3 check/docgen.py --write
+      - name: Generated docs are a fixed point
+        run: python3 check/docgen.py --check
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- wiki/sources/docs/generated && [ -z "$(git ls-files --others --exclude-standard wiki/sources/docs/generated)" ]; then
+            echo "generated docs already current"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A wiki/sources/docs/generated
+          git commit -m "생성 문서를 코드에 맞춘다 (docgen, 통합 브랜치 자동 갱신)"
+          git push
+      - name: No old folder paths after the merge
+        run: python3 check/relayout.py --check

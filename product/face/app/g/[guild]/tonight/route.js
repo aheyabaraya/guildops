@@ -1,0 +1,38 @@
+import { invalidateGuild } from "../../../../lib/cache";
+import { parseContentKind } from "../../../../lib/content-kind";
+import { badRequestResponse, gateWrite, redirectFace } from "../../../../lib/http";
+
+export async function POST(request, context) {
+  const { guild } = await context.params;
+  const gated = await gateWrite(request, guild, ["operator"]);
+  if (gated.error) return gated.error;
+  const { access, fields } = gated;
+  const contentKind = parseContentKind(fields.content_kind);
+  if (!contentKind) return badRequestResponse("보탐 또는 공성만 고를 수 있어요.");
+  const recorded = await access.store.recordAttendance({
+    guildId: guild,
+    actorId: access.session?.userId,
+    boss: fields.boss_name,
+    contentKind,
+    participants: fields.participant,
+    saleMinor: fields.sale_minor,
+    splitMethod: fields.split_method,
+    splitPcts: fields.split_pcts,
+  });
+  await invalidateGuild(guild);
+  if (recorded?.rosterOnly) {
+    return redirectFace(request, guild, {
+      role: access.role,
+      area: "guild",
+      tab: "raids",
+      period: fields.period,
+      notice: "roster-saved",
+    });
+  }
+  return redirectFace(request, guild, {
+    role: access.role,
+    area: "raid",
+    period: fields.period,
+    notice: "draft-preview",
+  });
+}

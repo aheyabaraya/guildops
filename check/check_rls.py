@@ -12,8 +12,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-APPLY_SQL = ROOT / "schema" / "review" / "apply.sql"
-RLS_SQL = ROOT / "schema" / "review" / "rls.sql"
+APPLY_SQL = ROOT / "examples" / "db" / "review" / "apply.sql"
+RLS_SQL = ROOT / "examples" / "db" / "review" / "rls.sql"
 CREATE_TABLE = re.compile(r"CREATE TABLE\s+([A-Za-z_][A-Za-z0-9_]*)", re.IGNORECASE)
 ALLOWED_PROJECT = "ax-guildops"
 

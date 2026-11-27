@@ -1,0 +1,188 @@
+{
+  "cases": [
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=SUMIFS('없는탭'!$C:$C,'없는탭'!$B:$B,W!Z1)",
+      "id": "v4-sumifs-missing-both-blankcrit"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=SUMIFS('없는탭'!$C:$C,'없는탭'!$B:$B,W!C1)",
+      "id": "v4-sumifs-missing-both-textcrit"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=SUMIFS('없는탭'!$C:$C,'없는탭'!$B:$B,\"k\")",
+      "id": "v4-sumifs-missing-both-literal"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=SUMIFS('없는탭'!$C:$C,W!B1:B3,\"k\")",
+      "id": "v4-sumifs-missing-sum-only"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=SUMIFS(W!A1:A3,'없는탭'!B1:B3,W!Z1)",
+      "id": "v4-sumifs-missing-crit-only-blank"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=IFERROR(VLOOKUP(W!Z1,'없는탭'!$A:$B,2,FALSE),0)-SUMIFS('없는탭'!$C:$C,'없는탭'!$B:$B,W!Z1)",
+      "id": "v4-c34-shape-blank"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=IFERROR(VLOOKUP(W!C1,'없는탭'!$A:$B,2,FALSE),0)-SUMIFS('없는탭'!$C:$C,'없는탭'!$B:$B,W!C1)",
+      "id": "v4-c34-shape-text"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=SUMIF('없는탭'!$B:$B,W!Z1,'없는탭'!$C:$C)",
+      "id": "v4-sumif-missing-blankcrit"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIFS('없는탭'!$B:$B,W!Z1)",
+      "id": "v4-countifs-missing-blankcrit"
+    },
+    {
+      "expect": {
+        "error": "#REF!"
+      },
+      "formula": "=COUNTIF('없는탭'!$B:$B,W!Z1)",
+      "id": "v4-countif-missing-blankcrit"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=SUMIFS('없는탭'!C1:C3,'없는탭'!B1:B3,\"k\")",
+      "id": "v4-sumifs-missing-wholecol-vs-range"
+    },
+    {
+      "expect": {
+        "error": "#REF!"
+      },
+      "formula": "=SUM('없는탭'!$C:$C)",
+      "id": "v4-sum-missing-wholecol"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIFS('없는탭'!$B:$B,\"k\")",
+      "id": "v4b-countifs-missing-literal"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIFS('없는탭'!$B:$B,W!C1)",
+      "id": "v4b-countifs-missing-textcell"
+    },
+    {
+      "expect": 0,
+      "formula": "=COUNTIFS('없는탭'!B1:B3,1)",
+      "id": "v4b-countifs-missing-num"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=COUNTIFS(W!B1:B3,\"k\",'없는탭'!B1:B3,\"k\")",
+      "id": "v4b-countifs-valid-then-missing"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=COUNTIFS('없는탭'!B1:B3,\"k\",W!B1:B3,\"k\")",
+      "id": "v4b-countifs-missing-then-valid"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=COUNTIFS('없는탭'!B1:B3,W!Z1,W!B1:B3,\"k\")",
+      "id": "v4b-countifs-missing-blank-valid"
+    },
+    {
+      "expect": {
+        "error": "#REF!"
+      },
+      "formula": "=COUNTIF('없는탭'!$B:$B,\"k\")",
+      "id": "v4b-countif-missing-literal"
+    },
+    {
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "formula": "=SUMIFS(W!A1:A3,W!B1:B3,\"k\",'없는탭'!B1:B3,\"k\")",
+      "id": "v4b-sumifs-valid-missing-two"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=SUMIF(W!B1:B3,\"k\",'없는탭'!C1:C3)",
+      "id": "v4b-sumif-missing-sum-valid-crit"
+    },
+    {
+      "expect": 0,
+      "formula": "=SUMIF('없는탭'!B1:B3,\"k\")",
+      "id": "v4b-sumif-missing-crit-no-sum"
+    },
+    {
+      "expect": -1,
+      "formula": "=IFERROR(SUMIFS('없는탭'!$C:$C,'없는탭'!$B:$B,\"k\"),-1)",
+      "id": "v4b-iferror-sumifs-missing"
+    },
+    {
+      "expect": {
+        "error": "#REF!"
+      },
+      "formula": "=VLOOKUP(1,'없는탭'!A:B,2,FALSE)",
+      "id": "v4b-vlookup-missing-direct"
+    },
+    {
+      "expect": {
+        "error": "#REF!"
+      },
+      "formula": "=XLOOKUP(1,'없는탭'!A1:A3,W!A1:A3)",
+      "google_formula": "=_xlfn.XLOOKUP(1,'없는탭'!A1:A3,W!A1:A3)",
+      "id": "v4b-xlookup-missing"
+    },
+    {
+      "expect": 1,
+      "formula": "=COUNTA('없는탭'!A1:A3)",
+      "id": "v4b-counta-missing"
+    },
+    {
+      "expect": {
+        "error": "#N/A"
+      },
+      "formula": "=FILTER(W!A1:A3,'없는탭'!A1:A3>0)",
+      "id": "v4b-filter-missing"
+    },
+    {
+      "expect": {
+        "error": "#REF!"
+      },
+      "formula": "=QUERY('없는탭'!A1:B3,\"select A\",0)",
+      "id": "v4b-query-missing"
+    }
+  ],
+  "version": "1"
+}
