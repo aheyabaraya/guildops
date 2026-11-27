@@ -80,7 +80,9 @@ class FakeMessages:
         self.owner.calls.append(kwargs)
         if self.owner.error is not None:
             raise self.owner.error
-        prompt = kwargs["messages"][0]["content"]
+        system = kwargs.get("system")
+        context = system[-1]["text"] if isinstance(system, list) else ""
+        prompt = f"{context}\n{PROMPT_SEPARATOR}\n{kwargs['messages'][0]['content']}\n" if context else kwargs["messages"][0]["content"]
         kind = kind_of(prompt)
         self.owner.kinds.append(kind)
         if self.owner.responder is not None:
@@ -145,6 +147,10 @@ class ModelRunnerTest(unittest.TestCase):
         self.assertEqual(fmt["type"], "json_schema")
         self.assertNotIn("minLength", json.dumps(fmt["schema"]))
         self.assertNotIn("tool_choice", sent)
+        # context pack is a cached system block; the user turn is only the sheet payload
+        self.assertEqual(sent["system"][-1]["cache_control"], {"type": "ephemeral"})
+        self.assertIn("work_units/feature_split.md", sent["system"][-1]["text"])
+        self.assertTrue(sent["messages"][0]["content"].startswith("["))
         self.assertEqual(result["cost"]["calls"], 2)
         self.assertEqual(result["cost"]["input_tokens"], 2400)
         self.assertGreater(result["cost"]["cost_usd"], 0)
@@ -277,8 +283,7 @@ class ModelRunnerTest(unittest.TestCase):
         client = Raising(responder=None)
 
         def create(**kwargs):
-            prompt = kwargs["messages"][0]["content"]
-            if kind_of(prompt) == "review":
+            if "work_units/agent_review.md" in kwargs["system"][-1]["text"]:
                 raise anthropic.APIConnectionError(request=httpx.Request("POST", "https://api.invalid"))
             client.responder = lambda p, k: {"items": []}
             return FakeMessages(client).create(**kwargs)
@@ -377,7 +382,7 @@ class ModelRunnerTest(unittest.TestCase):
         client = Flaky()
 
         def create(**kwargs):
-            if kind_of(kwargs["messages"][0]["content"]) == "triage":
+            if "work_units/agent_review.md" not in kwargs["system"][-1]["text"]:
                 calls["triage"] += 1
                 raise error
             return FakeMessages(client).create(**kwargs)

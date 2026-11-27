@@ -24,6 +24,7 @@ from pipeline.prompt_guard import guard_prompt
 from service.triage_model import (
     DEFAULT_MODEL,
     JSON_ONLY_PROMPT,
+    PROMPT_SEPARATOR,
     ModelTriageError,
     _try_load_json,
     clip_error_detail,
@@ -33,9 +34,9 @@ from service.usage_log import record_model_call
 # USD per million tokens, prompts up to 100K (claude-api skill table cached 2026-11-03).
 # Cache read/write follow the usual 0.1x / 1.25x of input. An estimate for the cost column only.
 PRICES = {
-    "claude-haiku-5-5": {"input": 0.10, "output": 0.50},
-    "claude-sonnet-5-5": {"input": 2.00, "output": 10.00},
-    "claude-opus-5-5": {"input": 4.00, "output": 20.00},
+    "claude-haiku-5-5": {"input": 0.10, "output": 0.50, "cache_read": 0.1},
+    "claude-sonnet-5-5": {"input": 2.00, "output": 10.00, "cache_read": 0.05},
+    "claude-opus-5-5": {"input": 4.00, "output": 20.00, "cache_read": 0.05},
 }
 # Model profiles for the model nodes (D89 picks the default by measurement).
 PROFILES = {
@@ -65,7 +66,7 @@ def estimate_cost(model: str, usage: dict) -> float | None:
     return round(
         usage.get("input_tokens", 0) * price["input"] / per
         + usage.get("output_tokens", 0) * price["output"] / per
-        + usage.get("cache_read_input_tokens", 0) * price["input"] * 0.1 / per
+        + usage.get("cache_read_input_tokens", 0) * price["input"] * price.get("cache_read", 0.1) / per
         + usage.get("cache_creation_input_tokens", 0) * price["input"] * 1.25 / per,
         6,
     )
@@ -201,11 +202,20 @@ class AnthropicJsonRunner:
 
         client = self._client()
         started = time.monotonic()
+        # The context pack (rules, node and work-unit packs, schema) is the same for every call of a
+        # node, so it is a cached system prefix; only the sheet payload after the separator varies.
+        context, sep, payload = prompt.partition(PROMPT_SEPARATOR)
+        system = [{"type": "text", "text": self.system}]
+        if sep and context.strip():
+            system.append({"type": "text", "text": context.rstrip(), "cache_control": {"type": "ephemeral"}})
+            user = payload.strip()
+        else:
+            user = prompt
         request = {
             "model": self.model,
             "max_tokens": self.max_tokens,
-            "system": self.system,
-            "messages": [{"role": "user", "content": prompt}],
+            "system": system,
+            "messages": [{"role": "user", "content": user}],
             "output_config": {
                 "effort": self.effort,
                 "format": {"type": "json_schema", "schema": self.schema},
