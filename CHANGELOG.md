@@ -722,3 +722,4 @@ R04 점검의 높음 3건과 중간 대부분을 고쳤다. 초대는 확인 화
 - 이름 유출 사고 대응: 분류 모델 머리글 가림을 허용 목록으로, 모델에는 불투명 id. D82: 정지점 검토는 에이전트(`service.packet apply-review`). 세 길드 분류 확정, 사슬 검사 PASS.
 - F4e: 추적 파일의 탭 이름에서 개인 이름 접두를 뺐다. 제우스 작업시트는 `name_contains`로 검토에 둔다. 계산 구조·기대 탭 이름은 `작업시트`, 화면 검사는 `합성 작업시트`. 검사 `test_repo_has_no_known_nickname_tabname`.
 - D83(LangGraph·Anthropic API로 하네스 스크립트화), D84(공성은 보탐과 같은 공동 콘텐츠 분류), D85(세 갈래 분리). 갈래별 인계 문서 `goals/streams/`.
+- 갈래 C1: 총무 AI 대화창 엔진 `face/features/operator-chat/engine/`. Python `redact_label`과 같은 가림(벡터 `check/gen_operator_chat_vectors.py`), 워크북 구조(불투명 id·가림 라벨·개수), 가짜 그래프(A 작업 서버와 같은 이벤트 모양), D84 묶음 제안, 미정 답·서버 검증 확정·검토 기록, 분류·검사 CSV, 모델 백엔드(Anthropic API 스트리밍·로컬 `claude -p` stream-json·가짜), 프롬프트 토큰 검사. `face` 테스트 스크립트가 `features/`도 돈다. 기계 버전은 올리지 않았다.

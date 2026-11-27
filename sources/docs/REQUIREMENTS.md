@@ -123,3 +123,14 @@
 계약 버전과 `VERSION`이 다르면 검사 스위트는 실패한다. 이 요구 목록을 고친다고 그 기계 버전이 올라가는 것은 아니다. R40과 R48과 R49와 R50과 R51과 R52는 지금 진입점이다. R58–R62도 지금 진입점이다. `007`/`008`/`009` 원격 적용은 검증자가 한다. R42와 R46과 R47도 지금 진입점이다.
 
 개발·엔지니어링 변경이 있으면 이 파일과 `sources/docs/FUNCTIONAL_SPEC.md`, `sources/docs/ARCHITECTURE.md`를 같은 PR에서 고친다. 규칙 문장은 `AGENTS.md`에 있다.
+
+## 총무 AI 대화창 (갈래 C1, 진입점은 엔진 함수)
+
+`face/features/operator-chat/engine/conversation.js`의 `handleTurn`이 지키는 동작이다. 테스트는 `cd face && node --test features/`.
+
+- 모델로 가는 시트 글은 허용 어휘 가림 라벨·불투명 id·개수뿐이다. 워크북 단어가 남거나 허용 목록 밖 라벨이 있으면 보내지 않는다(`prompt_leak_refused`, `prompt_label_not_allowlisted`). 총무가 친 글의 워크북 단어와 세 자리 이상 숫자는 가린다.
+- 가림은 Python `redact_label`과 같다(`check/gen_operator_chat_vectors.py --check`).
+- 스트리밍 답은 조각으로 오고, 멈추면 받은 만큼 `stopped`로 남고, 실패한 답은 다시 시도하면 새 답으로 바뀐다. 멈춘 분석은 다시 시도하면 처음부터 돈다.
+- 미정이 있거나, 분석이 안 끝났거나, 돈 탭을 버렸으면 확정을 거절한다. 돈 탭 버림 답과 목록 밖 선택은 거절한다.
+- 대화는 길드 범위다. 다른 길드에서 열면 404다.
+- 대화는 금액을 계산·승인하지 않고, 신원을 합치지 않고, 권한을 바꾸지 않는다.

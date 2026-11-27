@@ -6,7 +6,7 @@
     "dev": "next dev --hostname 127.0.0.1 --port 3456",
     "build": "next build",
     "start": "next start --hostname 127.0.0.1 --port 3456",
-    "test": "node --test lib/"
+    "test": "node --test lib/ features/"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.13.0",

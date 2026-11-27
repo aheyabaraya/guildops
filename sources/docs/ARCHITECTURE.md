@@ -273,3 +273,22 @@ flowchart LR
 | 돈 | Postgres. 게임 프로필의 분배 공식 함수, 기본 균등, 길드 잔여, `approver_must_differ`, 입찰 낙찰·추첨 기록 | 분배 함수는 플랜 16. 입찰은 플랜 18 |
 | AI | 스크린샷 인식 제안, 시트 탭 분류, 챗봇. 금액 승인·신원 병합·표 생성 없음 | 스크린샷 읽기는 플랜 17. 분류·챗봇은 기존 |
 | 데이터 | `ax-guildops`만. 이미지는 저장하지 않는다. 실제 이름은 DB·배포에만. git에는 합성만 | 이미지는 요청 안에만. `009`는 저장소에만 |
+
+## 총무 AI 대화창 흐름 (갈래 C)
+
+```mermaid
+flowchart LR
+  OP[총무 대화창] -->|글 + .xlsx| T[handleTurn]
+  T --> P[parseWorkbook → 구조<br/>불투명 id · 가린 라벨 · 개수]
+  P --> G{GUILDOPS_GRAPH_URL}
+  G -->|있음| A[갈래 A 작업 서버<br/>POST /jobs · NDJSON 이벤트]
+  G -->|없음| FG[가짜 그래프<br/>같은 이벤트 모양]
+  A --> S[단계 · 제안 · 불일치]
+  FG --> S
+  S --> Q[미정 카드 → 총무 답]
+  Q --> V[서버 검증 확정<br/>ax-agent(chat)]
+  V --> CSV[분류표 · 검사 요약 CSV]
+  T -->|자유 질문| M[프롬프트 검사 → 모델 스트리밍]
+```
+
+대화·첨부는 로컬 `var/operator-chat/`에만 있다. 모델에는 가린 구조와 가린 대화만 간다. 지금은 엔진(C1)만 있고 Next 라우트·화면은 다음 손이다.

@@ -27,3 +27,18 @@
 ## 완료 조건
 - 로컬에서 대화창이 뜨고(가짜 그래프 또는 A의 그래프), 합성 워크북을 첨부해 단계 진행 → 미정 질문 → 답 → 확정 요약 → CSV 받기까지 된다.
 - 프롬프트 토큰 검사 테스트, 스트리밍·멈춤·재시도·첨부 크기 제한 테스트, 375px.
+
+## 진행 (이 갈래가 고친다)
+
+순서: C1 엔진(가림·구조·가짜 그래프·프롬프트 검사·턴 처리·CSV) → C2 라우트(스트리밍·멈춤·재시도·첨부 제한) → C3 화면(Claude 앱 같은 대화, 375px) → C4 로컬 확인(합성 워크북 끝까지, 실제 워크북은 min 화면에서만).
+
+- **C1 끝(2026-11-27).** `face/features/operator-chat/engine/`. 테스트 `node --test features/`(15개). 가림은 Python `redact_label`과 같은 벡터(`check/gen_operator_chat_vectors.py --check`, `check/test_operator_chat_vectors.py`).
+
+## 연결 계약 (C가 쓰는 것)
+
+- **그래프 이벤트(A → C).** `GUILDOPS_GRAPH_URL`이 있으면 `POST {url}/jobs` 본문 `{guild, game, workbook_ref, actor}` → `{job_id}`, 이어서 `GET {url}/jobs/{job_id}/events`의 NDJSON. 줄 하나가 이벤트 하나다: `{type:"stage", stage, status:"running"|"done"|"failed", summary?}`, `{type:"proposal", items:[{tab_id, bundle|null, status:"proposed"|"unresolved", basis:[허용 어휘]}]}`, `{type:"issue", issue:{kind, tab_id, apply:false, message}}`(값·이름 없음), `{type:"done", job_id}`. 단계 id는 `inventory`·`fidelity`·`calc_definition`·`triage`·`review`. 주소가 없으면 같은 모양의 가짜 그래프가 돈다. A가 다른 모양을 정하면 A 인계 문서의 연결 계약을 먼저 고치고 C의 `engine/graph.js`를 맞춘다.
+- **모델 입력.** 시트에서 온 글은 불투명 id(`T01`), 허용 어휘 가림 라벨, 개수뿐이다. 엔진 목록 밖 함수 이름도 보내지 않는다(개수만). 총무가 친 글은 사용자 입력이지만 그 워크북에 있는 단어는 `[가림]`, 세 자리 이상 숫자는 `[숫자]`로 바꿔 보낸다. 마지막에 프롬프트를 검사해 시트 단어가 남거나 허용 목록 밖 라벨이 있으면 보내지 않는다(`prompt_leak_refused`·`prompt_label_not_allowlisted`).
+- **모델.** 대화는 `claude-sonnet-5-5`(`GUILDOPS_CHAT_MODEL`로 바꿈), effort `low`, 거절 대비 서버 쪽 fallback. 백엔드 `GUILDOPS_CHAT_BACKEND` = `anthropic_api`(배포 기본, 키는 환경 변수) | `claude_cli`(로컬 기본) | `fake` | `off`. 단계 진행·요약·질문·확정 문장은 결정론 문장이라 모델 없이도 흐름이 끝까지 간다.
+- **호출 기록.** `model_usage_logs`의 `feature`는 지금 `other`다. DB 검사 제약(`schema/v07/001_tenancy.sql`)에 `operator_chat`이 없어서다. 넣으려면 B(또는 min)가 제약을 고친 뒤 C가 바꾼다.
+- **저장·로그 정책(제안, 채택 전).** 대화·첨부 워크북은 로컬 `var/operator-chat/`(git 밖)에만 둔다. 총무가 친 글과 실제 탭 이름은 그 로컬 파일에만 있고 모델로는 가린 글만 간다. 첨부는 대화별로 두고 대화를 지우면 같이 지운다. 사용량 기록은 개수만(`recordModelCall`이 내용 칸을 거절). 원격 저장(ax-guildops 표)은 플랫폼 연결 때 정한다.
+- **확정.** 확정은 서버 검증(분석 끝, 미정 0, 돈 탭 버림 0, 이미 확정 아님)을 통과해야 되고 기록은 `ax-agent(chat)` 이름 + 답한 총무 + 검토 기록(이전→이후, 이유)이다(D82). 금액 적용은 하지 않는다.
