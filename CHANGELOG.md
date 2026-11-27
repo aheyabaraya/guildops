@@ -759,4 +759,4 @@ R04 점검의 높음 3건과 중간 대부분을 고쳤다. 초대는 확인 화
 - 작업 서버 요약에 `definition_hash`·`packet_hash`를 넣었다(연결 계약에 있던 키). 테스트 2개 추가: 업로드 폴더 안 심볼릭 링크가 밖 파일을 가리키면 `workbook_unreadable`, `/recalc`도 토큰이 없거나 틀리면 401.
 - 검증(개수만): 그래프 테스트 61 + 작업 서버 8, 서비스 1128(51 skip, main의 B 테스트 포함), JS 164, 구글 정답 v1–v5 실패 0, `check_pr_docs`·`check_mapping_proposal`·`check_v07_schema`·`relayout --check`·`docgen --check` PASS.
 - 실제 세 워크북 `--model cache`: 합친 상태 그대로는 세 길드 모두 분류·검토·없는 탭 모델 캐시가 빗나간다(`model_failed …:cache_miss`, 제우스·로드나인 `needs_review`). 캐시 열쇠가 노드 팩을 그린 글의 해시인데, 폴더 이동이 팩 안 경로 글(`model-context/` → `ax-agent/feature-context/`, `service/` → `product/service/` 등, 분류 9줄·검토 6줄·없는 탭 6줄)을 바꿨기 때문이다. 이동 전 팩 글을 작업 폴더에만 잠시 되돌려 돌리면 세 길드 확정, 확정·정의 해시가 D91 실행과 같다(코드 동등). 팩은 곧바로 되돌렸다. 캐시를 다시 잇거나 모델을 다시 부르는 일은 `NEXT.md`의 다음 손이다.
-
+- 로컬 작업 서버 시험(A17): 토큰 401, 세 작업 `confirmed`·해시 같음(제우스 293초), 업로드 폴더 밖 `workbook_unreadable`, `/recalc` 의존 1칸만 재계산·수식 칸 `not_input`. 결과는 `wiki/findings.md` 2026-11-28, 인계 문서 진행 표 A17.
