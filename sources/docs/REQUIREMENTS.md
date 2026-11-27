@@ -80,6 +80,7 @@
 | R-A3 | 정지점 검토 모델은 가린 글·R1C1 모양(탭 참조 `T<n>`)·의존·돈 표시만 받고, 답의 각 변경은 서버의 항목 검증을 지나야 검토 파일에 들어간다. 돈 항목 버림·목록 밖 값은 버려지고 `model_rejected`로 남는다. 모델 실패면 검토 없음으로 확정하지 않는다. 같은 패킷 해시의 검토는 다시 쓴다. | `ax-agent/pipeline/review_model.py`, `python3 ax-agent/check_context.py agent_review`, `bin/ax-pipeline test` |
 | R-A4 | 마지막 확정과 같은 워크북 바이트는 다시 적재하지 않고(`unchanged`) 서비스에서 바꾼 입력을 그대로 둔다. 값만 바뀐 재업로드는 구조가 같은 탭의 마지막 확정 결정을 이어받고, 구조가 바뀐 탭만 검토로 보낸다. 적용 뒤 서비스에서 바꾼 입력은 새 시트 값보다 우선해 다시 쓰고 `service_input_drift` 줄을 남기며, 그 칸이 수식이 되었으면 쓰지 않고 `input_lost`로 남긴다. 오류 종류표와 인계 문서 표가 다르면 테스트가 실패한다. | `ax-agent/pipeline/history.py`, `bin/ax-pipeline test`(`test_history.py`, `test_catalog_doc_matches_code`) |
 | R-A5 | 예시 세 길드 밖 양식(머리글 위치, 병합, 피벗 꼴 요약, 한 탭 여러 표, 가로 표, 날짜 탭 반복, 숨은 탭, 영어 머리글, 엔진 밖 함수, 없는 탭, 틀린 저장 값)에서 그래프는 아홉 노드를 실패 없이 돌고, 규칙이 모르는 항목은 미정으로 남겨 확정하지 않는다. 엔진 밖 함수와 틀린 저장 값은 확정하지 않는다. | `ax-agent/pipeline/synthetic_formats.py`, `bin/ax-pipeline test`(`test_formats.py`) |
+| R-A6 | 작업 서버는 토큰 없는 요청을 거절하고(토큰 환경값이 없으면 503), 작업을 대기열에 넣은 뒤 처리기가 그래프를 한 번 돌려 상태·단계·오류 줄을 쓴다. 업로드 폴더 밖 워크북 참조는 실패 작업으로 보이게 남는다. 입력 한 칸 재계산은 수식 칸을 거절한다. 예상하지 못한 예외도 실패 작업과 `unknown` 오류 줄로 남는다. | `bin/ax-pipeline serve`, `ax-agent/jobserver/`, `bin/ax-pipeline test`(`test_jobserver.py`) |
 
 ### 화면 스타일
 

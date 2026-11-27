@@ -26,6 +26,12 @@
 7. **작업 서버 뼈대**(README의 권장안): FastAPI 엔드포인트 `POST /jobs`(업로드 참조), 작업 처리기(그래프 실행), `POST /recalc`(입력 한 칸), DB 쓰기 함수. 배포는 하지 않는다. MCP 서버로 올릴 때를 위해 그래프 호출을 함수 하나로 감싼다.
 
 ## 연결 계약 (B·C가 의존)
+
+A가 지금 내는 것(2026-11-27):
+- 함수: `run_pipeline({guild, game, workbook_ref, actor, model?}, on_step=fn)` → 요약 `{run_id, status(confirmed|needs_review|unchanged|failed), reupload, strict_pass, verify_pass, review_source, confirmed_hash, definition_hash, packet_hash, issues[], issue_summary, cost, node_log[]}`. `on_step(node, 요약)`은 노드마다 한 번(C 대화창의 단계 표시용).
+- 작업 서버: `POST /jobs {guild, game, workbook_ref, actor}` → `202 {job_id, status:"queued"}`, `GET /jobs/{id}` → 작업 줄 + `summary` + `issues`. 표 제안 `ax-agent/jobserver/ingest_tables.sql`(`guildops_v07.ingest_jobs`, `ingest_issues`, 값·이름 없음). B가 `schema/v07/`로 옮길 때 이 파일을 원본으로 쓰고, 원격 적용은 min이 말할 때.
+- `POST /recalc {guild, tab, cell, value|clear, actor}` → `{recomputed}`. 결과는 계산 표(로컬 `calc.sqlite`, 원격은 `022_sheet_calc.sql`)에 저장된다.
+
 - 입력: `{guild, game, workbook_ref(저장 위치), actor}`. 출력: DB 표 `ingest_jobs(status)`, `ingest_issues`, `calc_definitions/formulas/inputs/results`(`schema/v07/022_sheet_calc.sql`), `service_binding`.
 - C(대화창)는 그래프를 함수 호출 하나로 부르고, 단계별 진행·미정·불일치를 받아 대화로 보여 준다.
 
@@ -90,7 +96,7 @@
 | A3 에이전트 검토 모델 | 끝(모델 품질은 열림) | 작업 단위 `agent_review`(노드 `human_packet`, `model-context/work_units/agent_review.md`, 출력 스키마 `model-output/agent_review.schema.json`, `check_context.py agent_review` ACCEPT). `pipeline/review_model.py`: 근거 = 가린 탭·머리글, R1C1 모양(리터럴 가림, 탭 참조 `T<n>`), 읽는 탭·읽히는 탭, 같은 탭 항목, 돈 표시. 출력은 항목마다 서버 검증 함수로 걸러 바뀐 것만 `apply-review` 파일로, 입력 해시 캐시(`var/ax-runs/review-model/`), 결과는 패킷 해시로 저장(`var/ax-runs/review/`). 실패는 `model_failed`(`review:*`), 허용 밖 제안은 `model_rejected`. 실제 세 패킷 프롬프트 관문 PASS(모양 153개 중 3개만 빠짐). 실제 확인(로컬 `claude -p`, 히트2 한 번): 탭·머리글이 모두 가려진 항목 3개를 모델이 미정으로 남겨 `needs_review`(추측 확정 없음). 수동 검토(14건 분배 조합)와는 다르다. 세 길드의 확정은 저장된 에이전트 검토로 재현한다. |
 | A4 오류·불일치 관리 | 끝(채택 전 제안) | 종류표 18종과 처리 규칙은 아래 "오류·불일치 관리". `pipeline/history.py`: 마지막 확정 기록(`var/ax-pipeline/<길드>/confirmed.json`), 같은 바이트 재업로드는 다시 적재하지 않음(`unchanged`, 여섯 노드 건너뜀), 탭 구조 서명으로 바뀐 탭만 검토, 서비스 입력 우선(`calc_runtime.cmd_set(encoded=…)`로 저장 값 그대로 다시 씀). 테스트 `test_history.py` 4개. |
 | A5 합성 다른 양식 | 끝 | 아래 "다른 양식". 12종 모두 실패 없이 끝나고 모르는 것은 미정·불일치로 남는다. 엔진 밖 함수 절차 문서화. |
-| A6 작업 서버 뼈대 | 예정 | |
+| A6 작업 서버 뼈대 | 끝(배포 안 함) | `ax-agent/jobserver/`: FastAPI `POST /jobs`(202, 대기열), `GET /jobs/{id}`, `POST /recalc`(입력 한 칸 → 의존 수식만 재계산, 수식 칸 거절), `GET /health`. 서버 간 토큰 `X-Job-Token`(환경 `GUILDOPS_JOB_TOKEN`, 없으면 503). 작업 처리기는 한 작업씩 `run_pipeline`을 돌리고 단계(`step`)·상태·오류 줄을 쓴다. 재시도 표시 오류는 api/local에서 한 번 다시 넣는다. 워크북 참조는 업로드 폴더(`GUILDOPS_UPLOAD_ROOT`) 안 xlsx만(밖·`..`은 `workbook_unreadable`). 저장은 로컬 SQLite(`var/ax-pipeline/jobs.sqlite`), 원격 표 제안 `ax-agent/jobserver/ingest_tables.sql`(적용 안 함). `bin/ax-pipeline serve`(기본 127.0.0.1:8790). `fastapi==0.165.0`, `uvicorn==0.54.0` 고정. 테스트 `test_jobserver.py` 6개. |
 
 실행 결과·산출물은 `var/ax-pipeline/<길드>/`(원본 저장소 `var/` 링크)다. 수동 결과는 덮어쓰지 않는다. 모델 캐시는 `var/ax-runs/triage`, 저장된 검토는 `var/ax-runs/review/<packet_hash>.json`.
 

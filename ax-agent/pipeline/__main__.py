@@ -1,4 +1,4 @@
-"""CLI: .venv/bin/python ax-agent/pipeline run --game G --guild S [--model M] XLSX
+"""CLI: .venv/bin/python ax-agent/pipeline run --game G --guild S [--model M] XLSX | serve | import-review FILE
 
 Prints counts and hashes only (no tab names, no values). Exit 0 confirmed, 2 needs_review, 1 failed.
 """
@@ -62,10 +62,27 @@ def main(argv: list[str] | None = None) -> int:
     run_p.add_argument("--review-store", default=str(DEFAULT_REVIEW_STORE))
     run_p.add_argument("--json", action="store_true")
     run_p.add_argument("xlsx")
+    serve = sub.add_parser("serve")
+    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--port", type=int, default=8790)
     imp = sub.add_parser("import-review")
     imp.add_argument("--review-store", default=str(DEFAULT_REVIEW_STORE))
     imp.add_argument("review")
     args = parser.parse_args(argv)
+    if args.cmd == "serve":
+        import uvicorn
+
+        from jobserver.app import create_app
+        from jobserver.worker import Worker
+
+        app = create_app()
+        worker = Worker(app.state.store, app.state.settings)
+        worker.start()
+        try:
+            uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
+        finally:
+            worker.stop()
+        return 0
     if args.cmd == "import-review":
         from pipeline.review import store_review
 

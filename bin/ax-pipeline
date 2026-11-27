@@ -9,6 +9,7 @@ if [ ! -x "$PY" ]; then
 fi
 if [ "${1:-}" = "test" ]; then
   cd "$ROOT"
-  exec "$PY" -m unittest discover -s ax-agent/pipeline -t ax-agent -v
+  "$PY" -m unittest discover -s ax-agent/pipeline -t ax-agent -v
+  exec "$PY" -m unittest discover -s ax-agent/jobserver -t ax-agent -v
 fi
 exec "$PY" "$ROOT/ax-agent/pipeline" "$@"

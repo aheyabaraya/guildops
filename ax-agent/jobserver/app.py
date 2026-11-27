@@ -1,0 +1,96 @@
+"""FastAPI surface: POST /jobs, GET /jobs/{id}, POST /recalc, GET /health. Server-to-server only."""
+
+from __future__ import annotations
+
+import hmac
+import os
+from pathlib import Path
+
+from fastapi import Depends, FastAPI, Header, HTTPException
+from pydantic import BaseModel, Field
+
+from jobserver.store import SqliteJobStore
+from jobserver.worker import Settings
+from pipeline import ROOT
+
+from service.calc_runtime import CalcRuntimeError, cmd_set
+from service.sheet_inventory import GAMES
+
+
+class JobIn(BaseModel):
+    guild: str = Field(min_length=1, max_length=80)
+    game: str
+    workbook_ref: str = Field(min_length=1, max_length=1024)
+    actor: str = Field(min_length=1, max_length=80)
+
+
+class RecalcIn(BaseModel):
+    guild: str = Field(min_length=1, max_length=80)
+    tab: str = Field(min_length=1, max_length=200)
+    cell: str = Field(min_length=2, max_length=12)
+    value: str | None = None
+    clear: bool = False
+    actor: str = Field(min_length=1, max_length=80)
+
+
+def settings_from_env() -> Settings:
+    roots = [Path(item) for item in os.environ.get("GUILDOPS_UPLOAD_ROOT", "").split(os.pathsep) if item]
+    settings = Settings(token=os.environ.get("GUILDOPS_JOB_TOKEN", ""))
+    if roots:
+        settings.upload_roots = roots
+    settings.model = os.environ.get("GUILDOPS_PIPELINE_MODEL", settings.model)
+    if os.environ.get("GUILDOPS_PIPELINE_WORK_DIR"):
+        settings.work_dir = Path(os.environ["GUILDOPS_PIPELINE_WORK_DIR"])
+    return settings
+
+
+def _safe_guild(guild: str) -> str:
+    if "/" in guild or "\\" in guild or guild in {".", ".."}:
+        raise HTTPException(status_code=400, detail="bad_guild")
+    return guild
+
+
+def create_app(settings: Settings | None = None, store=None) -> FastAPI:
+    settings = settings or settings_from_env()
+    store = store or SqliteJobStore(Path(settings.work_dir) / "jobs.sqlite")
+    app = FastAPI(title="guildops ax-agent jobs", docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.settings = settings
+    app.state.store = store
+
+    def require_token(x_job_token: str = Header(default="")) -> None:
+        if not settings.token:
+            raise HTTPException(status_code=503, detail="job_token_unset")
+        if not hmac.compare_digest(x_job_token.encode(), settings.token.encode()):
+            raise HTTPException(status_code=401, detail="bad_token")
+
+    @app.get("/health")
+    def health() -> dict:
+        return {"ok": True}
+
+    @app.post("/jobs", status_code=202, dependencies=[Depends(require_token)])
+    def put_job(body: JobIn) -> dict:
+        if body.game not in GAMES:
+            raise HTTPException(status_code=400, detail="bad_game")
+        job_id = store.put(guild=_safe_guild(body.guild), game=body.game, workbook_ref=body.workbook_ref, actor=body.actor)
+        return {"job_id": job_id, "status": "queued"}
+
+    @app.get("/jobs/{job_id}", dependencies=[Depends(require_token)])
+    def get_job(job_id: str) -> dict:
+        job = store.get(job_id)
+        if job is None:
+            raise HTTPException(status_code=404, detail="unknown_job")
+        job.pop("workbook_ref", None)
+        return job
+
+    @app.post("/recalc", dependencies=[Depends(require_token)])
+    def recalc(body: RecalcIn) -> dict:
+        db = Path(settings.work_dir) / _safe_guild(body.guild) / "calc.sqlite"
+        if not db.is_file():
+            raise HTTPException(status_code=404, detail="missing_definition")
+        try:
+            text = cmd_set(body.guild, db, body.actor, body.tab, body.cell.upper(), body.value, clear=body.clear)
+        except CalcRuntimeError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {"recomputed": int(text.split()[1]) if text.startswith("recomputed ") else 0}
+
+    return app
