@@ -117,3 +117,26 @@ IMPORTRANGE·GOOGLEFINANCE·IMPORT*·NOW·TODAY·RAND*는 엔진에 넣지 않�
 
 실행 결과·산출물은 `var/ax-pipeline/<길드>/`(원본 저장소 `var/` 링크)다. 수동 결과는 덮어쓰지 않는다. 모델 캐시는 `var/ax-runs/triage`, 저장된 검토는 `var/ax-runs/review/<packet_hash>.json`.
 
+
+## 세션 노트 2026-11-27 (D91 마무리)
+
+min 지시: "모든 칸을 DB로 절대 옮기면 안된다. AI가 받고서 분석을 하고서 들어가야지." → D91 채택("지금 내가 말한 것들과 … 그대로 적용해서 ax-agent 마무리").
+
+한 것(커밋 `5dc9c88`, `01b06da`, `297e8e0`):
+- 서비스 계획(A12): 분류 전 정의만, 확정 뒤 쓰는 수식 묶음(규칙 한 줄)·읽는 입력·결과만 증명 뒤 저장.
+- 외부 값(A13), 없는 탭 참조 AI 처리(A14), 엔진 INDIRECT·OFFSET·이름 범위(A15, 구글 정답 v5, 별도 작업트리 포크가 만들고 cherry-pick).
+- 테스트: `bin/ax-pipeline test` 61 + 6, 서비스 632(46 skip), 정답 v1–v5 실패 0, `check_pr_docs` PASS.
+- 설명 페이지·안내서 예시 다시 게시(claude.ai 아티팩트 NyahhYatDPMUL7WGuyUStq, HKim3gjNhcZMxXF4woUQfb).
+
+실제 세 워크북 처음부터 끝까지(새 폴더 `var/ax-pipeline-d91`, `--model local` Sonnet 높은 노력, 저장된 검토 없이 새 AI 분석):
+- 히트2: 확정, 엄격·사슬 PASS, 오류 0, 저장 입력 206·규칙 2·예외 1·결과 190, 모델 4번 약 $0.45, 약 70초.
+- 로드나인: 확정, 엄격·사슬 PASS, 저장 입력 75,963·규칙 16·예외 17·결과 7,520, 없는 탭 2개는 AI가 후보 없음(`no_candidate`)으로 판단해 사람에게, 모델 5번 약 $0.96, 약 124초.
+- 제우스: 세션을 닫을 때 아직 도는 중. 결과는 `var/ax-pipeline-d91/g-zeus/runs/<최신>/run.json`. 다시 돌리기: `bin/ax-pipeline run --game zeus --guild g-zeus --model local --work-dir var/ax-pipeline-d91 <제우스 xlsx>`(경로는 `service/workbook_index.DEFAULT_FILES[0]`).
+- 기본 모델 캐시 `var/ax-runs`에는 가림 시절(D81) 분류 답만 있어 이번 실행은 새로 불렀다. D89 비교 때 답은 비교용 캐시에 있다.
+
+다음 손:
+1. 제우스 실제 결과 확인(확정·증명·저장 줄 수), 이 노트와 PR 본문에 숫자 채우기.
+2. B: `calc_rules`를 `022_sheet_calc.sql`로, 기록 범위(`service_plan.records`)를 기록 표로 넣고 계산이 거기서 읽게 → 계산 표의 기록 입력 제거(로드나인 75,590칸).
+3. min: Modal 준비 → 작업 서버를 요청 안 실행으로 바꿔 올리기. 원격 표 적용은 min 지시 때.
+4. 정리: 구글 드라이브의 합성 정답 사례 파일 "guildops-formula-oracle-cases_v5 (synthetic)"는 지워도 됨. 포크 작업트리 `.claude/worktrees/agent-acd5825deecc15424`는 커밋이 들어왔으니 지워도 됨.
+5. 남은 엔진 한계: 상대 R1C1 글 주소, 음수 크기 OFFSET은 계산 안 함으로 남김. 서비스가 다시 짠 뒤 `INDIRECT("이름")`은 이름 목록이 없어 `#REF!`가 되고 사슬 검사가 잡는다.
