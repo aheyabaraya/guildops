@@ -39,6 +39,9 @@ SUMMARY_KEYS = (
     "verify_pass",
     "confirmed_ok",
     "cost",
+    "retries",
+    "bundle_first",
+    "bundles",
     "node_log",
 )
 

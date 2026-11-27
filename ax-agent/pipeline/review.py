@@ -57,7 +57,11 @@ def agent_review(state, packet: dict, definition: dict) -> tuple[dict, str, dict
     if mode in {"api", "local"}:
         from pipeline.review_model import model_review
 
-        review, cost, codes = model_review(state, packet, definition, digest, cost)
+        review, cost, codes, attempts = model_review(state, packet, definition, digest, cost)
+        if attempts > 1:
+            retries = dict(state.get("retries") or {})
+            retries["human_packet"] = retries.get("human_packet", 0) + attempts - 1
+            state["retries"] = retries  # read back by the node, kept in the returned update
         if review is not None:
             store_review(review_store(state), review)
             return review, "model", cost, codes

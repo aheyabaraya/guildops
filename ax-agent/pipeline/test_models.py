@@ -338,8 +338,74 @@ class ModelRunnerTest(unittest.TestCase):
             result = run_pipeline(self.request(simple_book(self.dir / "c.xlsx", tab="SynthXYZ"), model="local", model_cache_dir=str(self.dir / "cli-cache"), work_dir=str(self.dir / "cli-work")))
         finally:
             models.CLI_OVERRIDE["cli"] = None
-        self.assertEqual(len(seen), 2)  # classification + review, each through the guard
-        self.assertEqual(result["cost"]["calls"], 2)
+        # classification once; the review leaves the item unresolved, so it is asked twice more (D88)
+        self.assertEqual(len(seen), 4)
+        self.assertEqual(result["cost"]["calls"], 4)
+        self.assertEqual(result["retries"].get("human_packet"), 2)
+        self.assertNotEqual(result["status"], "confirmed")
+
+    def test_review_retry_feeds_back_and_stops_after_two_retries(self):
+        replies = []
+
+        def responder(prompt, kind):
+            if kind == "triage":
+                return {"items": []}
+            payload = json.loads(prompt.partition(PROMPT_SEPARATOR)[2])
+            replies.append(sorted({item.get("feedback") for item in payload if item.get("feedback")}))
+            items = []
+            for item in payload:
+                if item["decision"] == "unresolved":
+                    if len(replies) == 1:  # first answer: an out-of-list slot (refused by the server check)
+                        items.append({"id": item["id"], "decision": "keep", "slot": "made.up", "feature": None, "part": None, "reason": "x", "evidence": []})
+                    else:  # after feedback: a valid answer
+                        items.append({"id": item["id"], "decision": "keep", "slot": "memo", "feature": None, "part": None, "reason": "agent_review", "evidence": ["header"]})
+            return {"items": items}
+
+        models.CLIENT_OVERRIDE["client"] = FakeClient(responder=responder)
+        result = run_pipeline(self.request(simple_book(self.dir / "b.xlsx", tab="SynthXYZ")))
+        self.assertEqual(replies, [[], ["rejected"]])
+        self.assertEqual(result["retries"].get("human_packet"), 1)
+        self.assertEqual(result["status"], "confirmed", result["issue_summary"])
+
+    def test_classification_retries_twice_then_reports_failure(self):
+        calls = {"triage": 0}
+        error = anthropic.APIConnectionError(request=httpx.Request("POST", "https://api.invalid"))
+
+        class Flaky(FakeClient):
+            pass
+
+        client = Flaky()
+
+        def create(**kwargs):
+            if kind_of(kwargs["messages"][0]["content"]) == "triage":
+                calls["triage"] += 1
+                raise error
+            return FakeMessages(client).create(**kwargs)
+
+        client.messages = SimpleNamespace(create=create)
+        client.beta = SimpleNamespace(messages=client.messages)
+        models.CLIENT_OVERRIDE["client"] = client
+        result = run_pipeline(self.request(simple_book(self.dir / "b.xlsx", tab="SynthXYZ")))
+        self.assertEqual(calls["triage"], 3)
+        self.assertEqual(result["retries"].get("structure"), 2)
+        self.assertIn("model_failed", result["issue_summary"]["by_kind"])
+
+    def test_bundles_run_in_parallel_groups_and_map_features(self):
+        write_xlsx(self.dir / "multi.xlsx", [
+            {"name": "길드원 명단", "cells": [{"r": "A1", "t": "str", "v": "이름"}, {"r": "A2", "t": "str", "v": "SYNTH"}]},
+            {"name": "은행 입출금", "cells": [{"r": "A1", "t": "str", "v": "입금"}, {"r": "A2", "v": "10"}, {"r": "A3", "v": "5"}, {"r": "A4", "f": "SUM(A2:A3)", "v": "15"}]},
+            {"name": "메모", "cells": [{"r": "A1", "t": "str", "v": "공지"}]},
+        ])
+        client = FakeClient()
+        models.CLIENT_OVERRIDE["client"] = client
+        result = run_pipeline(self.request(self.dir / "multi.xlsx"))
+        self.assertEqual(client.kinds.count("triage"), 3)  # one call per bundle
+        self.assertEqual(result["bundle_first"].get("members"), 1)
+        self.assertEqual(result["bundle_first"].get("bank"), 1)
+        self.assertEqual(result["bundle_first"].get("other"), 1)
+        doc = json.loads((self.dir / "work" / GUILD / "runs" / result["run_id"] / "bundles.json").read_text(encoding="utf-8"))
+        self.assertEqual([row["tab_index"] for row in doc["tabs"]], [1, 2, 3])
+        self.assertEqual({row["first"] for row in doc["tabs"]}, {"members", "bank", "other"})
 
     def test_api_schema_spells_nullable_enum_as_anyof(self):
         out = api_schema(SCHEMA)

@@ -11,9 +11,11 @@ import hashlib
 import json
 import time
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
+from pipeline import bundles as bundle_mod
 from pipeline import history
 from pipeline import issues as issue_mod
 from pipeline.state import PipelineState
@@ -39,6 +41,9 @@ from service.triage import bind_definition, dumps_binding
 
 ROOT = Path(__file__).resolve().parents[2]
 ACTOR_REVIEW = "agent-review"
+# D88: the same problem is handled automatically at most twice more (3 attempts), then the operator.
+MAX_ATTEMPTS = 3
+NO_RETRY_CODES = frozenset({"cache_miss", "prompt_guard"})
 
 
 class NodeStop(Exception):
@@ -147,7 +152,18 @@ def evidence(state: PipelineState) -> dict:
     _check("sheet_inventory", doc)
     out = _run_dir(state) / "sheet_inventory.json"
     digest = _write_json(out, doc)
-    return {"artifacts": _record(state, "sheet_inventory", out, digest)}
+    try:
+        _raw, prepared = load_prepared(path)
+    except FidelityError as exc:
+        raise NodeStop("workbook_unreadable", "prepare") from exc
+    memo = _memo(state)
+    memo["prepared"] = prepared
+    memo["first_bundles"] = bundle_mod.first_pass({"tabs": book.get("tabs") or []}, prepared)
+    counts: dict[str, int] = {}
+    for info in memo["first_bundles"].values():
+        counts[info["bundle"]] = counts.get(info["bundle"], 0) + 1
+    counts["guess"] = sum(1 for info in memo["first_bundles"].values() if info["source"] == "guess")
+    return {"artifacts": _record(state, "sheet_inventory", out, digest), "bundle_first": counts}
 
 
 def _fidelity_issues(book: dict, positions: dict[str, int]) -> list[dict]:
@@ -202,16 +218,15 @@ def findings(state: PipelineState) -> dict:
     path = Path(state["workbook_path"])
     try:
         book = fidelity_workbook(path, state["game"], 1)
-        _raw, prepared = load_prepared(path)
     except FidelityError as exc:
         raise NodeStop("workbook_unreadable", "fidelity") from exc
+    prepared = _prepared(state)
     doc = fidelity_document([book])
     _check("fidelity_report", doc)
     out = _run_dir(state) / "fidelity_report.json"
     digest = _write_json(out, doc)
     memo = _memo(state)
     memo["report"] = book
-    memo["prepared"] = prepared
     positions = tab_positions(prepared)
     new_issues = list(state.get("issues") or []) + _fidelity_issues(book, positions)
     return {
@@ -318,60 +333,100 @@ def _prepared(state: PipelineState) -> list[dict]:
     return memo["prepared"]
 
 
-def _model_issues(binding: dict) -> list[dict]:
-    found = []
-    failed = None
-    rejected = 0
-    for item in binding.get("items") or []:
-        proposed = str(item.get("proposed_by") or "")
-        if proposed.startswith("rule(model_failed:"):
-            failed = proposed[len("rule(model_failed:") : -1]
-        elif proposed.startswith("model_rejected"):
-            rejected += 1
-    if failed:
-        found.append(issue_mod.make_issue("model_failed", "structure", code=failed))
-    if rejected:
-        found.append(issue_mod.make_issue("model_rejected", "structure", count=rejected))
-    return found
-
-
-# 5. structure: F4 keep/combine/discard (rules, then model proposal with hash cache).
+# 5. structure: F4 keep/combine/discard. Rules first, then the model per bundle in parallel (D87).
 def structure(state: PipelineState) -> dict:
-    from pipeline.models import triage_runner
-
     definition = _definition(state)
     prepared = _prepared(state)
+    memo = _memo(state)
+    first = memo.get("first_bundles") or bundle_mod.first_pass(definition, prepared)
     merges_by_tab = {tab["name"]: list(tab.get("merges") or []) for tab in prepared}
     binding = bind_definition(definition, merges_by_tab)
     cost = dict(state.get("cost") or {})
-    mode = state.get("model") or "none"
-    if mode != "none":
-        from service.triage_model import ModelTriageError, apply_model_proposals, mark_model_failed
-
-        runner, meter = triage_runner(state)
-        try:
-            binding = apply_model_proposals(
-                binding,
-                definition,
-                prepared,
-                runner=runner,
-                cache_dir=Path(state["model_cache_dir"]) / "triage",
-                merges_by_tab=merges_by_tab,
-            )
-        except ModelTriageError as exc:
-            binding = mark_model_failed(binding, exc.code)
-        cost = meter.merge_into(cost)
+    retries = dict(state.get("retries") or {})
+    new_issues = list(state.get("issues") or [])
+    if (state.get("model") or "none") != "none":
+        binding, cost, extra, failures = _overlay_by_bundle(state, binding, definition, prepared, merges_by_tab, first, cost)
+        if extra:
+            retries["structure"] = retries.get("structure", 0) + extra
+        for code in failures:
+            new_issues.append(issue_mod.make_issue("model_failed", "structure", code=code))
     reasons = check_binding(binding, definition)
     if reasons:
         raise NodeStop("artifact_rejected", f"service_binding:{reasons[0]}")
     out = _run_dir(state) / "service_binding.json"
     out.write_text(dumps_binding(binding), encoding="utf-8")
-    digest = sha256_file(out)
-    return {
-        "artifacts": _record(state, "service_binding", out, digest),
-        "issues": list(state.get("issues") or []) + _model_issues(binding),
-        "cost": cost,
-    }
+    artifacts = _record(state, "service_binding", out, sha256_file(out))
+    bundles_doc, summary = _bundles_doc(state, first, binding.get("items") or [])
+    bad = bundle_mod.bundle_reasons(bundles_doc, [tab["name"] for tab in definition.get("tabs") or []])
+    if bad:
+        raise NodeStop("artifact_rejected", f"bundles:{bad[0]}")
+    bundles_path = _run_dir(state) / "bundles.json"
+    artifacts["bundles"] = {"path": str(bundles_path), "sha256": _write_json(bundles_path, bundles_doc)}
+    memo["bundles"] = bundles_doc
+    rejected = sum(1 for item in binding.get("items") or [] if str(item.get("proposed_by") or "").startswith("model_rejected"))
+    if rejected:
+        new_issues.append(issue_mod.make_issue("model_rejected", "structure", count=rejected))
+    return {"artifacts": artifacts, "issues": new_issues, "cost": cost, "retries": retries, "bundles": summary}
+
+
+def _overlay_by_bundle(state, binding, definition, prepared, merges_by_tab, first, cost):
+    """Model proposals per bundle, groups in parallel threads, each group retried at most twice."""
+    from pipeline.models import triage_runner
+    from service.triage import finalize_binding
+    from service.triage_model import ModelTriageError, apply_model_proposals, mark_model_failed
+
+    groups: dict[str, list[dict]] = {}
+    for item in binding.get("items") or []:
+        bundle = (first.get(item.get("tab") or "") or {}).get("bundle", "other")
+        groups.setdefault(bundle, []).append(item)
+    digest = binding.get("definition_hash") or ""
+
+    def run_group(bundle: str, items: list[dict]):
+        runner, meter = triage_runner(state)
+        sub = {"definition_hash": digest, "items": items}
+        error = "runner"
+        attempts = 0
+        while attempts < MAX_ATTEMPTS:
+            attempts += 1
+            try:
+                out = apply_model_proposals(
+                    sub, definition, prepared, runner=runner,
+                    cache_dir=Path(state["model_cache_dir"]) / "triage", merges_by_tab=merges_by_tab,
+                )
+                return out["items"], meter, attempts, None
+            except ModelTriageError as exc:
+                error = exc.code
+                if exc.code in NO_RETRY_CODES:
+                    break
+        return mark_model_failed(sub, error)["items"], meter, attempts, f"{bundle}:{error}"
+
+    with ThreadPoolExecutor(max_workers=max(1, len(groups))) as pool:
+        futures = {bundle: pool.submit(run_group, bundle, items) for bundle, items in sorted(groups.items())}
+        results = {bundle: future.result() for bundle, future in futures.items()}
+    by_id = {}
+    extra = 0
+    failures = []
+    for bundle in sorted(results):
+        items, meter, attempts, failure = results[bundle]
+        by_id.update({item["id"]: item for item in items})
+        cost = meter.merge_into(cost)
+        extra += attempts - 1
+        if failure:
+            failures.append(failure)
+    merged = [by_id[item["id"]] for item in binding.get("items") or []]
+    return finalize_binding(merged, digest), cost, extra, failures
+
+
+def _bundles_doc(state: PipelineState, first: dict, items: list[dict]) -> tuple[dict, dict]:
+    final = bundle_mod.final_bundles(first, items)
+    positions = tab_positions(_prepared(state))
+    rows = []
+    for name, info in final.items():
+        rows.append(dict(info, tab_index=positions.get(name), name=name))
+    rows.sort(key=lambda row: row["tab_index"] or 0)
+    counts = {key: sum(1 for row in rows if row["final"] == key) for key in bundle_mod.BUNDLES}
+    summary = dict(counts, changed=sum(1 for row in rows if row["changed"]), guess=sum(1 for row in rows if row["source"] == "guess"))
+    return {"kind": "bundles", "schema_version": "1", "tabs": rows, "counts": counts}, summary
 
 
 # 6. human_packet: the single stop point, reviewed by the agent (D82).
@@ -426,6 +481,7 @@ def human_packet(state: PipelineState) -> dict:
         "review_source": review_source,
         "issues": new_issues,
         "cost": cost,
+        "retries": dict(state.get("retries") or {}),
     }
 
 
