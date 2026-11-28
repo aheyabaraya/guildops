@@ -18,9 +18,9 @@ function seedVersion(guildId) {
     origin: "sheet",
     params: { w_power: 0.5, w_participation: 0.5 },
     ratios: [
-      { key: "w1", role: "power", label: "합성 전투력 비율", pct: 50, adjustable: true, source: { kind: "input_cell", tab_index: 1, cell: "B2" } },
-      { key: "w2", role: "participation", label: "합성 참여 비율", pct: 50, adjustable: true, source: { kind: "input_cell", tab_index: 1, cell: "B3" } },
-      { key: "c1", role: "other", label: "", pct: null, adjustable: false, source: { kind: "formula_literal", tab_index: 1, cell: "G7" } },
+      { key: "w1", role: "power", label: "합성 전투력 비율", value: 0.5, pct: 50, adjustable: true, source: { kind: "input_cell", tab_index: 1, cell: "B2" } },
+      { key: "w2", role: "participation", label: "합성 참여 비율", value: 0.5, pct: 50, adjustable: true, source: { kind: "input_cell", tab_index: 1, cell: "B3" } },
+      { key: "c1", role: "other", label: "", value: null, pct: null, adjustable: false, source: { kind: "formula_literal", tab_index: 1, cell: "G7" } },
     ],
     textConflicts: [{ text_cell: { tab_index: 1, cell: "A4" }, text_pct: [60, 40], adopted: "input_cell" }],
     unresolved: [],
@@ -50,6 +50,7 @@ export function ratioFixtureMethods(state, bump) {
       return rest;
     }),
     text_conflicts: staff ? row.textConflicts : [],
+    unresolved: row.unresolved || [],
     remainder: { to: "guild" },
   });
   return {
@@ -67,11 +68,11 @@ export function ratioFixtureMethods(state, bump) {
         if (!found) fail("not_adjustable");
         total += item.pct;
       }
-      const fixed = base.ratios.filter((row) => !row.adjustable && row.pct != null).reduce((acc, row) => acc + row.pct, 0);
-      if (total + fixed !== 100) fail("pct_not_100");
+      // A's rule: the adjustable pct sum is exactly 100. Fixed rows (formula literals) are not counted.
+      if (total !== 100) fail("pct_not_100");
       const doc = base.ratios.map((row) => {
         const hit = list.find((item) => item.key === row.key && row.adjustable);
-        return hit ? { ...row, pct: hit.pct } : row;
+        return hit ? { ...row, pct: hit.pct, value: Math.round(hit.pct) / 100 } : row;
       });
       const version = state.ratioVersions.filter((row) => row.guildId === guildId).reduce((max, row) => Math.max(max, row.version), 0) + 1;
       const draft = {

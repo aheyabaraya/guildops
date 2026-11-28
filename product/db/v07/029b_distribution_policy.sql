@@ -59,7 +59,6 @@ declare
   v_guild uuid;
   v_base distribution_policy_versions%rowtype;
   v_total integer := 0;
-  v_fixed integer;
   v_version integer;
   v_id bigint;
   v_doc jsonb;
@@ -100,18 +99,16 @@ begin
     end if;
     v_total := v_total + v_pct;
   end loop;
-  -- Fixed rows keep their current pct; they count in the 100.
-  select coalesce(sum((b.value ->> 'pct')::numeric), 0)::int into v_fixed
-  from jsonb_array_elements(v_base.ratios) b
-  where not (b.value ->> 'adjustable')::boolean and b.value ->> 'pct' is not null;
-  if v_total + v_fixed <> 100 then
+  -- A's rule: the adjustable pct sum is exactly 100. Fixed rows (formula literals) are not counted.
+  if v_total <> 100 then
     raise exception 'pct_not_100';
   end if;
   -- The document: the current ratios with the proposed pct written in.
   select coalesce(jsonb_agg(
     case when (b.value ->> 'adjustable')::boolean and exists (
       select 1 from jsonb_array_elements(p_ratios) as x(value) where x.value ->> 'key' = b.value ->> 'key')
-    then jsonb_set(b.value, '{pct}', (select x.value -> 'pct' from jsonb_array_elements(p_ratios) as x(value) where x.value ->> 'key' = b.value ->> 'key'))
+    then jsonb_set(jsonb_set(b.value, '{pct}', (select x.value -> 'pct' from jsonb_array_elements(p_ratios) as x(value) where x.value ->> 'key' = b.value ->> 'key')),
+                   '{value}', to_jsonb(round(((select x.value ->> 'pct' from jsonb_array_elements(p_ratios) as x(value) where x.value ->> 'key' = b.value ->> 'key')::numeric / 100), 6)))
     else b.value end
     order by b.ordinality), '[]'::jsonb) into v_doc
   from jsonb_array_elements(v_base.ratios) with ordinality as b(value, ordinality);
@@ -194,6 +191,7 @@ begin
                  else r.value - 'source' end order by r.ordinality), '[]'::jsonb)
           from jsonb_array_elements(d.ratios) with ordinality as r(value, ordinality)),
         'text_conflicts', case when v_role in ('operator', 'approver') then d.text_conflicts else '[]'::jsonb end,
+        'unresolved', d.unresolved,
         'remainder', jsonb_build_object('to', 'guild'))
       from distribution_policy_versions d where d.guild_id = v_guild and d.status = 'approved'),
     'draft', case when v_role in ('operator', 'approver') then (

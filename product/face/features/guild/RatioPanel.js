@@ -41,6 +41,9 @@ export function RatioPanel({ guild, role, ratio, budget }) {
               rows={seen.ratios.map((row) => ({ label: nameOf(row), pct: row.pct, adjustable: row.adjustable }))}
               empty="아직 비율이 없어요."
             />
+            {(approved?.unresolved || []).some((u) => u.reason === "weight_roles") ? (
+              <p className="sub">비율의 역할 이름을 아직 정하지 못했어요. 가중치는 시트 기준 그대로 두고, 계산은 정해진 방식만 써요.</p>
+            ) : null}
             <p className="sub">{REMAINDER_NOTE}</p>
             <p className="sub">{SCOPE_NOTE}</p>
           </>

@@ -80,10 +80,8 @@ export async function POST(request, context) {
       if (!parsed.ok) return badRequestResponse(MESSAGES.bad_percent, BACK(guild));
       ratios.push({ key: key.slice(4), pct: parsed.pct });
     }
-    // The fixed rows (not adjustable, with a pct) count in the 100 too.
-    const now = await store.distributionPolicyRead({ guildId: guild, userId: actorId });
-    const fixed = (now?.approved?.ratios || []).filter((row) => !row.adjustable && row.pct != null);
-    const check = sumCheck([...ratios, ...fixed].map((row) => ({ pct: row.pct })));
+    // A's rule: only the adjustable pct counts, and it must be exactly 100.
+    const check = sumCheck(ratios.map((row) => ({ pct: row.pct })));
     if (!check.ok) return badRequestResponse(`비율의 합이 ${check.total}%예요. 100%로 맞춰 주세요.`, BACK(guild));
     try {
       await store.proposeDistributionVersion({ guildId: guild, actorId, note: String(fields.note || ""), ratios });
