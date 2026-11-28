@@ -148,7 +148,7 @@ function WorkBody({ guild, role, game, view, state, data, frame, extras, emptyFr
   if (view.area === "tasks") return <TasksArea guild={guild} role={role} state={state} live={Boolean(frame)} />;
   if (view.area === "memo") return <MemoArea data={data} role={role} />;
   if (view.area === "raid") return <RaidArea guild={guild} role={role} people={people} extras={{ ...extras, period: state.period, notice: noticeCode, auctionFailed }} />;
-  if (view.area === "intake") return <IntakeArea guild={guild} role={role} />;
+  if (view.area === "intake") return <IntakeArea guild={guild} role={role} job={extras?.jobs} />;
   if (view.area === "rules") return <PlaceholderArea title="길드 규칙" />;
   if (view.area === "power") return <PowerArea guild={guild} role={role} extras={{ ...extras, period: state.period }} />;
   if (view.area === "approve") {
@@ -238,7 +238,10 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
             auctionFailed={one(query.auction_failed)}
           />
           {extras?.jobs !== undefined && view.area === "intake" && (role === "operator" || role === "approver") ? (
-            <JobsPanel guild={guild} role={role} job={extras.jobs} rerunEnabled={Boolean(extras.rerunEnabled)} />
+            <details className="ui-fold jobs-fold">
+              <summary>접수 작업 자세히 보기</summary>
+              <JobsPanel guild={guild} role={role} job={extras.jobs} rerunEnabled={Boolean(extras.rerunEnabled)} />
+            </details>
           ) : null}
           {exportKindFor(view) ? (
             <p className="export-row">
@@ -250,7 +253,13 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
           {extras?.bound ? (
             <BoundSheets blocks={extras.bound.blocks} sourceOnly={extras.bound.sourceOnly} screen={screenKey(view)} />
           ) : null}
-          {role === "operator" ? <InviteForm guild={guild} role={role} isAdmin={Boolean(extras?.isAdmin)} /> : null}
+          {role === "operator" && view.area === "intake" ? (
+            <details className="ui-fold invite-fold">
+              <summary>초대 링크 만들기</summary>
+              <InviteForm guild={guild} role={role} isAdmin={Boolean(extras?.isAdmin)} />
+            </details>
+          ) : null}
+          {role === "operator" && view.area !== "intake" ? <InviteForm guild={guild} role={role} isAdmin={Boolean(extras?.isAdmin)} /> : null}
         </main>
       </div>
       <ChatLauncher

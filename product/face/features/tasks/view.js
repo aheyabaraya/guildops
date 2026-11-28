@@ -164,6 +164,7 @@ export async function PostConfirm({ guild, role, state, live }) {
     );
   }
   return (
+    <>
     <section id="post-confirm" className="card post-confirm">
       <h2 className="sub">사후 확인</h2>
       {!withdrawals.length && !deliveries.length ? <p className="dim">확인할 처리가 없어요.</p> : null}
@@ -202,6 +203,8 @@ export async function PostConfirm({ guild, role, state, live }) {
           </li>
         ))}
       </ul>
+    </section>
+    <section className="card post-confirm-opening">
       <div id="opening-batches">
         <h3 className="sub">시작 잔액</h3>
         {batches.length ? (
@@ -240,5 +243,6 @@ export async function PostConfirm({ guild, role, state, live }) {
         )}
       </div>
     </section>
+    </>
   );
 }

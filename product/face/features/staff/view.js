@@ -200,7 +200,7 @@ function createdByMeOf(run) {
 }
 
 function ApproveEvidence({ run }) {
-  const draft = run.status === "approved" ? "승인됨" : "승인 전";
+  const draft = "승인 대기";
   const total = run.totalMinor ?? run.budget;
   const remainder = run.remainderMinor ?? run.remainder;
   return (
@@ -258,7 +258,7 @@ export function ApproveArea({ guild, extras }) {
         <ul id="approve-list" className="approve-list">
           {pending.map((run) => {
             const selected = runIdOf(run) === runIdOf(current);
-            const draft = run.status === "approved" ? "승인됨" : "승인 전";
+            const draft = "승인 대기";
             const rosterNote = run.rosterStatus === "draft" ? " · 명단 확정 전" : "";
             return (
               <li

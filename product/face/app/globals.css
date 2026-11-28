@@ -2241,3 +2241,9 @@ textarea {
 .ui-fold > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ui-fold-meta { margin-left: auto; font-size: 13px; font-weight: 400; color: var(--muted); }
 .ui-fold[open] { padding-bottom: 12px; }
+
+/* 시트 넣기: 접수 작업 상태는 위에 한 줄. 자세한 줄은 아래 접기. */
+.intake-job-line{margin:0 0 8px;font-size:13px;color:var(--muted)}
+
+/* hidden 속성은 클래스의 display보다 우선한다(버튼 .btn 등). */
+[hidden]{display:none !important}
