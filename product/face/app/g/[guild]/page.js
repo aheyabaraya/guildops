@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { notFound, unauthorized } from "next/navigation";
 
 import { GuildFace } from "../../../features/shell/view";
+import { RefusalGuard } from "../../../features/shell/RefusalGuard";
 import { getStore } from "../../../lib/data";
 import { sessionCookieName } from "../../../lib/data/session";
 import { faceRead } from "../../../lib/data/read";
@@ -65,13 +66,16 @@ export default async function GuildPage({ params, searchParams }) {
   const extras = await extrasFromStaff(payload, { store, guild });
   const frame = maybeLoadFrame(guild, query);
   return (
-    <GuildFace
-      payload={payload}
-      query={{ ...query, role: payload.role }}
-      view={view}
-      extras={extras}
-      frame={frame}
-      signedIn={signedIn}
-    />
+    <>
+      <GuildFace
+        payload={payload}
+        query={{ ...query, role: payload.role }}
+        view={view}
+        extras={extras}
+        frame={frame}
+        signedIn={signedIn}
+      />
+      <RefusalGuard />
+    </>
   );
 }

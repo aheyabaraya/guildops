@@ -53,7 +53,7 @@ export async function TasksArea({ guild, role, state, live }) {
                 <span className="main">{`${row.name} → ${row.receive_name}`}</span>
                 <span className="num">{figureMinor(row.amount_minor)}</span>
                 <span className="dim">{row.date}</span>
-                <form method="post" action={`/g/${guild}/withdrawals`}>
+                <form data-refusal-form method="post" action={`/g/${guild}/withdrawals`}>
                   <input type="hidden" name="role" value={role} />
                   <input type="hidden" name="action" value="process" />
                   <input type="hidden" name="item_id" value={row.id} />
@@ -62,7 +62,7 @@ export async function TasksArea({ guild, role, state, live }) {
                 </form>
                 <details className="task-reject">
                   <summary>거절</summary>
-                  <form method="post" action={`/g/${guild}/withdrawals`}>
+                  <form data-refusal-form method="post" action={`/g/${guild}/withdrawals`}>
                     <input type="hidden" name="role" value={role} />
                     <input type="hidden" name="action" value="reject" />
                     <input type="hidden" name="item_id" value={row.id} />
@@ -166,7 +166,7 @@ export async function PostConfirm({ guild, role, state, live }) {
             {row.processed_by_me ? (
               <span className="dim">처리한 사람은 확인할 수 없어요</span>
             ) : (
-              <form method="post" action={`/g/${guild}/withdrawals`}>
+              <form data-refusal-form method="post" action={`/g/${guild}/withdrawals`}>
                 <input type="hidden" name="role" value={role} />
                 <input type="hidden" name="action" value="confirm" />
                 <input type="hidden" name="item_id" value={row.id} />

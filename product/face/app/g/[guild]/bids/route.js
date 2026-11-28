@@ -1,5 +1,6 @@
 import { invalidateGuild } from "../../../../lib/cache";
 import { cookieValue, csrfRejected, deniedResponse, redirectFace, unauthorizedResponse } from "../../../../lib/http";
+import { refusalFor } from "../../../../lib/bids/refusal";
 import { resolveWriteAccess } from "../../../../lib/data/access";
 import { sameOrigin } from "../../../../lib/data/csrf";
 
@@ -41,17 +42,8 @@ export async function POST(request, context) {
       });
     }
   } catch (err) {
-    const code = err?.code || String(err?.message || "");
-    if (
-      code === "bid_not_eligible" ||
-      code === "bid_below_start" ||
-      code === "bid_min_over_max" ||
-      code === "auction_closed" ||
-      String(code).includes("bid_not_eligible")
-    ) {
-      return deniedResponse("이 입찰은 할 수 없어요.");
-    }
-    return deniedResponse();
+    // 상태 코드 403과 원장 무변경은 그대로. 사유 문장과 돌아갈 링크만 붙인다(모달이 문장을 보여 준다).
+    return deniedResponse(refusalFor(err, "이 입찰은 할 수 없어요."), `/g/${guild}?area=bid`);
   }
   await invalidateGuild(guild);
   return redirectFace(request, guild, {

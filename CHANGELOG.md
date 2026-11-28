@@ -1,5 +1,15 @@
 # GuildOps changelog
 
+## 2026-11-28 — 갈래 B 거절 모달·정정 사유·스샷 명단 연결
+
+min 결정 반영(시험 결과 1–4). 같은 브랜치 `feat/v3-b-platform`, PR #26.
+
+- 입찰·정정·출금 거절(403·400)은 같은 화면에 사유 모달로 보인다(`RefusalGuard`, `data-refusal-form`). 상태 코드와 원장은 그대로다. 입찰 규칙 거절은 최소>최대·시작가 미만·마감·자격 밖 사유를 낸다. 거절 화면에는 같은 출처 돌아가기 링크가 있다.
+- 낙찰 정정: 숨은 고정 값 `synthetic-cancel`을 없애고 선택 사유 입력칸을 뒀다. 비우면 사유 없이 기록한다. 정정 거절도 같은 모달로 보인다.
+- 스크린샷 확인 화면: 읽은 이름이 명단 이름과 정확히 같고 한 명일 때만 연결한다. 없거나 둘이면 미정이고 총무가 명단 id로 고른다. 추정·비슷한 이름 맞추기는 없다.
+- 테스트: `lib/refusal.test.mjs`, `lib/screenshot/confirm.test.mjs`(명단 규칙 다섯 경우), `product.service.test_face_refusal`.
+- 문서: FUNCTIONAL_SPEC, REQUIREMENTS R75·R76, ARCHITECTURE Next 면, NEXT, STATUS.
+
 ## 2026-11-28 — 갈래 B QA 후속
 
 - POST 뒤 리다이렉트(`redirectFace`, 초대 세션 `invite-flow`)가 `Location`을 같은 출처 경로로 준다. 로컬 `next start`에서 `localhost`로 튀어 쿠키와 탭이 끊기던 문제를 고쳤다.

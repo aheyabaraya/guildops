@@ -46,4 +46,4 @@ UI-09 시트 화면의 진행 단계는 기능명세에 기록했다.
 2026-11-27 갈래 A1: 그래프 의존성 `langgraph==1.2.24`, `anthropic==2.14.0`을 `requirements-agent.txt`에 고정했다(G28). 기계 버전은 그대로다.
 2026-11-27 갈래 A6: 작업 서버 의존성 `fastapi==0.165.0`, `uvicorn==0.54.0`을 같은 파일에 고정했다. 기계 버전은 그대로다.
 2026-11-27 갈래 A12–A15(D91): 계산 표에 `calc_rules`(묶음당 규칙 한 줄)를 더했고, 산출물 `service_plan` 판 1, 작업 단위 `missing_tab`, 엔진 정답 사례 v5(`examples/ax-agent/oracle/cases_v5.json`)를 추가했다. 계약 JSON과 기계 버전은 그대로다.
-2026-11-28 갈래 B QA 후속: POST 리다이렉트를 같은 출처 경로로 바꿨다(`redirectFace`, `invite-flow`). 계약 JSON과 기계 버전은 그대로다.
+2026-11-28 갈래 B QA 후속: POST 리다이렉트를 같은 출처 경로로 바꿨다(`redirectFace`, `invite-flow`). 계약 JSON과 기계 버전은 그대로다. 같은 날 min 결정 반영: 거절 모달, 정정 사유 선택 입력, 스크린샷 명단 정확 일치 연결(R70·R71).

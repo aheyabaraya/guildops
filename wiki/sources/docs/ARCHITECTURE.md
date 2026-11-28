@@ -201,6 +201,8 @@ Discord OAuth, 봇, OCR, 공식 게임 API 클라이언트, 공개 URL, 측정 �
 
 목표 스택은 `wiki/sources/implementation/GuildOps_AX_Service_Face_Next_and_SQL_v0.6.md`다. 로컬 면은 `product/face/`다. `./product/bin/guildops-face`는 `127.0.0.1:3456`만 연다. 작업 화면은 `/g/[guild]` 하나이고 세션 역할과 질의 `area`·`tab`·`period`로 내 현황과 길드관리·은행관리·기타메모, 총무·승인자 칸을 가린다. 페이지 읽기는 `faceRead` 한 번이다. postgres는 `guildops_v07.face_read` 한 문장이고, 픽스처는 같은 계약 JSON이다. Vercel 함수 지역은 DB와 같은 `sin1`이다. 구성원은 그 영역에서 반영된 값만 본다. 총무 보탐은 `create_split_draft` 초안을 보여 주고, 승인자가 원장에 넣는다. `product/service/web.py` HTML과 SQLite/DualConn은 남아 있다. 열린 플랜은 `goals/v0.7-direction.md`다. JSON은 플랜 11, SQL 분배는 플랜 16이다. 한 번 읽기와 캐시는 플랜 20b다.
 
+거절 모달은 클라이언트 한 곳(`features/shell/RefusalGuard.js`)에서 `data-refusal-form` 폼의 제출을 가로챈다. 같은 POST를 `fetch`로 보내고, 303이면 응답 주소로 옮기며, 403·400이면 거절 화면의 첫 문장만 모달에 싣는다. 서버는 상태 코드와 원장을 그대로 두므로 JS가 꺼져 있으면 돌아가기 링크가 있는 거절 화면이 남는다.
+
 배포 쿠키 `__Host-go_session`(로컬 `go_session`, 14일)은 sha256 해시로 `sessions`를 찾고, `requireGuildRole`이 멤버십 역할을 판정한다. `GET /invite/[token]`은 확인만 하고, `POST /invite`가 `redeem_invite_create_session`으로 세션을 만든다. 앱은 `insert_session`을 부르지 않는다. 다른 길드 멤버의 길드 읽기는 404다. 데모 길드는 세션 없이 읽는다. 서비스 관리자(`users.is_admin`)만 `/admin/usage`를 본다. 길드 역할은 404다. 데이터 층 `getStore()`는 `GUILDOPS_DATABASE_URL`이 있으면 `postgres`(`guildops_v07`, 트랜잭션마다 `set local role guildops_app`와 `app.user_id`), 없으면 `fixture`다.
 
 ```mermaid

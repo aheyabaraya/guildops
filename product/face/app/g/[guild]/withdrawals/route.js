@@ -48,7 +48,9 @@ export async function POST(request, context) {
     if (action === "cancel") await store.cancelWithdrawal({ guildId: guild, actorId, id });
     if (action === "process") await store.processWithdrawal({ guildId: guild, actorId, id });
     if (action === "reject") {
-      if (!String(fields.reason || "").trim()) return badRequestResponse("거절 이유를 적어 주세요.");
+      if (!String(fields.reason || "").trim()) {
+        return badRequestResponse("거절 이유를 적어 주세요.", `/g/${guild}?area=bank&tab=personal`);
+      }
       await store.rejectWithdrawal({ guildId: guild, actorId, id, reason: fields.reason });
     }
     if (action === "confirm") await store.confirmWithdrawal({ guildId: guild, actorId, id });

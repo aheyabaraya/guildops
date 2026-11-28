@@ -70,14 +70,20 @@ export function escapeHtml(value) {
     .replaceAll('"', "&quot;");
 }
 
-export function deniedResponse(message) {
-  const text = message || "이 세션은 이 작업을 할 수 없어요.";
-  return page(403, `<main class="denied" id="denied"><p>${escapeHtml(text)}</p></main>`);
+// 거절 화면은 사유 문장이 첫 <p>이고, 다음에 돌아갈 링크를 둔다(JS가 꺼져 있어도 빈 페이지가 되지 않게).
+// backHref는 같은 출처의 경로만 준다.
+function backLink(backHref) {
+  return backHref ? `<p><a class="btn" href="${escapeHtml(backHref)}">돌아가요</a></p>` : "";
 }
 
-export function badRequestResponse(message) {
+export function deniedResponse(message, backHref) {
+  const text = message || "이 세션은 이 작업을 할 수 없어요.";
+  return page(403, `<main class="denied" id="denied"><p>${escapeHtml(text)}</p>${backLink(backHref)}</main>`);
+}
+
+export function badRequestResponse(message, backHref) {
   const text = message || "요청 값을 확인해 주세요.";
-  return page(400, `<main class="denied" id="bad-request"><p>${escapeHtml(text)}</p></main>`);
+  return page(400, `<main class="denied" id="bad-request"><p>${escapeHtml(text)}</p>${backLink(backHref)}</main>`);
 }
 
 export function unauthorizedResponse() {
@@ -233,6 +239,7 @@ export async function readForm(request) {
     participant: form.getAll("participant").map((value) => String(value)),
     row_text: form.getAll("row_text").map((value) => String(value)),
     row_name: form.getAll("row_name").map((value) => String(value)),
+    row_read: form.getAll("row_read").map((value) => String(value)),
     row_character: form.getAll("row_character").map((value) => String(value)),
     row_grade: form.getAll("row_grade").map((value) => String(value)),
     row_category: form.getAll("row_category").map((value) => String(value)),
