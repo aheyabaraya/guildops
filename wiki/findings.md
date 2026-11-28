@@ -277,3 +277,60 @@ min 지시(채팅, 원문 요지): ① 시트의 계산식과 그 결과가 서�
 - `POST /recalc`: 히트2 입력 한 칸 → 의존 수식 1칸만 다시 계산(결과 190칸 중), 수식 칸은 400 `not_input`.
 - 제안(채택 전, D## 아님): 이 로컬 시험이 통과했으니 다음은 Modal 웹 시험이고, Anthropic API 실제 호출도 그때 한다. 제우스 한 번 약 5분(캐시)·약 13분(새 모델 호출)은 Modal 한도 안에 드는지 그때 잰다.
 
+
+## 2026-11-28 실제 모델 새 호출 시험 (갈래 A, 개수만)
+
+`product/bin/ax-pipeline run --model local --profile sonnet-high`로 실제 세 워크북을 새 작업 폴더·빈 모델 캐시·빈 검토 저장소(저장된 답 재사용 없음)에서 돌렸다. 재시도 없이 한 번씩. 모델은 로컬 `claude -p` Sonnet 5.5 높은 노력.
+
+| 길드 | 상태 | 엄격·사슬 | 오류 줄 | 모델 호출·비용·시간 | 저장 입력 전→후 | 규칙·예외·결과 | 증명 차이 |
+|---|---|---|---|---|---|---|---|
+| 히트2 | confirmed | PASS·PASS | 0 | 4번·$0.41·약 64초(전체 약 62초) | 94,716 → 206 | 2·1·190 | 0 |
+| 로드나인 | confirmed | PASS·PASS | 3(`missing_tab_ref`, 규칙 후보 없음 2) | 5번·$0.96·약 132초(전체 약 123초) | 90,541 → 75,963 | 16·17·7,520 | 0 |
+| 제우스 | confirmed | PASS·PASS | 2(`missing_tab_ref`, 후보 없음 1) | 5번·$1.39·약 264초(전체 약 583초) | 106,793 → 8,639 | 60·3,645·23,526 | 0 |
+
+- 입력 칸 전후 수, 규칙·예외·결과 수는 D91 측정(히트2 206, 로드나인 75,963, 제우스 8,639, 규칙 2·16·60)과 같다. 모델 호출은 길드마다 실패 0, 자동 재시도 0(자동 2회 경로는 가짜 클라이언트 테스트로만 지나감).
+- 분류 비교(`pipeline/compare.py`, 항목 수): 같은 길드 D91 실행과 정확 일치 32/65·204/258·284/341, 결정(keep·combine·discard)만 65/65·242/258·303/341, 돈 항목 3/3·113/114·155/165. 수동 확정과는 22/65·187/258·192/341, 돈 항목 3/3·64/114·127/165. 확정 해시는 세 길드 모두 D91 실행과 다르다(모델 답이 매번 달라서. 돈 사슬 항목 버림 0, 미정 0은 같다).
+- 돈 사슬·후보 항목 버림 0(3·114·165 중), 미정 0. 버려진 항목은 제우스 27개뿐이고 모두 돈과 무관(버려진 수식 168칸, 입력 98,154칸).
+- 없는 탭: 로드나인 2개·제우스 1개는 AI가 후보 없음(`no_candidate`)으로 판단해 사람에게(`missing_tab_ref` warn, 수식 칸을 구글 시트 규칙대로 계산). 히트2 0.
+- 새 호출이 서비스 계획 입력 수를 바꾸지 않은 것은 확정 기능의 수식·읽는 칸이 분류 차이에 흔들리지 않기 때문이다(결정 일치가 높고 돈 항목은 거의 같음).
+
+### 모델 컨텍스트 준비(서버에 올릴 것)
+
+- 그래프가 모델에 넣는 팩은 세 개다. 분류 `structure`/`feature_split`, 에이전트 검토 `human_packet`/`agent_review`, 없는 탭 `findings`/`missing_tab`. 렌더 헤더는 `ax-agent/model-context/`의 5개 파일(공통, 적용, 노드, 작업 단위, 출력 스키마)만이다. 제품 기능 팩 `ax-agent/feature-context/`는 코드가 읽지 않고 목록에도 없다.
+- 목록과 해시: `python3 ax-agent/context_manifest.py --check`가 `ax-agent/jobserver/context_manifest.json`(세 단위·파일 11개·런타임 파일 4개, sha256·`context_hash`)과 같을 때만 통과. 팩을 고치면 `--write`로 다시 만든다(Modal 이미지에 이 파일들을 그대로 넣는다). 팩 글이 바뀌면 모델 캐시 열쇠가 모두 바뀐다는 점은 그대로.
+- 프롬프트 관문(D86): 실제 세 워크북이 만든 모든 프롬프트(제우스 15·로드나인 15·히트2 12, 가짜 `claude -p`로 전부 수집)가 관문을 통과했다(실패 0). 라벨 4,293·3,534·1,224개, 가장 긴 라벨 36·60·21자(한도 60), 수식 모양 480·186·18개. 숫자 모양 라벨은 로드나인 12개(모두 같은 두 자리 머리글 하나)뿐이고 금액 꼴은 아니다.
+- 출력 스키마: `claude -p --json-schema`로 강제하고 제안 항목은 사후 검증한다(`model_rejected`가 0이었음).
+
+### 이번에 찾은 것
+
+- 모델 호출이 묶음 셋 모두 두 번 실패하면 재시도 수가 묶음끼리 더해져(6) 운영 안내서 검사(`retry_limit` 2)가 그래프를 `failed`로 멈추던 결함. 규칙 분류가 남는 `needs_review`여야 한다. 묶음마다 최대값으로 고쳤다(`test_every_bundle_failing_keeps_rule_classification_and_does_not_fail_the_run`). 고친 뒤 세 실제 워크북에서 모델이 모두 실패하는 상황: 제우스·로드나인은 미정이 남아 `needs_review`(확정 막힘), 히트2는 규칙 분류만으로 미정 0이라 `confirmed`(경고만).
+- 운영 안내서(`operator_guide.json`): 묶음 셋이 영역 길드관리·은행관리·기타메모와 맞음, 총무에게 보일 문장은 숫자·이름 없이 판단만(칸 수는 `fix_prompt`의 "103칸" 꼴뿐). 오류 줄 `missing_tab_ref`의 `code=found` 한 줄은 `fix_prompt`가 비어 있고(찾았다는 알림) 로드나인은 그 줄의 칸 수(103)와 `no_candidate` 줄(103, 1)이 겹쳐 세는 것으로 보인다(확인 전).
+- 서비스 형태: 네 산출물(`sheet_inventory`·`fidelity_report`·`calc_definition`·`service_binding`)이 `check_node_output`을, `bundles`·`operator_guide`·`service_plan`·`ingest_issues` 줄이 각자 검사기를 통과. 로컬 계산 저장소의 사슬 검사 PASS. 일회용 로컬 Postgres(001–025)에서 계산 표(022)와 `ingest_tables.sql`에 넣고 다시 꺼내 Postgres 줄만으로 만든 저장소를 `calc_runtime verify`한 결과도 세 길드 PASS(입력·결과·예외·규칙 줄이 원본과 같음).
+- 계약 어긋남(고치는 것은 B 몫, 제안만):
+  1. `022_sheet_calc.sql`에 `calc_rules`가 없고 `calc_formulas.kind`에 `array1`이 없다. 확정 뒤 저장되는 규칙(16·60·2줄)이 갈 곳이 없어 이번 시험은 일회용 DB에만 같은 꼴 표를 만들어 넣었다.
+  2. `product/db/v07/`에 `026`·`027`이 없다(인계 문서의 "표 열"은 B의 플랜 `goals/plans/v3-b4-ingest-jobs-and-issues.md`). 지금 있는 것은 A의 `ingest_tables.sql` 제안뿐이고 B 플랜과 다르다: 작업 상태(A `queued|running|confirmed|needs_review|unchanged|failed`, B `queued|running|stopped_for_review|applying|done|failed|cancelled`), 오류 종류(A 19종, B 8종이라 `artifact_rejected`·`chain_mismatch`·`confirm_refused`·`external_value`·`model_rejected`·`reupload_unchanged`·`review_missing`·`review_rejected`·`uncomparable_cell`·`unknown`·`workbook_unreadable` 11종이 갈 곳이 없음), `retry`(A 참·거짓, B `auto|manual|none`), `message`(A 문장, B `message_code`), `guild_apply`(A 4값, B 참·거짓 `guild_applies`), `tab_index`(A 순번, B 탭 글 `tab`), `count`(A 0 이상, B 1 이상), `workbook_ref`(A 업로드 폴더 경로, B `ingest_files`에서만 읽음).
+  3. 작업 서버가 `ingest_files`에서 파일을 가져와 쓰는 SQL 030–039(`for update skip locked` 등)는 아직 없다(A 몫). 지금 작업 처리기는 업로드 폴더의 파일만 읽는다.
+  4. `026`의 `service_bindings`·`service_binding_items`와 `product.service.binding_store`도 아직 없다.
+
+## 2026-11-28 사람 검토 경로·없는 탭 겹침·로드나인 칸 수 (갈래 A, 두 번째 시험, 개수만)
+
+min 답: ① 모델 호출이 전부 실패하면 사람 검토로 보내고 분류 단계만 다시 돌릴 수 있게 한다. ② 없는 탭 알림이 겹쳐 세는지 확인한다. ③ 로드나인·히트2를 `claude -p` Sonnet으로 다시 새로 불러 확인하고 로드나인 칸 수를 점검한다.
+
+**① 전부 실패 → 사람 검토.** 오류 종류 `classification_failed`(block, 대기, 사람이 다시 실행)를 더했다. 모든 묶음의 분류 모델 호출이 실패하면 규칙 분류가 모든 항목을 정해도 `confirmed`가 아니라 `needs_review`다(같은 일이 `--model cache`로 캐시를 못 찾을 때도 일어난다). 사람이 분류 단계만 다시 돌리는 길: 작업 서버 `POST /jobs/{id}/rerun-classify`(202 새 작업, `rerun_of`), CLI `ax-pipeline rerun-classify --job ID`와 `run --fresh-classify`. 캐시를 읽지 않는 새 호출이고 재시도 규칙(D88)은 그대로다. 사람의 재실행은 자동 재시도 작업을 새로 만들지 않는다. 거절: 알 수 없는 작업 404, 검토 대기가 아님·모델 꺼짐(cache/none)·같은 길드에 진행 중 작업 409. 나쁜 경우 테스트: 전부 실패 → 확정 아님, 재실행 성공 → 확정, 재실행도 실패 → 다시 검토.
+
+**② `found` 알림과 `no_candidate`.** 겹침이 맞다. `found` 줄은 `findings`가 책 전체에서 "없는 탭을 가리키는 수식 칸" 수(중복 없는 칸)를 센 값이고, `no_candidate` 줄은 `implement`가 확정 기능이 쓰는 없는 탭마다 센 값이다. 로드나인은 없는 탭 2개가 각각 103칸·1칸(한 칸이 둘 다 가리킴, 합집합 103)이라 `found` 103과 `no_candidate` 103·1이 같은 칸을 세고 있었다. 제우스는 1개(195칸). 탭별 줄이 있으면 `found` 줄을 뺀다(`dedupe_missing_tab_notice`). 새 호출 로드나인 오류 줄 3 → 2, 제우스 재생 2 → 1. 탭별 줄이 없을 때(확정 안 됨)는 `found`가 그대로 남는다.
+
+**③ 새 호출 결과**(캐시 없음, 재시도 없음, Sonnet 높은 노력).
+
+| 길드 | 상태 | 엄격·사슬 | 오류 줄 | 모델 호출·비용·시간 | 입력 전→후 | 분류 비교(같은 길드 D91 실행) |
+|---|---|---|---|---|---|---|
+| 히트2 | confirmed | PASS·PASS | 0 | 4번·$0.41·64.5초 | 94,716 → 206 | 정확 65/65, 돈 3/3 |
+| 로드나인 | confirmed | PASS·PASS | 2 | 5번·$0.98·141초 | 90,541 → 75,963 → 12,262 | 정확 202/258, 결정 241/258, 돈 112/114 |
+
+- 두 길드 확정, 미정 0, 돈 사슬 항목 버림 0. 일회용 로컬 Postgres에 넣고 다시 꺼낸 줄만으로 사슬 검사 PASS(히트2 206·190·규칙 2, 로드나인 12,262·7,520·규칙 16·예외 17).
+- 같은 시트도 새 호출마다 분류가 달라진다. 히트2는 첫 시험과 둘째 시험 사이에 항목 33개가 판매·입찰(`staff.bids`) ↔ 참여 기록(`guild.participation`)으로 뒤바뀌어 묶음 탭 수(길드원·참여 / 은행)가 2/14 → 14/2가 됐다. 결정(살림·조합)은 같고 서비스 계획·저장 줄은 같다. D87(분배 입력 = 참여 기록)과 맞는 쪽은 둘째다. 규칙으로 고정할지는 min이 정한다.
+- 로컬 face(`GUILDOPS_FACE_LIVE=1`, 합성 fixture 백엔드, 포트 3466): 로드나인·히트2 각각 역할 3 × 화면 9 = 27쪽, 합 54쪽이 모두 200, 오류 화면 0(본문은 읽지 않고 상태만 확인). 다만 face의 LIVE 화면은 `var/local-convert.sqlite`를 읽고, ax-agent의 계산 표·오류 표·운영 안내서를 읽는 코드는 아직 없다(B3–B6 접수 화면 몫). 그래서 "ax-agent 결과가 화면에 뜬다"는 확인하지 못했다.
+
+**④ 로드나인 칸 수.** 시트 입력 90,541 중 확정 기능의 수식이 읽는 비어 있지 않은 칸이 75,963(읽히지 않아 버린 칸 14,578). 읽는 칸의 대부분은 한 탭의 체크박스 격자다: 61행 × 1,152열 중 비어 있지 않은 70,270칸(FALSE 63,701 + TRUE 6,569), 장부 탭 5,189, 나머지 탭 11개가 504. 이 격자는 참여 기록 범위(기록 표로 갈 71,548칸)이고, 그것을 읽는 확정 수식은 `COUNTIF(행 또는 열, TRUE)` 두 묶음(1,213칸)뿐이다. 히트2는 확정 수식 190칸이 `SUM` 한 가지로 작은 범위만 읽어 206칸이다. 그러므로 D91 위반(쓰지 않는 칸을 더 남김)이 아니라 "쓰는 칸이 큰 격자"다.
+- 줄임(단순·증명 가드): 저장할 입력 중 FALSE 체크박스가 1,000개 이상이면 그것을 뺀 줄로 다시 증명해 보고, 증명 차이가 0일 때만 적용한다(`calc_plan.build_plan`, `keep.false_flags_dropped`). 수식이 FALSE를 세면(`COUNTIF(…, FALSE)`) 증명이 틀어져 그대로 둔다(테스트). 뺀 칸도 서비스에서 TRUE로 고칠 수 있다(읽는 수식이 있는 빈칸 → `recomputed 1`). 결과: 로드나인 저장 입력 75,963 → 12,262, 증명 차이 0, 사슬 PASS. 제우스(FALSE 격자 없음 → 그대로 8,639)·히트2는 해당 없음. 제우스 새 호출 재생 576초.
+- 제안(채택 전, D## 아님): 이 줄임을 D91의 보충으로 채택할지, 그리고 B가 참여 기록을 기록 표로 옮기면 남은 TRUE 6,569칸도 계산 입력에서 빠진다.

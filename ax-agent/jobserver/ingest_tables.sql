@@ -12,6 +12,8 @@ create table if not exists guildops_v07.ingest_jobs (
   workbook_sha256 text,
   confirmed_hash text,
   summary jsonb,
+  fresh_classify boolean not null default false,
+  rerun_of uuid references guildops_v07.ingest_jobs(id),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );

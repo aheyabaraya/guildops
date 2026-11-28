@@ -63,6 +63,12 @@ CATALOG: dict[str, dict] = {
         "retry": True,
         "message": "AI 분류 호출이 실패했습니다. 규칙 분류로 대신 두고, 자동으로 다시 시도합니다.",
     },
+    "classification_failed": {
+        "severity": "block",
+        "guild_apply": "pending",
+        "retry": False,
+        "message": "AI 분류 호출이 모든 묶음에서 실패했습니다. 규칙 분류만 남아 있어 자동으로 확정하지 않습니다. 사람이 검토하고 분류 단계를 다시 실행합니다.",
+    },
     "model_rejected": {
         "severity": "info",
         "guild_apply": "pending",

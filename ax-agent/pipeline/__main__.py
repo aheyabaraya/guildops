@@ -62,8 +62,13 @@ def main(argv: list[str] | None = None) -> int:
     run_p.add_argument("--work-dir", default=str(DEFAULT_WORK_DIR))
     run_p.add_argument("--model-cache", default=str(DEFAULT_MODEL_CACHE))
     run_p.add_argument("--review-store", default=str(DEFAULT_REVIEW_STORE))
+    run_p.add_argument("--fresh-classify", action="store_true", help="read no cached classification answer (a person's re-run)")
     run_p.add_argument("--json", action="store_true")
     run_p.add_argument("xlsx")
+    rerun = sub.add_parser("rerun-classify", help="queue a fresh model classification for a job waiting for review, then run it")
+    rerun.add_argument("--job", required=True)
+    rerun.add_argument("--actor", default="operator-cli")
+    rerun.add_argument("--queue-only", action="store_true", help="only queue the job (the serve worker picks it up)")
     serve = sub.add_parser("serve")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8790)
@@ -86,6 +91,25 @@ def main(argv: list[str] | None = None) -> int:
         finally:
             worker.stop()
         return 0
+    if args.cmd == "rerun-classify":
+        from jobserver.app import settings_from_env
+        from jobserver.store import SqliteJobStore
+        from jobserver.worker import RerunRefused, process_next, rerun_classify
+
+        settings = settings_from_env()
+        store = SqliteJobStore(Path(settings.work_dir) / "jobs.sqlite")
+        try:
+            new_id = rerun_classify(store, settings, args.job, args.actor)
+        except RerunRefused as exc:
+            sys.stderr.write(f"refused: {exc.code}\n")
+            return 1
+        sys.stdout.write(f"queued {new_id} (rerun of {args.job})\n")
+        if args.queue_only:
+            return 0
+        result = process_next(store, settings) or {}
+        sys.stdout.write(f"status {result.get('status')}\n")
+        status = result.get("status")
+        return 0 if status == "confirmed" else (2 if status == "needs_review" else 1)
     if args.cmd == "example-guide":
         from pipeline.example_guide import build
 
@@ -110,6 +134,7 @@ def main(argv: list[str] | None = None) -> int:
             "actor": args.actor,
             "model": args.model,
             "model_profile": args.profile,
+            "fresh_classify": args.fresh_classify,
             "work_dir": args.work_dir,
             "model_cache_dir": args.model_cache,
             "review_store": args.review_store,

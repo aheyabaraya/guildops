@@ -21,8 +21,10 @@ except ModuleNotFoundError:
 from jobserver.app import create_app  # noqa: E402
 from jobserver.store import SqliteJobStore  # noqa: E402
 from jobserver.worker import Settings, process_next  # noqa: E402
+from pipeline import models  # noqa: E402
 from pipeline.synthetic_formats import PRIVATE, wrong_cache  # noqa: E402
 from pipeline.test_graph import simple_book  # noqa: E402
+from pipeline.test_models import FakeClient  # noqa: E402
 from product.service.test_sheet_inventory import write_xlsx  # noqa: E402
 
 TOKEN = "synthetic-test-token"
@@ -132,6 +134,89 @@ class JobServerTest(unittest.TestCase):
         self.assertEqual(formula.json()["detail"], "not_input")
         missing = self.client.post("/recalc", headers=self.headers, json={"guild": "nobody", "tab": "x", "cell": "A1", "value": "1", "actor": "a"})
         self.assertEqual(missing.status_code, 404)
+
+    def api_settings(self):
+        self.settings.model = "api"
+
+    def failing_client(self):
+        import anthropic, httpx
+        from types import SimpleNamespace
+
+        client = FakeClient()
+        error = anthropic.APIConnectionError(request=httpx.Request("POST", "https://api.invalid"))
+
+        def create(**kwargs):
+            raise error
+
+        client.messages = SimpleNamespace(create=create)
+        client.beta = SimpleNamespace(messages=client.messages)
+        return client
+
+    def test_rerun_classify_after_total_model_failure(self):
+        self.api_settings()
+        self.addCleanup(lambda: models.CLIENT_OVERRIDE.update(client=None))
+        simple_book(self.uploads / "book.xlsx")
+        models.CLIENT_OVERRIDE["client"] = self.failing_client()
+        first = self.put("book.xlsx")
+        self.assertEqual(process_next(self.store, self.settings)["status"], "needs_review")
+        job = self.client.get(f"/jobs/{first}", headers=self.headers).json()
+        self.assertEqual(job["status"], "needs_review")  # not confirmed
+        self.assertIn("classification_failed", {row["kind"] for row in job["issues"]})
+        # a second job of the guild waits for the first (auto-retry) job: finish the queue before the person acts
+        while process_next(self.store, self.settings):
+            pass
+        models.CLIENT_OVERRIDE["client"] = FakeClient()
+        response = self.client.post(f"/jobs/{first}/rerun-classify", headers=self.headers, json={"actor": "operator-1"})
+        self.assertEqual(response.status_code, 202, response.text)
+        body = response.json()
+        self.assertEqual((body["status"], body["rerun_of"]), ("queued", first))
+        queued = self.client.get(f"/jobs/{body['job_id']}", headers=self.headers).json()
+        self.assertTrue(queued["fresh_classify"])
+        self.assertEqual(queued["rerun_of"], first)
+        self.assertEqual(process_next(self.store, self.settings)["status"], "confirmed")
+
+    def test_rerun_that_fails_again_lands_in_review_again_without_an_automatic_retry(self):
+        self.api_settings()
+        self.addCleanup(lambda: models.CLIENT_OVERRIDE.update(client=None))
+        simple_book(self.uploads / "book.xlsx")
+        models.CLIENT_OVERRIDE["client"] = self.failing_client()
+        first = self.put("book.xlsx", guild="synth-b")
+        process_next(self.store, self.settings)
+        while process_next(self.store, self.settings):
+            pass
+        again = self.client.post(f"/jobs/{first}/rerun-classify", headers=self.headers, json={"actor": "operator-1"}).json()["job_id"]
+        self.assertEqual(process_next(self.store, self.settings)["status"], "needs_review")
+        job = self.client.get(f"/jobs/{again}", headers=self.headers).json()
+        self.assertEqual(job["status"], "needs_review")
+        self.assertIn("classification_failed", {row["kind"] for row in job["issues"]})
+        self.assertIsNone(process_next(self.store, self.settings))  # a person's re-run queues no automatic retry
+
+    def test_rerun_classify_refusals(self):
+        self.api_settings()
+        simple_book(self.uploads / "book.xlsx")
+        body = {"actor": "operator-1"}
+        self.assertEqual(self.client.post("/jobs/x/rerun-classify", json=body).status_code, 401)
+        self.assertEqual(self.client.post("/jobs/nope/rerun-classify", headers=self.headers, json=body).status_code, 404)
+        models.CLIENT_OVERRIDE["client"] = FakeClient()
+        self.addCleanup(lambda: models.CLIENT_OVERRIDE.update(client=None))
+        done = self.put("book.xlsx")
+        queued = self.client.post(f"/jobs/{done}/rerun-classify", headers=self.headers, json=body)
+        self.assertEqual((queued.status_code, queued.json()["detail"]), (409, "not_waiting_for_review"))
+        process_next(self.store, self.settings)
+        confirmed = self.client.post(f"/jobs/{done}/rerun-classify", headers=self.headers, json=body)
+        self.assertEqual((confirmed.status_code, confirmed.json()["detail"]), (409, "not_waiting_for_review"))
+        # a job waiting for review, but another job of the guild is active
+        self.store.finish(done, {"status": "needs_review", "issues": []})
+        self.put("book.xlsx")
+        busy = self.client.post(f"/jobs/{done}/rerun-classify", headers=self.headers, json=body)
+        self.assertEqual((busy.status_code, busy.json()["detail"]), (409, "job_active"))
+        # cache / none modes cannot call a model
+        while process_next(self.store, self.settings):
+            pass
+        self.store.finish(done, {"status": "needs_review", "issues": []})
+        self.settings.model = "none"
+        off = self.client.post(f"/jobs/{done}/rerun-classify", headers=self.headers, json=body)
+        self.assertEqual((off.status_code, off.json()["detail"]), (409, "model_off"))
 
     def test_bad_game_and_bad_guild_are_refused(self):
         bad_game = self.client.post("/jobs", headers=self.headers, json={"guild": "g", "game": "other", "workbook_ref": "a.xlsx", "actor": "a"})
