@@ -27,6 +27,8 @@ import { PostConfirm, TasksArea } from "../tasks/view";
 import { AreaNav, extraGroupLabel, extrasForRole } from "./AreaNav";
 import { InviteForm } from "./InviteForm";
 import { PeriodNav } from "./PeriodNav";
+import { BoundSheets } from "./BoundSheets";
+import { screenKey } from "../../lib/binding/blocks.js";
 
 export { InviteForm };
 
@@ -226,6 +228,9 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
             noticeCode={one(query.notice)}
             auctionFailed={one(query.auction_failed)}
           />
+          {extras?.bound ? (
+            <BoundSheets blocks={extras.bound.blocks} sourceOnly={extras.bound.sourceOnly} screen={screenKey(view)} />
+          ) : null}
           {role === "operator" ? <InviteForm guild={guild} role={role} isAdmin={Boolean(extras?.isAdmin)} /> : null}
         </main>
       </div>

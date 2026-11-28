@@ -10,6 +10,7 @@ import { extrasFromStaff } from "../../../lib/data/staff";
 import { enterFaceTiming } from "../../../lib/data/timing";
 import { one } from "../../../lib/fixture";
 import { loadFrame } from "../../../lib/frame";
+import { loadBoundBlocks } from "../../../lib/binding/live";
 import { MAIN_AREAS, normalizePeriod, resolveView } from "../../../lib/query";
 
 export const dynamic = "force-dynamic";
@@ -65,13 +66,18 @@ export default async function GuildPage({ params, searchParams }) {
   const view = resolveView(query, payload.role, null);
   const extras = await extrasFromStaff(payload, { store, guild });
   const frame = maybeLoadFrame(guild, query);
+  // B3: confirmed sheet results for this guild, LIVE on this Mac only (never on Vercel).
+  const bound =
+    process.env.GUILDOPS_FACE_LIVE === "1" && !process.env.VERCEL
+      ? loadBoundBlocks({ guild, role: payload.role, characterName: payload.me?.name || "" })
+      : null;
   return (
     <>
       <GuildFace
         payload={payload}
         query={{ ...query, role: payload.role }}
         view={view}
-        extras={extras}
+        extras={{ ...extras, bound }}
         frame={frame}
         signedIn={signedIn}
       />
