@@ -28,6 +28,7 @@ import { AreaNav, extraGroupLabel, extrasForRole } from "./AreaNav";
 import { InviteForm } from "./InviteForm";
 import { PeriodNav } from "./PeriodNav";
 import { BoundSheets } from "./BoundSheets";
+import { JobsPanel } from "../intake/JobsPanel";
 import { screenKey } from "../../lib/binding/blocks.js";
 
 export { InviteForm };
@@ -228,6 +229,9 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
             noticeCode={one(query.notice)}
             auctionFailed={one(query.auction_failed)}
           />
+          {extras?.jobs !== undefined && view.area === "intake" && (role === "operator" || role === "approver") ? (
+            <JobsPanel guild={guild} role={role} job={extras.jobs} rerunEnabled={Boolean(extras.rerunEnabled)} />
+          ) : null}
           {extras?.bound ? (
             <BoundSheets blocks={extras.bound.blocks} sourceOnly={extras.bound.sourceOnly} screen={screenKey(view)} />
           ) : null}

@@ -11,6 +11,7 @@ import { enterFaceTiming } from "../../../lib/data/timing";
 import { one } from "../../../lib/fixture";
 import { loadFrame } from "../../../lib/frame";
 import { loadBoundBlocks } from "../../../lib/binding/live";
+import { loadJobView } from "../../../lib/jobs/live";
 import { MAIN_AREAS, normalizePeriod, resolveView } from "../../../lib/query";
 
 export const dynamic = "force-dynamic";
@@ -71,13 +72,17 @@ export default async function GuildPage({ params, searchParams }) {
     process.env.GUILDOPS_FACE_LIVE === "1" && !process.env.VERCEL
       ? loadBoundBlocks({ guild, role: payload.role, characterName: payload.me?.name || "" })
       : null;
+  // B4: the newest intake run, staff only. The job server URL and token are never sent to the page.
+  const staffRole = payload.role === "operator" || payload.role === "approver";
+  const jobs = process.env.GUILDOPS_FACE_LIVE === "1" && !process.env.VERCEL && staffRole ? loadJobView({ guild }) : null;
+  const rerunEnabled = Boolean(process.env.GUILDOPS_JOB_URL && process.env.GUILDOPS_JOB_TOKEN);
   return (
     <>
       <GuildFace
         payload={payload}
         query={{ ...query, role: payload.role }}
         view={view}
-        extras={{ ...extras, bound }}
+        extras={{ ...extras, bound, jobs, rerunEnabled }}
         frame={frame}
         signedIn={signedIn}
       />

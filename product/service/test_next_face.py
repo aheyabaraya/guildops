@@ -869,7 +869,8 @@ class NextFaceTest(unittest.TestCase):
         )
         self.assertIn('id="screenshot-confirm"', page)
         self.assertIn("이 줄을 확인해요", page)
-        self.assertIn("누구인지 몰라요", page)
+        # 2026-11-28 B-fix: the explicit choice is 모름(미확정); the blank choice no longer says 몰라요.
+        self.assertIn("모름(미확정)", page)
         self.assertIn("unsure", page)
         self.assertIn("<form", page)
         self.assertIn("/g/g-zeus/screenshot/confirm", page)
