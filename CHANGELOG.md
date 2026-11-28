@@ -1,5 +1,12 @@
 # GuildOps changelog
 
+## 2026-11-28 — 갈래 A 녹화와 시트 기준 비교 (브랜치 feat/v3-a-recording)
+
+- 합성 화면·작업 서버 녹화 여섯 개(접수 에이전트, 분배 비율·lift, 보상 초안 승인·반려, 경매, 모델 실패 뒤 다시 분류)를 로컬 `var/review/recordings/`에 만들었다(저장소 밖, README 포함). 합성 데이터만.
+- 시트 기준 비교(합성 + 실제 세 시트 로컬 복사본): 분배 결과 칸 전부 시트·저장·엔진이 같고(12·190·393·1438), 가중치·lift 비율을 바꾼 뒤도 독립 계산과 같다. `wiki/findings.md`(개수만).
+- 고친 것 하나: API 키가 없으면(`ANTHROPIC_API_KEY` 없음) 파이프라인이 크래시(`worker_exception`)하던 것을 모델 실패(`no_credentials`)로 두어 사람 검토로 보낸다. 작업 서버의 모델 캐시·검토 저장소 위치를 환경(`GUILDOPS_PIPELINE_MODEL_CACHE`, `GUILDOPS_PIPELINE_REVIEW_STORE`)으로 정한다. `example-run`의 분배 계산 시트에 수식 안 숫자 열을 더해 lift를 보일 수 있게 했다.
+- 테스트: ax-pipeline 89 + 16. 기존 단언은 바꾸지 않았다.
+
 ## 2026-11-28 — 분배 비율 (B ratio, 브랜치 feat/v3-b-ratio)
 
 - 길드관리 `분배 비율` 탭: A의 `distribution-policy` 계약(v0.1 제안)의 비율 칸을 보인다. 총무는 조정 초안(합 100, 조정 가능 칸만), 다른 승인자는 승인(작업 서버 반영 뒤에만 기록), 구성원은 승인된 판과 근거만.
