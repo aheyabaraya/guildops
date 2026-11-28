@@ -63,6 +63,7 @@ def main(argv: list[str] | None = None) -> int:
     run_p.add_argument("--model-cache", default=str(DEFAULT_MODEL_CACHE))
     run_p.add_argument("--review-store", default=str(DEFAULT_REVIEW_STORE))
     run_p.add_argument("--fresh-classify", action="store_true", help="read no cached classification answer (a person's re-run)")
+    run_p.add_argument("--job-id", default="", help="tie this direct run to a work-server job id (default: none, origin cli)")
     run_p.add_argument("--json", action="store_true")
     run_p.add_argument("xlsx")
     rerun = sub.add_parser("rerun-classify", help="queue a fresh model classification for a job waiting for review, then run it")
@@ -73,6 +74,12 @@ def main(argv: list[str] | None = None) -> int:
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8790)
     sub.add_parser("example-guide")
+    ex = sub.add_parser("example-run", help="run a synthetic guild workbook and write the HTML previews")
+    ex.add_argument("--model", choices=MODES, default="none")
+    ex.add_argument("--profile", default="")
+    ex.add_argument("--out", default="")
+    prev = sub.add_parser("preview", help="write the HTML previews of a run folder")
+    prev.add_argument("run_dir")
     imp = sub.add_parser("import-review")
     imp.add_argument("--review-store", default=str(DEFAULT_REVIEW_STORE))
     imp.add_argument("review")
@@ -110,6 +117,18 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.write(f"status {result.get('status')}\n")
         status = result.get("status")
         return 0 if status == "confirmed" else (2 if status == "needs_review" else 1)
+    if args.cmd == "example-run":
+        from pipeline.example_run import build as build_example
+
+        run_dir = build_example(Path(args.out) if args.out else None, args.model, args.profile)
+        sys.stdout.write(f"wrote {run_dir.name} previews in {run_dir}\n")
+        return 0
+    if args.cmd == "preview":
+        from pipeline.preview import build as build_preview
+
+        for name in build_preview(Path(args.run_dir)):
+            sys.stdout.write(f"wrote {name}\n")
+        return 0
     if args.cmd == "example-guide":
         from pipeline.example_guide import build
 
@@ -135,6 +154,7 @@ def main(argv: list[str] | None = None) -> int:
             "model": args.model,
             "model_profile": args.profile,
             "fresh_classify": args.fresh_classify,
+            "job_id": args.job_id,
             "work_dir": args.work_dir,
             "model_cache_dir": args.model_cache,
             "review_store": args.review_store,

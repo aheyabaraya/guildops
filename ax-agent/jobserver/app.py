@@ -1,8 +1,9 @@
-"""FastAPI surface: POST /jobs, GET /jobs/{id}, POST /jobs/{id}/rerun-classify, POST /recalc, GET /health. Server-to-server only."""
+"""FastAPI surface: POST /jobs, GET /jobs/{id}, POST /jobs/{id}/rerun-classify, GET /policy/{guild}, POST /policy/apply, POST /recalc, GET /health. Server-to-server only."""
 
 from __future__ import annotations
 
 import hmac
+import json
 import os
 from pathlib import Path
 
@@ -11,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from jobserver.store import SqliteJobStore
 from jobserver.worker import RerunRefused, Settings, rerun_classify
+from pipeline import policy as policy_mod
 from pipeline import ROOT
 
 from product.service.calc_runtime import CalcRuntimeError, cmd_set
@@ -25,6 +27,17 @@ class JobIn(BaseModel):
 
 
 class RerunIn(BaseModel):
+    actor: str = Field(min_length=1, max_length=80)
+
+
+class RatioChange(BaseModel):
+    key: str = Field(min_length=1, max_length=20)
+    pct: float
+
+
+class PolicyApplyIn(BaseModel):
+    guild: str = Field(min_length=1, max_length=80)
+    ratios: list[RatioChange] = Field(min_length=1, max_length=8)
     actor: str = Field(min_length=1, max_length=80)
 
 
@@ -93,6 +106,25 @@ def create_app(settings: Settings | None = None, store=None) -> FastAPI:
         except RerunRefused as exc:
             raise HTTPException(status_code=exc.status_code, detail=exc.code) from exc
         return {"job_id": new_id, "status": "queued", "rerun_of": job_id}
+
+    @app.get("/policy/{guild}", dependencies=[Depends(require_token)])
+    def get_policy(guild: str) -> dict:
+        path = policy_mod.current_path(settings.work_dir, _safe_guild(guild))
+        if not path.is_file():
+            raise HTTPException(status_code=404, detail="no_policy")
+        return json.loads(path.read_text(encoding="utf-8"))
+
+    @app.post("/policy/apply", dependencies=[Depends(require_token)])
+    def apply_policy(body: PolicyApplyIn) -> dict:
+        """The operator's ratios in percent. Weights live in the sheet's own input cells, so this is a service
+        input change (recalculation + input log). The platform decides who may call it and holds it for an
+        approver before it reaches the bank (D16)."""
+        changes = {row.key: row.pct for row in body.ratios}
+        try:
+            return policy_mod.apply_adjustment(settings.work_dir, _safe_guild(body.guild), changes, body.actor)
+        except policy_mod.PolicyError as exc:
+            code = str(exc)
+            raise HTTPException(status_code=404 if code in {"no_policy", "no_calc_store"} else 400, detail=code) from exc
 
     @app.post("/recalc", dependencies=[Depends(require_token)])
     def recalc(body: RecalcIn) -> dict:

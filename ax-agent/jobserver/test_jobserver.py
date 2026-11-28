@@ -25,6 +25,7 @@ from pipeline import models  # noqa: E402
 from pipeline.synthetic_formats import PRIVATE, wrong_cache  # noqa: E402
 from pipeline.test_graph import simple_book  # noqa: E402
 from pipeline.test_models import FakeClient  # noqa: E402
+from pipeline.test_policy import split_book  # noqa: E402
 from product.service.test_sheet_inventory import write_xlsx  # noqa: E402
 
 TOKEN = "synthetic-test-token"
@@ -80,6 +81,16 @@ class JobServerTest(unittest.TestCase):
         self.assertEqual(job["summary"]["packet_hash"], result["packet_hash"])
         self.assertNotIn("workbook_ref", job)
         self.assertIsNone(process_next(self.store, self.settings))
+
+    def test_run_json_carries_the_job_id_the_platform_hangs_buttons_on(self):
+        import json
+
+        simple_book(self.uploads / "book.xlsx")
+        job_id = self.put("book.xlsx")
+        result = process_next(self.store, self.settings)
+        saved = json.loads((self.dir / "work" / "synth-guild" / "runs" / result["run_id"] / "run.json").read_text(encoding="utf-8"))
+        self.assertEqual((saved["origin"], saved["job_id"], saved["rerun_of"]), ("job", job_id, ""))
+        self.assertTrue((self.dir / "work" / "synth-guild" / "runs" / result["run_id"] / "operator_guide.json").is_file())
 
     def test_mismatch_job_keeps_issue_rows_without_values(self):
         write_xlsx(self.uploads / "wrong.xlsx", wrong_cache())
@@ -173,7 +184,12 @@ class JobServerTest(unittest.TestCase):
         queued = self.client.get(f"/jobs/{body['job_id']}", headers=self.headers).json()
         self.assertTrue(queued["fresh_classify"])
         self.assertEqual(queued["rerun_of"], first)
-        self.assertEqual(process_next(self.store, self.settings)["status"], "confirmed")
+        rerun_result = process_next(self.store, self.settings)
+        self.assertEqual(rerun_result["status"], "confirmed")
+        import json as _json
+
+        saved = _json.loads((self.dir / "work" / "synth-guild" / "runs" / rerun_result["run_id"] / "run.json").read_text(encoding="utf-8"))
+        self.assertEqual((saved["job_id"], saved["rerun_of"]), (body["job_id"], first))
 
     def test_rerun_that_fails_again_lands_in_review_again_without_an_automatic_retry(self):
         self.api_settings()
@@ -217,6 +233,24 @@ class JobServerTest(unittest.TestCase):
         self.settings.model = "none"
         off = self.client.post(f"/jobs/{done}/rerun-classify", headers=self.headers, json=body)
         self.assertEqual((off.status_code, off.json()["detail"]), (409, "model_off"))
+
+    def test_policy_endpoints_read_and_adjust_the_guild_ratios(self):
+        body = {"guild": "synth-guild", "ratios": [{"key": "w1", "pct": 70}, {"key": "w2", "pct": 30}], "actor": "operator-1"}
+        self.assertEqual(self.client.post("/policy/apply", json=body).status_code, 401)
+        self.assertEqual(self.client.get("/policy/synth-guild").status_code, 401)
+        self.assertEqual(self.client.get("/policy/nobody", headers=self.headers).status_code, 404)
+        self.assertEqual(self.client.post("/policy/apply", headers=self.headers, json=dict(body, guild="nobody")).status_code, 404)
+        split_book(self.uploads / "split.xlsx")
+        self.put("split.xlsx")
+        self.assertEqual(process_next(self.store, self.settings)["status"], "confirmed")
+        got = self.client.get("/policy/synth-guild", headers=self.headers).json()
+        self.assertEqual((got["kind"], got["method"], got["params"]), ("distribution_policy", "sheet_formula", {"w_power": 0.5, "w_participation": 0.5}))
+        bad = self.client.post("/policy/apply", headers=self.headers, json=dict(body, ratios=[{"key": "w1", "pct": 70}]))
+        self.assertEqual((bad.status_code, bad.json()["detail"]), (400, "pct_not_100"))
+        ok = self.client.post("/policy/apply", headers=self.headers, json=body)
+        self.assertEqual(ok.status_code, 200, ok.text)
+        self.assertEqual((ok.json()["changed"], ok.json()["verify_pass"]), (["w1", "w2"], True))
+        self.assertEqual(self.client.get("/policy/synth-guild", headers=self.headers).json()["params"], {"w_power": 0.7, "w_participation": 0.3})
 
     def test_bad_game_and_bad_guild_are_refused(self):
         bad_game = self.client.post("/jobs", headers=self.headers, json={"guild": "g", "game": "other", "workbook_ref": "a.xlsx", "actor": "a"})

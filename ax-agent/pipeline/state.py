@@ -15,6 +15,9 @@ class PipelineState(TypedDict, total=False):
     model: str  # none | cache | api | local
     model_profile: str  # haiku | sonnet-high | opus-low (pipeline/models.py PROFILES)
     fresh_classify: bool  # a person's re-run of the model classification: no cached answer is read
+    origin: str  # job | cli
+    job_id: str  # work-server job that started this run (empty for a direct call)
+    rerun_of: str  # job a person re-ran the model step of
     work_dir: str
     model_cache_dir: str
     review_store: str
@@ -36,6 +39,7 @@ class PipelineState(TypedDict, total=False):
     bundle_first: dict  # first-pass bundle counts after the inventory (D87)
     bundles: dict  # final bundle counts after classification
     plan: dict  # D91 service plan summary: rows before/after, proof
+    policy: dict  # distribution policy summary: method, ratios, adjustable, unresolved, text_conflicts
     node_log: list  # {node, ok, seconds}
     status: str  # running | failed | needs_review | confirmed
     failed_node: str

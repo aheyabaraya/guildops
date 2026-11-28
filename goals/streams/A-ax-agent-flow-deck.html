@@ -359,6 +359,69 @@ CLI: ax-pipeline rerun-classify --job ID</pre><p>캐시를 읽지 않는 새 호
   </div>
 </section>
 
+<!-- service criteria -->
+<section class="slide" data-title="서비스 기준 분류">
+  <div class="kicker">히트2 흔들림에서 나온 교훈</div>
+  <h2>탭 이름이 아니라 “서비스가 그 정보를 어디에 쓰는가”로 나눕니다</h2>
+  <p class="lead">같은 시트도 새 호출마다 분류가 달라지던 이유는 분류 기준이 자리 이름만 나열하고 뜻을 적지 않아서였습니다. 기준을 서비스의 쓰임으로 다시 적었습니다.</p>
+  <div class="cols">
+    <div class="card"><h3>1. 몫의 근거</h3><p>누가 얼마나 왔고 얼마나 센가: 참여 기록, 명단, 전투력·포인트.</p></div>
+    <div class="card"><h3>2. 길드가 정한 비율</h3><p>전투력 비율·참여 비율 같은 가중치 칸. 길드마다 다르고 시트 칸 값이 그 길드의 비율입니다.</p></div>
+    <div class="card"><h3>3. 나눌 돈의 근거</h3><p>이번 보탐에서 무엇이 얼마에 팔렸나: 총무가 지금 적는 보탐 입력, 입찰.</p></div>
+    <div class="card"><h3>4. 나눈 결과 · 읽기만</h3><p>은행 정산·잔액·창고. 이미 끝난 지난 판매 기록은 서비스가 계산에 쓰지 않으므로 원본 보기.</p></div>
+  </div>
+  <div class="card" style="margin-top:12px"><h3>히트2 33개 항목 (날짜마다 한 장씩인 지난 판매 기록 탭 11개)</h3>
+    <p>기준을 바꾸기 전: 새 호출마다 “판매·입찰” 또는 “참여 기록”으로 갈렸습니다. 바꾼 뒤 새 호출 6번: <b>33개 모두 원본 보기</b>(사람 검토와 같음). 두 실행 사이 다른 항목 33 → 0~2(최종 기준 두 번은 0). 제우스는 사람 검토와 정확 일치가 192 → 255/341로 올랐고, 로드나인은 계산·증명 그대로(정확 일치는 한 번 조금 낮음).</p></div>
+</section>
+
+<!-- distribution policy -->
+<section class="slide" data-title="분배 정책">
+  <div class="kicker">길드마다 분배 비율이 다르다</div>
+  <h2>분배 비율은 그 길드의 시트에서 뽑고, 총무 화면에서 퍼센트로 조절합니다</h2>
+  <div class="cols">
+    <div class="card"><h3>시트가 있을 때</h3><ul><li>확정된 분배 수식이 읽는 입력 칸의 가중치를 비율로 가져옴(예: 전투력 50% · 참여 50%)</li><li>시트의 설명 글(예: “60/40”)과 칸 값이 다르면 칸 값을 따르고 글은 참고로 남김</li><li>기본값 = 시트 값. 저장된 시트 입력과 차이 0 확인</li></ul></div>
+    <div class="card"><h3>조절할 때</h3><ul><li>총무가 비율 화면에서 퍼센트를 바꾸면 그 입력 칸만 바뀌고 다시 계산(입력 이력)</li><li>합 100%, 조정 가능한 항목만 허용</li><li>하드코딩 없음. 반영은 다른 승인자 뒤</li></ul></div>
+    <div class="card"><h3>시트가 없을 때</h3><ul><li>기록이 없으면 엔빵</li><li>참여 기록이 있으면 참여 기반(참여 100%)</li><li>참여 기록과 전투력이 대부분 있으면 50 / 50</li><li>시트를 넣은 뒤에도 같은 화면에서 조절</li></ul></div>
+  </div>
+  <div class="card" style="margin-top:12px"><h3>손대지 않는 것과 아직 못 하는 것</h3>
+    <p>공성·포인트·세금 기준은 시트 그대로(D72). 히트2·로드나인처럼 비율이 <b>수식 안의 숫자</b>(예: ×0.7)로 적힌 시트는 제안에 목록으로만 보이고, 입력 칸으로 옮기는 승인 절차(lift) 전에는 조절할 수 없습니다.</p></div>
+</section>
+
+<!-- screens 1 -->
+<section class="slide" data-title="화면 1 시트 넣기">
+  <div class="kicker">화면 · 합성 데이터</div>
+  <h2>ax-agent가 돌기 전: 총무가 시트를 넣는 화면</h2>
+  <p class="lead">총무가 엑셀 파일을 올리면 탭을 읽고, 뒤에서 아홉 단계가 돕니다(작업 서버가 서버 간 토큰으로 받음). 이 화면은 플랫폼(B)의 현재 화면입니다.</p>
+  <figure style="margin:0"><img src="screens/A-0-intake.png" alt="시트 넣기 화면: 파일 올리기, 시트 목록, 자리 확인, 넣기 네 단계" style="width:100%;border:1px solid var(--line);border-radius:12px"></figure>
+</section>
+
+<!-- screens 2 -->
+<section class="slide" data-title="화면 2 진행·분류">
+  <div class="kicker">화면 · 합성 시트로 실제 실행</div>
+  <h2>ax-agent 작동: 단계 진행과 탭 분류 결과</h2>
+  <p class="lead">합성 길드 시트를 <code>claude -p</code> Sonnet으로 돌린 결과입니다(모델 4번, 약 66초, 입력 칸 167 → 71, 증명 차이 0).</p>
+  <div class="cols">
+    <figure style="margin:0"><img src="screens/A-1-steps.png" alt="아홉 단계 진행" style="width:100%;border:1px solid var(--line);border-radius:12px"><figcaption class="note">아홉 단계(파란 테두리가 AI 판단)</figcaption></figure>
+    <figure style="margin:0"><img src="screens/A-2-bundles.png" alt="묶음 분류 결과" style="width:100%;border:1px solid var(--line);border-radius:12px"><figcaption class="note">길드관리·은행관리·기타메모로 나눈 탭(점선은 AI가 첫 묶음을 바꾼 탭)</figcaption></figure>
+  </div>
+</section>
+
+<!-- screens 3 -->
+<section class="slide" data-title="화면 3 분배 비율">
+  <div class="kicker">화면 · 비율 선택(미리보기)</div>
+  <h2>분배 비율 선택 화면: 시트에서 뽑은 비율 제안</h2>
+  <p class="lead">시트의 비율 칸 두 개(전투력 50%·참여 50%)를 가져왔고, 설명 글의 “60/40”은 참고로만 남겼습니다. 총무가 이 화면에서 퍼센트를 바꾸면 그 칸이 바뀌고 다시 계산됩니다. 실제 화면은 플랫폼(B)이 만들고, 이 그림은 ax-agent가 내는 제안을 같은 모양으로 그린 미리보기입니다.</p>
+  <figure style="margin:0"><img src="screens/A-3-policy.png" alt="분배 방식과 비율 화면" style="width:100%;border:1px solid var(--line);border-radius:12px"></figure>
+</section>
+
+<!-- screens 4 -->
+<section class="slide" data-title="화면 4 운영 안내서">
+  <div class="kicker">화면 · 운영 안내서</div>
+  <h2>실행이 끝나면 총무가 읽는 안내서</h2>
+  <p class="lead">묶음별 탭, 서비스 화면, 관리법·이용법, 확인할 것(대화창에 붙여 넣을 문장)과 다음 할 일. 숫자·이름 없이 판단만 적습니다.</p>
+  <figure style="margin:0"><img src="screens/A-4-operator-guide.png" alt="운영 안내서" style="width:100%;border:1px solid var(--line);border-radius:12px"></figure>
+</section>
+
 <!-- 16 -->
 <section class="slide" data-title="남은 일">
   <div class="kicker">남은 일과 결정</div>
@@ -366,7 +429,7 @@ CLI: ax-pipeline rerun-classify --job ID</pre><p>캐시를 읽지 않는 새 호
   <div class="cols">
     <div class="card"><h3>B 몫</h3><ul><li><code>022</code>에 <code>calc_rules</code>·<code>array1</code> 추가, <code>026</code>·<code>027</code> 만들 때 A의 오류 종류(20종)·상태 값과 맞추기</li><li>접수 화면에 “분류 다시 실행” 버튼, 안내서·오류 줄 읽기</li><li>참여 기록(체크박스 격자 71,548칸)을 기록 표로 → 계산 입력에서 제거</li></ul></div>
     <div class="card"><h3>A 몫</h3><ul><li>작업 서버가 업로드 저장소에서 파일을 가져와 쓰는 SQL(030–039)</li><li>제우스 한 번 약 10분을 Modal 시간 안에 넣기</li></ul></div>
-    <div class="card"><h3>min이 정할 것</h3><ul><li>같은 시트도 모델이 다르게 분류하는 항목(히트2 33개)의 기준을 규칙으로 고정할지</li><li>FALSE 체크박스를 저장하지 않는 방식(증명 가드)을 D91의 보충으로 채택할지</li><li>Modal·Anthropic API 시점</li></ul></div>
+    <div class="card"><h3>min이 정할 것</h3><ul><li>서비스 기준 분류(자리 = 쓰임)와 분배 정책 제안을 채택할지</li><li>수식 안에 적힌 분배 숫자(히트2·로드나인)를 입력 칸으로 옮기는 승인 절차(lift)</li><li>FALSE 체크박스를 저장하지 않는 방식(증명 가드)을 D91의 보충으로 채택할지</li><li>Modal·Anthropic API 시점</li></ul></div>
   </div>
   <p class="note">이 자료의 모든 숫자는 2026-11-28 실제 시험에서 잰 개수입니다. 실제 이름·금액·셀 값은 포함하지 않았습니다.</p>
 </section>

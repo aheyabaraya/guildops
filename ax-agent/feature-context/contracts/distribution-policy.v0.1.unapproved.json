@@ -1,0 +1,140 @@
+{
+  "kind": "distribution_policy_contract",
+  "contract_version": "0.1.0-unapproved",
+  "status": "unapproved_proposal",
+  "note": "A proposal shape, not a locked schema. Values are synthetic. Does not replace mapping-proposal.foundation-0.3.1.json (VERSION unchanged).",
+  "document": {
+    "kind": "distribution_policy",
+    "schema_version": "1",
+    "fields": {
+      "guild": "guild slug",
+      "game": "zeus|lordsnine|hit2",
+      "origin": "sheet | template",
+      "method": [
+        "equal_split",
+        "combat_power",
+        "sheet_formula",
+        "custom"
+      ],
+      "params": "{w_participation?, w_power?} 0..1, written to guildops_v07.guild_policies.params (007 split_sheet_formula); empty when roles unresolved",
+      "ratios": "[{key, role(participation|power|other|unknown), label(<=60 chars, a header text, no values), value(0..1), pct(0..100), source{kind(input_cell|formula_literal|template), tab_index, cell, family?, position?}, adjustable, readers, reason(needs_lift when not adjustable), sheet_value? (when the guild runs on a service value)}]",
+      "text_conflicts": "[{text_cell{tab_index,cell}, text_pct[int], adopted:'input_cell'}] the sheet's own words that disagree with the input cell; the input cell wins",
+      "remainder": "{to:'guild'}  what does not divide evenly stays with the guild, never with one member",
+      "scope": "{feature:'distribution', excluded:['siege_distribution','points','tax']}  D72: sheet criteria, never offered for adjustment",
+      "unresolved": "[{reason: weight_roles|no_ratio_found, keys?}]",
+      "requires_human_review": true,
+      "amount_effect": "none",
+      "proof": "{ratios_checked, equal_to_stored_input, diff, pass} default policy equals the stored sheet input cells; for a template {template_basis, participation_events, members, members_with_power}"
+    }
+  },
+  "rules": [
+    "AI and code propose; amounts are never computed or approved here (amount_effect none)",
+    "an input cell beats the sheet's text (Zeus A7 60/40 text vs 0.5/0.5 cells)",
+    "only ratios with adjustable=true can change; they must stay 0..100 and sum to 100",
+    "numbers written inside a formula are listed (formula_literal, needs_lift) and are not adjustable until a person approves lifting them into an input cell",
+    "an adjustment is a service input change on the ratio cell (recalculation + input log); the sheet stays as history; a re-upload keeps the service value (D91)",
+    "money-affecting changes wait for a different approver in the platform before they reach the bank (D16)"
+  ],
+  "where_it_lives": {
+    "current_policy_file": "<work_dir>/<guild>/distribution_policy.json (confirmed proposal, then every adjustment)",
+    "run_copy": "<work_dir>/<guild>/runs/<run_id>/distribution_policy.json (artifact of that run)",
+    "ratio_cells": "calc_inputs rows of the guild's current calc definition (022_sheet_calc.sql); the tab/cell are in ratios[].source",
+    "db_mirror": "guildops_v07.guild_policies.split_method = method, .params = params (B writes it from the policy; A does not touch SQL)",
+    "work_server": [
+      "GET /policy/{guild} -> the current document (404 no_policy)",
+      "POST /policy/apply {guild, ratios:[{key,pct}], actor} -> {changed, recomputed, verify_pass} (400 pct_not_100|bad_percent|not_adjustable|no_change; 404 no_policy|no_calc_store)"
+    ],
+    "run_json": "run.json.policy = {method, origin, ratios, adjustable, unresolved, text_conflicts, proof}"
+  },
+  "example_synthetic": {
+    "kind": "distribution_policy",
+    "schema_version": "1",
+    "guild": "g-example",
+    "game": "zeus",
+    "origin": "sheet",
+    "method": "sheet_formula",
+    "params": {
+      "w_power": 0.5,
+      "w_participation": 0.5
+    },
+    "ratios": [
+      {
+        "key": "w1",
+        "role": "power",
+        "label": "합성 전투력 비율",
+        "value": 0.5,
+        "pct": 50.0,
+        "source": {
+          "kind": "input_cell",
+          "tab_index": 1,
+          "cell": "B2"
+        },
+        "adjustable": true,
+        "readers": 3
+      },
+      {
+        "key": "w2",
+        "role": "participation",
+        "label": "합성 참여 비율",
+        "value": 0.5,
+        "pct": 50.0,
+        "source": {
+          "kind": "input_cell",
+          "tab_index": 1,
+          "cell": "B3"
+        },
+        "adjustable": true,
+        "readers": 3
+      },
+      {
+        "key": "c1",
+        "role": "other",
+        "label": "",
+        "value": 6.3,
+        "pct": null,
+        "source": {
+          "kind": "formula_literal",
+          "tab_index": 1,
+          "cell": "G7",
+          "family": "f2",
+          "position": 1
+        },
+        "adjustable": false,
+        "reason": "needs_lift"
+      }
+    ],
+    "text_conflicts": [
+      {
+        "text_cell": {
+          "tab_index": 1,
+          "cell": "A4"
+        },
+        "text_pct": [
+          60,
+          40
+        ],
+        "adopted": "input_cell"
+      }
+    ],
+    "remainder": {
+      "to": "guild"
+    },
+    "scope": {
+      "feature": "distribution",
+      "excluded": [
+        "siege_distribution",
+        "points",
+        "tax"
+      ]
+    },
+    "unresolved": [],
+    "requires_human_review": true,
+    "amount_effect": "none",
+    "proof": {
+      "ratios_checked": 2,
+      "equal_to_stored_input": 2,
+      "diff": 0,
+      "pass": true
+    }
+  }
+}

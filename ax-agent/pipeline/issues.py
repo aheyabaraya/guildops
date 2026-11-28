@@ -69,6 +69,18 @@ CATALOG: dict[str, dict] = {
         "retry": False,
         "message": "AI 분류 호출이 모든 묶음에서 실패했습니다. 규칙 분류만 남아 있어 자동으로 확정하지 않습니다. 사람이 검토하고 분류 단계를 다시 실행합니다.",
     },
+    "policy_unresolved": {
+        "severity": "warn",
+        "guild_apply": "applied",
+        "retry": False,
+        "message": "분배 비율의 이름이나 근거를 정하지 못했습니다. 시트 계산은 그대로이고, 총무가 비율 화면에서 정합니다.",
+    },
+    "policy_text_conflict": {
+        "severity": "info",
+        "guild_apply": "applied",
+        "retry": False,
+        "message": "시트의 설명 글과 입력 칸의 분배 비율이 다릅니다. 입력 칸을 따르고 글은 기록으로 남깁니다.",
+    },
     "model_rejected": {
         "severity": "info",
         "guild_apply": "pending",
