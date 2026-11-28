@@ -1,5 +1,5 @@
 import { ScreenshotDrop } from "../../components/ScreenshotDrop";
-import { PrimaryButton } from "../../components/ui/Button";
+import { PrimaryButton, SecondaryButton } from "../../components/ui/Button";
 import { ContentKindField } from "../../components/ui/ContentKindField";
 import { EvidencePanel } from "../../components/ui/EvidencePanel";
 import { KindBadge } from "../../components/ui/KindBadge";
@@ -282,6 +282,15 @@ export function ApproveArea({ guild, extras }) {
                       <input type="hidden" name="actor" value={ACTOR.approver} />
                       <input type="hidden" name="run_id" value={runIdOf(run)} />
                       <PrimaryButton type="submit">은행에 반영해요</PrimaryButton>
+                    </form>
+                  ) : null}
+                  {selected && run.rosterStatus !== "draft" ? (
+                    <form method="post" action={`/g/${guild}/reject`} data-refusal-form id="reject-draft-form">
+                      <input type="hidden" name="role" value="approver" />
+                      <input type="hidden" name="actor" value={ACTOR.approver} />
+                      <input type="hidden" name="run_id" value={runIdOf(run)} />
+                      <input type="text" name="reason" maxLength={200} required placeholder="반려 이유" aria-label="반려 이유" />
+                      <SecondaryButton type="submit">반려해요</SecondaryButton>
                     </form>
                   ) : null}
                 </div>

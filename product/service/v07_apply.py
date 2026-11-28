@@ -45,6 +45,7 @@ APPLY_FILES = (
     V07_DIR / "029_images_loot_memo.sql",
     V07_DIR / "029b_distribution_policy.sql",
     V07_DIR / "029c_auction_photos.sql",
+    V07_DIR / "031_calc_draft.sql",
 )
 
 

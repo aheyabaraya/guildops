@@ -108,7 +108,10 @@ def apply_record(guild: str, db_path: Path, actor: str, layout: dict, record: di
     if unresolved:
         _restore(guild, db_path, actor, before, applied)
         return {"ok": False, "reason": "unresolved", "unresolved": sorted(set(unresolved)), "lines": []}
-    return {"ok": True, "reason": "", "unresolved": [], "lines": lines}
+    # The restore token: the values the record replaced, so a rejected draft can put them back.
+    restore = [{"tab": tab, "cell": cell, "kind": before[(tab, cell)][0], "num": before[(tab, cell)][1], "txt": before[(tab, cell)][2]}
+               for tab, cell in applied]
+    return {"ok": True, "reason": "", "unresolved": [], "lines": lines, "restore": restore}
 
 
 def _restore(guild: str, db_path: Path, actor: str, before: dict, applied: list[tuple[str, str]]) -> None:
@@ -135,6 +138,22 @@ def _cli_apply(args) -> int:
     roster = _json.loads(args.roster)
     result = apply_record(args.folder, db, args.actor, layout, record, roster)
     print(_json.dumps(result, ensure_ascii=False))
+    return 0
+
+
+def _cli_restore(args) -> int:
+    import json as _json
+    from pathlib import Path as _Path
+
+    db = _Path(args.pipeline) / args.folder / "calc.sqlite"
+    if not db.exists():
+        print(_json.dumps({"ok": False, "reason": "unresolved", "unresolved": ["no_calc_store"]}))
+        return 0
+    items = _json.loads(args.restore)
+    before = {(item["tab"], item["cell"]): (item["kind"], item["num"], item["txt"]) for item in items}
+    applied = [(item["tab"], item["cell"]) for item in items]
+    _restore(args.folder, db, args.actor, before, applied)
+    print(_json.dumps({"ok": True, "restored": len(applied)}))
     return 0
 
 
@@ -183,6 +202,11 @@ if __name__ == "__main__":
     apply_p.add_argument("--record", required=True)
     apply_p.add_argument("--roster", required=True)
     apply_p.add_argument("--actor", required=True)
+    restore_p = sub.add_parser("restore")
+    restore_p.add_argument("--pipeline", required=True)
+    restore_p.add_argument("--folder", required=True)
+    restore_p.add_argument("--actor", required=True)
+    restore_p.add_argument("--restore", required=True, help="JSON list from apply: the values to put back")
     demo_p = sub.add_parser("make-demo")
     demo_p.add_argument("--pipeline", required=True)
     demo_p.add_argument("--folder", required=True)
@@ -190,5 +214,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.cmd == "apply":
         _sys.exit(_cli_apply(args))
+    if args.cmd == "restore":
+        _sys.exit(_cli_restore(args))
     make_demo(Path(args.pipeline), args.folder, __import__("json").loads(args.names))
     print("demo ok")

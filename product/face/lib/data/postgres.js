@@ -12,6 +12,7 @@ import { bindingPostgresMethods } from "./binding-postgres.js";
 import { ratioPostgresMethods } from "./ratio-postgres.js";
 import { bumpSqlStatements } from "./timing.js";
 import { contentKindError, isRosterOnly, parseContentKind } from "../content-kind.js";
+import { applySheetRecord, sheetCalcOn } from "../record/sheet_calc.js";
 
 export const sqlCalls = new AsyncLocalStorage();
 
@@ -397,6 +398,12 @@ export function createPostgresStore() {
         return { ok: true, id: Number(rows[0].id), characterId, value: Number(value) };
       });
     },
+    async rejectDraft() {
+      // The reject SQL is not in the platform schema yet; the route shows that instead of a silent no-op.
+      const err = new Error("reject_not_supported");
+      err.code = "reject_not_supported";
+      throw err;
+    },
     async recordAttendance({
       guildId,
       actorId,
@@ -455,6 +462,30 @@ export function createPostgresStore() {
             saleMinor: item.saleMinor ?? "",
             characterId: item.characterId || null,
           });
+        }
+        if (ids.length && !onlyRoster && sheetCalcOn()) {
+          // B1b on the platform: the record goes into the guild's sheet calc, and the draft takes the calc's amounts
+          // through create_calc_draft. An unresolved record makes no draft (no split in its place) and says why.
+          const roster = await tx`
+            select id, name from guildops_v07.characters
+            where guild_id = guildops_v07.guild_uuid(${guildId}) order by name
+          `;
+          const members = roster.map((row) => ({ id: String(row.id), name: row.name }));
+          const record = { budget: String(saleMinor || "0") };
+          for (const member of members) record[`mark:${member.name}`] = ids.includes(member.id) ? 1 : 0;
+          const out = applySheetRecord({ guild: guildId, record, roster: members, actor: actorId });
+          if (!out.ok) {
+            return { ok: true, eventId: String(eventId), loot: recordedLoot, calcUnresolved: out.unresolved || [] };
+          }
+          const lines = out.lines
+            .map((line) => ({ character_id: members.find((member) => member.name === line.name)?.id, amount: Number(line.amount) }))
+            .filter((line) => line.character_id);
+          const made = await tx`
+            select guildops_v07.create_calc_draft(
+              ${eventId}::uuid, ${Number(saleMinor) || 0}::bigint, ${actorId || null}::uuid, ${tx.json(lines)}::jsonb
+            ) as id
+          `;
+          return { ok: true, eventId: String(eventId), loot: recordedLoot, runId: String(made[0].id) };
         }
         if (ids.length && !onlyRoster) {
           const method = splitMethod || "equal_split";

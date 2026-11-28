@@ -123,6 +123,43 @@ class RecordCalcTest(unittest.TestCase):
         self.assertEqual(self._value("Synth", "C1")[1], 120.0, "the budget is back to the sheet's value")
         self.assertEqual(self._value("Synth", "B5")[0], "blank", "the mark is put back")
 
+    def test_a_rejected_draft_is_put_back_from_the_apply_token(self):
+        # The token from apply holds the values the record replaced; the restore command puts them back.
+        import json as _json
+        from argparse import Namespace
+
+        folder_dir = self.dir / GUILD
+        folder_dir.mkdir()
+        db = folder_dir / "calc.sqlite"
+        cr.cmd_load("zeus", GUILD, db, self.xlsx)
+        before_a1 = self._value_in(db, "Synth", "A1")
+        result = rc.apply_record(GUILD, db, "synth-actor", LAYOUT, {"mark": 1}, ROSTER)
+        self.assertTrue(result["ok"], result)
+        self.assertTrue(result["restore"], "apply returns the values it replaced")
+        self.assertEqual(self._value_in(db, "Synth", "A1")[1], 4.0)
+        import contextlib
+        import io
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            code = rc._cli_restore(Namespace(pipeline=str(self.dir), folder=GUILD, actor="synth-actor", restore=_json.dumps(result["restore"])))
+        self.assertEqual(code, 0)
+        self.assertEqual(self._value_in(db, "Synth", "A1"), before_a1, "the count is back to the sheet's value")
+        self.assertEqual(self._value_in(db, "Synth", "B5")[0], "blank", "the mark is back to blank")
+
+    def _value_in(self, db, tab, cell):
+        from product.service.formula.values import parse_a1
+
+        col, row = parse_a1(cell)
+        conn = sqlite3.connect(str(db))
+        try:
+            for table in ("calc_results", "calc_inputs"):
+                found = conn.execute(f"select kind, num, txt from {table} where tab = ? and row = ? and col = ?", (tab, row, col)).fetchone()
+                if found:
+                    return found
+            return ("blank", None, None)
+        finally:
+            conn.close()
+
     def test_siege_record_goes_through_the_same_sheet_path(self):
         siege = self.dir / "siege.xlsx"
         write_xlsx(siege, [_sheet("Synth"), _sheet("Siege")])

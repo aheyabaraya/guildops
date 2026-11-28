@@ -50,3 +50,22 @@ export function applySheetRecord({ guild, record, roster, actor }) {
     return { ok: false, reason: "unresolved", unresolved: ["engine_failed"], lines: [] };
   }
 }
+
+// Put back what a record replaced (a rejected draft). The token is the `restore` list from applySheetRecord.
+export function restoreSheetRecord({ guild, restore, actor }) {
+  const folder = Object.hasOwn(PACKET_FOLDER, guild) ? PACKET_FOLDER[guild] : "";
+  if (!folder || !Array.isArray(restore) || !restore.length) return { ok: false, reason: "nothing_to_restore" };
+  const pipeline = pipelineDir();
+  const root = path.resolve(process.cwd(), "../..");
+  const result = spawnSync(
+    process.env.PYTHON || "python3",
+    ["-m", "product.service.record_calc", "restore", "--pipeline", pipeline, "--folder", folder, "--actor", String(actor || ""), "--restore", JSON.stringify(restore)],
+    { cwd: root, encoding: "utf8", timeout: 60000, env: process.env, maxBuffer: 8 * 1024 * 1024 },
+  );
+  const line = (result.stdout || "").trim().split("\n").pop();
+  try {
+    return JSON.parse(line);
+  } catch {
+    return { ok: false, reason: "engine_failed" };
+  }
+}

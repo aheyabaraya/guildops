@@ -10,7 +10,7 @@ import { intakeFixtureMethods } from "./intake-fixture.js";
 import { bidsFixtureMethods } from "./bids-fixture.js";
 import { bankFixtureMethods } from "./bank-fixture.js";
 import { imagesFixtureMethods } from "./images-fixture.js";
-import { applySheetRecord, sheetCalcOn } from "../record/sheet_calc.js";
+import { applySheetRecord, restoreSheetRecord, sheetCalcOn } from "../record/sheet_calc.js";
 import { ratioFixtureMethods } from "./ratio-fixture.js";
 import { contentKindError, isRosterOnly, parseContentKind } from "../content-kind.js";
 
@@ -350,11 +350,13 @@ export function createFixtureStore() {
       // B1b: with the sheet calc on, the record goes into the guild's calc and the draft takes its amounts.
       // An unresolved record makes no draft (no equal split instead) and says why.
       let calcLines = null;
+      let calcRestore = null;
       if (sheetCalcOn()) {
         const roster = state.characters.filter((row) => row.guildId === guildId).map((row) => ({ id: row.id, name: row.name }));
         const record = { budget: String(saleMinor || "0") };
         for (const row of roster) record[`mark:${row.name}`] = ids.includes(row.id) ? 1 : 0;
         const out = applySheetRecord({ guild: guildId, record, roster, actor: actorId });
+        calcRestore = out.ok ? out.restore : null;
         if (!out.ok) {
           bump();
           return { ok: true, eventId, loot: recordedLoot, calcUnresolved: out.unresolved || [] };
@@ -375,14 +377,15 @@ export function createFixtureStore() {
         splitPcts,
         calcLines,
       });
+      if (calcRestore) run.calcRestore = calcRestore;
       state.runs.push(run);
       bump();
       return { ok: true, runId: run.id, eventId, loot: recordedLoot };
     },
     async getFaceState({ guildId, userId, role }) {
       const policy = state.policies[guildId] || { splitMethod: "equal_split", params: {} };
-      const pending = state.runs.filter((row) => row.guildId === guildId && row.status !== "posted");
-      const latest = [...state.runs].reverse().find((row) => row.guildId === guildId && row.status !== "posted");
+      const pending = state.runs.filter((row) => row.guildId === guildId && row.status !== "posted" && row.status !== "rejected");
+      const latest = [...state.runs].reverse().find((row) => row.guildId === guildId && row.status !== "posted" && row.status !== "rejected");
       const staff = role === "operator" || role === "approver";
       const guild = state.guilds.find((row) => row.id === guildId);
       return {
@@ -409,6 +412,21 @@ export function createFixtureStore() {
           .map((row) => ({ ...row })),
         powers: { ...state.powers },
       };
+    },
+    async rejectDraft({ guildId, actorId, runId, reason }) {
+      const run = state.runs.find((row) => row.id === runId && row.guildId === guildId);
+      if (!run || run.status !== "draft") throw fixtureError("run_missing");
+      if (run.createdBy === actorId) throw fixtureError("same_person");
+      run.status = "rejected";
+      run.rejectedBy = actorId;
+      run.rejectReason = String(reason || "");
+      let restored = false;
+      if (run.calcRestore && sheetCalcOn()) {
+        restored = Boolean(restoreSheetRecord({ guild: guildId, restore: run.calcRestore, actor: actorId }).ok);
+        run.calcRestore = null;
+      }
+      bump();
+      return { ok: true, restored };
     },
     async approveAndPost({ guildId, actorId, runId, idemKey }) {
       const run =
