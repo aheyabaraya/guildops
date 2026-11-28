@@ -19,6 +19,7 @@ from pipeline import bundles as bundle_mod
 from pipeline import history
 from pipeline import issues as issue_mod
 from pipeline import policy as policy_mod
+from pipeline import record_layout as layout_mod
 from pipeline.state import PipelineState
 
 from product.service.calc_runtime import CalcRuntimeError, build_definition, cmd_load_plan, cmd_register, cmd_set, cmd_verify
@@ -664,6 +665,12 @@ def _store_plan(state: PipelineState, binding: dict, artifacts: dict, new_issues
     if kept:
         new_issues.extend(_carry_service_inputs(state, kept))
     policy_summary = _publish_policy(state, policy, artifacts) if policy is not None else None
+    proposal = layout_mod.propose_layout(definition, binding, _prepared(state), guild=state["guild"], game=state["game"])
+    layout_mod.save(state["work_dir"], state["guild"], proposal, _run_dir(state))
+    layout_out = _run_dir(state) / layout_mod.PROPOSAL_FILE
+    artifacts["record_layout"] = {"path": str(layout_out), "sha256": sha256_file(layout_out)}
+    if policy_summary is not None:
+        policy_summary["record_layout"] = proposal["status"]
     out = {"issues": new_issues, "plan": _plan_summary(plan, stored)}
     if policy_summary is not None:
         out["policy"] = policy_summary

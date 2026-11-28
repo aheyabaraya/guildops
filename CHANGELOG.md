@@ -1,5 +1,12 @@
 # GuildOps changelog
 
+## 2026-11-29 — 새 기록 배치와 엔진 분배 (갈래 A, 브랜치 feat/v3-a-record-layout)
+
+- min 결정: 시트 공식 분배는 SQL이 아니라 계산 엔진으로 한다. ax-agent 실행이 길드마다 `record_layout.json`(그룹: `budget_marks`·`rate_rows`, 콘텐츠, 쓸 칸, 몫 칸, 합계 칸)을 만든다. 합성 `example-run`과 세 합성 모양, 실제 세 시트(로컬)에서 생긴다. 못 푸는 그룹은 이유와 함께 빠진다.
+- 작업 서버 `POST /records/calc`(새 기록 → 계산 저장소 → 엔진 재계산 → 사람별 몫, 합계·잔여·그룹)와 `POST /records/restore`(반려된 기록 되돌리기). `/policy/apply`·`/policy/lift` 뒤에는 바뀐 비율로 계산된다. 길드별 잠금, 이름 없는 줄·예산 초과·명단 밖 이름·그룹 못 고름은 아무 칸도 쓰지 않는다.
+- 새 파일 `product/service/record_layout.py`는 `record_calc.apply_record`와 별도 경로다(`record_calc.py`는 그대로). 계약은 인계 문서 「연결 계약」.
+- 시험: `test_record_layout.py` 20(제우스형·히트2형·로드나인형 새 기록 = 원본에서 같은 칸만 바꿔 다시 계산한 값, 승인 뒤 비율, 승인 안 된 lift, 레이아웃 없음·다른 길드·다른 그룹·빈 이름·예산 초과·동시 두 기록), `test_jobserver.py` 18(엔드포인트 3개 추가). 기존 단언은 바꾸지 않았다.
+
 ## 2026-11-28 — 갈래 A 녹화와 시트 기준 비교 (브랜치 feat/v3-a-recording)
 
 - 합성 화면·작업 서버 녹화 여섯 개(접수 에이전트, 분배 비율·lift, 보상 초안 승인·반려, 경매, 모델 실패 뒤 다시 분류)를 로컬 `var/review/recordings/`에 만들었다(저장소 밖, README 포함). 합성 데이터만.

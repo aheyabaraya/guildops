@@ -1,4 +1,4 @@
-"""FastAPI surface: POST /jobs, GET /jobs/{id}, POST /jobs/{id}/rerun-classify, GET /policy/{guild}, POST /policy/apply, POST /policy/lift, POST /recalc, GET /health. Server-to-server only."""
+"""FastAPI surface: POST /jobs, GET /jobs/{id}, POST /jobs/{id}/rerun-classify, GET /policy/{guild}, POST /policy/apply, POST /policy/lift, GET /records/layout/{guild}, POST /records/calc, POST /records/restore, POST /recalc, GET /health. Server-to-server only."""
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from jobserver.worker import RerunRefused, Settings, rerun_classify
 from pipeline import policy as policy_mod
 from pipeline import ROOT
 
+from product.service import record_layout
 from product.service.calc_runtime import CalcRuntimeError, cmd_set
 from product.service.sheet_inventory import GAMES
 
@@ -47,6 +48,19 @@ class PolicyLiftIn(BaseModel):
     actor: str = Field(min_length=1, max_length=80)
     approved_by: str = Field(min_length=1, max_length=80)
     dry_run: bool = False
+
+
+class RecordIn(BaseModel):
+    guild: str = Field(min_length=1, max_length=80)
+    record: dict
+    roster: list[str] = Field(max_length=5000)
+    actor: str = Field(min_length=1, max_length=80)
+
+
+class RecordRestoreIn(BaseModel):
+    guild: str = Field(min_length=1, max_length=80)
+    restore: list[dict] = Field(min_length=1, max_length=5000)
+    actor: str = Field(min_length=1, max_length=80)
 
 
 class RecalcIn(BaseModel):
@@ -163,6 +177,43 @@ def create_app(settings: Settings | None = None, store=None) -> FastAPI:
             code = str(exc)
             status = 404 if code in {"no_policy", "no_calc_store"} else 409 if code == "proof_diff" else 400
             raise HTTPException(status_code=status, detail=code) from exc
+
+    @app.get("/records/layout/{guild}", dependencies=[Depends(require_token)])
+    def records_layout(guild: str) -> dict:
+        """What a record screen needs: the groups (which week's tab), their shape and content, and the record fields
+        each one takes. Cell addresses are left out. Ids (`g1`...) follow the sheet's order in the current layout, so a
+        screen reads this list each time instead of remembering an id."""
+        try:
+            layout = record_layout.load(settings.work_dir, _safe_guild(guild))
+        except record_layout.LayoutError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        return {
+            "default_group": layout.get("default_group"),
+            "groups": [
+                {"id": g["id"], "shape": g["shape"], "content": g.get("content", ""), "tab_index": g["tab_index"], "tab": g["tab"],
+                 "rows": len(g["amounts"]), "fields": [w["field"] for w in g["writes"]], "has_total": bool(g.get("totals"))}
+                for g in layout.get("groups") or []
+            ],
+        }
+
+    @app.post("/records/calc", dependencies=[Depends(require_token)])
+    def records_calc(body: RecordIn) -> dict:
+        """One new record -> the guild's calc store (the layout says which cells) -> the engine recalculates -> the
+        shares the sheet's own formulas give. An unresolved record (no layout, group not chosen, a field the layout
+        does not know, a name off the roster) comes back with ok=false, writes nothing and gets no equal split.
+        After /policy/apply the shares use the new ratios: both go through the same calc store."""
+        return record_layout.apply(settings.work_dir, _safe_guild(body.guild), body.actor, body.record, body.roster)
+
+    @app.post("/records/restore", dependencies=[Depends(require_token)])
+    def records_restore(body: RecordRestoreIn) -> dict:
+        """Put back what a rejected record replaced (the `restore` list /records/calc returned)."""
+        try:
+            restored = record_layout.restore(settings.work_dir, _safe_guild(body.guild), body.actor, body.restore)
+        except CalcRuntimeError as exc:
+            raise HTTPException(status_code=404 if str(exc) == "no_calc_store" else 400, detail=str(exc)) from exc
+        except KeyError as exc:
+            raise HTTPException(status_code=400, detail="bad_restore") from exc
+        return {"ok": True, "restored": restored}
 
     @app.post("/recalc", dependencies=[Depends(require_token)])
     def recalc(body: RecalcIn) -> dict:
