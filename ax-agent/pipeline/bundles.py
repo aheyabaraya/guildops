@@ -115,6 +115,7 @@ def final_bundles(first: dict[str, dict], items: list[dict]) -> dict[str, dict]:
     """After classification: majority bundle of a tab's kept/combined items (money items count double)."""
     votes: dict[str, dict[str, int]] = {}
     features: dict[str, set] = {}
+    source_only = {item.get("tab") or "" for item in items if item.get("decision") == "keep" and item.get("slot") == "guild.source"}
     for item in items:
         bundle = item_bundle(item)
         tab = item.get("tab") or ""
@@ -129,6 +130,8 @@ def final_bundles(first: dict[str, dict], items: list[dict]) -> dict[str, dict]:
     for tab, info in first.items():
         tally = votes.get(tab) or {}
         final = max(sorted(tally), key=lambda key: tally[key]) if tally else info["bundle"]
+        if not tally and tab in source_only:
+            final = "members"  # the 원본 보기 screen lives under 길드관리; a name-based first guess must not park it elsewhere
         out[tab] = {
             "first": info["bundle"],
             "source": info["source"],
@@ -153,3 +156,39 @@ def bundle_reasons(doc: dict, tab_names: list[str]) -> list[str]:
             reasons.append("bundle_not_allowed")
             break
     return reasons
+
+
+def _header_signature(tab: dict) -> tuple:
+    """Top-row labels and width: tabs made from one template (a tab per date) share it. Empty = no usable headers."""
+    rows: dict[int, list[tuple[int, str]]] = {}
+    for cell in tab["cells"].values():
+        text = cell.get("cache")
+        if cell["row"] <= 5 and not cell.get("has_formula") and isinstance(text, str) and text.strip():
+            rows.setdefault(cell["row"], []).append((cell["col"], " ".join(text.split())))
+    for row in sorted(rows):
+        if len(rows[row]) >= 2:
+            return (int(tab["max_col"]), tuple(text for _col, text in sorted(rows[row])))
+    return ()
+
+
+def sibling_mismatches(items: list[dict], prepared: list[dict]) -> list[dict]:
+    """Tabs of the same shape that ended up in different places (slot or feature) need a person.
+
+    Returns [{"tabs": [tab index...], "places": n}] per group. A tab made from the same template as another
+    one is the same kind of record; the model flipping one of them (hit2: a sibling in participation, the rest in
+    original view) is not a judgment, it is noise.
+    """
+    place: dict[str, tuple] = {}
+    for item in items:
+        if item.get("type") == "tab" or str(item.get("id") or "").startswith("tab:"):
+            place[item.get("tab") or ""] = (item.get("decision"), item.get("slot"), item.get("feature"), item.get("part"))
+    groups: dict[tuple, list[tuple[int, str]]] = {}
+    for index, tab in enumerate(prepared, start=1):
+        signature = _header_signature(tab)
+        if signature and tab["name"] in place:
+            groups.setdefault(signature, []).append((index, tab["name"]))
+    out = []
+    for members in groups.values():
+        if len(members) >= 2 and len({place[name] for _i, name in members}) > 1:
+            out.append({"tabs": [i for i, _n in members], "places": len({place[name] for _i, name in members})})
+    return out

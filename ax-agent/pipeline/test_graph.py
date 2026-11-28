@@ -295,6 +295,30 @@ class GraphTest(unittest.TestCase):
         self.assertEqual(seen, graph_order())
 
 
+class BundleSourceTabsTest(unittest.TestCase):
+    def test_a_tab_kept_only_as_original_view_goes_to_the_guild_bundle_not_its_name_guess(self):
+        from pipeline.bundles import final_bundles
+
+        first = {
+            "판매 기록": {"bundle": "bank", "source": "name"},
+            "은행 입출금": {"bundle": "bank", "source": "name"},
+            "공지": {"bundle": "other", "source": "name"},
+        }
+        items = [
+            {"id": "tab:a", "tab": "판매 기록", "decision": "keep", "slot": "guild.source"},
+            {"id": "in:a", "tab": "판매 기록", "decision": "keep", "slot": "guild.source"},
+            {"id": "tab:b", "tab": "은행 입출금", "decision": "combine", "feature": "bank_ledger", "part": "result"},
+            {"id": "tab:c", "tab": "공지", "decision": "keep", "slot": "memo"},
+        ]
+        out = final_bundles(first, items)
+        self.assertEqual((out["판매 기록"]["final"], out["판매 기록"]["changed"]), ("members", True))
+        self.assertEqual((out["은행 입출금"]["final"], out["공지"]["final"]), ("bank", "other"))  # tabs with a real vote stay
+        # a tab with both an original-view block and a voting block follows the vote
+        mixed = final_bundles({"판매 기록": {"bundle": "bank", "source": "name"}},
+                              items[:2] + [{"id": "in:m", "tab": "판매 기록", "decision": "combine", "feature": "distribution", "part": "result"}])
+        self.assertEqual(mixed["판매 기록"]["final"], "bank")
+
+
 class IssueCatalogTest(unittest.TestCase):
     def test_every_kind_has_apply_message_retry(self):
         for kind, spec in CATALOG.items():

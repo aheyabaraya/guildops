@@ -333,6 +333,11 @@ def cmd_verify(guild: str, db_path: Path) -> tuple[int, str]:
         results = list_results(conn, def_id)
     finally:
         conn.close()
+    return verify_rows(definition, formulas, inputs, results)
+
+
+def verify_rows(definition: dict, formulas: list[dict], inputs: list[dict], results: list[dict]) -> tuple[int, str]:
+    """Chain check on rows in hand: stored results = a full engine recompute from exactly these rows."""
     prepared = reconstruct_prepared(definition, formulas, inputs)
     dialect = ((definition.get("workbook") or {}).get("dialect")) or "excel"
     recomputed = compute_workbook(prepared, dialect, compare_cache=False)

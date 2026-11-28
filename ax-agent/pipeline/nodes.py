@@ -694,6 +694,8 @@ def _stored_ratio_inputs(state: PipelineState, policy: dict) -> dict:
 
 def _propose_policy(state: PipelineState, binding: dict, definition: dict, new_issues: list[dict]) -> dict | None:
     """The guild's distribution policy as the sheet has it (proposal), proven equal to what was just stored."""
+    prior_path = policy_mod.current_path(state["work_dir"], state["guild"])
+    _memo(state)["prior_policy"] = json.loads(prior_path.read_text(encoding="utf-8")) if prior_path.is_file() else None
     policy = policy_mod.extract_policy(definition, binding, _prepared(state), guild=state["guild"], game=state["game"])
     policy["proof"] = policy_mod.prove_default(policy, _stored_ratio_inputs(state, policy))
     bad = policy_mod.policy_reasons(policy)
@@ -724,8 +726,11 @@ def _publish_policy(state: PipelineState, policy: dict, artifacts: dict) -> dict
         policy_mod.PARAM_BY_ROLE[r["role"]]: r["value"] for r in policy["ratios"] if r.get("adjustable") and r["role"] in policy_mod.PARAM_BY_ROLE
     } or policy["params"]
     out = _run_dir(state) / "distribution_policy.json"
+    current = policy_mod.current_path(state["work_dir"], state["guild"])
+    policy_mod.save(current, policy)
+    if policy_mod.reapply_lifts(state["work_dir"], state["guild"], _memo(state).get("prior_policy")):
+        policy = json.loads(current.read_text(encoding="utf-8"))  # the numbers a person approved lifting are inputs again
     policy_mod.save(out, policy)
-    policy_mod.save(policy_mod.current_path(state["work_dir"], state["guild"]), policy)
     artifacts["distribution_policy"] = {"path": str(out), "sha256": sha256_file(out)}
     return {
         "method": policy["method"],
@@ -771,6 +776,10 @@ def judge_result(state: PipelineState) -> dict:
         if reasons:
             raise NodeStop("artifact_rejected", f"confirmed_binding:{reasons[0]}")
         confirmed_ok = not any(item.get("decision") == "unresolved" for item in confirmed.get("items") or [])
+        for group in bundle_mod.sibling_mismatches(confirmed.get("items") or [], _prepared(state)):
+            new_issues.append(
+                issue_mod.make_issue("sibling_slot_mismatch", "judge_result", tab_index=group["tabs"][0], count=len(group["tabs"]))
+            )
     return {"verify_pass": verify_pass, "confirmed_ok": confirmed_ok, "issues": new_issues}
 
 
@@ -799,7 +808,7 @@ def handoff(state: PipelineState) -> dict:
         status = "unchanged" if state.get("verify_pass") else "needs_review"
         artifacts.update(_write_guide(state, status, rows))
         return {"artifacts": artifacts, "issues": rows, "status": status}
-    classified = not any(row["kind"] == "classification_failed" for row in rows)  # a person re-runs the model step first
+    classified = not any(row["kind"] in {"classification_failed", "sibling_slot_mismatch"} for row in rows)  # a person decides first
     confirmed = bool(state.get("confirmed_hash")) and state.get("verify_pass") and state.get("confirmed_ok") and classified
     status = "confirmed" if confirmed else "needs_review"
     artifacts.update(_write_guide(state, status, rows))

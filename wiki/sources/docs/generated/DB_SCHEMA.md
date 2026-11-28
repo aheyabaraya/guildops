@@ -4,7 +4,7 @@
 
 대상: Supabase 프로젝트 `ax-guildops`의 스키마 `guildops_v07`. `product/db/v07/*.sql`을 번호 순서로 읽은 **최종 상태**다(뒤 파일의 `alter`·`create or replace`가 앞을 덮는다). 저장소 SQL 기준이며 원격 적용 여부는 `STATUS.md`. 로컬 SQLite(`schema/draft`, `var/calc.sqlite`)와 public 표는 여기 없다. 설명은 `wiki/sources/docs/ARCHITECTURE.md`, `wiki/sources/docs/DB_TENANCY_v0.7.md`.
 
-표 53개 · 함수 75개(앱 역할 실행 54개) · 트리거 8개
+표 54개 · 함수 83개(앱 역할 실행 54개) · 트리거 8개
 
 ## 한눈에
 
@@ -21,7 +21,7 @@ flowchart LR
   d6["<b>시트 넣기·계산</b> · 표 8<br/><small>calc_definitions, calc_formulas, calc_input_log, calc_inputs 외 4</small>"]
   d7["<b>읽기 모델</b> · 표 5<br/><small>rm_character_bank, rm_character_day, rm_character_power, rm_guild_day 외 1</small>"]
   d8["<b>감사·사용량·검토</b> · 표 3<br/><small>audit_events, model_usage_logs, validation_issues</small>"]
-  d9["<b>기타</b> · 표 7<br/><small>calc_rules, distribution_policy_versions, ingest_issues, ingest_jobs 외 3</small>"]
+  d9["<b>기타</b> · 표 8<br/><small>calc_rules, distribution_policy_versions, ingest_files, ingest_issues 외 4</small>"]
   d0 -->|10| d1
   d0 -->|4| d2
   d0 -->|19| d3
@@ -30,7 +30,7 @@ flowchart LR
   d0 -->|2| d6
   d0 -->|2| d7
   d0 -->|5| d8
-  d0 -->|8| d9
+  d0 -->|9| d9
   d1 -->|2| d2
   d1 -->|6| d3
   d1 -->|2| d4
@@ -86,6 +86,7 @@ erDiagram
   games ||--o{ game_item_categories : "game_id"
   guilds ||--o{ guild_policies : "guild_id"
   games ||--o{ guilds : "game_id"
+  guilds ||--o{ ingest_files : "guild_id"
   guilds ||--o{ ingest_issues : "guild_id"
   ingest_jobs ||--o{ ingest_issues : "guild_id_job_id"
   guilds ||--o{ ingest_jobs : "guild_id"
@@ -1009,6 +1010,21 @@ RLS · 처음 `029`
 
 정책: no_direct_rows (all → guildops_app)
 
+### `ingest_files`
+
+RLS · 처음 `030`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | uuid |  |  |
+| `guild_id` | uuid | guilds |  |
+| `sha256` | text |  |  |
+| `size_bytes` | integer |  |  |
+| `bytes` | bytea |  |  |
+| `uploaded_by` | text |  |  |
+| `uploaded_at` | timestamptz |  |  |
+| `delete_after` | timestamptz |  |  |
+
 ### `ingest_issues`
 
 RLS · 처음 `027`
@@ -1054,6 +1070,7 @@ RLS · 처음 `027`
 | `rerun_of` | uuid | ingest_jobs |  |
 | `created_at` | timestamptz |  |  |
 | `updated_at` | timestamptz |  |  |
+| `attempts` | integer |  | `030` |
 
 정책: operator_approver_all (all → guildops_app)
 
@@ -1152,6 +1169,14 @@ RLS · 처음 `029`
 | `face_read` | p_token_hash bytea, p_guild text, p_area text, p_tab text, p_period text, p_today date | jsonb | invoker | ○ | `029` |
 | `find_session` | p_token_hash bytea | table | definer | ○ | `019` |
 | `guild_uuid` | p_ref text | uuid | definer | ○ | `015` |
+| `ingest_claim_job` | p_worker text | table | definer |  | `030` |
+| `ingest_files_expire` | — | integer | definer |  | `030` |
+| `ingest_job_file` | p_job uuid | table | definer |  | `030` |
+| `ingest_job_finish` | p_job uuid, p_status text, p_run_id text, p_workbook_sha256 text, p_confirmed_hash text, p_summary jsonb, p_issues jsonb | void | definer |  | `030` |
+| `ingest_job_read` | p_job uuid | jsonb | definer |  | `030` |
+| `ingest_job_rerun` | p_job uuid, p_requested_by text | uuid | definer |  | `030` |
+| `ingest_job_step` | p_job uuid, p_step text | void | definer |  | `030` |
+| `ingest_requeue_stale` | p_minutes integer | integer | definer |  | `030` |
 | `insert_invite` | p_guild_id uuid, p_created_by uuid, p_code_hash bytea, p_role text, p_expires_at timestamptz, p_character_id uuid | void | definer | ○ | `019` |
 | `insert_session` | p_user_id uuid, p_token_hash bytea, p_provider text, p_expires_at timestamptz | table | definer |  | `005` |
 | `intake_commit` | p_intake uuid, p_actor uuid | void | invoker | ○ | `011` |

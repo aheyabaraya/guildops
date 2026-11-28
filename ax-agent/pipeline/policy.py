@@ -18,7 +18,7 @@ import json
 import re
 from pathlib import Path
 
-from product.service.formula.parser import BinOp, Call, Number, Ref, UnaryOp, collect_refs, walk
+from product.service.formula.parser import Ref, collect_refs
 from product.service.formula.values import a1
 from product.service.formula.workbook import cell_family_map, formula_graph
 
@@ -78,24 +78,11 @@ def role_of(label: str) -> str:
     return "other"
 
 
-def _mul_literals(node) -> list[float]:
-    """Numbers multiplied directly into the formula's main product chain (through TRUNC/ROUND wrappers)."""
-    while isinstance(node, Call) and node.name.upper() in {"TRUNC", "ROUNDDOWN", "ROUND", "ROUNDUP", "INT", "FLOOR"} and node.args:
-        node = node.args[0]
-    if isinstance(node, UnaryOp):
-        node = node.expr
-    out: list[float] = []
+def _mul_literals(ast) -> list[float]:
+    """Numbers multiplied directly into the formula's main product (the order `calc_lift` lifts them in)."""
+    from product.service.calc_lift import literal_nodes
 
-    def flat(n):
-        if isinstance(n, BinOp) and n.op == "*":
-            flat(n.left)
-            flat(n.right)
-        elif isinstance(n, Number):
-            out.append(float(n.value))
-
-    if isinstance(node, BinOp) and node.op == "*":
-        flat(node)
-    return out
+    return [float(n.value) for n in literal_nodes(ast)]
 
 
 def text_ratio_hints(tab: dict, limit_rows: int = 15) -> list[dict]:
@@ -193,6 +180,7 @@ def extract_policy(definition: dict, binding: dict, prepared: list[dict], *, gui
                     "pct": round(value * 100, 6),
                     "source": {"kind": "input_cell", "tab_index": positions[cell[0]], "cell": a1(cell[1], cell[2])},
                     "adjustable": True,
+                    "group": "weights",
                     "readers": readers.get(cell, 0),
                 }
             )
@@ -217,6 +205,7 @@ def extract_policy(definition: dict, binding: dict, prepared: list[dict], *, gui
                     "pct": None,
                     "source": {"kind": "formula_literal", "tab_index": positions[key[0]], "cell": a1(key[1], key[2]), "family": fam, "position": pos},
                     "adjustable": False,
+                    "group": "factors",
                     "reason": "needs_lift",
                 }
             )
@@ -304,6 +293,7 @@ def template_policy(basis: dict, *, guild: str = "", game: str = "") -> dict:
             "pct": round(params[PARAM_BY_ROLE[role]] * 100, 6),
             "source": {"kind": "template", "tab_index": None, "cell": None},
             "adjustable": True,
+            "group": "weights",
             "readers": 0,
         }
         for n, role in enumerate(("participation", "power"), start=1)
@@ -355,15 +345,21 @@ def policy_reasons(policy: dict) -> list[str]:
         src = ratio.get("source") or {}
         if src.get("kind") not in {"input_cell", "formula_literal", "template"}:
             reasons.append("source")
+        if ratio.get("group") not in {"weights", "factors"}:
+            reasons.append("group")
         if ratio.get("adjustable"):
             adjustable.append(ratio)
-            if not isinstance(ratio.get("value"), (int, float)) or not 0 <= ratio["value"] <= 1:
+            ok_range = 0 <= ratio.get("value", -1) <= 1 if ratio.get("group") == "weights" else ratio.get("value", 0) > 0
+            if not isinstance(ratio.get("value"), (int, float)) or not ok_range:
                 reasons.append("value")
+            if ratio.get("source", {}).get("kind") == "input_cell" and ratio.get("lifted") and not ratio.get("lifted_by"):
+                reasons.append("lift_without_approval")
         elif ratio.get("reason") != "needs_lift":
             reasons.append("not_adjustable_reason")
         if len(str(ratio.get("label") or "")) > LABEL_MAX or "\n" in str(ratio.get("label") or ""):
             reasons.append("label")
-    if adjustable and abs(sum(r["value"] for r in adjustable) - 1.0) > 1e-6:
+    weights = [r for r in adjustable if r.get("group") == "weights"]
+    if weights and abs(sum(r["value"] for r in weights) - 1.0) > 1e-6:
         reasons.append("weights_sum")
     if policy.get("params"):
         if any(k not in {"w_participation", "w_power"} for k in policy["params"]):
@@ -378,18 +374,26 @@ class PolicyError(Exception):
 
 
 def validate_adjustment(policy: dict, changes: dict[str, float]) -> dict[str, float]:
-    """Operator changes {ratio key: percent}. Only adjustable ratios, each 0-100, the group summing to 100."""
+    """Operator changes {ratio key: percent} -> new values. Only adjustable ratios. Weights: each 0-100 and the
+    group summing to 100. Factors (a lifted number such as x1.6 = 160%): above 0 and at most 100000."""
     adjustable = {r["key"]: r for r in policy.get("ratios") or [] if r.get("adjustable")}
     if not changes:
         raise PolicyError("no_change")
-    merged = {key: float(r["pct"]) for key, r in adjustable.items()}
+    merged = {key: float(r["value"]) * 100 for key, r in adjustable.items()}
     for key, pct in changes.items():
-        if key not in adjustable:
+        ratio = adjustable.get(key)
+        if ratio is None:
             raise PolicyError("not_adjustable")
-        if not isinstance(pct, (int, float)) or isinstance(pct, bool) or not 0 <= float(pct) <= 100:
+        if not isinstance(pct, (int, float)) or isinstance(pct, bool):
+            raise PolicyError("bad_percent")
+        if ratio.get("group") == "factors":
+            if not 0 < float(pct) <= 100000:
+                raise PolicyError("bad_percent")
+        elif not 0 <= float(pct) <= 100:
             raise PolicyError("bad_percent")
         merged[key] = float(pct)
-    if abs(sum(merged.values()) - 100.0) > 1e-6:
+    weights = [k for k, r in adjustable.items() if r.get("group") == "weights"]
+    if weights and abs(sum(merged[k] for k in weights) - 100.0) > 1e-6:
         raise PolicyError("pct_not_100")
     return {key: merged[key] / 100.0 for key in adjustable}
 
@@ -450,7 +454,9 @@ def apply_adjustment(work_dir, guild: str, changes: dict[str, float], actor: str
                 recomputed += int(text.split()[1])
         ratio["value"], ratio["pct"] = value, round(value * 100, 6)
         changed.append(ratio["key"])
-    policy["params"] = {PARAM_BY_ROLE[r["role"]]: r["value"] for r in policy["ratios"] if r.get("adjustable") and r["role"] in PARAM_BY_ROLE} or policy["params"]
+    policy["params"] = {
+        PARAM_BY_ROLE[r["role"]]: r["value"] for r in policy["ratios"] if r.get("adjustable") and r.get("group") == "weights" and r["role"] in PARAM_BY_ROLE
+    } or policy["params"]
     policy["origin"] = policy.get("origin") or "sheet"
     policy["adjusted_by"] = actor
     verify_pass = True
@@ -459,3 +465,92 @@ def apply_adjustment(work_dir, guild: str, changes: dict[str, float], actor: str
         verify_pass = code == 0
     save(path, policy)
     return {"changed": changed, "recomputed": recomputed, "verify_pass": verify_pass}
+
+
+def apply_lift(work_dir, guild: str, keys: list[str], actor: str, approved_by: str, *, dry_run: bool = False) -> dict:
+    """Approved: give the numbers written inside formulas their own input cells so they can be adjusted.
+
+    A person proposes (the policy lists them as `needs_lift`), a different person approves (`approved_by`), the
+    chain check must stay at 0 differences or nothing is written. AI never lifts. Afterwards the ratios are
+    `adjustable` factors with `lifted_by` and the usual adjustment path works on them.
+    """
+    from product.service.calc_lift import cmd_lift
+    from product.service.calc_runtime import CalcRuntimeError
+
+    path = current_path(work_dir, guild)
+    if not path.is_file():
+        raise PolicyError("no_policy")
+    policy = json.loads(path.read_text(encoding="utf-8"))
+    by_key = {r["key"]: r for r in policy.get("ratios") or []}
+    if not keys:
+        raise PolicyError("no_change")
+    targets = []
+    for key in keys:
+        ratio = by_key.get(key)
+        if ratio is None or ratio["source"].get("kind") != "formula_literal" or ratio.get("adjustable"):
+            raise PolicyError("not_liftable")
+        targets.append({"family": ratio["source"]["family"], "position": ratio["source"]["position"]})
+    db = Path(work_dir) / guild / "calc.sqlite"
+    if not db.is_file():
+        raise PolicyError("no_calc_store")
+    try:
+        out = cmd_lift(guild, db, targets, actor=actor, approved_by=approved_by, dry_run=dry_run)
+    except CalcRuntimeError as exc:
+        raise PolicyError(str(exc)) from exc
+    if not dry_run:
+        done_by = {(d["family"], d["position"]): d for d in out["lifted"]}
+        for key in keys:
+            ratio = by_key[key]
+            done = done_by[(ratio["source"]["family"], ratio["source"]["position"])]
+            tab_index = ratio["source"]["tab_index"]
+            ratio["source"] = {
+                "kind": "input_cell", "tab_index": tab_index, "cell": done["cell"],
+                "family": done["family"], "position": done["position"], "lifted": True,
+            }
+            ratio.pop("reason", None)
+            ratio.update(
+                adjustable=True, lifted=True, lifted_by={"actor": actor, "approved_by": approved_by},
+                pct=round(done["value"] * 100, 6), sheet_value=done["value"],
+            )
+        policy["lifted_count"] = sum(1 for r in policy["ratios"] if r.get("lifted"))
+        save(path, policy)
+    done_by = {(d["family"], d["position"]): d for d in out["lifted"]}
+    return {
+        "dry_run": dry_run,
+        "lifted": [{"key": k, **done_by[(by_key[k]["source"]["family"], by_key[k]["source"]["position"])]} for k in keys],
+        "proof": out["proof"],
+    }
+
+
+def lifted_of(policy: dict | None) -> list[dict]:
+    return [r for r in (policy or {}).get("ratios") or [] if r.get("lifted")]
+
+
+def reapply_lifts(work_dir, guild: str, prior: dict | None) -> list[str]:
+    """A re-upload brings the numbers back inside the formulas. Lift again what a person approved before, when
+    the sheet still has the same number at the same place (family, position), and keep the service value.
+    The new policy must already be saved as the current file. Returns the keys re-lifted."""
+    old = {(r["source"].get("family"), r["source"].get("position")): r for r in lifted_of(prior)}
+    if not old:
+        return []
+    path = current_path(work_dir, guild)
+    policy = json.loads(path.read_text(encoding="utf-8"))
+    match = {}
+    for ratio in policy.get("ratios") or []:
+        src = ratio.get("source") or {}
+        prev = old.get((src.get("family"), src.get("position")))
+        if prev is not None and src.get("kind") == "formula_literal" and not ratio.get("adjustable") and abs(float(ratio["value"]) - float(prev["sheet_value"])) <= SUM_TOLERANCE:
+            match[ratio["key"]] = prev
+    if not match:
+        return []
+    by = {(p["lifted_by"]["actor"], p["lifted_by"]["approved_by"]) for p in match.values()}
+    done: list[str] = []
+    for actor, approver in sorted(by):
+        keys = [k for k, p in match.items() if (p["lifted_by"]["actor"], p["lifted_by"]["approved_by"]) == (actor, approver)]
+        apply_lift(work_dir, guild, keys, actor, approver)
+        done += keys
+    for key in done:
+        prev = match[key]
+        if abs(float(prev["value"]) - float(prev["sheet_value"])) > SUM_TOLERANCE:
+            apply_adjustment(work_dir, guild, {key: float(prev["value"]) * 100}, prev["lifted_by"]["actor"])
+    return done

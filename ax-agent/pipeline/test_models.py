@@ -467,6 +467,43 @@ class ModelRunnerTest(unittest.TestCase):
         run_pipeline(self.request(book, guild="synth-guild-c", fresh_classify=True))
         self.assertEqual(client.kinds.count("triage"), 2)
 
+    def sale_log_book(self, path: Path) -> Path:
+        """Three tabs made from one template (a tab per date) with no formulas."""
+        tabs = []
+        for day in (1, 2, 3):
+            rows = [{"r": "A1", "t": "str", "v": "아이템명"}, {"r": "B1", "t": "str", "v": "획득자"}, {"r": "C1", "t": "str", "v": "구매자"}, {"r": "D1", "t": "str", "v": "비용"}]
+            for i in range(2, 4):
+                rows += [{"r": f"A{i}", "t": "str", "v": f"합성아이템{i}"}, {"r": f"B{i}", "t": "str", "v": "합성갑"}, {"r": f"C{i}", "t": "str", "v": "합성을"}, {"r": f"D{i}", "v": str(i * 10)}]
+            tabs.append({"name": f"Synth판매일{day}", "cells": rows})
+        write_xlsx(path, tabs)
+        return path
+
+    def sibling_responder(self, odd_one_out: bool):
+        def responder(prompt, kind):
+            if kind != "triage":
+                return {"items": []}
+            _head, _sep, tail = prompt.partition(PROMPT_SEPARATOR)
+            items = []
+            for item in json.loads(tail):
+                label = item.get("tab") or ""
+                slot = "guild.participation" if odd_one_out and label.endswith("3") else "guild.source"
+                items.append({"id": item["id"], "decision": "keep", "slot": slot, "feature": None, "part": None, "reason": "model"})
+            return {"items": items}
+
+        return responder
+
+    def test_same_shaped_tabs_in_different_places_go_to_a_person(self):
+        book = self.sale_log_book(self.dir / "s.xlsx")
+        models.CLIENT_OVERRIDE["client"] = FakeClient(responder=self.sibling_responder(odd_one_out=True))
+        flipped = run_pipeline(self.request(book))
+        self.assertEqual(flipped["status"], "needs_review", flipped["issue_summary"])
+        rows = [r for r in flipped["issues"] if r["kind"] == "sibling_slot_mismatch"]
+        self.assertEqual([(r["severity"], r["count"], r["tab_index"]) for r in rows], [("block", 3, 1)])
+        models.CLIENT_OVERRIDE["client"] = FakeClient(responder=self.sibling_responder(odd_one_out=False))
+        same = run_pipeline(self.request(book, guild="synth-guild-b", fresh_classify=True))  # no cached flipped answer
+        self.assertEqual(same["status"], "confirmed", same["issue_summary"])
+        self.assertNotIn("sibling_slot_mismatch", same["issue_summary"]["by_kind"])
+
     def test_bundles_run_in_parallel_groups_and_map_features(self):
         write_xlsx(self.dir / "multi.xlsx", [
             {"name": "길드원 명단", "cells": [{"r": "A1", "t": "str", "v": "이름"}, {"r": "A2", "t": "str", "v": "SYNTH"}]},
