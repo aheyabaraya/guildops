@@ -35,6 +35,16 @@ from product.service.test_sheet_inventory import write_xlsx  # noqa: E402
 GUILD = "synth-policy"
 
 
+def rate_book(path: Path) -> Path:
+    """No weight cells: the ratios are numbers inside a filled-down formula (x1.6 x0.7) and one more family (x0.5)."""
+    cells = [{"r": "A1", "t": "str", "v": "합성 분배표"}, {"r": "F6", "t": "str", "v": "단가"}, {"r": "G6", "t": "str", "v": "몫"}, {"r": "H6", "t": "str", "v": "보너스"}]
+    for i, price in enumerate([10, 20, 30]):
+        row = 7 + i
+        cells += [{"r": f"F{row}", "v": str(price)}, {"r": f"G{row}", "f": f"F{row}*1.6*0.7", "v": repr(price * 1.6 * 0.7)}, {"r": f"H{row}", "f": f"F{row}*0.5", "v": repr(price * 0.5)}]
+    write_xlsx(path, [{"name": "Synth분배", "cells": cells}])
+    return path
+
+
 def split_book(path: Path, *, power_label: str = "전투력 비율", part_label: str = "참여 비율", note: str = "안내: 전투력 60 / 참여 40") -> Path:
     cells = [{"r": "A1", "t": "str", "v": "합성 분배표"}]
     cells += [{"r": "A2", "t": "str", "v": power_label}, {"r": "B2", "v": "0.5"}]
@@ -206,6 +216,66 @@ class PolicyTest(unittest.TestCase):
         lost["features"] = {"bank_ledger": lost["features"].pop("distribution")}
         gone = extract_policy(definition, lost, prepared, guild=GUILD)
         self.assertEqual(([u["reason"] for u in gone["unresolved"]], gone["origin"], gone["ratios"]), (["no_distribution_found"], "sheet", []))
+
+    def test_lifting_numbers_out_of_formulas_needs_a_different_approver_and_keeps_the_proof(self):
+        self.run_book(rate_book(self.dir / "r.xlsx"), guild="synth-rate")
+        before = self.results("synth-rate")
+        pol = self.policy("synth-rate")
+        literals = [r for r in pol["ratios"] if not r["adjustable"]]
+        self.assertEqual([r["value"] for r in literals], [1.6, 0.7, 0.5])
+        keys = [r["key"] for r in literals]
+        work = self.dir / "work"
+        with self.assertRaises(policy_mod.PolicyError) as same:
+            policy_mod.apply_lift(work, "synth-rate", keys, "operator-1", "operator-1")
+        self.assertEqual(str(same.exception), "approver_must_differ")
+        dry = policy_mod.apply_lift(work, "synth-rate", keys, "operator-1", "approver-1", dry_run=True)
+        self.assertEqual((dry["dry_run"], dry["proof"]["pass"]), (True, True))
+        self.assertTrue(all(not r["adjustable"] for r in self.policy("synth-rate")["ratios"]))  # a dry run changes nothing
+        done = policy_mod.apply_lift(work, "synth-rate", keys, "operator-1", "approver-1")
+        self.assertEqual(sorted(d["family"] + str(d["position"]) for d in done["lifted"]), ["f11", "f12", "f21"])
+        self.assertEqual(self.results("synth-rate"), before)  # same numbers, now read from input cells
+        after = self.policy("synth-rate")
+        self.assertEqual(policy_mod.policy_reasons(after), [])
+        lifted = [r for r in after["ratios"] if r.get("lifted")]
+        self.assertTrue(all(r["adjustable"] and r["source"]["kind"] == "input_cell" and r["lifted_by"]["approved_by"] == "approver-1" for r in lifted))
+        self.assertEqual(cmd_verify("synth-rate", work / "synth-rate" / "calc.sqlite")[0], 0)
+        # now adjustable like any ratio: x1.6 -> 200%
+        out = policy_mod.apply_adjustment(work, "synth-rate", {lifted[0]["key"]: 200.0}, "operator-1")
+        self.assertEqual((out["verify_pass"], out["recomputed"] > 0), (True, True))
+        self.assertNotEqual(self.results("synth-rate"), before)
+        policy_mod.apply_adjustment(work, "synth-rate", {lifted[0]["key"]: 160.0}, "operator-1")
+        self.assertEqual(self.results("synth-rate"), before)
+
+    def test_a_reupload_lifts_the_same_numbers_again_and_keeps_the_service_value(self):
+        work = self.dir / "work"
+        self.run_book(rate_book(self.dir / "r.xlsx"), guild="synth-rate")
+        keys = [r["key"] for r in self.policy("synth-rate")["ratios"] if not r["adjustable"]]
+        policy_mod.apply_lift(work, "synth-rate", keys, "operator-1", "approver-1")
+        policy_mod.apply_adjustment(work, "synth-rate", {keys[0]: 200.0}, "operator-1")
+        adjusted = self.results("synth-rate")
+        changed = rate_book(self.dir / "r2.xlsx")
+        write_xlsx(changed, [{"name": "Synth분배", "cells": [
+            {"r": "A1", "t": "str", "v": "다시 올린 분배표"}, {"r": "F6", "t": "str", "v": "단가"}, {"r": "G6", "t": "str", "v": "몫"}, {"r": "H6", "t": "str", "v": "보너스"},
+            *[c for i, price in enumerate([10, 20, 30]) for c in (
+                {"r": f"F{7 + i}", "v": str(price)}, {"r": f"G{7 + i}", "f": f"F{7 + i}*1.6*0.7", "v": repr(price * 1.6 * 0.7)}, {"r": f"H{7 + i}", "f": f"F{7 + i}*0.5", "v": repr(price * 0.5)})]]}])
+        self.run_book(changed, guild="synth-rate")
+        again = self.policy("synth-rate")
+        self.assertEqual(sorted(r["key"] for r in again["ratios"] if r.get("lifted")), sorted(keys))
+        self.assertEqual(self.results("synth-rate"), adjusted)  # the operator's 200% survived the re-upload
+        self.assertEqual(policy_mod.policy_reasons(again), [])
+
+    def test_bad_lifts_are_refused(self):
+        self.run_book(rate_book(self.dir / "r.xlsx"), guild="synth-rate")
+        work = self.dir / "work"
+        for keys, code in (([], "no_change"), (["w9"], "not_liftable")):
+            with self.assertRaises(policy_mod.PolicyError) as caught:
+                policy_mod.apply_lift(work, "synth-rate", keys, "operator-1", "approver-1")
+            self.assertEqual(str(caught.exception), code)
+        k = self.policy("synth-rate")["ratios"][0]["key"]
+        policy_mod.apply_lift(work, "synth-rate", [k], "operator-1", "approver-1")
+        with self.assertRaises(policy_mod.PolicyError) as again:
+            policy_mod.apply_lift(work, "synth-rate", [k], "operator-1", "approver-1")
+        self.assertEqual(str(again.exception), "not_liftable")  # already lifted
 
     def test_no_ratio_in_a_sheet_is_not_silent(self):
         write_xlsx(

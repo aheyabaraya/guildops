@@ -694,6 +694,8 @@ def _stored_ratio_inputs(state: PipelineState, policy: dict) -> dict:
 
 def _propose_policy(state: PipelineState, binding: dict, definition: dict, new_issues: list[dict]) -> dict | None:
     """The guild's distribution policy as the sheet has it (proposal), proven equal to what was just stored."""
+    prior_path = policy_mod.current_path(state["work_dir"], state["guild"])
+    _memo(state)["prior_policy"] = json.loads(prior_path.read_text(encoding="utf-8")) if prior_path.is_file() else None
     policy = policy_mod.extract_policy(definition, binding, _prepared(state), guild=state["guild"], game=state["game"])
     policy["proof"] = policy_mod.prove_default(policy, _stored_ratio_inputs(state, policy))
     bad = policy_mod.policy_reasons(policy)
@@ -724,8 +726,11 @@ def _publish_policy(state: PipelineState, policy: dict, artifacts: dict) -> dict
         policy_mod.PARAM_BY_ROLE[r["role"]]: r["value"] for r in policy["ratios"] if r.get("adjustable") and r["role"] in policy_mod.PARAM_BY_ROLE
     } or policy["params"]
     out = _run_dir(state) / "distribution_policy.json"
+    current = policy_mod.current_path(state["work_dir"], state["guild"])
+    policy_mod.save(current, policy)
+    if policy_mod.reapply_lifts(state["work_dir"], state["guild"], _memo(state).get("prior_policy")):
+        policy = json.loads(current.read_text(encoding="utf-8"))  # the numbers a person approved lifting are inputs again
     policy_mod.save(out, policy)
-    policy_mod.save(policy_mod.current_path(state["work_dir"], state["guild"]), policy)
     artifacts["distribution_policy"] = {"path": str(out), "sha256": sha256_file(out)}
     return {
         "method": policy["method"],
