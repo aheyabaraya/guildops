@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ax-agent 흐름 발표</title>
+<meta name="description" content="시트 한 개가 아홉 노드를 지나 서비스 계획·계산 규칙·DB·화면으로 가는 과정과 2026-11-28 실제 모델 시험 결과. 실제 이름·금액·셀 값 없음.">
+<style>
+:root{
+  --bg:#f6f4ef; --panel:#ffffff; --ink:#1c1b19; --muted:#6a665e; --line:#dcd7cb;
+  --accent:#2b5fd9; --accent-soft:#e3ebfb; --ok:#1f7a4d; --ok-soft:#dff1e7; --warn:#a15c00; --warn-soft:#fbeed6;
+  --model:#7a3fb5; --model-soft:#eee3f8; --code:#f0ede4;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#15161a; --panel:#1e2026; --ink:#ecebe6; --muted:#9b978c; --line:#33353d;
+    --accent:#7aa2ff; --accent-soft:#232c45; --ok:#5fd09a; --ok-soft:#1b3328; --warn:#f0b35a; --warn-soft:#3b2d14;
+    --model:#c39bf0; --model-soft:#2d2240; --code:#262830;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#15161a; --panel:#1e2026; --ink:#ecebe6; --muted:#9b978c; --line:#33353d;
+  --accent:#7aa2ff; --accent-soft:#232c45; --ok:#5fd09a; --ok-soft:#1b3328; --warn:#f0b35a; --warn-soft:#3b2d14;
+  --model:#c39bf0; --model-soft:#2d2240; --code:#262830;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",system-ui,sans-serif;line-height:1.55}
+.deck{height:100%;display:flex;flex-direction:column}
+header.bar{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+header.bar strong{color:var(--ink)}
+.progress{flex:1;height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;min-height:36px}
+button:hover{border-color:var(--accent)}
+main{flex:1;overflow:auto;padding:24px 16px 16px}
+.slide{display:none;max-width:1040px;margin:0 auto}
+.slide.on{display:block}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.2;margin:0 0 12px}
+h2{font-size:clamp(22px,3.4vw,30px);margin:0 0 6px;line-height:1.25}
+.kicker{font-size:13px;color:var(--accent);font-weight:600;letter-spacing:.02em;margin-bottom:6px}
+.lead{font-size:clamp(16px,2vw,19px);color:var(--ink);margin:6px 0 18px;max-width:46em}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card h3{margin:0 0 6px;font-size:15px}
+.card p{margin:4px 0;font-size:14.5px}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent);margin-right:6px}
+.tag.m{background:var(--model-soft);color:var(--model)}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}
+.tag.w{background:var(--warn-soft);color:var(--warn)}
+table{border-collapse:collapse;width:100%;font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+.tablewrap{overflow-x:auto}
+pre,code{font-family:ui-monospace,SFMT,Menlo,Consolas,monospace;font-size:12.5px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;overflow-x:auto;white-space:pre-wrap}
+code{background:var(--code);padding:1px 5px;border-radius:5px}
+.io{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:700px){.io{grid-template-columns:1fr}}
+.io .card h3 span{font-weight:400;color:var(--muted)}
+ul{margin:6px 0;padding-left:20px}li{margin:3px 0;font-size:14.5px}
+.note{font-size:13px;color:var(--muted);margin-top:10px}
+svg{max-width:100%;height:auto}
+svg text{fill:var(--ink);font-family:inherit}
+footer.nav{display:flex;gap:8px;justify-content:space-between;align-items:center;padding:10px 16px;border-top:1px solid var(--line)}
+footer.nav .hint{font-size:12.5px;color:var(--muted)}
+.big{font-size:clamp(28px,6vw,52px);font-weight:700;font-variant-numeric:tabular-nums}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:10px 0}
+.kpi .card{text-align:center}
+.kpi .card .lab{font-size:12.5px;color:var(--muted)}
+@media print{
+  header.bar,footer.nav{display:none}
+  main{overflow:visible;padding:0}
+  .slide{display:block!important;page-break-after:always;padding:12mm}
+}
+</style>
+</head>
+<body>
+<div class="deck">
+<header class="bar">
+  <strong>ax-agent 흐름</strong>
+  <span id="pos">1 / 1</span>
+  <div class="progress"><i id="bar"></i></div>
+  <button id="theme" type="button" aria-label="밝게/어둡게 바꾸기">테마</button>
+</header>
+<main id="stage">
+
+<!-- 1 -->
+<section class="slide" data-title="표지">
+  <div class="kicker">GuildOps · AX 에이전트 · 2026-11-28 시험 기록</div>
+  <h1>시트 한 개가 서비스가 되기까지</h1>
+  <p class="lead">총무가 쓰던 구글 시트를 올리면, ax-agent가 아홉 단계를 한 번에 돌려 “무엇을 DB에 넣을지”를 정하고, 증명한 것만 저장합니다. 이 자료는 그 흐름과 오늘 실제로 모델을 새로 불러 돌린 결과를 보여 줍니다.</p>
+  <div class="cols">
+    <div class="card"><h3>보여 주는 것</h3><ul><li>입력(시트)에서 출력(서비스 계획·DB 줄·화면)까지 아홉 노드</li><li>세 길드 실제 시험의 개수·상태·비용·시간</li><li>로드나인 칸 수가 왜 많이 남았는지와 줄인 결과</li></ul></div>
+    <div class="card"><h3>보여 주지 않는 것</h3><ul><li>실제 길드·캐릭터 이름, 금액, 셀 값(전부 개수와 모양으로만)</li><li>예시는 모두 합성 값</li></ul></div>
+    <div class="card"><h3>넘기는 법</h3><p>← → 키, 스페이스, 아래 버튼. 인쇄하면 한 장에 한 쪽.</p></div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="slide" data-title="한 장 요약">
+  <div class="kicker">한 장 요약</div>
+  <h2>세 길드 모두 확정, 증명 차이 0</h2>
+  <p class="lead">로컬 <code>claude -p</code> Sonnet 5.5로 캐시 없이 새로 불렀습니다. 확정 기능이 쓰는 칸만 저장하고, 저장한 줄만으로 다시 계산한 값이 엔진·시트 저장값과 같음을 증명합니다.</p>
+  <div class="tablewrap"><table>
+    <tr><th>길드</th><th>상태</th><th class="n">시트 입력 칸</th><th class="n">저장 입력 칸</th><th class="n">수식 칸 → 저장 줄</th><th class="n">모델 호출·비용</th><th class="n">시간</th></tr>
+    <tr><td>히트2</td><td><span class="tag ok">확정</span></td><td class="n">94,716</td><td class="n">206</td><td class="n">190 → 규칙 2 + 예외 1</td><td class="n">4번 · $0.41</td><td class="n">약 65초</td></tr>
+    <tr><td>로드나인</td><td><span class="tag ok">확정</span></td><td class="n">90,541</td><td class="n">12,262<br><span class="note">(줄이기 전 75,963)</span></td><td class="n">7,520 → 규칙 16 + 예외 17</td><td class="n">5번 · $0.98</td><td class="n">약 141초</td></tr>
+    <tr><td>제우스</td><td><span class="tag ok">확정</span></td><td class="n">106,793</td><td class="n">8,639</td><td class="n">23,694 → 규칙 60 + 예외 3,645</td><td class="n">5번 · $1.39</td><td class="n">약 583초</td></tr>
+  </table></div>
+  <p class="note">히트2·로드나인은 두 번째 새 호출(이 시험), 제우스는 첫 번째 새 호출 결과입니다. 모델 호출 실패 0, 자동 재시도 0. 세 길드 모두 엄격 검사·사슬 검사 통과, 막는 오류 0.</p>
+</section>
+
+<!-- 3 -->
+<section class="slide" data-title="전체 흐름">
+  <div class="kicker">전체 흐름</div>
+  <h2>아홉 노드, 모델은 세 곳, 사람 정지점은 한 곳</h2>
+  <p class="lead">순서와 관문은 코드(LangGraph)가 지킵니다. 모델은 “분류”, “미정 검토”, “없는 탭 고르기”에서만 판단하고, 금액 계산·합계·권한은 결정론 코드가 합니다.</p>
+  <svg viewBox="0 0 980 300" role="img" aria-label="아홉 노드 흐름도">
+    <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--muted)"/></marker></defs>
+    <g font-size="13">
+      <g id="n1"><rect x="10" y="20" width="100" height="56" rx="10" fill="var(--panel)" stroke="var(--line)"/><text x="60" y="44" text-anchor="middle" font-weight="700">1 frame</text><text x="60" y="62" text-anchor="middle" fill="var(--muted)">접수</text></g>
+      <g><rect x="130" y="20" width="100" height="56" rx="10" fill="var(--panel)" stroke="var(--line)"/><text x="180" y="44" text-anchor="middle" font-weight="700">2 evidence</text><text x="180" y="62" text-anchor="middle" fill="var(--muted)">전수 조사</text></g>
+      <g><rect x="250" y="20" width="100" height="56" rx="10" fill="var(--model-soft)" stroke="var(--model)"/><text x="300" y="44" text-anchor="middle" font-weight="700">3 findings</text><text x="300" y="62" text-anchor="middle" fill="var(--muted)">검사 + 없는 탭 AI</text></g>
+      <g><rect x="370" y="20" width="100" height="56" rx="10" fill="var(--panel)" stroke="var(--line)"/><text x="420" y="44" text-anchor="middle" font-weight="700">4 options</text><text x="420" y="62" text-anchor="middle" fill="var(--muted)">계산 정의</text></g>
+      <g><rect x="490" y="20" width="100" height="56" rx="10" fill="var(--model-soft)" stroke="var(--model)"/><text x="540" y="44" text-anchor="middle" font-weight="700">5 structure</text><text x="540" y="62" text-anchor="middle" fill="var(--muted)">분류 AI(묶음별)</text></g>
+      <g><rect x="610" y="20" width="110" height="56" rx="10" fill="var(--model-soft)" stroke="var(--model)"/><text x="665" y="44" text-anchor="middle" font-weight="700">6 human_packet</text><text x="665" y="62" text-anchor="middle" fill="var(--muted)">검토 AI · 정지점</text></g>
+      <g><rect x="740" y="20" width="100" height="56" rx="10" fill="var(--panel)" stroke="var(--line)"/><text x="790" y="44" text-anchor="middle" font-weight="700">7 implement</text><text x="790" y="62" text-anchor="middle" fill="var(--muted)">서비스 계획</text></g>
+      <g><rect x="860" y="20" width="110" height="56" rx="10" fill="var(--panel)" stroke="var(--line)"/><text x="915" y="44" text-anchor="middle" font-weight="700">8 judge_result</text><text x="915" y="62" text-anchor="middle" fill="var(--muted)">사슬 검사</text></g>
+      <g><rect x="740" y="120" width="100" height="56" rx="10" fill="var(--panel)" stroke="var(--line)"/><text x="790" y="144" text-anchor="middle" font-weight="700">9 handoff</text><text x="790" y="162" text-anchor="middle" fill="var(--muted)">안내서·오류 줄</text></g>
+    </g>
+    <g stroke="var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#ar)">
+      <path d="M110 48 H128"/><path d="M230 48 H248"/><path d="M350 48 H368"/><path d="M470 48 H488"/><path d="M590 48 H608"/><path d="M720 48 H738"/><path d="M840 48 H858"/><path d="M915 76 V98 H800 V118"/>
+    </g>
+    <g font-size="12.5">
+      <rect x="10" y="215" width="14" height="14" rx="3" fill="var(--model-soft)" stroke="var(--model)"/><text x="30" y="227">모델이 판단하는 곳(3)</text>
+      <rect x="200" y="215" width="14" height="14" rx="3" fill="var(--panel)" stroke="var(--line)"/><text x="220" y="227">결정론 코드</text>
+      <text x="10" y="255" fill="var(--muted)">각 노드 뒤에 산출물 규격 검사가 있고, 통과하지 못하면 다음으로 가지 않고 멈춥니다(failed).</text>
+      <text x="10" y="275" fill="var(--muted)">같은 문제는 자동으로 두 번까지 다시 처리하고 세 번째는 하지 않습니다(D88).</text>
+    </g>
+  </svg>
+</section>
+
+<!-- 4 -->
+<section class="slide" data-title="1·2 접수·전수 조사">
+  <div class="kicker">노드 1–2</div>
+  <h2>접수와 전수 조사: 시트를 “읽기만” 합니다</h2>
+  <p class="lead">올라온 파일의 해시를 재고, 이전에 확정한 시트와 같은 바이트면 다시 적재하지 않습니다. 그다음 탭마다 칸 수·수식·입력 범위를 셉니다.</p>
+  <div class="io">
+    <div class="card"><h3>입력 <span>(요청)</span></h3>
+<pre>{ guild: "g-예시", game: "zeus",
+  workbook_ref: "(업로드 참조)",
+  actor: "operator-1" }</pre>
+      <p>엑셀(.xlsx) 한 개. 구글 시트를 내려받은 파일입니다.</p></div>
+    <div class="card"><h3>출력 <span>(값·이름 없음)</span></h3>
+<pre>run_id, 시트 해시
+reupload: first | changed | unchanged
+sheet_inventory: 탭 N개, 칸 수,
+  수식 칸, 입력 칸, 탭별 배치</pre>
+      <p>세 길드(히트2 · 로드나인 · 제우스): 탭 17 · 31 · 25, 입력 칸 94,716 · 90,541 · 106,793.</p></div>
+  </div>
+  <div class="card" style="margin-top:12px"><h3>쉽게 말하면</h3><p>“이 시트에 표가 몇 개 있고, 계산하는 칸이 몇 개이며, 사람이 적어 둔 칸이 몇 개인가”를 먼저 세어 둡니다. 아직 아무것도 DB에 넣지 않습니다.</p></div>
+</section>
+
+<!-- 5 -->
+<section class="slide" data-title="3 검사·없는 탭">
+  <div class="kicker">노드 3 · 모델 ①</div>
+  <h2>검사: 시트에 저장된 값을 엔진이 그대로 다시 계산해 봅니다</h2>
+  <p class="lead">시트 수식을 서비스 엔진으로 모두 다시 계산해 시트가 저장해 둔 값과 비교합니다. 다르면 그 탭은 “원본 보기”로만 두고 적용하지 않습니다(D75).</p>
+  <div class="io">
+    <div class="card"><h3>입력</h3><ul><li>전수 조사 결과 + 시트의 수식·저장 값</li><li>없는 탭을 가리키는 수식이 있으면, 남은 탭의 이름·머리글·수식 <b>모양</b>(값 없음)</li></ul></div>
+    <div class="card"><h3>출력</h3><ul><li>검사 보고서: 일치율, 거절된 함수, 비교 못 한 칸</li><li>엄격 통과 여부, 오류 줄(<code>wrong_cell</code> 등)</li><li>없는 탭 후보 1개 또는 “없음”</li></ul></div>
+  </div>
+  <div class="cols" style="margin-top:12px">
+    <div class="card"><h3><span class="tag m">모델</span>없는 탭 고르기(D91)</h3><p>수식이 이 파일에 없는 탭을 부르면, 규칙이 가장 가까운 이름을 먼저 고르고 모델이 최종 후보를 정합니다. 시트 수식은 사람 승인 없이 바꾸지 않고, 바꿔도 결과가 같을 때만 고칩니다.</p></div>
+    <div class="card"><h3>이번 시험</h3><p>세 길드 엄격 통과. 없는 탭 참조: 로드나인 2개, 제우스 1개, 모두 모델이 “후보 없음”으로 판단해 사람에게 넘김(경고).</p></div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="slide" data-title="4 계산 정의">
+  <div class="kicker">노드 4</div>
+  <h2>계산 정의: 시트의 “구조”만 저장합니다</h2>
+  <p class="lead">분류 전에는 칸을 DB에 넣지 않습니다(D91). 탭·수식 묶음(같은 모양으로 채워진 수식)·입력 범위의 구조와 해시(<code>definition_hash</code>)만 한 줄로 저장합니다.</p>
+  <div class="io">
+    <div class="card"><h3>입력</h3><p>전수 조사 + 검사 보고서</p></div>
+    <div class="card"><h3>출력</h3><pre>calc_definitions 한 줄
+  definition_hash, 구조 JSON
+  (탭, 수식 묶음 families, 입력 범위)</pre><p>수식 묶음: 히트2 3, 로드나인 33, 제우스 117.</p></div>
+  </div>
+  <div class="card" style="margin-top:12px"><h3>쉽게 말하면</h3><p>“이 시트는 이런 모양의 표와 이런 모양의 수식들로 이루어져 있다”는 설계도를 먼저 만듭니다. 칸 하나하나를 옮기는 게 아니라 <b>구조를 이해한 뒤</b> 필요한 것만 가져가기 위한 준비입니다.</p></div>
+</section>
+
+<!-- 7 -->
+<section class="slide" data-title="5 분류">
+  <div class="kicker">노드 5 · 모델 ②</div>
+  <h2>분류: 묶음 셋으로 나눠 병렬로 판단합니다</h2>
+  <p class="lead">규칙이 먼저 1차 묶음(길드원·참여 / 은행 / 기타)을 정하고, 모델이 묶음마다 병렬로 “살림·조합·버림·미정”을 제안합니다. 모델에는 탭 이름·머리글(한 줄 60자)만 보내고 숫자 칸·데이터 줄은 보내지 않습니다(D86).</p>
+  <div class="io">
+    <div class="card"><h3>입력 <span>(모델에 가는 모양, 합성)</span></h3>
+<pre>[{ "id":"i0007", "type":"formula_family",
+   "tab":"합성 탭 A",
+   "headers":["구분","수량","단가"],
+   "functions":["SUM"],
+   "money_chain":true }]</pre>
+      <p>프롬프트 관문이 모양을 검사합니다: 정해진 키, 라벨 60자·한 줄, 그 밖 자유 글 금지. 실제 세 워크북 프롬프트 42개 모두 통과.</p></div>
+    <div class="card"><h3>출력 <span>(스키마 강제)</span></h3>
+<pre>{ "items":[{ "id":"i0007",
+   "decision":"keep",
+   "slot":"bank.settlements",
+   "feature":null, "part":null,
+   "reason":"model" }]}</pre>
+      <p>허용 값 밖이면 버리고 규칙 분류를 남깁니다(<code>model_rejected</code>).</p></div>
+  </div>
+  <div class="cols" style="margin-top:12px">
+    <div class="card"><h3>묶음 ↔ 플랫폼 영역(D87)</h3><p><span class="tag">길드원·참여</span>→ 길드관리 · <span class="tag">은행</span>→ 은행관리 · <span class="tag">기타</span>→ 기타메모. 세 길드 모두 세 영역으로 정확히 맞았습니다.</p></div>
+    <div class="card"><h3>모델이 모두 실패하면 (새 규칙)</h3><p>규칙 분류만으로 다 정해져도 <b>확정하지 않고 사람 검토</b>로 보냅니다(<code>classification_failed</code>). 사람이 이 단계만 다시 실행할 수 있습니다(뒤 장).</p></div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="slide" data-title="6 에이전트 검토">
+  <div class="kicker">노드 6 · 모델 ③ · 정지점</div>
+  <h2>검토: 미정 항목을 근거로 정하고, 서버 검증을 통과해야 합니다</h2>
+  <p class="lead">정지점은 하나입니다. 사람 대신 에이전트가 미정·잘못된 배정을 근거(머리글, 수식 모양, 읽는 탭·읽히는 탭, 돈 표시)로 정리하고, 서버 검증 함수가 항목마다 걸러 통과한 것만 적용합니다(D82).</p>
+  <div class="io">
+    <div class="card"><h3>입력</h3><ul><li>분류 결과 패킷(항목별 근거 요약)</li><li>수식 모양은 R1C1로, 리터럴은 가림, 탭 참조는 <code>T&lt;번호&gt;</code></li></ul></div>
+    <div class="card"><h3>출력</h3><ul><li>검토 파일: 바뀐 항목만(<code>apply-review</code> 형식)</li><li>미정이 남으면 확정하지 않음(<code>unresolved_item</code>, 막는 오류)</li></ul></div>
+  </div>
+  <div class="cols" style="margin-top:12px">
+    <div class="card"><h3>자동 2회(D88)</h3><p>실패나 거절 항목은 피드백을 붙여 최대 2번 더. 그 뒤는 오류 줄과 총무용 안내 문장(대화창에 붙여 넣을 질문)으로 남깁니다.</p></div>
+    <div class="card"><h3>이번 시험</h3><p>세 길드 미정 0, 돈 사슬 항목 버림 0(3·114·165개 중). 검토는 새 모델 호출로 직접 수행.</p></div>
+  </div>
+</section>
+
+<!-- 9 -->
+<section class="slide" data-title="7 서비스 계획">
+  <div class="kicker">노드 7</div>
+  <h2>서비스 계획: 확정된 기능이 쓰는 것만 골라 증명합니다</h2>
+  <p class="lead">확정 기능의 수식 묶음, 그 수식이 실제로 읽는 빈칸 아닌 입력, 그 칸들의 결과만 남깁니다. 같은 모양의 수식은 “규칙 한 줄”로 줄이고, 규칙에 안 맞는 칸만 예외 줄로 둡니다.</p>
+  <div class="io">
+    <div class="card"><h3>입력</h3><p>확정된 분류 + 계산 정의 + 엔진 전체 계산</p></div>
+    <div class="card"><h3>출력 <span>(<code>service_plan.json</code>)</span></h3>
+<pre>keep { families, formula_cells, inputs }
+dropped { …읽히지 않아 버림 }
+records [{ slot, tab_index, cells }]
+load { before → after }
+proof { engine_diff:0, sheet_diff:0 }</pre></div>
+  </div>
+  <div class="card" style="margin-top:12px"><h3>계산 규칙 한 줄이란 (합성 예)</h3>
+<pre>규칙 f4  앵커 C2  채우기 C2:C21
+  수식 모양  =IF(R[0]C[-1]="",0,TRUNC(R[0]C[-1]/3))
+  → 20칸의 수식이 규칙 1줄 + 예외 0줄</pre>
+    <p><b>증명:</b> 저장할 줄만으로 다시 계산한 값 = 엔진 전체 계산 = 시트 저장 값, 차이 0일 때만 저장합니다. 하나라도 다르면 저장하지 않고 <code>chain_mismatch</code>.</p></div>
+</section>
+
+<!-- 10 -->
+<section class="slide" data-title="8·9 판정·인계">
+  <div class="kicker">노드 8–9</div>
+  <h2>판정과 인계: 확정 결과와 총무가 읽을 안내서</h2>
+  <div class="io">
+    <div class="card"><h3>judge_result</h3><ul><li>저장한 줄만으로 전체 재계산 = 저장 결과(사슬 검사)</li><li>확정 분류에 미정이 없는지 다시 확인</li></ul></div>
+    <div class="card"><h3>handoff</h3><ul><li>오류 줄 <code>ingest_issues</code>(값·이름 없음)</li><li>운영 안내서 <code>operator_guide.json</code> + 미리보기 HTML</li><li>요약: 상태·해시·비용·단계 기록</li></ul></div>
+  </div>
+  <div class="card" style="margin-top:12px"><h3>운영 안내서 (합성 예)</h3>
+<pre>길드관리   · 명단·참여 기록 — "보탐이 끝날 때마다 ‘보탐 기록’에 스샷을 올려요."
+은행관리   · 분배·입출금 — "승인자가 반영한 줄만 은행 숫자에 들어가요."
+기타메모   · 쓰지 않는 탭 — 지우지 않고 원본 보기로 남아요.
+확인할 것  · "수식 N칸이 파일에 없는 탭을 가리켜요…" (대화창에 붙여 넣을 질문)</pre>
+    <p class="note">총무가 읽는 문장은 판단만 적고 숫자·이름을 넣지 않습니다(칸 수만 예외).</p></div>
+</section>
+
+<!-- 11 -->
+<section class="slide" data-title="오류·재실행">
+  <div class="kicker">오류 관리</div>
+  <h2>실패는 조용히 넘기지 않고, 사람이 분류 단계만 다시 돌릴 수 있습니다</h2>
+  <div class="cols">
+    <div class="card"><h3>종류 20개, 처리 규칙</h3><p>틀린 칸·거절 함수·없는 탭·미정·모델 실패… 종류마다 “길드 적용 여부·보일 문장·자동 재시도 여부”가 정해져 있습니다. 산출물 검사 실패만 그래프를 멈춥니다.</p></div>
+    <div class="card"><h3>모델이 모두 실패하면</h3><p><span class="tag w">대기</span> <code>classification_failed</code>: 확정하지 않고 사람 검토. 규칙 분류는 제안으로 남습니다.</p></div>
+    <div class="card"><h3>재실행 경로</h3><pre>POST /jobs/{id}/rerun-classify
+{ "actor": "operator-1" }
+→ 202 { job_id, status:"queued", rerun_of }
+CLI: ax-pipeline rerun-classify --job ID</pre><p>캐시를 읽지 않는 새 호출, 재시도 규칙(D88) 그대로.</p></div>
+  </div>
+  <p class="note">거절: 알 수 없는 작업 404 · 검토 대기가 아님/모델 꺼짐/같은 길드에 진행 중 작업 409.</p>
+</section>
+
+<!-- 12 -->
+<section class="slide" data-title="DB 적재">
+  <div class="kicker">DB 적재</div>
+  <h2>저장한 줄만으로 로컬 Postgres에서 다시 계산해 봅니다</h2>
+  <p class="lead">시험용 로컬 Postgres(001–025 적용)에 계산 표와 작업·오류 표를 채우고, 다시 꺼낸 줄만으로 계산 저장소를 만들어 사슬 검사를 돌렸습니다.</p>
+  <div class="tablewrap"><table>
+    <tr><th>길드</th><th class="n">입력</th><th class="n">결과</th><th class="n">규칙</th><th class="n">예외 수식</th><th class="n">오류 줄</th><th>왕복 후 줄 일치</th><th>사슬 검사</th></tr>
+    <tr><td>히트2</td><td class="n">206</td><td class="n">190</td><td class="n">2</td><td class="n">1</td><td class="n">0</td><td><span class="tag ok">4개 표 모두 같음</span></td><td><span class="tag ok">PASS</span></td></tr>
+    <tr><td>로드나인</td><td class="n">12,262</td><td class="n">7,520</td><td class="n">16</td><td class="n">17</td><td class="n">2</td><td><span class="tag ok">4개 표 모두 같음</span></td><td><span class="tag ok">PASS</span></td></tr>
+  </table></div>
+  <div class="cols" style="margin-top:12px">
+    <div class="card"><h3>맞지 않는 곳 (B와 맞출 것)</h3><ul><li><code>022_sheet_calc.sql</code>에 <code>calc_rules</code> 표와 <code>array1</code> 종류가 없음(이번엔 시험용 DB에만 같은 꼴로 만듦)</li><li><code>026</code>·<code>027</code>(작업·오류 표) 파일이 아직 없고, A 제안과 B 플랜의 열·값이 다름</li></ul></div>
+    <div class="card"><h3>원격은 건드리지 않음</h3><p>일회용 로컬 서버만 썼고, 끝나서 내리고 데이터 폴더를 지웠습니다. 원격 SQL·배포·Modal 없음.</p></div>
+  </div>
+</section>
+
+<!-- 13 -->
+<section class="slide" data-title="화면">
+  <div class="kicker">화면</div>
+  <h2>화면: 두 길드의 모든 영역이 실제로 뜹니다</h2>
+  <p class="lead">로컬 face(<code>LIVE=1</code>)에서 로드나인·히트2 각각 역할 3개 × 화면 9개 = 27쪽, 합 54쪽을 열어 모두 200, 오류 화면 0이었습니다(본문은 읽지 않고 상태만 확인).</p>
+  <div class="cols">
+    <div class="card"><h3>영역(길드관리·은행관리·기타메모)</h3><p>길드관리: 명단·참여·기여·원본 보기. 은행관리: 분배·판매·입출금·검산. 묶음 셋이 이 영역과 일대일로 대응합니다.</p></div>
+    <div class="card"><h3>아직 이어지지 않은 곳</h3><p>face의 <code>LIVE</code> 화면은 옛 변환 저장소를 읽고, ax-agent가 만든 계산 표·오류 표·운영 안내서를 읽는 코드는 아직 없습니다(B3–B6의 접수 화면 몫). 그래서 이번에 확인한 것은 “두 길드 화면이 뜬다”까지입니다.</p></div>
+    <div class="card"><h3>B가 붙일 버튼</h3><p>접수 화면의 “분류 다시 실행” 버튼이 <code>POST /jobs/{id}/rerun-classify</code>를 부릅니다. 검토 대기·분류 실패 때만 보입니다.</p></div>
+  </div>
+</section>
+
+<!-- 14 -->
+<section class="slide" data-title="세 길드 결과">
+  <div class="kicker">세 길드 결과</div>
+  <h2>개수·상태·비용·시간</h2>
+  <div class="tablewrap"><table>
+    <tr><th>항목</th><th class="n">히트2</th><th class="n">로드나인</th><th class="n">제우스</th></tr>
+    <tr><td>탭 · 수식 칸 · 수식 묶음</td><td class="n">17 · 190 · 3</td><td class="n">31 · 7,520 · 33</td><td class="n">25 · 23,694 · 117</td></tr>
+    <tr><td>상태 / 엄격 / 사슬</td><td class="n">확정 / PASS / PASS</td><td class="n">확정 / PASS / PASS</td><td class="n">확정 / PASS / PASS</td></tr>
+    <tr><td>오류 줄</td><td class="n">0</td><td class="n">2 (없는 탭, 후보 없음)</td><td class="n">1 (없는 탭, 후보 없음)</td></tr>
+    <tr><td>묶음 탭 수(길드원·참여 / 은행 / 기타)</td><td class="n">14 / 2 / 1</td><td class="n">6 / 18 / 7</td><td class="n">11 / 13 / 1</td></tr>
+    <tr><td>모델 호출 · 비용</td><td class="n">4 · $0.41</td><td class="n">5 · $0.98</td><td class="n">5 · $1.39</td></tr>
+    <tr><td>전체 시간(노드 합)</td><td class="n">64.5초</td><td class="n">141.2초</td><td class="n">582.8초</td></tr>
+    <tr><td>분류 일치(이전 D91 실행과, 결정만)</td><td class="n">65 / 65</td><td class="n">241 / 258</td><td class="n">303 / 341</td></tr>
+    <tr><td>돈 항목 일치(이전 D91 실행과)</td><td class="n">3 / 3</td><td class="n">112 / 114</td><td class="n">155 / 165</td></tr>
+    <tr><td>돈 사슬 항목 버림 · 미정</td><td class="n">0 · 0</td><td class="n">0 · 0</td><td class="n">0 · 0</td></tr>
+  </table></div>
+  <p class="note">같은 길드에 같은 시트를 두 번 새로 불러도 모델이 매번 다르게 답할 수 있습니다. 히트2는 두 번 사이에 항목 33개가 “판매·입찰” ↔ “참여 기록”으로 뒤바뀌어 묶음 탭 수(길드원·참여 / 은행)가 2/14에서 14/2로 달라졌습니다(결정은 같고 계산 저장 결과는 같음). 제우스는 첫 호출 수치이고, 오류 줄은 “없는 탭” 알림의 겹침을 없앤 뒤 값입니다.</p>
+</section>
+
+<!-- 15 -->
+<section class="slide" data-title="로드나인 칸 수">
+  <div class="kicker">로드나인 점검</div>
+  <h2>히트2는 94,716 → 206인데 로드나인은 왜 많이 남았나</h2>
+  <p class="lead">히트2의 확정 수식은 190칸(<code>SUM</code>만)이 작은 범위만 읽습니다. 로드나인은 수식 7,520칸 중 1,213칸이 <b>61행 × 1,152열 체크박스 격자</b>를 <code>COUNTIF(범위, TRUE)</code>로 세는데, 이 격자는 비어 있지 않은 칸 70,270개로 저장돼 있었습니다.</p>
+  <svg viewBox="0 0 900 230" role="img" aria-label="로드나인 저장 입력 칸 변화 막대">
+    <g font-size="13">
+      <text x="0" y="22" font-weight="600">시트 입력 칸</text>
+      <rect x="170" y="8" width="660" height="22" rx="4" fill="var(--line)"/><text x="840" y="24">90,541</text>
+      <text x="0" y="72" font-weight="600">확정 기능이 읽음</text>
+      <rect x="170" y="58" width="554" height="22" rx="4" fill="var(--accent-soft)" stroke="var(--accent)"/>
+      <rect x="170" y="58" width="512" height="22" rx="4" fill="var(--warn-soft)" stroke="var(--warn)"/>
+      <text x="840" y="74">75,963</text>
+      <text x="0" y="122" font-weight="600">저장(줄이기 후)</text>
+      <rect x="170" y="108" width="89" height="22" rx="4" fill="var(--ok-soft)" stroke="var(--ok)"/><text x="270" y="124">12,262</text>
+      <text x="170" y="165" fill="var(--muted)">■ 주황: 체크박스 격자 70,270칸 (FALSE 63,701 + TRUE 6,569) · 파랑: 장부 등 5,693칸</text>
+      <text x="170" y="187" fill="var(--muted)">읽히지 않아 버린 칸 14,578 · 줄인 칸 63,701(FALSE)</text>
+    </g>
+  </svg>
+  <div class="cols" style="margin-top:8px">
+    <div class="card"><h3>D91 위반인가?</h3><p>아닙니다. 남은 칸은 확정 기능(참여 기록의 횟수 세기, 장부 합계, 분배)의 수식이 실제로 읽는 칸이었습니다. 다만 “FALSE”는 수식이 TRUE만 세므로 빈칸과 같아 저장할 필요가 없었습니다.</p></div>
+    <div class="card"><h3>줄인 방법(증명 가드)</h3><p>FALSE 체크박스가 1,000개 이상이면 빼고 다시 계산해 봅니다. 증명 차이가 0일 때만 적용하고, <code>COUNTIF(…, FALSE)</code>처럼 FALSE가 의미 있으면 자동으로 그대로 둡니다(테스트). 뺀 칸도 나중에 TRUE로 고칠 수 있습니다.</p></div>
+    <div class="card"><h3>결과</h3><p>로드나인 저장 입력 75,963 → <b>12,262</b>, 증명 차이 0, 사슬 검사 PASS. 히트2·제우스는 해당 없어 그대로(206 · 8,639).</p></div>
+  </div>
+</section>
+
+<!-- 16 -->
+<section class="slide" data-title="남은 일">
+  <div class="kicker">남은 일과 결정</div>
+  <h2>이어서 할 것</h2>
+  <div class="cols">
+    <div class="card"><h3>B 몫</h3><ul><li><code>022</code>에 <code>calc_rules</code>·<code>array1</code> 추가, <code>026</code>·<code>027</code> 만들 때 A의 오류 종류(20종)·상태 값과 맞추기</li><li>접수 화면에 “분류 다시 실행” 버튼, 안내서·오류 줄 읽기</li><li>참여 기록(체크박스 격자 71,548칸)을 기록 표로 → 계산 입력에서 제거</li></ul></div>
+    <div class="card"><h3>A 몫</h3><ul><li>작업 서버가 업로드 저장소에서 파일을 가져와 쓰는 SQL(030–039)</li><li>제우스 한 번 약 10분을 Modal 시간 안에 넣기</li></ul></div>
+    <div class="card"><h3>min이 정할 것</h3><ul><li>같은 시트도 모델이 다르게 분류하는 항목(히트2 33개)의 기준을 규칙으로 고정할지</li><li>FALSE 체크박스를 저장하지 않는 방식(증명 가드)을 D91의 보충으로 채택할지</li><li>Modal·Anthropic API 시점</li></ul></div>
+  </div>
+  <p class="note">이 자료의 모든 숫자는 2026-11-28 실제 시험에서 잰 개수입니다. 실제 이름·금액·셀 값은 포함하지 않았습니다.</p>
+</section>
+
+</main>
+<footer class="nav">
+  <button id="prev" type="button">← 이전</button>
+  <span class="hint">← → 키, 스페이스로도 넘겨요</span>
+  <button id="next" type="button">다음 →</button>
+</footer>
+</div>
+<script>
+(function(){
+  var slides=[].slice.call(document.querySelectorAll('.slide'));
+  var pos=document.getElementById('pos'), bar=document.getElementById('bar'), cur=0;
+  function go(n){
+    cur=Math.max(0,Math.min(slides.length-1,n));
+    slides.forEach(function(s,i){s.classList.toggle('on',i===cur)});
+    pos.textContent=(cur+1)+' / '+slides.length+' · '+(slides[cur].getAttribute('data-title')||'');
+    bar.style.width=((cur+1)/slides.length*100)+'%';
+    document.getElementById('stage').scrollTop=0;
+    try{history.replaceState(null,'','#'+(cur+1))}catch(e){}
+  }
+  document.getElementById('prev').onclick=function(){go(cur-1)};
+  document.getElementById('next').onclick=function(){go(cur+1)};
+  document.addEventListener('keydown',function(e){
+    if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){e.preventDefault();go(cur+1)}
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(cur-1)}
+    else if(e.key==='Home'){go(0)} else if(e.key==='End'){go(slides.length-1)}
+  });
+  var t=document.getElementById('theme');
+  t.onclick=function(){
+    var d=document.documentElement, dark=d.getAttribute('data-theme')==='dark'||(!d.getAttribute('data-theme')&&matchMedia('(prefers-color-scheme: dark)').matches);
+    d.setAttribute('data-theme',dark?'light':'dark');
+  };
+  var start=parseInt((location.hash||'').slice(1),10);
+  go(isNaN(start)?0:start-1);
+})();
+</script>
+</body>
+</html>

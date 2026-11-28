@@ -54,9 +54,15 @@ EXTERNAL_PROVIDERS = {
     "RANDBETWEEN": "platform_draw",
     "RANDARRAY": "platform_draw",
 }
+FALSE_FLAG_MIN = 1000  # trim only a big FALSE grid; the extra proof run is not worth it for a few cells
 OK_STATUSES = {"match", "spill_of", "display_only"}
 RECORD_SKIP_SLOTS = {"memo", "guild.source"}
 NEEDED_DECISIONS = {"combine", "keep"}
+
+
+def _is_false_flag(row: tuple) -> bool:
+    """A stored input row (tab, row, col, kind, num, txt) that is a FALSE checkbox."""
+    return row[3] == "bool" and row[4] == 0.0
 
 
 def _fam_item_id(fam_id: str) -> str:
@@ -368,6 +374,7 @@ def build_plan(
         value = next(t for t in prepared if t["name"] == tab_name)["inputs"].get((col, row))
         kind, num, txt = encode_value(value)
         input_rows.append((tab_name, row, col, kind, num, txt))
+    flag_rows = [row for row in input_rows if _is_false_flag(row)]
     for key in sorted(frozen):
         kind, num, txt = encode_value(external[key]["value"])
         if kind != "blank":
@@ -376,6 +383,16 @@ def build_plan(
     # sheet's cached value where the full engine could not compute (cells reading frozen externals).
     rows = {"rules": rule_rows, "formulas": formula_rows, "inputs": input_rows}
     proof, got, healed = prove(definition, rows, values, status, formula_keys, dialect, prepared)
+    false_flags_dropped = 0
+    if len(flag_rows) >= FALSE_FLAG_MIN and proof["pass"]:
+        # A big grid of FALSE checkboxes is the same as blank cells for formulas that count the TRUE ones.
+        # Try storing only the other cells; keep the trim only if the proof still gives 0 differences.
+        dropped = set(flag_rows)
+        trimmed = dict(rows, inputs=[row for row in input_rows if row not in dropped])
+        trial = prove(definition, trimmed, values, status, formula_keys, dialect, prepared)
+        if trial[0]["pass"]:
+            rows, (proof, got, healed), false_flags_dropped = trimmed, trial, len(flag_rows)
+            input_rows = trimmed["inputs"]
     result_rows = []
     for key in sorted(formula_keys):
         if key in healed:
@@ -438,6 +455,7 @@ def build_plan(
             "inputs": len(inputs),
             "inputs_in_records": len(inputs & record_cells),
             "external_frozen": len(frozen),
+            "false_flags_dropped": false_flags_dropped,
         },
         "dropped": {
             "families": len(fam_meta) - len(kept_fams),

@@ -93,6 +93,8 @@
 | R-A12 | 시트 밖 값을 읽는 함수 칸(IMPORTRANGE·GOOGLEFINANCE·IMPORT*·NOW·TODAY·RAND*)은 올린 때 값으로 고정한 입력으로 계산하고 제공처와 오류 줄 `external_value`, 안내서 문장을 남긴다. 없는 탭 참조는 규칙·모델이 고른 후보로 바꿔 다시 계산해 필요한 결과가 그대로일 때만 고치고, 바뀌면 바뀌는 칸 수로 승인자에게 묻는다. 모델에는 탭 이름·머리글·수식 모양만 간다(D86·D91). | `product/service/calc_plan.py`, `ax-agent/pipeline/repair.py`, `ax-agent/model-context/work_units/missing_tab.md`, `ax-agent/pipeline/test_plan.py` |
 | R-A13 | 엔진의 INDIRECT·OFFSET·이름 붙인 범위는 구글 정답 사례 v5와 같은 값을 내고(v1–v4 그대로), 잘못된 주소 글과 범위 밖은 오류 값이다. 의존 관계는 인자가 고정값이면 그 칸, 아니면 그 탭 전체로 잡아 가리키는 칸을 바꾸면 다시 계산된다. | `product/service/formula/references.py`, `check/formula_oracle.py verify --oracle examples/ax-agent/oracle/google_oracle_v5.json --cases examples/ax-agent/oracle/cases_v5.json`, `product/service/test_formula_references.py` |
 | R-A10 | 마지막 노드는 운영 안내서(묶음별 탭·화면·관리법·이용법, 확인할 것·대화창 문장)를 JSON과 GuildOps 면 토큰 미리보기로 쓴다. 오류 종류마다 대화창 문장이 있고, 저장소 예시는 합성이며 생성기 결과와 같다. | `ax-agent/pipeline/guide.py`, `product/bin/ax-pipeline example-guide`, `test_guide.py` |
+| R-A14 | 모델 호출이 모든 묶음에서 실패하면 규칙 분류가 다 정해도 확정하지 않고 `needs_review`(`classification_failed`, 막는 오류)로 끝난다. 사람이 분류 단계만 다시 실행할 수 있고(`POST /jobs/{id}/rerun-classify`, `ax-pipeline rerun-classify`, `run --fresh-classify`) 캐시를 읽지 않는 새 호출이며 재시도 규칙(D88)은 그대로다. 전부 실패 → 확정 아님, 재실행 성공 → 확정, 재실행도 실패 → 다시 검토 상태가 테스트다(`pipeline/test_models.py`, `jobserver/test_jobserver.py`). |
+| R-A15 | 없는 탭 알림은 탭별 줄이 있으면 책 전체 `found` 줄을 두지 않는다. 확정 계획은 FALSE 체크박스가 1,000개 이상일 때 그것을 뺀 줄로 다시 증명해 차이 0일 때만 저장에서 뺀다(`keep.false_flags_dropped`). 수식이 FALSE를 세면 그대로 둔다(`pipeline/test_plan.py`). |
 
 ### 화면 스타일
 

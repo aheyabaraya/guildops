@@ -122,6 +122,50 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(plan["after"]["inputs"], 20)
         self.assertEqual(cmd_verify(GUILD, self.db)[0], 0)
 
+    def flag_grid(self, path: Path, criterion: str) -> tuple[Path, int, int]:
+        """40 rows x 30 checkbox columns (FALSE unless every 7th cell) and a per-row count formula."""
+        from product.service.formula.values import a1
+
+        cells = [{"r": "A1", "t": "str", "v": "참여"}]
+        true_count = 0
+        for row in range(2, 42):
+            cells.append({"r": f"A{row}", "t": "str", "v": f"행{row}"})
+            marks = 0
+            for col in range(2, 32):
+                on = (row * 31 + col) % 7 == 0
+                marks += on
+                cells.append({"r": a1(col, row), "t": "b", "v": "1" if on else "0"})
+            true_count += marks
+            wanted = marks if criterion == "TRUE" else 30 - marks
+            cells.append({"r": f"AF{row}", "f": f"COUNTIF(B{row}:AE{row},{criterion})", "v": str(wanted)})
+        write_xlsx(path, [{"name": "Synth분배", "cells": cells}])
+        self.assertGreaterEqual(40 * 30 - true_count, 1000)  # big enough for the trim to be tried
+        return path, true_count, 40 * 30 - true_count
+
+    def plan_keep(self, result: dict) -> dict:
+        path = self.dir / "work" / GUILD / "runs" / result["run_id"] / "service_plan.json"
+        return json.loads(path.read_text(encoding="utf-8"))["keep"]
+
+    def test_false_checkbox_grid_is_not_stored_when_counting_true_proves_equal(self):
+        xlsx, true_count, false_count = self.flag_grid(self.dir / "g.xlsx", "TRUE")
+        result = self.confirm(xlsx)
+        self.assertEqual(result["status"], "confirmed", result["issue_summary"])
+        keep = self.plan_keep(result)
+        self.assertEqual(keep["false_flags_dropped"], false_count)
+        self.assertEqual(rows(self.db)["calc_inputs"], true_count)
+        self.assertEqual(cmd_verify(GUILD, self.db)[0], 0)
+        # a dropped FALSE cell is still an input: setting it to TRUE recomputes the one row that counts it
+        self.assertEqual(cmd_set(GUILD, self.db, "operator", "Synth분배", "B2", "TRUE"), "recomputed 1\n")
+        self.assertEqual(cmd_verify(GUILD, self.db)[0], 0)
+
+    def test_false_checkbox_grid_stays_when_a_formula_counts_the_false_ones(self):
+        xlsx, true_count, false_count = self.flag_grid(self.dir / "g.xlsx", "FALSE")
+        result = self.confirm(xlsx)
+        self.assertEqual(result["status"], "confirmed", result["issue_summary"])
+        self.assertEqual(self.plan_keep(result)["false_flags_dropped"], 0)
+        self.assertEqual(rows(self.db)["calc_inputs"], true_count + false_count)  # trimming would change the counts
+        self.assertEqual(cmd_verify(GUILD, self.db)[0], 0)
+
     def test_rule_cells_recompute_and_unread_cell_is_refused(self):
         xlsx = self.dir / "b.xlsx"
         write_xlsx(xlsx, [dist_tab(n=5, extra_unread=3)])
@@ -234,6 +278,17 @@ class PlanTest(unittest.TestCase):
             conn.close()
         self.assertTrue(any("Synth단가표!" in text for text in texts), texts)
         self.assertFalse(any("Synth단가 표" in text for text in texts))
+
+    def test_found_notice_is_dropped_once_the_plan_reports_each_missing_tab(self):
+        from pipeline.nodes import dedupe_missing_tab_notice
+
+        result = self.confirm(self.missing_book(self.dir / "b.xlsx", has_key=False))
+        codes = [row["code"] for row in result["issues"] if row["kind"] == "missing_tab_ref"]
+        self.assertEqual(codes, ["applied"])  # the book-wide count (code found) would repeat the same cells
+        found = {"kind": "missing_tab_ref", "code": "found"}
+        detail = {"kind": "missing_tab_ref", "code": "no_candidate"}
+        self.assertEqual(dedupe_missing_tab_notice([found, detail]), [detail])
+        self.assertEqual(dedupe_missing_tab_notice([found]), [found])  # not confirmed: the notice is all there is
 
     def test_missing_tab_fix_that_changes_results_goes_to_a_person(self):
         result = self.confirm(self.missing_book(self.dir / "b.xlsx", has_key=True))
