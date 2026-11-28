@@ -70,14 +70,20 @@ export function escapeHtml(value) {
     .replaceAll('"', "&quot;");
 }
 
-export function deniedResponse(message) {
-  const text = message || "이 세션은 이 작업을 할 수 없어요.";
-  return page(403, `<main class="denied" id="denied"><p>${escapeHtml(text)}</p></main>`);
+// 거절 화면은 사유 문장이 첫 <p>이고, 다음에 돌아갈 링크를 둔다(JS가 꺼져 있어도 빈 페이지가 되지 않게).
+// backHref는 같은 출처의 경로만 준다.
+function backLink(backHref) {
+  return backHref ? `<p><a class="btn" href="${escapeHtml(backHref)}">돌아가요</a></p>` : "";
 }
 
-export function badRequestResponse(message) {
+export function deniedResponse(message, backHref) {
+  const text = message || "이 세션은 이 작업을 할 수 없어요.";
+  return page(403, `<main class="denied" id="denied"><p>${escapeHtml(text)}</p>${backLink(backHref)}</main>`);
+}
+
+export function badRequestResponse(message, backHref) {
   const text = message || "요청 값을 확인해 주세요.";
-  return page(400, `<main class="denied" id="bad-request"><p>${escapeHtml(text)}</p></main>`);
+  return page(400, `<main class="denied" id="bad-request"><p>${escapeHtml(text)}</p>${backLink(backHref)}</main>`);
 }
 
 export function unauthorizedResponse() {
@@ -233,6 +239,7 @@ export async function readForm(request) {
     participant: form.getAll("participant").map((value) => String(value)),
     row_text: form.getAll("row_text").map((value) => String(value)),
     row_name: form.getAll("row_name").map((value) => String(value)),
+    row_read: form.getAll("row_read").map((value) => String(value)),
     row_character: form.getAll("row_character").map((value) => String(value)),
     row_grade: form.getAll("row_grade").map((value) => String(value)),
     row_category: form.getAll("row_category").map((value) => String(value)),
@@ -263,10 +270,13 @@ export async function gateWrite(request, guildId, roles) {
   return { access, fields };
 }
 
+// 303 Location은 같은 출처의 경로만 준다. request.url은 로컬 next start에서 localhost로 보일 수 있어서
+// 절대 주소로 만들면 127.0.0.1에서 연 탭이 localhost로 튄다(다른 호스트라 쿠키도 안 따라간다).
 export function redirectFace(request, guild, params) {
-  const dest = new URL(`/g/${guild}`, request.url);
+  const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
-    if (value) dest.searchParams.set(key, value);
+    if (value) query.set(key, value);
   }
-  return new Response(null, { status: 303, headers: { Location: dest.href } });
+  const search = query.toString();
+  return new Response(null, { status: 303, headers: { Location: `/g/${guild}${search ? `?${search}` : ""}` } });
 }

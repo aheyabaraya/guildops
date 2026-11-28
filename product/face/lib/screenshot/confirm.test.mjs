@@ -163,3 +163,82 @@ test("raid confirm draft survives auction open failure", async () => {
   assert.equal(packed.auctions.some((row) => row.item === "synthetic-fail-open"), false);
   assert.equal(packed.loot.some((row) => row.itemName === "synthetic-fail-open"), true);
 });
+
+// 명단 이름과 정확히 같을 때만 연결한다. 동명 둘이면 미정, 추정 금지(본문 글자로 맞추지 않는다).
+const ROSTER = [
+  { id: "c-alpha", name: "synthetic-alpha" },
+  { id: "c-bravo", name: "synthetic-bravo" },
+  { id: "c-twin-1", name: "synthetic-twin" },
+  { id: "c-twin-2", name: "synthetic-twin" },
+];
+
+function recordingStore() {
+  const calls = { attendance: [], candidates: [] };
+  return {
+    calls,
+    async listRoster() {
+      return ROSTER;
+    },
+    async recordAttendance(args) {
+      calls.attendance.push(args);
+      return { eventId: "evt-synthetic", loot: args.loot || [] };
+    },
+    async proposeCandidate(args) {
+      calls.candidates.push(args.name);
+      return { ok: true };
+    },
+  };
+}
+
+function participation(name, text = name) {
+  return { row_kind: "participation", text, name_guess: name, confidence: "sure" };
+}
+
+test("an exact roster name links the participation row to that character", async () => {
+  const store = recordingStore();
+  await confirmRead({ store, guildId: "g-zeus", actorId: "u-op", kind: "participation", rows: [participation("synthetic-alpha")], contentKind: "boss", saleMinor: "0" });
+  assert.deepEqual(store.calls.attendance[0].participants, ["c-alpha"]);
+  assert.deepEqual(store.calls.candidates, []);
+});
+
+test("a name that is not on the roster is not linked; it stays a new-member candidate", async () => {
+  const store = recordingStore();
+  await confirmRead({ store, guildId: "g-zeus", actorId: "u-op", kind: "participation", rows: [participation("synthetic-ghost")], contentKind: "boss", saleMinor: "0" });
+  assert.deepEqual(store.calls.attendance[0].participants, []);
+  assert.deepEqual(store.calls.candidates, ["synthetic-ghost"]);
+});
+
+test("two roster members with the same name leave the row unresolved and are not proposed as new", async () => {
+  const store = recordingStore();
+  await confirmRead({ store, guildId: "g-zeus", actorId: "u-op", kind: "participation", rows: [participation("synthetic-twin")], contentKind: "boss", saleMinor: "0" });
+  assert.deepEqual(store.calls.attendance[0].participants, []);
+  assert.deepEqual(store.calls.candidates, []);
+});
+
+test("a roster name that appears only in the read text (no name_guess) is never guessed", async () => {
+  const store = recordingStore();
+  const row = { row_kind: "participation", text: "synthetic-alpha 150", name_guess: null, confidence: "unsure" };
+  await confirmRead({ store, guildId: "g-zeus", actorId: "u-op", kind: "participation", rows: [row], contentKind: "boss", saleMinor: "0" });
+  assert.deepEqual(store.calls.attendance[0].participants, []);
+});
+
+test("loot rows follow the same rule: exact and unique links, duplicate or missing stays unresolved", async () => {
+  const store = recordingStore();
+  const loot = (name) => ({ row_kind: "loot", text: "synthetic-ring", name_guess: name, item_grade: null, confidence: "sure", sale_minor: "" });
+  await confirmRead({ store, guildId: "g-zeus", actorId: "u-op", kind: "loot", rows: [loot("synthetic-bravo"), loot("synthetic-twin"), loot("synthetic-ghost")], contentKind: "boss", saleMinor: "0" });
+  const [linked, twin, ghost] = store.calls.attendance[0].loot;
+  assert.equal(linked.characterId, "c-bravo");
+  assert.equal(twin.characterId, null);
+  assert.equal(ghost.characterId, null);
+});
+
+test("the form's explicit pick is a character id, so a duplicate name can still be resolved by the operator", () => {
+  const rows = rowsFromForm({
+    row_text: ["synthetic-line"],
+    row_read: ["synthetic-twin"],
+    row_name: ["c-twin-2"],
+    row_kind: ["participation"],
+  });
+  assert.equal(rows[0].characterId, "c-twin-2");
+  assert.equal(rows[0].name_guess, "synthetic-twin");
+});

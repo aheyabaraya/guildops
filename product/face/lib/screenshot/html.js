@@ -10,11 +10,12 @@ function options(values, selected) {
   return items.join("");
 }
 
-function rosterOptions(roster, selected) {
+// 선택 값은 명단 id다. 동명이인도 총무가 고를 수 있다.
+function rosterOptions(roster, selectedId) {
   const items = [`<option value="">누구인지 몰라요</option>`];
   for (const row of roster || []) {
-    const pick = row.name === selected ? " selected" : "";
-    items.push(`<option value="${escapeHtml(row.name)}"${pick}>${escapeHtml(row.name)}</option>`);
+    const pick = row.id && String(row.id) === String(selectedId || "") ? " selected" : "";
+    items.push(`<option value="${escapeHtml(row.id)}"${pick}>${escapeHtml(row.name)}</option>`);
   }
   return items.join("");
 }
@@ -57,17 +58,21 @@ export function confirmationPage({
       : "");
   const body = (rows || [])
     .map((row, index) => {
-      const unsure = row.confidence === "unsure" || !row.name_guess;
-      const unknown = !row.name_guess;
-      const character = (roster || []).find((item) => item.name === row.name_guess);
+      // 읽은 이름과 정확히 같은 명단 사람이 한 명일 때만 미리 고른다. 둘이면 골라야 한다(미정).
+      const sameName = (roster || []).filter((item) => item.name === row.name_guess);
+      const character = sameName.length === 1 ? sameName[0] : undefined;
+      const unsure = row.confidence === "unsure" || !character;
+      const unknown = !character;
+      const chip = sameName.length > 1 ? "같은 이름이 둘 이상이에요. 골라 주세요." : "누구인지 몰라요";
       const previous = kind === "combat_power" ? previousOf(snapshots, character?.id, powers) : "";
       return `<div class="row${unsure ? " unsure" : ""}" data-index="${index}">
         <input type="hidden" name="row_text" value="${escapeHtml(row.text)}">
         <input type="hidden" name="row_confidence" value="${escapeHtml(row.confidence)}">
+        <input type="hidden" name="row_read" value="${escapeHtml(row.name_guess || "")}">
         <p class="main">${escapeHtml(row.text || "읽은 글자가 없어요")}</p>
-        ${unknown ? `<span class="unknown-chip">누구인지 몰라요</span>` : ""}
+        ${unknown ? `<span class="unknown-chip">${escapeHtml(chip)}</span>` : ""}
         <label>이름
-          <select name="row_name">${rosterOptions(roster, row.name_guess || "")}</select>
+          <select name="row_name">${rosterOptions(roster, character ? character.id : "")}</select>
         </label>
         ${
           kind === "loot"
