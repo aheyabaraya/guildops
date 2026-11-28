@@ -4,7 +4,7 @@
 
 대상: Supabase 프로젝트 `ax-guildops`의 스키마 `guildops_v07`. `product/db/v07/*.sql`을 번호 순서로 읽은 **최종 상태**다(뒤 파일의 `alter`·`create or replace`가 앞을 덮는다). 저장소 SQL 기준이며 원격 적용 여부는 `STATUS.md`. 로컬 SQLite(`schema/draft`, `var/calc.sqlite`)와 public 표는 여기 없다. 설명은 `wiki/sources/docs/ARCHITECTURE.md`, `wiki/sources/docs/DB_TENANCY_v0.7.md`.
 
-표 49개 · 함수 65개(앱 역할 실행 44개) · 트리거 8개
+표 52개 · 함수 72개(앱 역할 실행 51개) · 트리거 8개
 
 ## 한눈에
 
@@ -21,7 +21,7 @@ flowchart LR
   d6["<b>시트 넣기·계산</b> · 표 8<br/><small>calc_definitions, calc_formulas, calc_input_log, calc_inputs 외 4</small>"]
   d7["<b>읽기 모델</b> · 표 5<br/><small>rm_character_bank, rm_character_day, rm_character_power, rm_guild_day 외 1</small>"]
   d8["<b>감사·사용량·검토</b> · 표 3<br/><small>audit_events, model_usage_logs, validation_issues</small>"]
-  d9["<b>기타</b> · 표 3<br/><small>calc_rules, ingest_issues, ingest_jobs</small>"]
+  d9["<b>기타</b> · 표 6<br/><small>calc_rules, ingest_issues, ingest_jobs, service_binding_items 외 2</small>"]
   d0 -->|10| d1
   d0 -->|4| d2
   d0 -->|19| d3
@@ -30,7 +30,7 @@ flowchart LR
   d0 -->|2| d6
   d0 -->|2| d7
   d0 -->|5| d8
-  d0 -->|2| d9
+  d0 -->|5| d9
   d1 -->|2| d2
   d1 -->|6| d3
   d1 -->|2| d4
@@ -39,6 +39,7 @@ flowchart LR
   d2 -->|1| d3
   d2 -->|1| d4
   d4 -->|1| d3
+  d4 -->|1| d9
   d5 -->|1| d1
   d6 -->|1| d9
 ```
@@ -126,6 +127,8 @@ erDiagram
   events ||--o{ roster_candidates : "guild_id_event_id"
   users ||--o{ roster_candidates : "proposed_by"
   sheet_intakes ||--o{ roster_proposals : "guild_id_intake_id"
+  service_bindings ||--o{ service_binding_items : "guild_id_binding_id"
+  guilds ||--o{ service_bindings : "guild_id"
   users ||--o{ sessions : "user_id"
   guilds ||--o{ settlement_lines : "guild_id"
   characters ||--o{ settlement_lines : "guild_id_character_id"
@@ -136,6 +139,9 @@ erDiagram
   events ||--o{ settlement_runs : "guild_id_event_id"
   guilds ||--o{ sheet_intakes : "guild_id"
   sheet_intakes ||--o{ sheet_tabs : "guild_id_intake_id"
+  guilds ||--o{ temp_images : "guild_id"
+  auctions ||--o{ temp_images : "guild_id_auction_id"
+  users ||--o{ temp_images : "uploaded_by"
   guilds ||--o{ validation_issues : "guild_id"
   users ||--o{ withdrawal_requests : "confirmed_by"
   guilds ||--o{ withdrawal_requests : "guild_id"
@@ -370,6 +376,9 @@ RLS · 처음 `001`
 | `item_name` | text |  |  |
 | `grade` | text |  |  |
 | `status` | text |  |  |
+| `sale_minor` | bigint |  | `029` |
+| `category` | text |  | `029` |
+| `quantity` | integer |  | `029` |
 
 복합 외래키: (guild_id,character_id) → characters, (guild_id,event_id) → events
 
@@ -1021,16 +1030,83 @@ RLS · 처음 `027`
 
 정책: operator_approver_all (all → guildops_app)
 
+### `service_binding_items`
+
+RLS · 처음 `028`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `guild_id` | uuid |  |  |
+| `binding_id` | uuid |  |  |
+| `item_id` | text |  |  |
+| `item_type` | text |  |  |
+| `tab` | text |  |  |
+| `cells` | text |  |  |
+| `r1` | integer |  |  |
+| `c1` | integer |  |  |
+| `r2` | integer |  |  |
+| `c2` | integer |  |  |
+| `decision` | text |  |  |
+| `slot` | text |  |  |
+| `feature` | text |  |  |
+| `part` | text |  |  |
+| `screen` | text |  |  |
+
+복합 외래키: (guild_id,binding_id) → service_bindings
+
+정책: no_direct_rows (all → guildops_app)
+
+### `service_bindings`
+
+RLS · 처음 `028`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | uuid |  |  |
+| `guild_id` | uuid | guilds |  |
+| `binding_hash` | text |  |  |
+| `definition_hash` | text |  |  |
+| `item_count` | integer |  |  |
+| `unplaced` | integer |  |  |
+| `confirmed_by` | text |  |  |
+| `confirmed_at` | timestamptz |  |  |
+
+정책: no_direct_rows (all → guildops_app)
+
+### `temp_images`
+
+RLS · 처음 `029`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | uuid |  |  |
+| `guild_id` | uuid | guilds |  |
+| `uploaded_by` | uuid | users |  |
+| `purpose` | text |  |  |
+| `mime` | text |  |  |
+| `bytes` | bytea |  |  |
+| `created_at` | timestamptz |  |  |
+| `expires_at` | timestamptz |  |  |
+| `auction_id` | uuid |  |  |
+
+복합 외래키: (guild_id,auction_id) → auctions
+
+정책: no_direct_rows (all → guildops_app)
+
 ## 함수
 
 | 함수 | 인자 | 반환 | 보안 | 앱 실행 | 마지막 정의 |
 | --- | --- | --- | --- | --- | --- |
 | `approve_settlement` | p_run_id uuid, p_approver uuid | void | invoker | ○ | `007` |
+| `attach_temp_image_to_auction` | p_image uuid, p_auction uuid, p_actor uuid | timestamptz | definer | ○ | `029` |
 | `auction_bid_count` | p_auction uuid | int | definer | ○ | `010` |
 | `auction_draw_index` | p_seed bytea, p_auction uuid, p_n int | int | invoker | ○ | `010` |
 | `auction_live` | p_token_hash bytea, p_guild text, p_auction uuid | jsonb | invoker | ○ | `019` |
 | `bank_personal_read` | p_guild text, p_actor uuid | jsonb | definer | ○ | `025` |
 | `bank_role` | p_guild uuid, p_user uuid | text | definer |  | `025` |
+| `binding_cell_value` | p_def uuid, p_guild uuid, p_tab text, p_row int, p_col int | jsonb | invoker | ○ | `028` |
+| `binding_screen_read` | p_guild text, p_actor uuid, p_screen text | jsonb | definer | ○ | `028` |
 | `cancel_auction_result` | p_result bigint, p_reason text, p_actor uuid | void | definer | ○ | `019` |
 | `cancel_withdrawal` | p_guild text, p_actor uuid, p_id bigint | void | definer | ○ | `025` |
 | `close_auction` | p_auction uuid, p_actor uuid | int | definer | ○ | `019` |
@@ -1042,8 +1118,9 @@ RLS · 처음 `027`
 | `current_user_is_admin` | — | boolean | definer | ○ | `006` |
 | `decide_opening_balances` | p_guild text, p_actor uuid, p_batch bigint, p_approve boolean | void | definer | ○ | `025` |
 | `decide_roster_candidate` | p_guild text, p_actor uuid, p_candidate bigint, p_approve boolean | uuid | definer | ○ | `024` |
+| `export_rows` | p_guild text, p_actor uuid, p_kind text, p_period text | jsonb | definer | ○ | `028` |
 | `extend_auction` | p_auction uuid, p_hours int, p_actor uuid | timestamptz | definer | ○ | `019` |
-| `face_read` | p_token_hash bytea, p_guild text, p_area text, p_tab text, p_period text, p_today date | jsonb | invoker | ○ | `024` |
+| `face_read` | p_token_hash bytea, p_guild text, p_area text, p_tab text, p_period text, p_today date | jsonb | invoker | ○ | `029` |
 | `find_session` | p_token_hash bytea | table | definer | ○ | `019` |
 | `guild_uuid` | p_ref text | uuid | definer | ○ | `015` |
 | `insert_invite` | p_guild_id uuid, p_created_by uuid, p_code_hash bytea, p_role text, p_expires_at timestamptz, p_character_id uuid | void | definer | ○ | `019` |
@@ -1059,6 +1136,8 @@ RLS · 처음 `027`
 | `process_withdrawal` | p_guild text, p_actor uuid, p_id bigint | bigint | definer | ○ | `025` |
 | `propose_opening_balances` | p_guild text, p_actor uuid, p_source text, p_lines jsonb | bigint | definer | ○ | `025` |
 | `propose_roster_candidate` | p_guild text, p_actor uuid, p_name text, p_source text, p_event uuid | bigint | definer | ○ | `024` |
+| `purge_expired_temp_images` | — | integer | definer | ○ | `029` |
+| `read_temp_image` | p_image uuid, p_actor uuid | table | definer | ○ | `029` |
 | `rebuild_read_models` | p_guild uuid | void | definer |  | `016` |
 | `redeem_invite` | p_token_hash bytea | table | definer | ○ | `005` |
 | `redeem_invite_create_session` | p_invite_hash bytea, p_session_hash bytea, p_expires_at timestamptz, p_ip_hash bytea | table | definer | ○ | `019` |
@@ -1075,6 +1154,7 @@ RLS · 처음 `027`
 | `rm_touch_character_bank` | p_guild uuid, p_character uuid, p_delta bigint | void | definer |  | `016` |
 | `rm_touch_character_day` | p_guild uuid, p_character uuid, p_day date, p_attend int, p_share bigint, p_bank bigint | void | definer |  | `016` |
 | `rm_touch_guild_day` | p_guild uuid, p_day date, p_events int, p_posted bigint, p_remainder bigint, p_bank bigint | void | definer |  | `016` |
+| `save_temp_image` | p_guild text, p_actor uuid, p_purpose text, p_mime text, p_bytes bytea | uuid | definer | ○ | `029` |
 | `set_roster` | p_guild text, p_actor uuid, p_event uuid, p_characters uuid[] | jsonb | definer | ○ | `024` |
 | `sheet_tabs_immutable_cells` | — | trigger | invoker |  | `014` |
 | `split_by_power` | p_budget bigint, p_powers bigint[] | table | invoker | ○ | `007` |

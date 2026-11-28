@@ -1,5 +1,17 @@
 # GuildOps changelog
 
+## 2026-11-28 — 갈래 B 2차: B6·B1b 핵심·포스트그레스 B3/B5
+
+- B6-1 임시 사진(029, D70): 읽은 사진 24시간, 확인 썸네일(총무), `/images/[id]`(같은 404), 정리(저장 때·`/api/purge-images`, CRON_SECRET). 크론 설정은 만들지 않았다.
+- B6-2 아이템 내판가·종류·수량을 `loot_records`에 저장하고 경매 시작가·종류로 넘긴다.
+- B6-3 메모 날짜(커밋일, Asia/Seoul)와 출처(`시트 · 탭`). face_read는 024 정의 복사 후 메모 가지만 바꿨다.
+- B1b 핵심(`record_calc.py`): 합성 시트에서 기록 → 엔진 재계산 → 초안 금액. 미정이면 되돌린다. 얼굴 연결과 실제 길드 배치는 아직.
+- B3/B5 포스트그레스(028): `binding_screen_read`, `export_rows`, 적재기(localhost만), 파이썬·SQL 블록 대조 테스트. 로컬 실제 적재 개수는 LIVE와 같다.
+- 접수 작업: 운영 안내(A의 operator_guide.json)와 작업 번호 없음 상태를 화면에 안전하게 보인다.
+- 바꾼 기존 단언: 없음. 얼굴은 확정 결과가 있는 길드를 LIVE 틀 없이도 연다(`hasBound`).
+- 테스트: test_v07_images_remote 6, test_v07_binding_remote 5, test_binding_parity 5, test_face_images 6, test_record_calc 5, test_jobs_view 6, images.test.mjs 6, auto-open +1, JS 201.
+- 문서: REQUIREMENTS R81–R86, FUNCTIONAL_SPEC, ARCHITECTURE, NEXT, STATUS, wiki.
+
 ## 2026-11-28 — 갈래 B 계약·B3·B4·B5(LIVE)
 
 - 계약: `026_calc_rules.sql`(calc_rules, 총무·승인자), `027_ingest_jobs.sql`(A의 `ingest_tables.sql` 열·상태, 이슈 종류 20종은 `pipeline/issues.py` CATALOG와 같다). 원격 미적용. `test_ingest_contract`.

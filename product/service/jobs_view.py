@@ -51,15 +51,20 @@ def build(guild: str, pipeline_dir: Path = PIPELINE_DIR) -> dict:
         line = {key: issue.get(key) for key in ISSUE_KEYS}
         line["cells"] = list(issue.get("cells") or [])[:50]
         issues.append(line)
-    kinds = {issue["kind"] for issue in issues}
+    by_kind = (run.get("issue_summary") or {}).get("by_kind") or {}
+    kinds = {issue["kind"] for issue in issues} | {str(k) for k, v in by_kind.items() if v}
     status = run.get("status")
+    origin = run.get("origin") or ""
+    job_id = run.get("job_id")
     guide = _guide(run_dir)
     return {
         "run": {
             "run_id": run.get("run_id"),
             "guide": guide,
             "status": status,
-            "job_id": run.get("job_id"),
+            "origin": origin,
+            "job_id": job_id,
+            "rerun_of": run.get("rerun_of"),
             "gates": {
                 "confirmed_ok": bool(run.get("confirmed_ok")),
                 "strict_pass": bool(run.get("strict_pass")),
@@ -68,7 +73,9 @@ def build(guild: str, pipeline_dir: Path = PIPELINE_DIR) -> dict:
             "steps": [str(node.get("node") or node.get("name") or "") for node in run.get("node_log", []) or [] if isinstance(node, dict)],
             "issues": issues,
             "issue_total": int((run.get("issue_summary") or {}).get("total") or len(issues)),
-            "can_rerun": status == "needs_review" and bool(kinds & set(RERUN_KINDS)) and bool(run.get("job_id")),
+            # A's contract: only a job-started run has the button, and only when the run waits for review
+            # with a classification failure. A cli run has no job id, so it never shows the button.
+            "can_rerun": origin == "job" and status == "needs_review" and bool(kinds & set(RERUN_KINDS)) and bool(job_id),
         }
     }
 

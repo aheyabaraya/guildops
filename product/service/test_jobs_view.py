@@ -20,7 +20,7 @@ def _run(root: Path, name: str, run: dict) -> None:
 
 
 BASE = {
-    "run_id": "r1", "status": "needs_review", "job_id": "job-1", "confirmed_ok": False, "strict_pass": True,
+    "run_id": "r1", "status": "needs_review", "origin": "job", "job_id": "job-1", "confirmed_ok": False, "strict_pass": True,
     "verify_pass": True, "issue_summary": {"total": 2},
     "node_log": [{"node": "load"}, {"node": "classify"}],
     "issues": [
@@ -54,6 +54,14 @@ class JobsViewTest(unittest.TestCase):
         self.assertNotIn("must-not-leak", text)
         issue = jv.build("g-test", self.root)["run"]["issues"][0]
         self.assertEqual(set(issue), set(jv.ISSUE_KEYS) | {"cells"})
+
+    def test_a_cli_run_never_gets_the_button_even_when_it_waits_for_review(self):
+        _run(self.root, "20261127T000000Z-cli", {**BASE, "origin": "cli", "job_id": None})
+        self.assertFalse(jv.build("g-test", self.root)["run"]["can_rerun"])
+
+    def test_the_classify_failure_may_be_only_in_the_summary_counts(self):
+        _run(self.root, "20261127T000000Z-s", {**BASE, "issues": [], "issue_summary": {"total": 1, "by_kind": {"model_failed": 1}}})
+        self.assertTrue(jv.build("g-test", self.root)["run"]["can_rerun"])
 
     def test_rerun_only_when_waiting_for_review_with_a_classify_failure_and_a_job(self):
         _run(self.root, "20261127T000000Z-a", BASE)

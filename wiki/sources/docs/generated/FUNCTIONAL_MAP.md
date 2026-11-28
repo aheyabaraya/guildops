@@ -52,6 +52,7 @@
 | 경로 | 메서드 | 역할(코드) | 작업 → 역할 | 설명(파일 머리 주석) |
 | --- | --- | --- | --- | --- |
 | `/admin/usage` | GET | — | — | — |
+| `/api/purge-images` | GET, POST | — | — | Deletes expired temporary images (D70). Only a request with the exact bearer secret from the environment does anything. The secret is read here and never stored in the repository. |
 | `/g/[guild]/approve` | POST | 총무, 승인자 | — | — |
 | `/g/[guild]/auctions/[id]/live` | GET | — | — | — |
 | `/g/[guild]/auctions` | POST | 총무 | `cancel`; `close`; `extend`; `open` | — |
@@ -61,6 +62,7 @@
 | `/g/[guild]/connect` | POST | — | — | — |
 | `/g/[guild]/deliveries` | POST | — | `confirm` → 승인자; `done` → 총무; `undo` → 총무 | 아이템 전달 (F3). done/undo: operator after handing the item over in game. confirm: a different approver. No ledger change. |
 | `/g/[guild]/export` | GET | 구성원, 총무, 승인자 | — | CSV download (B5). Members get their own rows; operators and approvers get the guild. Five thousand rows at most; more sets X-Truncated: 1 and the screen says so. |
+| `/g/[guild]/images/[id]` | GET | 구성원, 총무, 승인자 | — | 임시 사진 보기 (D70). A signed-in member only. The store decides who may see which image, and an expired or hidden image is the same 404 (no hint which one it was). |
 | `/g/[guild]/intake` | GET, POST | 총무 | `commit`; `decide`; `place`; `template` | — |
 | `/g/[guild]/invites` | POST | 총무 | — | — |
 | `/g/[guild]/jobs/[id]/rerun` | POST | 총무, 승인자 | — | 다시 분류 (A19). Staff only. The job server answers 202 (queued), 409 (with a detail word), 404. The job server URL and token come from the environment only; they are never rendered. |
@@ -80,7 +82,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (309개 이름)
+## 테스트 목록 (322개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -138,6 +140,17 @@
 - test_headers_say_attachment_no_store_and_nosniff
 - test_a_bad_kind_is_refused_with_a_message
 - test_a_demo_or_other_guild_is_refused_without_rows
+
+</details>
+
+<details><summary><code>product/service/test_face_images.py</code> · 6</summary>
+
+- test_operator_upload_shows_a_thumbnail_with_the_24_hour_note_and_no_inline_bytes
+- test_operator_reads_the_kept_photo_with_private_headers
+- test_member_cannot_read_raid_evidence
+- test_other_guild_operator_gets_the_same_404
+- test_no_session_is_refused_and_a_malformed_id_is_404
+- test_purge_route_is_off_without_a_secret_and_refuses_a_wrong_bearer
 
 </details>
 
@@ -274,7 +287,7 @@
 
 </details>
 
-<details><summary><code>product/face/lib/bids/auto-open.test.mjs</code> · 6</summary>
+<details><summary><code>product/face/lib/bids/auto-open.test.mjs</code> · 7</summary>
 
 - auctionArgsFromLoot maps sale to start and empty sale to 0
 - shouldAutoOpenLoot only allows recorded graded items
@@ -282,6 +295,7 @@
 - ruleBadgeLabel is empty for the default rule
 - autoOpenGradedLoot opens graded items once and skips unresolved
 - autoOpenGradedLoot keeps going when one open fails
+- a loot row's sale price, category and quantity become the auction's start, kind and count (B6-2)
 
 </details>
 
@@ -341,6 +355,17 @@
 - usage totals match the fixture rows for the period
 - only the synthetic admin isAdmin and guild roles are not
 - member cannot pass operator role check
+
+</details>
+
+<details><summary><code>product/face/lib/data/images.test.mjs</code> · 6</summary>
+
+- only the operator saves, and only raid_evidence, PNG/JPEG/WebP, up to 2 MB
+- a member or an other-guild operator cannot read raid evidence; the operator and approver can
+- an expired image is refused for everyone, the same as a missing one
+- purge removes only the expired rows and returns how many
+- an attached item photo is readable by a member of the guild and outlives the auction by 24 hours
+- an image is only shown when it really is a PNG, JPEG or WebP: SVG, GIF and text are refused
 
 </details>
 

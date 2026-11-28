@@ -203,7 +203,7 @@ Discord OAuth, 봇, OCR, 공식 게임 API 클라이언트, 공개 URL, 측정 �
 
 거절 모달은 클라이언트 한 곳(`features/shell/RefusalGuard.js`)에서 `data-refusal-form` 폼의 제출을 가로챈다. 같은 POST를 `fetch`로 보내고, 303이면 응답 주소로 옮기며, 403·400이면 거절 화면의 첫 문장만 모달에 싣는다. 서버는 상태 코드와 원장을 그대로 두므로 JS가 꺼져 있으면 돌아가기 링크가 있는 거절 화면이 남는다.
 
-LIVE 결과 흐름(로컬): `var/ax-pipeline/<길드>/packets/<길드>/CURRENT`가 가리키는 확정 분류와 `calc.sqlite`를 `product.service.binding_view`가 읽어 JSON으로 낸다. `page.js`가 `lib/binding/live.js`로 부르고, `BoundSheets`가 화면 자리(`screen-map.json`)에 맞는 표만 그린다. 접수 작업은 `jobs_view`가 가장 새 `runs/`의 `run.json`을 읽는다. 두 경로 모두 환경 `GUILDOPS_FACE_LIVE=1`에서만 돈다. 포스트그레스 쪽 읽기 함수는 아직 없다.
+LIVE 결과 흐름(로컬): `var/ax-pipeline/<길드>/packets/<길드>/CURRENT`가 가리키는 확정 분류와 `calc.sqlite`를 `product.service.binding_view`가 읽어 JSON으로 낸다. `page.js`가 `lib/binding/live.js`로 부르고, `BoundSheets`가 화면 자리(`screen-map.json`)에 맞는 표만 그린다. 접수 작업은 `jobs_view`가 가장 새 `runs/`의 `run.json`을 읽는다. 두 경로 모두 환경 `GUILDOPS_FACE_LIVE=1`에서만 돈다. 포스트그레스 쪽은 같은 규칙을 028 함수로 가진다. `binding_load`가 var의 확정 결과를 localhost 데이터베이스에 쓰고, `binding_screen_read`와 `export_rows`가 행위자와 멤버십을 먼저 본 뒤 거른다. 파이썬 경로와 SQL 경로의 블록 대조는 `test_binding_parity`가 한다. 임시 사진은 `temp_images` 표를 함수로만 쓴다(029).
 
 배포 쿠키 `__Host-go_session`(로컬 `go_session`, 14일)은 sha256 해시로 `sessions`를 찾고, `requireGuildRole`이 멤버십 역할을 판정한다. `GET /invite/[token]`은 확인만 하고, `POST /invite`가 `redeem_invite_create_session`으로 세션을 만든다. 앱은 `insert_session`을 부르지 않는다. 다른 길드 멤버의 길드 읽기는 404다. 데모 길드는 세션 없이 읽는다. 서비스 관리자(`users.is_admin`)만 `/admin/usage`를 본다. 길드 역할은 404다. 데이터 층 `getStore()`는 `GUILDOPS_DATABASE_URL`이 있으면 `postgres`(`guildops_v07`, 트랜잭션마다 `set local role guildops_app`와 `app.user_id`), 없으면 `fixture`다.
 
