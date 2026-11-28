@@ -2,11 +2,11 @@
 
 # 코드 트리 (생성)
 
-파일 776개 기준(`git ls-files`의 추적·새 파일, 무시 목록과 `var/` 제외). 맨 위 폴더가 곧 묶음이다(`product/` 제품, `ax-agent/` AX 에이전트, `examples/` 예시·합성 자료, `check/`·`.github/` 검사·CI, `wiki/` 문서, `goals/` 플랜). 폴더 설명과 순서는 `wiki/sources/docs/tree-notes.json`. 설명이 없거나 순서에 없는 맨 위 폴더가 생기면 CI가 실패한다. 괄호는 그 아래 파일 수.
+파일 777개 기준(`git ls-files`의 추적·새 파일, 무시 목록과 `var/` 제외). 맨 위 폴더가 곧 묶음이다(`product/` 제품, `ax-agent/` AX 에이전트, `examples/` 예시·합성 자료, `check/`·`.github/` 검사·CI, `wiki/` 문서, `goals/` 플랜). 폴더 설명과 순서는 `wiki/sources/docs/tree-notes.json`. 설명이 없거나 순서에 없는 맨 위 폴더가 생기면 CI가 실패한다. 괄호는 그 아래 파일 수.
 
 ```text
 GuildOps
-├── product/ (357)  제품 — 사람이 쓰는 서비스(화면·Python 서비스·DB·실행 진입점)
+├── product/ (358)  제품 — 사람이 쓰는 서비스(화면·Python 서비스·DB·실행 진입점)
 │   ├── bin/ (8)  로컬 실행 진입점(serve, face, v07 적용, Grok 위임)
 │   ├── db/ (40)  DB: v0.7 테넌트 SQL과 외부 연결 메모
 │   │   ├── prisma/ (1)  원격 public 표 Prisma 스키마(DualConn 대조용)
@@ -17,7 +17,7 @@ GuildOps
 │   │   ├── components/ (25)  공통 UI 컴포넌트(고정 레이아웃)
 │   │   ├── features/ (25)  영역별 화면(내 현황·길드관리·은행·메모·보상 등록·처리함·입찰·시트)
 │   │   └── lib/ (121)  화면 로직: 데이터 층, 계약, 스크린샷 읽기, 입찰 규칙, 주 경계
-│   └── service/ (93)  Python 서비스(패키지 product.service): 로컬 serve, 시트 전수 조사·검사기·계산 엔진·분류·정지점
+│   └── service/ (94)  Python 서비스(패키지 product.service): 로컬 serve, 시트 전수 조사·검사기·계산 엔진·분류·정지점
 │       └── formula/ (8)  자체 수식 엔진(D78, 표준 라이브러리)
 ├── ax-agent/ (119)  AX 에이전트 — 시트 분석 제작 그래프, 모델 컨텍스트, MCP, 스킬(갈래 A)
 │   ├── feature-context/ (17)  제품 기능 단위 모델 컨텍스트와 매핑 계약(노드 팩과 합치지 않는다)

@@ -1,5 +1,12 @@
 # GuildOps changelog
 
+## 2026-11-29 — 엔진 이전 2단계: Postgres가 작업 서버 엔진을 쓴다 (feat/v3-b-engine-split)
+
+- `lib/data/postgres.js`: 보상 기록의 계산이 플래그 없이 작업 서버(`POST /records/calc`, `/records/restore`)를 거친다. 기준은 `GUILDOPS_JOB_URL`과 `GUILDOPS_JOB_TOKEN`이 있는가이고, 분배 방식이 `sheet_formula`일 때만이다. 엔빵·전투력·기타 %는 그대로 SQL이다. 엔진 응답이 없으면 초안을 만들지 않는다.
+- 버그 수정: 비율 제안이 SQL에 문자열로 들어가 항상 `ratios_missing`으로 실패하던 것을 `tx.json`으로 고쳤다. 시험 `test_v07_engine_remote`(고치기 전 실패 확인).
+- 종단 확인(로컬 Postgres, 작업 서버는 A의 코드 복사본, 합성 예시 워크북 제우스형): 승인 전 초안 = 엔진 답, 비율 70/30 승인·`/policy/apply` 200 뒤 새 초안 = 엔진 답(50/50과 다름), 승인·반영 → 원장·개인 은행·구성원 CSV 일치, 직원 CSV에 길드 잔여 표시, 다른 길드 엔진 답 불변.
+- 열린 것: 히트2·로드나인 모양의 기록 테스트(레이아웃이 아직 검토 전 `proposed`, 히트2 두 묶음이 같은 칸 B2·B3로 보인다 — A 확인 필요). 개발용 fixture는 아직 자체 계산. 절대 빠진 줄(부재 구성원)의 몫은 길드 잔여로 간다 — min 확인 필요.
+
 ## 2026-11-29 — 엔진 이전 1단계 (브랜치 feat/v3-b-engine-split, min 결정 '엔진으로 옮기기')
 
 - 036: 시트 공식(`sheet_formula`) 분배를 SQL로 만들지 않는다. `create_split_draft`는 `ratio_needs_calc`로 거절한다. 엔빵·전투력·기타 %는 그대로. 원격 미적용.
