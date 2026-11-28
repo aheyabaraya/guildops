@@ -10,6 +10,7 @@ import { intakeFixtureMethods } from "./intake-fixture.js";
 import { bidsFixtureMethods } from "./bids-fixture.js";
 import { bankFixtureMethods } from "./bank-fixture.js";
 import { imagesFixtureMethods } from "./images-fixture.js";
+import { applySheetRecord, sheetCalcOn } from "../record/sheet_calc.js";
 import { ratioFixtureMethods } from "./ratio-fixture.js";
 import { contentKindError, isRosterOnly, parseContentKind } from "../content-kind.js";
 
@@ -179,8 +180,18 @@ function computeSplit(state, guildId, method, budget, ids, splitPcts) {
   return splitEqual(budget, ids.length);
 }
 
-function draftRun(state, { guildId, eventId, boss, kind, method, budget, ids, actorId, splitPcts }) {
-  const result = computeSplit(state, guildId, method, budget, ids, splitPcts);
+function calcResult(budget, ids, calcLines) {
+  const shares = ids.map((id) => BigInt(calcLines.find((row) => row.characterId === id)?.amount || 0));
+  const given = shares.reduce((sum, value) => sum + value, 0n);
+  return { shares, remainder: budget - given };
+}
+
+function draftRun(state, { guildId, eventId, boss, kind, method, budget, ids, actorId, splitPcts, calcLines }) {
+  // calcLines (B1b): the amounts the sheet calc gave for these members; the split rules are not used.
+  // What the calc does not hand out is the guild's remainder (the budget minus the shares).
+  const result = calcLines
+    ? calcResult(budget, ids, calcLines)
+    : computeSplit(state, guildId, method, budget, ids, splitPcts);
   return {
     id: randomUUID(),
     guildId,
@@ -336,16 +347,33 @@ export function createFixtureStore() {
       }
       const method = splitMethod || state.policies[guildId]?.splitMethod || "equal_split";
       const budget = BigInt(String(saleMinor || "0") || "0");
+      // B1b: with the sheet calc on, the record goes into the guild's calc and the draft takes its amounts.
+      // An unresolved record makes no draft (no equal split instead) and says why.
+      let calcLines = null;
+      if (sheetCalcOn()) {
+        const roster = state.characters.filter((row) => row.guildId === guildId).map((row) => ({ id: row.id, name: row.name }));
+        const record = { budget: String(saleMinor || "0") };
+        for (const row of roster) record[`mark:${row.name}`] = ids.includes(row.id) ? 1 : 0;
+        const out = applySheetRecord({ guild: guildId, record, roster, actor: actorId });
+        if (!out.ok) {
+          bump();
+          return { ok: true, eventId, loot: recordedLoot, calcUnresolved: out.unresolved || [] };
+        }
+        calcLines = out.lines
+          .map((line) => ({ characterId: roster.find((row) => row.name === line.name)?.id, amount: Number(line.amount) }))
+          .filter((row) => row.characterId);
+      }
       const run = draftRun(state, {
         guildId,
         eventId,
         boss,
         kind,
-        method,
+        method: calcLines ? "sheet_formula" : method,
         budget,
         ids,
         actorId,
         splitPcts,
+        calcLines,
       });
       state.runs.push(run);
       bump();

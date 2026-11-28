@@ -20,6 +20,10 @@ export async function POST(request, context) {
     splitPcts: fields.split_pcts,
   });
   await invalidateGuild(guild);
+  if (recorded?.calcUnresolved?.length) {
+    // The sheet calc could not take the record: no draft was made, and the attendance stays.
+    return redirectFace(request, guild, { role: access.role, area: "raid", period: fields.period, notice: "calc-unresolved" });
+  }
   if (recorded?.rosterOnly) {
     return redirectFace(request, guild, {
       role: access.role,

@@ -113,6 +113,16 @@ class RecordCalcTest(unittest.TestCase):
         self.assertEqual(self._value("Synth", "B5")[0], "blank")
         self.assertEqual(self._value("Synth", "A1")[1], 3.0)
 
+    def test_a_fractional_share_is_unresolved_and_the_budget_and_mark_are_put_back(self):
+        # budget 10 over 4 participants gives 2.5 each: the sheet's rounding is not ours to pick.
+        layout = {**LAYOUT, "writes": [{"field": "budget", "tab": "Synth", "cell": "C1"}] + LAYOUT["writes"]}
+        result = rc.apply_record(GUILD, self.db, "synth-actor", layout, {"budget": 10, "mark": 1}, ROSTER)
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["unresolved"], ["amount_not_integer"])
+        self.assertEqual(result["lines"], [])
+        self.assertEqual(self._value("Synth", "C1")[1], 120.0, "the budget is back to the sheet's value")
+        self.assertEqual(self._value("Synth", "B5")[0], "blank", "the mark is put back")
+
     def test_siege_record_goes_through_the_same_sheet_path(self):
         siege = self.dir / "siege.xlsx"
         write_xlsx(siege, [_sheet("Synth"), _sheet("Siege")])

@@ -97,7 +97,11 @@ def apply_record(guild: str, db_path: Path, actor: str, layout: dict, record: di
             if name not in roster:
                 unresolved.append("name_not_on_roster")
                 continue
-            lines.append({"name": name, "amount": int(amount) if float(amount).is_integer() else round(float(amount), 4)})
+            if not float(amount).is_integer():
+                # Money is whole minor units; a fractional share is the sheet's rounding to decide, not ours.
+                unresolved.append("amount_not_integer")
+                continue
+            lines.append({"name": name, "amount": int(amount)})
     finally:
         conn.close()
 
@@ -112,3 +116,79 @@ def _restore(guild: str, db_path: Path, actor: str, before: dict, applied: list[
     for tab, cell in reversed(applied):
         kind, num, txt = before[(tab, cell)]
         cr.cmd_set(guild, db_path, actor, tab, cell, None, encoded=(kind, num, txt))
+
+
+# ---- CLI (B1b wiring): the face calls `apply` with a folder, a layout, a record and the roster. ----
+# The layout is the guild's confirmed record layout (agent review decides it; here it is synthetic).
+
+def _cli_apply(args) -> int:
+    import json as _json
+    from pathlib import Path as _Path
+
+    pipeline = _Path(args.pipeline)
+    db = pipeline / args.folder / "calc.sqlite"
+    if not db.exists():
+        print(_json.dumps({"ok": False, "reason": "unresolved", "unresolved": ["no_calc_store"], "lines": []}))
+        return 0
+    layout = _json.loads(_Path(args.layout).read_text(encoding="utf-8"))
+    record = _json.loads(args.record)
+    roster = _json.loads(args.roster)
+    result = apply_record(args.folder, db, args.actor, layout, record, roster)
+    print(_json.dumps(result, ensure_ascii=False))
+    return 0
+
+
+def make_demo(pipeline: Path, folder: str, names: list[str]) -> Path:
+    """A synthetic calc folder for demos and tests: one sheet, one row per member name, a budget cell,
+    a count and a share per row. Real folders stay under var/; this writes only under the given pipeline."""
+    import json as _json
+    from product.service import calc_runtime as _cr
+    from product.service.test_sheet_inventory import write_xlsx as _write
+
+    base = pipeline / folder
+    base.mkdir(parents=True, exist_ok=True)
+    count = min(len(names), 3)
+    cells = [{"r": "A1", "f": f"SUM(B2:B{len(names) + 1})", "v": str(count)}, {"r": "C1", "v": "120"}]
+    for index, name in enumerate(names):
+        row = index + 2
+        mark = 1 if index < count else 0
+        share = 40 if mark else 0
+        cells.append({"r": f"A{row}", "v": name})
+        cells.append({"r": f"B{row}", "v": str(mark)})
+        cells.append({"r": f"D{row}", "f": f"B{row}*$C$1/$A$1", "v": str(share)})
+    xlsx = base / "synthetic.xlsx"
+    _write(xlsx, [{"name": "Synth", "cells": cells}])
+    _cr.cmd_load("zeus", folder, base / "calc.sqlite", xlsx)
+    layout = {
+        "writes": [{"field": "budget", "tab": "Synth", "cell": "C1"}]
+        + [{"field": f"mark:{name}", "tab": "Synth", "cell": f"B{index + 2}"} for index, name in enumerate(names)],
+        "amounts": [
+            {"tab": "Synth", "name_cell": f"A{index + 2}", "amount_cell": f"D{index + 2}"} for index, _ in enumerate(names)
+        ],
+    }
+    (base / "record_layout.json").write_text(_json.dumps(layout, ensure_ascii=False, indent=2), encoding="utf-8")
+    return base
+
+
+if __name__ == "__main__":
+    import argparse as _argparse
+    import sys as _sys
+
+    parser = _argparse.ArgumentParser(description="Record one reward into the guild's sheet calc (B1b).")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    apply_p = sub.add_parser("apply")
+    apply_p.add_argument("--pipeline", required=True)
+    apply_p.add_argument("--folder", required=True)
+    apply_p.add_argument("--layout", required=True)
+    apply_p.add_argument("--record", required=True)
+    apply_p.add_argument("--roster", required=True)
+    apply_p.add_argument("--actor", required=True)
+    demo_p = sub.add_parser("make-demo")
+    demo_p.add_argument("--pipeline", required=True)
+    demo_p.add_argument("--folder", required=True)
+    demo_p.add_argument("--names", required=True, help="JSON list of synthetic member names")
+    args = parser.parse_args()
+    if args.cmd == "apply":
+        _sys.exit(_cli_apply(args))
+    make_demo(Path(args.pipeline), args.folder, __import__("json").loads(args.names))
+    print("demo ok")
