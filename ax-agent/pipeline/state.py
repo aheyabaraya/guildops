@@ -14,6 +14,7 @@ class PipelineState(TypedDict, total=False):
     actor: str
     model: str  # none | cache | api | local
     model_profile: str  # haiku | sonnet-high | opus-low (pipeline/models.py PROFILES)
+    fresh_classify: bool  # a person's re-run of the model classification: no cached answer is read
     work_dir: str
     model_cache_dir: str
     review_store: str

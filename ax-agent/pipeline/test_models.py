@@ -417,6 +417,56 @@ class ModelRunnerTest(unittest.TestCase):
         self.assertEqual(result["retries"].get("structure"), 2)
         self.assertGreaterEqual(result["issue_summary"]["by_kind"].get("model_failed", 0), 3)
 
+    def failing_client(self) -> FakeClient:
+        error = anthropic.APIConnectionError(request=httpx.Request("POST", "https://api.invalid"))
+        client = FakeClient()
+
+        def create(**kwargs):
+            raise error
+
+        client.messages = SimpleNamespace(create=create)
+        client.beta = SimpleNamespace(messages=client.messages)
+        return client
+
+    def test_all_model_calls_failing_goes_to_a_person_even_if_rules_classify_everything(self):
+        models.CLIENT_OVERRIDE["client"] = self.failing_client()
+        result = run_pipeline(self.request(money_book(self.dir / "b.xlsx")))
+        self.assertEqual(result["status"], "needs_review", result["issue_summary"])
+        kinds = result["issue_summary"]["by_kind"]
+        self.assertIn("classification_failed", kinds)
+        self.assertEqual(result["issue_summary"]["block"], 1 + kinds.get("unresolved_item", 0) + kinds.get("review_missing", 0))
+        row = [r for r in result["issues"] if r["kind"] == "classification_failed"][0]
+        self.assertEqual((row["severity"], row["retry"], row["node"]), ("block", False, "structure"))
+
+    def test_rerun_after_total_failure_goes_on_and_a_second_failure_goes_back_to_review(self):
+        book = simple_book(self.dir / "b.xlsx", tab="SynthXYZ")
+        models.CLIENT_OVERRIDE["client"] = self.failing_client()
+        first = run_pipeline(self.request(book))
+        self.assertEqual(first["status"], "needs_review")
+        good = FakeClient()
+        models.CLIENT_OVERRIDE["client"] = good
+        second = run_pipeline(self.request(book, fresh_classify=True))
+        self.assertEqual(second["status"], "confirmed", second["issue_summary"])
+        self.assertNotIn("classification_failed", second["issue_summary"]["by_kind"])
+        self.assertIn("triage", good.kinds)
+        again = FakeClient()
+        models.CLIENT_OVERRIDE["client"] = self.failing_client()
+        third = run_pipeline(self.request(book, guild="synth-guild-b", fresh_classify=True))
+        self.assertEqual(third["status"], "needs_review")
+        self.assertIn("classification_failed", third["issue_summary"]["by_kind"])
+        del again
+
+    def test_fresh_classify_reads_no_cached_answer(self):
+        book = simple_book(self.dir / "b.xlsx", tab="SynthXYZ")
+        client = FakeClient()
+        models.CLIENT_OVERRIDE["client"] = client
+        run_pipeline(self.request(book, model="api"))
+        self.assertEqual(client.kinds.count("triage"), 1)
+        run_pipeline(self.request(book, guild="synth-guild-b"))  # same sheet, shared cache: answer reused
+        self.assertEqual(client.kinds.count("triage"), 1)
+        run_pipeline(self.request(book, guild="synth-guild-c", fresh_classify=True))
+        self.assertEqual(client.kinds.count("triage"), 2)
+
     def test_bundles_run_in_parallel_groups_and_map_features(self):
         write_xlsx(self.dir / "multi.xlsx", [
             {"name": "길드원 명단", "cells": [{"r": "A1", "t": "str", "v": "이름"}, {"r": "A2", "t": "str", "v": "SYNTH"}]},

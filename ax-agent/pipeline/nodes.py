@@ -403,11 +403,15 @@ def structure(state: PipelineState) -> dict:
     retries = dict(state.get("retries") or {})
     new_issues = list(state.get("issues") or [])
     if (state.get("model") or "none") != "none":
-        binding, cost, extra, failures = _overlay_by_bundle(state, binding, definition, prepared, merges_by_tab, first, cost)
+        binding, cost, extra, failures, groups = _overlay_by_bundle(state, binding, definition, prepared, merges_by_tab, first, cost)
         if extra:
             retries["structure"] = retries.get("structure", 0) + extra
         for code in failures:
             new_issues.append(issue_mod.make_issue("model_failed", "structure", code=code))
+        if groups and len(failures) == groups:
+            # every bundle's model call failed: rules alone stay as the proposal, but a person decides
+            # (and can re-run this step) before anything is confirmed
+            new_issues.append(issue_mod.make_issue("classification_failed", "structure", code=failures[0].split(":", 1)[-1]))
     reasons = check_binding(binding, definition)
     if reasons:
         raise NodeStop("artifact_rejected", f"service_binding:{reasons[0]}")
@@ -425,6 +429,12 @@ def structure(state: PipelineState) -> dict:
     if rejected:
         new_issues.append(issue_mod.make_issue("model_rejected", "structure", count=rejected))
     return {"artifacts": artifacts, "issues": new_issues, "cost": cost, "retries": retries, "bundles": summary}
+
+
+def _triage_cache_dir(state: PipelineState) -> Path:
+    """A person's re-run of the model step reads no earlier answer: it gets its own empty cache folder."""
+    base = Path(state["model_cache_dir"]) / "triage"
+    return base / "fresh" / state["run_id"] if state.get("fresh_classify") else base
 
 
 def _overlay_by_bundle(state, binding, definition, prepared, merges_by_tab, first, cost):
@@ -449,7 +459,7 @@ def _overlay_by_bundle(state, binding, definition, prepared, merges_by_tab, firs
             try:
                 out = apply_model_proposals(
                     sub, definition, prepared, runner=runner,
-                    cache_dir=Path(state["model_cache_dir"]) / "triage", merges_by_tab=merges_by_tab,
+                    cache_dir=_triage_cache_dir(state), merges_by_tab=merges_by_tab,
                 )
                 return out["items"], meter, attempts, None
             except ModelTriageError as exc:
@@ -472,7 +482,7 @@ def _overlay_by_bundle(state, binding, definition, prepared, merges_by_tab, firs
         if failure:
             failures.append(failure)
     merged = [by_id[item["id"]] for item in binding.get("items") or []]
-    return finalize_binding(merged, digest), cost, extra, failures
+    return finalize_binding(merged, digest), cost, extra, failures, len(groups)
 
 
 def _bundles_doc(state: PipelineState, first: dict, items: list[dict]) -> tuple[dict, dict]:
@@ -691,8 +701,17 @@ def judge_result(state: PipelineState) -> dict:
 
 
 # 9. handoff: issues file (ingest_issues rows) and run summary.
+def dedupe_missing_tab_notice(rows: list[dict]) -> list[dict]:
+    """`found` (findings) counts the book's distinct formula cells that point at any missing tab. Once the
+    plan has said what it did per missing tab (implement rows), that notice only repeats the same cells."""
+    detailed = any(row["kind"] == "missing_tab_ref" and row["code"] != "found" for row in rows)
+    if not detailed:
+        return rows
+    return [row for row in rows if not (row["kind"] == "missing_tab_ref" and row["code"] == "found")]
+
+
 def handoff(state: PipelineState) -> dict:
-    rows = list(state.get("issues") or [])
+    rows = dedupe_missing_tab_notice(list(state.get("issues") or []))
     bad = [reason for row in rows for reason in issue_mod.issue_reasons(row)]
     if bad:
         raise NodeStop("artifact_rejected", f"ingest_issues:{bad[0]}")
@@ -706,7 +725,8 @@ def handoff(state: PipelineState) -> dict:
         status = "unchanged" if state.get("verify_pass") else "needs_review"
         artifacts.update(_write_guide(state, status, rows))
         return {"artifacts": artifacts, "issues": rows, "status": status}
-    confirmed = bool(state.get("confirmed_hash")) and state.get("verify_pass") and state.get("confirmed_ok")
+    classified = not any(row["kind"] == "classification_failed" for row in rows)  # a person re-runs the model step first
+    confirmed = bool(state.get("confirmed_hash")) and state.get("verify_pass") and state.get("confirmed_ok") and classified
     status = "confirmed" if confirmed else "needs_review"
     artifacts.update(_write_guide(state, status, rows))
     if confirmed:
@@ -723,7 +743,7 @@ def handoff(state: PipelineState) -> dict:
                 "workbook_sha256": state.get("workbook_sha256") or "",
             },
         )
-    return {"artifacts": artifacts, "status": status}
+    return {"artifacts": artifacts, "issues": rows, "status": status}
 
 
 def _guide_items(state: PipelineState) -> list[dict]:

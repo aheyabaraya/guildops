@@ -40,6 +40,33 @@ def resolve_workbook(ref: str, roots: list[Path]) -> Path:
     raise ValueError("workbook_ref")
 
 
+class RerunRefused(Exception):
+    """The re-run of the model classification step was not allowed; `code` is the reason."""
+
+    def __init__(self, code: str, status_code: int = 409):
+        super().__init__(code)
+        self.code = code
+        self.status_code = status_code
+
+
+def rerun_classify(store, settings: Settings, job_id: str, actor: str) -> str:
+    """A person re-runs the model classification step of a job that waits for review (D88: the retry rules
+    stay the same; the new run reads no cached answer). Returns the new queued job id."""
+    job = store.get(job_id)
+    if job is None:
+        raise RerunRefused("unknown_job", 404)
+    if job["status"] != "needs_review":
+        raise RerunRefused("not_waiting_for_review")
+    if settings.model not in RETRY_MODES:
+        raise RerunRefused("model_off")  # cache / none cannot call a model
+    if store.active_for_guild(job["guild"]):
+        raise RerunRefused("job_active")
+    return store.put(
+        guild=job["guild"], game=job["game"], workbook_ref=job["workbook_ref"], actor=actor,
+        fresh_classify=True, rerun_of=job_id,
+    )
+
+
 def failed_result(code: str) -> dict:
     row = make_issue("workbook_unreadable", "frame", code=code)
     return {"status": "failed", "failed_node": "frame", "fail_code": code, "issues": [row], "issue_summary": issue_summary([row])}
@@ -63,6 +90,7 @@ def process_next(store, settings: Settings) -> dict | None:
                     "workbook_ref": str(path),
                     "actor": job["actor"],
                     "model": settings.model,
+                    "fresh_classify": bool(job.get("fresh_classify")),
                     "work_dir": str(settings.work_dir),
                     "model_cache_dir": str(settings.model_cache_dir),
                     "review_store": str(settings.review_store),
@@ -74,7 +102,7 @@ def process_next(store, settings: Settings) -> dict | None:
             result = {"status": "failed", "fail_code": "worker_exception", "issues": [row], "issue_summary": issue_summary([row])}
     store.finish(job_id, result)
     retry = any(row.get("retry") for row in result.get("issues") or [])
-    if retry and settings.model in RETRY_MODES and not str(job["actor"]).startswith("retry:"):
+    if retry and settings.model in RETRY_MODES and not str(job["actor"]).startswith("retry:") and not job.get("fresh_classify"):
         store.put(guild=job["guild"], game=job["game"], workbook_ref=job["workbook_ref"], actor=f"retry:{job_id}")
     return result
 

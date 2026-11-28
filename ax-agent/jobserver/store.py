@@ -29,7 +29,9 @@ CREATE TABLE IF NOT EXISTS ingest_jobs (
   confirmed_hash TEXT,
   summary_json TEXT,
   created_at TEXT NOT NULL,
-  updated_at TEXT NOT NULL
+  updated_at TEXT NOT NULL,
+  fresh_classify INTEGER NOT NULL DEFAULT 0,
+  rerun_of TEXT
 );
 CREATE TABLE IF NOT EXISTS ingest_issues (
   id INTEGER PRIMARY KEY,
@@ -60,22 +62,31 @@ class SqliteJobStore:
         Path(self.path).parent.mkdir(parents=True, exist_ok=True)
         with self._conn() as conn:
             conn.executescript(SCHEMA)
+            have = {row["name"] for row in conn.execute("PRAGMA table_info(ingest_jobs)")}
+            for column, ddl in (("fresh_classify", "INTEGER NOT NULL DEFAULT 0"), ("rerun_of", "TEXT")):
+                if column not in have:  # a jobs file made before the re-run step existed
+                    conn.execute(f"ALTER TABLE ingest_jobs ADD COLUMN {column} {ddl}")
 
     def _conn(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.path, timeout=30)
         conn.row_factory = sqlite3.Row
         return conn
 
-    def put(self, *, guild: str, game: str, workbook_ref: str, actor: str) -> str:
+    def put(self, *, guild: str, game: str, workbook_ref: str, actor: str, fresh_classify: bool = False, rerun_of: str | None = None) -> str:
         job_id = secrets.token_hex(8)
         stamp = now_iso()
         with self.lock, self._conn() as conn:
             conn.execute(
-                "INSERT INTO ingest_jobs (id, guild, game, workbook_ref, actor, status, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, 'queued', ?, ?)",
-                (job_id, guild, game, workbook_ref, actor, stamp, stamp),
+                "INSERT INTO ingest_jobs (id, guild, game, workbook_ref, actor, status, created_at, updated_at, fresh_classify, rerun_of) "
+                "VALUES (?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?)",
+                (job_id, guild, game, workbook_ref, actor, stamp, stamp, 1 if fresh_classify else 0, rerun_of),
             )
         return job_id
+
+    def active_for_guild(self, guild: str) -> bool:
+        with self._conn() as conn:
+            row = conn.execute("SELECT 1 FROM ingest_jobs WHERE guild = ? AND status IN ('queued', 'running') LIMIT 1", (guild,)).fetchone()
+        return row is not None
 
     def claim(self) -> dict | None:
         """Take the oldest queued job (queued -> running). One worker per job."""
@@ -139,6 +150,7 @@ class SqliteJobStore:
                 return None
             issues = conn.execute("SELECT * FROM ingest_issues WHERE job_id = ? ORDER BY id", (job_id,)).fetchall()
         job = dict(row)
+        job["fresh_classify"] = bool(job.get("fresh_classify"))
         job["summary"] = json.loads(job.pop("summary_json") or "null")
         job["issues"] = [
             {

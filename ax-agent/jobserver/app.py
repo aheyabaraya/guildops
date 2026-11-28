@@ -1,4 +1,4 @@
-"""FastAPI surface: POST /jobs, GET /jobs/{id}, POST /recalc, GET /health. Server-to-server only."""
+"""FastAPI surface: POST /jobs, GET /jobs/{id}, POST /jobs/{id}/rerun-classify, POST /recalc, GET /health. Server-to-server only."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from jobserver.store import SqliteJobStore
-from jobserver.worker import Settings
+from jobserver.worker import RerunRefused, Settings, rerun_classify
 from pipeline import ROOT
 
 from product.service.calc_runtime import CalcRuntimeError, cmd_set
@@ -21,6 +21,10 @@ class JobIn(BaseModel):
     guild: str = Field(min_length=1, max_length=80)
     game: str
     workbook_ref: str = Field(min_length=1, max_length=1024)
+    actor: str = Field(min_length=1, max_length=80)
+
+
+class RerunIn(BaseModel):
     actor: str = Field(min_length=1, max_length=80)
 
 
@@ -81,6 +85,14 @@ def create_app(settings: Settings | None = None, store=None) -> FastAPI:
             raise HTTPException(status_code=404, detail="unknown_job")
         job.pop("workbook_ref", None)
         return job
+
+    @app.post("/jobs/{job_id}/rerun-classify", status_code=202, dependencies=[Depends(require_token)])
+    def rerun(job_id: str, body: RerunIn) -> dict:
+        try:
+            new_id = rerun_classify(store, settings, job_id, body.actor)
+        except RerunRefused as exc:
+            raise HTTPException(status_code=exc.status_code, detail=exc.code) from exc
+        return {"job_id": new_id, "status": "queued", "rerun_of": job_id}
 
     @app.post("/recalc", dependencies=[Depends(require_token)])
     def recalc(body: RecalcIn) -> dict:
