@@ -94,6 +94,15 @@ class PolicyTest(unittest.TestCase):
         self.assertEqual(pol["proof"], {"diff": 0, "equal_to_stored_input": 2, "pass": True, "ratios_checked": 2})
         self.assertEqual(result["policy"]["adjustable"], 2)
 
+    def test_percentages_in_one_text_cell_are_one_statement(self):
+        result = self.run_book(split_book(self.dir / "b.xlsx", note="전투력 60% / 참여 40%"))
+        pol = self.policy()
+        self.assertEqual([(c["text_cell"]["cell"], c["text_pct"]) for c in pol["text_conflicts"]], [("A4", [60, 40])])
+        self.assertEqual(result["issue_summary"]["by_kind"].get("policy_text_conflict"), 1)
+        agree = split_book(self.dir / "c.xlsx", note="전투력 50% / 참여 50%")
+        self.run_book(agree, guild="synth-agree")
+        self.assertEqual(self.policy("synth-agree")["text_conflicts"], [])  # the text matches the cells: nothing to say
+
     def test_a_number_written_inside_a_formula_is_listed_but_not_adjustable(self):
         self.run_book(split_book(self.dir / "b.xlsx"))
         literals = [r for r in self.policy()["ratios"] if not r["adjustable"]]
@@ -177,6 +186,26 @@ class PolicyTest(unittest.TestCase):
         broken = json.loads(json.dumps(contract["example_synthetic"]))
         broken["amount_effect"] = "posted"
         self.assertIn("amount_effect", policy_mod.policy_reasons(broken))
+
+    def test_the_same_formulas_labelled_item_price_give_the_same_policy(self):
+        from pipeline.policy import extract_policy
+        from product.service.formula.workbook import load_prepared
+
+        result = self.run_book(split_book(self.dir / "b.xlsx"))
+        run = self.dir / "work" / GUILD / "runs" / result["run_id"]
+        binding = json.loads((run / "service_binding.json").read_text(encoding="utf-8"))
+        definition = json.loads((run / "calc_definition.json").read_text(encoding="utf-8"))
+        _raw, prepared = load_prepared(self.dir / "b.xlsx")
+        base = extract_policy(definition, binding, prepared, guild=GUILD)
+        relabelled = json.loads(json.dumps(binding))
+        relabelled["features"]["item_price"] = relabelled["features"].pop("distribution")
+        again = extract_policy(definition, relabelled, prepared, guild=GUILD)
+        self.assertEqual([(r["key"], r["source"], r["value"]) for r in again["ratios"]], [(r["key"], r["source"], r["value"]) for r in base["ratios"]])
+        # money formulas exist but none is recognised as the split: unresolved, never a silent equal split
+        lost = json.loads(json.dumps(binding))
+        lost["features"] = {"bank_ledger": lost["features"].pop("distribution")}
+        gone = extract_policy(definition, lost, prepared, guild=GUILD)
+        self.assertEqual(([u["reason"] for u in gone["unresolved"]], gone["origin"], gone["ratios"]), (["no_distribution_found"], "sheet", []))
 
     def test_no_ratio_in_a_sheet_is_not_silent(self):
         write_xlsx(

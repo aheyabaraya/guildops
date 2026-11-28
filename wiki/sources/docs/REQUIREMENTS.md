@@ -97,6 +97,10 @@
 | R-A10 | 마지막 노드는 운영 안내서(묶음별 탭·화면·관리법·이용법, 확인할 것·대화창 문장)를 JSON과 GuildOps 면 토큰 미리보기로 쓴다. 오류 종류마다 대화창 문장이 있고, 저장소 예시는 합성이며 생성기 결과와 같다. | `ax-agent/pipeline/guide.py`, `product/bin/ax-pipeline example-guide`, `test_guide.py` |
 | R-A14 | 모델 호출이 모든 묶음에서 실패하면 규칙 분류가 다 정해도 확정하지 않고 `needs_review`(`classification_failed`, 막는 오류)로 끝난다. 사람이 분류 단계만 다시 실행할 수 있고(`POST /jobs/{id}/rerun-classify`, `ax-pipeline rerun-classify`, `run --fresh-classify`) 캐시를 읽지 않는 새 호출이며 재시도 규칙(D88)은 그대로다. 전부 실패 → 확정 아님, 재실행 성공 → 확정, 재실행도 실패 → 다시 검토 상태가 테스트다(`pipeline/test_models.py`, `jobserver/test_jobserver.py`). |
 | R-A15 | 없는 탭 알림은 탭별 줄이 있으면 책 전체 `found` 줄을 두지 않는다. 확정 계획은 FALSE 체크박스가 1,000개 이상일 때 그것을 뺀 줄로 다시 증명해 차이 0일 때만 저장에서 뺀다(`keep.false_flags_dropped`). 수식이 FALSE를 세면 그대로 둔다(`pipeline/test_plan.py`). |
+| R-A16 | 분류 노드 팩의 자리는 "서비스가 그 정보를 어디에 쓰는가"로 정의한다(몫의 근거 · 길드가 정한 비율 · 나눌 돈의 근거 · 나눈 결과 · 읽기만). 서비스가 계산에 쓰지 않는 지난 판매 기록(아이템·획득자·구매자·비용 열)은 원본 보기다. 판단 신호는 탭 이름·머리글 종류만 쓴다(D86). 팩의 `### ` 줄은 렌더러가 파일 머리로 읽으므로 절 제목은 굵은 글씨다(`test_context_for_node`). |
+| R-A17 | 길드 분배 정책 `distribution_policy`는 확정된 분배 수식이 읽는 입력 칸의 가중치에서 결정론 코드가 뽑는다(`pipeline/policy.py`). 이름(참여·전투력)만 머리글 글로 붙이고 값은 칸에서 온다. 시트의 설명 글과 칸 값이 다르면 칸 값을 따르고 글은 `policy_text_conflict`(참고)로 남긴다. 공성·포인트·세금은 대상 밖이다(D72). 정책은 제안이다(`requires_human_review`, `amount_effect none`, 잔여는 길드 몫). 기본값은 저장된 시트 입력과 차이 0이다. 분배 수식을 못 찾으면 조용히 엔빵으로 두지 않고 `no_distribution_found`로 남긴다(`pipeline/test_policy.py`). |
+| R-A18 | 총무의 비율 조정(`POST /policy/apply`, `GET /policy/{길드}`)은 비율이 적힌 입력 칸의 서비스 입력 변경이다(재계산·입력 이력, 시트는 이력, 재업로드 때 서비스 값 유지). 조정 가능한 항목만, 각 0–100, 합 100만 받는다. 수식 안에 적힌 숫자는 `needs_lift`로 보이기만 하고 조정할 수 없다. 돈이 걸려 반영 전 다른 승인자는 플랫폼 몫이다(D16). |
+| R-A19 | 시트 없는 길드의 기본 비율은 `template_policy`가 이미 가진 기록으로 정한다: 기록 없음 → 엔빵, 참여 기록 있음 → 참여 100%, 참여 기록과 전투력(길드원 80% 이상) → 50/50. 같은 화면에서 조정한다. |
 
 ### 화면 스타일
 

@@ -107,10 +107,15 @@ def text_ratio_hints(tab: dict, limit_rows: int = 15) -> list[dict]:
         if not isinstance(text, str):
             continue
         found = []
+        singles = []  # "A 60% ... B 40%": the percentages of one cell are one statement, not two
         for match in TEXT_RATIO_RE.finditer(text):
             nums = [int(x) for x in match.groups() if x is not None]
-            if nums and all(0 <= n <= 100 for n in nums):
+            if len(nums) == 1 and 0 <= nums[0] <= 100:
+                singles.append(nums[0])
+            elif nums and all(0 <= n <= 100 for n in nums):
                 found.append(nums)
+        if singles:
+            found.append(singles)
         # words between the numbers ("A 60 / B 40"): two to four whole numbers that add up to 100
         loose = [int(x) for x in re.findall(r"(?<![\d.])\d{1,3}(?![\d.])", text)]
         if 2 <= len(loose) <= 4 and sum(loose) == 100 and not found:
@@ -125,9 +130,21 @@ def extract_policy(definition: dict, binding: dict, prepared: list[dict], *, gui
     by_name = {tab["name"]: tab for tab in prepared}
     fam_of = cell_family_map(definition)
     features = binding.get("features") or {}
+    # The model sometimes labels the same money formulas `item_price` instead of `distribution` (a price factor
+    # reads like a price). Either way these are the formulas that turn a budget into shares, so both count; a
+    # price lookup table (part `reference`) does not.
     dist_fams = {
         pid[4:]
-        for parts in [features.get("distribution") or {}]
+        for name, wanted in (("distribution", None), ("item_price", {"calc", "result", "input"}))
+        for part, ids in (features.get(name) or {}).items()
+        if wanted is None or part in wanted
+        for pid in ids
+        if str(pid).startswith("fam:")
+    }
+    any_money_fams = {
+        pid[4:]
+        for name, parts in features.items()
+        if name not in EXCLUDED
         for ids in parts.values()
         for pid in ids
         if str(pid).startswith("fam:")
@@ -227,12 +244,16 @@ def extract_policy(definition: dict, binding: dict, prepared: list[dict], *, gui
     method = "sheet_formula" if keys else "equal_split"
     if keys and not weights and not coefficients:
         unresolved.append({"reason": "no_ratio_found"})
+    if not keys and any_money_fams:
+        # the sheet calculates something, but no formula was recognised as the split: never fall back silently
+        method = "sheet_formula"
+        unresolved.append({"reason": "no_distribution_found"})
     policy = {
         "kind": KIND,
         "schema_version": VERSION,
         "guild": guild,
         "game": game,
-        "origin": "sheet" if keys else "template",
+        "origin": "sheet" if (keys or any_money_fams) else "template",
         "method": method,
         "params": params,
         "ratios": weights + coefficients,
