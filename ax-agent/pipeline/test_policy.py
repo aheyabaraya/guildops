@@ -277,6 +277,19 @@ class PolicyTest(unittest.TestCase):
             policy_mod.apply_lift(work, "synth-rate", [k], "operator-1", "approver-1")
         self.assertEqual(str(again.exception), "not_liftable")  # already lifted
 
+    def test_example_run_without_a_model_confirms_and_leaves_the_policy_for_the_job_server(self):
+        from pipeline.example_run import GUILD as EXAMPLE_GUILD, build
+
+        run_dir = build(self.dir / "ex", model="none")
+        run = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
+        self.assertEqual(run["status"], "confirmed", run["issue_summary"])
+        current = self.dir / "ex" / "work" / EXAMPLE_GUILD / "distribution_policy.json"
+        pol = json.loads(current.read_text(encoding="utf-8"))
+        self.assertEqual((pol["method"], pol["params"]), ("sheet_formula", {"w_power": 0.5, "w_participation": 0.5}))
+        # the same folder serves GET /policy and POST /policy/apply (GUILDOPS_PIPELINE_WORK_DIR = <out>/work)
+        out = policy_mod.apply_adjustment(self.dir / "ex" / "work", EXAMPLE_GUILD, {"w1": 70.0, "w2": 30.0}, "operator-1")
+        self.assertEqual(out["verify_pass"], True)
+
     def test_no_ratio_in_a_sheet_is_not_silent(self):
         write_xlsx(
             self.dir / "n.xlsx",
