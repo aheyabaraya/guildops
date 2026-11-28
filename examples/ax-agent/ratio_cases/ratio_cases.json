@@ -1,0 +1,1655 @@
+{
+ "cases": [
+  {
+   "baseline_equals_sheet": true,
+   "baseline_shares": [
+    {
+     "amount": 12280.0,
+     "cell": "D2",
+     "label": "합성캐릭터1",
+     "tab_index": 4
+    },
+    {
+     "amount": 19517.0,
+     "cell": "D3",
+     "label": "합성캐릭터2",
+     "tab_index": 4
+    },
+    {
+     "amount": 15241.0,
+     "cell": "D4",
+     "label": "합성캐릭터3",
+     "tab_index": 4
+    },
+    {
+     "amount": 11293.0,
+     "cell": "D5",
+     "label": "합성캐릭터4",
+     "tab_index": 4
+    },
+    {
+     "amount": 24780.0,
+     "cell": "D6",
+     "label": "합성캐릭터5",
+     "tab_index": 4
+    },
+    {
+     "amount": 16885.0,
+     "cell": "D7",
+     "label": "합성캐릭터6",
+     "tab_index": 4
+    },
+    {
+     "amount": 11052.0,
+     "cell": "E2",
+     "label": "합성캐릭터1",
+     "tab_index": 4
+    },
+    {
+     "amount": 17565.0,
+     "cell": "E3",
+     "label": "합성캐릭터2",
+     "tab_index": 4
+    },
+    {
+     "amount": 13716.0,
+     "cell": "E4",
+     "label": "합성캐릭터3",
+     "tab_index": 4
+    },
+    {
+     "amount": 10163.0,
+     "cell": "E5",
+     "label": "합성캐릭터4",
+     "tab_index": 4
+    },
+    {
+     "amount": 22302.0,
+     "cell": "E6",
+     "label": "합성캐릭터5",
+     "tab_index": 4
+    },
+    {
+     "amount": 15196.0,
+     "cell": "E7",
+     "label": "합성캐릭터6",
+     "tab_index": 4
+    }
+   ],
+   "chain_check": "PASS",
+   "description": "두 가중치 입력 칸(전투력·참여) + 수식 안 숫자 하나",
+   "factor_scenarios": [
+    {
+     "set": {
+      "c1": 135.0
+     },
+     "shares": [
+      {
+       "amount": 12280.0,
+       "cell": "D2",
+       "label": "합성캐릭터1",
+       "tab_index": 4
+      },
+      {
+       "amount": 19517.0,
+       "cell": "D3",
+       "label": "합성캐릭터2",
+       "tab_index": 4
+      },
+      {
+       "amount": 15241.0,
+       "cell": "D4",
+       "label": "합성캐릭터3",
+       "tab_index": 4
+      },
+      {
+       "amount": 11293.0,
+       "cell": "D5",
+       "label": "합성캐릭터4",
+       "tab_index": 4
+      },
+      {
+       "amount": 24780.0,
+       "cell": "D6",
+       "label": "합성캐릭터5",
+       "tab_index": 4
+      },
+      {
+       "amount": 16885.0,
+       "cell": "D7",
+       "label": "합성캐릭터6",
+       "tab_index": 4
+      },
+      {
+       "amount": 16578.0,
+       "cell": "E2",
+       "label": "합성캐릭터1",
+       "tab_index": 4
+      },
+      {
+       "amount": 26347.0,
+       "cell": "E3",
+       "label": "합성캐릭터2",
+       "tab_index": 4
+      },
+      {
+       "amount": 20575.0,
+       "cell": "E4",
+       "label": "합성캐릭터3",
+       "tab_index": 4
+      },
+      {
+       "amount": 15245.0,
+       "cell": "E5",
+       "label": "합성캐릭터4",
+       "tab_index": 4
+      },
+      {
+       "amount": 33453.0,
+       "cell": "E6",
+       "label": "합성캐릭터5",
+       "tab_index": 4
+      },
+      {
+       "amount": 22794.0,
+       "cell": "E7",
+       "label": "합성캐릭터6",
+       "tab_index": 4
+      }
+     ]
+    }
+   ],
+   "method": "sheet_formula",
+   "ratios": [
+    {
+     "adjustable": true,
+     "group": "weights",
+     "key": "w1",
+     "multiplies": "participation_or_power_share",
+     "pct": 50.0,
+     "role": "power",
+     "source": {
+      "cell": "B2",
+      "kind": "input_cell",
+      "tab_index": 3
+     }
+    },
+    {
+     "adjustable": true,
+     "group": "weights",
+     "key": "w2",
+     "multiplies": "participation_or_power_share",
+     "pct": 50.0,
+     "role": "participation",
+     "source": {
+      "cell": "B3",
+      "kind": "input_cell",
+      "tab_index": 3
+     }
+    },
+    {
+     "adjustable": false,
+     "group": "factors",
+     "key": "c1",
+     "multiplies": "formula_result",
+     "pct": null,
+     "role": "other",
+     "source": {
+      "cell": "E2",
+      "kind": "formula_literal",
+      "tab_index": 4
+     }
+    }
+   ],
+   "shape": "zeus_like",
+   "sum_rule": {
+    "factors": "none: each factor is a multiplier, changed one at a time (after lifting it into an input cell)",
+    "weights": "adjustable weights add up to 100 (apply_adjustment refuses otherwise)"
+   },
+   "tabs": 8,
+   "weight_scenarios": [
+    {
+     "set": {
+      "w1": 50.0,
+      "w2": 50.0
+     },
+     "shares": [
+      {
+       "amount": 12280.0,
+       "cell": "D2",
+       "label": "합성캐릭터1",
+       "tab_index": 4
+      },
+      {
+       "amount": 19517.0,
+       "cell": "D3",
+       "label": "합성캐릭터2",
+       "tab_index": 4
+      },
+      {
+       "amount": 15241.0,
+       "cell": "D4",
+       "label": "합성캐릭터3",
+       "tab_index": 4
+      },
+      {
+       "amount": 11293.0,
+       "cell": "D5",
+       "label": "합성캐릭터4",
+       "tab_index": 4
+      },
+      {
+       "amount": 24780.0,
+       "cell": "D6",
+       "label": "합성캐릭터5",
+       "tab_index": 4
+      },
+      {
+       "amount": 16885.0,
+       "cell": "D7",
+       "label": "합성캐릭터6",
+       "tab_index": 4
+      },
+      {
+       "amount": 11052.0,
+       "cell": "E2",
+       "label": "합성캐릭터1",
+       "tab_index": 4
+      },
+      {
+       "amount": 17565.0,
+       "cell": "E3",
+       "label": "합성캐릭터2",
+       "tab_index": 4
+      },
+      {
+       "amount": 13716.0,
+       "cell": "E4",
+       "label": "합성캐릭터3",
+       "tab_index": 4
+      },
+      {
+       "amount": 10163.0,
+       "cell": "E5",
+       "label": "합성캐릭터4",
+       "tab_index": 4
+      },
+      {
+       "amount": 22302.0,
+       "cell": "E6",
+       "label": "합성캐릭터5",
+       "tab_index": 4
+      },
+      {
+       "amount": 15196.0,
+       "cell": "E7",
+       "label": "합성캐릭터6",
+       "tab_index": 4
+      }
+     ]
+    },
+    {
+     "set": {
+      "w1": 70.0,
+      "w2": 30.0
+     },
+     "shares": [
+      {
+       "amount": 10526.0,
+       "cell": "D2",
+       "label": "합성캐릭터1",
+       "tab_index": 4
+      },
+      {
+       "amount": 20657.0,
+       "cell": "D3",
+       "label": "합성캐릭터2",
+       "tab_index": 4
+      },
+      {
+       "amount": 14671.0,
+       "cell": "D4",
+       "label": "합성캐릭터3",
+       "tab_index": 4
+      },
+      {
+       "amount": 9144.0,
+       "cell": "D5",
+       "label": "합성캐릭터4",
+       "tab_index": 4
+      },
+      {
+       "amount": 28026.0,
+       "cell": "D6",
+       "label": "합성캐릭터5",
+       "tab_index": 4
+      },
+      {
+       "amount": 16973.0,
+       "cell": "D7",
+       "label": "합성캐릭터6",
+       "tab_index": 4
+      },
+      {
+       "amount": 9473.0,
+       "cell": "E2",
+       "label": "합성캐릭터1",
+       "tab_index": 4
+      },
+      {
+       "amount": 18591.0,
+       "cell": "E3",
+       "label": "합성캐릭터2",
+       "tab_index": 4
+      },
+      {
+       "amount": 13203.0,
+       "cell": "E4",
+       "label": "합성캐릭터3",
+       "tab_index": 4
+      },
+      {
+       "amount": 8229.0,
+       "cell": "E5",
+       "label": "합성캐릭터4",
+       "tab_index": 4
+      },
+      {
+       "amount": 25223.0,
+       "cell": "E6",
+       "label": "합성캐릭터5",
+       "tab_index": 4
+      },
+      {
+       "amount": 15275.0,
+       "cell": "E7",
+       "label": "합성캐릭터6",
+       "tab_index": 4
+      }
+     ]
+    },
+    {
+     "set": {
+      "w1": 30.0,
+      "w2": 70.0
+     },
+     "shares": [
+      {
+       "amount": 14035.0,
+       "cell": "D2",
+       "label": "합성캐릭터1",
+       "tab_index": 4
+      },
+      {
+       "amount": 18377.0,
+       "cell": "D3",
+       "label": "합성캐릭터2",
+       "tab_index": 4
+      },
+      {
+       "amount": 15811.0,
+       "cell": "D4",
+       "label": "합성캐릭터3",
+       "tab_index": 4
+      },
+      {
+       "amount": 13442.0,
+       "cell": "D5",
+       "label": "합성캐릭터4",
+       "tab_index": 4
+      },
+      {
+       "amount": 21535.0,
+       "cell": "D6",
+       "label": "합성캐릭터5",
+       "tab_index": 4
+      },
+      {
+       "amount": 16798.0,
+       "cell": "D7",
+       "label": "합성캐릭터6",
+       "tab_index": 4
+      },
+      {
+       "amount": 12631.0,
+       "cell": "E2",
+       "label": "합성캐릭터1",
+       "tab_index": 4
+      },
+      {
+       "amount": 16539.0,
+       "cell": "E3",
+       "label": "합성캐릭터2",
+       "tab_index": 4
+      },
+      {
+       "amount": 14229.0,
+       "cell": "E4",
+       "label": "합성캐릭터3",
+       "tab_index": 4
+      },
+      {
+       "amount": 12097.0,
+       "cell": "E5",
+       "label": "합성캐릭터4",
+       "tab_index": 4
+      },
+      {
+       "amount": 19381.0,
+       "cell": "E6",
+       "label": "합성캐릭터5",
+       "tab_index": 4
+      },
+      {
+       "amount": 15118.0,
+       "cell": "E7",
+       "label": "합성캐릭터6",
+       "tab_index": 4
+      }
+     ]
+    },
+    {
+     "set": {
+      "w1": 100.0,
+      "w2": 0.0
+     },
+     "shares": [
+      {
+       "amount": 7894.0,
+       "cell": "D2",
+       "label": "합성캐릭터1",
+       "tab_index": 4
+      },
+      {
+       "amount": 22368.0,
+       "cell": "D3",
+       "label": "합성캐릭터2",
+       "tab_index": 4
+      },
+      {
+       "amount": 13815.0,
+       "cell": "D4",
+       "label": "합성캐릭터3",
+       "tab_index": 4
+      },
+      {
+       "amount": 5921.0,
+       "cell": "D5",
+       "label": "합성캐릭터4",
+       "tab_index": 4
+      },
+      {
+       "amount": 32894.0,
+       "cell": "D6",
+       "label": "합성캐릭터5",
+       "tab_index": 4
+      },
+      {
+       "amount": 17105.0,
+       "cell": "D7",
+       "label": "합성캐릭터6",
+       "tab_index": 4
+      },
+      {
+       "amount": 7104.0,
+       "cell": "E2",
+       "label": "합성캐릭터1",
+       "tab_index": 4
+      },
+      {
+       "amount": 20131.0,
+       "cell": "E3",
+       "label": "합성캐릭터2",
+       "tab_index": 4
+      },
+      {
+       "amount": 12433.0,
+       "cell": "E4",
+       "label": "합성캐릭터3",
+       "tab_index": 4
+      },
+      {
+       "amount": 5328.0,
+       "cell": "E5",
+       "label": "합성캐릭터4",
+       "tab_index": 4
+      },
+      {
+       "amount": 29604.0,
+       "cell": "E6",
+       "label": "합성캐릭터5",
+       "tab_index": 4
+      },
+      {
+       "amount": 15394.0,
+       "cell": "E7",
+       "label": "합성캐릭터6",
+       "tab_index": 4
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "baseline_equals_sheet": true,
+   "baseline_shares": [
+    {
+     "amount": 11.2,
+     "cell": "C2",
+     "label": "합성품목1",
+     "tab_index": 1
+    },
+    {
+     "amount": 22.4,
+     "cell": "C3",
+     "label": "합성품목2",
+     "tab_index": 1
+    },
+    {
+     "amount": 33.6,
+     "cell": "C4",
+     "label": "합성품목3",
+     "tab_index": 1
+    },
+    {
+     "amount": 5.0,
+     "cell": "D2",
+     "label": "합성품목1",
+     "tab_index": 1
+    },
+    {
+     "amount": 10.0,
+     "cell": "D3",
+     "label": "합성품목2",
+     "tab_index": 1
+    },
+    {
+     "amount": 15.0,
+     "cell": "D4",
+     "label": "합성품목3",
+     "tab_index": 1
+    }
+   ],
+   "chain_check": "PASS",
+   "description": "가중치 칸 없음, 수식 안 숫자 셋(두 수식 묶음)",
+   "factor_scenarios": [
+    {
+     "set": {
+      "c1": 240.0
+     },
+     "shares": [
+      {
+       "amount": 16.8,
+       "cell": "C2",
+       "label": "합성품목1",
+       "tab_index": 1
+      },
+      {
+       "amount": 33.6,
+       "cell": "C3",
+       "label": "합성품목2",
+       "tab_index": 1
+      },
+      {
+       "amount": 50.4,
+       "cell": "C4",
+       "label": "합성품목3",
+       "tab_index": 1
+      },
+      {
+       "amount": 5.0,
+       "cell": "D2",
+       "label": "합성품목1",
+       "tab_index": 1
+      },
+      {
+       "amount": 10.0,
+       "cell": "D3",
+       "label": "합성품목2",
+       "tab_index": 1
+      },
+      {
+       "amount": 15.0,
+       "cell": "D4",
+       "label": "합성품목3",
+       "tab_index": 1
+      }
+     ]
+    },
+    {
+     "set": {
+      "c2": 105.0
+     },
+     "shares": [
+      {
+       "amount": 16.8,
+       "cell": "C2",
+       "label": "합성품목1",
+       "tab_index": 1
+      },
+      {
+       "amount": 33.6,
+       "cell": "C3",
+       "label": "합성품목2",
+       "tab_index": 1
+      },
+      {
+       "amount": 50.4,
+       "cell": "C4",
+       "label": "합성품목3",
+       "tab_index": 1
+      },
+      {
+       "amount": 5.0,
+       "cell": "D2",
+       "label": "합성품목1",
+       "tab_index": 1
+      },
+      {
+       "amount": 10.0,
+       "cell": "D3",
+       "label": "합성품목2",
+       "tab_index": 1
+      },
+      {
+       "amount": 15.0,
+       "cell": "D4",
+       "label": "합성품목3",
+       "tab_index": 1
+      }
+     ]
+    },
+    {
+     "set": {
+      "c3": 75.0
+     },
+     "shares": [
+      {
+       "amount": 11.2,
+       "cell": "C2",
+       "label": "합성품목1",
+       "tab_index": 1
+      },
+      {
+       "amount": 22.4,
+       "cell": "C3",
+       "label": "합성품목2",
+       "tab_index": 1
+      },
+      {
+       "amount": 33.6,
+       "cell": "C4",
+       "label": "합성품목3",
+       "tab_index": 1
+      },
+      {
+       "amount": 7.5,
+       "cell": "D2",
+       "label": "합성품목1",
+       "tab_index": 1
+      },
+      {
+       "amount": 15.0,
+       "cell": "D3",
+       "label": "합성품목2",
+       "tab_index": 1
+      },
+      {
+       "amount": 22.5,
+       "cell": "D4",
+       "label": "합성품목3",
+       "tab_index": 1
+      }
+     ]
+    }
+   ],
+   "method": "sheet_formula",
+   "ratios": [
+    {
+     "adjustable": false,
+     "group": "factors",
+     "key": "c1",
+     "multiplies": "formula_result",
+     "pct": null,
+     "role": "other",
+     "source": {
+      "cell": "C2",
+      "kind": "formula_literal",
+      "tab_index": 1
+     }
+    },
+    {
+     "adjustable": false,
+     "group": "factors",
+     "key": "c2",
+     "multiplies": "formula_result",
+     "pct": null,
+     "role": "other",
+     "source": {
+      "cell": "C2",
+      "kind": "formula_literal",
+      "tab_index": 1
+     }
+    },
+    {
+     "adjustable": false,
+     "group": "factors",
+     "key": "c3",
+     "multiplies": "formula_result",
+     "pct": null,
+     "role": "other",
+     "source": {
+      "cell": "D2",
+      "kind": "formula_literal",
+      "tab_index": 1
+     }
+    }
+   ],
+   "shape": "hit2_like",
+   "sum_rule": {
+    "factors": "none: each factor is a multiplier, changed one at a time (after lifting it into an input cell)",
+    "weights": "none (no weight cells)"
+   },
+   "tabs": 1,
+   "weight_scenarios": []
+  },
+  {
+   "baseline_equals_sheet": true,
+   "baseline_shares": [
+    {
+     "amount": 63.0,
+     "cell": "C2",
+     "label": "합성품목1",
+     "tab_index": 1
+    },
+    {
+     "amount": 126.0,
+     "cell": "C3",
+     "label": "합성품목2",
+     "tab_index": 1
+    },
+    {
+     "amount": 189.0,
+     "cell": "C4",
+     "label": "합성품목3",
+     "tab_index": 1
+    },
+    {
+     "amount": 102.0,
+     "cell": "D2",
+     "label": "합성품목1",
+     "tab_index": 1
+    },
+    {
+     "amount": 204.0,
+     "cell": "D3",
+     "label": "합성품목2",
+     "tab_index": 1
+    },
+    {
+     "amount": 306.0,
+     "cell": "D4",
+     "label": "합성품목3",
+     "tab_index": 1
+    },
+    {
+     "amount": 174.2,
+     "cell": "C2",
+     "label": "합성품목1",
+     "tab_index": 2
+    },
+    {
+     "amount": 348.4,
+     "cell": "C3",
+     "label": "합성품목2",
+     "tab_index": 2
+    },
+    {
+     "amount": 522.6,
+     "cell": "C4",
+     "label": "합성품목3",
+     "tab_index": 2
+    },
+    {
+     "amount": 148.8,
+     "cell": "C2",
+     "label": "합성품목1",
+     "tab_index": 3
+    },
+    {
+     "amount": 297.6,
+     "cell": "C3",
+     "label": "합성품목2",
+     "tab_index": 3
+    },
+    {
+     "amount": 446.4,
+     "cell": "C4",
+     "label": "합성품목3",
+     "tab_index": 3
+    },
+    {
+     "amount": 77.7,
+     "cell": "C2",
+     "label": "합성품목1",
+     "tab_index": 4
+    },
+    {
+     "amount": 155.4,
+     "cell": "C3",
+     "label": "합성품목2",
+     "tab_index": 4
+    },
+    {
+     "amount": 233.1,
+     "cell": "C4",
+     "label": "합성품목3",
+     "tab_index": 4
+    },
+    {
+     "amount": 244.1,
+     "cell": "D2",
+     "label": "합성품목1",
+     "tab_index": 4
+    },
+    {
+     "amount": 488.2,
+     "cell": "D3",
+     "label": "합성품목2",
+     "tab_index": 4
+    },
+    {
+     "amount": 732.3,
+     "cell": "D4",
+     "label": "합성품목3",
+     "tab_index": 4
+    }
+   ],
+   "chain_check": "PASS",
+   "description": "가중치 칸 없음, 주차 탭마다 자기 수식 안 숫자(여섯 개)",
+   "factor_scenarios": [
+    {
+     "set": {
+      "c1": 945.0
+     },
+     "shares": [
+      {
+       "amount": 94.5,
+       "cell": "C2",
+       "label": "합성품목1",
+       "tab_index": 1
+      },
+      {
+       "amount": 189.0,
+       "cell": "C3",
+       "label": "합성품목2",
+       "tab_index": 1
+      },
+      {
+       "amount": 283.5,
+       "cell": "C4",
+       "label": "합성품목3",
+       "tab_index": 1
+      },
+      {
+       "amount": 102.0,
+       "cell": "D2",
+       "label": "합성품목1",
+       "tab_index": 1
+      },
+      {
+       "amount": 204.0,
+       "cell": "D3",
+       "label": "합성품목2",
+       "tab_index": 1
+      },
+      {
+       "amount": 306.0,
+       "cell": "D4",
+       "label": "합성품목3",
+       "tab_index": 1
+      },
+      {
+       "amount": 174.2,
+       "cell": "C2",
+       "label": "합성품목1",
+       "tab_index": 2
+      },
+      {
+       "amount": 348.4,
+       "cell": "C3",
+       "label": "합성품목2",
+       "tab_index": 2
+      },
+      {
+       "amount": 522.6,
+       "cell": "C4",
+       "label": "합성품목3",
+       "tab_index": 2
+      },
+      {
+       "amount": 148.8,
+       "cell": "C2",
+       "label": "합성품목1",
+       "tab_index": 3
+      },
+      {
+       "amount": 297.6,
+       "cell": "C3",
+       "label": "합성품목2",
+       "tab_index": 3
+      },
+      {
+       "amount": 446.4,
+       "cell": "C4",
+       "label": "합성품목3",
+       "tab_index": 3
+      },
+      {
+       "amount": 77.7,
+       "cell": "C2",
+       "label": "합성품목1",
+       "tab_index": 4
+      },
+      {
+       "amount": 155.4,
+       "cell": "C3",
+       "label": "합성품목2",
+       "tab_index": 4
+      },
+      {
+       "amount": 233.1,
+       "cell": "C4",
+       "label": "합성품목3",
+       "tab_index": 4
+      },
+      {
+       "amount": 244.1,
+       "cell": "D2",
+       "label": "합성품목1",
+       "tab_index": 4
+      },
+      {
+       "amount": 488.2,
+       "cell": "D3",
+       "label": "합성품목2",
+       "tab_index": 4
+      },
+      {
+       "amount": 732.3,
+       "cell": "D4",
+       "label": "합성품목3",
+       "tab_index": 4
+      }
+     ]
+    },
+    {
+     "set": {
+      "c2": 1530.0
+     },
+     "shares": [
+      {
+       "amount": 63.0,
+       "cell": "C2",
+       "label": "합성품목1",
+       "tab_index": 1
+      },
+      {
+       "amount": 126.0,
+       "cell": "C3",
+       "label": "합성품목2",
+       "tab_index": 1
+      },
+      {
+       "amount": 189.0,
+       "cell": "C4",
+       "label": "합성품목3",
+       "tab_index": 1
+      },
+      {
+       "amount": 153.0,
+       "cell": "D2",
+       "label": "합성품목1",
+       "tab_index": 1
+      },
+      {
+       "amount": 306.0,
+       "cell": "D3",
+       "label": "합성품목2",
+       "tab_index": 1
+      },
+      {
+       "amount": 459.0,
+       "cell": "D4",
+       "label": "합성품목3",
+       "tab_index": 1
+      },
+      {
+       "amount": 174.2,
+       "cell": "C2",
+       "label": "합성품목1",
+       "tab_index": 2
+      },
+      {
+       "amount": 348.4,
+       "cell": "C3",
+       "label": "합성품목2",
+       "tab_index": 2
+      },
+      {
+       "amount": 522.6,
+       "cell": "C4",
+       "label": "합성품목3",
+       "tab_index": 2
+      },
+      {
+       "amount": 148.8,
+       "cell": "C2",
+       "label": "합성품목1",
+       "tab_index": 3
+      },
+      {
+       "amount": 297.6,
+       "cell": "C3",
+       "label": "합성품목2",
+       "tab_index": 3
+      },
+      {
+       "amount": 446.4,
+       "cell": "C4",
+       "label": "합성품목3",
+       "tab_index": 3
+      },
+      {
+       "amount": 77.7,
+       "cell": "C2",
+       "label": "합성품목1",
+       "tab_index": 4
+      },
+      {
+       "amount": 155.4,
+       "cell": "C3",
+       "label": "합성품목2",
+       "tab_index": 4
+      },
+      {
+       "amount": 233.1,
+       "cell": "C4",
+       "label": "합성품목3",
+       "tab_index": 4
+      },
+      {
+       "amount": 244.1,
+       "cell": "D2",
+       "label": "합성품목1",
+       "tab_index": 4
+      },
+      {
+       "amount": 488.2,
+       "cell": "D3",
+       "label": "합성품목2",
+       "tab_index": 4
+      },
+      {
+       "amount": 732.3,
+       "cell": "D4",
+       "label": "합성품목3",
+       "tab_index": 4
+      }
+     ]
+    },
+    {
+     "set": {
+      "c3": 2613.0
+     },
+     "shares": [
+      {
+       "amount": 63.0,
+       "cell": "C2",
+       "label": "합성품목1",
+       "tab_index": 1
+      },
+      {
+       "amount": 126.0,
+       "cell": "C3",
+       "label": "합성품목2",
+       "tab_index": 1
+      },
+      {
+       "amount": 189.0,
+       "cell": "C4",
+       "label": "합성품목3",
+       "tab_index": 1
+      },
+      {
+       "amount": 102.0,
+       "cell": "D2",
+       "label": "합성품목1",
+       "tab_index": 1
+      },
+      {
+       "amount": 204.0,
+       "cell": "D3",
+       "label": "합성품목2",
+       "tab_index": 1
+      },
+      {
+       "amount": 306.0,
+       "cell": "D4",
+       "label": "합성품목3",
+       "tab_index": 1
+      },
+      {
+       "amount": 261.3,
+       "cell": "C2",
+       "label": "합성품목1",
+       "tab_index": 2
+      },
+      {
+       "amount": 522.6,
+       "cell": "C3",
+       "label": "합성품목2",
+       "tab_index": 2
+      },
+      {
+       "amount": 783.9,
+       "cell": "C4",
+       "label": "합성품목3",
+       "tab_index": 2
+      },
+      {
+       "amount": 148.8,
+       "cell": "C2",
+       "label": "합성품목1",
+       "tab_index": 3
+      },
+      {
+       "amount": 297.6,
+       "cell": "C3",
+       "label": "합성품목2",
+       "tab_index": 3
+      },
+      {
+       "amount": 446.4,
+       "cell": "C4",
+       "label": "합성품목3",
+       "tab_index": 3
+      },
+      {
+       "amount": 77.7,
+       "cell": "C2",
+       "label": "합성품목1",
+       "tab_index": 4
+      },
+      {
+       "amount": 155.4,
+       "cell": "C3",
+       "label": "합성품목2",
+       "tab_index": 4
+      },
+      {
+       "amount": 233.1,
+       "cell": "C4",
+       "label": "합성품목3",
+       "tab_index": 4
+      },
+      {
+       "amount": 244.1,
+       "cell": "D2",
+       "label": "합성품목1",
+       "tab_index": 4
+      },
+      {
+       "amount": 488.2,
+       "cell": "D3",
+       "label": "합성품목2",
+       "tab_index": 4
+      },
+      {
+       "amount": 732.3,
+       "cell": "D4",
+       "label": "합성품목3",
+       "tab_index": 4
+      }
+     ]
+    },
+    {
+     "set": {
+      "c4": 2232.0
+     },
+     "shares": [
+      {
+       "amount": 63.0,
+       "cell": "C2",
+       "label": "합성품목1",
+       "tab_index": 1
+      },
+      {
+       "amount": 126.0,
+       "cell": "C3",
+       "label": "합성품목2",
+       "tab_index": 1
+      },
+      {
+       "amount": 189.0,
+       "cell": "C4",
+       "label": "합성품목3",
+       "tab_index": 1
+      },
+      {
+       "amount": 102.0,
+       "cell": "D2",
+       "label": "합성품목1",
+       "tab_index": 1
+      },
+      {
+       "amount": 204.0,
+       "cell": "D3",
+       "label": "합성품목2",
+       "tab_index": 1
+      },
+      {
+       "amount": 306.0,
+       "cell": "D4",
+       "label": "합성품목3",
+       "tab_index": 1
+      },
+      {
+       "amount": 174.2,
+       "cell": "C2",
+       "label": "합성품목1",
+       "tab_index": 2
+      },
+      {
+       "amount": 348.4,
+       "cell": "C3",
+       "label": "합성품목2",
+       "tab_index": 2
+      },
+      {
+       "amount": 522.6,
+       "cell": "C4",
+       "label": "합성품목3",
+       "tab_index": 2
+      },
+      {
+       "amount": 223.2,
+       "cell": "C2",
+       "label": "합성품목1",
+       "tab_index": 3
+      },
+      {
+       "amount": 446.4,
+       "cell": "C3",
+       "label": "합성품목2",
+       "tab_index": 3
+      },
+      {
+       "amount": 669.6,
+       "cell": "C4",
+       "label": "합성품목3",
+       "tab_index": 3
+      },
+      {
+       "amount": 77.7,
+       "cell": "C2",
+       "label": "합성품목1",
+       "tab_index": 4
+      },
+      {
+       "amount": 155.4,
+       "cell": "C3",
+       "label": "합성품목2",
+       "tab_index": 4
+      },
+      {
+       "amount": 233.1,
+       "cell": "C4",
+       "label": "합성품목3",
+       "tab_index": 4
+      },
+      {
+       "amount": 244.1,
+       "cell": "D2",
+       "label": "합성품목1",
+       "tab_index": 4
+      },
+      {
+       "amount": 488.2,
+       "cell": "D3",
+       "label": "합성품목2",
+       "tab_index": 4
+      },
+      {
+       "amount": 732.3,
+       "cell": "D4",
+       "label": "합성품목3",
+       "tab_index": 4
+      }
+     ]
+    },
+    {
+     "set": {
+      "c5": 1165.5
+     },
+     "shares": [
+      {
+       "amount": 63.0,
+       "cell": "C2",
+       "label": "합성품목1",
+       "tab_index": 1
+      },
+      {
+       "amount": 126.0,
+       "cell": "C3",
+       "label": "합성품목2",
+       "tab_index": 1
+      },
+      {
+       "amount": 189.0,
+       "cell": "C4",
+       "label": "합성품목3",
+       "tab_index": 1
+      },
+      {
+       "amount": 102.0,
+       "cell": "D2",
+       "label": "합성품목1",
+       "tab_index": 1
+      },
+      {
+       "amount": 204.0,
+       "cell": "D3",
+       "label": "합성품목2",
+       "tab_index": 1
+      },
+      {
+       "amount": 306.0,
+       "cell": "D4",
+       "label": "합성품목3",
+       "tab_index": 1
+      },
+      {
+       "amount": 174.2,
+       "cell": "C2",
+       "label": "합성품목1",
+       "tab_index": 2
+      },
+      {
+       "amount": 348.4,
+       "cell": "C3",
+       "label": "합성품목2",
+       "tab_index": 2
+      },
+      {
+       "amount": 522.6,
+       "cell": "C4",
+       "label": "합성품목3",
+       "tab_index": 2
+      },
+      {
+       "amount": 148.8,
+       "cell": "C2",
+       "label": "합성품목1",
+       "tab_index": 3
+      },
+      {
+       "amount": 297.6,
+       "cell": "C3",
+       "label": "합성품목2",
+       "tab_index": 3
+      },
+      {
+       "amount": 446.4,
+       "cell": "C4",
+       "label": "합성품목3",
+       "tab_index": 3
+      },
+      {
+       "amount": 116.55,
+       "cell": "C2",
+       "label": "합성품목1",
+       "tab_index": 4
+      },
+      {
+       "amount": 233.1,
+       "cell": "C3",
+       "label": "합성품목2",
+       "tab_index": 4
+      },
+      {
+       "amount": 349.65,
+       "cell": "C4",
+       "label": "합성품목3",
+       "tab_index": 4
+      },
+      {
+       "amount": 244.1,
+       "cell": "D2",
+       "label": "합성품목1",
+       "tab_index": 4
+      },
+      {
+       "amount": 488.2,
+       "cell": "D3",
+       "label": "합성품목2",
+       "tab_index": 4
+      },
+      {
+       "amount": 732.3,
+       "cell": "D4",
+       "label": "합성품목3",
+       "tab_index": 4
+      }
+     ]
+    },
+    {
+     "set": {
+      "c6": 3661.5
+     },
+     "shares": [
+      {
+       "amount": 63.0,
+       "cell": "C2",
+       "label": "합성품목1",
+       "tab_index": 1
+      },
+      {
+       "amount": 126.0,
+       "cell": "C3",
+       "label": "합성품목2",
+       "tab_index": 1
+      },
+      {
+       "amount": 189.0,
+       "cell": "C4",
+       "label": "합성품목3",
+       "tab_index": 1
+      },
+      {
+       "amount": 102.0,
+       "cell": "D2",
+       "label": "합성품목1",
+       "tab_index": 1
+      },
+      {
+       "amount": 204.0,
+       "cell": "D3",
+       "label": "합성품목2",
+       "tab_index": 1
+      },
+      {
+       "amount": 306.0,
+       "cell": "D4",
+       "label": "합성품목3",
+       "tab_index": 1
+      },
+      {
+       "amount": 174.2,
+       "cell": "C2",
+       "label": "합성품목1",
+       "tab_index": 2
+      },
+      {
+       "amount": 348.4,
+       "cell": "C3",
+       "label": "합성품목2",
+       "tab_index": 2
+      },
+      {
+       "amount": 522.6,
+       "cell": "C4",
+       "label": "합성품목3",
+       "tab_index": 2
+      },
+      {
+       "amount": 148.8,
+       "cell": "C2",
+       "label": "합성품목1",
+       "tab_index": 3
+      },
+      {
+       "amount": 297.6,
+       "cell": "C3",
+       "label": "합성품목2",
+       "tab_index": 3
+      },
+      {
+       "amount": 446.4,
+       "cell": "C4",
+       "label": "합성품목3",
+       "tab_index": 3
+      },
+      {
+       "amount": 77.7,
+       "cell": "C2",
+       "label": "합성품목1",
+       "tab_index": 4
+      },
+      {
+       "amount": 155.4,
+       "cell": "C3",
+       "label": "합성품목2",
+       "tab_index": 4
+      },
+      {
+       "amount": 233.1,
+       "cell": "C4",
+       "label": "합성품목3",
+       "tab_index": 4
+      },
+      {
+       "amount": 366.15,
+       "cell": "D2",
+       "label": "합성품목1",
+       "tab_index": 4
+      },
+      {
+       "amount": 732.3,
+       "cell": "D3",
+       "label": "합성품목2",
+       "tab_index": 4
+      },
+      {
+       "amount": 1098.45,
+       "cell": "D4",
+       "label": "합성품목3",
+       "tab_index": 4
+      }
+     ]
+    }
+   ],
+   "method": "sheet_formula",
+   "ratios": [
+    {
+     "adjustable": false,
+     "group": "factors",
+     "key": "c1",
+     "multiplies": "formula_result",
+     "pct": null,
+     "role": "other",
+     "source": {
+      "cell": "C2",
+      "kind": "formula_literal",
+      "tab_index": 1
+     }
+    },
+    {
+     "adjustable": false,
+     "group": "factors",
+     "key": "c2",
+     "multiplies": "formula_result",
+     "pct": null,
+     "role": "other",
+     "source": {
+      "cell": "D2",
+      "kind": "formula_literal",
+      "tab_index": 1
+     }
+    },
+    {
+     "adjustable": false,
+     "group": "factors",
+     "key": "c3",
+     "multiplies": "formula_result",
+     "pct": null,
+     "role": "other",
+     "source": {
+      "cell": "C2",
+      "kind": "formula_literal",
+      "tab_index": 2
+     }
+    },
+    {
+     "adjustable": false,
+     "group": "factors",
+     "key": "c4",
+     "multiplies": "formula_result",
+     "pct": null,
+     "role": "other",
+     "source": {
+      "cell": "C2",
+      "kind": "formula_literal",
+      "tab_index": 3
+     }
+    },
+    {
+     "adjustable": false,
+     "group": "factors",
+     "key": "c5",
+     "multiplies": "formula_result",
+     "pct": null,
+     "role": "other",
+     "source": {
+      "cell": "C2",
+      "kind": "formula_literal",
+      "tab_index": 4
+     }
+    },
+    {
+     "adjustable": false,
+     "group": "factors",
+     "key": "c6",
+     "multiplies": "formula_result",
+     "pct": null,
+     "role": "other",
+     "source": {
+      "cell": "D2",
+      "kind": "formula_literal",
+      "tab_index": 4
+     }
+    }
+   ],
+   "shape": "lordsnine_like",
+   "sum_rule": {
+    "factors": "none: each factor is a multiplier, changed one at a time (after lifting it into an input cell)",
+    "weights": "none (no weight cells)"
+   },
+   "tabs": 4,
+   "weight_scenarios": []
+  }
+ ],
+ "kind": "ratio_cases",
+ "schema_version": "1",
+ "synthetic": true
+}
