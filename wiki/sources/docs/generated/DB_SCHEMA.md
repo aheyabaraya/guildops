@@ -1144,7 +1144,7 @@ RLS · 처음 `029`
 
 | 함수 | 인자 | 반환 | 보안 | 앱 실행 | 마지막 정의 |
 | --- | --- | --- | --- | --- | --- |
-| `approve_distribution_version` | p_guild text, p_actor uuid, p_policy bigint | integer | definer | ○ | `034` |
+| `approve_distribution_version` | p_guild text, p_actor uuid, p_policy bigint | integer | definer | ○ | `035` |
 | `approve_settlement` | p_run_id uuid, p_approver uuid | void | invoker | ○ | `007` |
 | `attach_temp_image_to_auction` | p_image uuid, p_auction uuid, p_actor uuid | timestamptz | definer | ○ | `029` |
 | `auction_bid_count` | p_auction uuid | int | definer | ○ | `010` |
@@ -1163,7 +1163,7 @@ RLS · 처음 `029`
 | `confirm_withdrawal` | p_guild text, p_actor uuid, p_id bigint | void | definer | ○ | `025` |
 | `create_calc_draft` | p_event_id uuid, p_budget bigint, p_author uuid, p_lines jsonb, p_calc jsonb | uuid | invoker | ○ | `031` |
 | `create_invite` | p_guild_id uuid, p_created_by uuid, p_code_hash bytea, p_role text, p_expires_at timestamptz, p_character_id uuid | void | definer | ○ | `019` |
-| `create_split_draft` | p_event_id uuid, p_method text, p_budget bigint, p_author uuid, p_extra jsonb | uuid | invoker | ○ | `007` |
+| `create_split_draft` | p_event_id uuid, p_method text, p_budget bigint, p_author uuid, p_extra jsonb | uuid | invoker | ○ | `035` |
 | `current_user_is_admin` | — | boolean | definer | ○ | `006` |
 | `decide_opening_balances` | p_guild text, p_actor uuid, p_batch bigint, p_approve boolean | void | definer | ○ | `025` |
 | `decide_roster_candidate` | p_guild text, p_actor uuid, p_candidate bigint, p_approve boolean | uuid | definer | ○ | `024` |
@@ -1193,7 +1193,7 @@ RLS · 처음 `029`
 | `place_bid` | p_auction uuid, p_character uuid, p_min bigint, p_max bigint, p_actor uuid | void | definer | ○ | `019` |
 | `post_settlement` | p_run_id uuid, p_idem_key text | bigint | invoker | ○ | `007` |
 | `process_withdrawal` | p_guild text, p_actor uuid, p_id bigint | bigint | definer | ○ | `025` |
-| `propose_distribution_version` | p_guild text, p_actor uuid, p_note text, p_ratios jsonb | bigint | definer | ○ | `029` |
+| `propose_distribution_version` | p_guild text, p_actor uuid, p_note text, p_ratios jsonb | bigint | definer | ○ | `035` |
 | `propose_opening_balances` | p_guild text, p_actor uuid, p_source text, p_lines jsonb | bigint | definer | ○ | `025` |
 | `propose_roster_candidate` | p_guild text, p_actor uuid, p_name text, p_source text, p_event uuid | bigint | definer | ○ | `024` |
 | `purge_expired_temp_images` | — | integer | definer | ○ | `029` |
