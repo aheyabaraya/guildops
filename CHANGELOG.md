@@ -7,6 +7,11 @@
 - B1b 화면 연결(9a665e4): `GUILDOPS_FACE_SHEET_CALC=1`일 때만. 보상 기록의 예산과 구성원 표시를 계산 정의에 쓰고, 엔진이 다시 계산한 몫으로 초안을 만든다(방식 `sheet_formula`, 잔여 = 예산 − 몫). 계산이 맞지 않으면(계산 저장소 없음, 명단 밖 이름, 소수 몫) 초안을 만들지 않고 참석은 남긴다. 안내는 `calc-unresolved`. 등분으로 바꾸지 않는다. 끄면 기존 분배 규칙을 쓴다. 포스트그레스 경로는 아직 연결하지 않았다.
 - 테스트: JS `lib/data/sheet-calc.test.mjs` 3(계산 금액·잔여, 미정 시 초안 없음, 끄면 기존 분배). Python `test_record_calc` 6(소수 몫은 예산·표시 칸을 되돌리고 미정). `npm test` 217개 통과. `check_pr_docs` ACCEPT, `check_v07_schema` PASS.
 - 시트 기본값 출처(8ac7287, R95): 총무·승인자는 작업 서버 `GET /policy/{guild}`에서 기본값을 읽는다. 서버 꺼짐·정책 없음·연결 실패는 DB의 첫 시트 판으로 되돌아가고 패널에 이유를 적는다. 테스트 8.
+- 반려와 계산 되돌리기(46c0279, R96): 승인자가 이유를 적어 초안을 반려한다. 계산 초안이면 보상 기록 칸을 되돌린다(fixture 테스트: 예산 칸 240→120). Postgres는 반려 SQL이 없어 막는다.
+- Postgres 보상 기록 계산 연결(46c0279, R97): 031 `create_calc_draft`(로컬 scratch에만 적용, 원격 없음), SQL 테스트 5.
+- 캡처 추가(이번 커밋): `B-f1`(버전 2 · 조정됨 70/30, 전체 화면), `B-f2`·`B-f3`(경매 사진, 총무·구성원), `B-f4`(반영 대기 반려 폼), `B-e3` 다시 찍음(실제 tonight POST가 돌려준 notice=calc-unresolved).
+- Postgres 화면 비교(scratch): 접수는 구조 같음. 비율·입찰·반영 대기는 시드가 달라 빈 상태로 나온다(정책 버전·경매·초안 없음). 같은 결과가 아니다.
+- 버그 수정: Postgres 입찰 화면 500(`list_raid_evidence`에 빈 사용자 번호), 이제 null 처리.
 - 합성 캡처 세 장(f5ddf55): `B-e1`(출처 문장), `B-e2`(구성원 내 분배 결과), `B-e3`(계산 불가 안내 문구, 쿼리 notice로 열었다).
 - 로컬 Postgres(scratch 54333, `guildops_v07`): ratio·binding·images 원격 테스트 17개 통과. 얼굴을 Postgres로 띄운 화면 비교는 하지 않았다.
 - 아직 안 한 것: 작업 서버 `GET /policy/{guild}`(시트 기본값) 연결, 실제 작업 서버에 대한 `POST /policy/apply` 종단 시험(로컬 서버는 연결만 확인: 상태·토큰·404 no_policy), 로컬 Postgres 패리티 실행, 연결 화면 스크린샷.

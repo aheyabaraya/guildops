@@ -71,6 +71,7 @@
 | `/g/[guild]` | GET | — | — | — |
 | `/g/[guild]/raid` | GET | — | — | — |
 | `/g/[guild]/ratio` | POST | 총무, 승인자 | `approve`; `propose` | 분배 비율 (B ratio). The operator proposes adjustments; a different approver approves; the approval records only after the work server applied the ratios (POST /policy/apply). Members never write. The work server call. In the fixture backend there is no server; the approval still goes through the same c |
+| `/g/[guild]/reject` | POST | 승인자 | — | Rejects a draft (approver only, not the one who made it). A calc-backed draft also puts its record back. |
 | `/g/[guild]/roster` | POST | — | `approve_candidate` → 총무; `candidate` → 총무, 승인자; `confirm` → 총무; `record` → 총무; `reject_candidate` → 총무; `set` → 총무 | 명단 기록 (D84 ②). - record: operator writes who was present without a reward (event + participation, no draft). - set: operator edits a draft roster; unapproved drafts are recalculated the same way. - confirm: operator locks the roster. Approval of that event's settlement needs this. - candidate: opera |
 | `/g/[guild]/screenshot/confirm` | POST | 총무 | — | — |
 | `/g/[guild]/screenshot` | POST | 총무 | — | — |
@@ -84,7 +85,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (353개 이름)
+## 테스트 목록 (355개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -428,11 +429,13 @@
 
 </details>
 
-<details><summary><code>product/face/lib/data/sheet-calc.test.mjs</code> · 3</summary>
+<details><summary><code>product/face/lib/data/sheet-calc.test.mjs</code> · 5</summary>
 
 - with the sheet calc on, the draft takes the sheet's amounts and the remainder is what the calc does not give
 - an unresolved record keeps the attendance, makes no draft, and says why
 - with the sheet calc off, a draft keeps the existing split rules
+- a rejected calc draft puts its record back: the next record of the same members gets the same amounts
+- the approver cannot reject a draft they made, and a rejected draft cannot be rejected twice
 
 </details>
 

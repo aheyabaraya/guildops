@@ -4,7 +4,7 @@
 
 대상: Supabase 프로젝트 `ax-guildops`의 스키마 `guildops_v07`. `product/db/v07/*.sql`을 번호 순서로 읽은 **최종 상태**다(뒤 파일의 `alter`·`create or replace`가 앞을 덮는다). 저장소 SQL 기준이며 원격 적용 여부는 `STATUS.md`. 로컬 SQLite(`schema/draft`, `var/calc.sqlite`)와 public 표는 여기 없다. 설명은 `wiki/sources/docs/ARCHITECTURE.md`, `wiki/sources/docs/DB_TENANCY_v0.7.md`.
 
-표 53개 · 함수 77개(앱 역할 실행 56개) · 트리거 8개
+표 53개 · 함수 78개(앱 역할 실행 57개) · 트리거 8개
 
 ## 한눈에
 
@@ -1142,6 +1142,7 @@ RLS · 처음 `029`
 | `confirm_item_delivery` | p_guild text, p_actor uuid, p_delivery bigint | void | definer | ○ | `025` |
 | `confirm_roster` | p_guild text, p_actor uuid, p_event uuid | void | definer | ○ | `024` |
 | `confirm_withdrawal` | p_guild text, p_actor uuid, p_id bigint | void | definer | ○ | `025` |
+| `create_calc_draft` | p_event_id uuid, p_budget bigint, p_author uuid, p_lines jsonb | uuid | invoker | ○ | `031` |
 | `create_invite` | p_guild_id uuid, p_created_by uuid, p_code_hash bytea, p_role text, p_expires_at timestamptz, p_character_id uuid | void | definer | ○ | `019` |
 | `create_split_draft` | p_event_id uuid, p_method text, p_budget bigint, p_author uuid, p_extra jsonb | uuid | invoker | ○ | `007` |
 | `current_user_is_admin` | — | boolean | definer | ○ | `006` |

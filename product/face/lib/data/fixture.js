@@ -11,6 +11,8 @@ import { bidsFixtureMethods } from "./bids-fixture.js";
 import { bankFixtureMethods } from "./bank-fixture.js";
 import { imagesFixtureMethods } from "./images-fixture.js";
 import { applySheetRecord, restoreSheetRecord, sheetCalcOn } from "../record/sheet_calc.js";
+import { SYNTH_PHOTO_BASE64 } from "./synthetic-photo.js";
+const SYNTH_PHOTO_ID = "00000000-0000-4000-8000-0000000000a1";
 import { ratioFixtureMethods } from "./ratio-fixture.js";
 import { contentKindError, isRosterOnly, parseContentKind } from "../content-kind.js";
 
@@ -771,6 +773,21 @@ export function createFixtureStore() {
     ...imagesFixtureMethods(state),
     ...ratioFixtureMethods(state, bump),
   };
+  // Dev and capture only: one synthetic read photo the operator can attach to an open auction (a-open).
+  if (process.env.GUILDOPS_FACE_SYNTH_PHOTO === "1") {
+    const now = Date.now();
+    state.tempImages.push({
+      id: SYNTH_PHOTO_ID,
+      guildId: "g-zeus",
+      uploadedBy: ACTOR.operator,
+      purpose: "raid_evidence",
+      mime: "image/png",
+      bytes: Buffer.from(SYNTH_PHOTO_BASE64, "base64"),
+      createdAt: new Date(now).toISOString(),
+      expiresAt: new Date(now + 24 * 3600e3).toISOString(),
+      auctionId: null,
+    });
+  }
   return store;
 }
 

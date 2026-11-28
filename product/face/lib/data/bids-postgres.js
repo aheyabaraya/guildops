@@ -36,7 +36,7 @@ export function bidsPostgresMethods(asUser) {
     // Read photos the operator may attach to an auction (unexpired; staff only).
     async listRaidEvidence({ guildId, userId }) {
       return asUser(userId, async (tx) => {
-        const rows = await tx`select image_id, expires_at from guildops_v07.list_raid_evidence(${guildId}, ${userId}::uuid)`;
+        const rows = await tx`select image_id, expires_at from guildops_v07.list_raid_evidence(${guildId}, ${userId || null}::uuid)`;
         return rows.map((row) => ({ id: String(row.image_id), expiresAt: new Date(row.expires_at).toISOString() }));
       });
     },
