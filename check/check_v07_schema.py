@@ -784,6 +784,7 @@ REQUIRED_V07_SQL = (
     "025_personal_bank.sql",
     "026_calc_rules.sql",
     "027_ingest_jobs.sql",
+    "028_binding_and_export.sql",
     "029_images_loot_memo.sql",
 )
 

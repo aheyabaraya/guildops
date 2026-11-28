@@ -35,6 +35,7 @@ export function JobsPanel({ guild, role, job, rerunEnabled }) {
         <h2>접수 작업</h2>
         <span className="badge">{STATUS_TEXT[job.status] || "진행 중"}</span>
       </header>
+      {job.guide?.headline ? <p className="jobs-guide">{job.guide.headline}</p> : <p className="sub">운영 안내는 아직 없어요.</p>}
       <ul className="jobs-gates">
         {GATE_TEXT.map(([key, label]) => (
           <li key={key}>

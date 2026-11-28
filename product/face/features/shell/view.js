@@ -178,7 +178,9 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
   if (!ROLES.includes(role)) return <RolePick guild={guild} />;
 
   const live = Boolean(frame && frame.ok);
-  if (!live && guild !== ZEUS && guild !== DEMO) return <EmptyGuild />;
+  // A guild with confirmed sheet results (B3) has a real page even without the LIVE frame.
+  const hasBound = Boolean(extras?.bound?.blocks?.length);
+  if (!live && !hasBound && guild !== ZEUS && guild !== DEMO) return <EmptyGuild />;
 
   const state = linkState(role, view, query);
   let data = payload.data;

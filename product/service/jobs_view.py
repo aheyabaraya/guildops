@@ -25,6 +25,22 @@ def _newest_run(guild_dir: Path) -> Path | None:
     return runs[-1] if runs else None
 
 
+def _guide(run_dir: Path) -> dict | None:
+    """Stream A's operator guide (D88), when A has written one for this run. Only the headline and
+    the bundle labels are shown; a missing or unreadable file is simply no guide."""
+    path = run_dir / "operator_guide.json"
+    if not path.exists():
+        return None
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(raw, dict) or raw.get("kind") != "operator_guide":
+        return None
+    labels = [str(b.get("label") or "") for b in raw.get("bundles", []) if isinstance(b, dict)][:10]
+    return {"headline": str(raw.get("headline") or "")[:200], "bundles": labels}
+
+
 def build(guild: str, pipeline_dir: Path = PIPELINE_DIR) -> dict:
     run_dir = _newest_run(pipeline_dir / guild)
     if run_dir is None:
@@ -37,9 +53,11 @@ def build(guild: str, pipeline_dir: Path = PIPELINE_DIR) -> dict:
         issues.append(line)
     kinds = {issue["kind"] for issue in issues}
     status = run.get("status")
+    guide = _guide(run_dir)
     return {
         "run": {
             "run_id": run.get("run_id"),
+            "guide": guide,
             "status": status,
             "job_id": run.get("job_id"),
             "gates": {

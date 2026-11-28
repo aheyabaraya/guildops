@@ -65,6 +65,19 @@ class JobsViewTest(unittest.TestCase):
         _run(self.root, "20261128T000002Z-d", {**BASE, "issues": [BASE["issues"][1]]})
         self.assertFalse(jv.build("g-test", self.root)["run"]["can_rerun"])
 
+    def test_operator_guide_is_shown_when_stream_a_wrote_one_and_absent_otherwise(self):
+        _run(self.root, "20261127T000000Z-a", BASE)
+        self.assertIsNone(jv.build("g-test", self.root)["run"]["guide"])
+        folder = self.root / "g-test" / "runs" / "20261127T000000Z-a"
+        (folder / "operator_guide.json").write_text(
+            json.dumps({"kind": "operator_guide", "headline": "합성 안내", "bundles": [{"label": "합성 묶음"}]}, ensure_ascii=False),
+            encoding="utf-8",
+        )
+        guide = jv.build("g-test", self.root)["run"]["guide"]
+        self.assertEqual(guide, {"headline": "합성 안내", "bundles": ["합성 묶음"]})
+        (folder / "operator_guide.json").write_text("{not json", encoding="utf-8")
+        self.assertIsNone(jv.build("g-test", self.root)["run"]["guide"])
+
     def test_cli_rejects_a_bad_guild(self):
         buf = io.StringIO()
         with redirect_stdout(buf):

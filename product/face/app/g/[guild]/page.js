@@ -11,6 +11,8 @@ import { enterFaceTiming } from "../../../lib/data/timing";
 import { one } from "../../../lib/fixture";
 import { loadFrame } from "../../../lib/frame";
 import { loadBoundBlocks } from "../../../lib/binding/live";
+import { cleanBlock } from "../../../lib/binding/blocks.js";
+import { readSession } from "../../../lib/data/session.js";
 import { loadJobView } from "../../../lib/jobs/live";
 import { MAIN_AREAS, normalizePeriod, resolveView } from "../../../lib/query";
 
@@ -68,10 +70,17 @@ export default async function GuildPage({ params, searchParams }) {
   const extras = await extrasFromStaff(payload, { store, guild });
   const frame = maybeLoadFrame(guild, query);
   // B3: confirmed sheet results for this guild, LIVE on this Mac only (never on Vercel).
-  const bound =
-    process.env.GUILDOPS_FACE_LIVE === "1" && !process.env.VERCEL
-      ? loadBoundBlocks({ guild, role: payload.role, characterName: payload.me?.name || "" })
-      : null;
+  // Postgres store: the database answers (028). Local fixture: the LIVE packet folder, on this Mac only.
+  let bound = null;
+  if (typeof store.bindingScreens === "function") {
+    const session = await readSession(store, cookieValue);
+    const out = session?.userId ? await store.bindingScreens({ guildId: guild, userId: session.userId }) : null;
+    if (out && Array.isArray(out.blocks)) {
+      bound = { blocks: out.blocks.map(cleanBlock), sourceOnly: out.source_only_tabs || [], unplaced: Number(out.unplaced) || 0 };
+    }
+  } else if (process.env.GUILDOPS_FACE_LIVE === "1" && !process.env.VERCEL) {
+    bound = loadBoundBlocks({ guild, role: payload.role, characterName: payload.me?.name || "" });
+  }
   // B4: the newest intake run, staff only. The job server URL and token are never sent to the page.
   const staffRole = payload.role === "operator" || payload.role === "approver";
   const jobs = process.env.GUILDOPS_FACE_LIVE === "1" && !process.env.VERCEL && staffRole ? loadJobView({ guild }) : null;

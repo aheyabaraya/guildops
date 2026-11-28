@@ -1,0 +1,130 @@
+"""B3 parity: the Python local path and the Postgres path show the same blocks for the same synthetic
+folder. Loads the folder into the localhost database (028), then compares binding_view.build() with
+binding_screen_read() for a member and a staff member. Needs GUILDOPS_V07_LIVE=1 and the local DSN.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sqlite3
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from product.service import binding_view as bv
+from product.service import binding_load as bl
+from product.service.store import run_linked_sql
+
+LIVE = os.environ.get("GUILDOPS_V07_LIVE") == "1"
+MEMBER = "cccccccc-0001-4000-8000-000000000003"
+OPERATOR = "cccccccc-0001-4000-8000-000000000001"
+MEMBER_NAME = "synthetic-zeus-alpha"
+DIGEST = "c" * 64
+FOLDER = "g-parity"
+FACE = "g-zeus"
+
+
+def _make_folder(root: Path) -> None:
+    packet = root / FOLDER / "packets" / FOLDER
+    packet.mkdir(parents=True, exist_ok=True)
+    (packet / "CURRENT").write_text(DIGEST, encoding="utf-8")
+    items = [
+        {"id": "keep-roster", "type": "input_range", "decision": "keep", "tab": "T", "cells": "A1:B3", "slot": "guild.roster", "feature": None, "part": None},
+        {"id": "combine-input", "type": "input_range", "decision": "combine", "tab": "T", "cells": "A2:A3", "slot": None, "feature": "attendance", "part": "input"},
+        {"id": "combine-result", "type": "input_range", "decision": "combine", "tab": "T", "cells": "B2:B3", "slot": None, "feature": "attendance", "part": "result"},
+        {"id": "pb", "type": "input_range", "decision": "keep", "tab": "P", "cells": "A1:B3", "slot": "bank.personal", "feature": None, "part": None},
+        {"id": "discard", "type": "input_range", "decision": "discard", "tab": "T", "cells": "A1:A1", "slot": "guild.roster", "feature": None, "part": None},
+        {"id": "unplaced", "type": "input_range", "decision": "keep", "tab": "T", "cells": "A1:A1", "slot": "not.a.slot", "feature": None, "part": None},
+    ]
+    (packet / f"confirmed-{DIGEST}.json").write_text(
+        json.dumps({"kind": "service_binding", "definition_hash": "d" * 64, "items": items, "features": {}}, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    db = sqlite3.connect(root / FOLDER / "calc.sqlite")
+    db.executescript(
+        """
+        create table calc_results (tab text, row integer, col integer, kind text, num real, txt text, status text);
+        create table calc_inputs (tab text, row integer, col integer, kind text, num real, txt text);
+        """
+    )
+    db.executemany(
+        "insert into calc_results values (?,?,?,?,?,?,?)",
+        [
+            ("T", 1, 1, "text", None, "h1", "match"), ("T", 1, 2, "text", None, "h2", "match"),
+            ("T", 2, 1, "text", None, MEMBER_NAME, "match"), ("T", 2, 2, "number", 5, None, "match"),
+            ("T", 3, 1, "text", None, "synthetic-zeus-bravo", "match"), ("T", 3, 2, "number", 9, None, "match"),
+            ("P", 1, 1, "text", None, MEMBER_NAME, "match"), ("P", 1, 2, "number", 10, None, "match"),
+            ("P", 2, 1, "text", None, "synthetic-zeus-bravo", "match"), ("P", 2, 2, "number", 20, None, "match"),
+            ("P", 3, 1, "text", None, MEMBER_NAME + "2", "match"), ("P", 3, 2, "number", 30, None, "match"),
+        ],
+    )
+    db.executemany("insert into calc_inputs values (?,?,?,?,?,?)", [("T", 2, 3, "bool", 1, None)])
+    db.commit()
+    db.close()
+
+
+def _shape(blocks: list[dict]) -> list:
+    return sorted(
+        (b["id"], b["screen"], b["decision"], json.dumps(b.get("header", []), ensure_ascii=False), json.dumps(b.get("rows", []), ensure_ascii=False))
+        for b in blocks
+    )
+
+
+def _sql_blocks(user: str, screen: str | None) -> list[dict]:
+    screen_sql = "null" if screen is None else f"'{screen}'"
+    sql = (
+        "begin;\nreset role;\nset local role guildops_app;\n"
+        f"select set_config('app.user_id', '{user}', true);\n"
+        f"select guildops_v07.binding_screen_read('{FACE}', '{user}', {screen_sql}) as r;\nrollback;\n"
+    )
+    payload = run_linked_sql(sql)
+    rows = payload.get("rows", []) if isinstance(payload, dict) else payload
+    data = rows[-1]["r"] if rows else {}
+    if isinstance(data, str):
+        data = json.loads(data)
+    return (data or {}).get("blocks", [])
+
+
+@unittest.skipUnless(LIVE and bool(os.environ.get("GUILDOPS_V07_LOCAL_DSN")), "GUILDOPS_V07_LIVE=1 and the local DSN")
+class BindingParityTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        _make_folder(self.root)
+        self.counts = bl.load(FOLDER, FACE, pipeline_dir=self.root)
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def test_loader_counts_match_the_folder(self):
+        self.assertEqual(self.counts["items"], 4)
+        self.assertEqual(self.counts["unplaced"], 1)
+
+    def test_member_blocks_are_the_same_on_both_paths(self):
+        local = bv.build(FOLDER, "member", MEMBER_NAME, pipeline_dir=self.root)["blocks"]
+        remote = _sql_blocks(MEMBER, None)
+        self.assertEqual(_shape(local), _shape(remote))
+
+    def test_staff_blocks_are_the_same_on_both_paths(self):
+        local = bv.build(FOLDER, "operator", "", pipeline_dir=self.root)["blocks"]
+        remote = _sql_blocks(OPERATOR, None)
+        self.assertEqual(_shape(local), _shape(remote))
+
+
+
+class LoaderGuardTest(unittest.TestCase):
+    def test_the_loader_refuses_to_run_without_a_localhost_database(self):
+        saved = os.environ.pop("GUILDOPS_V07_LOCAL_DSN", None)
+        try:
+            with self.assertRaises(ValueError) as caught:
+                bl.load(FOLDER, FACE, pipeline_dir=Path(tempfile.gettempdir()))
+            self.assertEqual(str(caught.exception), "loader_local_only")
+        finally:
+            if saved is not None:
+                os.environ["GUILDOPS_V07_LOCAL_DSN"] = saved
+
+
+if __name__ == "__main__":
+    sys.exit(unittest.main())
