@@ -343,29 +343,11 @@ h2 { font-size: 13px; margin: 0; font-weight: 650; }
   min-width: 0;
 }
 
-/* 내 현황: 합계 한 장 + 아래 목록 (Splitwise 친구 목록 구조). 세 묶음은 한 카드 안의 구역이다. */
 #my-chips {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
   margin-bottom: 16px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  box-shadow: var(--shadow);
-  overflow: hidden;
-}
-
-#my-chips > .home-group {
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  padding: 0 16px;
-}
-
-#my-chips > .home-group + .home-group {
-  border-top: 1px solid var(--line);
 }
 
 #my-chips .k {
@@ -493,7 +475,7 @@ h2 { font-size: 13px; margin: 0; font-weight: 650; }
 @media (min-width: 761px) and (max-width: 1099px) {
   #my-chips,
   .home-activity {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .home-activity-bank {
     grid-column: 1 / -1;
