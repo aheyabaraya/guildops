@@ -91,6 +91,8 @@ def process_next(store, settings: Settings) -> dict | None:
                     "actor": job["actor"],
                     "model": settings.model,
                     "fresh_classify": bool(job.get("fresh_classify")),
+                    "job_id": job_id,
+                    "rerun_of": job.get("rerun_of") or "",
                     "work_dir": str(settings.work_dir),
                     "model_cache_dir": str(settings.model_cache_dir),
                     "review_store": str(settings.review_store),

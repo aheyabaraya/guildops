@@ -194,6 +194,36 @@ class GraphTest(unittest.TestCase):
         self.assertEqual(result["failed_node"], "frame")
         self.assertIn("workbook_unreadable", result["issue_summary"]["by_kind"])
 
+    def run_files(self, result: dict) -> Path:
+        return self.dir / "work" / GUILD / "runs" / result["run_id"]
+
+    def test_a_failed_run_still_leaves_issue_rows_and_the_operator_guide(self):
+        result = run_pipeline(self.request(self.dir / "absent.xlsx"))
+        self.assertEqual(result["status"], "failed")
+        folder = self.run_files(result)
+        rows = json.loads((folder / "ingest_issues.json").read_text(encoding="utf-8"))["issues"]
+        self.assertEqual([row["kind"] for row in rows], ["workbook_unreadable"])
+        guide = json.loads((folder / "operator_guide.json").read_text(encoding="utf-8"))
+        self.assertEqual((guide["kind"], guide["status"]), ("operator_guide", "failed"))
+        self.assertEqual([row["kind"] for row in guide["issues"]], ["workbook_unreadable"])
+        self.assertTrue((folder / "run.json").is_file())
+        self.assertIn("operator_guide", result["artifacts"])
+
+    def test_an_unsafe_guild_id_writes_no_files(self):
+        result = run_pipeline(self.request(simple_book(self.dir / "b.xlsx"), guild="../x"))
+        self.assertEqual(result["status"], "failed")
+        self.assertFalse((self.dir / "x").exists())
+        self.assertFalse((self.dir / "work").exists())
+
+    def test_run_summary_tells_a_direct_run_from_a_job(self):
+        book = simple_book(self.dir / "b.xlsx")
+        direct = run_pipeline(self.request(book))
+        self.assertEqual((direct["origin"], direct["job_id"], direct["rerun_of"]), ("cli", "", ""))
+        saved = json.loads((self.run_files(direct) / "run.json").read_text(encoding="utf-8"))
+        self.assertEqual((saved["origin"], saved["job_id"]), ("cli", ""))
+        job = run_pipeline(self.request(book, guild="synth-guild-b", job_id="abc123", rerun_of="old1"))
+        self.assertEqual((job["origin"], job["job_id"], job["rerun_of"]), ("job", "abc123", "old1"))
+
     def test_not_an_xlsx_fails_at_frame(self):
         bad = self.dir / "bad.xlsx"
         bad.write_text("not a zip", encoding="utf-8")

@@ -36,6 +36,9 @@ SUMMARY_KEYS = (
     "review_source",
     "model_profile",
     "fresh_classify",
+    "origin",
+    "job_id",
+    "rerun_of",
     "confirmed_hash",
     "verify_pass",
     "confirmed_ok",
@@ -66,6 +69,11 @@ def initial_state(request: dict) -> dict:
         "model": mode,
         "model_profile": str(request.get("model_profile") or ""),
         "fresh_classify": bool(request.get("fresh_classify")),
+        # who started the run: a job of the work server (job_id; rerun_of when a person re-ran the model step)
+        # or a direct call such as the CLI (origin "cli", no job_id: there is no job to hang a button on)
+        "origin": "job" if request.get("job_id") else "cli",
+        "job_id": str(request.get("job_id") or ""),
+        "rerun_of": str(request.get("rerun_of") or ""),
         "work_dir": str(request.get("work_dir") or DEFAULT_WORK_DIR),
         "model_cache_dir": str(request.get("model_cache_dir") or DEFAULT_MODEL_CACHE),
         "review_store": str(request.get("review_store") or DEFAULT_REVIEW_STORE),
@@ -106,6 +114,10 @@ def run_pipeline(request: dict, *, on_step=None) -> dict:
                     on_step(node, summarize(current))
     finally:
         release_memo(state["run_id"])
+    if current.get("status") == "failed":
+        from pipeline.nodes import failure_files
+
+        current.update(failure_files(current))  # a stopped run still leaves the issue rows and the operator guide
     result = summarize(current)
     run_dir = current.get("run_dir")
     if run_dir:
