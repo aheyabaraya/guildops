@@ -12,7 +12,8 @@ import { bindingPostgresMethods } from "./binding-postgres.js";
 import { ratioPostgresMethods } from "./ratio-postgres.js";
 import { bumpSqlStatements } from "./timing.js";
 import { contentKindError, isRosterOnly, parseContentKind } from "../content-kind.js";
-import { callRecordCalc, callRecordRestore, engineBase } from "../record/engine-client.js";
+import { callRecordCalc, callRecordRestore, engineBase, readRecordLayout } from "../record/engine-client.js";
+import { buildEngineRecord } from "../record/engine-record.js";
 
 // 036+: the sheet formula is computed by the work server's record engine. The engine is on when the work server
 // is configured (GUILDOPS_JOB_URL and GUILDOPS_JOB_TOKEN); no flag.
@@ -205,8 +206,11 @@ async function recalcCalcTx(tx, { guildId, actorId, budget, ids, params }) {
     where guild_id = guildops_v07.guild_uuid(${guildId}) order by name
   `;
   const members = roster.map((row) => ({ id: String(row.id), name: row.name }));
-  const record = { budget: String(budget ?? "0") };
-  for (const member of members) record[`mark:${member.name}`] = ids.includes(member.id) ? 1 : 0;
+  const layout = await readRecordLayout(guildId);
+  if (layout.status !== "ok") throw calcUnresolved([layout.status]);
+  const built = buildEngineRecord({ layout, groupId: params.record?.group || null, members, presentIds: ids, saleMinor: budget });
+  if (!built.ok) throw calcUnresolved(built.unresolved);
+  const record = built.record;
   const back = await callRecordRestore({ guild: guildId, restore: params.restore, actor: actorId });
   if (!back.ok) throw calcUnresolved([back.reason || "restore_failed"]);
   const out = await callRecordCalc({ guild: guildId, record, roster: members, actor: actorId });
@@ -535,6 +539,8 @@ export function createPostgresStore() {
       splitPcts,
       loot,
       rosterOnly,
+      groupId,
+      values,
     }) {
       const kind = parseContentKind(contentKind);
       if (!kind) throw contentKindError();
@@ -591,11 +597,19 @@ export function createPostgresStore() {
             where guild_id = guildops_v07.guild_uuid(${guildId}) order by name
           `;
           const members = roster.map((row) => ({ id: String(row.id), name: row.name }));
-          const record = { budget: String(saleMinor || "0") };
-          for (const member of members) record[`mark:${member.name}`] = ids.includes(member.id) ? 1 : 0;
+          const layout = await readRecordLayout(guildId);
+          if (layout.status !== "ok") {
+            // No layout from the work server (off, unreachable, no endpoint, none published): no draft, attendance kept.
+            return { ok: true, eventId: String(eventId), loot: recordedLoot, calcUnresolved: [layout.status] };
+          }
+          const built = buildEngineRecord({ layout, groupId, members, presentIds: ids, saleMinor, values });
+          if (!built.ok) {
+            return { ok: true, eventId: String(eventId), loot: recordedLoot, calcUnresolved: built.unresolved };
+          }
+          const record = built.record;
           const out = await callRecordCalc({ guild: guildId, record, roster: members, actor: actorId });
           if (out.status !== "ok") {
-            // No engine answer (off, unreachable, no endpoint, or unresolved): no draft, attendance kept.
+            // No engine answer (unreachable, no endpoint, or unresolved): no draft, attendance kept.
             return { ok: true, eventId: String(eventId), loot: recordedLoot, calcUnresolved: out.unresolved || [out.status] };
           }
           // Only the present members are lines. The engine also gives the absent members a share (their attendance
@@ -603,9 +617,11 @@ export function createPostgresStore() {
           const lines = out.lines
             .map((line) => ({ character_id: members.find((member) => member.name === line.name)?.id, amount: Number(line.amount) }))
             .filter((line) => line.character_id && ids.includes(line.character_id));
+          // A row-based group has no budget cell: the draft's budget is the amount the engine gave.
+          const draftBudget = built.group.shape === "rate_rows" ? lines.reduce((sum, line) => sum + line.amount, 0) : Number(saleMinor) || 0;
           const made = await tx`
             select guildops_v07.create_calc_draft(
-              ${eventId}::uuid, ${Number(saleMinor) || 0}::bigint, ${actorId || null}::uuid, ${tx.json(lines)}::jsonb,
+              ${eventId}::uuid, ${draftBudget}::bigint, ${actorId || null}::uuid, ${tx.json(lines)}::jsonb,
               ${tx.json({ record, restore: out.restore })}::jsonb
             ) as id
           `;

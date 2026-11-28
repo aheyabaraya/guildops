@@ -1,5 +1,14 @@
 # GuildOps changelog
 
+## 2026-11-29 — 보탐 기록이 엔진 레이아웃을 쓴다 (feat/v3-b-engine-split)
+
+- 기록 화면: 서버가 준 그룹 목록(`GET /records/layout/{guild}`)을 매번 읽어 그룹을 고르고, 줄 기반 그룹은 `value:<이름>` 숫자 칸을 보인다(375px 한 열, 넓으면 두 열).
+- 기록 본문은 서버 레이아웃이 정한 필드로 만든다(`lib/record/engine-record.js`). 몫은 엔진 답이고, 엔진이 없거나 거절하면 초안을 만들지 않는다. Postgres와 fixture가 같다.
+- 내내판가 합을 기록 예산으로 넣는다(이전에는 항상 0이었다).
+- 옛 프로세스 호출 모듈(`lib/record/sheet_calc.js`)을 없앴다.
+- 확인: 제우스형 scratch 시험에서 초안·원장·개인 은행·CSV가 엔진 답과 같고, 70/30 뒤 새 초안도 엔진 답과 같다. 반려는 원장을 바꾸지 않는다. 다른 길드 불변. JS 244 OK, Python 얼굴 351 OK, v07 원격 SQL 전체 OK(깨끗한 seed).
+- 막힌 것: 히트2형은 검토된 레이아웃이 없다(`no_layout`). 레이아웃이 생겨도 줄 이름이 품목이라 명단과 맞지 않는다. 품목 몫의 수령자는 min 결정.
+
 ## 2026-11-29 — 엔진 이전 2단계: Postgres가 작업 서버 엔진을 쓴다 (feat/v3-b-engine-split)
 
 - `lib/data/postgres.js`: 보상 기록의 계산이 플래그 없이 작업 서버(`POST /records/calc`, `/records/restore`)를 거친다. 기준은 `GUILDOPS_JOB_URL`과 `GUILDOPS_JOB_TOKEN`이 있는가이고, 분배 방식이 `sheet_formula`일 때만이다. 엔빵·전투력·기타 %는 그대로 SQL이다. 엔진 응답이 없으면 초안을 만들지 않는다.

@@ -45,8 +45,13 @@ export function RaidWizard({
   grades,
   categories,
   readDisabled,
+  layout,
 }) {
   const inputRef = useRef(null);
+  const layoutGroups = layout?.status === "ok" ? layout.groups : [];
+  const [groupId, setGroupId] = useState(() => layout?.defaultGroup || (layoutGroups.length === 1 ? layoutGroups[0].id : ""));
+  const [values, setValues] = useState({});
+  const selectedGroup = layoutGroups.find((group) => group.id === groupId) || null;
   const zoneRef = useRef(null);
   const [step, setStep] = useState(1);
   const [kindHint, setKindHint] = useState("participation");
@@ -359,7 +364,39 @@ export function RaidWizard({
             <input type="hidden" name="period" value={period || "7d"} />
             <input type="hidden" name="boss_name" value={state.bossName || "침공"} />
             <input type="hidden" name="content_kind" value={fields.content_kind} />
-            <input type="hidden" name="sale_minor" value="" />
+            <input type="hidden" name="sale_minor" value={saleSum(state.items)} />
+            {layoutGroups.length ? (
+              <div className="raid-group-picker">
+                <label>
+                  그룹 고르기
+                  <select name="group" value={groupId} onChange={(event) => setGroupId(event.target.value)} required>
+                    <option value="">고르세요</option>
+                    {layoutGroups.map((group) => (
+                      <option key={group.id} value={group.id}>
+                        {`${group.tab || "탭"} · ${group.content === "boss" ? "보탐" : group.content === "siege" ? "공성" : "기타"}`}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {selectedGroup && selectedGroup.shape === "rate_rows" ? (
+                  <div className="raid-value-grid">
+                    {selectedGroup.fields.filter((field) => field.startsWith("value:")).map((field) => (
+                      <label key={field}>
+                        {field.slice(6)}
+                        <input
+                          type="number"
+                          inputMode="decimal"
+                          min="0"
+                          name={field}
+                          value={values[field] ?? ""}
+                          onChange={(event) => setValues((current) => ({ ...current, [field]: event.target.value }))}
+                        />
+                      </label>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
             <HiddenRows fields={fields} />
             <div className="raid-wizard-list">
               {state.items.length ? (
@@ -431,4 +468,10 @@ export function RaidWizard({
       ) : null}
     </div>
   );
+}
+
+// The item sale amounts of the record (내판가) add up to its budget. Empty when none is typed.
+function saleSum(items) {
+  const total = (items || []).reduce((sum, row) => sum + (Number(String(row.saleMinor || "").replace(/[^\d]/g, "")) || 0), 0);
+  return total ? String(total) : "";
 }

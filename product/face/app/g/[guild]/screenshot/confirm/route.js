@@ -8,6 +8,7 @@ import {
   unauthorizedResponse,
 } from "../../../../../lib/http";
 import { confirmRead, rowsFromForm } from "../../../../../lib/screenshot/confirm.js";
+import { valuesFromForm } from "../../../../../lib/record/engine-record.js";
 
 export const runtime = "nodejs";
 
@@ -33,6 +34,8 @@ export async function POST(request, context) {
     saleMinor: fields.sale_minor,
     splitMethod: fields.split_method,
     splitPcts: fields.split_pcts,
+    groupId: fields.group || null,
+    values: valuesFromForm(fields.form),
   });
   await invalidateGuild(guild);
   const area = kind === "combat_power" ? "power" : "raid";
