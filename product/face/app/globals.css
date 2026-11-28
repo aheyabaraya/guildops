@@ -2123,6 +2123,9 @@ textarea {
 .jobs-panel .jobs-issues li{margin-bottom:8px}
 .jobs-panel .jobs-guide{margin:0 0 8px}
 .jobs-panel form{margin-top:12px}
+/* 375px: 긴 오류 문장(칸 목록, 파일 이름)은 카드 밖으로 넘치지 않고 줄을 바꾼다. 다시 분류 버튼은 터치 크기 44px. */
+.jobs-panel .jobs-issues li p{overflow-wrap:anywhere;min-width:0}
+.jobs-panel .btn{min-height:44px}
 
 /* 분배 비율 화면: 카드 가장자리에 붙은 문구와 입력칸에 여백을 준다(B wire). */
 .ratio-panel .card > *:not(h2){margin-left:14px;margin-right:14px}
@@ -2131,9 +2134,12 @@ textarea {
 .ratio-panel .card > .tablewrap{margin-bottom:8px}
 
 /* 경매 아이템 사진(D70): 작은 썸네일과 사진 고르기 한 줄. 빈 칸은 만들지 않는다. */
-.item-photo{display:block;width:56px;height:56px;object-fit:cover;border-radius:var(--r-ctl);border:1px solid var(--line);margin:8px 14px 0}
-.attach-photo{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:8px 14px}
-.attach-photo label{display:grid;gap:4px;font-size:13px}
+/* 카드 안 여백은 카드 padding(12px)과 같이 맞춘다. 375px에서 사진 칸이 카드 가장자리를 넘지 않게 한다. */
+.item-photo{display:block;flex:0 0 auto;align-self:flex-start;width:56px;height:56px;object-fit:cover;border-radius:var(--r-ctl);border:1px solid var(--line);margin:0}
+.attach-photo{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:8px 0 0;min-width:0;max-width:100%}
+.attach-photo label{display:grid;gap:4px;font-size:13px;flex:1 1 200px;min-width:0;max-width:100%}
+.attach-photo select{width:100%;max-width:100%;min-height:44px;border:1px solid var(--line-strong, var(--line));border-radius:var(--r-ctl);padding:6px 8px;background:var(--surface2);color:var(--text)}
+.attach-photo .btn{min-height:44px;white-space:nowrap}
 
 /* 분배 비율 (B ratio): one summary card, folded detail sections, one action spot. */
 .ratio-chips {
