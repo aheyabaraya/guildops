@@ -108,6 +108,7 @@ async function asUser(userId, fn) {
       "auction_closed",
       "bid_not_eligible",
       "calc_unresolved",
+      "ratio_needs_calc",
       "same_person",
       "run_missing",
     ]) {
@@ -143,6 +144,11 @@ async function setRosterTx(tx, { guildId, actorId, eventId, characterIds }) {
         droppedCustom = true;
         continue;
       }
+      if (draft.method === "sheet_formula" && !calc) {
+        // 036: SQL cannot write a sheet-formula draft; the old draft is dropped with the roster change.
+        droppedCustom = true;
+        continue;
+      }
       if (calc && draft.method === "sheet_formula") {
         await tx`
           select guildops_v07.create_calc_draft(
@@ -168,6 +174,13 @@ async function setRosterTx(tx, { guildId, actorId, eventId, characterIds }) {
     }
     throw err;
   }
+}
+
+// 036: a sheet-formula split is computed by the calc engine only. Without an engine result there is no draft.
+function ratioNeedsCalc() {
+  const err = new Error("ratio_needs_calc");
+  err.code = "ratio_needs_calc";
+  return err;
 }
 
 function calcUnresolved(unresolved) {
@@ -592,6 +605,7 @@ export function createPostgresStore() {
         }
         if (ids.length && !onlyRoster) {
           const method = splitMethod || "equal_split";
+          if (method === "sheet_formula") throw ratioNeedsCalc();
           const extra =
             method === "custom"
               ? {
