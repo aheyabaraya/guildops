@@ -77,7 +77,14 @@ def _safe_guild(guild: str) -> str:
 
 def create_app(settings: Settings | None = None, store=None) -> FastAPI:
     settings = settings or settings_from_env()
-    store = store or SqliteJobStore(Path(settings.work_dir) / "jobs.sqlite")
+    if store is None:
+        dsn = os.environ.get("GUILDOPS_JOB_DB_DSN", "")  # set: jobs live in Postgres (030); else the local SQLite file
+        if dsn:
+            from jobserver.pgstore import PostgresJobStore, PsqlRunner
+
+            store = PostgresJobStore(PsqlRunner(dsn, local_only=os.environ.get("GUILDOPS_JOB_DB_LOCAL_ONLY") == "1"))
+        else:
+            store = SqliteJobStore(Path(settings.work_dir) / "jobs.sqlite")
     app = FastAPI(title="guildops ax-agent jobs", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.settings = settings
     app.state.store = store
@@ -96,7 +103,12 @@ def create_app(settings: Settings | None = None, store=None) -> FastAPI:
     def put_job(body: JobIn) -> dict:
         if body.game not in GAMES:
             raise HTTPException(status_code=400, detail="bad_game")
-        job_id = store.put(guild=_safe_guild(body.guild), game=body.game, workbook_ref=body.workbook_ref, actor=body.actor)
+        try:
+            job_id = store.put(guild=_safe_guild(body.guild), game=body.game, workbook_ref=body.workbook_ref, actor=body.actor)
+        except Exception as exc:
+            if getattr(exc, "message", "") == "jobs_are_queued_by_the_platform":
+                raise HTTPException(status_code=501, detail="jobs_are_queued_by_the_platform") from exc
+            raise
         return {"job_id": job_id, "status": "queued"}
 
     @app.get("/jobs/{job_id}", dependencies=[Depends(require_token)])
