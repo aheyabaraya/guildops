@@ -84,7 +84,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (342개 이름)
+## 테스트 목록 (345개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -425,6 +425,14 @@
 - no session on a non-demo guild is 401
 - production cookie options stay secure even with GUILDOPS_FACE_DEV_ROLE=1
 - same-origin CSRF accepts matching Origin and rejects a different host
+
+</details>
+
+<details><summary><code>product/face/lib/data/sheet-calc.test.mjs</code> · 3</summary>
+
+- with the sheet calc on, the draft takes the sheet's amounts and the remainder is what the calc does not give
+- an unresolved record keeps the attendance, makes no draft, and says why
+- with the sheet calc off, a draft keeps the existing split rules
 
 </details>
 

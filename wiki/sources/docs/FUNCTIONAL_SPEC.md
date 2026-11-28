@@ -255,3 +255,9 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 ## 다음 손
 
 플랜 11–20은 저장소에 들어왔다. 플랜 21b(면 경화)는 이 변경이다. 초대 확인 POST, `__Host-` 쿠키 14일, zip·이미지 상한, CSP, `face_read` v2 `staff`, 길드 읽기 404. 플랜 21a SQL은 다른 worktree다. 다음 손은 `NEXT.md`다. 칸 잠금은 `wiki/sources/docs/DASHBOARD_SPEC.md`. 공개 URL은 없다.
+
+## 갈래 B 연결 (2026-11-28, feat/v3-b-wire)
+
+- **시트 계산 연결(B1b, 기본 꺼짐).** `GUILDOPS_FACE_SHEET_CALC=1`이면 보상 기록의 예산과 구성원 표시를 계산 정의에 쓰고, 엔진이 다시 계산한 몫으로 초안을 만든다(`sheet_formula`). 계산이 맞지 않으면 초안을 만들지 않고 참석은 남긴다(`calc-unresolved`). 끄면 기존 분배 규칙이다. 포스트그레스 경로는 아직 연결하지 않았다.
+- **경매 아이템 사진.** 총무가 읽은 사진을 경매 아이템에 붙인다. 구성원은 아이템 사진만 본다(D70).
+- **분배 비율 이력.** '조정됨', 승인자 이름, 검토 중·승인됨·이전 판. 구성원 화면에는 '조정 가능' 열이 없다.
