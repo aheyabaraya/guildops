@@ -786,6 +786,7 @@ REQUIRED_V07_SQL = (
     "027_ingest_jobs.sql",
     "028_binding_and_export.sql",
     "029_images_loot_memo.sql",
+    "029b_distribution_policy.sql",
 )
 
 RM_TABLES = frozenset(

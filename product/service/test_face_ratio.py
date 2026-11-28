@@ -1,0 +1,64 @@
+"""Distribution ratio face (B ratio): A's ratio rows, the operator proposes adjustments, a different
+approver approves, members read the approved version without source cells. Subclasses NextFaceTest.
+Synthetic fixture only (the seeded version lives in lib/data/ratio-fixture.js).
+
+Bad cases pinned here: a sum of 99% is refused, a member cannot propose or approve, the operator cannot
+approve, a member's page shows no source cell, no draft and no history.
+"""
+
+from __future__ import annotations
+
+from product.service.test_next_face import NextFaceTest
+
+
+class FaceRatioTest(NextFaceTest):
+    def test_budget_preview_shows_each_ratio_and_the_residue_for_staff(self):
+        page = self.get("/g/g-zeus?role=operator&area=guild&tab=ratio&budget=1000")
+        self.assertIn('id="ratio-preview-table"', page)
+        self.assertIn("길드 잔여", page)
+
+    def test_member_cannot_propose_or_approve(self):
+        code, _ = self.post_status("/g/g-zeus/ratio", {"role": "member", "action": "propose", "pct_w1": "60", "pct_w2": "40"})
+        self.assertEqual(code, 403)
+        code, _ = self.post_status("/g/g-zeus/ratio", {"role": "member", "action": "approve"})
+        self.assertEqual(code, 403)
+
+    def test_operator_sum_of_99_percent_is_refused_with_the_sum(self):
+        code, body = self.post_status("/g/g-zeus/ratio", {"role": "operator", "action": "propose", "pct_w1": "49", "pct_w2": "50"})
+        self.assertEqual(code, 400)
+        self.assertIn("비율의 합이 99%예요", body)
+        self.assertIn('href="/g/g-zeus?area=guild&amp;tab=ratio"', body)
+
+    def test_operator_cannot_approve(self):
+        code, _ = self.post_status("/g/g-zeus/ratio", {"role": "operator", "action": "approve"})
+        self.assertEqual(code, 403)
+
+    def test_ratio_tab_is_on_the_guild_area_with_the_right_parts_for_each_role(self):
+        staff = self.get("/g/g-zeus?role=operator&area=guild&tab=ratio")
+        for part in ('id="ratio-current"', 'id="ratio-evidence"', 'id="ratio-draft"', 'id="ratio-new"', 'id="ratio-preview"', 'id="ratio-history"'):
+            self.assertIn(part, staff)
+        member = self.get("/g/g-zeus?role=member&area=guild&tab=ratio")
+        self.assertIn('id="ratio-current"', member)
+        for part in ('id="ratio-evidence"', 'id="ratio-draft"', 'id="ratio-new"', 'id="ratio-history"'):
+            self.assertNotIn(part, member)
+        self.assertNotIn("탭 1 · B2", member, "a member never sees the source cell")
+
+    def test_propose_then_a_different_approver_applies_the_adjustment(self):
+        code, _ = self.post_status("/g/g-zeus/ratio", {"role": "operator", "action": "propose", "pct_w1": "60", "pct_w2": "40", "note": "합성 메모"})
+        self.assertEqual(code, 200)
+        draft_page = self.get("/g/g-zeus?role=operator&area=guild&tab=ratio")
+        self.assertIn('id="ratio-draft-table"', draft_page)
+        approver_page = self.get("/g/g-zeus?role=approver&area=guild&tab=ratio")
+        self.assertIn('name="action" value="approve"', approver_page)
+        code, _ = self.post_status("/g/g-zeus/ratio", {"role": "approver", "action": "approve"})
+        self.assertEqual(code, 200)
+        member = self.get("/g/g-zeus?role=member&area=guild&tab=ratio")
+        self.assertIn("버전 2", member)
+        self.assertIn("60%", member)
+        self.assertNotIn('id="ratio-draft"', member, "a member never sees the draft")
+
+
+if __name__ == "__main__":
+    import unittest
+
+    unittest.main()

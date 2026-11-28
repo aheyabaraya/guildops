@@ -4,7 +4,7 @@
 
 대상: Supabase 프로젝트 `ax-guildops`의 스키마 `guildops_v07`. `product/db/v07/*.sql`을 번호 순서로 읽은 **최종 상태**다(뒤 파일의 `alter`·`create or replace`가 앞을 덮는다). 저장소 SQL 기준이며 원격 적용 여부는 `STATUS.md`. 로컬 SQLite(`schema/draft`, `var/calc.sqlite`)와 public 표는 여기 없다. 설명은 `wiki/sources/docs/ARCHITECTURE.md`, `wiki/sources/docs/DB_TENANCY_v0.7.md`.
 
-표 52개 · 함수 72개(앱 역할 실행 51개) · 트리거 8개
+표 53개 · 함수 75개(앱 역할 실행 54개) · 트리거 8개
 
 ## 한눈에
 
@@ -21,7 +21,7 @@ flowchart LR
   d6["<b>시트 넣기·계산</b> · 표 8<br/><small>calc_definitions, calc_formulas, calc_input_log, calc_inputs 외 4</small>"]
   d7["<b>읽기 모델</b> · 표 5<br/><small>rm_character_bank, rm_character_day, rm_character_power, rm_guild_day 외 1</small>"]
   d8["<b>감사·사용량·검토</b> · 표 3<br/><small>audit_events, model_usage_logs, validation_issues</small>"]
-  d9["<b>기타</b> · 표 6<br/><small>calc_rules, ingest_issues, ingest_jobs, service_binding_items 외 2</small>"]
+  d9["<b>기타</b> · 표 7<br/><small>calc_rules, distribution_policy_versions, ingest_issues, ingest_jobs 외 3</small>"]
   d0 -->|10| d1
   d0 -->|4| d2
   d0 -->|19| d3
@@ -30,7 +30,7 @@ flowchart LR
   d0 -->|2| d6
   d0 -->|2| d7
   d0 -->|5| d8
-  d0 -->|5| d9
+  d0 -->|8| d9
   d1 -->|2| d2
   d1 -->|6| d3
   d1 -->|2| d4
@@ -73,6 +73,9 @@ erDiagram
   users ||--o{ combat_power_snapshots : "confirmed_by"
   guilds ||--o{ combat_power_snapshots : "guild_id"
   characters ||--o{ combat_power_snapshots : "guild_id_character_id"
+  users ||--o{ distribution_policy_versions : "approved_by"
+  users ||--o{ distribution_policy_versions : "created_by"
+  guilds ||--o{ distribution_policy_versions : "guild_id"
   guilds ||--o{ draws : "guild_id"
   auctions ||--o{ draws : "guild_id_auction_id"
   characters ||--o{ draws : "guild_id_winner_character_id"
@@ -982,6 +985,30 @@ RLS · 처음 `026`
 
 정책: operator_approver_all (all → guildops_app)
 
+### `distribution_policy_versions`
+
+RLS · 처음 `029`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `guild_id` | uuid | guilds |  |
+| `version` | integer |  |  |
+| `method` | text |  |  |
+| `origin` | text |  |  |
+| `params` | jsonb |  |  |
+| `ratios` | jsonb |  |  |
+| `text_conflicts` | jsonb |  |  |
+| `unresolved` | jsonb |  |  |
+| `status` | text |  |  |
+| `note` | text |  |  |
+| `created_by` | uuid | users |  |
+| `created_at` | timestamptz |  |  |
+| `approved_by` | uuid | users |  |
+| `approved_at` | timestamptz |  |  |
+
+정책: no_direct_rows (all → guildops_app)
+
 ### `ingest_issues`
 
 RLS · 처음 `027`
@@ -1098,6 +1125,7 @@ RLS · 처음 `029`
 
 | 함수 | 인자 | 반환 | 보안 | 앱 실행 | 마지막 정의 |
 | --- | --- | --- | --- | --- | --- |
+| `approve_distribution_version` | p_guild text, p_actor uuid, p_policy bigint | integer | definer | ○ | `029` |
 | `approve_settlement` | p_run_id uuid, p_approver uuid | void | invoker | ○ | `007` |
 | `attach_temp_image_to_auction` | p_image uuid, p_auction uuid, p_actor uuid | timestamptz | definer | ○ | `029` |
 | `auction_bid_count` | p_auction uuid | int | definer | ○ | `010` |
@@ -1118,6 +1146,7 @@ RLS · 처음 `029`
 | `current_user_is_admin` | — | boolean | definer | ○ | `006` |
 | `decide_opening_balances` | p_guild text, p_actor uuid, p_batch bigint, p_approve boolean | void | definer | ○ | `025` |
 | `decide_roster_candidate` | p_guild text, p_actor uuid, p_candidate bigint, p_approve boolean | uuid | definer | ○ | `024` |
+| `distribution_policy_read` | p_guild text, p_actor uuid | jsonb | definer | ○ | `029` |
 | `export_rows` | p_guild text, p_actor uuid, p_kind text, p_period text | jsonb | definer | ○ | `028` |
 | `extend_auction` | p_auction uuid, p_hours int, p_actor uuid | timestamptz | definer | ○ | `019` |
 | `face_read` | p_token_hash bytea, p_guild text, p_area text, p_tab text, p_period text, p_today date | jsonb | invoker | ○ | `029` |
@@ -1134,6 +1163,7 @@ RLS · 처음 `029`
 | `place_bid` | p_auction uuid, p_character uuid, p_min bigint, p_max bigint, p_actor uuid | void | definer | ○ | `019` |
 | `post_settlement` | p_run_id uuid, p_idem_key text | bigint | invoker | ○ | `007` |
 | `process_withdrawal` | p_guild text, p_actor uuid, p_id bigint | bigint | definer | ○ | `025` |
+| `propose_distribution_version` | p_guild text, p_actor uuid, p_note text, p_ratios jsonb | bigint | definer | ○ | `029` |
 | `propose_opening_balances` | p_guild text, p_actor uuid, p_source text, p_lines jsonb | bigint | definer | ○ | `025` |
 | `propose_roster_candidate` | p_guild text, p_actor uuid, p_name text, p_source text, p_event uuid | bigint | definer | ○ | `024` |
 | `purge_expired_temp_images` | — | integer | definer | ○ | `029` |
