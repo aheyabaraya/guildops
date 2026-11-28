@@ -122,3 +122,13 @@ test("autoOpenGradedLoot keeps going when one open fails", async () => {
   assert.equal(result.opened, 1);
   assert.deepEqual(calls, ["synthetic-fail-open", "synthetic-ok-blade"]);
 });
+
+test("a loot row's sale price, category and quantity become the auction's start, kind and count (B6-2)", async () => {
+  const { auctionArgsFromLoot } = await import("./auto-open.js");
+  const args = auctionArgsFromLoot({ eventId: "evt", item: { id: 7, itemName: "synthetic-ring", category: "장신구", quantity: 2, saleMinor: "120" } });
+  assert.equal(args.startMinor, 120);
+  assert.equal(args.category, "장신구");
+  assert.equal(args.qty, 2);
+  const blank = auctionArgsFromLoot({ eventId: "evt", item: { id: 8, itemName: "synthetic-ring", saleMinor: "" } });
+  assert.equal(blank.startMinor, 0, "a blank sale price opens at 0, the existing rule");
+});

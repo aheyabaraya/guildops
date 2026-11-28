@@ -9,6 +9,7 @@ import USAGE_FIXTURE from "./usage-fixture.json" with { type: "json" };
 import { intakeFixtureMethods } from "./intake-fixture.js";
 import { bidsFixtureMethods } from "./bids-fixture.js";
 import { bankFixtureMethods } from "./bank-fixture.js";
+import { imagesFixtureMethods } from "./images-fixture.js";
 import { contentKindError, isRosterOnly, parseContentKind } from "../content-kind.js";
 
 export const DEMO = "g-demo";
@@ -720,6 +721,7 @@ export function createFixtureStore() {
     ...intakeFixtureMethods(state),
     ...bidsFixtureMethods(state),
     ...bankFixtureMethods(state, bump),
+    ...imagesFixtureMethods(state),
   };
   return store;
 }

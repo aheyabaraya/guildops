@@ -52,6 +52,7 @@
 | 경로 | 메서드 | 역할(코드) | 작업 → 역할 | 설명(파일 머리 주석) |
 | --- | --- | --- | --- | --- |
 | `/admin/usage` | GET | — | — | — |
+| `/api/purge-images` | GET, POST | — | — | Deletes expired temporary images (D70). Only a request with the exact bearer secret from the environment does anything. The secret is read here and never stored in the repository. |
 | `/g/[guild]/approve` | POST | 총무, 승인자 | — | — |
 | `/g/[guild]/auctions/[id]/live` | GET | — | — | — |
 | `/g/[guild]/auctions` | POST | 총무 | `cancel`; `close`; `extend`; `open` | — |
@@ -60,8 +61,11 @@
 | `/g/[guild]/chat` | POST | 구성원, 총무, 승인자 | — | — |
 | `/g/[guild]/connect` | POST | — | — | — |
 | `/g/[guild]/deliveries` | POST | — | `confirm` → 승인자; `done` → 총무; `undo` → 총무 | 아이템 전달 (F3). done/undo: operator after handing the item over in game. confirm: a different approver. No ledger change. |
+| `/g/[guild]/export` | GET | 구성원, 총무, 승인자 | — | CSV download (B5). Members get their own rows; operators and approvers get the guild. Five thousand rows at most; more sets X-Truncated: 1 and the screen says so. |
+| `/g/[guild]/images/[id]` | GET | 구성원, 총무, 승인자 | — | 임시 사진 보기 (D70). A signed-in member only. The store decides who may see which image, and an expired or hidden image is the same 404 (no hint which one it was). |
 | `/g/[guild]/intake` | GET, POST | 총무 | `commit`; `decide`; `place`; `template` | — |
 | `/g/[guild]/invites` | POST | 총무 | — | — |
+| `/g/[guild]/jobs/[id]/rerun` | POST | 총무, 승인자 | — | 다시 분류 (A19). Staff only. The job server answers 202 (queued), 409 (with a detail word), 404. The job server URL and token come from the environment only; they are never rendered. |
 | `/g/[guild]/opening` | POST | — | `approve` → 승인자; `reject` → 승인자 | 시작 잔액 (sheet balances → ledger). approve/reject: an approver who did not propose it. |
 | `/g/[guild]` | GET | — | — | — |
 | `/g/[guild]/raid` | GET | — | — | — |
@@ -78,7 +82,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (282개 이름)
+## 테스트 목록 (322개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -128,6 +132,28 @@
 
 </details>
 
+<details><summary><code>product/service/test_face_export.py</code> · 6</summary>
+
+- test_export_member_only_own_rows_in_every_kind
+- test_member_splits_show_only_posted_lines
+- test_staff_get_the_whole_guild_with_draft_status
+- test_headers_say_attachment_no_store_and_nosniff
+- test_a_bad_kind_is_refused_with_a_message
+- test_a_demo_or_other_guild_is_refused_without_rows
+
+</details>
+
+<details><summary><code>product/service/test_face_images.py</code> · 6</summary>
+
+- test_operator_upload_shows_a_thumbnail_with_the_24_hour_note_and_no_inline_bytes
+- test_operator_reads_the_kept_photo_with_private_headers
+- test_member_cannot_read_raid_evidence
+- test_other_guild_operator_gets_the_same_404
+- test_no_session_is_refused_and_a_malformed_id_is_404
+- test_purge_route_is_off_without_a_secret_and_refuses_a_wrong_bearer
+
+</details>
+
 <details><summary><code>product/service/test_face_intake.py</code> · 6</summary>
 
 - test_operator_intake_screen_has_s8_copy
@@ -136,6 +162,16 @@
 - test_member_cannot_post_intake
 - test_synthetic_guild_preview_groups_and_never_posts_amount
 - test_unplaced_tabs_keep_commit_disabled
+
+</details>
+
+<details><summary><code>product/service/test_face_jobs.py</code> · 5</summary>
+
+- test_member_never_sees_the_jobs_panel
+- test_staff_sees_the_jobs_panel_without_job_server_details
+- test_member_cannot_rerun
+- test_rerun_without_a_job_server_says_so_and_links_back
+- test_malformed_job_id_is_refused_before_any_call
 
 </details>
 
@@ -251,7 +287,7 @@
 
 </details>
 
-<details><summary><code>product/face/lib/bids/auto-open.test.mjs</code> · 6</summary>
+<details><summary><code>product/face/lib/bids/auto-open.test.mjs</code> · 7</summary>
 
 - auctionArgsFromLoot maps sale to start and empty sale to 0
 - shouldAutoOpenLoot only allows recorded graded items
@@ -259,11 +295,22 @@
 - ruleBadgeLabel is empty for the default rule
 - autoOpenGradedLoot opens graded items once and skips unresolved
 - autoOpenGradedLoot keeps going when one open fails
+- a loot row's sale price, category and quantity become the auction's start, kind and count (B6-2)
 
 </details>
 
 <details><summary><code>product/face/lib/bids/rules.test.mjs</code> · 0</summary>
 
+
+</details>
+
+<details><summary><code>product/face/lib/binding/blocks.test.mjs</code> · 5</summary>
+
+- screenKey is area or area/tab, home when nothing is set
+- blocksForScreen keeps only the blocks of that screen
+- cleanBlock never passes a decision other than keep or combine, and drops odd fields
+- loadBoundBlocks refuses a bad guild or role without running python
+- every face guild maps to a packet folder; an unmapped guild draws nothing
 
 </details>
 
@@ -308,6 +355,17 @@
 - usage totals match the fixture rows for the period
 - only the synthetic admin isAdmin and guild roles are not
 - member cannot pass operator role check
+
+</details>
+
+<details><summary><code>product/face/lib/data/images.test.mjs</code> · 6</summary>
+
+- only the operator saves, and only raid_evidence, PNG/JPEG/WebP, up to 2 MB
+- a member or an other-guild operator cannot read raid evidence; the operator and approver can
+- an expired image is refused for everyone, the same as a missing one
+- purge removes only the expired rows and returns how many
+- an attached item photo is readable by a member of the guild and outlives the auction by 24 hours
+- an image is only shown when it really is a PNG, JPEG or WebP: SVG, GIF and text are refused
 
 </details>
 
@@ -358,6 +416,17 @@
 - member memo list hides staff notes and keeps public titles
 - memo body and review source render only when supplied
 - memoTitle keeps Korean and mixed time text, hides id-like tokens
+
+</details>
+
+<details><summary><code>product/face/lib/export/csv.test.mjs</code> · 6</summary>
+
+- quotes commas, quotes and line breaks per RFC 4180 and uses CRLF with a BOM
+- every formula start is neutralized with a leading apostrophe
+- a text cell with an injected start is quoted after neutralizing
+- num columns keep whole numbers, negatives stay numeric and unquoted, anything else is blank
+- the file name is ASCII and carries the guild, kind and UTC date
+- only the four export kinds exist and each has a Korean header
 
 </details>
 
@@ -426,6 +495,14 @@
 
 </details>
 
+<details><summary><code>product/face/lib/jobs/rerun.test.mjs</code> · 3</summary>
+
+- the button needs review, a job id and the rerun flag from the view
+- 409 detail words become sentences; unknown details get the general sentence
+- 404 asks for a reload; 503 and an unknown status say the job server is not reachable or failed
+
+</details>
+
 <details><summary><code>product/face/lib/participation.test.mjs</code> · 6</summary>
 
 - ratioText shows n/of and never invents a zero
@@ -471,7 +548,7 @@
 - refusalMessage reads the sentence from a 403 denied page
 - refusalMessage reads a 400 bad-request page and decodes escaped text
 - a page without a refusal gives null, so the modal does not open
-- only 400 and 403 are refusals; a redirect or a server error is not
+- refusal statuses open the modal; a redirect or an unexpected server error does not
 - the no-JS back link stays on the same-origin path and the message is still first
 - bid rule codes map to a reason the member can act on, unknown codes keep the fallback
 
@@ -496,7 +573,7 @@
 
 </details>
 
-<details><summary><code>product/face/lib/screenshot/confirm.test.mjs</code> · 12</summary>
+<details><summary><code>product/face/lib/screenshot/confirm.test.mjs</code> · 14</summary>
 
 - rowsFromForm keeps row_kind and sale_minor
 - raid confirm makes one draft from participation and loot rows
@@ -510,6 +587,8 @@
 - a roster name that appears only in the read text (no name_guess) is never guessed
 - loot rows follow the same rule: exact and unique links, duplicate or missing stays unresolved
 - the form's explicit pick is a character id, so a duplicate name can still be resolved by the operator
+- the operator can mark an exactly matching row as 모름(미확정): it is not linked and not proposed
+- a blank pick keeps the exact-name default; only the explicit 모름 choice overrides it
 
 </details>
 

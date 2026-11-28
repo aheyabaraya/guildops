@@ -7,6 +7,8 @@ import { emptyTotals, periodWindow, usageRowsFromRows, usageTotalsFromRows } fro
 import { intakePostgresMethods } from "./intake-postgres.js";
 import { bidsPostgresMethods } from "./bids-postgres.js";
 import { bankPostgresMethods } from "./bank-postgres.js";
+import { imagesPostgresMethods } from "./images-postgres.js";
+import { bindingPostgresMethods } from "./binding-postgres.js";
 import { bumpSqlStatements } from "./timing.js";
 import { contentKindError, isRosterOnly, parseContentKind } from "../content-kind.js";
 
@@ -135,6 +137,13 @@ async function setRosterTx(tx, { guildId, actorId, eventId, characterIds }) {
     recalculated += 1;
   }
   return { ok: true, recalculated, droppedCustom };
+}
+
+// The sale price is whole minor units or nothing (a blank or a bad value stays empty, never 0).
+function saleOrNull(value) {
+  if (value == null || value === "") return null;
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 0 ? n : null;
 }
 
 function asGuild(row) {
@@ -420,14 +429,17 @@ export function createPostgresStore() {
         for (const item of loot || []) {
           const rows = await tx`
             insert into guildops_v07.loot_records (
-              guild_id, event_id, character_id, item_name, grade, status
+              guild_id, event_id, character_id, item_name, grade, status, sale_minor, category, quantity
             ) values (
               guildops_v07.guild_uuid(${guildId}),
               ${eventId}::uuid,
               ${item.characterId || null}::uuid,
               ${item.itemName || ""},
               ${item.grade || null},
-              ${item.status || (item.grade ? "recorded" : "unresolved")}
+              ${item.status || (item.grade ? "recorded" : "unresolved")},
+              ${saleOrNull(item.saleMinor)}::bigint,
+              ${item.category || null},
+              ${Math.max(1, Number(item.quantity) || 1)}::integer
             )
             returning id, item_name, grade, status
           `;
@@ -780,6 +792,8 @@ export function createPostgresStore() {
     ...intakePostgresMethods(asUser),
     ...bidsPostgresMethods(asUser),
     ...bankPostgresMethods(asUser),
+    ...imagesPostgresMethods(asUser),
+    ...bindingPostgresMethods(asUser),
   };
 }
 

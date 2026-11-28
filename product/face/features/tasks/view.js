@@ -90,7 +90,7 @@ export async function TasksArea({ guild, role, state, live }) {
             {inbox.deliveries_open.map((row) => (
               <li key={row.auction_id} className="row task-row" data-auction={row.auction_id}>
                 <span className="main">{`${row.item} → ${row.winner}`}</span>
-                <form method="post" action={`/g/${guild}/deliveries`}>
+                <form data-refusal-form method="post" action={`/g/${guild}/deliveries`}>
                   <input type="hidden" name="role" value={role} />
                   <input type="hidden" name="action" value="done" />
                   <input type="hidden" name="auction_id" value={row.auction_id} />
@@ -111,7 +111,7 @@ export async function TasksArea({ guild, role, state, live }) {
                 <li key={row.id} className="row task-row" data-delivery={row.id}>
                   <span className="main">{`${row.item} → ${row.winner}`}</span>
                   <span className="badge b-wait">전달함 · 미확인</span>
-                  <form method="post" action={`/g/${guild}/deliveries`}>
+                  <form data-refusal-form method="post" action={`/g/${guild}/deliveries`}>
                     <input type="hidden" name="role" value={role} />
                     <input type="hidden" name="action" value="undo" />
                     <input type="hidden" name="item_id" value={row.id} />
@@ -182,7 +182,7 @@ export async function PostConfirm({ guild, role, state, live }) {
             {row.delivered_by_me ? (
               <span className="dim">처리한 사람은 확인할 수 없어요</span>
             ) : (
-              <form method="post" action={`/g/${guild}/deliveries`}>
+              <form data-refusal-form method="post" action={`/g/${guild}/deliveries`}>
                 <input type="hidden" name="role" value={role} />
                 <input type="hidden" name="action" value="confirm" />
                 <input type="hidden" name="item_id" value={row.id} />
@@ -205,14 +205,14 @@ export async function PostConfirm({ guild, role, state, live }) {
                   <span className="dim">만든 사람은 승인할 수 없어요</span>
                 ) : (
                   <span className="candidate-actions">
-                    <form method="post" action={`/g/${guild}/opening`}>
+                    <form data-refusal-form method="post" action={`/g/${guild}/opening`}>
                       <input type="hidden" name="role" value={role} />
                       <input type="hidden" name="action" value="approve" />
                       <input type="hidden" name="item_id" value={row.id} />
                       <input type="hidden" name="period" value={period} />
                       <PrimaryButton type="submit">승인</PrimaryButton>
                     </form>
-                    <form method="post" action={`/g/${guild}/opening`}>
+                    <form data-refusal-form method="post" action={`/g/${guild}/opening`}>
                       <input type="hidden" name="role" value={role} />
                       <input type="hidden" name="action" value="reject" />
                       <input type="hidden" name="item_id" value={row.id} />

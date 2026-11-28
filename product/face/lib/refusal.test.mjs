@@ -21,9 +21,8 @@ test("a page without a refusal gives null, so the modal does not open", () => {
   assert.equal(refusalMessage("<main><p>hello</p></main>"), null);
 });
 
-test("only 400 and 403 are refusals; a redirect or a server error is not", () => {
-  assert.equal(isRefusalStatus(403), true);
-  assert.equal(isRefusalStatus(400), true);
+test("refusal statuses open the modal; a redirect or an unexpected server error does not", () => {
+  for (const status of [400, 403, 404, 409, 503]) assert.equal(isRefusalStatus(status), true, String(status));
   assert.equal(isRefusalStatus(303), false);
   assert.equal(isRefusalStatus(500), false);
 });
