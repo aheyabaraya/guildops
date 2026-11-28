@@ -41,6 +41,7 @@ APPLY_FILES = (
     V07_DIR / "025_personal_bank.sql",
     V07_DIR / "026_calc_rules.sql",
     V07_DIR / "027_ingest_jobs.sql",
+    V07_DIR / "029_images_loot_memo.sql",
 )
 
 
