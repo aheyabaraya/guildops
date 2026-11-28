@@ -12,6 +12,7 @@ import { bindingPostgresMethods } from "./binding-postgres.js";
 import { ratioPostgresMethods } from "./ratio-postgres.js";
 import { bumpSqlStatements } from "./timing.js";
 import { contentKindError, isRosterOnly, parseContentKind } from "../content-kind.js";
+import { applySheetRecord, restoreSheetRecord, sheetCalcOn } from "../record/sheet_calc.js";
 
 export const sqlCalls = new AsyncLocalStorage();
 
@@ -106,6 +107,9 @@ async function asUser(userId, fn) {
       "bid_min_over_max",
       "auction_closed",
       "bid_not_eligible",
+      "calc_unresolved",
+      "same_person",
+      "run_missing",
     ]) {
       if (text.includes(code)) wrapped.code = code;
     }
@@ -116,28 +120,85 @@ async function asUser(userId, fn) {
 // Replace a draft roster, then recreate unapproved drafts with the same method and
 // budget through create_split_draft (the split stays in SQL). Custom-percent drafts
 // are dropped because their percentages are not stored.
+// Replaces a draft roster. A calc draft (B1b) is recalculated by the engine first and comes back as a calc
+// draft; if the engine cannot take the roster, the roster and the draft stay as they were (nothing is written).
 async function setRosterTx(tx, { guildId, actorId, eventId, characterIds }) {
   const ids = [...new Set((characterIds || []).map(String).filter(Boolean))];
-  const rows = await tx`
-    select guildops_v07.set_roster(${guildId}, ${actorId}::uuid, ${eventId}::uuid, ${ids}::uuid[]) as drafts
+  const calcRows = await tx`
+    select budget_minor, params from guildops_v07.settlement_runs
+    where event_id = ${eventId}::uuid and status = 'draft' and params->>'source' = 'calc'
+    limit 1
   `;
-  const raw = rows[0]?.drafts;
-  const drafts = typeof raw === "string" ? JSON.parse(raw) : raw || [];
-  let droppedCustom = false;
-  let recalculated = 0;
-  for (const draft of drafts) {
-    if (draft.method === "custom") {
-      droppedCustom = true;
-      continue;
-    }
-    await tx`
-      select guildops_v07.create_split_draft(
-        ${eventId}::uuid, ${draft.method}, ${Number(draft.budget_minor) || 0}::bigint, ${actorId}::uuid, '{}'::jsonb
-      )
+  const calc = calcRows[0] ? await recalcCalcTx(tx, { guildId, actorId, budget: calcRows[0].budget_minor, ids, params: calcRows[0].params || {} }) : null;
+  try {
+    const rows = await tx`
+      select guildops_v07.set_roster(${guildId}, ${actorId}::uuid, ${eventId}::uuid, ${ids}::uuid[]) as drafts
     `;
-    recalculated += 1;
+    const raw = rows[0]?.drafts;
+    const drafts = typeof raw === "string" ? JSON.parse(raw) : raw || [];
+    let droppedCustom = false;
+    let recalculated = 0;
+    for (const draft of drafts) {
+      if (draft.method === "custom") {
+        droppedCustom = true;
+        continue;
+      }
+      if (calc && draft.method === "sheet_formula") {
+        await tx`
+          select guildops_v07.create_calc_draft(
+            ${eventId}::uuid, ${Number(draft.budget_minor) || 0}::bigint, ${actorId}::uuid, ${tx.json(calc.lines)}::jsonb,
+            ${tx.json({ record: calc.record, restore: calc.restore })}::jsonb
+          )
+        `;
+      } else {
+        await tx`
+          select guildops_v07.create_split_draft(
+            ${eventId}::uuid, ${draft.method}, ${Number(draft.budget_minor) || 0}::bigint, ${actorId}::uuid, '{}'::jsonb
+          )
+        `;
+      }
+      recalculated += 1;
+    }
+    return { ok: true, recalculated, droppedCustom, recalcCalc: Boolean(calc) };
+  } catch (err) {
+    // The SQL rolls back, the engine does not: put the calc back to the draft's own record.
+    if (calc) {
+      restoreSheetRecord({ guild: guildId, restore: calc.restore, actor: actorId });
+      applySheetRecord({ guild: guildId, record: calc.oldRecord, roster: calc.members, actor: actorId });
+    }
+    throw err;
   }
-  return { ok: true, recalculated, droppedCustom };
+}
+
+function calcUnresolved(unresolved) {
+  const err = new Error("calc_unresolved");
+  err.code = "calc_unresolved";
+  err.unresolved = unresolved;
+  return err;
+}
+
+// The engine part of a roster change: the first record is put back, the new one written. If the new one
+// cannot be written, the old one is written again and the change is refused.
+async function recalcCalcTx(tx, { guildId, actorId, budget, ids, params }) {
+  if (!sheetCalcOn()) throw calcUnresolved(["calc_off"]);
+  const roster = await tx`
+    select id, name from guildops_v07.characters
+    where guild_id = guildops_v07.guild_uuid(${guildId}) order by name
+  `;
+  const members = roster.map((row) => ({ id: String(row.id), name: row.name }));
+  const record = { budget: String(budget ?? "0") };
+  for (const member of members) record[`mark:${member.name}`] = ids.includes(member.id) ? 1 : 0;
+  const back = restoreSheetRecord({ guild: guildId, restore: params.restore, actor: actorId });
+  if (!back.ok) throw calcUnresolved(back.unresolved || [back.reason || "restore_failed"]);
+  const out = applySheetRecord({ guild: guildId, record, roster: members, actor: actorId });
+  if (!out.ok) {
+    if (params.record) applySheetRecord({ guild: guildId, record: params.record, roster: members, actor: actorId });
+    throw calcUnresolved(out.unresolved || []);
+  }
+  const lines = out.lines
+    .map((line) => ({ character_id: members.find((member) => member.name === line.name)?.id, amount: Number(line.amount) }))
+    .filter((line) => line.character_id && ids.includes(line.character_id));
+  return { lines, record, restore: out.restore, oldRecord: params.record, members };
 }
 
 // The sale price is whole minor units or nothing (a blank or a bad value stays empty, never 0).
@@ -397,6 +458,53 @@ export function createPostgresStore() {
         return { ok: true, id: Number(rows[0].id), characterId, value: Number(value) };
       });
     },
+    // The latest draft (or approved, not posted) run of the guild with its lines, for staff. Same order as face_read.
+    async splitPreviewRead({ guildId, userId }) {
+      return asUser(userId, async (tx) => {
+        const runs = await tx`
+          select sr.id, sr.status, sr.method, sr.remainder_minor
+          from guildops_v07.settlement_runs sr
+          join guildops_v07.events e on e.id = sr.event_id
+          where sr.guild_id = guildops_v07.guild_uuid(${guildId}) and sr.status in ('draft', 'approved')
+          order by e.happened_at desc, sr.id
+          limit 1
+        `;
+        const run = runs[0];
+        if (!run) return null;
+        const lines = await tx`
+          select character_id, amount_minor, kind from guildops_v07.settlement_lines
+          where run_id = ${run.id}::uuid order by kind, amount_minor
+        `;
+        return {
+          runId: String(run.id),
+          status: run.status,
+          method: run.method,
+          remainder: Number(run.remainder_minor) || 0,
+          lines: lines.map((row) => ({
+            characterId: row.character_id ? String(row.character_id) : null,
+            amount: Number(row.amount_minor),
+            kind: row.kind,
+          })),
+          label: "계산됨 · 승인 전",
+        };
+      });
+    },
+    async rejectDraft({ guildId, actorId, runId, reason }) {
+      return asUser(actorId, async (tx) => {
+        const rows = await tx`select guildops_v07.reject_settlement_draft(${runId}::uuid, ${actorId}::uuid, ${String(reason || "")}) as r`;
+        const raw = rows[0]?.r;
+        const info = (typeof raw === "string" ? JSON.parse(raw) : raw) || {};
+        const params = info.params || {};
+        let restored = false;
+        if (params.source === "calc" && params.restore) {
+          if (!sheetCalcOn()) throw calcUnresolved(["calc_off"]);
+          const back = restoreSheetRecord({ guild: guildId, restore: params.restore, actor: actorId });
+          if (!back.ok) throw calcUnresolved(back.unresolved || [back.reason || "restore_failed"]);
+          restored = true;
+        }
+        return { ok: true, restored };
+      });
+    },
     async recordAttendance({
       guildId,
       actorId,
@@ -455,6 +563,32 @@ export function createPostgresStore() {
             saleMinor: item.saleMinor ?? "",
             characterId: item.characterId || null,
           });
+        }
+        if (ids.length && !onlyRoster && sheetCalcOn()) {
+          // B1b on the platform: the record goes into the guild's sheet calc, and the draft takes the calc's amounts
+          // through create_calc_draft. An unresolved record makes no draft (no split in its place) and says why.
+          const roster = await tx`
+            select id, name from guildops_v07.characters
+            where guild_id = guildops_v07.guild_uuid(${guildId}) order by name
+          `;
+          const members = roster.map((row) => ({ id: String(row.id), name: row.name }));
+          const record = { budget: String(saleMinor || "0") };
+          for (const member of members) record[`mark:${member.name}`] = ids.includes(member.id) ? 1 : 0;
+          const out = applySheetRecord({ guild: guildId, record, roster: members, actor: actorId });
+          if (!out.ok) {
+            return { ok: true, eventId: String(eventId), loot: recordedLoot, calcUnresolved: out.unresolved || [] };
+          }
+          // Only the present members are lines; the calc gives the others 0 and they are not in the draft.
+          const lines = out.lines
+            .map((line) => ({ character_id: members.find((member) => member.name === line.name)?.id, amount: Number(line.amount) }))
+            .filter((line) => line.character_id && ids.includes(line.character_id));
+          const made = await tx`
+            select guildops_v07.create_calc_draft(
+              ${eventId}::uuid, ${Number(saleMinor) || 0}::bigint, ${actorId || null}::uuid, ${tx.json(lines)}::jsonb,
+              ${tx.json({ record, restore: out.restore })}::jsonb
+            ) as id
+          `;
+          return { ok: true, eventId: String(eventId), loot: recordedLoot, runId: String(made[0].id) };
         }
         if (ids.length && !onlyRoster) {
           const method = splitMethod || "equal_split";

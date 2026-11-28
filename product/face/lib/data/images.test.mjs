@@ -64,3 +64,26 @@ test("an image is only shown when it really is a PNG, JPEG or WebP: SVG, GIF and
   assert.equal(sniffMediaType(Buffer.from("GIF89a....", "utf8")), null);
   assert.throws(() => sniffImage(Buffer.from("<svg></svg>")), { code: "media_type_refused" });
 });
+
+test("an attached item photo shows on the auction for members; the picker lists kept read photos to staff only", async () => {
+  const store = createFixtureStore();
+  const { id } = await store.saveTempImage({ guildId: "g-zeus", actorId: OPERATOR, purpose: "raid_evidence", mediaType: "image/png", bytes: PNG });
+  assert.equal((await store.listRaidEvidence({ guildId: "g-zeus", userId: MEMBER })).length, 0, "a member has no picker");
+  assert.equal((await store.listRaidEvidence({ guildId: "g-zeus", userId: OPERATOR })).length, 1);
+  await store.attachTempImageToAuction({ guildId: "g-zeus", imageId: id, auctionId: "a-open", actorId: OPERATOR });
+  const forMember = await store.listAuctions("g-zeus", MEMBER);
+  assert.equal(forMember.auctions.find((row) => row.id === "a-open").photoId, id, "the member sees the item photo");
+  assert.equal((await store.listRaidEvidence({ guildId: "g-zeus", userId: OPERATOR })).length, 0, "an attached photo leaves the picker");
+});
+
+test("an expired read photo cannot be attached to an auction", async () => {
+  const store = createFixtureStore();
+  const { id } = await store.saveTempImage({ guildId: "g-zeus", actorId: OPERATOR, purpose: "raid_evidence", mediaType: "image/png", bytes: PNG, ttlMs: 60e3 });
+  await store.attachTempImageToAuction({ guildId: "g-zeus", imageId: id, auctionId: "a-open", actorId: OPERATOR });
+  const before = await store.listAuctions("g-zeus", OPERATOR);
+  assert.equal(before.auctions.find((row) => row.id === "a-open").photoId, id);
+  // The photo is kept until the auction closes plus 24h; an expired row must not show.
+  const later = createFixtureStore();
+  const fresh = await later.saveTempImage({ guildId: "g-zeus", actorId: OPERATOR, purpose: "raid_evidence", mediaType: "image/png", bytes: PNG, ttlMs: -1000 });
+  await assert.rejects(later.attachTempImageToAuction({ guildId: "g-zeus", imageId: fresh.id, auctionId: "a-open", actorId: OPERATOR }), { code: "image_missing" });
+});

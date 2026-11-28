@@ -8,6 +8,7 @@ import { Field } from "./ui/Field";
 import { PageHeader } from "./ui/PageHeader";
 import { StepIndicator } from "./ui/StepIndicator";
 import styles from "./IntakeScreen.module.css";
+import { jobStatusLabel } from "../features/intake/JobsPanel";
 
 const AREA_LABEL = {
   guild: "길드관리",
@@ -151,7 +152,7 @@ function TabRow({ tab, busy, onPlace }) {
   );
 }
 
-export function IntakeScreen({ guild, role }) {
+export function IntakeScreen({ guild, role, job }) {
   const [preview, setPreview] = useState(null);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -260,6 +261,12 @@ export function IntakeScreen({ guild, role }) {
       data-intake-status={preview?.status || "empty"}
     >
       <PageHeader title="시트 넣기" description="파일을 올리면 탭을 읽어요." />
+      {job ? (
+        <p id="intake-job-line" className="intake-job-line">
+          <span className="badge">{`접수 작업 · ${jobStatusLabel(job)}`}</span>
+          {job.issues?.length ? ` 오류 줄 ${job.issues.length}개` : ""}
+        </p>
+      ) : null}
       <StepIndicator steps={STEPS} current={step} />
       <form className={styles.fileRow} onSubmit={onUpload}>
         <Field label="xlsx 파일">
@@ -283,7 +290,8 @@ export function IntakeScreen({ guild, role }) {
           <EmptyState>아직 연결 전</EmptyState>
         </div>
       )}
-      <div id="intake-tabs">
+      {/* 올리기 전에는 빈 분류 제목을 숨긴다(DOM은 남겨 둔다). */}
+      <div id="intake-tabs" hidden={!preview}>
         {GROUPS.map((group) => {
           const tabs = (preview?.tabs || []).filter(group.pick);
           return (
@@ -319,6 +327,7 @@ export function IntakeScreen({ guild, role }) {
           <PrimaryButton
             id="intake-commit"
             type="button"
+            hidden={!preview}
             disabled={busy || !preview || unplaced > 0 || committed}
             onClick={onCommit}
           >

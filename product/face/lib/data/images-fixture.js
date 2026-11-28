@@ -60,6 +60,15 @@ export function imagesFixtureMethods(state) {
       row.expiresAt = new Date(Math.max(Date.parse(row.expiresAt), until)).toISOString();
       return { until: row.expiresAt };
     },
+    // Staff only: the unexpired read photos that may be attached to an auction.
+    async listRaidEvidence({ guildId, userId }) {
+      const role = roleOf(guildId, userId);
+      if (role !== "operator" && role !== "approver") return [];
+      return state.tempImages
+        .filter((row) => row.guildId === guildId && row.purpose === "raid_evidence" && live(row))
+        .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+        .map((row) => ({ id: row.id, expiresAt: row.expiresAt }));
+    },
     async purgeExpiredTempImages() {
       const before = state.tempImages.length;
       state.tempImages = state.tempImages.filter((row) => live(row));

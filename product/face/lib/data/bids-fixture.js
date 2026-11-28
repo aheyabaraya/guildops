@@ -234,6 +234,9 @@ function guildLoot(state, guildId) {
 
 function packAuction(state, auction, userId) {
   const closed = Boolean(auction.closedAt) || auction.status === "closed";
+  // Item photo attached to this auction, while it lives (D70). Members see it too.
+  const photo = (state.tempImages || []).find((row) => row.auctionId === auction.id && row.purpose === "item_photo" && new Date(row.expiresAt).getTime() > Date.now());
+  const photoId = photo ? photo.id : null;
   const mine = ownedIds(state, userId, auction.guildId);
   const rows = state.bidRows.filter((row) => row.auctionId === auction.id);
   const visible = closed ? rows : rows.filter((row) => mine.includes(row.characterId));
@@ -242,6 +245,7 @@ function packAuction(state, auction, userId) {
   const draw = state.draws.find((row) => row.auctionId === auction.id) || null;
   return {
     id: auction.id,
+    photoId,
     item: auction.itemName,
     grade: auction.grade || "",
     category: auction.category || "",

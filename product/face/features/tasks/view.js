@@ -154,7 +154,17 @@ export async function PostConfirm({ guild, role, state, live }) {
   const withdrawals = inbox.withdrawals_unconfirmed || [];
   const deliveries = (inbox.deliveries_done || []).filter((row) => !row.confirmed);
   const batches = inbox.opening_batches || [];
+  // Nothing waiting: one line, not two empty cards.
+  if (!withdrawals.length && !deliveries.length && !batches.length) {
+    return (
+      <section id="post-confirm" className="card post-confirm post-confirm-empty">
+        <h2 className="sub">사후 확인</h2>
+        <p className="dim">확인할 처리와 기다리는 시작 잔액이 없어요.</p>
+      </section>
+    );
+  }
   return (
+    <>
     <section id="post-confirm" className="card post-confirm">
       <h2 className="sub">사후 확인</h2>
       {!withdrawals.length && !deliveries.length ? <p className="dim">확인할 처리가 없어요.</p> : null}
@@ -193,6 +203,8 @@ export async function PostConfirm({ guild, role, state, live }) {
           </li>
         ))}
       </ul>
+    </section>
+    <section className="card post-confirm-opening">
       <div id="opening-batches">
         <h3 className="sub">시작 잔액</h3>
         {batches.length ? (
@@ -231,5 +243,6 @@ export async function PostConfirm({ guild, role, state, live }) {
         )}
       </div>
     </section>
+    </>
   );
 }

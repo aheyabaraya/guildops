@@ -127,5 +127,23 @@ class V07ImagesRemoteTest(unittest.TestCase):
         self.assertEqual(rows[-1]["probe"], "ok")
 
 
+    def test_member_sees_item_photos_and_no_picker_and_staff_sees_the_picker(self):
+        rows = _scenario(
+            _as(OPERATOR)
+            + f"create temp table img2 on commit drop as select guildops_v07.save_temp_image('g-zeus', '{OPERATOR}', 'raid_evidence', 'image/png', {PNG}) as id;\n"
+            + "reset role;\n"
+            + f"insert into guildops_v07.events (id, guild_id, boss, happened_at) values ('{EVENT}', '{GUILD}', 'synthetic-boss', now());\n"
+            + f"insert into guildops_v07.auctions (id, guild_id, event_id, item_name, status, closes_at) values ('{AUCTION}', '{GUILD}', '{EVENT}', 'synthetic-item', 'open', now() + interval '1 hour');\n"
+            + _as(OPERATOR)
+            + f"select guildops_v07.attach_temp_image_to_auction((select id from img2), '{AUCTION}', '{OPERATOR}');\n"
+            + _as(MEMBER)
+            + f"do $$ begin if (select count(*) from guildops_v07.auction_photo_ids('g-zeus', '{MEMBER}') where auction_id = '{AUCTION}') <> 1 then raise exception 'member_misses_item_photo'; end if; end $$;\n"
+            + f"do $$ begin if (select count(*) from guildops_v07.list_raid_evidence('g-zeus', '{MEMBER}')) <> 0 then raise exception 'member_sees_picker'; end if; end $$;\n"
+            + _as(OPERATOR)
+            + f"do $$ begin if (select count(*) from guildops_v07.list_raid_evidence('g-zeus', '{OPERATOR}')) <> 0 then raise exception 'attached_still_in_picker'; end if; end $$;\n"
+        )
+        self.assertEqual(rows[-1]["probe"], "ok")
+
+
 if __name__ == "__main__":
     unittest.main()

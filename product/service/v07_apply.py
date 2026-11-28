@@ -44,7 +44,13 @@ APPLY_FILES = (
     V07_DIR / "028_binding_and_export.sql",
     V07_DIR / "029_images_loot_memo.sql",
     V07_DIR / "029b_distribution_policy.sql",
+    V07_DIR / "029c_auction_photos.sql",
     V07_DIR / "030_ingest_files_and_worker.sql",
+    V07_DIR / "031_calc_draft.sql",
+    V07_DIR / "032_reject_draft.sql",
+    V07_DIR / "033_export_status_remainder.sql",
+    V07_DIR / "034_approved_ratio_weights.sql",
+    V07_DIR / "035_ratio_shapes.sql",
 )
 
 
