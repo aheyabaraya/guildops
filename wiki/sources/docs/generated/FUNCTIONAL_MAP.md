@@ -84,7 +84,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (345개 이름)
+## 테스트 목록 (353개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -578,6 +578,19 @@
 - a sum of 99 is refused with pct_not_100 (bad case); a fixed formula row has no pct and is not counted
 - money per ratio row is the budget times pct, and the remainder stays with the guild
 - a member sees the approved version without source cells, never a draft or history
+
+</details>
+
+<details><summary><code>product/face/lib/ratio/work-server.test.mjs</code> · 8</summary>
+
+- the sheet default comes from GET /policy/{guild} with the token in a header and the guild name encoded
+- with the server off (no URL or token) the default is the store's first version and no request is sent
+- a 404 from the server (no policy file) falls back to the store's first version and says so
+- a network failure or a server error counts as unavailable, not as a policy
+- with the server up, the default takes the server's percents and keeps the store's version for the adjusted check
+- with no store version and a server policy, the default has no version number
+- members never trigger the server read, and the view keeps its own data
+- mapServerRatios drops rows without a numeric pct and fills labels and roles
 
 </details>
 

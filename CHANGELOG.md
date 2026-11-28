@@ -6,6 +6,9 @@
 - 경매 아이템 사진(97d8bb3, D70): 총무가 읽은 사진을 경매 아이템에 붙인다. 구성원은 아이템 사진만 본다(029c `auction_photo_ids`). 원격 미적용.
 - B1b 화면 연결(9a665e4): `GUILDOPS_FACE_SHEET_CALC=1`일 때만. 보상 기록의 예산과 구성원 표시를 계산 정의에 쓰고, 엔진이 다시 계산한 몫으로 초안을 만든다(방식 `sheet_formula`, 잔여 = 예산 − 몫). 계산이 맞지 않으면(계산 저장소 없음, 명단 밖 이름, 소수 몫) 초안을 만들지 않고 참석은 남긴다. 안내는 `calc-unresolved`. 등분으로 바꾸지 않는다. 끄면 기존 분배 규칙을 쓴다. 포스트그레스 경로는 아직 연결하지 않았다.
 - 테스트: JS `lib/data/sheet-calc.test.mjs` 3(계산 금액·잔여, 미정 시 초안 없음, 끄면 기존 분배). Python `test_record_calc` 6(소수 몫은 예산·표시 칸을 되돌리고 미정). `npm test` 217개 통과. `check_pr_docs` ACCEPT, `check_v07_schema` PASS.
+- 시트 기본값 출처(8ac7287, R95): 총무·승인자는 작업 서버 `GET /policy/{guild}`에서 기본값을 읽는다. 서버 꺼짐·정책 없음·연결 실패는 DB의 첫 시트 판으로 되돌아가고 패널에 이유를 적는다. 테스트 8.
+- 합성 캡처 세 장(f5ddf55): `B-e1`(출처 문장), `B-e2`(구성원 내 분배 결과), `B-e3`(계산 불가 안내 문구, 쿼리 notice로 열었다).
+- 로컬 Postgres(scratch 54333, `guildops_v07`): ratio·binding·images 원격 테스트 17개 통과. 얼굴을 Postgres로 띄운 화면 비교는 하지 않았다.
 - 아직 안 한 것: 작업 서버 `GET /policy/{guild}`(시트 기본값) 연결, 실제 작업 서버에 대한 `POST /policy/apply` 종단 시험(로컬 서버는 연결만 확인: 상태·토큰·404 no_policy), 로컬 Postgres 패리티 실행, 연결 화면 스크린샷.
 
 ## 2026-11-28 — 분배 비율 (B ratio, 브랜치 feat/v3-b-ratio)
