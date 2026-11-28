@@ -2,7 +2,7 @@
 
 # 코드 트리 (생성)
 
-파일 757개 기준(`git ls-files`의 추적·새 파일, 무시 목록과 `var/` 제외). 맨 위 폴더가 곧 묶음이다(`product/` 제품, `ax-agent/` AX 에이전트, `examples/` 예시·합성 자료, `check/`·`.github/` 검사·CI, `wiki/` 문서, `goals/` 플랜). 폴더 설명과 순서는 `wiki/sources/docs/tree-notes.json`. 설명이 없거나 순서에 없는 맨 위 폴더가 생기면 CI가 실패한다. 괄호는 그 아래 파일 수.
+파일 758개 기준(`git ls-files`의 추적·새 파일, 무시 목록과 `var/` 제외). 맨 위 폴더가 곧 묶음이다(`product/` 제품, `ax-agent/` AX 에이전트, `examples/` 예시·합성 자료, `check/`·`.github/` 검사·CI, `wiki/` 문서, `goals/` 플랜). 폴더 설명과 순서는 `wiki/sources/docs/tree-notes.json`. 설명이 없거나 순서에 없는 맨 위 폴더가 생기면 CI가 실패한다. 괄호는 그 아래 파일 수.
 
 ```text
 GuildOps
@@ -53,13 +53,13 @@ GuildOps
 ├── check/ (18)  검사·CI — 검사기, 생성 문서(docgen·docsite), 폴더 이동 지도(relayout). PR 확인과 CI가 부른다.
 ├── .github/ (1)  검사·CI — GitHub 설정
 │   └── workflows/ (1)  CI: 생성 문서·옛 경로 검사(PR·작업 브랜치), 통합 브랜치에서 자동 갱신(docs.yml)
-├── wiki/ (64)  문서 — 지도(상태·결정·버전·조사 기록)와 원문
-│   └── sources/ (59)  기획·설계 원문과 지금 동작 문서
+├── wiki/ (65)  문서 — 지도(상태·결정·버전·조사 기록)와 원문
+│   └── sources/ (60)  기획·설계 원문과 지금 동작 문서
 │       ├── disagreements/ (1)  원문 사이 차이 기록
 │       ├── docs/ (21)  지금 동작 문서(기능명세·요구사항·아키텍처)와 생성 문서
 │       ├── implementation/ (5)  설계 기준선 v0.4와 추가본 v0.5–v0.7(덮어쓰지 않음)
 │       ├── origin/ (2)  기원 대화
-│       ├── references/ (26)  외부 레퍼런스·UI 규격
+│       ├── references/ (27)  외부 레퍼런스·UI 규격
 │       └── vision/ (3)  목적 원고
 └── goals/ (147)  플랜 — 플랜·인계·보고서. 끝난 것은 archive
     ├── archive/ (30)  끝난 플랜과 목표 원문
