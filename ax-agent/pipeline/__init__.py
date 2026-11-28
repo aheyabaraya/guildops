@@ -47,6 +47,7 @@ SUMMARY_KEYS = (
     "bundle_first",
     "bundles",
     "plan",
+    "policy",
     "node_log",
 )
 

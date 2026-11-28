@@ -159,6 +159,8 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 
 **사람 검토와 재실행(2026-11-28).** 모든 묶음의 분류 모델 호출이 실패하면 오류 줄 `classification_failed`(막는 오류)가 남고 상태는 `needs_review`다. 사람은 분류 단계만 다시 돌린다: 작업 서버 `POST /jobs/{id}/rerun-classify {actor}`(검토 대기 작업만, 모델 모드 api·local, 같은 길드 진행 중 작업 없을 때), `ax-pipeline rerun-classify --job ID`, `run --fresh-classify`. 새 작업은 `fresh_classify`·`rerun_of`를 갖고 모델 캐시를 읽지 않으며 재시도 규칙(D88)은 그대로다. 확정 계획은 FALSE 체크박스가 1,000개 이상이면 그것을 뺀 줄로 다시 증명해 차이 0일 때만 저장에서 뺀다. 없는 탭 알림은 탭별 줄이 있으면 책 전체 `found` 줄을 두지 않는다.
 
+**분류 기준과 분배 정책(2026-11-28, 제안).** 분류 팩(`ax-agent/model-context/work_units/feature_split.md`)의 자리는 서비스가 그 정보를 어디에 쓰는가로 정의한다. 지난 판매 기록 탭(아이템·획득자·구매자·비용)은 서비스가 계산에 쓰지 않으므로 원본 보기다. `implement`는 확정 분류에서 길드 분배 정책 `distribution_policy.json`을 뽑는다(`pipeline/policy.py`, 계약 `ax-agent/feature-context/contracts/distribution-policy.v0.1.unapproved.json`): 분배 수식이 읽는 입력 칸의 가중치(전투력·참여 비율), 출처 칸, 설명 글과의 불일치, 잔여는 길드 몫, 공성·포인트·세금 제외, 저장된 시트 입력과 차이 0 증명. 현재 정책 파일은 `<work_dir>/<길드>/distribution_policy.json`이고 작업 서버 `GET /policy/{길드}`, `POST /policy/apply {guild, ratios:[{key,pct}], actor}`로 읽고 조정한다(입력 칸 변경, 합 100, 조정 가능 항목만). 시트 없는 길드는 `template_policy`(기록 없음 엔빵, 참여 기록 있음 참여 100%, 참여·전투력 50/50). `ax-pipeline example-run`은 합성 시트로 돌려 단계·묶음·분배 비율·운영 안내서 미리보기 HTML을 쓴다.
+
 ## Next 면
 
 `product/face/`가 제품 면이다. 진입점은 `./product/bin/guildops-face`이고 `next dev`·`next start` 모두 `127.0.0.1`만 연다. 기본 포트는 3456이다. 검사는 `python3 -m unittest product.service.test_next_face`가 그 서버를 띄워 호출한다. 데이터 층·사용량 로거 단위 검사는 `cd face && node --test lib/`다.

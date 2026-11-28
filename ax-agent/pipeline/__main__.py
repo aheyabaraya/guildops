@@ -74,6 +74,12 @@ def main(argv: list[str] | None = None) -> int:
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8790)
     sub.add_parser("example-guide")
+    ex = sub.add_parser("example-run", help="run a synthetic guild workbook and write the HTML previews")
+    ex.add_argument("--model", choices=MODES, default="none")
+    ex.add_argument("--profile", default="")
+    ex.add_argument("--out", default="")
+    prev = sub.add_parser("preview", help="write the HTML previews of a run folder")
+    prev.add_argument("run_dir")
     imp = sub.add_parser("import-review")
     imp.add_argument("--review-store", default=str(DEFAULT_REVIEW_STORE))
     imp.add_argument("review")
@@ -111,6 +117,18 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.write(f"status {result.get('status')}\n")
         status = result.get("status")
         return 0 if status == "confirmed" else (2 if status == "needs_review" else 1)
+    if args.cmd == "example-run":
+        from pipeline.example_run import build as build_example
+
+        run_dir = build_example(Path(args.out) if args.out else None, args.model, args.profile)
+        sys.stdout.write(f"wrote {run_dir.name} previews in {run_dir}\n")
+        return 0
+    if args.cmd == "preview":
+        from pipeline.preview import build as build_preview
+
+        for name in build_preview(Path(args.run_dir)):
+            sys.stdout.write(f"wrote {name}\n")
+        return 0
     if args.cmd == "example-guide":
         from pipeline.example_guide import build
 

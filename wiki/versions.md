@@ -50,3 +50,4 @@ UI-09 시트 화면의 진행 단계는 기능명세에 기록했다.
 2026-11-28 갈래 A19: 오류 종류표에 `classification_failed`를 더했고(20종), 작업 서버 표에 `fresh_classify`·`rerun_of`를 더했다. 서비스 계획 `keep`에 `false_flags_dropped`가 생겼다. 노드 팩 글은 그대로라 `context_manifest.json`·모델 캐시 열쇠는 바뀌지 않았다. 계약 JSON과 기계 버전은 그대로다.
 2026-11-28 갈래 B QA 후속: POST 리다이렉트를 같은 출처 경로로 바꿨다(`redirectFace`, `invite-flow`). 계약 JSON과 기계 버전은 그대로다. 같은 날 min 결정 반영: 거절 모달, 정정 사유 선택 입력, 스크린샷 명단 정확 일치 연결(R70·R71). 같은 날 갈래 B 계약(026·027)과 B3·B4·B5 LIVE(R77–R80). 계약 JSON과 기계 버전은 그대로다.
 2026-11-28 갈래 A20: 분류 노드 팩 `feature_split.md`가 바뀌었다("자리의 뜻"·"결정 신호"). 렌더된 컨텍스트 해시가 바뀌어 분류 모델 캐시는 새로 쌓이고 `ax-agent/jobserver/context_manifest.json`을 다시 만들었다. 계약 JSON과 기계 버전은 그대로다.
+2026-11-28 갈래 A22: 분류 노드 팩 `feature_split.md`가 서비스 쓰임 기준으로 바뀌었다(렌더 해시·`context_manifest.json`·분류 캐시 열쇠 변경). 새 문서 계약 `distribution-policy.v0.1.unapproved.json`을 추가했고 `VERSION`의 `contract_file`(매핑 제안 계약)과 기계 버전은 그대로다. 오류 종류표 22종.
