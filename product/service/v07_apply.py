@@ -48,6 +48,7 @@ APPLY_FILES = (
     V07_DIR / "030_ingest_files_and_worker.sql",
     V07_DIR / "031_calc_draft.sql",
     V07_DIR / "032_reject_draft.sql",
+    V07_DIR / "033_export_status_remainder.sql",
 )
 
 
