@@ -1550,6 +1550,17 @@ textarea {
   min-width: 0;
 }
 
+/* 반영 버튼: 라벨을 한 줄로 두고 줄 바꿈으로 칸이 찌그러지지 않게 한다 (375px). */
+.approve-item .approve-apply-form {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+}
+
+.approve-item .approve-apply-form .btn {
+  white-space: nowrap;
+}
+
 .approve-item .reject-form input[type="text"] {
   flex: 1 1 140px;
   min-width: 0;

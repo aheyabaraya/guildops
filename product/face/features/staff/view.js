@@ -277,7 +277,7 @@ export function ApproveArea({ guild, extras }) {
                       명단 확정 전이라 승인할 수 없어요
                     </span>
                   ) : selected ? (
-                    <form method="post" action={`/g/${guild}/approve`}>
+                    <form method="post" action={`/g/${guild}/approve`} className="approve-apply-form">
                       <input type="hidden" name="role" value="approver" />
                       <input type="hidden" name="actor" value={ACTOR.approver} />
                       <input type="hidden" name="run_id" value={runIdOf(run)} />
