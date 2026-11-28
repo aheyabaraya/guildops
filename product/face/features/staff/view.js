@@ -294,7 +294,14 @@ export function ApproveArea({ guild, extras }) {
                     </form>
                   ) : null}
                 </div>
-                {selected ? <ApproveEvidence run={run} /> : null}
+                {selected ? (
+                  <details className="ui-fold approve-fold">
+                    <summary>
+                      승인 근거 보기 <span className="ui-fold-meta">{[bossOf(run), methodOf(run)].filter(Boolean).join(" · ")}</span>
+                    </summary>
+                    <ApproveEvidence run={run} />
+                  </details>
+                ) : null}
               </li>
             );
           })}
@@ -302,10 +309,6 @@ export function ApproveArea({ guild, extras }) {
       ) : (
         <p className="sub">대기 중인 초안이 없어요.</p>
       )}
-      <div className="row">
-        <span className="main">작성 나</span>
-        <span className="dim">초안을 만든 사람은 승인할 수 없어요</span>
-      </div>
     </section>
   );
 }

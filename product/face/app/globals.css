@@ -2123,3 +2123,104 @@ textarea {
 .item-photo{display:block;width:56px;height:56px;object-fit:cover;border-radius:var(--r-ctl);border:1px solid var(--line);margin:8px 14px 0}
 .attach-photo{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:8px 14px}
 .attach-photo label{display:grid;gap:4px;font-size:13px}
+
+/* 분배 비율 (B ratio): one summary card, folded detail sections, one action spot. */
+.ratio-chips {
+  list-style: none;
+  margin: 8px 0 4px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ratio-chips li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface2);
+  font-size: 14px;
+  color: var(--muted);
+}
+.ratio-chips strong { color: var(--text); font-weight: 600; }
+.ratio-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.ratio-action-row .sub { margin: 0; }
+.ratio-fold {
+  margin-top: 8px;
+  padding: 0 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow);
+}
+.ratio-fold > summary {
+  list-style: none;
+  cursor: pointer;
+  min-height: var(--touch);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--text);
+}
+.ratio-fold > summary::-webkit-details-marker { display: none; }
+.ratio-fold > summary::after {
+  content: "펼치기";
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accent-ink);
+}
+.ratio-fold[open] > summary::after { content: "접기"; }
+.ratio-fold > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ratio-fold-meta { margin-left: auto; font-size: 13px; font-weight: 400; color: var(--muted); }
+.ratio-fold[open] { padding-bottom: 12px; }
+.ratio-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 8px 12px;
+}
+.ratio-preview-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+
+/* 접기 패널 (shared): the same fold style for the ratio tab and the approve desk. */
+.ui-fold {
+  margin-top: 8px;
+  padding: 0 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow);
+}
+.ui-fold > summary {
+  list-style: none;
+  cursor: pointer;
+  min-height: var(--touch);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--text);
+}
+.ui-fold > summary::-webkit-details-marker { display: none; }
+.ui-fold > summary::after {
+  content: "펼치기";
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accent-ink);
+}
+.ui-fold[open] > summary::after { content: "접기"; }
+.ui-fold > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ui-fold-meta { margin-left: auto; font-size: 13px; font-weight: 400; color: var(--muted); }
+.ui-fold[open] { padding-bottom: 12px; }

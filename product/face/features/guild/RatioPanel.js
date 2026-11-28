@@ -43,59 +43,67 @@ export function RatioPanel({ guild, role, ratio, ratioResults, budget }) {
   const sheet = ratio?.sheet_default || null;
   const isAdjusted = Boolean(approved && sheet && sheet.version != null && approved.version > sheet.version);
   const sheetPct = (key) => sheet?.ratios?.find((row) => row.key === key)?.pct;
+  const shownCount = (ratioResults || []).filter((row) => row.status === "반영됨").length;
   return (
     <div className="ratio-panel" id="ratio-panel">
+      {/* One summary card: what is applied now, and the one action this role can take. The detail tables fold below. */}
       <Section title="지금 적용 중인 비율" id="ratio-current" meta={seen ? `버전 ${seen.version}${isAdjusted ? " · 조정됨" : ""}` : ""}>
         {seen ? (
           <>
+            <ul className="ratio-chips" aria-label="적용 중인 비율">
+              {seen.ratios.map((row) => (
+                <li key={row.key}>
+                  <span>{nameOf(row)}</span>
+                  <strong>{pctText(row.pct)}</strong>
+                </li>
+              ))}
+            </ul>
             <p className="sub">
               {METHOD_LABEL[seen.method] || seen.method} · {ORIGIN_LABEL[seen.origin] || seen.origin}
               {seen.approved_at ? ` · ${String(seen.approved_at).slice(0, 10)} 승인` : ""}
+              {staff ? "" : " · 계산에 이 비율을 써요"}
             </p>
-            <DataTable
-              id="ratio-current-table"
-              columns={[
-                { key: "label", label: "비율" },
-                { key: "pct", label: "퍼센트", align: "end", render: (row) => pctText(row.pct) },
-                ...(staff
-                  ? [{ key: "adjustable", label: "조정", render: (row) => (row.adjustable ? "조정 가능" : "시트 기준 그대로") }]
-                  : []),
-              ]}
-              rows={seen.ratios.map((row) => ({ label: nameOf(row), pct: row.pct, adjustable: row.adjustable }))}
-              empty="아직 비율이 없어요."
-            />
             {(approved?.unresolved || []).some((u) => u.reason === "weight_roles") ? (
               <p className="sub">비율의 역할 이름을 아직 정하지 못했어요. 가중치는 시트 기준 그대로 두고, 계산은 정해진 방식만 써요.</p>
             ) : null}
-            <p className="sub">{REMAINDER_NOTE}</p>
-            <p className="sub">{SCOPE_NOTE}</p>
           </>
         ) : (
           <p className="sub">아직 승인된 분배 비율이 없어요. 기본 방식으로 계산해요.</p>
         )}
+        {staff && draft ? (
+          <div className="ratio-action-row">
+            <p className="sub">
+              버전 {draft.version} 초안 <StatusLabel status="승인 대기" />
+            </p>
+            {role === "approver" ? (
+              draft.created_by_me ? (
+                <p className="sub">초안을 만든 사람은 승인할 수 없어요. 다른 승인자가 승인해요.</p>
+              ) : (
+                <form data-refusal-form method="post" action={`/g/${guild}/ratio`}>
+                  <input type="hidden" name="role" value={role} />
+                  <input type="hidden" name="action" value="approve" />
+                  <PrimaryButton type="submit">승인해요</PrimaryButton>
+                </form>
+              )
+            ) : (
+              <p className="sub">다른 승인자가 승인하면 계산에 적용돼요.</p>
+            )}
+          </div>
+        ) : null}
+        {staff && role === "operator" && approved && !draft ? (
+          <div className="ratio-action-row">
+            <p className="sub">비율을 바꾸려면 초안을 만들어요. 다른 승인자가 승인해야 적용돼요.</p>
+            <a className="ui-button ui-button-secondary" href="#ratio-new">비율 조정하기</a>
+          </div>
+        ) : null}
+        {!staff ? <p className="sub">{REMAINDER_NOTE}</p> : null}
       </Section>
 
-      {staff && approved ? (
-        <Section title="시트 근거" id="ratio-evidence" meta="총무·승인자에게만 보여요">
-          <DataTable
-            id="ratio-evidence-table"
-            columns={[
-              { key: "label", label: "비율" },
-              { key: "where", label: "입력 칸" },
-            ]}
-            rows={approved.ratios.map((row) => ({
-              label: nameOf(row),
-              where: row.source ? `탭 ${row.source.tab_index} · ${row.source.cell}` : "—",
-            }))}
-          />
-          {conflicts > 0 ? (
-            <p className="sub">시트 글과 입력 칸이 다른 곳이 {conflicts}군데 있어요. 입력 칸 값을 따랐어요.</p>
-          ) : null}
-        </Section>
-      ) : null}
-
       {!staff ? (
-        <Section title="내 분배 결과" id="ratio-results" meta="반영된 것만">
+        <details className="ratio-fold" id="ratio-results">
+          <summary>
+            내 분배 결과 <span className="ratio-fold-meta">반영된 것 {shownCount}건</span>
+          </summary>
           <DataTable
             id="ratio-results-table"
             columns={[
@@ -109,38 +117,66 @@ export function RatioPanel({ guild, role, ratio, ratioResults, budget }) {
             empty="반영된 분배 결과가 아직 없어요."
           />
           <p className="sub">내 몫은 승인된 비율과 정산 규칙으로 계산된 값이에요.</p>
-        </Section>
+        </details>
       ) : null}
 
-      {staff && sheet ? (
-        <Section title="시트 기본값" id="ratio-sheet-default" meta={sheet.version != null ? `버전 ${sheet.version}` : "작업 서버 정책"}>
+      {staff && (approved || sheet) ? (
+        <details className="ratio-fold" id="ratio-evidence">
+          <summary>
+            근거와 시트 기본값 <span className="ratio-fold-meta">총무·승인자에게만 보여요</span>
+          </summary>
+          {approved ? (
           <DataTable
-            id="ratio-sheet-default-table"
+            id="ratio-evidence-table"
             columns={[
               { key: "label", label: "비율" },
-              { key: "pct", label: "퍼센트", align: "end", render: (row) => pctText(row.pct) },
               { key: "where", label: "입력 칸" },
             ]}
-            rows={sheet.ratios.map((row) => ({
+            rows={approved.ratios.map((row) => ({
               label: nameOf(row),
-              pct: row.pct,
               where: row.source ? `탭 ${row.source.tab_index} · ${row.source.cell}` : "—",
             }))}
           />
-          <p className="sub">{SHEET_SOURCE_NOTE[ratio?.sheetSource] || ""}{ratio?.sheetSource === "db_first_version" ? ` ${FALLBACK_REASON[ratio?.sheetSourceReason] || ""}` : ""}</p>
-          <p className="sub">조정 초안의 첫 값은 이 시트 기본값이에요.</p>
-        </Section>
-      ) : staff ? (
-        <p className="sub" id="ratio-sheet-default-none">시트 기본값이 아직 없어요. 작업 서버에도 정책 파일이 없어요.</p>
+          ) : null}
+          {conflicts > 0 ? (
+            <p className="sub">시트 글과 입력 칸이 다른 곳이 {conflicts}군데 있어요. 입력 칸 값을 따랐어요.</p>
+          ) : null}
+          {approved ? <p className="sub">{SCOPE_NOTE}</p> : null}
+          {sheet ? (
+            <div id="ratio-sheet-default">
+              <p className="sub">
+                시트 기본값 {sheet.version != null ? `· 버전 ${sheet.version}` : "· 작업 서버 정책"}
+              </p>
+              <DataTable
+                id="ratio-sheet-default-table"
+                columns={[
+                  { key: "label", label: "비율" },
+                  { key: "pct", label: "퍼센트", align: "end", render: (row) => pctText(row.pct) },
+                  { key: "where", label: "입력 칸" },
+                ]}
+                rows={sheet.ratios.map((row) => ({
+                  label: nameOf(row),
+                  pct: row.pct,
+                  where: row.source ? `탭 ${row.source.tab_index} · ${row.source.cell}` : "—",
+                }))}
+              />
+              <p className="sub">{SHEET_SOURCE_NOTE[ratio?.sheetSource] || ""}{ratio?.sheetSource === "db_first_version" ? ` ${FALLBACK_REASON[ratio?.sheetSourceReason] || ""}` : ""}</p>
+              <p className="sub">조정 초안의 첫 값은 이 시트 기본값이에요.</p>
+            </div>
+          ) : (
+            <p className="sub" id="ratio-sheet-default-none">시트 기본값이 아직 없어요. 작업 서버에도 정책 파일이 없어요.</p>
+          )}
+        </details>
       ) : null}
 
       {staff ? (
-        <Section title="검토 중인 초안" id="ratio-draft" meta={draft ? `버전 ${draft.version}` : ""}>
+        <details className="ratio-fold" id="ratio-draft">
+          <summary>
+            검토 중인 초안 <span className="ratio-fold-meta">{draft ? `버전 ${draft.version} · 승인 대기` : "없음"}</span>
+          </summary>
           {draft ? (
             <>
-              <p className="sub">
-                {METHOD_LABEL[draft.method] || draft.method} <StatusLabel status="승인 대기" />
-              </p>
+              <p className="sub">{METHOD_LABEL[draft.method] || draft.method}</p>
               <DataTable
                 id="ratio-draft-table"
                 columns={[
@@ -149,54 +185,48 @@ export function RatioPanel({ guild, role, ratio, ratioResults, budget }) {
                 ]}
                 rows={draft.ratios.map((row) => ({ label: nameOf(row), pct: row.pct }))}
               />
-              {role === "approver" ? (
-                draft.created_by_me ? (
-                  <p className="sub">초안을 만든 사람은 승인할 수 없어요. 다른 승인자가 승인해요.</p>
-                ) : (
-                  <form data-refusal-form method="post" action={`/g/${guild}/ratio`}>
-                    <input type="hidden" name="role" value={role} />
-                    <input type="hidden" name="action" value="approve" />
-                    <PrimaryButton type="submit">승인해요</PrimaryButton>
-                  </form>
-                )
-              ) : (
-                <p className="sub">다른 승인자가 승인하면 계산에 적용돼요.</p>
-              )}
             </>
           ) : (
             <p className="sub">검토 중인 초안이 없어요.</p>
           )}
-        </Section>
+        </details>
       ) : null}
 
       {staff && role === "operator" && approved ? (
-        <Section title="비율 조정 초안" id="ratio-new">
+        <Section title="비율 조정" id="ratio-new">
           <form data-refusal-form method="post" action={`/g/${guild}/ratio`} className="ratio-form">
             <input type="hidden" name="role" value={role} />
             <input type="hidden" name="action" value="propose" />
-            {approved.ratios.map((row) =>
-              row.adjustable ? (
-                <Field key={row.key} label={`${nameOf(row)} (%)`}>
-                  <input type="number" name={`pct_${row.key}`} min="0" max="100" step="1" defaultValue={sheetPct(row.key) ?? row.pct ?? 0} />
-                </Field>
-              ) : (
-                <p key={row.key} className="sub">
-                  {nameOf(row)}: {pctText(row.pct)} (시트 기준 그대로)
-                </p>
-              ),
-            )}
+            <div className="ratio-form-grid">
+              {approved.ratios.map((row) =>
+                row.adjustable ? (
+                  <Field key={row.key} label={`${nameOf(row)} (%)`}>
+                    <input type="number" name={`pct_${row.key}`} min="0" max="100" step="1" defaultValue={sheetPct(row.key) ?? row.pct ?? 0} />
+                  </Field>
+                ) : (
+                  <p key={row.key} className="sub">
+                    {nameOf(row)}: {pctText(row.pct)} (시트 기준 그대로)
+                  </p>
+                ),
+              )}
+            </div>
             <Field label="메모(선택)">
               <input type="text" name="note" maxLength={200} />
             </Field>
-            <p className="sub">합계는 100%여야 해요. 다른 승인자가 승인하고 작업 서버에 반영된 뒤 계산에 적용돼요.</p>
-            <PrimaryButton type="submit">초안을 만들어요</PrimaryButton>
+            <div className="ratio-action-row">
+              <p className="sub">합계는 100%여야 해요. 다른 승인자가 승인하고 작업 서버에 반영된 뒤 계산에 적용돼요.</p>
+              <PrimaryButton type="submit">초안을 만들어요</PrimaryButton>
+            </div>
           </form>
         </Section>
       ) : null}
 
       {staff ? (
-        <Section title="금액 미리 보기" id="ratio-preview">
-          <form method="get" action={`/g/${guild}`}>
+        <details className="ratio-fold" id="ratio-preview">
+          <summary>
+            금액 미리 보기 <span className="ratio-fold-meta">{preview ? `${preview}원 기준` : "금액을 적어 보세요"}</span>
+          </summary>
+          <form method="get" action={`/g/${guild}`} className="ratio-preview-form">
             <input type="hidden" name="area" value="guild" />
             <input type="hidden" name="tab" value="ratio" />
             <Field label="미리 볼 금액(정수)">
@@ -224,11 +254,14 @@ export function RatioPanel({ guild, role, ratio, ratioResults, budget }) {
           ) : (
             <p className="sub">금액을 적으면 지금 비율과 초안 비율의 결과를 나란히 보여요. 금액은 승인 전이라고 적어요.</p>
           )}
-        </Section>
+        </details>
       ) : null}
 
       {staff ? (
-        <Section title="이력" id="ratio-history">
+        <details className="ratio-fold" id="ratio-history">
+          <summary>
+            이력 보기 <span className="ratio-fold-meta">{(ratio?.history || []).length}건</span>
+          </summary>
           <DataTable
             id="ratio-history-table"
             columns={[
@@ -241,7 +274,7 @@ export function RatioPanel({ guild, role, ratio, ratioResults, budget }) {
             rows={ratio?.history || []}
             empty="아직 이력이 없어요."
           />
-        </Section>
+        </details>
       ) : null}
     </div>
   );
