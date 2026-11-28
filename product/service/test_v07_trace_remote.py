@@ -85,3 +85,59 @@ select guildops_v07.reject_settlement_draft((select id from guildops_v07.settlem
         self.assertEqual(probe.get("staff_remainder_rows"), 1)
         self.assertEqual(probe.get("member_remainder_rows"), 0)
         self.assertEqual(probe.get("member_rejected_rows"), 0)
+
+
+ZEUS_POWER_OPERATOR = "cccccccc-0001-4000-8000-000000000001"
+ZEUS_GUILD_UUID = "bbbbbbbb-0001-4000-8000-000000000001"
+BEFORE_EVENT = "eeeeeeee-0006-4000-8000-000000000001"
+AFTER_EVENT = "eeeeeeee-0006-4000-8000-000000000002"
+
+
+@unittest.skipUnless(LIVE, "GUILDOPS_V07_LIVE=1")
+class V07ApprovedRatioTest(unittest.TestCase):
+    """034: an approved 70/30 reaches the sheet_formula split. Powers 500/300/200, budget 1000, all present:
+    50/50 gives 375/325/300, 70/30 gives 406/318/275 (floor of budget * score / sum of scores)."""
+
+    def test_approved_ratio_changes_the_next_sheet_formula_draft(self):
+        arr = f"array['{ALPHA}', '{BRAVO}', '{CHARLIE}']::uuid[]"
+        body = f"""
+insert into guildops_v07.combat_power_snapshots (guild_id, character_id, value, measured_at, source, confirmed_by) values
+  ('{ZEUS_GUILD_UUID}', '{ALPHA}', 500, now(), 'manual', '{ZEUS_POWER_OPERATOR}'),
+  ('{ZEUS_GUILD_UUID}', '{BRAVO}', 300, now(), 'manual', '{ZEUS_POWER_OPERATOR}'),
+  ('{ZEUS_GUILD_UUID}', '{CHARLIE}', 200, now(), 'manual', '{ZEUS_POWER_OPERATOR}');
+insert into guildops_v07.distribution_policy_versions (guild_id, version, method, origin, params, ratios, status, note, created_by, approved_by, approved_at) values
+  ('{ZEUS_GUILD_UUID}', 1, 'sheet_formula', 'sheet', '{{"w_power": 0.5, "w_participation": 0.5}}',
+   '[{{"key":"w1","role":"power","label":"합성 전투력 비율","value":0.5,"pct":50,"adjustable":true,"group":"weights"}},{{"key":"w2","role":"participation","label":"합성 참여 비율","value":0.5,"pct":50,"adjustable":true,"group":"weights"}}]',
+   'approved', 'base', '{ZEUS_POWER_OPERATOR}', '{APPROVER}', now());
+insert into guildops_v07.events (id, guild_id, boss, happened_at, content_kind) values
+  ('{BEFORE_EVENT}', '{ZEUS_GUILD_UUID}', 'synthetic-before-ratio', now(), 'boss'),
+  ('{AFTER_EVENT}', '{ZEUS_GUILD_UUID}', 'synthetic-after-ratio', now(), 'boss');
+"""
+        for ev in (BEFORE_EVENT, AFTER_EVENT):
+            body += (
+                _as(ZEUS_POWER_OPERATOR)
+                + f"select guildops_v07.set_roster('g-zeus', '{ZEUS_POWER_OPERATOR}', '{ev}', {arr});\n"
+                + f"select guildops_v07.confirm_roster('g-zeus', '{ZEUS_POWER_OPERATOR}', '{ev}');\n"
+            )
+        body += _as(ZEUS_POWER_OPERATOR) + f"select guildops_v07.create_split_draft('{BEFORE_EVENT}', 'sheet_formula', 1000, '{ZEUS_POWER_OPERATOR}');\n"
+        body += _as(ZEUS_POWER_OPERATOR) + f"select guildops_v07.propose_distribution_version('g-zeus', '{ZEUS_POWER_OPERATOR}', 'trace 70/30', '[{{\"key\":\"w1\",\"pct\":70}},{{\"key\":\"w2\",\"pct\":30}}]'::jsonb);\n"
+        # approve_distribution_version is security definer; the draft id is read as the owner, as the route does.
+        body += (
+            "reset role;\n"
+            f"select set_config('app.user_id', '{APPROVER}', true);\n"
+            f"select guildops_v07.approve_distribution_version('g-zeus', '{APPROVER}'::uuid, "
+            f"(select id from guildops_v07.distribution_policy_versions where guild_id = '{ZEUS_GUILD_UUID}' and status = 'draft'));\n"
+        )
+        body += _as(ZEUS_POWER_OPERATOR) + f"select guildops_v07.create_split_draft('{AFTER_EVENT}', 'sheet_formula', 1000, '{ZEUS_POWER_OPERATOR}');\n"
+        body += """
+reset role;
+select jsonb_build_object(
+  'before', (select jsonb_agg(sl.amount_minor order by c.name) from guildops_v07.settlement_lines sl join guildops_v07.characters c on c.id = sl.character_id join guildops_v07.settlement_runs r on r.id = sl.run_id where r.event_id = '""" + BEFORE_EVENT + """'),
+  'after', (select jsonb_agg(sl.amount_minor order by c.name) from guildops_v07.settlement_lines sl join guildops_v07.characters c on c.id = sl.character_id join guildops_v07.settlement_runs r on r.id = sl.run_id where r.event_id = '""" + AFTER_EVENT + """'),
+  'w_power', (select params->>'w_power' from guildops_v07.guild_policies where guild_id = '""" + ZEUS_GUILD_UUID + """')
+) as probe;
+"""
+        probe = _scenario(body)
+        self.assertEqual(probe.get("before"), [375, 325, 300])
+        self.assertEqual(probe.get("after"), [406, 318, 275])
+        self.assertEqual(float(probe.get("w_power")), 0.7)

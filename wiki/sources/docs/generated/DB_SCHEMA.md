@@ -1144,7 +1144,7 @@ RLS · 처음 `029`
 
 | 함수 | 인자 | 반환 | 보안 | 앱 실행 | 마지막 정의 |
 | --- | --- | --- | --- | --- | --- |
-| `approve_distribution_version` | p_guild text, p_actor uuid, p_policy bigint | integer | definer | ○ | `029` |
+| `approve_distribution_version` | p_guild text, p_actor uuid, p_policy bigint | integer | definer | ○ | `034` |
 | `approve_settlement` | p_run_id uuid, p_approver uuid | void | invoker | ○ | `007` |
 | `attach_temp_image_to_auction` | p_image uuid, p_auction uuid, p_actor uuid | timestamptz | definer | ○ | `029` |
 | `auction_bid_count` | p_auction uuid | int | definer | ○ | `010` |

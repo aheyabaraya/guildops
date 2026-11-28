@@ -41,6 +41,9 @@ class FaceRatioTest(NextFaceTest):
         self.assertIn('id="ratio-current"', member)
         for part in ('id="ratio-evidence"', 'id="ratio-draft"', 'id="ratio-new"', 'id="ratio-history"'):
             self.assertNotIn(part, member)
+        # 034: the ratio applies only to the 시트 공식 method; the screen says so (members and staff).
+        self.assertIn("「시트 공식」 방식으로 나누는 기록에만 적용돼요", staff)
+        self.assertIn("엔빵·전투력·기타 %는 이 비율을 쓰지 않아요", member)
         self.assertNotIn("탭 1 · B2", member, "a member never sees the source cell")
 
     def test_sheet_default_is_for_staff_and_is_the_first_value_of_the_form(self):

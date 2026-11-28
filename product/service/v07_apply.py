@@ -49,6 +49,7 @@ APPLY_FILES = (
     V07_DIR / "031_calc_draft.sql",
     V07_DIR / "032_reject_draft.sql",
     V07_DIR / "033_export_status_remainder.sql",
+    V07_DIR / "034_approved_ratio_weights.sql",
 )
 
 

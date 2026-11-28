@@ -61,7 +61,11 @@ export function RatioPanel({ guild, role, ratio, ratioResults, budget }) {
             <p className="sub">
               {METHOD_LABEL[seen.method] || seen.method} · {ORIGIN_LABEL[seen.origin] || seen.origin}
               {seen.approved_at ? ` · ${String(seen.approved_at).slice(0, 10)} 승인` : ""}
-              {staff ? "" : " · 계산에 이 비율을 써요"}
+              {staff ? "" : " · 시트 공식 기록에 이 비율을 써요"}
+            </p>
+            {/* 가중치는 시트 공식 방식에서만 쓴다(SQL split_sheet_formula, 034). 엔빵·전투력·기타 %는 이 비율을 쓰지 않는다. */}
+            <p className="sub ratio-scope">
+              이 비율은 「시트 공식」 방식으로 나누는 기록에만 적용돼요. 엔빵·전투력·기타 %는 이 비율을 쓰지 않아요.
             </p>
             {(approved?.unresolved || []).some((u) => u.reason === "weight_roles") ? (
               <p className="sub">비율의 역할 이름을 아직 정하지 못했어요. 가중치는 시트 기준 그대로 두고, 계산은 정해진 방식만 써요.</p>
