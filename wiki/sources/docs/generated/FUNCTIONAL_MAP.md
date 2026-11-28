@@ -60,8 +60,10 @@
 | `/g/[guild]/chat` | POST | 구성원, 총무, 승인자 | — | — |
 | `/g/[guild]/connect` | POST | — | — | — |
 | `/g/[guild]/deliveries` | POST | — | `confirm` → 승인자; `done` → 총무; `undo` → 총무 | 아이템 전달 (F3). done/undo: operator after handing the item over in game. confirm: a different approver. No ledger change. |
+| `/g/[guild]/export` | GET | 구성원, 총무, 승인자 | — | CSV download (B5). Members get their own rows; operators and approvers get the guild. Five thousand rows at most; more sets X-Truncated: 1 and the screen says so. |
 | `/g/[guild]/intake` | GET, POST | 총무 | `commit`; `decide`; `place`; `template` | — |
 | `/g/[guild]/invites` | POST | 총무 | — | — |
+| `/g/[guild]/jobs/[id]/rerun` | POST | 총무, 승인자 | — | 다시 분류 (A19). Staff only. The job server answers 202 (queued), 409 (with a detail word), 404. The job server URL and token come from the environment only; they are never rendered. |
 | `/g/[guild]/opening` | POST | — | `approve` → 승인자; `reject` → 승인자 | 시작 잔액 (sheet balances → ledger). approve/reject: an approver who did not propose it. |
 | `/g/[guild]` | GET | — | — | — |
 | `/g/[guild]/raid` | GET | — | — | — |
@@ -78,7 +80,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (282개 이름)
+## 테스트 목록 (309개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -128,6 +130,17 @@
 
 </details>
 
+<details><summary><code>product/service/test_face_export.py</code> · 6</summary>
+
+- test_export_member_only_own_rows_in_every_kind
+- test_member_splits_show_only_posted_lines
+- test_staff_get_the_whole_guild_with_draft_status
+- test_headers_say_attachment_no_store_and_nosniff
+- test_a_bad_kind_is_refused_with_a_message
+- test_a_demo_or_other_guild_is_refused_without_rows
+
+</details>
+
 <details><summary><code>product/service/test_face_intake.py</code> · 6</summary>
 
 - test_operator_intake_screen_has_s8_copy
@@ -136,6 +149,16 @@
 - test_member_cannot_post_intake
 - test_synthetic_guild_preview_groups_and_never_posts_amount
 - test_unplaced_tabs_keep_commit_disabled
+
+</details>
+
+<details><summary><code>product/service/test_face_jobs.py</code> · 5</summary>
+
+- test_member_never_sees_the_jobs_panel
+- test_staff_sees_the_jobs_panel_without_job_server_details
+- test_member_cannot_rerun
+- test_rerun_without_a_job_server_says_so_and_links_back
+- test_malformed_job_id_is_refused_before_any_call
 
 </details>
 
@@ -267,6 +290,16 @@
 
 </details>
 
+<details><summary><code>product/face/lib/binding/blocks.test.mjs</code> · 5</summary>
+
+- screenKey is area or area/tab, home when nothing is set
+- blocksForScreen keeps only the blocks of that screen
+- cleanBlock never passes a decision other than keep or combine, and drops odd fields
+- loadBoundBlocks refuses a bad guild or role without running python
+- every face guild maps to a packet folder; an unmapped guild draws nothing
+
+</details>
+
 <details><summary><code>product/face/lib/content-kind.test.mjs</code> · 6</summary>
 
 - content kinds are exactly boss and siege (D84 one category)
@@ -361,6 +394,17 @@
 
 </details>
 
+<details><summary><code>product/face/lib/export/csv.test.mjs</code> · 6</summary>
+
+- quotes commas, quotes and line breaks per RFC 4180 and uses CRLF with a BOM
+- every formula start is neutralized with a leading apostrophe
+- a text cell with an injected start is quoted after neutralizing
+- num columns keep whole numbers, negatives stay numeric and unquoted, anything else is blank
+- the file name is ASCII and carries the guild, kind and UTC date
+- only the four export kinds exist and each has a Korean header
+
+</details>
+
 <details><summary><code>product/face/lib/games/week.test.mjs</code> · 5</summary>
 
 - no reset value falls back to Monday 00:00 KST and is unverified
@@ -426,6 +470,14 @@
 
 </details>
 
+<details><summary><code>product/face/lib/jobs/rerun.test.mjs</code> · 3</summary>
+
+- the button needs review, a job id and the rerun flag from the view
+- 409 detail words become sentences; unknown details get the general sentence
+- 404 asks for a reload; 503 and an unknown status say the job server is not reachable or failed
+
+</details>
+
 <details><summary><code>product/face/lib/participation.test.mjs</code> · 6</summary>
 
 - ratioText shows n/of and never invents a zero
@@ -471,7 +523,7 @@
 - refusalMessage reads the sentence from a 403 denied page
 - refusalMessage reads a 400 bad-request page and decodes escaped text
 - a page without a refusal gives null, so the modal does not open
-- only 400 and 403 are refusals; a redirect or a server error is not
+- refusal statuses open the modal; a redirect or an unexpected server error does not
 - the no-JS back link stays on the same-origin path and the message is still first
 - bid rule codes map to a reason the member can act on, unknown codes keep the fallback
 
@@ -496,7 +548,7 @@
 
 </details>
 
-<details><summary><code>product/face/lib/screenshot/confirm.test.mjs</code> · 12</summary>
+<details><summary><code>product/face/lib/screenshot/confirm.test.mjs</code> · 14</summary>
 
 - rowsFromForm keeps row_kind and sale_minor
 - raid confirm makes one draft from participation and loot rows
@@ -510,6 +562,8 @@
 - a roster name that appears only in the read text (no name_guess) is never guessed
 - loot rows follow the same rule: exact and unique links, duplicate or missing stays unresolved
 - the form's explicit pick is a character id, so a duplicate name can still be resolved by the operator
+- the operator can mark an exactly matching row as 모름(미확정): it is not linked and not proposed
+- a blank pick keeps the exact-name default; only the explicit 모름 choice overrides it
 
 </details>
 

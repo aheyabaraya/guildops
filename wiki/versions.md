@@ -48,4 +48,4 @@ UI-09 시트 화면의 진행 단계는 기능명세에 기록했다.
 2026-11-27 갈래 A12–A15(D91): 계산 표에 `calc_rules`(묶음당 규칙 한 줄)를 더했고, 산출물 `service_plan` 판 1, 작업 단위 `missing_tab`, 엔진 정답 사례 v5(`examples/ax-agent/oracle/cases_v5.json`)를 추가했다. 계약 JSON과 기계 버전은 그대로다.
 2026-11-28 갈래 A18: 서버에 올릴 모델 컨텍스트 목록 `ax-agent/jobserver/context_manifest.json`을 추가했다(노드 팩 세 개의 파일·해시). 팩 글이 바뀌면 `ax-agent/context_manifest.py --write`로 다시 만든다. 계약 JSON과 기계 버전은 그대로다.
 2026-11-28 갈래 A19: 오류 종류표에 `classification_failed`를 더했고(20종), 작업 서버 표에 `fresh_classify`·`rerun_of`를 더했다. 서비스 계획 `keep`에 `false_flags_dropped`가 생겼다. 노드 팩 글은 그대로라 `context_manifest.json`·모델 캐시 열쇠는 바뀌지 않았다. 계약 JSON과 기계 버전은 그대로다.
-2026-11-28 갈래 B QA 후속: POST 리다이렉트를 같은 출처 경로로 바꿨다(`redirectFace`, `invite-flow`). 계약 JSON과 기계 버전은 그대로다. 같은 날 min 결정 반영: 거절 모달, 정정 사유 선택 입력, 스크린샷 명단 정확 일치 연결(R70·R71).
+2026-11-28 갈래 B QA 후속: POST 리다이렉트를 같은 출처 경로로 바꿨다(`redirectFace`, `invite-flow`). 계약 JSON과 기계 버전은 그대로다. 같은 날 min 결정 반영: 거절 모달, 정정 사유 선택 입력, 스크린샷 명단 정확 일치 연결(R70·R71). 같은 날 갈래 B 계약(026·027)과 B3·B4·B5 LIVE(R77–R80). 계약 JSON과 기계 버전은 그대로다.

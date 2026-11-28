@@ -4,7 +4,7 @@
 
 대상: Supabase 프로젝트 `ax-guildops`의 스키마 `guildops_v07`. `product/db/v07/*.sql`을 번호 순서로 읽은 **최종 상태**다(뒤 파일의 `alter`·`create or replace`가 앞을 덮는다). 저장소 SQL 기준이며 원격 적용 여부는 `STATUS.md`. 로컬 SQLite(`schema/draft`, `var/calc.sqlite`)와 public 표는 여기 없다. 설명은 `wiki/sources/docs/ARCHITECTURE.md`, `wiki/sources/docs/DB_TENANCY_v0.7.md`.
 
-표 46개 · 함수 65개(앱 역할 실행 44개) · 트리거 8개
+표 49개 · 함수 65개(앱 역할 실행 44개) · 트리거 8개
 
 ## 한눈에
 
@@ -21,6 +21,7 @@ flowchart LR
   d6["<b>시트 넣기·계산</b> · 표 8<br/><small>calc_definitions, calc_formulas, calc_input_log, calc_inputs 외 4</small>"]
   d7["<b>읽기 모델</b> · 표 5<br/><small>rm_character_bank, rm_character_day, rm_character_power, rm_guild_day 외 1</small>"]
   d8["<b>감사·사용량·검토</b> · 표 3<br/><small>audit_events, model_usage_logs, validation_issues</small>"]
+  d9["<b>기타</b> · 표 3<br/><small>calc_rules, ingest_issues, ingest_jobs</small>"]
   d0 -->|10| d1
   d0 -->|4| d2
   d0 -->|19| d3
@@ -29,6 +30,7 @@ flowchart LR
   d0 -->|2| d6
   d0 -->|2| d7
   d0 -->|5| d8
+  d0 -->|2| d9
   d1 -->|2| d2
   d1 -->|6| d3
   d1 -->|2| d4
@@ -38,6 +40,7 @@ flowchart LR
   d2 -->|1| d4
   d4 -->|1| d3
   d5 -->|1| d1
+  d6 -->|1| d9
 ```
 
 ## 관계
@@ -57,6 +60,7 @@ erDiagram
   calc_definitions ||--o{ calc_input_log : "guild_id_definition_id"
   calc_definitions ||--o{ calc_inputs : "guild_id_definition_id"
   calc_definitions ||--o{ calc_results : "guild_id_definition_id"
+  calc_definitions ||--o{ calc_rules : "guild_id_definition_id"
   users ||--o{ character_links : "confirmed_by"
   guilds ||--o{ character_links : "guild_id"
   characters ||--o{ character_links : "guild_id_alt_id"
@@ -78,6 +82,9 @@ erDiagram
   games ||--o{ game_item_categories : "game_id"
   guilds ||--o{ guild_policies : "guild_id"
   games ||--o{ guilds : "game_id"
+  guilds ||--o{ ingest_issues : "guild_id"
+  ingest_jobs ||--o{ ingest_issues : "guild_id_job_id"
+  guilds ||--o{ ingest_jobs : "guild_id"
   users ||--o{ invites : "created_by"
   guilds ||--o{ invites : "guild_id"
   users ||--o{ invites : "used_by"
@@ -943,6 +950,76 @@ RLS · 처음 `001`
 | `status` | text |  |  |
 
 정책: app_select (select → guildops_app), demo_select (select → public), member_select (select → public)
+
+## 기타
+
+### `calc_rules`
+
+RLS · 처음 `026`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `guild_id` | uuid |  |  |
+| `definition_id` | uuid |  |  |
+| `tab` | text |  |  |
+| `family_id` | text |  |  |
+| `anchor` | text |  |  |
+| `formula_text` | text |  |  |
+| `cells` | text |  |  |
+| `kind` | text |  |  |
+
+복합 외래키: (guild_id,definition_id) → calc_definitions
+
+정책: operator_approver_all (all → guildops_app)
+
+### `ingest_issues`
+
+RLS · 처음 `027`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `job_id` | uuid |  |  |
+| `guild_id` | uuid | guilds |  |
+| `kind` | text |  |  |
+| `node` | text |  |  |
+| `severity` | text |  |  |
+| `guild_apply` | text |  |  |
+| `retry` | boolean |  |  |
+| `message` | text |  |  |
+| `code` | text |  |  |
+| `tab_index` | integer |  |  |
+| `cells` | jsonb |  |  |
+| `count` | integer |  |  |
+
+복합 외래키: (guild_id,job_id) → ingest_jobs
+
+정책: operator_approver_all (all → guildops_app)
+
+### `ingest_jobs`
+
+RLS · 처음 `027`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | uuid |  |  |
+| `guild_id` | uuid | guilds |  |
+| `game` | text |  |  |
+| `workbook_ref` | text |  |  |
+| `actor` | text |  |  |
+| `status` | text |  |  |
+| `step` | text |  |  |
+| `run_id` | text |  |  |
+| `workbook_sha256` | text |  |  |
+| `confirmed_hash` | text |  |  |
+| `summary` | jsonb |  |  |
+| `fresh_classify` | boolean |  |  |
+| `rerun_of` | uuid | ingest_jobs |  |
+| `created_at` | timestamptz |  |  |
+| `updated_at` | timestamptz |  |  |
+
+정책: operator_approver_all (all → guildops_app)
 
 ## 함수
 
