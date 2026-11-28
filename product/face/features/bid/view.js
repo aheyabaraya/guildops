@@ -16,7 +16,7 @@ function startOf(row) {
   return Number.isFinite(n) && n > 0 ? String(n) : "0";
 }
 
-export function BidView({ guild, role, state, auctions, loot, characterId }) {
+export function BidView({ guild, role, state, auctions, loot, characterId, raidImages = [] }) {
   const operator = role === "operator";
   const pending = listedLoot(loot, auctions);
   return (
@@ -114,6 +114,9 @@ export function BidView({ guild, role, state, auctions, loot, characterId }) {
                     </div>
                     <p className={styles.kind}>{auction.category || "—"}</p>
                   </div>
+                  {auction.photoId ? (
+                    <img className="item-photo" src={`/g/${guild}/images/${auction.photoId}`} alt="아이템 사진" width={56} height={56} loading="lazy" />
+                  ) : null}
                   <div className={styles.headRight}>
                     {badge ? (
                       <span className={styles.badge} data-rule-badge={auction.rule}>
@@ -220,6 +223,26 @@ export function BidView({ guild, role, state, auctions, loot, characterId }) {
                     ) : null}
                   </div>
                 )}
+                {operator && !auction.photoId && raidImages.length ? (
+                  <form data-refusal-form method="post" action={`/g/${guild}/auctions`} className="attach-photo">
+                    <input type="hidden" name="role" value={role} />
+                    <input type="hidden" name="action" value="attach_photo" />
+                    <input type="hidden" name="auction_id" value={auction.id} />
+                    <label>
+                      사진 고르기
+                      <select name="image_id" defaultValue={raidImages[0].id}>
+                        {raidImages.map((image) => (
+                          <option key={image.id} value={image.id}>
+                            {image.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <button className="btn" type="submit">
+                      사진을 붙여요
+                    </button>
+                  </form>
+                ) : null}
                 {operator && !closed ? (
                   <details className={styles.fold}>
                     <summary>마감·연장</summary>

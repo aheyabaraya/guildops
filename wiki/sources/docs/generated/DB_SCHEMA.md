@@ -4,7 +4,7 @@
 
 대상: Supabase 프로젝트 `ax-guildops`의 스키마 `guildops_v07`. `product/db/v07/*.sql`을 번호 순서로 읽은 **최종 상태**다(뒤 파일의 `alter`·`create or replace`가 앞을 덮는다). 저장소 SQL 기준이며 원격 적용 여부는 `STATUS.md`. 로컬 SQLite(`schema/draft`, `var/calc.sqlite`)와 public 표는 여기 없다. 설명은 `wiki/sources/docs/ARCHITECTURE.md`, `wiki/sources/docs/DB_TENANCY_v0.7.md`.
 
-표 53개 · 함수 75개(앱 역할 실행 54개) · 트리거 8개
+표 53개 · 함수 77개(앱 역할 실행 56개) · 트리거 8개
 
 ## 한눈에
 
@@ -1131,6 +1131,7 @@ RLS · 처음 `029`
 | `auction_bid_count` | p_auction uuid | int | definer | ○ | `010` |
 | `auction_draw_index` | p_seed bytea, p_auction uuid, p_n int | int | invoker | ○ | `010` |
 | `auction_live` | p_token_hash bytea, p_guild text, p_auction uuid | jsonb | invoker | ○ | `019` |
+| `auction_photo_ids` | p_guild text, p_actor uuid | table | definer | ○ | `029` |
 | `bank_personal_read` | p_guild text, p_actor uuid | jsonb | definer | ○ | `025` |
 | `bank_role` | p_guild uuid, p_user uuid | text | definer |  | `025` |
 | `binding_cell_value` | p_def uuid, p_guild uuid, p_tab text, p_row int, p_col int | jsonb | invoker | ○ | `028` |
@@ -1156,6 +1157,7 @@ RLS · 처음 `029`
 | `insert_session` | p_user_id uuid, p_token_hash bytea, p_provider text, p_expires_at timestamptz | table | definer |  | `005` |
 | `intake_commit` | p_intake uuid, p_actor uuid | void | invoker | ○ | `011` |
 | `intake_set_area` | p_intake uuid, p_tab_index int, p_area text, p_actor uuid | void | invoker | ○ | `011` |
+| `list_raid_evidence` | p_guild text, p_actor uuid | table | definer | ○ | `029` |
 | `mark_item_delivered` | p_guild text, p_actor uuid, p_auction uuid | bigint | definer | ○ | `025` |
 | `open_auction` | p_guild uuid, p_event uuid, p_loot bigint, p_item text, p_category text, p_qty int, p_start bigint, p_actor uuid | uuid | definer | ○ | `019` |
 | `operator_inbox_read` | p_guild text, p_actor uuid | jsonb | definer | ○ | `025` |

@@ -1,5 +1,5 @@
 import { invalidateGuild } from "../../../../lib/cache";
-import { cookieValue, csrfRejected, deniedResponse, redirectFace, unauthorizedResponse } from "../../../../lib/http";
+import { badRequestResponse, cookieValue, csrfRejected, deniedResponse, redirectFace, unauthorizedResponse } from "../../../../lib/http";
 import { refusalFor } from "../../../../lib/bids/refusal";
 import { resolveWriteAccess } from "../../../../lib/data/access";
 import { sameOrigin } from "../../../../lib/data/csrf";
@@ -34,6 +34,13 @@ export async function POST(request, context) {
         actorId,
         hours: get(form, "hours"),
       });
+    } else if (action === "attach_photo") {
+      // D70: an operator attaches a kept read photo to an auction; the photo then lives 24h past the close.
+      const imageId = get(form, "image_id");
+      if (!/^[0-9a-f-]{36}$/i.test(imageId)) {
+        return badRequestResponse("사진을 골라 주세요.", `/g/${guild}?area=bid`);
+      }
+      await access.store.attachTempImageToAuction({ guildId: guild, imageId, auctionId: get(form, "auction_id"), actorId });
     } else if (action === "cancel") {
       await access.store.cancelAuctionResult({
         resultId: get(form, "result_id"),

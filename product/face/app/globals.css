@@ -2101,3 +2101,8 @@ textarea {
 .ratio-panel .card > p.sub{margin-top:8px;margin-bottom:8px}
 .ratio-panel .card > form{margin-bottom:14px}
 .ratio-panel .card > .tablewrap{margin-bottom:8px}
+
+/* 경매 아이템 사진(D70): 작은 썸네일과 사진 고르기 한 줄. 빈 칸은 만들지 않는다. */
+.item-photo{display:block;width:56px;height:56px;object-fit:cover;border-radius:var(--r-ctl);border:1px solid var(--line);margin:8px 14px 0}
+.attach-photo{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:8px 14px}
+.attach-photo label{display:grid;gap:4px;font-size:13px}

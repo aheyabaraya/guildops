@@ -56,7 +56,7 @@
 | `/api/purge-images` | GET, POST | — | — | Deletes expired temporary images (D70). Only a request with the exact bearer secret from the environment does anything. The secret is read here and never stored in the repository. |
 | `/g/[guild]/approve` | POST | 총무, 승인자 | — | — |
 | `/g/[guild]/auctions/[id]/live` | GET | — | — | — |
-| `/g/[guild]/auctions` | POST | 총무 | `cancel`; `close`; `extend`; `open` | — |
+| `/g/[guild]/auctions` | POST | 총무 | `attach_photo`; `cancel`; `close`; `extend`; `open` | — |
 | `/g/[guild]/bank` | GET | — | — | — |
 | `/g/[guild]/bids` | POST | 구성원, 총무, 승인자 | `place`; `withdraw` | — |
 | `/g/[guild]/chat` | POST | 구성원, 총무, 승인자 | — | — |
@@ -84,7 +84,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (340개 이름)
+## 테스트 목록 (342개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -372,7 +372,7 @@
 
 </details>
 
-<details><summary><code>product/face/lib/data/images.test.mjs</code> · 6</summary>
+<details><summary><code>product/face/lib/data/images.test.mjs</code> · 8</summary>
 
 - only the operator saves, and only raid_evidence, PNG/JPEG/WebP, up to 2 MB
 - a member or an other-guild operator cannot read raid evidence; the operator and approver can
@@ -380,6 +380,8 @@
 - purge removes only the expired rows and returns how many
 - an attached item photo is readable by a member of the guild and outlives the auction by 24 hours
 - an image is only shown when it really is a PNG, JPEG or WebP: SVG, GIF and text are refused
+- an attached item photo shows on the auction for members; the picker lists kept read photos to staff only
+- an expired read photo cannot be attached to an auction
 
 </details>
 
