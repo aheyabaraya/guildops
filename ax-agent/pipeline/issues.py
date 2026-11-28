@@ -81,6 +81,12 @@ CATALOG: dict[str, dict] = {
         "retry": False,
         "message": "시트의 설명 글과 입력 칸의 분배 비율이 다릅니다. 입력 칸을 따르고 글은 기록으로 남깁니다.",
     },
+    "sibling_slot_mismatch": {
+        "severity": "block",
+        "guild_apply": "pending",
+        "retry": False,
+        "message": "같은 모양의 탭(날짜마다 한 장씩 만든 탭 등)이 서로 다른 자리로 나뉘었습니다. 한 종류의 기록이므로 사람이 같은 자리로 정한 뒤 적용합니다.",
+    },
     "model_rejected": {
         "severity": "info",
         "guild_apply": "pending",

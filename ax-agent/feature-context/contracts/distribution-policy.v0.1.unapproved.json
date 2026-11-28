@@ -17,7 +17,7 @@
         "custom"
       ],
       "params": "{w_participation?, w_power?} 0..1, written to guildops_v07.guild_policies.params (007 split_sheet_formula); empty when roles unresolved",
-      "ratios": "[{key, role(participation|power|other|unknown), label(<=60 chars, a header text, no values), value(0..1), pct(0..100), source{kind(input_cell|formula_literal|template), tab_index, cell, family?, position?}, adjustable, readers, reason(needs_lift when not adjustable), sheet_value? (when the guild runs on a service value)}]",
+      "ratios": "[{key, role(participation|power|other|unknown), group(weights|factors), label(<=60 chars, a header text, no values), value, pct, source{kind(input_cell|formula_literal|template), tab_index, cell, family?, position?, lifted?}, adjustable, readers, reason(needs_lift when not adjustable), lifted?, lifted_by?{actor, approved_by}, sheet_value?}]. group 'weights': value 0..1, pct = value*100, adjustable weights sum to 100. group 'factors': a number multiplied inside a formula (x1.6 = 160%), value > 0, pct = value*100, any size up to 100000, no sum rule, adjustable only after an approved lift.",
       "text_conflicts": "[{text_cell{tab_index,cell}, text_pct[int], adopted:'input_cell'}] the sheet's own words that disagree with the input cell; the input cell wins",
       "remainder": "{to:'guild'}  what does not divide evenly stays with the guild, never with one member",
       "scope": "{feature:'distribution', excluded:['siege_distribution','points','tax']}  D72: sheet criteria, never offered for adjustment",
@@ -31,9 +31,11 @@
     "AI and code propose; amounts are never computed or approved here (amount_effect none)",
     "an input cell beats the sheet's text (Zeus A7 60/40 text vs 0.5/0.5 cells)",
     "only ratios with adjustable=true can change; they must stay 0..100 and sum to 100",
-    "numbers written inside a formula are listed (formula_literal, needs_lift) and are not adjustable until a person approves lifting them into an input cell",
     "an adjustment is a service input change on the ratio cell (recalculation + input log); the sheet stays as history; a re-upload keeps the service value (D91)",
-    "money-affecting changes wait for a different approver in the platform before they reach the bank (D16)"
+    "money-affecting changes wait for a different approver in the platform before they reach the bank (D16)",
+    "numbers written inside a formula are listed (group factors, formula_literal, needs_lift) and are not adjustable until a person approves lifting them into input cells (POST /policy/lift)",
+    "a lift is approved by someone other than the requester (approved_by != actor), AI never lifts, and it is kept only if a full engine recompute from exactly the new stored rows equals every stored result (0 differences); otherwise nothing is written",
+    "after a lift the number lives in a service input cell on the same tab (a free cell in row 1 beyond the used range) that every formula of the family reads; the sheet file is untouched; the change is in the input log; a re-upload applies the same lifts again (same family and position, same sheet value) and keeps the service value"
   ],
   "where_it_lives": {
     "current_policy_file": "<work_dir>/<guild>/distribution_policy.json (confirmed proposal, then every adjustment)",
@@ -42,7 +44,8 @@
     "db_mirror": "guildops_v07.guild_policies.split_method = method, .params = params (B writes it from the policy; A does not touch SQL)",
     "work_server": [
       "GET /policy/{guild} -> the current document (404 no_policy)",
-      "POST /policy/apply {guild, ratios:[{key,pct}], actor} -> {changed, recomputed, verify_pass} (400 pct_not_100|bad_percent|not_adjustable|no_change; 404 no_policy|no_calc_store)"
+      "POST /policy/apply {guild, ratios:[{key,pct}], actor} -> {changed, recomputed, verify_pass} (400 pct_not_100|bad_percent|not_adjustable|no_change; 404 no_policy|no_calc_store)",
+      "POST /policy/lift {guild, keys:[ratio key], actor, approved_by, dry_run?} -> {dry_run, lifted:[{key,family,position,tab,cell,value}], proof{pass,text}} (400 approver_must_differ|not_liftable|no_change|bad_targets|lift_unsupported|no_such_literal|duplicate_target, 404 no_policy|no_calc_store, 409 proof_diff). dry_run=true shows the result without writing; B shows it to the approver first."
     ],
     "run_json": "run.json.policy = {method, origin, ratios, adjustable, unresolved, text_conflicts, proof}"
   },
@@ -70,7 +73,8 @@
           "cell": "B2"
         },
         "adjustable": true,
-        "readers": 3
+        "readers": 3,
+        "group": "weights"
       },
       {
         "key": "w2",
@@ -84,7 +88,8 @@
           "cell": "B3"
         },
         "adjustable": true,
-        "readers": 3
+        "readers": 3,
+        "group": "weights"
       },
       {
         "key": "c1",
@@ -100,7 +105,8 @@
           "position": 1
         },
         "adjustable": false,
-        "reason": "needs_lift"
+        "reason": "needs_lift",
+        "group": "factors"
       }
     ],
     "text_conflicts": [

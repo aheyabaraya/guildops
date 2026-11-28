@@ -6,11 +6,13 @@ Writes the workbook, the run folder and the HTML previews (steps, bundles, distr
 
 from __future__ import annotations
 
+import json
 import tempfile
 from pathlib import Path
 
 from pipeline import run_pipeline
 from pipeline import preview as preview_mod
+from pipeline.review import store_review
 from product.service.formula.values import a1
 from product.service.test_sheet_inventory import write_xlsx
 
@@ -80,6 +82,28 @@ def build(out: Path | None = None, model: str = "none", profile: str = "") -> Pa
             "work_dir": str(out / "work"), "model_cache_dir": str(out / "cache"), "review_store": str(out / "reviews"),
         }
     )
+    if model == "none" and result.get("status") == "needs_review" and result.get("packet_hash"):
+        # Without a model nothing answers the unresolved items. A fixed synthetic review stands in for the review
+        # model (money items stay in the bank, the rest is original view) so the run can confirm and write its
+        # distribution policy, the way the example guide's fixed review does.
+        packet = json.loads((out / "work" / GUILD / "packets" / GUILD / f"{result['packet_hash']}.json").read_text(encoding="utf-8"))
+        changes = []
+        for item in packet["items"]:
+            if item["decision"] != "unresolved":
+                continue
+            if item.get("money_chain") or item.get("money_candidate"):
+                change = {"decision": "keep", "slot": "bank.settlements", "feature": None, "part": None}
+            else:
+                change = {"decision": "keep", "slot": "guild.source", "feature": None, "part": None}
+            change.update({"id": item["id"], "reason": "synthetic_review", "evidence": "synthetic"})
+            changes.append(change)
+        store_review(out / "reviews", {"packet_hash": result["packet_hash"], "reviewer": "agent-review", "changes": changes})
+        result = run_pipeline(
+            {
+                "guild": GUILD, "game": "zeus", "workbook_ref": str(xlsx), "model": model, "model_profile": profile,
+                "work_dir": str(out / "work"), "model_cache_dir": str(out / "cache"), "review_store": str(out / "reviews"),
+            }
+        )
     run_dir = out / "work" / GUILD / "runs" / result["run_id"]
     preview_mod.build(run_dir)
     return run_dir

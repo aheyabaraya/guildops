@@ -1,4 +1,4 @@
-"""FastAPI surface: POST /jobs, GET /jobs/{id}, POST /jobs/{id}/rerun-classify, GET /policy/{guild}, POST /policy/apply, POST /recalc, GET /health. Server-to-server only."""
+"""FastAPI surface: POST /jobs, GET /jobs/{id}, POST /jobs/{id}/rerun-classify, GET /policy/{guild}, POST /policy/apply, POST /policy/lift, POST /recalc, GET /health. Server-to-server only."""
 
 from __future__ import annotations
 
@@ -41,6 +41,14 @@ class PolicyApplyIn(BaseModel):
     actor: str = Field(min_length=1, max_length=80)
 
 
+class PolicyLiftIn(BaseModel):
+    guild: str = Field(min_length=1, max_length=80)
+    keys: list[str] = Field(min_length=1, max_length=12)
+    actor: str = Field(min_length=1, max_length=80)
+    approved_by: str = Field(min_length=1, max_length=80)
+    dry_run: bool = False
+
+
 class RecalcIn(BaseModel):
     guild: str = Field(min_length=1, max_length=80)
     tab: str = Field(min_length=1, max_length=200)
@@ -69,7 +77,14 @@ def _safe_guild(guild: str) -> str:
 
 def create_app(settings: Settings | None = None, store=None) -> FastAPI:
     settings = settings or settings_from_env()
-    store = store or SqliteJobStore(Path(settings.work_dir) / "jobs.sqlite")
+    if store is None:
+        dsn = os.environ.get("GUILDOPS_JOB_DB_DSN", "")  # set: jobs live in Postgres (030); else the local SQLite file
+        if dsn:
+            from jobserver.pgstore import PostgresJobStore, PsqlRunner
+
+            store = PostgresJobStore(PsqlRunner(dsn, local_only=os.environ.get("GUILDOPS_JOB_DB_LOCAL_ONLY") == "1"))
+        else:
+            store = SqliteJobStore(Path(settings.work_dir) / "jobs.sqlite")
     app = FastAPI(title="guildops ax-agent jobs", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.settings = settings
     app.state.store = store
@@ -88,7 +103,12 @@ def create_app(settings: Settings | None = None, store=None) -> FastAPI:
     def put_job(body: JobIn) -> dict:
         if body.game not in GAMES:
             raise HTTPException(status_code=400, detail="bad_game")
-        job_id = store.put(guild=_safe_guild(body.guild), game=body.game, workbook_ref=body.workbook_ref, actor=body.actor)
+        try:
+            job_id = store.put(guild=_safe_guild(body.guild), game=body.game, workbook_ref=body.workbook_ref, actor=body.actor)
+        except Exception as exc:
+            if getattr(exc, "message", "") == "jobs_are_queued_by_the_platform":
+                raise HTTPException(status_code=501, detail="jobs_are_queued_by_the_platform") from exc
+            raise
         return {"job_id": job_id, "status": "queued"}
 
     @app.get("/jobs/{job_id}", dependencies=[Depends(require_token)])
@@ -125,6 +145,19 @@ def create_app(settings: Settings | None = None, store=None) -> FastAPI:
         except policy_mod.PolicyError as exc:
             code = str(exc)
             raise HTTPException(status_code=404 if code in {"no_policy", "no_calc_store"} else 400, detail=code) from exc
+
+    @app.post("/policy/lift", dependencies=[Depends(require_token)])
+    def lift_policy(body: PolicyLiftIn) -> dict:
+        """Give numbers written inside formulas their own input cells (D91 stays: the sheet is untouched). The
+        approver must differ from the requester; `dry_run` shows the proof first. AI never calls this."""
+        try:
+            return policy_mod.apply_lift(
+                settings.work_dir, _safe_guild(body.guild), body.keys, body.actor, body.approved_by, dry_run=body.dry_run
+            )
+        except policy_mod.PolicyError as exc:
+            code = str(exc)
+            status = 404 if code in {"no_policy", "no_calc_store"} else 409 if code == "proof_diff" else 400
+            raise HTTPException(status_code=status, detail=code) from exc
 
     @app.post("/recalc", dependencies=[Depends(require_token)])
     def recalc(body: RecalcIn) -> dict:

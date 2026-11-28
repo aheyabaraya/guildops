@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 import threading
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -52,6 +53,18 @@ class RerunRefused(Exception):
 def rerun_classify(store, settings: Settings, job_id: str, actor: str) -> str:
     """A person re-runs the model classification step of a job that waits for review (D88: the retry rules
     stay the same; the new run reads no cached answer). Returns the new queued job id."""
+    if hasattr(store, "rerun"):  # DB-backed: the checks (waiting for review, no active job, file still there) are in SQL
+        if settings.model not in RETRY_MODES:
+            raise RerunRefused("model_off")
+        try:
+            return store.rerun(job_id, actor)
+        except Exception as exc:
+            code = getattr(exc, "message", "")
+            if code == "unknown_job":
+                raise RerunRefused("unknown_job", 404) from exc
+            if code in {"not_waiting_for_review", "job_active", "file_expired", "bad_actor"}:
+                raise RerunRefused(code) from exc
+            raise
     job = store.get(job_id)
     if job is None:
         raise RerunRefused("unknown_job", 404)
@@ -77,10 +90,22 @@ def process_next(store, settings: Settings) -> dict | None:
     if job is None:
         return None
     job_id = job["id"]
+    incoming: Path | None = None
     try:
-        path = resolve_workbook(job["workbook_ref"], settings.upload_roots)
+        if str(job["workbook_ref"]).startswith("ingest_files:") and hasattr(store, "read_file"):
+            data = store.read_file(job_id)  # the upload lives in the DB (030); the folder is a scratch copy for this run
+            if data is None:
+                raise ValueError("file_missing")
+            incoming = Path(settings.work_dir) / "_incoming" / str(job_id)
+            incoming.mkdir(parents=True, exist_ok=True)
+            path = incoming / "book.xlsx"
+            path.write_bytes(data)
+        else:
+            path = resolve_workbook(job["workbook_ref"], settings.upload_roots)
     except ValueError as exc:
         result = failed_result(str(exc))
+    except Exception as exc:  # the store could not give the file: a visible failed job
+        result = failed_result((getattr(exc, "message", "") or type(exc).__name__.lower())[:40] or "read_failed")
     else:
         try:
             result = run_pipeline(
@@ -102,9 +127,13 @@ def process_next(store, settings: Settings) -> dict | None:
         except Exception as exc:  # an unexpected crash is a visible failed job, never a silent pass
             row = make_issue("unknown", "worker", code=type(exc).__name__)
             result = {"status": "failed", "fail_code": "worker_exception", "issues": [row], "issue_summary": issue_summary([row])}
+    finally:
+        if incoming is not None:
+            shutil.rmtree(incoming, ignore_errors=True)  # no workbook copy is left behind
     store.finish(job_id, result)
     retry = any(row.get("retry") for row in result.get("issues") or [])
-    if retry and settings.model in RETRY_MODES and not str(job["actor"]).startswith("retry:") and not job.get("fresh_classify"):
+    queues_itself = not hasattr(store, "read_file")  # a DB-backed store: the platform decides about another attempt
+    if queues_itself and retry and settings.model in RETRY_MODES and not str(job["actor"]).startswith("retry:") and not job.get("fresh_classify"):
         store.put(guild=job["guild"], game=job["game"], workbook_ref=job["workbook_ref"], actor=f"retry:{job_id}")
     return result
 
