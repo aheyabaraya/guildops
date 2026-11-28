@@ -9,6 +9,7 @@ import { faceRead } from "../../../lib/data/read";
 import { extrasFromStaff } from "../../../lib/data/staff";
 import { enterFaceTiming } from "../../../lib/data/timing";
 import { one } from "../../../lib/fixture";
+import { applySheetDefault } from "../../../lib/ratio/work-server";
 import { loadFrame } from "../../../lib/frame";
 import { loadBoundBlocks } from "../../../lib/binding/live";
 import { cleanBlock } from "../../../lib/binding/blocks.js";
@@ -100,6 +101,10 @@ export default async function GuildPage({ params, searchParams }) {
     // Same rule as the access helper: the dev role hint works only where the dev override is on.
     if (!who && allowDevRoleOverride() && roleHint) who = await store.sessionForRole(guild, roleHint);
     ratio = who?.userId ? await store.distributionPolicyRead({ guildId: guild, userId: who.userId }) : null;
+    // The sheet default is read from the work server for staff (GET /policy), with the store's first version as fallback.
+    const membership = who?.userId ? await store.membership(who.userId, guild) : null;
+    const staff = membership?.role === "operator" || membership?.role === "approver";
+    ratio = await applySheetDefault(ratio, guild, { staff });
     ratioResults = who?.userId && typeof store.exportRows === "function" ? await store.exportRows(guild, who.userId, "splits", "all") : [];
   }
   const budget = /^\d{1,12}$/.test(String(one(query.budget) || "")) ? one(query.budget) : "";

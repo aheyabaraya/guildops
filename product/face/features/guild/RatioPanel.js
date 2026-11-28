@@ -20,6 +20,16 @@ function pctText(pct) {
   return pct == null ? "—" : `${pct}%`;
 }
 
+const SHEET_SOURCE_NOTE = {
+  work_server: "기본값은 작업 서버의 정책 파일(GET /policy)에서 읽었어요.",
+  db_first_version: "기본값은 DB에 남은 첫 시트 판이에요.",
+};
+const FALLBACK_REASON = {
+  off: "작업 서버 연결 설정이 없어서요.",
+  no_policy: "작업 서버에 정책 파일이 아직 없어서요.",
+  unavailable: "작업 서버에 지금 연결하지 못해서요.",
+};
+
 export function RatioPanel({ guild, role, ratio, ratioResults, budget }) {
   const staff = role === "operator" || role === "approver";
   const seen = memberView(ratio);
@@ -31,7 +41,7 @@ export function RatioPanel({ guild, role, ratio, ratioResults, budget }) {
   const conflicts = approved?.text_conflicts?.length || 0;
   // A's sheet default (the first sheet-origin version) is the first value of the adjustment form.
   const sheet = ratio?.sheet_default || null;
-  const isAdjusted = Boolean(approved && sheet && approved.version > sheet.version);
+  const isAdjusted = Boolean(approved && sheet && sheet.version != null && approved.version > sheet.version);
   const sheetPct = (key) => sheet?.ratios?.find((row) => row.key === key)?.pct;
   return (
     <div className="ratio-panel" id="ratio-panel">
@@ -103,7 +113,7 @@ export function RatioPanel({ guild, role, ratio, ratioResults, budget }) {
       ) : null}
 
       {staff && sheet ? (
-        <Section title="시트 기본값" id="ratio-sheet-default" meta={`버전 ${sheet.version}`}>
+        <Section title="시트 기본값" id="ratio-sheet-default" meta={sheet.version != null ? `버전 ${sheet.version}` : "작업 서버 정책"}>
           <DataTable
             id="ratio-sheet-default-table"
             columns={[
@@ -117,8 +127,11 @@ export function RatioPanel({ guild, role, ratio, ratioResults, budget }) {
               where: row.source ? `탭 ${row.source.tab_index} · ${row.source.cell}` : "—",
             }))}
           />
+          <p className="sub">{SHEET_SOURCE_NOTE[ratio?.sheetSource] || ""}{ratio?.sheetSource === "db_first_version" ? ` ${FALLBACK_REASON[ratio?.sheetSourceReason] || ""}` : ""}</p>
           <p className="sub">조정 초안의 첫 값은 이 시트 기본값이에요.</p>
         </Section>
+      ) : staff ? (
+        <p className="sub" id="ratio-sheet-default-none">시트 기본값이 아직 없어요. 작업 서버에도 정책 파일이 없어요.</p>
       ) : null}
 
       {staff ? (
