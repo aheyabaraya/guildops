@@ -4,6 +4,7 @@
 
 ## 있는 것
 
+- 2026-11-28 갈래 A 녹화·시트 기준 비교(브랜치 feat/v3-a-recording): 분배 결과 칸 시트=저장=엔진 전부 같음, API 키 없을 때 모델 실패 처리. `wiki/findings.md`, `CHANGELOG.md` 같은 날 절. 길드 × 콘텐츠 비율 비교와 합성 비율 사례(`examples/ax-agent/ratio_cases/`)도 같은 브랜치.
 - 갈래 A(`feat/v3-a-langgraph`, D83·D85): `product/bin/ax-pipeline run`이 아홉 노드를 LangGraph 한 번으로 돈다. 세 실제 워크북이 수동 확정과 같은 확정 해시. 오류 목록 줄 `ingest_issues`(값·이름 없음). Anthropic API 실행기(`--model api`)와 보내기 전 허용 어휘 관문. 에이전트 검토 모델, 재업로드·서비스 입력 우선, 다른 양식 13종, 작업 서버 뼈대(`product/bin/ax-pipeline serve`). D86–D90 반영: 원문 전송, 묶음 셋·병렬, 자동 2회, 운영 안내서. D91: 칸째 적재를 없애고 서비스 계획(쓰는 것만, 증명 뒤 저장), 외부 값 고정, 없는 탭 참조 AI 처리, 엔진 INDIRECT·OFFSET·이름 범위. 테스트 `product/bin/ax-pipeline test`. 2026-11-28 `main` 합침(A16)·병합(#21)과 로컬 작업 서버 시험(A17) 끝. 모델 캐시는 새 열쇠로 이어 `--model cache` 세 길드 확정. 2026-11-28 실제 모델 새 호출(A18): 세 길드 `confirmed`·입력 206·75,963·8,639(D91과 같음), 모델 컨텍스트 목록 `ax-agent/jobserver/context_manifest.json`. A19: 모델 호출 전부 실패 → `needs_review`와 분류 단계 재실행(`POST /jobs/{id}/rerun-classify`), 로드나인 저장 입력 75,963 → 12,262(증명 차이 0), 발표 자료 `goals/streams/A-ax-agent-flow-deck.html`. A20: 히트2 분류 흔들림(날짜 탭 11개 = 지난 판매 기록) 조사와 노드 팩 판단 기준 초안, 33개 항목 6/6 원본 보기. A21: `run.json`에 `origin`·`job_id`·`rerun_of`, 멈춘 실행도 오류 줄·운영 안내서 파일을 씀. A22: 서비스 기준 분류와 길드 분배 정책 제안(`distribution_policy`, 총무 비율 조절 경로), 합성 시트 화면 캡처. A23: 수식 안 숫자 lift, SQL 030 작업 서버 DB 업로드 읽기, 같은 모양 탭 사후 검사.
 - 2026-11-28 분배 비율(브랜치 feat/v3-b-ratio, A 계약 v0.1): 비율 탭, 029b 판·승인, 스크린샷 goals/streams/screens. 작업 서버 반영은 서버 연결 뒤.
 - 2026-11-28 갈래 B 2차(B6-1~3, B1b 핵심, 포스트그레스 B3/B5): `CHANGELOG.md` 같은 날 절. 경매 사진 화면과 B1b 얼굴 연결은 남았다.

@@ -275,6 +275,17 @@ class JobServerTest(unittest.TestCase):
         ok = self.client.post("/policy/apply", headers=self.headers, json={"guild": "synth-rate", "ratios": [{"key": keys[0], "pct": 250}], "actor": "operator-1"})
         self.assertEqual((ok.status_code, ok.json()["verify_pass"]), (200, True))
 
+    def test_model_cache_and_review_store_can_be_pointed_elsewhere_by_environment(self):
+        import os
+        from unittest import mock
+
+        from jobserver.app import settings_from_env
+
+        env = {"GUILDOPS_JOB_TOKEN": "t", "GUILDOPS_PIPELINE_MODEL_CACHE": str(self.dir / "mc"), "GUILDOPS_PIPELINE_REVIEW_STORE": str(self.dir / "rs")}
+        with mock.patch.dict(os.environ, env):
+            got = settings_from_env()
+        self.assertEqual((got.model_cache_dir, got.review_store), (self.dir / "mc", self.dir / "rs"))
+
     def test_bad_game_and_bad_guild_are_refused(self):
         bad_game = self.client.post("/jobs", headers=self.headers, json={"guild": "g", "game": "other", "workbook_ref": "a.xlsx", "actor": "a"})
         self.assertEqual(bad_game.status_code, 400)

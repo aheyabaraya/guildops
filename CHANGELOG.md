@@ -28,6 +28,16 @@
 - 로컬 Postgres(scratch 54333, `guildops_v07`): ratio·binding·images 원격 테스트 17개 통과. 얼굴을 Postgres로 띄운 화면 비교는 하지 않았다.
 - 아직 안 한 것: 작업 서버 `GET /policy/{guild}`(시트 기본값) 연결, 실제 작업 서버에 대한 `POST /policy/apply` 종단 시험(로컬 서버는 연결만 확인: 상태·토큰·404 no_policy), 로컬 Postgres 패리티 실행, 연결 화면 스크린샷.
 
+## 2026-11-28 — 갈래 A 녹화와 시트 기준 비교 (브랜치 feat/v3-a-recording)
+
+- 합성 화면·작업 서버 녹화 여섯 개(접수 에이전트, 분배 비율·lift, 보상 초안 승인·반려, 경매, 모델 실패 뒤 다시 분류)를 로컬 `var/review/recordings/`에 만들었다(저장소 밖, README 포함). 합성 데이터만.
+- 시트 기준 비교(합성 + 실제 세 시트 로컬 복사본): 분배 결과 칸 전부 시트·저장·엔진이 같고(12·190·393·1438), 가중치·lift 비율을 바꾼 뒤도 독립 계산과 같다. `wiki/findings.md`(개수만).
+- 고친 것 하나: API 키가 없으면(`ANTHROPIC_API_KEY` 없음) 파이프라인이 크래시(`worker_exception`)하던 것을 모델 실패(`no_credentials`)로 두어 사람 검토로 보낸다. 작업 서버의 모델 캐시·검토 저장소 위치를 환경(`GUILDOPS_PIPELINE_MODEL_CACHE`, `GUILDOPS_PIPELINE_REVIEW_STORE`)으로 정한다. `example-run`의 분배 계산 시트에 수식 안 숫자 열을 더해 lift를 보일 수 있게 했다.
+- 테스트: ax-pipeline 89 + 16. 기존 단언은 바꾸지 않았다.
+- 길드 × 콘텐츠 비율 비교(`wiki/findings.md`): 콘텐츠(탭 묶음)마다 모두 시트와 같고, 길드끼리 섞이지 않고(세 길드 복사본 해시), 한 길드 안에서 바꾼 칸이 있는 탭만 바뀐다. 플랫폼 SQL 비율(034)이 닿는 범위는 전투력·참여 두 가중치뿐이다.
+- 합성 비율 사례 `ax-agent/pipeline/ratio_cases.py`·`examples/ax-agent/ratio_cases/ratio_cases.json`: 제우스형·히트2형·로드나인형 세 모양에서 비율을 바꿨을 때 결과 칸의 정답(엔진, 독립 재계산과 같음을 만들 때 확인). 시험 `test_ratio_cases.py` 5개.
+- 보류: `record_layout.json` 만들기(min, 나중에). 세션 노트에 알게 된 것을 적었다.
+
 ## 2026-11-28 — 분배 비율 (B ratio, 브랜치 feat/v3-b-ratio)
 
 - 길드관리 `분배 비율` 탭: A의 `distribution-policy` 계약(v0.1 제안)의 비율 칸을 보인다. 총무는 조정 초안(합 100, 조정 가능 칸만), 다른 승인자는 승인(작업 서버 반영 뒤에만 기록), 구성원은 승인된 판과 근거만.
