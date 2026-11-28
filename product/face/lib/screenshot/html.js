@@ -12,11 +12,13 @@ function options(values, selected) {
 
 // 선택 값은 명단 id다. 동명이인도 총무가 고를 수 있다.
 function rosterOptions(roster, selectedId) {
-  const items = [`<option value="">누구인지 몰라요</option>`];
+  const items = [`<option value="">고르지 않아요(읽은 이름으로 정확히 맞는 한 명만)</option>`];
   for (const row of roster || []) {
     const pick = row.id && String(row.id) === String(selectedId || "") ? " selected" : "";
     items.push(`<option value="${escapeHtml(row.id)}"${pick}>${escapeHtml(row.name)}</option>`);
   }
+  // 정확히 맞는 줄도 총무가 이 칸으로 미확정을 고를 수 있다.
+  items.push(`<option value="__unresolved__"${selectedId === "__unresolved__" ? " selected" : ""}>모름(미확정)</option>`);
   return items.join("");
 }
 
