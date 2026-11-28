@@ -22,6 +22,9 @@ export function RatioPanel({ guild, role, ratio, budget }) {
   const now = approved ? amountsByRatio(preview || "0", approved.ratios) : null;
   const next = draft ? amountsByRatio(preview || "0", draft.ratios) : null;
   const conflicts = approved?.text_conflicts?.length || 0;
+  // A's sheet default (the first sheet-origin version) is the first value of the adjustment form.
+  const sheet = ratio?.sheet_default || null;
+  const sheetPct = (key) => sheet?.ratios?.find((row) => row.key === key)?.pct;
   return (
     <div className="ratio-panel" id="ratio-panel">
       <Section title="지금 적용 중인 비율" id="ratio-current" meta={seen ? `버전 ${seen.version}` : ""}>
@@ -71,6 +74,25 @@ export function RatioPanel({ guild, role, ratio, budget }) {
         </Section>
       ) : null}
 
+      {staff && sheet ? (
+        <Section title="시트 기본값" id="ratio-sheet-default" meta={`버전 ${sheet.version}`}>
+          <DataTable
+            id="ratio-sheet-default-table"
+            columns={[
+              { key: "label", label: "비율" },
+              { key: "pct", label: "퍼센트", align: "end", render: (row) => pctText(row.pct) },
+              { key: "where", label: "입력 칸" },
+            ]}
+            rows={sheet.ratios.map((row) => ({
+              label: nameOf(row),
+              pct: row.pct,
+              where: row.source ? `탭 ${row.source.tab_index} · ${row.source.cell}` : "—",
+            }))}
+          />
+          <p className="sub">조정 초안의 첫 값은 이 시트 기본값이에요.</p>
+        </Section>
+      ) : null}
+
       {staff ? (
         <Section title="검토 중인 초안" id="ratio-draft" meta={draft ? `버전 ${draft.version}` : ""}>
           {draft ? (
@@ -114,7 +136,7 @@ export function RatioPanel({ guild, role, ratio, budget }) {
             {approved.ratios.map((row) =>
               row.adjustable ? (
                 <Field key={row.key} label={`${nameOf(row)} (%)`}>
-                  <input type="number" name={`pct_${row.key}`} min="0" max="100" step="1" defaultValue={row.pct ?? 0} />
+                  <input type="number" name={`pct_${row.key}`} min="0" max="100" step="1" defaultValue={sheetPct(row.key) ?? row.pct ?? 0} />
                 </Field>
               ) : (
                 <p key={row.key} className="sub">

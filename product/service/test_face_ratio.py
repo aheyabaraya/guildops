@@ -43,6 +43,18 @@ class FaceRatioTest(NextFaceTest):
             self.assertNotIn(part, member)
         self.assertNotIn("탭 1 · B2", member, "a member never sees the source cell")
 
+    def test_sheet_default_is_for_staff_and_is_the_first_value_of_the_form(self):
+        staff = self.get("/g/g-zeus?role=operator&area=guild&tab=ratio")
+        self.assertIn('id="ratio-sheet-default"', staff)
+        self.assertIn('id="ratio-sheet-default-table"', staff)
+        # The adjustment form starts from the sheet default (50 / 50), not from a blank.
+        import re
+        tag = re.search(r'<input[^>]*name="pct_w1"[^>]*>', staff)
+        self.assertIsNotNone(tag)
+        self.assertIn('value="50"', tag.group(0))
+        member = self.get("/g/g-zeus?role=member&area=guild&tab=ratio")
+        self.assertNotIn('id="ratio-sheet-default"', member)
+
     def test_propose_then_a_different_approver_applies_the_adjustment(self):
         code, _ = self.post_status("/g/g-zeus/ratio", {"role": "operator", "action": "propose", "pct_w1": "60", "pct_w2": "40", "note": "합성 메모"})
         self.assertEqual(code, 200)

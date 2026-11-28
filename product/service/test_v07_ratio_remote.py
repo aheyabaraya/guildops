@@ -97,6 +97,34 @@ class V07RatioRemoteTest(unittest.TestCase):
         )
         self.assertEqual(rows[-1]["probe"], "ok")
 
+    def test_a_fixed_row_with_a_pct_is_not_counted_in_the_sum(self):
+        rows = _scenario(
+            _seed()
+            + "update guildops_v07.distribution_policy_versions set ratios = jsonb_set(ratios, '{2,pct}', '10') where guild_id = 'bbbbbbbb-0001-4000-8000-000000000001';\n"
+            + _as(OPERATOR)
+            + "select guildops_v07.propose_distribution_version('g-zeus', '" + OPERATOR + "', '', '[{\"key\":\"w1\",\"pct\":60},{\"key\":\"w2\",\"pct\":40}]'::jsonb);\n"
+        )
+        self.assertEqual(rows[-1]["probe"], "ok")
+
+    def test_a_member_cannot_approve_and_the_sheet_default_is_for_staff(self):
+        rows = _scenario(
+            _seed()
+            + _as(OPERATOR)
+            + f"select guildops_v07.propose_distribution_version('g-zeus', '{OPERATOR}', '', '[{{\"key\":\"w1\",\"pct\":60}},{{\"key\":\"w2\",\"pct\":40}}]'::jsonb);\n"
+            + "reset role;\n"
+            + "create temp table d2 on commit drop as select id from guildops_v07.distribution_policy_versions where guild_id = 'bbbbbbbb-0001-4000-8000-000000000001' and status = 'draft';\n"
+            + "grant select on d2 to guildops_app;\n"
+            + _as(MEMBER)
+            + _expect("not_approver", "perform guildops_v07.approve_distribution_version('g-zeus', '" + MEMBER + "', (select id from d2))")
+            + _as(OPERATOR)
+            + "do $$ declare v jsonb; begin v := guildops_v07.distribution_policy_read('g-zeus', '" + OPERATOR + "'); "
+            + "if (v -> 'sheet_default' ->> 'version')::int <> 1 then raise exception 'sheet_default_missing'; end if; end $$;\n"
+            + _as(MEMBER)
+            + "do $$ declare v jsonb; begin v := guildops_v07.distribution_policy_read('g-zeus', '" + MEMBER + "'); "
+            + "if v -> 'sheet_default' <> 'null'::jsonb then raise exception 'member_sees_sheet_default'; end if; end $$;\n"
+        )
+        self.assertEqual(rows[-1]["probe"], "ok")
+
     def test_a_member_reads_no_source_cells_and_no_draft_or_history(self):
         rows = _scenario(
             _seed()

@@ -5,7 +5,8 @@
 - 길드관리 `분배 비율` 탭: A의 `distribution-policy` 계약(v0.1 제안)의 비율 칸을 보인다. 총무는 조정 초안(합 100, 조정 가능 칸만), 다른 승인자는 승인(작업 서버 반영 뒤에만 기록), 구성원은 승인된 판과 근거만.
 - 029b: `distribution_policy_versions`(판·승인·이력, 작성자와 승인자 분리), `propose_distribution_version`, `approve_distribution_version`, `distribution_policy_read`(구성원에게 출처 칸·초안·이력 없음).
 - 금액 미리 보기: 칸마다 금액 × 퍼센트 ÷ 100, 나머지는 길드 잔여.
-- 스크린샷: `goals/streams/screens/B-*.png`(합성 픽스처만): 접수, 작업 패널, 비율 조정·초안·승인·구성원 보기(데스크톱과 375px).
+- 시트 기본값: 첫 시트 판의 비율을 총무에게 보이고 조정 초안의 첫 값으로 쓴다. 합계 오류(99%)는 모달로 거절된다.
+- 스크린샷: `goals/streams/screens/B-*.png`(합성 픽스처만): (a) 접수, (b) 작업 패널, (c) 시트 기본값·조정 중·합계 오류 모달·승인 대기·승인자 화면, (d) 구성원 승인 판. 데스크톱과 375px.
 - 테스트: test_v07_ratio_remote 3, lib/ratio/shares.test.mjs 4, lib/data/ratio.test.mjs 6, test_face_ratio 6. JS 211 전체.
 - 바꾼 기존 단언: 없음. 승인 전 서버 미설정 상태는 503 문장으로 막는다.
 - 문서: REQUIREMENTS R87–R90, FUNCTIONAL_SPEC, ARCHITECTURE, NEXT, STATUS, wiki.

@@ -198,6 +198,10 @@ begin
         select jsonb_build_object('id', d.id, 'version', d.version, 'note', d.note,
           'created_by_me', d.created_by = p_actor, 'ratios', d.ratios)
         from distribution_policy_versions d where d.guild_id = v_guild and d.status = 'draft') end,
+    'sheet_default', case when v_role in ('operator', 'approver') then (
+        select jsonb_build_object('version', d.version, 'ratios', d.ratios)
+        from distribution_policy_versions d where d.guild_id = v_guild and d.origin = 'sheet'
+        order by d.version limit 1) end,
     'history', case when v_role in ('operator', 'approver') then coalesce((
         select jsonb_agg(jsonb_build_object('version', d.version, 'method', d.method, 'origin', d.origin, 'status', d.status)
                          order by d.version desc)

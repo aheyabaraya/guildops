@@ -62,3 +62,14 @@ test("an approval supersedes the old version and keeps it in history", async () 
   const staff = await store.distributionPolicyRead({ guildId: "g-zeus", userId: OP });
   assert.deepEqual(staff.history.map((row) => row.status), ["approved", "superseded"]);
 });
+
+test("a member cannot approve, and the sheet default reaches staff only", async () => {
+  const store = createFixtureStore();
+  const { id } = await store.proposeDistributionVersion({ guildId: "g-zeus", actorId: OP, note: "", ratios: LOWER });
+  await assert.rejects(store.approveDistributionVersion({ guildId: "g-zeus", actorId: MEM, policyId: id }), { code: "not_approver" });
+  const staff = await store.distributionPolicyRead({ guildId: "g-zeus", userId: OP });
+  assert.equal(staff.sheet_default.version, 1);
+  assert.equal(staff.sheet_default.ratios.find((r) => r.key === "w1").pct, 50);
+  const member = await store.distributionPolicyRead({ guildId: "g-zeus", userId: MEM });
+  assert.equal(member.sheet_default, null);
+});

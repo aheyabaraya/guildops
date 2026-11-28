@@ -84,7 +84,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (338개 이름)
+## 테스트 목록 (340개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -191,13 +191,14 @@
 
 </details>
 
-<details><summary><code>product/service/test_face_ratio.py</code> · 6</summary>
+<details><summary><code>product/service/test_face_ratio.py</code> · 7</summary>
 
 - test_budget_preview_shows_each_ratio_and_the_residue_for_staff
 - test_member_cannot_propose_or_approve
 - test_operator_sum_of_99_percent_is_refused_with_the_sum
 - test_operator_cannot_approve
 - test_ratio_tab_is_on_the_guild_area_with_the_right_parts_for_each_role
+- test_sheet_default_is_for_staff_and_is_the_first_value_of_the_form
 - test_propose_then_a_different_approver_applies_the_adjustment
 
 </details>
@@ -397,7 +398,7 @@
 
 </details>
 
-<details><summary><code>product/face/lib/data/ratio.test.mjs</code> · 6</summary>
+<details><summary><code>product/face/lib/data/ratio.test.mjs</code> · 7</summary>
 
 - the seeded synthetic version is approved, with w1 and w2 at 50 and one formula literal
 - only the operator proposes; a member is refused
@@ -405,6 +406,7 @@
 - one draft at a time; the approved version changes only after a different approver approves
 - members read the approved version without source cells; staff see sources, the draft and history
 - an approval supersedes the old version and keeps it in history
+- a member cannot approve, and the sheet default reaches staff only
 
 </details>
 
