@@ -12,11 +12,13 @@ function options(values, selected) {
 
 // 선택 값은 명단 id다. 동명이인도 총무가 고를 수 있다.
 function rosterOptions(roster, selectedId) {
-  const items = [`<option value="">누구인지 몰라요</option>`];
+  const items = [`<option value="">고르지 않아요(읽은 이름으로 정확히 맞는 한 명만)</option>`];
   for (const row of roster || []) {
     const pick = row.id && String(row.id) === String(selectedId || "") ? " selected" : "";
     items.push(`<option value="${escapeHtml(row.id)}"${pick}>${escapeHtml(row.name)}</option>`);
   }
+  // 정확히 맞는 줄도 총무가 이 칸으로 미확정을 고를 수 있다.
+  items.push(`<option value="__unresolved__"${selectedId === "__unresolved__" ? " selected" : ""}>모름(미확정)</option>`);
   return items.join("");
 }
 
@@ -41,8 +43,18 @@ export function confirmationPage({
   powers,
   period,
   message,
+  images = [],
 }) {
   const grades = gradeNames(profile);
+  // UI-16: the read photos are shown to the operator only, from the authenticated image route.
+  const thumbs = (images || [])
+    .map(
+      (image) => `<figure class="read-photo">
+      <img src="/g/${escapeHtml(guild)}/images/${escapeHtml(image.id)}" alt="읽은 사진" loading="lazy" width="160">
+      <figcaption class="dim">24시간 뒤 사라져요</figcaption>
+    </figure>`,
+    )
+    .join("");
   const categories = categoryNames(profile);
   const action = `/g/${escapeHtml(guild)}/screenshot/confirm`;
   const title = kind === "combat_power" ? "전투력 줄 확인" : kind === "loot" ? "아이템 줄 확인" : "참여 줄 확인";
@@ -143,6 +155,7 @@ export function confirmationPage({
         <option value="custom">기타 %</option>
       </select>
     </label>` : ""}
+    ${thumbs}
     ${body || "<p>읽은 줄이 없어요. 손으로 적을 수 있어요.</p>"}
     <button class="btn" type="submit">이 줄을 확인해요</button>
   </form>

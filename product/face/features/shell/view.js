@@ -27,6 +27,9 @@ import { PostConfirm, TasksArea } from "../tasks/view";
 import { AreaNav, extraGroupLabel, extrasForRole } from "./AreaNav";
 import { InviteForm } from "./InviteForm";
 import { PeriodNav } from "./PeriodNav";
+import { BoundSheets } from "./BoundSheets";
+import { JobsPanel } from "../intake/JobsPanel";
+import { screenKey } from "../../lib/binding/blocks.js";
 
 export { InviteForm };
 
@@ -137,7 +140,7 @@ function EmptyGuild() {
 
 function WorkBody({ guild, role, game, view, state, data, frame, extras, emptyFrame, people, noticeCode, auctionFailed }) {
   if (view.area === "guild") {
-    return <GuildArea guild={guild} role={role} state={state} data={data} tab={view.tab} people={people} />;
+    return <GuildArea guild={guild} role={role} state={state} data={data} tab={view.tab} people={people} ratio={extras?.ratio} budget={extras?.budget} />;
   }
   if (view.area === "bank") {
     return <BankArea guild={guild} role={role} game={game} state={state} data={data} tab={view.tab} frame={frame} />;
@@ -160,6 +163,12 @@ function WorkBody({ guild, role, game, view, state, data, frame, extras, emptyFr
   return <HomeArea guild={guild} state={state} data={data} emptyFrame={emptyFrame} />;
 }
 
+// Which CSV a screen offers (B5). Staff and members both get the link; the server limits the rows.
+function exportKindFor(view) {
+  const key = screenKey(view);
+  return { "guild/raids": "participation", "bank/split": "splits", "bank/ledger": "ledger", "bank/personal": "balances" }[key] || "";
+}
+
 export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
   const role = payload?.role || one(query.role);
   const notice = noticeText(one(query.notice), one(query.loaded), one(query.records));
@@ -169,7 +178,9 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
   if (!ROLES.includes(role)) return <RolePick guild={guild} />;
 
   const live = Boolean(frame && frame.ok);
-  if (!live && guild !== ZEUS && guild !== DEMO) return <EmptyGuild />;
+  // A guild with confirmed sheet results (B3) has a real page even without the LIVE frame.
+  const hasBound = Boolean(extras?.bound?.blocks?.length) || Boolean(extras?.ratio);
+  if (!live && !hasBound && guild !== ZEUS && guild !== DEMO) return <EmptyGuild />;
 
   const state = linkState(role, view, query);
   let data = payload.data;
@@ -226,6 +237,19 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
             noticeCode={one(query.notice)}
             auctionFailed={one(query.auction_failed)}
           />
+          {extras?.jobs !== undefined && view.area === "intake" && (role === "operator" || role === "approver") ? (
+            <JobsPanel guild={guild} role={role} job={extras.jobs} rerunEnabled={Boolean(extras.rerunEnabled)} />
+          ) : null}
+          {exportKindFor(view) ? (
+            <p className="export-row">
+              <a className="export-link" href={`/g/${guild}/export?kind=${exportKindFor(view)}&period=${one(query.period) || "7d"}`} download>
+                CSV 내려받기
+              </a>
+            </p>
+          ) : null}
+          {extras?.bound ? (
+            <BoundSheets blocks={extras.bound.blocks} sourceOnly={extras.bound.sourceOnly} screen={screenKey(view)} />
+          ) : null}
           {role === "operator" ? <InviteForm guild={guild} role={role} isAdmin={Boolean(extras?.isAdmin)} /> : null}
         </main>
       </div>

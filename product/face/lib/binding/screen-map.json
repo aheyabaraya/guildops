@@ -1,0 +1,45 @@
+{
+  "kind": "binding_screen_map",
+  "schema_version": 1,
+  "note": "Shared by Python (product/service/binding_view.py) and the face (lib/binding/blocks.js). A slot or feature not listed here is not drawn; it is counted as unplaced.",
+  "slots": {
+    "home": "home",
+    "guild.roster": "guild/roster",
+    "guild.participation": "guild/raids",
+    "guild.contribution": "guild/contribution",
+    "guild.source": "guild/source",
+    "bank.settlements": "bank/split",
+    "bank.guild_balance": "bank/ledger",
+    "bank.personal": "bank/personal",
+    "bank.withdrawals": "bank/support",
+    "memo": "memo",
+    "staff.raid": "guild/raids",
+    "bank.check": "bank/checks",
+    "bank.storage": "bank/warehouse",
+    "staff.bids": "bid",
+    "staff.tasks": "tasks"
+  },
+  "features": {
+    "distribution": "bank/split",
+    "siege_distribution": "bank/split",
+    "tax": "bank/split",
+    "grade_table": "bank/split",
+    "points": "guild/contribution",
+    "bank_ledger": "bank/ledger",
+    "personal_bank": "bank/personal",
+    "attendance": "guild/raids",
+    "combat_power": "guild/roster",
+    "roster": "guild/roster",
+    "item_price": "bid",
+    "auction": "bid"
+  },
+  "staff_only_slots": [
+    "staff.raid"
+  ],
+  "member_parts": [
+    "result"
+  ],
+  "reference_parts": [
+    "reference"
+  ]
+}
