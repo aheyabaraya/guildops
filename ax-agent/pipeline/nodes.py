@@ -746,6 +746,27 @@ def handoff(state: PipelineState) -> dict:
     return {"artifacts": artifacts, "issues": rows, "status": status}
 
 
+def failure_files(state: dict) -> dict:
+    """A run that stopped before `handoff` still gets ingest_issues.json and operator_guide.json (status failed),
+    so the platform reads one place for every outcome. Skipped when the guild id is not a safe folder name."""
+    guild = state.get("guild") or ""
+    if not guild or "/" in guild or "\\" in guild or guild in {".", ".."} or len(guild) > 80:
+        return {}
+    run_dir = Path(state.get("run_dir") or _guild_dir(state) / "runs" / state["run_id"])
+    run_dir.mkdir(parents=True, exist_ok=True)
+    state = dict(state, run_dir=str(run_dir))
+    rows = list(state.get("issues") or [])
+    artifacts = dict(state.get("artifacts") or {})
+    try:
+        out = run_dir / "ingest_issues.json"
+        digest = _write_json(out, {"issues": rows, "kind": "ingest_issues", "schema_version": "1"})
+        artifacts["ingest_issues"] = {"path": str(out), "sha256": digest}
+        artifacts.update(_write_guide(state, "failed", rows))
+    except NodeStop:
+        pass  # the original failure stays the answer; the files are a convenience
+    return {"run_dir": str(run_dir), "artifacts": artifacts}
+
+
 def _guide_items(state: PipelineState) -> list[dict]:
     artifacts = state.get("artifacts") or {}
     if "confirmed_binding" in artifacts and Path(artifacts["confirmed_binding"]["path"]).is_file():

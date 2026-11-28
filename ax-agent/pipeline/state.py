@@ -15,6 +15,9 @@ class PipelineState(TypedDict, total=False):
     model: str  # none | cache | api | local
     model_profile: str  # haiku | sonnet-high | opus-low (pipeline/models.py PROFILES)
     fresh_classify: bool  # a person's re-run of the model classification: no cached answer is read
+    origin: str  # job | cli
+    job_id: str  # work-server job that started this run (empty for a direct call)
+    rerun_of: str  # job a person re-ran the model step of
     work_dir: str
     model_cache_dir: str
     review_store: str

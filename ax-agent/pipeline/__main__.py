@@ -63,6 +63,7 @@ def main(argv: list[str] | None = None) -> int:
     run_p.add_argument("--model-cache", default=str(DEFAULT_MODEL_CACHE))
     run_p.add_argument("--review-store", default=str(DEFAULT_REVIEW_STORE))
     run_p.add_argument("--fresh-classify", action="store_true", help="read no cached classification answer (a person's re-run)")
+    run_p.add_argument("--job-id", default="", help="tie this direct run to a work-server job id (default: none, origin cli)")
     run_p.add_argument("--json", action="store_true")
     run_p.add_argument("xlsx")
     rerun = sub.add_parser("rerun-classify", help="queue a fresh model classification for a job waiting for review, then run it")
@@ -135,6 +136,7 @@ def main(argv: list[str] | None = None) -> int:
             "model": args.model,
             "model_profile": args.profile,
             "fresh_classify": args.fresh_classify,
+            "job_id": args.job_id,
             "work_dir": args.work_dir,
             "model_cache_dir": args.model_cache,
             "review_store": args.review_store,

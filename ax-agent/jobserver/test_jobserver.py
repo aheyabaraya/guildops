@@ -81,6 +81,16 @@ class JobServerTest(unittest.TestCase):
         self.assertNotIn("workbook_ref", job)
         self.assertIsNone(process_next(self.store, self.settings))
 
+    def test_run_json_carries_the_job_id_the_platform_hangs_buttons_on(self):
+        import json
+
+        simple_book(self.uploads / "book.xlsx")
+        job_id = self.put("book.xlsx")
+        result = process_next(self.store, self.settings)
+        saved = json.loads((self.dir / "work" / "synth-guild" / "runs" / result["run_id"] / "run.json").read_text(encoding="utf-8"))
+        self.assertEqual((saved["origin"], saved["job_id"], saved["rerun_of"]), ("job", job_id, ""))
+        self.assertTrue((self.dir / "work" / "synth-guild" / "runs" / result["run_id"] / "operator_guide.json").is_file())
+
     def test_mismatch_job_keeps_issue_rows_without_values(self):
         write_xlsx(self.uploads / "wrong.xlsx", wrong_cache())
         job_id = self.put("wrong.xlsx")
@@ -173,7 +183,12 @@ class JobServerTest(unittest.TestCase):
         queued = self.client.get(f"/jobs/{body['job_id']}", headers=self.headers).json()
         self.assertTrue(queued["fresh_classify"])
         self.assertEqual(queued["rerun_of"], first)
-        self.assertEqual(process_next(self.store, self.settings)["status"], "confirmed")
+        rerun_result = process_next(self.store, self.settings)
+        self.assertEqual(rerun_result["status"], "confirmed")
+        import json as _json
+
+        saved = _json.loads((self.dir / "work" / "synth-guild" / "runs" / rerun_result["run_id"] / "run.json").read_text(encoding="utf-8"))
+        self.assertEqual((saved["job_id"], saved["rerun_of"]), (body["job_id"], first))
 
     def test_rerun_that_fails_again_lands_in_review_again_without_an_automatic_retry(self):
         self.api_settings()
