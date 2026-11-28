@@ -2087,3 +2087,11 @@ textarea {
 /* B5 CSV 내려받기 링크. 레이아웃은 그대로, 본문 아래 한 줄. */
 .export-row{margin:12px 0 0}
 .export-link{display:inline-flex;align-items:center;min-height:44px;color:var(--accent-ink);font-weight:650;text-decoration:none}
+
+/* 접수 작업 패널(B4). 카드 안쪽 여백과 목록 간격만 준다. 새 색은 없다. */
+.jobs-panel{margin-top:16px;padding:12px 16px}
+.jobs-panel .bound-head{margin-bottom:8px}
+.jobs-panel .jobs-gates,.jobs-panel .jobs-issues{margin:8px 0;padding-left:18px}
+.jobs-panel .jobs-issues li{margin-bottom:8px}
+.jobs-panel .jobs-guide{margin:0 0 8px}
+.jobs-panel form{margin-top:12px}

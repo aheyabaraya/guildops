@@ -14,6 +14,7 @@ import { loadBoundBlocks } from "../../../lib/binding/live";
 import { cleanBlock } from "../../../lib/binding/blocks.js";
 import { readSession } from "../../../lib/data/session.js";
 import { loadJobView } from "../../../lib/jobs/live";
+import { syntheticJob } from "../../../lib/jobs/synthetic";
 import { MAIN_AREAS, normalizePeriod, resolveView } from "../../../lib/query";
 
 export const dynamic = "force-dynamic";
@@ -83,7 +84,13 @@ export default async function GuildPage({ params, searchParams }) {
   }
   // B4: the newest intake run, staff only. The job server URL and token are never sent to the page.
   const staffRole = payload.role === "operator" || payload.role === "approver";
-  const jobs = process.env.GUILDOPS_FACE_LIVE === "1" && !process.env.VERCEL && staffRole ? loadJobView({ guild }) : null;
+  const synthJob = process.env.GUILDOPS_FACE_BACKEND === "fixture" && process.env.GUILDOPS_FACE_SYNTH_JOB === "1";
+  const jobs =
+    staffRole && synthJob
+      ? syntheticJob()
+      : process.env.GUILDOPS_FACE_LIVE === "1" && !process.env.VERCEL && staffRole
+        ? loadJobView({ guild })
+        : null;
   const rerunEnabled = Boolean(process.env.GUILDOPS_JOB_URL && process.env.GUILDOPS_JOB_TOKEN);
   return (
     <>
