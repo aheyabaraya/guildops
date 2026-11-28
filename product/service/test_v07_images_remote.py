@@ -102,5 +102,30 @@ class V07ImagesRemoteTest(unittest.TestCase):
         self.assertEqual(rows[-1]["probe"], "ok")
 
 
+    def test_loot_sale_category_and_quantity_persist_and_a_negative_sale_is_refused(self):
+        rows = _scenario(
+            "reset role;\n"
+            + f"insert into guildops_v07.events (id, guild_id, boss, happened_at) values ('{EVENT}', '{GUILD}', 'synthetic-boss', now());\n"
+            + f"insert into guildops_v07.loot_records (guild_id, event_id, item_name, status, sale_minor, category, quantity) values ('{GUILD}', '{EVENT}', 'synthetic-ring', 'unresolved', 120, 'synthetic-kind', 2);\n"
+            + "do $$ begin if (select sale_minor || '/' || category || '/' || quantity from guildops_v07.loot_records where item_name = 'synthetic-ring') <> '120/synthetic-kind/2' then raise exception 'loot_columns_lost'; end if; end $$;\n"
+            + _expect("loot_records_sale_minor_check", f"insert into guildops_v07.loot_records (guild_id, event_id, item_name, status, sale_minor) values ('{GUILD}', '{EVENT}', 'x', 'unresolved', -1)")
+            + _expect("loot_records_quantity_check", f"insert into guildops_v07.loot_records (guild_id, event_id, item_name, status, quantity) values ('{GUILD}', '{EVENT}', 'y', 'unresolved', 0)")
+        )
+        self.assertEqual(rows[-1]["probe"], "ok")
+
+
+    def test_memo_notes_carry_the_commit_date_and_a_source_label(self):
+        rows = _scenario(
+            "reset role;\n"
+            + f"insert into guildops_v07.sessions (user_id, token_hash, provider, expires_at, revoked_at) values ('{MEMBER}', sha256('synthetic-memo-token'::bytea), 'invite', now() + interval '1 day', null);\n"
+            + f"insert into guildops_v07.sheet_intakes (id, guild_id, workbook_hash, file_name, status, created_by, committed_at) values ('ffffffff-0009-4000-8000-000000000001', '{GUILD}', sha256('synthetic'::bytea), 'synthetic.xlsx', 'committed', '{OPERATOR}', timestamptz '2026-11-20 10:00:00+09');\n"
+            + f"insert into guildops_v07.sheet_tabs (guild_id, intake_id, tab_index, tab_name, area, proposed_area, cells, tab_hash) values ('{GUILD}', 'ffffffff-0009-4000-8000-000000000001', 1, 'synthetic-memo-tab', 'memo', 'memo', '[]'::jsonb, sha256('y'::bytea));\n"
+            + "set local role guildops_app;\n"
+            + "do $$ declare v jsonb; begin v := guildops_v07.face_read(sha256('synthetic-memo-token'::bytea), 'g-zeus', 'memo', null, '7d'); "
+            + "if not (v::text like '%\"date\": \"2026-11-20\"%' and v::text like '%시트 · synthetic-memo-tab%') then raise exception 'memo_date_or_source_missing'; end if; end $$;\n"
+        )
+        self.assertEqual(rows[-1]["probe"], "ok")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -111,7 +111,7 @@ export function bidsPostgresMethods(asUser) {
         let loot = [];
         if (role === "operator") {
           const lootRows = await tx`
-            select l.id, l.event_id, l.item_name, l.grade, l.status
+            select l.id, l.event_id, l.item_name, l.grade, l.status, l.sale_minor, l.category, l.quantity
             from guildops_v07.loot_records l
             where l.guild_id = guildops_v07.guild_uuid(${guildId})
               and not exists (
@@ -125,9 +125,9 @@ export function bidsPostgresMethods(asUser) {
             itemName: item.item_name,
             grade: item.grade || "",
             status: item.status || "",
-            category: "",
-            quantity: 1,
-            saleMinor: "",
+            category: item.category || "",
+            quantity: Number(item.quantity) || 1,
+            saleMinor: item.sale_minor == null ? "" : String(item.sale_minor),
             guildId,
           }));
         }
