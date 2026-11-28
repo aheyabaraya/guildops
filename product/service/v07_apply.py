@@ -39,6 +39,8 @@ APPLY_FILES = (
     V07_DIR / "023_content_kind.sql",
     V07_DIR / "024_roster_states.sql",
     V07_DIR / "025_personal_bank.sql",
+    V07_DIR / "026_calc_rules.sql",
+    V07_DIR / "027_ingest_jobs.sql",
 )
 
 
