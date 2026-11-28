@@ -428,6 +428,26 @@ class ModelRunnerTest(unittest.TestCase):
         client.beta = SimpleNamespace(messages=client.messages)
         return client
 
+    def test_a_missing_api_key_is_a_model_failure_for_a_person_not_a_crash(self):
+        error = TypeError('"Could not resolve authentication method. Expected one of api_key, auth_token, or credentials to be set."')
+        client = FakeClient()
+
+        def create(**kwargs):
+            raise error
+
+        client.messages = SimpleNamespace(create=create)
+        client.beta = SimpleNamespace(messages=client.messages)
+        models.CLIENT_OVERRIDE["client"] = client
+        result = run_pipeline(self.request(money_book(self.dir / "b.xlsx")))
+        self.assertEqual(result["status"], "needs_review", result.get("fail_code"))
+        self.assertIn("classification_failed", result["issue_summary"]["by_kind"])
+        self.assertIn("model_failed", result["issue_summary"]["by_kind"])
+        other = TypeError("some other bug")
+        client.messages = SimpleNamespace(create=lambda **kw: (_ for _ in ()).throw(other))
+        client.beta = SimpleNamespace(messages=client.messages)
+        with self.assertRaises(Exception):  # a TypeError that is not about credentials still surfaces
+            run_pipeline(self.request(money_book(self.dir / "c.xlsx"), guild="synth-guild-b"))
+
     def test_all_model_calls_failing_goes_to_a_person_even_if_rules_classify_everything(self):
         models.CLIENT_OVERRIDE["client"] = self.failing_client()
         result = run_pipeline(self.request(money_book(self.dir / "b.xlsx")))

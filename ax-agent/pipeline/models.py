@@ -235,6 +235,12 @@ class AnthropicJsonRunner:
         except anthropic.APIConnectionError as exc:
             self._log(ok=False, usage={}, latency_ms=_ms(started), error_kind="connection", model=self.model)
             raise ModelTriageError("runner", "connection") from exc
+        except TypeError as exc:
+            # the SDK reports a missing API key on the first request, not when the client is built
+            if "authentication" not in str(exc).lower():
+                raise
+            self._log(ok=False, usage={}, latency_ms=_ms(started), error_kind="no_credentials", model=self.model)
+            raise ModelTriageError("runner", "no_credentials") from exc
         usage = _usage_dict(getattr(response, "usage", None))
         model = str(getattr(response, "model", "") or self.model)
         stop = getattr(response, "stop_reason", None)
