@@ -85,7 +85,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (369개 이름)
+## 테스트 목록 (370개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -615,7 +615,7 @@
 
 </details>
 
-<details><summary><code>product/face/lib/record/engine-client.test.mjs</code> · 6</summary>
+<details><summary><code>product/face/lib/record/engine-client.test.mjs</code> · 7</summary>
 
 - no URL or token: no call is made and the engine is off
 - a 404 from the server (endpoint not there yet) is engine_missing, not an empty success
@@ -623,6 +623,7 @@
 - ok answer maps lines, totals, remainder, sum check, and the restore token
 - ok false is unresolved with the server's reasons; nothing is treated as a draft
 - restore posts the token and reports failure as not ok
+- the layout list maps groups and the default group; 404 is no_layout
 
 </details>
 

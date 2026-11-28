@@ -65,3 +65,42 @@ export async function callRecordRestore({ guild, restore, actor }, { env = proce
     return { ok: false, reason: "engine_unavailable" };
   }
 }
+
+// GET /records/layout/{guild} (A, 2026-11-29): the groups the screen chooses from. Ids (g1, g2…) follow the
+// sheet's tab and result-column order and can change on a re-run, so the screen reads this list every time.
+// Returns {status:'ok', defaultGroup, groups:[{id, shape, content, tabIndex, tab, rows, fields, hasTotal}]},
+// or {status:'no_layout'} (404), or {status:'engine_off' | 'engine_unavailable' | 'engine_failed'}.
+export async function readRecordLayout(guild, { env = process.env, fetchImpl = fetch } = {}) {
+  const base = engineBase(env);
+  const token = String(env.GUILDOPS_JOB_TOKEN || "");
+  if (!base || !token) return { status: "engine_off" };
+  let res;
+  try {
+    res = await fetchImpl(`${base}/records/layout/${encodeURIComponent(guild)}`, {
+      headers: { "x-job-token": token },
+      cache: "no-store",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch {
+    return { status: "engine_unavailable" };
+  }
+  if (res.status === 404) return { status: "no_layout" };
+  if (res.status !== 200) return { status: "engine_failed" };
+  let body;
+  try {
+    body = await res.json();
+  } catch {
+    return { status: "engine_failed" };
+  }
+  const groups = (Array.isArray(body?.groups) ? body.groups : []).map((g) => ({
+    id: String(g.id),
+    shape: String(g.shape || ""),
+    content: String(g.content || "other"),
+    tabIndex: Number(g.tab_index) || 0,
+    tab: String(g.tab || ""),
+    rows: Number(g.rows) || 0,
+    fields: Array.isArray(g.fields) ? g.fields.map(String) : [],
+    hasTotal: Boolean(g.has_total),
+  }));
+  return { status: "ok", defaultGroup: body?.default_group ?? null, groups };
+}

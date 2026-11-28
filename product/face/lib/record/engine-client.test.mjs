@@ -67,3 +67,27 @@ test("restore posts the token and reports failure as not ok", async () => {
   assert.equal((await callRecordRestore({ guild: "g", restore: [], actor: "u" }, { env: ENV, fetchImpl: bad.fetchImpl })).ok, false);
   assert.equal((await callRecordRestore({ guild: "g", restore: [], actor: "u" }, { env: {}, fetchImpl: bad.fetchImpl })).reason, "engine_off");
 });
+
+import { readRecordLayout } from "./engine-client.js";
+
+test("the layout list maps groups and the default group; 404 is no_layout", async () => {
+  const body = {
+    default_group: null,
+    groups: [
+      { id: "g1", shape: "rate_rows", content: "other", tab_index: 1, tab: "보스 가격", rows: 3, fields: ["value:합성품목1", "value:합성품목2"], has_total: false },
+      { id: "g2", shape: "rate_rows", content: "other", tab_index: 1, tab: "보스 가격", rows: 3, fields: ["value:합성품목1"], has_total: true },
+    ],
+  };
+  const { fetchImpl, calls } = stub(200, body);
+  const out = await readRecordLayout("g-hit", { env: ENV, fetchImpl });
+  assert.equal(out.status, "ok");
+  assert.equal(out.defaultGroup, null);
+  assert.equal(out.groups.length, 2);
+  assert.equal(out.groups[1].hasTotal, true);
+  assert.deepEqual(out.groups[0].fields, ["value:합성품목1", "value:합성품목2"]);
+  assert.equal(calls[0].url, "http://127.0.0.1:8790/records/layout/g-hit");
+  assert.equal(calls[0].init.headers["x-job-token"], "t");
+  const none = stub(404, {});
+  assert.equal((await readRecordLayout("g-hit", { env: ENV, fetchImpl: none.fetchImpl })).status, "no_layout");
+  assert.equal((await readRecordLayout("g-hit", { env: {}, fetchImpl })).status, "engine_off");
+});
