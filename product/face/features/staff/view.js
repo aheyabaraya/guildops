@@ -28,8 +28,9 @@ function raidProfile(game) {
   return loadGameProfile(slug);
 }
 
-function SplitPreviewBlock({ preview }) {
+function SplitPreviewBlock({ preview, roster }) {
   if (!preview) return null;
+  const nameOf = (id) => (roster || []).find((row) => String(row.id) === String(id))?.name || "";
   return (
     <EvidencePanel title="계산 결과" source="계산됨 · 승인 전">
       <div id="split-preview" className="split-preview">
@@ -38,7 +39,8 @@ function SplitPreviewBlock({ preview }) {
           .filter((line) => line.kind === "credit")
           .map((line, index) => (
             <div className="row" key={`${line.characterId || "row"}-${index}`}>
-              <span className="main">몫</span>
+              {/* 받는 사람 이름. 이름이 없으면 빈 칸 대신 확인 전이라고 쓴다. */}
+              <span className="main">{nameOf(line.characterId) || "확인 전 캐릭터"}</span>
               <span className="num">{line.amount}</span>
             </div>
           ))}
@@ -62,7 +64,7 @@ export function RaidArea({ guild, role, people, extras }) {
       {isResult ? (
         <>
           <StepIndicator steps={RAID_STEPS} current={3} />
-          <SplitPreviewBlock preview={preview} />
+          <SplitPreviewBlock preview={preview} roster={extras?.roster} />
           <p id="draft-note" className="draft-note">
             계산됨 · 승인 전. 은행에 넣지 않아요.
           </p>
