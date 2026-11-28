@@ -78,7 +78,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (260개 이름)
+## 테스트 목록 (282개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -150,6 +150,24 @@
 - test_roster_actions_are_operator_only
 - test_new_member_needs_operator_approval
 - test_manual_candidate_and_exact_name_guard
+
+</details>
+
+<details><summary><code>product/service/test_face_redirect.py</code> · 2</summary>
+
+- test_redirect_after_post_is_same_origin_path_not_localhost
+- test_refused_post_does_not_redirect_to_another_host
+
+</details>
+
+<details><summary><code>product/service/test_face_refusal.py</code> · 6</summary>
+
+- test_bid_refusal_names_the_rule_and_links_back_on_the_same_origin_path
+- test_bid_form_is_opted_into_the_refusal_modal
+- test_correction_form_has_a_visible_optional_reason_and_no_hidden_constant
+- test_correction_with_empty_reason_is_recorded_without_a_reason
+- test_correction_for_a_missing_result_shows_the_reason_in_the_refusal
+- test_withdrawal_reject_without_reason_names_the_gap_and_links_back
 
 </details>
 
@@ -441,6 +459,24 @@
 
 </details>
 
+<details><summary><code>product/face/lib/redirect.test.mjs</code> · 2</summary>
+
+- redirectFace answers with a same-origin path, never an absolute localhost URL
+- redirectFace drops empty params and keeps the role/area/notice query
+
+</details>
+
+<details><summary><code>product/face/lib/refusal.test.mjs</code> · 6</summary>
+
+- refusalMessage reads the sentence from a 403 denied page
+- refusalMessage reads a 400 bad-request page and decodes escaped text
+- a page without a refusal gives null, so the modal does not open
+- only 400 and 403 are refusals; a redirect or a server error is not
+- the no-JS back link stays on the same-origin path and the message is still first
+- bid rule codes map to a reason the member can act on, unknown codes keep the fallback
+
+</details>
+
 <details><summary><code>product/face/lib/roster-filter.test.mjs</code> · 3</summary>
 
 - public roster rows keep provided fields and drop extras
@@ -460,7 +496,7 @@
 
 </details>
 
-<details><summary><code>product/face/lib/screenshot/confirm.test.mjs</code> · 6</summary>
+<details><summary><code>product/face/lib/screenshot/confirm.test.mjs</code> · 12</summary>
 
 - rowsFromForm keeps row_kind and sale_minor
 - raid confirm makes one draft from participation and loot rows
@@ -468,6 +504,12 @@
 - legacy participation loot and combat_power confirm still write separately
 - raid confirm auto-opens one auction per graded item
 - raid confirm draft survives auction open failure
+- an exact roster name links the participation row to that character
+- a name that is not on the roster is not linked; it stays a new-member candidate
+- two roster members with the same name leave the row unresolved and are not proposed as new
+- a roster name that appears only in the read text (no name_guess) is never guessed
+- loot rows follow the same rule: exact and unique links, duplicate or missing stays unresolved
+- the form's explicit pick is a character id, so a duplicate name can still be resolved by the operator
 
 </details>
 

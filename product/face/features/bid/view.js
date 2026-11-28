@@ -38,7 +38,7 @@ export function BidView({ guild, role, state, auctions, loot, characterId }) {
             {pending.map((row) => (
               <li className={styles.listedRow} id={`listed-${row.id}`} key={row.id}>
                 <span>{`${row.itemName} · ${row.grade || "등급 없음"}`}</span>
-                <form method="post" action={`/g/${guild}/auctions`}>
+                <form data-refusal-form method="post" action={`/g/${guild}/auctions`}>
                   <input type="hidden" name="role" value={role} />
                   <input type="hidden" name="action" value="open" />
                   <input type="hidden" name="period" value={state.period || "7d"} />
@@ -60,7 +60,7 @@ export function BidView({ guild, role, state, auctions, loot, characterId }) {
       {operator ? (
         <details className={styles.fold} id="auction-open-manual">
           <summary>직접 아이템 적기</summary>
-          <form className={styles.card} id="auction-open" method="post" action={`/g/${guild}/auctions`}>
+          <form data-refusal-form className={styles.card} id="auction-open" method="post" action={`/g/${guild}/auctions`}>
             <input type="hidden" name="role" value={role} />
             <input type="hidden" name="action" value="open" />
             <input type="hidden" name="period" value={state.period || "7d"} />
@@ -142,6 +142,7 @@ export function BidView({ guild, role, state, auctions, loot, characterId }) {
                   <>
                     {mine ? <p className="sub">{`내 입찰 ${mine.min}–${mine.max}`}</p> : null}
                     <form
+                      data-refusal-form
                       id={auction.id === "a-open" || !auctions.some((row) => row.id === "a-open") ? "bid-form" : undefined}
                       method="post"
                       action={`/g/${guild}/bids`}
@@ -176,7 +177,7 @@ export function BidView({ guild, role, state, auctions, loot, characterId }) {
                       </div>
                     </form>
                     {mine ? (
-                      <form method="post" action={`/g/${guild}/bids`}>
+                      <form data-refusal-form method="post" action={`/g/${guild}/bids`}>
                         <input type="hidden" name="role" value={role} />
                         <input type="hidden" name="action" value="withdraw" />
                         <input type="hidden" name="auction_id" value={auction.id} />
@@ -223,7 +224,7 @@ export function BidView({ guild, role, state, auctions, loot, characterId }) {
                   <details className={styles.fold}>
                     <summary>마감·연장</summary>
                     <div className={styles.fold375}>
-                      <form
+                      <form data-refusal-form
                         id={auction.id === firstOpen?.id ? "auction-close" : undefined}
                         method="post"
                         action={`/g/${guild}/auctions`}
@@ -236,7 +237,7 @@ export function BidView({ guild, role, state, auctions, loot, characterId }) {
                           마감해요
                         </button>
                       </form>
-                      <form method="post" action={`/g/${guild}/auctions`}>
+                      <form data-refusal-form method="post" action={`/g/${guild}/auctions`}>
                         <input type="hidden" name="role" value={role} />
                         <input type="hidden" name="action" value="extend" />
                         <input type="hidden" name="auction_id" value={auction.id} />
@@ -253,11 +254,14 @@ export function BidView({ guild, role, state, auctions, loot, characterId }) {
                   ? auction.results
                       .filter((row) => !row.cancelled)
                       .map((row) => (
-                        <form key={`cancel-${row.id}`} method="post" action={`/g/${guild}/auctions`}>
+                        <form data-refusal-form key={`cancel-${row.id}`} method="post" action={`/g/${guild}/auctions`}>
                           <input type="hidden" name="role" value={role} />
                           <input type="hidden" name="action" value="cancel" />
                           <input type="hidden" name="result_id" value={row.id} />
-                          <input type="hidden" name="reason" value="synthetic-cancel" />
+                          <label>
+                            사유 (선택)
+                            <input type="text" name="reason" maxLength={200} placeholder="비워 둬도 돼요" />
+                          </label>
                           <input type="hidden" name="period" value={state.period || "7d"} />
                           <button className="btn" type="submit">
                             낙찰을 정정해요

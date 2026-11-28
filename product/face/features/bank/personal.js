@@ -79,7 +79,7 @@ export async function PersonalBank({ guild, role, state, live }) {
             empty="내역이 아직 없어요."
           />
           {readOnly ? null : (
-            <form method="post" action={`/g/${guild}/withdrawals`} id="withdraw-form" className="card withdraw-form">
+            <form data-refusal-form method="post" action={`/g/${guild}/withdrawals`} id="withdraw-form" className="card withdraw-form">
               <input type="hidden" name="role" value={role} />
               <input type="hidden" name="action" value="request" />
               <input type="hidden" name="period" value={state.period || "7d"} />
@@ -114,7 +114,7 @@ export async function PersonalBank({ guild, role, state, live }) {
                     </span>
                     {row.status === "rejected" && row.reason ? <span className="dim">{row.reason}</span> : null}
                     {row.status === "requested" && !readOnly ? (
-                      <form method="post" action={`/g/${guild}/withdrawals`}>
+                      <form data-refusal-form method="post" action={`/g/${guild}/withdrawals`}>
                         <input type="hidden" name="role" value={role} />
                         <input type="hidden" name="action" value="cancel" />
                         <input type="hidden" name="item_id" value={row.id} />

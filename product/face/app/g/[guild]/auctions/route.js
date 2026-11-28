@@ -1,5 +1,6 @@
 import { invalidateGuild } from "../../../../lib/cache";
 import { cookieValue, csrfRejected, deniedResponse, redirectFace, unauthorizedResponse } from "../../../../lib/http";
+import { refusalFor } from "../../../../lib/bids/refusal";
 import { resolveWriteAccess } from "../../../../lib/data/access";
 import { sameOrigin } from "../../../../lib/data/csrf";
 
@@ -56,7 +57,8 @@ export async function POST(request, context) {
     if (code === "not_operator" || String(code).includes("not_operator")) {
       return deniedResponse();
     }
-    return deniedResponse();
+    // 정정·마감·연장 규칙 거절은 403 상태를 그대로 두고, 사유를 모달에 보여 준다.
+    return deniedResponse(refusalFor(err, "이 작업은 처리하지 못했어요."), `/g/${guild}?area=bid`);
   }
   await invalidateGuild(guild);
   return redirectFace(request, guild, {
