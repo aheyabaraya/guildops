@@ -125,7 +125,20 @@ export function ratioFixtureMethods(state, bump) {
           const first = mine.filter((row) => row.origin === "sheet").sort((a, b) => a.version - b.version)[0];
           return first ? { version: first.version, ratios: first.ratios } : null;
         })() : null,
-        history: staff ? mine.map((row) => ({ version: row.version, method: row.method, origin: row.origin, status: row.status })).sort((a, b) => b.version - a.version) : null,
+        history: staff ? (() => {
+          const firstSheet = mine.filter((row) => row.origin === "sheet").reduce((min, row) => (min == null || row.version < min ? row.version : min), null);
+          return mine
+            .map((row) => ({
+              version: row.version,
+              method: row.method,
+              origin: row.origin,
+              status: row.status,
+              adjusted: firstSheet != null && row.version > firstSheet,
+              approved_by: row.approvedBy ? (state.users || []).find((u) => u.id === row.approvedBy)?.displayName || null : null,
+              approved_at: row.approvedAt || null,
+            }))
+            .sort((a, b) => b.version - a.version);
+        })() : null,
       };
     },
   };

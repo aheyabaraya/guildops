@@ -9,11 +9,18 @@ function nameOf(row) {
   return row.label || (row.pct == null ? "시트 공식 안의 숫자" : row.key);
 }
 
+const STATUS_LABEL = { draft: "검토 중", approved: "승인됨", superseded: "이전 판" };
+// A version after the first sheet version is an adjustment, even though its origin stays 시트.
+function basisOf(row) {
+  if (row.adjusted) return "조정됨";
+  return ORIGIN_LABEL[row.origin] || row.origin;
+}
+
 function pctText(pct) {
   return pct == null ? "—" : `${pct}%`;
 }
 
-export function RatioPanel({ guild, role, ratio, budget }) {
+export function RatioPanel({ guild, role, ratio, ratioResults, budget }) {
   const staff = role === "operator" || role === "approver";
   const seen = memberView(ratio);
   const approved = ratio?.approved || null;
@@ -24,10 +31,11 @@ export function RatioPanel({ guild, role, ratio, budget }) {
   const conflicts = approved?.text_conflicts?.length || 0;
   // A's sheet default (the first sheet-origin version) is the first value of the adjustment form.
   const sheet = ratio?.sheet_default || null;
+  const isAdjusted = Boolean(approved && sheet && approved.version > sheet.version);
   const sheetPct = (key) => sheet?.ratios?.find((row) => row.key === key)?.pct;
   return (
     <div className="ratio-panel" id="ratio-panel">
-      <Section title="지금 적용 중인 비율" id="ratio-current" meta={seen ? `버전 ${seen.version}` : ""}>
+      <Section title="지금 적용 중인 비율" id="ratio-current" meta={seen ? `버전 ${seen.version}${isAdjusted ? " · 조정됨" : ""}` : ""}>
         {seen ? (
           <>
             <p className="sub">
@@ -39,7 +47,9 @@ export function RatioPanel({ guild, role, ratio, budget }) {
               columns={[
                 { key: "label", label: "비율" },
                 { key: "pct", label: "퍼센트", align: "end", render: (row) => pctText(row.pct) },
-                { key: "adjustable", label: "조정", render: (row) => (row.adjustable ? "조정 가능" : "시트 기준 그대로") },
+                ...(staff
+                  ? [{ key: "adjustable", label: "조정", render: (row) => (row.adjustable ? "조정 가능" : "시트 기준 그대로") }]
+                  : []),
               ]}
               rows={seen.ratios.map((row) => ({ label: nameOf(row), pct: row.pct, adjustable: row.adjustable }))}
               empty="아직 비율이 없어요."
@@ -71,6 +81,24 @@ export function RatioPanel({ guild, role, ratio, budget }) {
           {conflicts > 0 ? (
             <p className="sub">시트 글과 입력 칸이 다른 곳이 {conflicts}군데 있어요. 입력 칸 값을 따랐어요.</p>
           ) : null}
+        </Section>
+      ) : null}
+
+      {!staff ? (
+        <Section title="내 분배 결과" id="ratio-results" meta="반영된 것만">
+          <DataTable
+            id="ratio-results-table"
+            columns={[
+              { key: "date", label: "날짜" },
+              { key: "content", label: "콘텐츠" },
+              { key: "method", label: "방식", render: (row) => METHOD_LABEL[row.method] || row.method },
+              { key: "amount", label: "내 몫", align: "end" },
+              { key: "basis", label: "근거", render: () => (approved ? `승인 판 ${approved.version} · ${basisOf({ origin: approved.origin, adjusted: isAdjusted })}` : "—") },
+            ]}
+            rows={(ratioResults || []).filter((row) => row.status === "반영됨")}
+            empty="반영된 분배 결과가 아직 없어요."
+          />
+          <p className="sub">내 몫은 승인된 비율과 정산 규칙으로 계산된 값이에요.</p>
         </Section>
       ) : null}
 
@@ -193,8 +221,9 @@ export function RatioPanel({ guild, role, ratio, budget }) {
             columns={[
               { key: "version", label: "버전", align: "end" },
               { key: "method", label: "방식", render: (row) => METHOD_LABEL[row.method] || row.method },
-              { key: "origin", label: "근거", render: (row) => ORIGIN_LABEL[row.origin] || row.origin },
-              { key: "status", label: "상태" },
+              { key: "basis", label: "근거", render: (row) => basisOf(row) },
+              { key: "approver", label: "승인", render: (row) => (row.approved_by ? `${row.approved_by} 승인` : "—") },
+              { key: "status", label: "상태", render: (row) => STATUS_LABEL[row.status] || row.status },
             ]}
             rows={ratio?.history || []}
             empty="아직 이력이 없어요."

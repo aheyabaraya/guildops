@@ -203,7 +203,11 @@ begin
         from distribution_policy_versions d where d.guild_id = v_guild and d.origin = 'sheet'
         order by d.version limit 1) end,
     'history', case when v_role in ('operator', 'approver') then coalesce((
-        select jsonb_agg(jsonb_build_object('version', d.version, 'method', d.method, 'origin', d.origin, 'status', d.status)
+        select jsonb_agg(jsonb_build_object('version', d.version, 'method', d.method, 'origin', d.origin, 'status', d.status,
+                           'adjusted', d.version > (select min(x.version) from distribution_policy_versions x
+                                                    where x.guild_id = v_guild and x.origin = 'sheet'),
+                           'approved_by', (select u.display_name from users u where u.id = d.approved_by),
+                           'approved_at', d.approved_at)
                          order by d.version desc)
         from distribution_policy_versions d where d.guild_id = v_guild), '[]'::jsonb) end);
   return v_out;

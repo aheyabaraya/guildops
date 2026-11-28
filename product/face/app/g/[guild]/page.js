@@ -94,11 +94,13 @@ export default async function GuildPage({ params, searchParams }) {
   const rerunEnabled = Boolean(process.env.GUILDOPS_JOB_URL && process.env.GUILDOPS_JOB_TOKEN);
   // Distribution ratios (B ratio): read only on the guild's ratio tab. Members get the approved version.
   let ratio = null;
+  let ratioResults = [];
   if (requested.area === "guild" && requested.tab === "ratio") {
     let who = await readSession(store, cookieValue);
     // Same rule as the access helper: the dev role hint works only where the dev override is on.
     if (!who && allowDevRoleOverride() && roleHint) who = await store.sessionForRole(guild, roleHint);
     ratio = who?.userId ? await store.distributionPolicyRead({ guildId: guild, userId: who.userId }) : null;
+    ratioResults = who?.userId && typeof store.exportRows === "function" ? await store.exportRows(guild, who.userId, "splits", "all") : [];
   }
   const budget = /^\d{1,12}$/.test(String(one(query.budget) || "")) ? one(query.budget) : "";
   return (
@@ -107,7 +109,7 @@ export default async function GuildPage({ params, searchParams }) {
         payload={payload}
         query={{ ...query, role: payload.role }}
         view={view}
-        extras={{ ...extras, bound, jobs, rerunEnabled, ratio, budget }}
+        extras={{ ...extras, bound, jobs, rerunEnabled, ratio, ratioResults, budget }}
         frame={frame}
         signedIn={signedIn}
       />

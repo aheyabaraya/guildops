@@ -2095,3 +2095,9 @@ textarea {
 .jobs-panel .jobs-issues li{margin-bottom:8px}
 .jobs-panel .jobs-guide{margin:0 0 8px}
 .jobs-panel form{margin-top:12px}
+
+/* 분배 비율 화면: 카드 가장자리에 붙은 문구와 입력칸에 여백을 준다(B wire). */
+.ratio-panel .card > *:not(h2){margin-left:14px;margin-right:14px}
+.ratio-panel .card > p.sub{margin-top:8px;margin-bottom:8px}
+.ratio-panel .card > form{margin-bottom:14px}
+.ratio-panel .card > .tablewrap{margin-bottom:8px}

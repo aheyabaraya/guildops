@@ -17,7 +17,7 @@ function sourceTabList(tabs) {
   }));
 }
 
-export function GuildArea({ guild, role, state, data, tab, people, ratio, budget }) {
+export function GuildArea({ guild, role, state, data, tab, people, ratio, ratioResults, budget }) {
   const sourceTabs = sourceTabList(data.tabs);
   const staff = role === "operator" || role === "approver";
   const periodLabel = PERIODS[state?.period]?.label || "7일";
@@ -55,7 +55,7 @@ export function GuildArea({ guild, role, state, data, tab, people, ratio, budget
         ) : null}
         {tab === "source" ? <SourceTabs guild={guild} tabs={sourceTabs} /> : null}
       </div>
-      {tab === "ratio" ? <RatioPanel guild={guild} role={role} ratio={ratio} budget={budget} /> : null}
+      {tab === "ratio" ? <RatioPanel guild={guild} role={role} ratio={ratio} ratioResults={ratioResults} budget={budget} /> : null}
     </section>
   );
 }
