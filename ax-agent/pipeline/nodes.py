@@ -776,6 +776,10 @@ def judge_result(state: PipelineState) -> dict:
         if reasons:
             raise NodeStop("artifact_rejected", f"confirmed_binding:{reasons[0]}")
         confirmed_ok = not any(item.get("decision") == "unresolved" for item in confirmed.get("items") or [])
+        for group in bundle_mod.sibling_mismatches(confirmed.get("items") or [], _prepared(state)):
+            new_issues.append(
+                issue_mod.make_issue("sibling_slot_mismatch", "judge_result", tab_index=group["tabs"][0], count=len(group["tabs"]))
+            )
     return {"verify_pass": verify_pass, "confirmed_ok": confirmed_ok, "issues": new_issues}
 
 
@@ -804,7 +808,7 @@ def handoff(state: PipelineState) -> dict:
         status = "unchanged" if state.get("verify_pass") else "needs_review"
         artifacts.update(_write_guide(state, status, rows))
         return {"artifacts": artifacts, "issues": rows, "status": status}
-    classified = not any(row["kind"] == "classification_failed" for row in rows)  # a person re-runs the model step first
+    classified = not any(row["kind"] in {"classification_failed", "sibling_slot_mismatch"} for row in rows)  # a person decides first
     confirmed = bool(state.get("confirmed_hash")) and state.get("verify_pass") and state.get("confirmed_ok") and classified
     status = "confirmed" if confirmed else "needs_review"
     artifacts.update(_write_guide(state, status, rows))

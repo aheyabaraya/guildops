@@ -9,13 +9,13 @@
 --
 -- The work server connects as the role guildops_worker (execute on these functions only, no table access).
 
--- 1. issue kinds: 027 lists 20; the graph has 22 (policy_unresolved, policy_text_conflict)
+-- 1. issue kinds: 027 lists 20; the graph has 23 (policy_unresolved, policy_text_conflict, sibling_slot_mismatch)
 alter table guildops_v07.ingest_issues drop constraint if exists ingest_issues_kind_check;
 alter table guildops_v07.ingest_issues add constraint ingest_issues_kind_check check (kind in (
   'artifact_rejected', 'chain_mismatch', 'classification_failed', 'confirm_refused', 'external_value',
   'missing_tab_ref', 'model_failed', 'model_rejected', 'policy_text_conflict', 'policy_unresolved',
   'rejected_function', 'reupload_changed_tab', 'reupload_unchanged', 'review_missing', 'review_rejected',
-  'service_input_drift', 'uncomparable_cell', 'unknown', 'unresolved_item', 'view_only_tab',
+  'service_input_drift', 'sibling_slot_mismatch', 'uncomparable_cell', 'unknown', 'unresolved_item', 'view_only_tab',
   'workbook_unreadable', 'wrong_cell'));
 
 alter table guildops_v07.ingest_jobs add column if not exists attempts integer not null default 0;
@@ -161,7 +161,7 @@ end;
 $$;
 
 -- 7b. a person re-runs the model classification of a job that waits for review (D88): a new queued job, same file
-create or replace function guildops_v07.ingest_job_rerun(p_job uuid, p_actor text)
+create or replace function guildops_v07.ingest_job_rerun(p_job uuid, p_requested_by text)
 returns uuid
 language plpgsql
 security definer
@@ -172,7 +172,7 @@ declare
   v_new uuid;
   v_file uuid;
 begin
-  if p_actor is null or p_actor !~ '^[A-Za-z0-9_.:@-]{1,80}$' then
+  if p_requested_by is null or p_requested_by !~ '^[A-Za-z0-9_.:@-]{1,80}$' then
     raise exception 'bad_actor';
   end if;
   select * into v_job from ingest_jobs where id = p_job for update;
@@ -191,7 +191,7 @@ begin
   end if;
   update ingest_files set delete_after = greatest(delete_after, now() + interval '24 hours') where id = v_file;
   insert into ingest_jobs (guild_id, game, workbook_ref, actor, status, fresh_classify, rerun_of)
-  values (v_job.guild_id, v_job.game, v_job.workbook_ref, p_actor, 'queued', true, v_job.id)
+  values (v_job.guild_id, v_job.game, v_job.workbook_ref, p_requested_by, 'queued', true, v_job.id)
   returning id into v_new;
   return v_new;
 end;
