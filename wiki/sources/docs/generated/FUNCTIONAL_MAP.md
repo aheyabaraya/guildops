@@ -31,6 +31,7 @@
 | `roster` | 명단 | 명단 | 명단 |
 | `raids` | 참여 내역 | 명단 기록 | 명단 기록 |
 | `contribution` | 기여 | 기여 | 기여 |
+| `ratio` | 분배 비율 | 분배 비율 | 분배 비율 |
 | `source` | 원본 보기 | 원본 보기 | 원본 보기 |
 
 ## 은행관리 탭
@@ -69,6 +70,7 @@
 | `/g/[guild]/opening` | POST | — | `approve` → 승인자; `reject` → 승인자 | 시작 잔액 (sheet balances → ledger). approve/reject: an approver who did not propose it. |
 | `/g/[guild]` | GET | — | — | — |
 | `/g/[guild]/raid` | GET | — | — | — |
+| `/g/[guild]/ratio` | POST | 총무, 승인자 | `approve`; `propose` | 분배 비율 (B ratio). The operator proposes adjustments; a different approver approves; the approval records only after the work server applied the ratios (POST /policy/apply). Members never write. The work server call. In the fixture backend there is no server; the approval still goes through the same c |
 | `/g/[guild]/roster` | POST | — | `approve_candidate` → 총무; `candidate` → 총무, 승인자; `confirm` → 총무; `record` → 총무; `reject_candidate` → 총무; `set` → 총무 | 명단 기록 (D84 ②). - record: operator writes who was present without a reward (event + participation, no draft). - set: operator edits a draft roster; unapproved drafts are recalculated the same way. - confirm: operator locks the roster. Approval of that event's settlement needs this. - candidate: opera |
 | `/g/[guild]/screenshot/confirm` | POST | 총무 | — | — |
 | `/g/[guild]/screenshot` | POST | 총무 | — | — |
@@ -82,7 +84,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (322개 이름)
+## 테스트 목록 (340개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -186,6 +188,18 @@
 - test_roster_actions_are_operator_only
 - test_new_member_needs_operator_approval
 - test_manual_candidate_and_exact_name_guard
+
+</details>
+
+<details><summary><code>product/service/test_face_ratio.py</code> · 7</summary>
+
+- test_budget_preview_shows_each_ratio_and_the_residue_for_staff
+- test_member_cannot_propose_or_approve
+- test_operator_sum_of_99_percent_is_refused_with_the_sum
+- test_operator_cannot_approve
+- test_ratio_tab_is_on_the_guild_area_with_the_right_parts_for_each_role
+- test_sheet_default_is_for_staff_and_is_the_first_value_of_the_form
+- test_propose_then_a_different_approver_applies_the_adjustment
 
 </details>
 
@@ -384,6 +398,18 @@
 
 </details>
 
+<details><summary><code>product/face/lib/data/ratio.test.mjs</code> · 7</summary>
+
+- the seeded synthetic version is approved, with w1 and w2 at 50 and one formula literal
+- only the operator proposes; a member is refused
+- a bad case: 99% is refused with pct_not_100, a fixed row cannot move, 150% is refused
+- one draft at a time; the approved version changes only after a different approver approves
+- members read the approved version without source cells; staff see sources, the draft and history
+- an approval supersedes the old version and keeps it in history
+- a member cannot approve, and the sheet default reaches staff only
+
+</details>
+
 <details><summary><code>product/face/lib/data/session.test.mjs</code> · 11</summary>
 
 - raw invite and session tokens are stored only as hashes
@@ -533,6 +559,15 @@
 - canAdvance enables next when a read exists or reading is off
 - toConfirmFields ships row_kind and sale_minor and skips empty participation
 - wizard client reads json over fetch and does not keep a photo preview
+
+</details>
+
+<details><summary><code>product/face/lib/ratio/shares.test.mjs</code> · 4</summary>
+
+- percent input accepts whole numbers 0..100 only
+- a sum of 99 is refused with pct_not_100 (bad case); a fixed formula row has no pct and is not counted
+- money per ratio row is the budget times pct, and the remainder stays with the guild
+- a member sees the approved version without source cells, never a draft or history
 
 </details>
 

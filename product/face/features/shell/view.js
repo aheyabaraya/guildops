@@ -140,7 +140,7 @@ function EmptyGuild() {
 
 function WorkBody({ guild, role, game, view, state, data, frame, extras, emptyFrame, people, noticeCode, auctionFailed }) {
   if (view.area === "guild") {
-    return <GuildArea guild={guild} role={role} state={state} data={data} tab={view.tab} people={people} />;
+    return <GuildArea guild={guild} role={role} state={state} data={data} tab={view.tab} people={people} ratio={extras?.ratio} budget={extras?.budget} />;
   }
   if (view.area === "bank") {
     return <BankArea guild={guild} role={role} game={game} state={state} data={data} tab={view.tab} frame={frame} />;
@@ -179,7 +179,7 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
 
   const live = Boolean(frame && frame.ok);
   // A guild with confirmed sheet results (B3) has a real page even without the LIVE frame.
-  const hasBound = Boolean(extras?.bound?.blocks?.length);
+  const hasBound = Boolean(extras?.bound?.blocks?.length) || Boolean(extras?.ratio);
   if (!live && !hasBound && guild !== ZEUS && guild !== DEMO) return <EmptyGuild />;
 
   const state = linkState(role, view, query);

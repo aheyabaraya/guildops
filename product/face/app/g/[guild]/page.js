@@ -12,7 +12,7 @@ import { one } from "../../../lib/fixture";
 import { loadFrame } from "../../../lib/frame";
 import { loadBoundBlocks } from "../../../lib/binding/live";
 import { cleanBlock } from "../../../lib/binding/blocks.js";
-import { readSession } from "../../../lib/data/session.js";
+import { allowDevRoleOverride, readSession } from "../../../lib/data/session.js";
 import { loadJobView } from "../../../lib/jobs/live";
 import { syntheticJob } from "../../../lib/jobs/synthetic";
 import { MAIN_AREAS, normalizePeriod, resolveView } from "../../../lib/query";
@@ -32,7 +32,7 @@ function contractAreaTab(query) {
   const area = MAIN_AREAS.includes(rawArea) ? rawArea : "home";
   let tab = one(query.tab) || null;
   if (area === "guild") {
-    if (!["roster", "raids", "contribution", "source"].includes(tab)) tab = "roster";
+    if (!["roster", "raids", "contribution", "ratio", "source"].includes(tab)) tab = "roster";
   } else if (area === "bank") {
     if (!["split", "sales", "ledger", "support", "checks", "warehouse"].includes(tab)) tab = "split";
   } else {
@@ -92,13 +92,22 @@ export default async function GuildPage({ params, searchParams }) {
         ? loadJobView({ guild })
         : null;
   const rerunEnabled = Boolean(process.env.GUILDOPS_JOB_URL && process.env.GUILDOPS_JOB_TOKEN);
+  // Distribution ratios (B ratio): read only on the guild's ratio tab. Members get the approved version.
+  let ratio = null;
+  if (requested.area === "guild" && requested.tab === "ratio") {
+    let who = await readSession(store, cookieValue);
+    // Same rule as the access helper: the dev role hint works only where the dev override is on.
+    if (!who && allowDevRoleOverride() && roleHint) who = await store.sessionForRole(guild, roleHint);
+    ratio = who?.userId ? await store.distributionPolicyRead({ guildId: guild, userId: who.userId }) : null;
+  }
+  const budget = /^\d{1,12}$/.test(String(one(query.budget) || "")) ? one(query.budget) : "";
   return (
     <>
       <GuildFace
         payload={payload}
         query={{ ...query, role: payload.role }}
         view={view}
-        extras={{ ...extras, bound, jobs, rerunEnabled }}
+        extras={{ ...extras, bound, jobs, rerunEnabled, ratio, budget }}
         frame={frame}
         signedIn={signedIn}
       />

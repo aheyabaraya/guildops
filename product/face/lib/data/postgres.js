@@ -9,6 +9,7 @@ import { bidsPostgresMethods } from "./bids-postgres.js";
 import { bankPostgresMethods } from "./bank-postgres.js";
 import { imagesPostgresMethods } from "./images-postgres.js";
 import { bindingPostgresMethods } from "./binding-postgres.js";
+import { ratioPostgresMethods } from "./ratio-postgres.js";
 import { bumpSqlStatements } from "./timing.js";
 import { contentKindError, isRosterOnly, parseContentKind } from "../content-kind.js";
 
@@ -794,6 +795,7 @@ export function createPostgresStore() {
     ...bankPostgresMethods(asUser),
     ...imagesPostgresMethods(asUser),
     ...bindingPostgresMethods(asUser),
+    ...ratioPostgresMethods(asUser),
   };
 }
 

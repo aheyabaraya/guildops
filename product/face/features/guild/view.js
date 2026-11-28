@@ -6,6 +6,7 @@ import { PERIODS, guildTabsFor } from "../../lib/query";
 import { MemberParticipation, StaffRoster } from "./participation";
 import { TabNav } from "../shell/TabNav";
 import { RosterTable } from "./client/RosterSort";
+import { RatioPanel } from "./RatioPanel";
 
 function sourceTabList(tabs) {
   return (tabs || []).map((row) => ({
@@ -16,7 +17,7 @@ function sourceTabList(tabs) {
   }));
 }
 
-export function GuildArea({ guild, role, state, data, tab, people }) {
+export function GuildArea({ guild, role, state, data, tab, people, ratio, budget }) {
   const sourceTabs = sourceTabList(data.tabs);
   const staff = role === "operator" || role === "approver";
   const periodLabel = PERIODS[state?.period]?.label || "7일";
@@ -54,6 +55,7 @@ export function GuildArea({ guild, role, state, data, tab, people }) {
         ) : null}
         {tab === "source" ? <SourceTabs guild={guild} tabs={sourceTabs} /> : null}
       </div>
+      {tab === "ratio" ? <RatioPanel guild={guild} role={role} ratio={ratio} budget={budget} /> : null}
     </section>
   );
 }
