@@ -163,6 +163,12 @@ function WorkBody({ guild, role, game, view, state, data, frame, extras, emptyFr
   return <HomeArea guild={guild} state={state} data={data} emptyFrame={emptyFrame} />;
 }
 
+// Which CSV a screen offers (B5). Staff and members both get the link; the server limits the rows.
+function exportKindFor(view) {
+  const key = screenKey(view);
+  return { "guild/raids": "participation", "bank/split": "splits", "bank/ledger": "ledger", "bank/personal": "balances" }[key] || "";
+}
+
 export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
   const role = payload?.role || one(query.role);
   const notice = noticeText(one(query.notice), one(query.loaded), one(query.records));
@@ -231,6 +237,13 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
           />
           {extras?.jobs !== undefined && view.area === "intake" && (role === "operator" || role === "approver") ? (
             <JobsPanel guild={guild} role={role} job={extras.jobs} rerunEnabled={Boolean(extras.rerunEnabled)} />
+          ) : null}
+          {exportKindFor(view) ? (
+            <p className="export-row">
+              <a className="export-link" href={`/g/${guild}/export?kind=${exportKindFor(view)}&period=${one(query.period) || "7d"}`} download>
+                CSV 내려받기
+              </a>
+            </p>
           ) : null}
           {extras?.bound ? (
             <BoundSheets blocks={extras.bound.blocks} sourceOnly={extras.bound.sourceOnly} screen={screenKey(view)} />

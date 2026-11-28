@@ -2083,3 +2083,7 @@ textarea {
 .bound-evidence{margin-top:8px}
 .bound-evidence summary{cursor:pointer;color:var(--muted);font-size:13px}
 .bound-source-only{margin-top:4px}
+
+/* B5 CSV 내려받기 링크. 레이아웃은 그대로, 본문 아래 한 줄. */
+.export-row{margin:12px 0 0}
+.export-link{display:inline-flex;align-items:center;min-height:44px;color:var(--accent-ink);font-weight:650;text-decoration:none}
