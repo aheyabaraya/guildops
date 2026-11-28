@@ -242,3 +242,18 @@ test("the form's explicit pick is a character id, so a duplicate name can still 
   assert.equal(rows[0].characterId, "c-twin-2");
   assert.equal(rows[0].name_guess, "synthetic-twin");
 });
+
+test("the operator can mark an exactly matching row as 모름(미확정): it is not linked and not proposed", async () => {
+  const store = recordingStore();
+  const rows = rowsFromForm({ row_kind: ["participation"], row_text: ["synthetic-alpha"], row_read: ["synthetic-alpha"], row_name: ["__unresolved__"] });
+  assert.equal(rows[0].unresolved, true);
+  await confirmRead({ store, guildId: "g-zeus", actorId: "u-op", kind: "participation", rows, contentKind: "boss", saleMinor: "0" });
+  assert.deepEqual(store.calls.attendance[0].participants, []);
+  assert.deepEqual(store.calls.candidates, []);
+});
+
+test("a blank pick keeps the exact-name default; only the explicit 모름 choice overrides it", () => {
+  const rows = rowsFromForm({ row_text: ["synthetic-alpha"], row_read: ["synthetic-alpha"], row_name: [""] });
+  assert.equal(rows[0].unresolved, false);
+  assert.equal(rows[0].name_guess, "synthetic-alpha");
+});

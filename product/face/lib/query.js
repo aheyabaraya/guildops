@@ -44,6 +44,7 @@ export const GUILD_TABS = [
   ["roster", "명단"],
   ["raids", "참여 기록"],
   ["contribution", "기여"],
+  ["ratio", "분배 비율"],
   ["source", "원본 보기"],
 ];
 

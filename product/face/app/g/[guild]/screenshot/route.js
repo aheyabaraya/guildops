@@ -65,6 +65,26 @@ export async function POST(request, context) {
     return errorResponse(request, "사진을 읽지 못했어요", 500);
   }
 
+  // UI-16 (D70): keep the read photos for 24 hours, after the model call. A save failure never
+  // blocks the reading result; the log says only the error code, never the bytes.
+  const images = [];
+  if (typeof access.store.saveTempImage === "function") {
+    for (const file of files.slice(0, 3)) {
+      try {
+        const saved = await access.store.saveTempImage({
+          guildId: guild,
+          actorId: access.session?.userId,
+          purpose: "raid_evidence",
+          mediaType: file.mediaType,
+          bytes: file.bytes,
+        });
+        images.push({ id: saved.id, expires_at: saved.expiresAt });
+      } catch (err) {
+        console.warn("[images] save_failed", err?.code || "error");
+      }
+    }
+  }
+
   const profile = loadGameProfile(game);
   const snapshots =
     typeof access.store.listCombatPowerSnapshots === "function"
@@ -83,6 +103,7 @@ export async function POST(request, context) {
     snapshots,
     powers: {},
     period: fields.period || "7d",
+    images,
   };
 
   if (wantsJson(request)) {
@@ -96,6 +117,7 @@ export async function POST(request, context) {
       grades: (profile.item_grades || []).map((row) => row.name),
       categories: (profile.item_categories || []).map((row) => row.name),
       roster,
+      images,
     });
   }
 

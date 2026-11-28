@@ -105,6 +105,74 @@ export function bankFixtureMethods(state, bump) {
   ensureBankState(state);
   const touch = () => (typeof bump === "function" ? bump() : undefined);
   return {
+    // B5 export rows for one guild, filtered by role here (members: own character only).
+    // The fixture has no row timestamps for splits and ledger, so their date column is blank.
+    async exportRows(guildId, userId, kind, period) {
+      const role = roleOf(state, guildId, userId);
+      if (!role) fail("not_member");
+      const staff = role === "operator" || role === "approver";
+      const me = myCharacter(state, guildId, userId);
+      const mine = (characterId) => staff || (me && characterId === me);
+      const windowMs = { "1d": 86400e3, "7d": 7 * 86400e3, "30d": 30 * 86400e3 }[period];
+      const cutoff = windowMs ? Date.now() - windowMs : null;
+      if (kind === "participation") {
+        return state.attendance
+          .filter((row) => row.guildId === guildId && row.rosterStatus === "confirmed")
+          .filter((row) => !cutoff || Date.parse(row.at) >= cutoff)
+          .flatMap((row) =>
+            row.participants
+              .filter((characterId) => mine(characterId))
+              .map((characterId) => ({
+                date: String(row.at || "").slice(0, 10),
+                content: row.contentKind === "siege" ? "공성" : "보탐",
+                boss: row.boss || "",
+                character: nameOf(state, characterId),
+                present: 1,
+              })),
+          );
+      }
+      if (kind === "splits") {
+        return state.runs
+          .filter((run) => run.guildId === guildId && (staff || run.status === "posted"))
+          .flatMap((run) =>
+            run.lines
+              .filter((line) => (line.characterId ? mine(line.characterId) : staff))
+              .map((line) => ({
+                date: "",
+                content: run.contentKind === "siege" ? "공성" : "보탐",
+                boss: run.event || "",
+                method: run.method || "",
+                character: line.characterId ? nameOf(state, line.characterId) : "길드 잔여",
+                amount: Number(line.amount),
+                status: run.status === "posted" ? "반영됨" : "계산됨",
+              })),
+          );
+      }
+      if (kind === "ledger") {
+        return state.ledger
+          .filter((row) => row.guildId === guildId && BALANCE_KINDS.has(row.kind) && mine(row.characterId))
+          .map((row) => ({
+            date: "",
+            kind: row.kind,
+            character: nameOf(state, row.characterId),
+            amount: Number(row.amount),
+            confirmed: "",
+          }));
+      }
+      if (kind === "balances") {
+        const ids = [...new Set(state.characters.filter((row) => row.guildId === guildId).map((row) => row.id))].filter((id) => mine(id));
+        return ids.map((characterId) => ({
+          character: nameOf(state, characterId),
+          balance: state.ledger
+            .filter((row) => row.guildId === guildId && row.characterId === characterId && BALANCE_KINDS.has(row.kind))
+            .reduce((sum, row) => sum + Number(row.amount), 0),
+          requested: state.withdrawals
+            .filter((row) => row.guildId === guildId && row.characterId === characterId && row.status === "requested")
+            .reduce((sum, row) => sum + Number(row.amount), 0),
+        }));
+      }
+      fail("bad_export_kind");
+    },
     async bankPersonal(guildId, userId) {
       const role = roleOf(state, guildId, userId);
       if (!role) fail("not_member");

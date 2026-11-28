@@ -81,6 +81,13 @@ export function deniedResponse(message, backHref) {
   return page(403, `<main class="denied" id="denied"><p>${escapeHtml(text)}</p>${backLink(backHref)}</main>`);
 }
 
+// The same refusal page at a chosen status (404, 409, 503). The modal reads the first <p>.
+export function refusalResponse(status, message, backHref) {
+  const text = message || "이 요청은 처리하지 않았어요.";
+  const id = status === 404 ? "not-found-job" : status === 503 ? "unavailable" : "conflict";
+  return page(status, `<main class="denied" id="${id}"><p>${escapeHtml(text)}</p>${backLink(backHref)}</main>`);
+}
+
 export function badRequestResponse(message, backHref) {
   const text = message || "요청 값을 확인해 주세요.";
   return page(400, `<main class="denied" id="bad-request"><p>${escapeHtml(text)}</p>${backLink(backHref)}</main>`);

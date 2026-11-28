@@ -31,6 +31,7 @@
 | `roster` | 명단 | 명단 | 명단 |
 | `raids` | 참여 내역 | 명단 기록 | 명단 기록 |
 | `contribution` | 기여 | 기여 | 기여 |
+| `ratio` | 분배 비율 | 분배 비율 | 분배 비율 |
 | `source` | 원본 보기 | 원본 보기 | 원본 보기 |
 
 ## 은행관리 탭
@@ -52,6 +53,7 @@
 | 경로 | 메서드 | 역할(코드) | 작업 → 역할 | 설명(파일 머리 주석) |
 | --- | --- | --- | --- | --- |
 | `/admin/usage` | GET | — | — | — |
+| `/api/purge-images` | GET, POST | — | — | Deletes expired temporary images (D70). Only a request with the exact bearer secret from the environment does anything. The secret is read here and never stored in the repository. |
 | `/g/[guild]/approve` | POST | 총무, 승인자 | — | — |
 | `/g/[guild]/auctions/[id]/live` | GET | — | — | — |
 | `/g/[guild]/auctions` | POST | 총무 | `cancel`; `close`; `extend`; `open` | — |
@@ -60,11 +62,15 @@
 | `/g/[guild]/chat` | POST | 구성원, 총무, 승인자 | — | — |
 | `/g/[guild]/connect` | POST | — | — | — |
 | `/g/[guild]/deliveries` | POST | — | `confirm` → 승인자; `done` → 총무; `undo` → 총무 | 아이템 전달 (F3). done/undo: operator after handing the item over in game. confirm: a different approver. No ledger change. |
+| `/g/[guild]/export` | GET | 구성원, 총무, 승인자 | — | CSV download (B5). Members get their own rows; operators and approvers get the guild. Five thousand rows at most; more sets X-Truncated: 1 and the screen says so. |
+| `/g/[guild]/images/[id]` | GET | 구성원, 총무, 승인자 | — | 임시 사진 보기 (D70). A signed-in member only. The store decides who may see which image, and an expired or hidden image is the same 404 (no hint which one it was). |
 | `/g/[guild]/intake` | GET, POST | 총무 | `commit`; `decide`; `place`; `template` | — |
 | `/g/[guild]/invites` | POST | 총무 | — | — |
+| `/g/[guild]/jobs/[id]/rerun` | POST | 총무, 승인자 | — | 다시 분류 (A19). Staff only. The job server answers 202 (queued), 409 (with a detail word), 404. The job server URL and token come from the environment only; they are never rendered. |
 | `/g/[guild]/opening` | POST | — | `approve` → 승인자; `reject` → 승인자 | 시작 잔액 (sheet balances → ledger). approve/reject: an approver who did not propose it. |
 | `/g/[guild]` | GET | — | — | — |
 | `/g/[guild]/raid` | GET | — | — | — |
+| `/g/[guild]/ratio` | POST | 총무, 승인자 | `approve`; `propose` | 분배 비율 (B ratio). The operator proposes adjustments; a different approver approves; the approval records only after the work server applied the ratios (POST /policy/apply). Members never write. The work server call. In the fixture backend there is no server; the approval still goes through the same c |
 | `/g/[guild]/roster` | POST | — | `approve_candidate` → 총무; `candidate` → 총무, 승인자; `confirm` → 총무; `record` → 총무; `reject_candidate` → 총무; `set` → 총무 | 명단 기록 (D84 ②). - record: operator writes who was present without a reward (event + participation, no draft). - set: operator edits a draft roster; unapproved drafts are recalculated the same way. - confirm: operator locks the roster. Approval of that event's settlement needs this. - candidate: opera |
 | `/g/[guild]/screenshot/confirm` | POST | 총무 | — | — |
 | `/g/[guild]/screenshot` | POST | 총무 | — | — |
@@ -78,7 +84,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (282개 이름)
+## 테스트 목록 (340개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -128,6 +134,28 @@
 
 </details>
 
+<details><summary><code>product/service/test_face_export.py</code> · 6</summary>
+
+- test_export_member_only_own_rows_in_every_kind
+- test_member_splits_show_only_posted_lines
+- test_staff_get_the_whole_guild_with_draft_status
+- test_headers_say_attachment_no_store_and_nosniff
+- test_a_bad_kind_is_refused_with_a_message
+- test_a_demo_or_other_guild_is_refused_without_rows
+
+</details>
+
+<details><summary><code>product/service/test_face_images.py</code> · 6</summary>
+
+- test_operator_upload_shows_a_thumbnail_with_the_24_hour_note_and_no_inline_bytes
+- test_operator_reads_the_kept_photo_with_private_headers
+- test_member_cannot_read_raid_evidence
+- test_other_guild_operator_gets_the_same_404
+- test_no_session_is_refused_and_a_malformed_id_is_404
+- test_purge_route_is_off_without_a_secret_and_refuses_a_wrong_bearer
+
+</details>
+
 <details><summary><code>product/service/test_face_intake.py</code> · 6</summary>
 
 - test_operator_intake_screen_has_s8_copy
@@ -136,6 +164,16 @@
 - test_member_cannot_post_intake
 - test_synthetic_guild_preview_groups_and_never_posts_amount
 - test_unplaced_tabs_keep_commit_disabled
+
+</details>
+
+<details><summary><code>product/service/test_face_jobs.py</code> · 5</summary>
+
+- test_member_never_sees_the_jobs_panel
+- test_staff_sees_the_jobs_panel_without_job_server_details
+- test_member_cannot_rerun
+- test_rerun_without_a_job_server_says_so_and_links_back
+- test_malformed_job_id_is_refused_before_any_call
 
 </details>
 
@@ -150,6 +188,18 @@
 - test_roster_actions_are_operator_only
 - test_new_member_needs_operator_approval
 - test_manual_candidate_and_exact_name_guard
+
+</details>
+
+<details><summary><code>product/service/test_face_ratio.py</code> · 7</summary>
+
+- test_budget_preview_shows_each_ratio_and_the_residue_for_staff
+- test_member_cannot_propose_or_approve
+- test_operator_sum_of_99_percent_is_refused_with_the_sum
+- test_operator_cannot_approve
+- test_ratio_tab_is_on_the_guild_area_with_the_right_parts_for_each_role
+- test_sheet_default_is_for_staff_and_is_the_first_value_of_the_form
+- test_propose_then_a_different_approver_applies_the_adjustment
 
 </details>
 
@@ -251,7 +301,7 @@
 
 </details>
 
-<details><summary><code>product/face/lib/bids/auto-open.test.mjs</code> · 6</summary>
+<details><summary><code>product/face/lib/bids/auto-open.test.mjs</code> · 7</summary>
 
 - auctionArgsFromLoot maps sale to start and empty sale to 0
 - shouldAutoOpenLoot only allows recorded graded items
@@ -259,11 +309,22 @@
 - ruleBadgeLabel is empty for the default rule
 - autoOpenGradedLoot opens graded items once and skips unresolved
 - autoOpenGradedLoot keeps going when one open fails
+- a loot row's sale price, category and quantity become the auction's start, kind and count (B6-2)
 
 </details>
 
 <details><summary><code>product/face/lib/bids/rules.test.mjs</code> · 0</summary>
 
+
+</details>
+
+<details><summary><code>product/face/lib/binding/blocks.test.mjs</code> · 5</summary>
+
+- screenKey is area or area/tab, home when nothing is set
+- blocksForScreen keeps only the blocks of that screen
+- cleanBlock never passes a decision other than keep or combine, and drops odd fields
+- loadBoundBlocks refuses a bad guild or role without running python
+- every face guild maps to a packet folder; an unmapped guild draws nothing
 
 </details>
 
@@ -311,6 +372,17 @@
 
 </details>
 
+<details><summary><code>product/face/lib/data/images.test.mjs</code> · 6</summary>
+
+- only the operator saves, and only raid_evidence, PNG/JPEG/WebP, up to 2 MB
+- a member or an other-guild operator cannot read raid evidence; the operator and approver can
+- an expired image is refused for everyone, the same as a missing one
+- purge removes only the expired rows and returns how many
+- an attached item photo is readable by a member of the guild and outlives the auction by 24 hours
+- an image is only shown when it really is a PNG, JPEG or WebP: SVG, GIF and text are refused
+
+</details>
+
 <details><summary><code>product/face/lib/data/live-payload.test.mjs</code> · 1</summary>
 
 - live memo notes carry date and source without amount
@@ -323,6 +395,18 @@
 - postgres store exposes admin usage methods
 - postgres store calls invoker split functions
 - session and invite steps call definer functions and skip table grants
+
+</details>
+
+<details><summary><code>product/face/lib/data/ratio.test.mjs</code> · 7</summary>
+
+- the seeded synthetic version is approved, with w1 and w2 at 50 and one formula literal
+- only the operator proposes; a member is refused
+- a bad case: 99% is refused with pct_not_100, a fixed row cannot move, 150% is refused
+- one draft at a time; the approved version changes only after a different approver approves
+- members read the approved version without source cells; staff see sources, the draft and history
+- an approval supersedes the old version and keeps it in history
+- a member cannot approve, and the sheet default reaches staff only
 
 </details>
 
@@ -358,6 +442,17 @@
 - member memo list hides staff notes and keeps public titles
 - memo body and review source render only when supplied
 - memoTitle keeps Korean and mixed time text, hides id-like tokens
+
+</details>
+
+<details><summary><code>product/face/lib/export/csv.test.mjs</code> · 6</summary>
+
+- quotes commas, quotes and line breaks per RFC 4180 and uses CRLF with a BOM
+- every formula start is neutralized with a leading apostrophe
+- a text cell with an injected start is quoted after neutralizing
+- num columns keep whole numbers, negatives stay numeric and unquoted, anything else is blank
+- the file name is ASCII and carries the guild, kind and UTC date
+- only the four export kinds exist and each has a Korean header
 
 </details>
 
@@ -426,6 +521,14 @@
 
 </details>
 
+<details><summary><code>product/face/lib/jobs/rerun.test.mjs</code> · 3</summary>
+
+- the button needs review, a job id and the rerun flag from the view
+- 409 detail words become sentences; unknown details get the general sentence
+- 404 asks for a reload; 503 and an unknown status say the job server is not reachable or failed
+
+</details>
+
 <details><summary><code>product/face/lib/participation.test.mjs</code> · 6</summary>
 
 - ratioText shows n/of and never invents a zero
@@ -459,6 +562,15 @@
 
 </details>
 
+<details><summary><code>product/face/lib/ratio/shares.test.mjs</code> · 4</summary>
+
+- percent input accepts whole numbers 0..100 only
+- a sum of 99 is refused with pct_not_100 (bad case); a fixed formula row has no pct and is not counted
+- money per ratio row is the budget times pct, and the remainder stays with the guild
+- a member sees the approved version without source cells, never a draft or history
+
+</details>
+
 <details><summary><code>product/face/lib/redirect.test.mjs</code> · 2</summary>
 
 - redirectFace answers with a same-origin path, never an absolute localhost URL
@@ -471,7 +583,7 @@
 - refusalMessage reads the sentence from a 403 denied page
 - refusalMessage reads a 400 bad-request page and decodes escaped text
 - a page without a refusal gives null, so the modal does not open
-- only 400 and 403 are refusals; a redirect or a server error is not
+- refusal statuses open the modal; a redirect or an unexpected server error does not
 - the no-JS back link stays on the same-origin path and the message is still first
 - bid rule codes map to a reason the member can act on, unknown codes keep the fallback
 
@@ -496,7 +608,7 @@
 
 </details>
 
-<details><summary><code>product/face/lib/screenshot/confirm.test.mjs</code> · 12</summary>
+<details><summary><code>product/face/lib/screenshot/confirm.test.mjs</code> · 14</summary>
 
 - rowsFromForm keeps row_kind and sale_minor
 - raid confirm makes one draft from participation and loot rows
@@ -510,6 +622,8 @@
 - a roster name that appears only in the read text (no name_guess) is never guessed
 - loot rows follow the same rule: exact and unique links, duplicate or missing stays unresolved
 - the form's explicit pick is a character id, so a duplicate name can still be resolved by the operator
+- the operator can mark an exactly matching row as 모름(미확정): it is not linked and not proposed
+- a blank pick keeps the exact-name default; only the explicit 모름 choice overrides it
 
 </details>
 

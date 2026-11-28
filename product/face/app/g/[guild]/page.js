@@ -10,6 +10,11 @@ import { extrasFromStaff } from "../../../lib/data/staff";
 import { enterFaceTiming } from "../../../lib/data/timing";
 import { one } from "../../../lib/fixture";
 import { loadFrame } from "../../../lib/frame";
+import { loadBoundBlocks } from "../../../lib/binding/live";
+import { cleanBlock } from "../../../lib/binding/blocks.js";
+import { allowDevRoleOverride, readSession } from "../../../lib/data/session.js";
+import { loadJobView } from "../../../lib/jobs/live";
+import { syntheticJob } from "../../../lib/jobs/synthetic";
 import { MAIN_AREAS, normalizePeriod, resolveView } from "../../../lib/query";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +32,7 @@ function contractAreaTab(query) {
   const area = MAIN_AREAS.includes(rawArea) ? rawArea : "home";
   let tab = one(query.tab) || null;
   if (area === "guild") {
-    if (!["roster", "raids", "contribution", "source"].includes(tab)) tab = "roster";
+    if (!["roster", "raids", "contribution", "ratio", "source"].includes(tab)) tab = "roster";
   } else if (area === "bank") {
     if (!["split", "sales", "ledger", "support", "checks", "warehouse"].includes(tab)) tab = "split";
   } else {
@@ -65,13 +70,44 @@ export default async function GuildPage({ params, searchParams }) {
   const view = resolveView(query, payload.role, null);
   const extras = await extrasFromStaff(payload, { store, guild });
   const frame = maybeLoadFrame(guild, query);
+  // B3: confirmed sheet results for this guild, LIVE on this Mac only (never on Vercel).
+  // Postgres store: the database answers (028). Local fixture: the LIVE packet folder, on this Mac only.
+  let bound = null;
+  if (typeof store.bindingScreens === "function") {
+    const session = await readSession(store, cookieValue);
+    const out = session?.userId ? await store.bindingScreens({ guildId: guild, userId: session.userId }) : null;
+    if (out && Array.isArray(out.blocks)) {
+      bound = { blocks: out.blocks.map(cleanBlock), sourceOnly: out.source_only_tabs || [], unplaced: Number(out.unplaced) || 0 };
+    }
+  } else if (process.env.GUILDOPS_FACE_LIVE === "1" && !process.env.VERCEL) {
+    bound = loadBoundBlocks({ guild, role: payload.role, characterName: payload.me?.name || "" });
+  }
+  // B4: the newest intake run, staff only. The job server URL and token are never sent to the page.
+  const staffRole = payload.role === "operator" || payload.role === "approver";
+  const synthJob = process.env.GUILDOPS_FACE_BACKEND === "fixture" && process.env.GUILDOPS_FACE_SYNTH_JOB === "1";
+  const jobs =
+    staffRole && synthJob
+      ? syntheticJob()
+      : process.env.GUILDOPS_FACE_LIVE === "1" && !process.env.VERCEL && staffRole
+        ? loadJobView({ guild })
+        : null;
+  const rerunEnabled = Boolean(process.env.GUILDOPS_JOB_URL && process.env.GUILDOPS_JOB_TOKEN);
+  // Distribution ratios (B ratio): read only on the guild's ratio tab. Members get the approved version.
+  let ratio = null;
+  if (requested.area === "guild" && requested.tab === "ratio") {
+    let who = await readSession(store, cookieValue);
+    // Same rule as the access helper: the dev role hint works only where the dev override is on.
+    if (!who && allowDevRoleOverride() && roleHint) who = await store.sessionForRole(guild, roleHint);
+    ratio = who?.userId ? await store.distributionPolicyRead({ guildId: guild, userId: who.userId }) : null;
+  }
+  const budget = /^\d{1,12}$/.test(String(one(query.budget) || "")) ? one(query.budget) : "";
   return (
     <>
       <GuildFace
         payload={payload}
         query={{ ...query, role: payload.role }}
         view={view}
-        extras={extras}
+        extras={{ ...extras, bound, jobs, rerunEnabled, ratio, budget }}
         frame={frame}
         signedIn={signedIn}
       />
