@@ -18,12 +18,13 @@ from pathlib import Path
 from pipeline import bundles as bundle_mod
 from pipeline import history
 from pipeline import issues as issue_mod
+from pipeline import policy as policy_mod
 from pipeline.state import PipelineState
 
 from product.service.calc_runtime import CalcRuntimeError, build_definition, cmd_load_plan, cmd_register, cmd_set, cmd_verify
 from product.service import calc_plan as plan_mod
 from product.service.calc_store import connect, current_definition, get_input, list_input_log
-from product.service.formula.values import a1
+from product.service.formula.values import a1, parse_a1
 from product.service.formula.workbook import formula_graph, load_prepared
 from product.service.packet import (
     PacketError,
@@ -658,10 +659,83 @@ def _store_plan(state: PipelineState, binding: dict, artifacts: dict, new_issues
         stored = cmd_load_plan(state["guild"], db_path(state), definition["definition_hash"], rows)
     except CalcRuntimeError as exc:
         raise NodeStop("artifact_rejected", "service_plan:load") from exc
+    policy = _propose_policy(state, binding, definition, new_issues)
     kept = _memo(state).get("carry_inputs") or {}
     if kept:
         new_issues.extend(_carry_service_inputs(state, kept))
-    return {"issues": new_issues, "plan": _plan_summary(plan, stored)}
+    policy_summary = _publish_policy(state, policy, artifacts) if policy is not None else None
+    out = {"issues": new_issues, "plan": _plan_summary(plan, stored)}
+    if policy_summary is not None:
+        out["policy"] = policy_summary
+    return out
+
+
+def _stored_ratio_inputs(state: PipelineState, policy: dict) -> dict:
+    """(tab_index, cell) -> stored number for the ratio cells of this policy, read from the calc store."""
+    want = {(r["source"]["tab_index"], r["source"]["cell"]) for r in policy.get("ratios") or [] if r.get("source", {}).get("kind") == "input_cell"}
+    if not want:
+        return {}
+    positions = tab_positions(_prepared(state))
+    names = {index: name for name, index in positions.items()}
+    conn = connect(db_path(state))
+    try:
+        row = current_definition(conn, state["guild"])
+        def_id = int(row["id"])
+        out = {}
+        for tab_index, cell in want:
+            loc = parse_a1(cell)
+            got = get_input(conn, def_id, names[tab_index], loc[1], loc[0])
+            if got is not None and got["kind"] == "number":
+                out[(tab_index, cell)] = float(got["num"])
+        return out
+    finally:
+        conn.close()
+
+
+def _propose_policy(state: PipelineState, binding: dict, definition: dict, new_issues: list[dict]) -> dict | None:
+    """The guild's distribution policy as the sheet has it (proposal), proven equal to what was just stored."""
+    policy = policy_mod.extract_policy(definition, binding, _prepared(state), guild=state["guild"], game=state["game"])
+    policy["proof"] = policy_mod.prove_default(policy, _stored_ratio_inputs(state, policy))
+    bad = policy_mod.policy_reasons(policy)
+    if bad:
+        raise NodeStop("artifact_rejected", f"distribution_policy:{bad[0]}")
+    if not policy["proof"]["pass"]:
+        new_issues.append(issue_mod.make_issue("chain_mismatch", "implement", code="policy_proof", count=policy["proof"]["diff"]))
+    if policy["unresolved"]:
+        new_issues.append(issue_mod.make_issue("policy_unresolved", "implement", code=policy["unresolved"][0]["reason"], count=len(policy["unresolved"])))
+    for conflict in policy["text_conflicts"]:
+        new_issues.append(
+            issue_mod.make_issue(
+                "policy_text_conflict", "implement", tab_index=conflict["text_cell"]["tab_index"], cells=[conflict["text_cell"]["cell"]]
+            )
+        )
+    return policy
+
+
+def _publish_policy(state: PipelineState, policy: dict, artifacts: dict) -> dict:
+    """After service inputs were carried over: the policy shows the values the guild runs on (input wins, D91)."""
+    stored = _stored_ratio_inputs(state, policy)
+    for ratio in policy["ratios"]:
+        key = (ratio["source"].get("tab_index"), ratio["source"].get("cell"))
+        if ratio.get("adjustable") and key in stored and abs(stored[key] - float(ratio["value"])) > 1e-9:
+            ratio["sheet_value"] = ratio["value"]
+            ratio["value"], ratio["pct"] = stored[key], round(stored[key] * 100, 6)
+    policy["params"] = {
+        policy_mod.PARAM_BY_ROLE[r["role"]]: r["value"] for r in policy["ratios"] if r.get("adjustable") and r["role"] in policy_mod.PARAM_BY_ROLE
+    } or policy["params"]
+    out = _run_dir(state) / "distribution_policy.json"
+    policy_mod.save(out, policy)
+    policy_mod.save(policy_mod.current_path(state["work_dir"], state["guild"]), policy)
+    artifacts["distribution_policy"] = {"path": str(out), "sha256": sha256_file(out)}
+    return {
+        "method": policy["method"],
+        "origin": policy["origin"],
+        "ratios": len(policy["ratios"]),
+        "adjustable": sum(1 for r in policy["ratios"] if r.get("adjustable")),
+        "unresolved": len(policy["unresolved"]),
+        "text_conflicts": len(policy["text_conflicts"]),
+        "proof": bool(policy["proof"].get("pass")),
+    }
 
 
 def _plan_summary(plan: dict, stored: dict | None) -> dict:

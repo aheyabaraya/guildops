@@ -1,0 +1,440 @@
+"""Guild distribution policy (proposal) read from the sheet, and the default template for a guild without one.
+
+What the service needs to know before it can split money: which method the guild uses and with what ratios.
+The numbers are read by deterministic code from the confirmed `distribution` formulas (D72: siege, points and
+tax stay as the sheet has them and are never offered for adjustment). The words around the cells (header labels,
+D86) only name the ratios; they never set a value. A sheet's own text that disagrees with the input cell loses
+to the input cell (Zeus-style 60/40 text vs 0.5/0.5 cells) and is kept as a notice.
+
+The output is a proposal: source cells, `unresolved`, human review. Amounts are never computed here.
+Ratios that are weights in an input cell are adjustable by the operator (a service input change on that cell:
+recalculation, input log, the sheet stays as history). Numbers written inside a formula are listed but not
+adjustable until a person approves lifting them into an input cell (`needs_lift`).
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+from product.service.formula.parser import BinOp, Call, Number, Ref, UnaryOp, collect_refs, walk
+from product.service.formula.values import a1
+from product.service.formula.workbook import cell_family_map, formula_graph
+
+KIND = "distribution_policy"
+VERSION = "1"
+METHODS = ("equal_split", "combat_power", "sheet_formula", "custom")  # guild_policies.split_method (001_tenancy.sql)
+ROLES = ("participation", "power", "other", "unknown")
+ROLE_KEYWORDS = (
+    ("participation", ("참여", "참석", "출석", "참가", "participation", "attend")),
+    ("power", ("전투력", "투력", "파워", "power")),
+)
+PARAM_BY_ROLE = {"participation": "w_participation", "power": "w_power"}  # split_sheet_formula (007)
+LABEL_MAX = 60
+MAX_COEFFICIENTS = 60
+EXCLUDED = ("siege_distribution", "points", "tax")  # D72: sheet criteria, never offered for adjustment
+SUM_TOLERANCE = 1e-9
+TEXT_RATIO_RE = re.compile(r"(\d{1,3})\s*[:/]\s*(\d{1,3})|(\d{1,3})\s*%")
+
+
+def _abs_cell(ref) -> bool:
+    return isinstance(ref, Ref) and ref.c1 == ref.c2 and ref.r1 == ref.r2 and ref.abs_c1 and ref.abs_r1 and not ref.whole_col and not ref.whole_row
+
+
+def _numeric(value) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return float(value)
+
+
+def _label_map(tab: dict) -> dict[tuple[int, int], str]:
+    labels = {}
+    for cell in tab["cells"].values():
+        text = cell.get("cache")
+        if isinstance(text, str) and text.strip() and not cell.get("has_formula"):
+            labels[(cell["col"], cell["row"])] = " ".join(text.split())
+    return labels
+
+
+def label_near(labels: dict, col: int, row: int) -> str:
+    """The closest header-like text: left in the same row (up to 3 cells), then above (up to 2 rows)."""
+    for step in (1, 2, 3):
+        if (col - step, row) in labels:
+            return labels[(col - step, row)][:LABEL_MAX]
+    for step in (1, 2):
+        if (col, row - step) in labels:
+            return labels[(col, row - step)][:LABEL_MAX]
+    return ""
+
+
+def role_of(label: str) -> str:
+    lowered = (label or "").lower()
+    if not lowered:
+        return "unknown"
+    for role, needles in ROLE_KEYWORDS:
+        if any(n in lowered for n in needles):
+            return role
+    return "other"
+
+
+def _mul_literals(node) -> list[float]:
+    """Numbers multiplied directly into the formula's main product chain (through TRUNC/ROUND wrappers)."""
+    while isinstance(node, Call) and node.name.upper() in {"TRUNC", "ROUNDDOWN", "ROUND", "ROUNDUP", "INT", "FLOOR"} and node.args:
+        node = node.args[0]
+    if isinstance(node, UnaryOp):
+        node = node.expr
+    out: list[float] = []
+
+    def flat(n):
+        if isinstance(n, BinOp) and n.op == "*":
+            flat(n.left)
+            flat(n.right)
+        elif isinstance(n, Number):
+            out.append(float(n.value))
+
+    if isinstance(node, BinOp) and node.op == "*":
+        flat(node)
+    return out
+
+
+def text_ratio_hints(tab: dict, limit_rows: int = 15) -> list[dict]:
+    hints = []
+    for cell in sorted(tab["cells"].values(), key=lambda c: (c["row"], c["col"])):
+        if cell["row"] > limit_rows or cell.get("has_formula"):
+            continue
+        text = cell.get("cache")
+        if not isinstance(text, str):
+            continue
+        found = []
+        for match in TEXT_RATIO_RE.finditer(text):
+            nums = [int(x) for x in match.groups() if x is not None]
+            if nums and all(0 <= n <= 100 for n in nums):
+                found.append(nums)
+        # words between the numbers ("A 60 / B 40"): two to four whole numbers that add up to 100
+        loose = [int(x) for x in re.findall(r"(?<![\d.])\d{1,3}(?![\d.])", text)]
+        if 2 <= len(loose) <= 4 and sum(loose) == 100 and not found:
+            found.append(loose)
+        for nums in found:
+            hints.append({"addr": a1(cell["col"], cell["row"]), "pct": nums})
+    return hints
+
+
+def extract_policy(definition: dict, binding: dict, prepared: list[dict], *, guild: str = "", game: str = "") -> dict:
+    positions = {tab["name"]: int(tab.get("position") or i) for i, tab in enumerate(prepared, start=1)}
+    by_name = {tab["name"]: tab for tab in prepared}
+    fam_of = cell_family_map(definition)
+    features = binding.get("features") or {}
+    dist_fams = {
+        pid[4:]
+        for parts in [features.get("distribution") or {}]
+        for ids in parts.values()
+        for pid in ids
+        if str(pid).startswith("fam:")
+    }
+    work_by_key, _deps, _reverse, _dims = formula_graph(prepared)
+    keys = sorted(k for k in work_by_key if fam_of.get((k[0], a1(k[1], k[2]))) in dist_fams)
+
+    # 1. weight cells: absolute single-cell numeric inputs in (0, 1] that sit together in a formula and sum to 1
+    groups: list[tuple[tuple, ...]] = []
+    readers: dict[tuple, int] = {}
+    for key in keys:
+        info = work_by_key[key][1]
+        ast = info.get("ast")
+        if ast is None:
+            continue
+        found = {}
+        for ref in collect_refs(ast):
+            if not _abs_cell(ref):
+                continue
+            tab_name = key[0] if ref.sheet is None else ref.sheet
+            tab = by_name.get(tab_name)
+            if tab is None:
+                continue
+            raw = tab["inputs"].get((ref.c1, ref.r1))
+            value = _numeric(raw)
+            if value is not None and 0 < value <= 1 and (tab_name, ref.c1, ref.r1) not in work_by_key:
+                found[(tab_name, ref.c1, ref.r1)] = value
+        for cell in found:
+            readers[cell] = readers.get(cell, 0) + 1
+        cells = tuple(sorted(found))
+        if 2 <= len(cells) <= 4 and abs(sum(found[c] for c in cells) - 1.0) <= SUM_TOLERANCE and cells not in groups:
+            groups.append(cells)
+    weights = []
+    if groups:
+        best = max(groups, key=lambda g: (readers.get(g[0], 0), len(g)))
+        for n, cell in enumerate(best, start=1):
+            tab = by_name[cell[0]]
+            value = _numeric(tab["inputs"].get((cell[1], cell[2])))
+            label = label_near(_label_map(tab), cell[1], cell[2])
+            weights.append(
+                {
+                    "key": f"w{n}",
+                    "role": role_of(label),
+                    "label": label,
+                    "value": value,
+                    "pct": round(value * 100, 6),
+                    "source": {"kind": "input_cell", "tab_index": positions[cell[0]], "cell": a1(cell[1], cell[2])},
+                    "adjustable": True,
+                    "readers": readers.get(cell, 0),
+                }
+            )
+
+    # 2. numbers written inside the formulas (one per rule family): listed, not adjustable
+    coefficients = []
+    seen_fam: set[str] = set()
+    for key in keys:
+        fam = fam_of.get((key[0], a1(key[1], key[2])))
+        if fam in seen_fam:
+            continue
+        seen_fam.add(fam)
+        ast = work_by_key[key][1].get("ast")
+        literals = _mul_literals(ast) if ast is not None else []
+        for pos, value in enumerate(literals, start=1):
+            coefficients.append(
+                {
+                    "key": f"c{len(coefficients) + 1}",
+                    "role": "other",
+                    "label": "",
+                    "value": value,
+                    "pct": None,
+                    "source": {"kind": "formula_literal", "tab_index": positions[key[0]], "cell": a1(key[1], key[2]), "family": fam, "position": pos},
+                    "adjustable": False,
+                    "reason": "needs_lift",
+                }
+            )
+    truncated = max(0, len(coefficients) - MAX_COEFFICIENTS)
+    coefficients = coefficients[:MAX_COEFFICIENTS]
+
+    # 3. the sheet's own words about the ratio, kept only to show a disagreement
+    conflicts = []
+    if weights:
+        tab = by_name[next(name for name, pos in positions.items() if pos == weights[0]["source"]["tab_index"])]
+        have = sorted(round(w["pct"]) for w in weights)
+        for hint in text_ratio_hints(tab):
+            if sorted(hint["pct"]) != have:
+                conflicts.append({"text_cell": {"tab_index": positions[tab["name"]], "cell": hint["addr"]}, "text_pct": hint["pct"], "adopted": "input_cell"})
+
+    # 4. method and parameters
+    unresolved = []
+    params: dict = {}
+    if weights:
+        roles = [w["role"] for w in weights]
+        if all(r in PARAM_BY_ROLE for r in roles) and len(set(roles)) == len(roles):
+            params = {PARAM_BY_ROLE[w["role"]]: w["value"] for w in weights}
+        else:
+            unresolved.append({"reason": "weight_roles", "keys": [w["key"] for w in weights if w["role"] not in PARAM_BY_ROLE]})
+    method = "sheet_formula" if keys else "equal_split"
+    if keys and not weights and not coefficients:
+        unresolved.append({"reason": "no_ratio_found"})
+    policy = {
+        "kind": KIND,
+        "schema_version": VERSION,
+        "guild": guild,
+        "game": game,
+        "origin": "sheet" if keys else "template",
+        "method": method,
+        "params": params,
+        "ratios": weights + coefficients,
+        "ratios_truncated": truncated,
+        "text_conflicts": conflicts,
+        "remainder": {"to": "guild"},
+        "scope": {"feature": "distribution", "excluded": list(EXCLUDED)},
+        "unresolved": unresolved,
+        "requires_human_review": True,
+        "amount_effect": "none",
+        "proof": {},
+    }
+    return policy
+
+
+def prove_default(policy: dict, stored_inputs: dict) -> dict:
+    """The default policy is the sheet: every adjustable ratio equals the stored input cell it came from."""
+    rows = [r for r in policy.get("ratios") or [] if r.get("adjustable")]
+    same = 0
+    for ratio in rows:
+        got = stored_inputs.get((ratio["source"]["tab_index"], ratio["source"]["cell"]))
+        if got is not None and abs(got - float(ratio["value"])) <= SUM_TOLERANCE:
+            same += 1
+    return {"ratios_checked": len(rows), "equal_to_stored_input": same, "diff": len(rows) - same, "pass": same == len(rows)}
+
+
+def template_policy(basis: dict, *, guild: str = "", game: str = "") -> dict:
+    """A guild without a sheet: a default from what the service already holds about it (synthetic counts in tests).
+
+    basis: {"participation_events": int, "members": int, "members_with_power": int}. No data -> equal split;
+    attendance recorded -> participation weights; attendance and combat power for most members -> 50/50.
+    """
+    events = int(basis.get("participation_events") or 0)
+    members = int(basis.get("members") or 0)
+    with_power = int(basis.get("members_with_power") or 0)
+    if events > 0 and members > 0 and with_power * 10 >= members * 8:
+        method, params, why = "sheet_formula", {"w_participation": 0.5, "w_power": 0.5}, "participation_and_power"
+    elif events > 0:
+        method, params, why = "sheet_formula", {"w_participation": 1.0, "w_power": 0.0}, "participation"
+    else:
+        method, params, why = "equal_split", {}, "no_records"
+    ratios = [
+        {
+            "key": f"w{n}",
+            "role": role,
+            "label": "",
+            "value": params[PARAM_BY_ROLE[role]],
+            "pct": round(params[PARAM_BY_ROLE[role]] * 100, 6),
+            "source": {"kind": "template", "tab_index": None, "cell": None},
+            "adjustable": True,
+            "readers": 0,
+        }
+        for n, role in enumerate(("participation", "power"), start=1)
+        if params
+    ]
+    return {
+        "kind": KIND,
+        "schema_version": VERSION,
+        "guild": guild,
+        "game": game,
+        "origin": "template",
+        "method": method,
+        "params": params,
+        "ratios": ratios,
+        "ratios_truncated": 0,
+        "text_conflicts": [],
+        "remainder": {"to": "guild"},
+        "scope": {"feature": "distribution", "excluded": list(EXCLUDED)},
+        "unresolved": [],
+        "requires_human_review": True,
+        "amount_effect": "none",
+        "proof": {"template_basis": why, "participation_events": events, "members": members, "members_with_power": with_power},
+    }
+
+
+def policy_reasons(policy: dict) -> list[str]:
+    reasons = []
+    if not isinstance(policy, dict) or policy.get("kind") != KIND:
+        return ["kind"]
+    if policy.get("method") not in METHODS:
+        reasons.append("method")
+    if policy.get("requires_human_review") is not True:
+        reasons.append("review")
+    if policy.get("amount_effect") != "none":
+        reasons.append("amount_effect")
+    if (policy.get("remainder") or {}).get("to") != "guild":
+        reasons.append("remainder")
+    scope = policy.get("scope") or {}
+    if scope.get("feature") != "distribution" or not set(EXCLUDED) <= set(scope.get("excluded") or []):
+        reasons.append("scope")
+    keys = set()
+    adjustable = []
+    for ratio in policy.get("ratios") or []:
+        if ratio.get("key") in keys:
+            reasons.append("duplicate_key")
+        keys.add(ratio.get("key"))
+        if ratio.get("role") not in ROLES:
+            reasons.append("role")
+        src = ratio.get("source") or {}
+        if src.get("kind") not in {"input_cell", "formula_literal", "template"}:
+            reasons.append("source")
+        if ratio.get("adjustable"):
+            adjustable.append(ratio)
+            if not isinstance(ratio.get("value"), (int, float)) or not 0 <= ratio["value"] <= 1:
+                reasons.append("value")
+        elif ratio.get("reason") != "needs_lift":
+            reasons.append("not_adjustable_reason")
+        if len(str(ratio.get("label") or "")) > LABEL_MAX or "\n" in str(ratio.get("label") or ""):
+            reasons.append("label")
+    if adjustable and abs(sum(r["value"] for r in adjustable) - 1.0) > 1e-6:
+        reasons.append("weights_sum")
+    if policy.get("params"):
+        if any(k not in {"w_participation", "w_power"} for k in policy["params"]):
+            reasons.append("params")
+    if policy.get("origin") == "sheet" and not policy.get("ratios") and not policy.get("unresolved"):
+        reasons.append("silent_empty")
+    return list(dict.fromkeys(reasons))
+
+
+class PolicyError(Exception):
+    pass
+
+
+def validate_adjustment(policy: dict, changes: dict[str, float]) -> dict[str, float]:
+    """Operator changes {ratio key: percent}. Only adjustable ratios, each 0-100, the group summing to 100."""
+    adjustable = {r["key"]: r for r in policy.get("ratios") or [] if r.get("adjustable")}
+    if not changes:
+        raise PolicyError("no_change")
+    merged = {key: float(r["pct"]) for key, r in adjustable.items()}
+    for key, pct in changes.items():
+        if key not in adjustable:
+            raise PolicyError("not_adjustable")
+        if not isinstance(pct, (int, float)) or isinstance(pct, bool) or not 0 <= float(pct) <= 100:
+            raise PolicyError("bad_percent")
+        merged[key] = float(pct)
+    if abs(sum(merged.values()) - 100.0) > 1e-6:
+        raise PolicyError("pct_not_100")
+    return {key: merged[key] / 100.0 for key in adjustable}
+
+
+def save(path: Path, policy: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(policy, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def current_path(work_dir, guild: str) -> Path:
+    """The policy the guild runs on now (the confirmed proposal, then every operator adjustment)."""
+    return Path(work_dir) / guild / "distribution_policy.json"
+
+
+def apply_adjustment(work_dir, guild: str, changes: dict[str, float], actor: str) -> dict:
+    """Set ratio input cells to the operator's percentages as service input changes (recalculation, input log).
+
+    The caller (platform) decides who may ask; money-affecting changes wait for an approver there (D16). Values
+    are checked here: adjustable keys only, each 0-100, the group summing to 100. Nothing is hardcoded: the ratio
+    lives in the sheet's own input cell, so the formulas stay the sheet's.
+    """
+    from product.service.calc_runtime import CalcRuntimeError, cmd_set, cmd_verify
+    from product.service.calc_store import connect, current_definition
+
+    path = current_path(work_dir, guild)
+    if not path.is_file():
+        raise PolicyError("no_policy")
+    policy = json.loads(path.read_text(encoding="utf-8"))
+    new_values = validate_adjustment(policy, changes)
+    db = Path(work_dir) / guild / "calc.sqlite"
+    tabs: list[str] = []
+    if any(r["source"]["kind"] == "input_cell" for r in policy["ratios"] if r.get("adjustable")):
+        if not db.is_file():
+            raise PolicyError("no_calc_store")
+        conn = connect(db)
+        try:
+            row = current_definition(conn, guild)
+            if row is None:
+                raise PolicyError("no_calc_store")
+            tabs = [t["name"] for t in json.loads(row["definition_json"]).get("tabs") or []]
+        finally:
+            conn.close()
+    recomputed = 0
+    changed = []
+    for ratio in policy["ratios"]:
+        if not ratio.get("adjustable") or ratio["key"] not in new_values:
+            continue
+        value = new_values[ratio["key"]]
+        if abs(value - float(ratio["value"])) <= SUM_TOLERANCE:
+            continue
+        src = ratio["source"]
+        if src["kind"] == "input_cell":
+            try:
+                text = cmd_set(guild, db, actor, tabs[src["tab_index"] - 1], src["cell"], repr(value))
+            except CalcRuntimeError as exc:
+                raise PolicyError(str(exc)) from exc
+            if text.startswith("recomputed "):
+                recomputed += int(text.split()[1])
+        ratio["value"], ratio["pct"] = value, round(value * 100, 6)
+        changed.append(ratio["key"])
+    policy["params"] = {PARAM_BY_ROLE[r["role"]]: r["value"] for r in policy["ratios"] if r.get("adjustable") and r["role"] in PARAM_BY_ROLE} or policy["params"]
+    policy["origin"] = policy.get("origin") or "sheet"
+    policy["adjusted_by"] = actor
+    verify_pass = True
+    if tabs:
+        code, _text = cmd_verify(guild, db)
+        verify_pass = code == 0
+    save(path, policy)
+    return {"changed": changed, "recomputed": recomputed, "verify_pass": verify_pass}
