@@ -458,10 +458,42 @@ export function createPostgresStore() {
         return { ok: true, id: Number(rows[0].id), characterId, value: Number(value) };
       });
     },
+    // The latest draft (or approved, not posted) run of the guild with its lines, for staff. Same order as face_read.
+    async splitPreviewRead({ guildId, userId }) {
+      return asUser(userId, async (tx) => {
+        const runs = await tx`
+          select sr.id, sr.status, sr.method, sr.remainder_minor
+          from guildops_v07.settlement_runs sr
+          join guildops_v07.events e on e.id = sr.event_id
+          where sr.guild_id = guildops_v07.guild_uuid(${guildId}) and sr.status in ('draft', 'approved')
+          order by e.happened_at desc, sr.id
+          limit 1
+        `;
+        const run = runs[0];
+        if (!run) return null;
+        const lines = await tx`
+          select character_id, amount_minor, kind from guildops_v07.settlement_lines
+          where run_id = ${run.id}::uuid order by kind, amount_minor
+        `;
+        return {
+          runId: String(run.id),
+          status: run.status,
+          method: run.method,
+          remainder: Number(run.remainder_minor) || 0,
+          lines: lines.map((row) => ({
+            characterId: row.character_id ? String(row.character_id) : null,
+            amount: Number(row.amount_minor),
+            kind: row.kind,
+          })),
+          label: "계산됨 · 승인 전",
+        };
+      });
+    },
     async rejectDraft({ guildId, actorId, runId, reason }) {
       return asUser(actorId, async (tx) => {
         const rows = await tx`select guildops_v07.reject_settlement_draft(${runId}::uuid, ${actorId}::uuid, ${String(reason || "")}) as r`;
-        const info = jsonOf(rows[0]?.r) || {};
+        const raw = rows[0]?.r;
+        const info = (typeof raw === "string" ? JSON.parse(raw) : raw) || {};
         const params = info.params || {};
         let restored = false;
         if (params.source === "calc" && params.restore) {

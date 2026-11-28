@@ -85,7 +85,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (360개 이름)
+## 테스트 목록 (363개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -392,10 +392,11 @@
 
 </details>
 
-<details><summary><code>product/face/lib/data/postgres-calc.live.test.mjs</code> · 2</summary>
+<details><summary><code>product/face/lib/data/postgres-calc.live.test.mjs</code> · 3</summary>
 
 - a calc draft from the Postgres path has the present members as lines and nobody else
 - a roster change the engine cannot take is refused; the Postgres draft and its lines stay as they were
+- the Postgres reject follows the rules: approver only, a reason, and a draft only
 
 </details>
 
@@ -457,6 +458,13 @@
 - unknown sheet formula raises formula_unresolved
 - weighted participation and power uses input-cell weights
 - power split floors shares and leaves guild remainder
+
+</details>
+
+<details><summary><code>product/face/lib/data/staff.test.mjs</code> · 2</summary>
+
+- face_read state maps to the approve view: pending is a draft, calculated is approved
+- the Postgres store supplies the staff roster and the latest split; members get neither
 
 </details>
 

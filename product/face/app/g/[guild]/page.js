@@ -69,7 +69,9 @@ export default async function GuildPage({ params, searchParams }) {
     notFound();
   }
   const view = resolveView(query, payload.role, null);
-  const extras = await extrasFromStaff(payload, { store, guild });
+  let viewer = await readSession(store, cookieValue);
+  if (!viewer && allowDevRoleOverride() && roleHint) viewer = await store.sessionForRole(guild, roleHint);
+  const extras = await extrasFromStaff(payload, { store, guild, userId: viewer?.userId || "" });
   const frame = maybeLoadFrame(guild, query);
   // B3: confirmed sheet results for this guild, LIVE on this Mac only (never on Vercel).
   // Postgres store: the database answers (028). Local fixture: the LIVE packet folder, on this Mac only.

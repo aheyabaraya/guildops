@@ -88,3 +88,27 @@ test("a roster change the engine cannot take is refused; the Postgres draft and 
     if (existsSync(dir)) rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("the Postgres reject follows the rules: approver only, a reason, and a draft only", { skip: SKIP }, async () => {
+  process.env.GUILDOPS_DATABASE_URL = APP_DSN;
+  delete process.env.GUILDOPS_FACE_SHEET_CALC;
+  const { createPostgresStore, getSql } = await import("./postgres.js");
+  const store = createPostgresStore();
+  const roster = await store.listRoster("g-zeus", OPERATOR);
+  const out = await store.recordAttendance({ guildId: "g-zeus", actorId: OPERATOR, boss: "합성 보스", contentKind: "boss", participants: roster.slice(0, 2).map((row) => row.id), saleMinor: "240" });
+  const APPROVER = "cccccccc-0001-4000-8000-000000000002";
+  const db = postgres(LOCAL, { max: 1 });
+  try {
+    // The split path does not return its run id; read the draft of this event.
+    const rows = await db`select id::text as id from guildops_v07.settlement_runs where event_id = ${out.eventId}::uuid and status = 'draft'`;
+    assert.equal(rows.length, 1, "one split draft for the event");
+    const runId = rows[0].id;
+    await assert.rejects(() => store.rejectDraft({ guildId: "g-zeus", actorId: OPERATOR, runId, reason: "x" }), { code: "not_approver" });
+    await assert.rejects(() => store.rejectDraft({ guildId: "g-zeus", actorId: APPROVER, runId, reason: "  " }), { code: "reason_required" });
+    const done = await store.rejectDraft({ guildId: "g-zeus", actorId: APPROVER, runId, reason: "합성 반려 이유" });
+    assert.deepEqual(done, { ok: true, restored: false });
+    await assert.rejects(() => store.rejectDraft({ guildId: "g-zeus", actorId: APPROVER, runId, reason: "두 번째" }), { code: "settlement_not_draft" });
+  } finally {
+    await db.end({ timeout: 1 });
+  }
+});

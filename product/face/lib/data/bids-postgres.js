@@ -57,7 +57,7 @@ export function bidsPostgresMethods(asUser) {
           select
             a.id, a.guild_id, a.event_id, a.item_name, a.start_minor, a.status,
             a.loot_record_id, a.qty, a.unit_minor, a.closes_at, a.rule, a.rule_classes,
-            a.seed_hash, a.seed, a.closed_at, a.created_by, l.grade
+            a.seed_hash, a.seed, a.closed_at, a.created_by, l.grade, l.category
           from guildops_v07.auctions_public a
           left join guildops_v07.loot_records l on l.id = a.loot_record_id
           where a.guild_id = guildops_v07.guild_uuid(${guildId})
