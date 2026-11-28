@@ -285,7 +285,7 @@ export function ApproveArea({ guild, extras }) {
                     </form>
                   ) : null}
                   {selected && run.rosterStatus !== "draft" ? (
-                    <form method="post" action={`/g/${guild}/reject`} data-refusal-form id="reject-draft-form">
+                    <form method="post" action={`/g/${guild}/reject`} data-refusal-form id="reject-draft-form" className="reject-form">
                       <input type="hidden" name="role" value="approver" />
                       <input type="hidden" name="actor" value={ACTOR.approver} />
                       <input type="hidden" name="run_id" value={runIdOf(run)} />

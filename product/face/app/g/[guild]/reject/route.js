@@ -22,7 +22,7 @@ export async function POST(request, context) {
     await invalidateGuild(guild);
   } catch (err) {
     const code = String(err?.code || err?.message || "");
-    if (code.includes("reject_not_supported")) notice = "reject-unavailable";
+    if (code.includes("calc_unresolved")) notice = "reject-calc-unresolved";
     else if (code.includes("same_person")) notice = "same";
     else notice = "held";
   }

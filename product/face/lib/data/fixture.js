@@ -188,6 +188,27 @@ function calcResult(budget, ids, calcLines) {
   return { shares, remainder: budget - given };
 }
 
+// Recalculates a calc draft for a new roster (the same member marks as recordAttendance). Order: put the first
+// record back, write the new one. If the new one cannot be written, the first one is written again and the
+// roster change is refused, so the sheet and the draft still agree.
+function recalcCalcDraft(state, guildId, old, ids, actorId) {
+  if (!sheetCalcOn()) throw Object.assign(fixtureError("calc_unresolved"), { unresolved: ["calc_off"] });
+  const roster = state.characters.filter((row) => row.guildId === guildId).map((row) => ({ id: row.id, name: row.name }));
+  const record = { budget: String(old.budget ?? "0") };
+  for (const row of roster) record[`mark:${row.name}`] = ids.includes(row.id) ? 1 : 0;
+  const back = restoreSheetRecord({ guild: guildId, restore: old.calcRestore, actor: actorId });
+  if (!back.ok) throw Object.assign(fixtureError("calc_unresolved"), { unresolved: back.unresolved || [back.reason || "restore_failed"] });
+  const out = applySheetRecord({ guild: guildId, record, roster, actor: actorId });
+  if (!out.ok) {
+    applySheetRecord({ guild: guildId, record: old.calcRecord, roster, actor: actorId });
+    throw Object.assign(fixtureError("calc_unresolved"), { unresolved: out.unresolved || [] });
+  }
+  const lines = out.lines
+    .map((line) => ({ characterId: roster.find((row) => row.name === line.name)?.id, amount: Number(line.amount) }))
+    .filter((row) => row.characterId);
+  return { lines, restore: out.restore, record };
+}
+
 function draftRun(state, { guildId, eventId, boss, kind, method, budget, ids, actorId, splitPcts, calcLines }) {
   // calcLines (B1b): the amounts the sheet calc gave for these members; the split rules are not used.
   // What the calc does not hand out is the guild's remainder (the budget minus the shares).
@@ -353,12 +374,14 @@ export function createFixtureStore() {
       // An unresolved record makes no draft (no equal split instead) and says why.
       let calcLines = null;
       let calcRestore = null;
+      let calcRecordSaved = null;
       if (sheetCalcOn()) {
         const roster = state.characters.filter((row) => row.guildId === guildId).map((row) => ({ id: row.id, name: row.name }));
         const record = { budget: String(saleMinor || "0") };
         for (const row of roster) record[`mark:${row.name}`] = ids.includes(row.id) ? 1 : 0;
         const out = applySheetRecord({ guild: guildId, record, roster, actor: actorId });
         calcRestore = out.ok ? out.restore : null;
+        calcRecordSaved = record;
         if (!out.ok) {
           bump();
           return { ok: true, eventId, loot: recordedLoot, calcUnresolved: out.unresolved || [] };
@@ -379,7 +402,10 @@ export function createFixtureStore() {
         splitPcts,
         calcLines,
       });
-      if (calcRestore) run.calcRestore = calcRestore;
+      if (calcRestore) {
+        run.calcRestore = calcRestore;
+        run.calcRecord = calcRecordSaved;
+      }
       state.runs.push(run);
       bump();
       return { ok: true, runId: run.id, eventId, loot: recordedLoot };
@@ -419,14 +445,19 @@ export function createFixtureStore() {
       const run = state.runs.find((row) => row.id === runId && row.guildId === guildId);
       if (!run || run.status !== "draft") throw fixtureError("run_missing");
       if (run.createdBy === actorId) throw fixtureError("same_person");
-      run.status = "rejected";
-      run.rejectedBy = actorId;
-      run.rejectReason = String(reason || "");
+      if (!String(reason || "").trim()) throw fixtureError("reason_required");
+      // Same as the SQL (032): a calc draft's record is put back first; if that cannot happen, nothing is rejected.
       let restored = false;
-      if (run.calcRestore && sheetCalcOn()) {
-        restored = Boolean(restoreSheetRecord({ guild: guildId, restore: run.calcRestore, actor: actorId }).ok);
+      if (run.calcRestore) {
+        if (!sheetCalcOn()) throw Object.assign(fixtureError("calc_unresolved"), { unresolved: ["calc_off"] });
+        const back = restoreSheetRecord({ guild: guildId, restore: run.calcRestore, actor: actorId });
+        if (!back.ok) throw Object.assign(fixtureError("calc_unresolved"), { unresolved: back.unresolved || [back.reason || "restore_failed"] });
+        restored = true;
         run.calcRestore = null;
       }
+      run.status = "rejected";
+      run.rejectedBy = actorId;
+      run.rejectReason = String(reason).trim().slice(0, 200);
       bump();
       return { ok: true, restored };
     },
@@ -491,12 +522,32 @@ export function createFixtureStore() {
       if (ids.some((id) => !known.has(id))) throw fixtureError("unknown_character");
       const runs = state.runs.filter((row) => row.eventId === eventId);
       if (runs.some((row) => row.status !== "draft")) throw fixtureError("settlement_not_draft");
+      // A calc draft is recalculated first (B1b). If the engine cannot take the new roster, nothing is changed.
+      const calcOld = runs.find((row) => row.calcRecord);
+      const calc = calcOld ? recalcCalcDraft(state, guildId, calcOld, ids, actorId) : null;
       event.participants = ids;
       state.runs = state.runs.filter((row) => !(row.eventId === eventId && row.status === "draft"));
       let droppedCustom = false;
       for (const old of runs) {
         if (old.method === "custom") {
           droppedCustom = true;
+          continue;
+        }
+        if (calc && old === calcOld) {
+          const run = draftRun(state, {
+            guildId,
+            eventId,
+            boss: event.boss,
+            kind: event.contentKind,
+            method: "sheet_formula",
+            budget: BigInt(old.budget || 0),
+            ids,
+            actorId,
+            calcLines: calc.lines,
+          });
+          run.calcRestore = calc.restore;
+          run.calcRecord = calc.record;
+          state.runs.push(run);
           continue;
         }
         state.runs.push(
@@ -513,7 +564,7 @@ export function createFixtureStore() {
         );
       }
       bump();
-      return { ok: true, recalculated: runs.length - (droppedCustom ? 1 : 0), droppedCustom };
+      return { ok: true, recalculated: runs.length - (droppedCustom ? 1 : 0), droppedCustom, recalcCalc: Boolean(calc) };
     },
     async confirmRoster({ guildId, actorId, eventId }) {
       const event = state.attendance.find((row) => row.id === eventId && row.guildId === guildId);

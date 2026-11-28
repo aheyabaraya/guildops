@@ -85,7 +85,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (355개 이름)
+## 테스트 목록 (360개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -392,6 +392,13 @@
 
 </details>
 
+<details><summary><code>product/face/lib/data/postgres-calc.live.test.mjs</code> · 2</summary>
+
+- a calc draft from the Postgres path has the present members as lines and nobody else
+- a roster change the engine cannot take is refused; the Postgres draft and its lines stay as they were
+
+</details>
+
 <details><summary><code>product/face/lib/data/postgres.test.mjs</code> · 4</summary>
 
 - every postgres transaction sets local role guildops_app before app.user_id
@@ -429,13 +436,16 @@
 
 </details>
 
-<details><summary><code>product/face/lib/data/sheet-calc.test.mjs</code> · 5</summary>
+<details><summary><code>product/face/lib/data/sheet-calc.test.mjs</code> · 8</summary>
 
 - with the sheet calc on, the draft takes the sheet's amounts and the remainder is what the calc does not give
 - an unresolved record keeps the attendance, makes no draft, and says why
 - with the sheet calc off, a draft keeps the existing split rules
 - a rejected calc draft puts its record back: the next record of the same members gets the same amounts
 - the approver cannot reject a draft they made, and a rejected draft cannot be rejected twice
+- a roster change on a calc draft recalculates it with the engine (same budget, new members)
+- a roster change the engine cannot take is refused and the draft and roster stay as they were
+- with the sheet calc turned off, a calc draft is not turned into an equal split either
 
 </details>
 

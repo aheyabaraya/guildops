@@ -4,11 +4,15 @@
 -- remainder line (budget minus the sum). Whole minor units; the sum may not exceed the budget.
 -- Synthetic tests only until min applies it; no remote apply from here.
 
+-- p_calc keeps what a later roster change and a rejection need: the record written and the restore token.
+drop function if exists guildops_v07.create_calc_draft(uuid, bigint, uuid, jsonb);
+
 create or replace function guildops_v07.create_calc_draft(
   p_event_id uuid,
   p_budget bigint,
   p_author uuid,
-  p_lines jsonb
+  p_lines jsonb,
+  p_calc jsonb default '{}'::jsonb
 )
 returns uuid
 language plpgsql
@@ -75,7 +79,7 @@ begin
     created_by, params, power_snapshot_ids
   ) values (
     v_guild, p_event_id, 'draft', 'sheet_formula', p_budget, v_rem,
-    p_author, jsonb_build_object('source', 'calc'), '{}'
+    p_author, jsonb_build_object('source', 'calc') || coalesce(p_calc, '{}'::jsonb), '{}'
   ) returning id into v_run;
 
   for v_i in 1 .. v_n loop
@@ -91,5 +95,5 @@ begin
 end;
 $$;
 
-revoke all on function guildops_v07.create_calc_draft(uuid, bigint, uuid, jsonb) from public;
-grant execute on function guildops_v07.create_calc_draft(uuid, bigint, uuid, jsonb) to guildops_app;
+revoke all on function guildops_v07.create_calc_draft(uuid, bigint, uuid, jsonb, jsonb) from public;
+grant execute on function guildops_v07.create_calc_draft(uuid, bigint, uuid, jsonb, jsonb) to guildops_app;

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { rmSync } from "node:fs";
 import { mkdtempSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -149,4 +150,48 @@ test("the approver cannot reject a draft they made, and a rejected draft cannot 
   await assert.rejects(() => store.rejectDraft({ guildId: GUILD, actorId: OPERATOR, runId: out.runId, reason: "x" }), { code: "same_person" });
   await store.rejectDraft({ guildId: GUILD, actorId: ACTOR.approver, runId: out.runId, reason: "x" });
   await assert.rejects(() => store.rejectDraft({ guildId: GUILD, actorId: ACTOR.approver, runId: out.runId, reason: "x" }), { code: "run_missing" });
+});
+
+test("a roster change on a calc draft recalculates it with the engine (same budget, new members)", async () => {
+  const store = createFixtureStore();
+  const roster = await store.listRoster(GUILD);
+  process.env.GUILDOPS_FACE_SHEET_CALC = "1";
+  process.env.GUILDOPS_PIPELINE_DIR = pipelineWithDemo(roster.map((row) => row.name));
+  const first = await store.recordAttendance({ guildId: GUILD, actorId: OPERATOR, boss: "시험", contentKind: "boss", participants: roster.slice(0, 2).map((row) => row.id), saleMinor: "240", });
+  assert.equal(first.ok, true);
+  const three = roster.slice(0, 3).map((row) => row.id);
+  const out = await store.setRoster({ guildId: GUILD, actorId: OPERATOR, eventId: first.eventId, characterIds: three });
+  assert.equal(out.recalcCalc, true);
+  const face = await store.getFaceState({ guildId: GUILD, userId: OPERATOR, role: "operator" });
+  assert.equal(face.splitPreview.method, "sheet_formula", "still a calc draft, not an equal split");
+  assert.deepEqual(participantLines(face.splitPreview).map((line) => line.amount), [80, 80, 80]);
+});
+
+test("a roster change the engine cannot take is refused and the draft and roster stay as they were", async () => {
+  const store = createFixtureStore();
+  const roster = await store.listRoster(GUILD);
+  process.env.GUILDOPS_FACE_SHEET_CALC = "1";
+  const dir = pipelineWithDemo(roster.map((row) => row.name));
+  process.env.GUILDOPS_PIPELINE_DIR = dir;
+  const first = await store.recordAttendance({ guildId: GUILD, actorId: OPERATOR, boss: "시험", contentKind: "boss", participants: roster.slice(0, 2).map((row) => row.id), saleMinor: "240" });
+  const before = await store.getFaceState({ guildId: GUILD, userId: OPERATOR, role: "operator" });
+  // The sheet store goes away: the engine cannot take the change.
+  rmSync(path.join(dir, GUILD, "calc.sqlite"));
+  await assert.rejects(() => store.setRoster({ guildId: GUILD, actorId: OPERATOR, eventId: first.eventId, characterIds: roster.slice(0, 3).map((row) => row.id) }), { code: "calc_unresolved" });
+  const after = await store.getFaceState({ guildId: GUILD, userId: OPERATOR, role: "operator" });
+  assert.equal(after.splitPreview.runId, before.splitPreview.runId, "the draft is the same one");
+  assert.deepEqual(participantLines(after.splitPreview), participantLines(before.splitPreview), "the amounts are the same");
+  assert.equal(after.splitPreview.method, "sheet_formula");
+});
+
+test("with the sheet calc turned off, a calc draft is not turned into an equal split either", async () => {
+  const store = createFixtureStore();
+  const roster = await store.listRoster(GUILD);
+  process.env.GUILDOPS_FACE_SHEET_CALC = "1";
+  process.env.GUILDOPS_PIPELINE_DIR = pipelineWithDemo(roster.map((row) => row.name));
+  const first = await store.recordAttendance({ guildId: GUILD, actorId: OPERATOR, boss: "시험", contentKind: "boss", participants: roster.slice(0, 2).map((row) => row.id), saleMinor: "240" });
+  delete process.env.GUILDOPS_FACE_SHEET_CALC;
+  await assert.rejects(() => store.setRoster({ guildId: GUILD, actorId: OPERATOR, eventId: first.eventId, characterIds: roster.slice(0, 3).map((row) => row.id) }), { code: "calc_unresolved" });
+  const after = await store.getFaceState({ guildId: GUILD, userId: OPERATOR, role: "operator" });
+  assert.equal(after.splitPreview.method, "sheet_formula");
 });

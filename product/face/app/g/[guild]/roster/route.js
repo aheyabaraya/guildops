@@ -16,6 +16,7 @@ const NOTICE_BY_CODE = {
   roster_not_draft: "roster-locked",
   settlement_not_draft: "roster-locked",
   candidate_already_member: "candidate-member",
+  calc_unresolved: "roster-calc-unresolved",
 };
 
 function codeOf(err) {

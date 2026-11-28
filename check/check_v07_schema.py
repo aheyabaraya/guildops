@@ -789,6 +789,7 @@ REQUIRED_V07_SQL = (
     "029b_distribution_policy.sql",
     "029c_auction_photos.sql",
     "031_calc_draft.sql",
+    "032_reject_draft.sql",
 )
 
 RM_TABLES = frozenset(

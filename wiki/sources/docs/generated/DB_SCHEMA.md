@@ -4,7 +4,7 @@
 
 대상: Supabase 프로젝트 `ax-guildops`의 스키마 `guildops_v07`. `product/db/v07/*.sql`을 번호 순서로 읽은 **최종 상태**다(뒤 파일의 `alter`·`create or replace`가 앞을 덮는다). 저장소 SQL 기준이며 원격 적용 여부는 `STATUS.md`. 로컬 SQLite(`schema/draft`, `var/calc.sqlite`)와 public 표는 여기 없다. 설명은 `wiki/sources/docs/ARCHITECTURE.md`, `wiki/sources/docs/DB_TENANCY_v0.7.md`.
 
-표 53개 · 함수 78개(앱 역할 실행 57개) · 트리거 8개
+표 53개 · 함수 79개(앱 역할 실행 58개) · 트리거 8개
 
 ## 한눈에
 
@@ -24,7 +24,7 @@ flowchart LR
   d9["<b>기타</b> · 표 7<br/><small>calc_rules, distribution_policy_versions, ingest_issues, ingest_jobs 외 3</small>"]
   d0 -->|10| d1
   d0 -->|4| d2
-  d0 -->|19| d3
+  d0 -->|20| d3
   d0 -->|4| d4
   d0 -->|3| d5
   d0 -->|2| d6
@@ -140,6 +140,7 @@ erDiagram
   users ||--o{ settlement_runs : "created_by"
   guilds ||--o{ settlement_runs : "guild_id"
   events ||--o{ settlement_runs : "guild_id_event_id"
+  users ||--o{ settlement_runs : "rejected_by"
   guilds ||--o{ sheet_intakes : "guild_id"
   sheet_intakes ||--o{ sheet_tabs : "guild_id_intake_id"
   guilds ||--o{ temp_images : "guild_id"
@@ -407,6 +408,7 @@ RLS · 처음 `001`
 | `params` | jsonb |  | `007` |
 | `power_snapshot_ids` | bigint[] |  | `007` |
 | `posted_idem_key` | text |  | `007` |
+| `rejected_by` | uuid | users | `032` |
 
 복합 외래키: (guild_id,event_id) → events
 
@@ -1142,7 +1144,7 @@ RLS · 처음 `029`
 | `confirm_item_delivery` | p_guild text, p_actor uuid, p_delivery bigint | void | definer | ○ | `025` |
 | `confirm_roster` | p_guild text, p_actor uuid, p_event uuid | void | definer | ○ | `024` |
 | `confirm_withdrawal` | p_guild text, p_actor uuid, p_id bigint | void | definer | ○ | `025` |
-| `create_calc_draft` | p_event_id uuid, p_budget bigint, p_author uuid, p_lines jsonb | uuid | invoker | ○ | `031` |
+| `create_calc_draft` | p_event_id uuid, p_budget bigint, p_author uuid, p_lines jsonb, p_calc jsonb | uuid | invoker | ○ | `031` |
 | `create_invite` | p_guild_id uuid, p_created_by uuid, p_code_hash bytea, p_role text, p_expires_at timestamptz, p_character_id uuid | void | definer | ○ | `019` |
 | `create_split_draft` | p_event_id uuid, p_method text, p_budget bigint, p_author uuid, p_extra jsonb | uuid | invoker | ○ | `007` |
 | `current_user_is_admin` | — | boolean | definer | ○ | `006` |
@@ -1174,6 +1176,7 @@ RLS · 처음 `029`
 | `rebuild_read_models` | p_guild uuid | void | definer |  | `016` |
 | `redeem_invite` | p_token_hash bytea | table | definer | ○ | `005` |
 | `redeem_invite_create_session` | p_invite_hash bytea, p_session_hash bytea, p_expires_at timestamptz, p_ip_hash bytea | table | definer | ○ | `019` |
+| `reject_settlement_draft` | p_run_id uuid, p_actor uuid, p_reason text | jsonb | invoker | ○ | `032` |
 | `reject_withdrawal` | p_guild text, p_actor uuid, p_id bigint, p_reason text | void | definer | ○ | `025` |
 | `request_withdrawal` | p_guild text, p_actor uuid, p_character uuid, p_receive uuid, p_amount bigint | bigint | definer | ○ | `025` |
 | `revoke_all_sessions` | — | void | definer | ○ | `019` |

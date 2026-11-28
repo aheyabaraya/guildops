@@ -1539,6 +1539,23 @@ textarea {
   border-bottom: 0;
 }
 
+/* 반려 폼: 사유 칸과 버튼을 한 줄에, 좁은 폭에서는 칸이 먼저 줄어든다 (375px에서 버튼이 아래로 밀리지 않게). */
+.approve-item .reject-form {
+  display: flex;
+  flex: 1 1 260px;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.approve-item .reject-form input[type="text"] {
+  flex: 1 1 140px;
+  min-width: 0;
+  max-width: 320px;
+}
+
 .approve-desk .ui-evidence {
   margin: 0 14px 12px;
   box-shadow: none;
