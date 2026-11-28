@@ -66,6 +66,11 @@ def settings_from_env() -> Settings:
     settings.model = os.environ.get("GUILDOPS_PIPELINE_MODEL", settings.model)
     if os.environ.get("GUILDOPS_PIPELINE_WORK_DIR"):
         settings.work_dir = Path(os.environ["GUILDOPS_PIPELINE_WORK_DIR"])
+    # separate model answers and stored reviews (a demo or a test that must call the model for real)
+    if os.environ.get("GUILDOPS_PIPELINE_MODEL_CACHE"):
+        settings.model_cache_dir = Path(os.environ["GUILDOPS_PIPELINE_MODEL_CACHE"])
+    if os.environ.get("GUILDOPS_PIPELINE_REVIEW_STORE"):
+        settings.review_store = Path(os.environ["GUILDOPS_PIPELINE_REVIEW_STORE"])
     return settings
 
 

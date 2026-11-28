@@ -52,3 +52,5 @@ UI-09 시트 화면의 진행 단계는 기능명세에 기록했다.
 2026-11-28 갈래 A20: 분류 노드 팩 `feature_split.md`가 바뀌었다("자리의 뜻"·"결정 신호"). 렌더된 컨텍스트 해시가 바뀌어 분류 모델 캐시는 새로 쌓이고 `ax-agent/jobserver/context_manifest.json`을 다시 만들었다. 계약 JSON과 기계 버전은 그대로다.
 2026-11-28 갈래 A22: 분류 노드 팩 `feature_split.md`가 서비스 쓰임 기준으로 바뀌었다(렌더 해시·`context_manifest.json`·분류 캐시 열쇠 변경). 새 문서 계약 `distribution-policy.v0.1.unapproved.json`을 추가했고 `VERSION`의 `contract_file`(매핑 제안 계약)과 기계 버전은 그대로다. 오류 종류표 22종.
 2026-11-28 갈래 A23: 분류 노드 팩 `feature_split.md`에 한 문장을 더했다(렌더 해시·`context_manifest.json`·분류 캐시 열쇠 변경). SQL `030_ingest_files_and_worker.sql`을 추가했고(적용 목록·스키마 검사 등록) 분배 정책 계약에 `group`·lift 규칙을 더했다. 오류 종류표 23종. `VERSION`과 매핑 계약은 그대로다.
+
+갈래 A 녹화·시트 기준 비교(2026-11-28)는 기계 버전을 올리지 않았다.

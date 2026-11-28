@@ -2,7 +2,7 @@
 
 # 코드 트리 (생성)
 
-파일 715개 기준(`git ls-files`의 추적·새 파일, 무시 목록과 `var/` 제외). 맨 위 폴더가 곧 묶음이다(`product/` 제품, `ax-agent/` AX 에이전트, `examples/` 예시·합성 자료, `check/`·`.github/` 검사·CI, `wiki/` 문서, `goals/` 플랜). 폴더 설명과 순서는 `wiki/sources/docs/tree-notes.json`. 설명이 없거나 순서에 없는 맨 위 폴더가 생기면 CI가 실패한다. 괄호는 그 아래 파일 수.
+파일 718개 기준(`git ls-files`의 추적·새 파일, 무시 목록과 `var/` 제외). 맨 위 폴더가 곧 묶음이다(`product/` 제품, `ax-agent/` AX 에이전트, `examples/` 예시·합성 자료, `check/`·`.github/` 검사·CI, `wiki/` 문서, `goals/` 플랜). 폴더 설명과 순서는 `wiki/sources/docs/tree-notes.json`. 설명이 없거나 순서에 없는 맨 위 폴더가 생기면 CI가 실패한다. 괄호는 그 아래 파일 수.
 
 ```text
 GuildOps
@@ -19,7 +19,7 @@ GuildOps
 │   │   └── lib/ (112)  화면 로직: 데이터 층, 계약, 스크린샷 읽기, 입찰 규칙, 주 경계
 │   └── service/ (90)  Python 서비스(패키지 product.service): 로컬 serve, 시트 전수 조사·검사기·계산 엔진·분류·정지점
 │       └── formula/ (8)  자체 수식 엔진(D78, 표준 라이브러리)
-├── ax-agent/ (117)  AX 에이전트 — 시트 분석 제작 그래프, 모델 컨텍스트, MCP, 스킬(갈래 A)
+├── ax-agent/ (119)  AX 에이전트 — 시트 분석 제작 그래프, 모델 컨텍스트, MCP, 스킬(갈래 A)
 │   ├── feature-context/ (17)  제품 기능 단위 모델 컨텍스트와 매핑 계약(노드 팩과 합치지 않는다)
 │   │   ├── contracts/ (5)  매핑 제안 계약 JSON(VERSION과 같아야 함)
 │   │   └── features/ (11)  기능별 모델 팩(스크린샷 읽기, 질문 답 등)
@@ -33,18 +33,19 @@ GuildOps
 │   │   ├── phases/ (3)  단계별 기준
 │   │   └── work_units/ (4)  작업 단위 팩
 │   ├── model-output/ (3)  모델 출력 스키마(강제용)
-│   ├── pipeline/ (27)  시트 분석 LangGraph 그래프(아홉 노드, 오류 종류표, 서비스 계획 연결, 운영 안내서)
+│   ├── pipeline/ (29)  시트 분석 LangGraph 그래프(아홉 노드, 오류 종류표, 서비스 계획 연결, 운영 안내서)
 │   └── skills/ (2)  스킬
 │       ├── ax-workflow/ (1)  ax-workflow 스킬
 │       └── source-to-schema/ (1)  시트 → 스키마 매핑 스킬
-├── examples/ (51)  예시·합성 자료 — 검사기·엔진·어댑터가 읽는 합성 예시(실제 이름·금액 없음)
+├── examples/ (52)  예시·합성 자료 — 검사기·엔진·어댑터가 읽는 합성 예시(실제 이름·금액 없음)
 │   ├── adapters/ (11)  게임별 시트 어댑터(로컬 초안 슬라이스, 패키지 examples.adapters)
 │   │   ├── hit2/ (3)  히트2 시트 모양
 │   │   ├── lordsnine/ (3)  로드나인 시트 모양
 │   │   └── zeus/ (3)  제우스 시트 모양
-│   ├── ax-agent/ (28)  ax-agent 단위 예시
+│   ├── ax-agent/ (29)  ax-agent 단위 예시
 │   │   ├── fixtures/ (8)  노드 출력 검사기의 나쁜 경우·맞는 경우
 │   │   ├── oracle/ (10)  구글 시트가 계산한 합성 정답 벡터
+│   │   ├── ratio_cases/ (1)  길드 모양별 비율을 바꿨을 때 결과 칸 정답(합성)
 │   │   └── sessions/ (10)  과거 세션 산출물 묶음
 │   ├── db/ (7)  DB 단위 예시
 │   │   ├── draft/ (3)  로컬 SQLite 초안 스키마와 한 달 시나리오

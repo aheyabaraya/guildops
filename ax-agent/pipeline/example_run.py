@@ -48,12 +48,13 @@ def sheets() -> list[dict]:
     ]
     budget = 100000
     split = [{"r": "A1", "t": "str", "v": "이름"}, {"r": "B1", "t": "str", "v": "전투력"}, {"r": "C1", "t": "str", "v": "참여"}, {"r": "D1", "t": "str", "v": "분배 다이아"},
-             {"r": "F1", "t": "str", "v": "나눌 다이아"}, {"r": "F2", "v": str(budget)}]
+             {"r": "E1", "t": "str", "v": "지급 다이아"}, {"r": "F1", "t": "str", "v": "나눌 다이아"}, {"r": "F2", "v": str(budget)}]
     tp, ta = sum(POWER), sum(attend)
     for i, (name, power, att) in enumerate(zip(MEMBERS, POWER, attend), start=2):
         share = int(budget * (0.5 * power / tp + 0.5 * att / ta))
         split += [{"r": f"A{i}", "t": "str", "v": name}, {"r": f"B{i}", "v": str(power)}, {"r": f"C{i}", "v": str(att)},
-                  {"r": f"D{i}", "f": f"ROUNDDOWN($F$2*('분배 비율 설정'!$B$2*B{i}/SUM($B$2:$B$7)+'분배 비율 설정'!$B$3*C{i}/SUM($C$2:$C$7)),0)", "v": str(share)}]
+                  {"r": f"D{i}", "f": f"ROUNDDOWN($F$2*('분배 비율 설정'!$B$2*B{i}/SUM($B$2:$B$7)+'분배 비율 설정'!$B$3*C{i}/SUM($C$2:$C$7)),0)", "v": str(share)},
+                  {"r": f"E{i}", "f": f"ROUNDDOWN(D{i}*0.9,0)", "v": str(int(share * 0.9))}]
     sales = []
     for day in ("1월 3일", "1월 5일"):
         rows = [{"r": "A1", "t": "str", "v": "아이템명"}, {"r": "B1", "t": "str", "v": "획득자"}, {"r": "C1", "t": "str", "v": "구매자"}, {"r": "D1", "t": "str", "v": "나눌 비용"}]
