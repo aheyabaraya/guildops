@@ -1167,7 +1167,7 @@ RLS · 처음 `029`
 | `current_user_is_admin` | — | boolean | definer | ○ | `006` |
 | `decide_opening_balances` | p_guild text, p_actor uuid, p_batch bigint, p_approve boolean | void | definer | ○ | `025` |
 | `decide_roster_candidate` | p_guild text, p_actor uuid, p_candidate bigint, p_approve boolean | uuid | definer | ○ | `024` |
-| `distribution_policy_read` | p_guild text, p_actor uuid | jsonb | definer | ○ | `029` |
+| `distribution_policy_read` | p_guild text, p_actor uuid | jsonb | definer | ○ | `037` |
 | `export_rows` | p_guild text, p_actor uuid, p_kind text, p_period text | jsonb | definer | ○ | `033` |
 | `extend_auction` | p_auction uuid, p_hours int, p_actor uuid | timestamptz | definer | ○ | `019` |
 | `face_read` | p_token_hash bytea, p_guild text, p_area text, p_tab text, p_period text, p_today date | jsonb | invoker | ○ | `029` |

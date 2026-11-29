@@ -52,9 +52,9 @@ export function RatioPanel({ guild, role, ratio, ratioResults, budget }) {
           <>
             <ul className="ratio-chips" aria-label="적용 중인 비율">
               {seen.ratios.map((row) => (
-                <li key={row.key}>
-                  <span>{nameOf(row)}</span>
-                  <strong>{pctText(row.pct)}</strong>
+                <li key={row.key} data-group={row.group || ""}>
+                  <span>{row.group === "cut" ? "뗄 비율" : nameOf(row)}</span>
+                  <strong>{isDerived(row) ? "판매 합계에서 계산됨" : pctText(row.pct)}</strong>
                 </li>
               ))}
             </ul>
@@ -203,13 +203,17 @@ export function RatioPanel({ guild, role, ratio, ratioResults, budget }) {
             <input type="hidden" name="action" value="propose" />
             <div className="ratio-form-grid">
               {approved.ratios.map((row) =>
-                row.adjustable ? (
+                row.adjustable && !isDerived(row) && row.group !== "cut" ? (
                   <Field key={row.key} label={`${nameOf(row)} (%)`}>
                     <input type="number" name={`pct_${row.key}`} min="0" max="100" step="1" defaultValue={sheetPct(row.key) ?? row.pct ?? 0} />
                   </Field>
                 ) : (
                   <p key={row.key} className="sub">
-                    {nameOf(row)}: {pctText(row.pct)} (시트 기준 그대로)
+                    {row.group === "cut"
+                      ? `뗄 비율: ${pctText(row.pct)} (정책 값이에요. 바꾸는 길은 승인된 정책 적용뿐이에요)`
+                      : isDerived(row)
+                        ? `${nameOf(row)}: 판매 합계에서 계산됨 (직접 바꾸지 않아요)`
+                        : `${nameOf(row)}: ${pctText(row.pct)} (시트 기준 그대로)`}
                   </p>
                 ),
               )}
@@ -282,4 +286,9 @@ export function RatioPanel({ guild, role, ratio, ratioResults, budget }) {
       ) : null}
     </div>
   );
+}
+
+// A multiplier the sheet explains from the sale total (derived_by is set): read-only on this screen.
+function isDerived(row) {
+  return Boolean(row && (row.derived_by || row.derivedBy));
 }

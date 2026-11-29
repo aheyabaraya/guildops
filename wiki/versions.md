@@ -56,3 +56,5 @@ UI-09 시트 화면의 진행 단계는 기능명세에 기록했다.
 갈래 A 녹화·시트 기준 비교(2026-11-28)는 기계 버전을 올리지 않았다.
 
 2026-11-29 갈래 A 판매 합계 되짚기: 새 문서 계약 `distribution-policy.v0.2.unapproved.json`을 추가했다(v0.1은 그대로, 비율 그룹 `cut`과 `derived_by`). `VERSION`·매핑 계약·기계 버전은 그대로다.
+2026-11-29 갈래 B 판매 합계 화면: 화면 연결만 바뀌었다. `VERSION`·계약 JSON·모델 컨텍스트는 그대로다.
+2026-11-29 갈래 B 2차: SQL 037(`distribution_policy_read`에 `created_by`)을 더했다. `VERSION`·계약 JSON·모델 컨텍스트는 그대로다.

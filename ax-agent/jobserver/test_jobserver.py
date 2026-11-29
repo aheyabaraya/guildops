@@ -386,6 +386,19 @@ class JobServerTest(unittest.TestCase):
         unexplained = calc({**body, "record": {**body["record"], "group": "g3"}})
         self.assertEqual((unexplained["ok"], unexplained["unresolved"]), (False, ["rate_unexplained"]))
 
+    def test_a_lift_names_only_its_own_guilds_numbers(self):
+        """Another guild's formula number is refused by the lift (not_liftable), and that guild's policy does not change."""
+        derived, client = self.records_client("lordsnine_total_like")
+        other, _ = self.records_client("zeus_like")
+        other_client = TestClient(create_app(Settings(token=TOKEN, upload_roots=[self.uploads], work_dir=other.work, model_cache_dir=self.dir / "c2", review_store=self.dir / "r2", model="none"), SqliteJobStore(self.dir / "other.sqlite")))
+        their_keys = [r["key"] for r in json.loads((derived.work / derived.guild / "distribution_policy.json").read_text(encoding="utf-8"))["ratios"] if r["group"] == "factors"]
+        before = (other.work / other.guild / "distribution_policy.json").read_text(encoding="utf-8")
+        refused = other_client.post("/policy/lift", headers=self.headers, json={"guild": other.guild, "keys": their_keys[1:2], "actor": "operator-1", "approved_by": "approver-1"})
+        self.assertEqual((refused.status_code, refused.json()["detail"]), (400, "not_liftable"), refused.text)
+        self.assertEqual((other.work / other.guild / "distribution_policy.json").read_text(encoding="utf-8"), before)
+        self_approved = client.post("/policy/lift", headers=self.headers, json={"guild": derived.guild, "keys": their_keys[:1], "actor": "operator-1", "approved_by": "operator-1"})
+        self.assertEqual((self_approved.status_code, self_approved.json()["detail"]), (400, "approver_must_differ"))
+
     def test_bad_game_and_bad_guild_are_refused(self):
         bad_game = self.client.post("/jobs", headers=self.headers, json={"guild": "g", "game": "other", "workbook_ref": "a.xlsx", "actor": "a"})
         self.assertEqual(bad_game.status_code, 400)

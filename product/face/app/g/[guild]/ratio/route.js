@@ -2,6 +2,7 @@ import { invalidateGuild } from "../../../../lib/cache";
 import { badRequestResponse, deniedResponse, gateWrite, redirectFace, refusalResponse } from "../../../../lib/http";
 import { parsePct, sumCheck } from "../../../../lib/ratio/shares.js";
 import { backendName } from "../../../../lib/data/session.js";
+import { approveDraftOnServer } from "../../../../lib/ratio/approve.js";
 
 // 분배 비율 (B ratio). The operator proposes adjustments; a different approver approves; the approval
 // records only after the work server applied the ratios (POST /policy/apply). Members never write.
@@ -18,47 +19,10 @@ const MESSAGES = {
   no_calc_store: "작업 서버에 계산 정의가 없어요. 시트를 먼저 넣어 주세요.",
   no_change: "바뀐 비율이 없어요.",
 };
-const SERVER_MESSAGES = {
-  pct_not_100: "작업 서버가 합계를 100%로 받지 않았어요.",
-  bad_percent: MESSAGES.bad_percent,
-  not_adjustable: MESSAGES.not_adjustable,
-  no_policy: "작업 서버에 정책 파일이 없어요.",
-  no_calc_store: MESSAGES.no_calc_store,
-  no_change: MESSAGES.no_change,
-};
-
 function sayFor(err, fallback) {
   const code = err?.code || String(err?.message || "");
   const key = Object.keys(MESSAGES).find((k) => code.includes(k));
   return key ? MESSAGES[key] : fallback;
-}
-
-// The work server call. In the fixture backend there is no server; the approval still goes through
-// the same checks (the store) and no request leaves this machine.
-async function applyOnServer(ratios, guild, actor) {
-  const base = process.env.GUILDOPS_JOB_URL || "";
-  const token = process.env.GUILDOPS_JOB_TOKEN || "";
-  if (!base || !token) return { ok: false, status: 503, message: "작업 서버가 꺼져 있어 반영할 수 없어요." };
-  let res;
-  try {
-    res = await fetch(`${base}/policy/apply`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-job-token": token },
-      body: JSON.stringify({ guild, ratios, actor }),
-      cache: "no-store",
-    });
-  } catch {
-    return { ok: false, status: 503, message: "작업 서버에 연결하지 못했어요. 지금은 반영할 수 없어요." };
-  }
-  if (res.status === 200) return { ok: true };
-  let detail = "";
-  try {
-    detail = String((await res.json())?.detail || "");
-  } catch {
-    detail = "";
-  }
-  const key = Object.keys(SERVER_MESSAGES).find((k) => detail.includes(k));
-  return { ok: false, status: res.status === 400 || res.status === 404 ? res.status : 503, message: key ? SERVER_MESSAGES[key] : "반영하지 못했어요." };
 }
 
 export async function POST(request, context) {
@@ -96,11 +60,13 @@ export async function POST(request, context) {
     if (!draft) return badRequestResponse(MESSAGES.not_a_draft, BACK(guild));
     if (draft.created_by_me) return badRequestResponse(MESSAGES.approver_must_differ, BACK(guild));
     if (backendName() !== "fixture") {
-      const applied = await applyOnServer(
-        draft.ratios.filter((row) => row.adjustable).map((row) => ({ key: row.key, pct: row.pct })),
+      // Lift the derived numbers the approver has not lifted yet (proposer proposes, this approver approves), then apply.
+      const applied = await approveDraftOnServer({
         guild,
-        actorId,
-      );
+        proposerId: draft.created_by,
+        approverId: actorId,
+        ratios: draft.ratios.filter((row) => row.adjustable).map((row) => ({ key: row.key, pct: row.pct })),
+      });
       if (!applied.ok) return refusalResponse(applied.status, applied.message, BACK(guild));
     }
     try {

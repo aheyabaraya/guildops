@@ -1,3 +1,4 @@
+import { reasonSentence } from "./record/engine-reasons.js";
 // Display fixture for the local Next face. Strings are synthetic.
 // This module does not divide money. Amounts are posted values only.
 
@@ -168,6 +169,7 @@ export const NOTICES = {
 };
 
 export function noticeText(code, loaded, records) {
+  if (typeof code === "string" && code.startsWith("calc-")) return reasonSentence(code.slice(5));
   if (code === "converted") {
     const sheets = /^\d+$/.test(String(loaded || "")) ? String(loaded) : "0";
     const rows = /^\d+$/.test(String(records || "")) ? String(records) : "0";

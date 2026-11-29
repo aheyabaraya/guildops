@@ -51,7 +51,9 @@ export function RaidWizard({
   const layoutGroups = layout?.status === "ok" ? layout.groups : [];
   const [groupId, setGroupId] = useState(() => layout?.defaultGroup || (layoutGroups.length === 1 ? layoutGroups[0].id : ""));
   const [values, setValues] = useState({});
+  const [total, setTotal] = useState("");
   const selectedGroup = layoutGroups.find((group) => group.id === groupId) || null;
+  const derivedPicked = Boolean(selectedGroup && selectedGroup.acceptsTotal);
   const zoneRef = useRef(null);
   const [step, setStep] = useState(1);
   const [kindHint, setKindHint] = useState("participation");
@@ -364,7 +366,15 @@ export function RaidWizard({
             <input type="hidden" name="period" value={period || "7d"} />
             <input type="hidden" name="boss_name" value={state.bossName || "침공"} />
             <input type="hidden" name="content_kind" value={fields.content_kind} />
-            <input type="hidden" name="sale_minor" value={saleSum(state.items)} />
+            {derivedPicked ? (
+              <label className="raid-total">
+                판매 합계
+                <input type="number" inputMode="numeric" min="1" name="sale_minor" value={total} required onChange={(event) => setTotal(event.target.value)} />
+                <span className="sub">판매 합계와 점수로 몫을 계산해요. 뗄 비율은 정책에서 가져와요.</span>
+              </label>
+            ) : (
+              <input type="hidden" name="sale_minor" value={saleSum(state.items)} />
+            )}
             {layoutGroups.length ? (
               <div className="raid-group-picker">
                 <label>

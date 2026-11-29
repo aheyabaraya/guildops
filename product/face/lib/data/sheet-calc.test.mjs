@@ -25,7 +25,12 @@ function installEngine({ unresolved = null, down = false } = {}) {
     if (path.startsWith("/records/layout/")) {
       const roster = await createFixtureStore().listRoster(GUILD);
       const fields = ["budget", ...roster.map((row) => `mark:${row.name}`)];
-      return new Response(JSON.stringify({ default_group: "g1", groups: [{ id: "g1", shape: "budget_marks", content: "boss", tab_index: 1, tab: "분배 계산", rows: roster.length, fields, has_total: false }] }), { status: 200 });
+      const valueFields = roster.map((row) => `value:${row.name}`);
+      const groups = [
+        { id: "g1", shape: "budget_marks", content: "boss", tab_index: 1, tab: "분배 계산", rows: roster.length, fields, has_total: false, accepts_total: false, rate: "fixed", rate_reason: "", people_rows: true },
+        { id: "d1", shape: "rate_rows", content: "boss", tab_index: 2, tab: "합성분배 1주", rows: roster.length, fields: valueFields, has_total: false, accepts_total: true, rate: "derived", rate_reason: "", people_rows: true },
+      ];
+      return new Response(JSON.stringify({ default_group: "g1", groups }), { status: 200 });
     }
     if (path === "/records/calc") {
       if (fake.unresolved) return new Response(JSON.stringify({ ok: false, unresolved: fake.unresolved, lines: [] }), { status: 200 });
@@ -118,4 +123,16 @@ test("a rejected engine draft puts its record back through the engine", async ()
   const rejected = await store.rejectDraft({ guildId: GUILD, actorId: ACTOR.approver, runId: first.runId, reason: "시험 반려" });
   assert.deepEqual(rejected, { ok: true, restored: true });
   assert.equal(fake.calls.filter((call) => call.path === "/records/restore").length, 1);
+});
+
+test("a derived group with no sale total is refused with its reason, not taken as a roster-only record", async () => {
+  installEngine();
+  const store = createFixtureStore();
+  const roster = await store.listRoster(GUILD);
+  const out = await store.recordAttendance({ guildId: GUILD, actorId: OPERATOR, boss: "시험 보스", contentKind: "boss", participants: roster.slice(0, 2).map((row) => row.id), saleMinor: "", groupId: "d1", values: { [`value:${roster[0].name}`]: "3" }, splitMethod: "sheet_formula" });
+  assert.equal(out.ok, true);
+  assert.equal(out.rosterOnly, undefined);
+  assert.deepEqual(out.calcUnresolved, ["total_missing"]);
+  assert.equal(out.runId, undefined, "no draft");
+  assert.equal(fake.calls.filter((call) => call.path === "/records/calc").length, 0, "the engine is not asked to write it");
 });

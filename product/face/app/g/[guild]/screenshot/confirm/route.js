@@ -10,6 +10,12 @@ import {
 import { confirmRead, rowsFromForm } from "../../../../../lib/screenshot/confirm.js";
 import { valuesFromForm } from "../../../../../lib/record/engine-record.js";
 
+// The engine-side reasons that mean "no engine here" keep the one-line notice; every other reason gets its own sentence.
+const NO_ENGINE = new Set(["engine_off", "engine_unavailable", "engine_missing", "engine_failed", "no_layout", "calc_off"]);
+function noticeForRefusal(code) {
+  return NO_ENGINE.has(code) ? "engine-needed" : `calc-${code}`;
+}
+
 export const runtime = "nodejs";
 
 export async function POST(request, context) {
@@ -57,11 +63,13 @@ export async function POST(request, context) {
     });
   }
   const failed = Number(confirmed?.auctionFailed) || 0;
+  // A refused record says why (one sentence per reason); the attendance stays and nothing is written.
+  const refused = confirmed?.calcUnresolved?.length ? noticeForRefusal(confirmed.calcUnresolved[0]) : null;
   return redirectFace(request, guild, {
     role: access.role,
     area,
     period: fields.period,
-    notice,
+    notice: refused || notice,
     auction_failed: failed > 0 ? String(failed) : "",
   });
 }

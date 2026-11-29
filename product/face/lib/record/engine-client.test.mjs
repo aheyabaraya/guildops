@@ -91,3 +91,16 @@ test("the layout list maps groups and the default group; 404 is no_layout", asyn
   assert.equal((await readRecordLayout("g-hit", { env: ENV, fetchImpl: none.fetchImpl })).status, "no_layout");
   assert.equal((await readRecordLayout("g-hit", { env: {}, fetchImpl })).status, "engine_off");
 });
+
+test("the derived fields of a layout group are mapped; a derived engine answer is passed on", async () => {
+  const body = { default_group: "d1", groups: [{ id: "d1", shape: "rate_rows", content: "boss", tab_index: 1, tab: "보스", rows: 2, fields: ["value:합성인물1"], has_total: true, accepts_total: true, rate: "derived", rate_reason: "", people_rows: 2 }] };
+  const got = await readRecordLayout("g-lords", { env: ENV, fetchImpl: stub(200, body).fetchImpl });
+  assert.equal(got.groups[0].acceptsTotal, true);
+  assert.equal(got.groups[0].rate, "derived");
+  assert.equal(got.groups[0].peopleRows, 2);
+  const answer = { ok: true, lines: [{ name: "합성인물1", amount: 300 }], totals: [], remainder: 200, restore: [], group: "d1", shape: "rate_rows", derived: { total: 1000, cut_pct: 20, pool: 800, rate: 100 } };
+  const calc = await callRecordCalc({ guild: "g-lords", record: { group: "d1", total: 1000, "value:합성인물1": 3 }, roster: [{ name: "합성인물1" }], actor: "u" }, { env: ENV, fetchImpl: stub(200, answer).fetchImpl });
+  assert.equal(calc.status, "ok");
+  assert.deepEqual(calc.derived, { total: 1000, cut_pct: 20, pool: 800, rate: 100 });
+  assert.equal(calc.remainder, 200);
+});
