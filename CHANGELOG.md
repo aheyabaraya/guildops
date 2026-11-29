@@ -4,12 +4,12 @@
 
 - min 지시: 남은 그룹도 근거를 찾고, 한 번만 풀지 않고 계속 풀 수 있게. 증거를 코드 분기가 아니라 버전 있는 패턴 목록으로 옮겼다(`ax-agent/feature-context/contracts/rate-evidence.v1.unapproved.json`, 검증기는 `ax-agent/pipeline/rate_evidence.py`). 첫 패턴은 이전의 같은 탭 합계·분배 칸이고, 형제 탭의 합계·분배 칸과 다른 탭 판매·거래 열의 키별 합이 더해졌다. 증명은 모든 패턴이 같다(합계·cut·점수 합으로 다시 만든 수가 시트의 수와 정확히 같음).
 - 우연 방지: 다른 탭을 보는 패턴은 이 길드가 이미 증명한 cut만 쓰고, 수의 마지막 자리 한 칸이 수의 0.5% 이하일 때만 쓰며(합성 자료에서 실제 오탐이 나서 넣음), 맞는 (합계, cut)이 하나여야 한다(아니면 `rate_ambiguous`). 한 수식 계열이 90% 이상이고 나머지 줄 값이 비면 그 계열로 본다(`rate_literals` 완화). 검색 시간 제한(`rate_search_limit`).
-- 계속: 매 실행에서 같은 단계가 돈다. 이전에 증명된 근거는 새 시트에서 다시 증명해 이어받고(`carried`, 사람의 채택 유지), 관계가 깨지면 조용히 덮지 않고 `rate_drift`(이슈 `policy_unresolved`)로 낸다. 못 푼 그룹은 이슈 `rate_unexplained`로 운영 안내서에 보인다(기존 이슈 종류 안에서 해결, 새 종류 없음).
-- 모델 가설: 새 작업 단위 `rate_hypothesis`(노드 implement, `model-context/work_units/rate_hypothesis.md`, `model-output/rate_hypothesis.schema.json`, 컨텍스트 목록 갱신). 탭 이름·머리글만 받고 숫자는 받지 않으며(프롬프트 검문), 탭·열 머리글만 가리킨다. 같은 증명이 받쳐 줄 때만 채택하고 아니면 버려 센다(`model_rejected`, code `rate_hypothesis`). 채택된 근거는 배치에 남아 다음 실행이 다시 증명한다.
-- 사람 경로: 작업 서버 `POST /rates/evidence`(한 탭의 합계·분배 칸 지정, 통문서를 다시 읽어 같은 증명, 다른 승인자만 채택, `dry_run`). 채택은 `derived`(`nominated`, `adopted_by`)이고 정책의 cut 비율에 들어간다(`policy.add_cut`).
+- 계속: 매 실행에서 같은 단계가 돈다. 이전에 증명된 근거는 새 시트에서 다시 증명해 이어받고(`carried`), 관계가 깨지면 조용히 덮지 않고 `rate_drift`(이슈 `policy_unresolved`)로 낸다. 못 푼 그룹은 이슈 `rate_unexplained`로 운영 안내서에 보인다(기존 이슈 종류 안에서 해결, 새 종류 없음).
+- 모델 가설(기본 꺼짐): 새 작업 단위 `rate_hypothesis`(노드 implement, `model-context/work_units/rate_hypothesis.md`, `model-output/rate_hypothesis.schema.json`, 컨텍스트 목록 갱신). 탭 이름·머리글만 받고 숫자는 받지 않으며(프롬프트 검문), 탭·열 머리글만 가리킨다. 같은 증명이 받쳐 줄 때만 채택하고 아니면 버려 센다(`model_rejected`, code `rate_hypothesis`). 채택된 근거는 배치에 남아 다음 실행이 다시 증명한다.
+- min 판단(2026-11-29): 남은 그룹은 지금 풀지 않는다. 모델 가설 단계는 기본 꺼짐(`GUILDOPS_RATE_HYPOTHESIS=1`일 때만), 총무가 근거 칸을 지정하는 길(`POST /rates/evidence`)은 이 PR에서 뺐다(B의 #41 브랜치에 남아 있음). 근거 없는 옛 주 탭을 기록 대상으로 고르는 위험은 총무의 마지막 확인에 맡긴다(아직 decisions 채택 아님).
 - 중복 없이: 새 정책 파일·비율 저장소·계산기·증거 저장소는 없다. derived 구조, distribution-policy, lift/apply, record_layout, `carry_cuts`를 넓혔다. 계약은 새 파일 `distribution-policy.v0.3.unapproved.json`(v0.1·v0.2 유지)과 패턴 데이터 `rate-evidence.v1.unapproved.json`. `VERSION`·매핑 계약은 그대로다.
-- 시험: `test_rate_evidence.py` 18(첫 실행 세 패턴, 새 주 탭 자동 풀림과 이전 증명 이어받기, 깨진 관계 `rate_drift`, 증명된 cut이 없을 때·다른 cut·합계가 둘일 때·정밀도 부족일 때 채택하지 않음, 모델 가리킴 채택·버림·제시하지 않은 탭·숫자가 프롬프트에 없음·모델 없으면 호출 없음, 사람 지정의 같은 사람 거절·틀린 칸·다른 통문서·dry_run·채택·다시 올려도 유지). 전체 `ax-pipeline test` 176(건너뜀 1).
-- 실제 세 시트(로컬 복사본, 개수와 PASS/FAIL만): 로드나인 `rate_rows` 8 중 6 풀림(같은 탭 5, 형제 탭 1, 판매·거래 열 합 0), 2 남음(`rate_no_evidence`). 히트2 1(`rate_literals`), 제우스 18(`rate_no_evidence`) 남음. 풀린 6개: 수 재현 6/6, lift 0 차이·결과 7520/7520, 시트 자신의 합계·점수 기록 271/271·사슬 6/6·복원 6/6, 새 기록 정답 6/6, cut 25% 승인 뒤 6/6. 모델 가리킴 20개(로드나인 2, 제우스 18) 채택 0·버림 20. `wiki/findings.md` 마지막 절.
+- 시험: `test_rate_evidence.py` 17(첫 실행 세 패턴, 새 주 탭 자동 풀림과 이전 증명 이어받기, 깨진 관계 `rate_drift`, 증명된 cut이 없을 때·다른 cut·합계가 둘일 때·정밀도 부족일 때 채택하지 않음, 기본 꺼짐과 켰을 때만 도는 것(둘 다 실패시킴), 모델 가리킴 채택·버림·제시하지 않은 탭·숫자가 프롬프트에 없음). 전체 `ax-pipeline test` 175(건너뜀 1).
+- 실제 세 시트(로컬 복사본, 개수와 PASS/FAIL만): 로드나인 `rate_rows` 8 중 6 풀림(같은 탭 5, 형제 탭 1, 판매·거래 열 합 0), 2 남음(`rate_no_evidence`). 히트2 1(`rate_literals`), 제우스 18(`rate_no_evidence`) 남음. 풀린 6개: 수 재현 6/6, lift 0 차이·결과 7520/7520, 시트 자신의 합계·점수 기록 271/271·사슬 6/6·복원 6/6, 새 기록 정답 6/6, cut 25% 승인 뒤 6/6. 모델 가리킴(켜고 한 번 실제로 돌려 봄) 20개(로드나인 2, 제우스 18) 채택 0·버림 20. `wiki/findings.md` 마지막 절.
 
 ## 2026-11-29 (2차) — 승인할 때 lift, 흐름 시험 (갈래 B, 브랜치 feat/v3-b-derived-total)
 

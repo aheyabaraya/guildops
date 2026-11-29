@@ -300,42 +300,6 @@ def attach_cuts(policy: dict, proposal: dict, prepared: list[dict]) -> list[str]
     return added
 
 
-def add_cut(work_dir, guild: str, group: dict, derived: dict, prepared: list[dict], *, dry_run: bool = False) -> str:
-    """One more explained group after the run (a person's named cells, approved by a second person): the group joins the
-    cut ratio with the same value, or gets a new key. Same ratio shape as `attach_cuts`. Returns the key."""
-    path = current_path(work_dir, guild)
-    if not path.is_file():
-        raise PolicyError("no_policy")
-    policy = json.loads(path.read_text(encoding="utf-8"))
-    ratios = policy.setdefault("ratios", [])
-    same = next((r for r in ratios if r.get("group") == "cut" and abs(float(r["value"]) - float(derived["cut"])) <= SUM_TOLERANCE), None)
-    if same is not None:
-        key = same["key"]
-        if group["id"] not in same.get("groups", []):
-            same["groups"] = [*same.get("groups", []), group["id"]]
-            same["readers"] = len(same["groups"])
-    else:
-        used = [int(r["key"][1:]) for r in ratios if r.get("group") == "cut" and r["key"][1:].isdigit()]
-        key = f"r{max(used, default=0) + 1}"
-        by_name = {tab["name"]: tab for tab in prepared}
-        col, row = parse_a1(derived["distribute_cell"])
-        label = label_near(_label_map(by_name[derived["source_tab"]]), col, row)
-        ratios.append(
-            {
-                "key": key, "role": "other", "label": label, "value": derived["cut"], "pct": round(derived["cut"] * 100, 6),
-                "source": {"kind": "derived", "tab_index": derived["source_tab_index"], "cell": derived["distribute_cell"], "total_cell": derived.get("total_cell")},
-                "adjustable": True, "group": "cut", "readers": 1, "groups": [group["id"]],
-            }
-        )
-    for ratio in ratios:
-        src = ratio.get("source") or {}
-        if src.get("kind") in {"formula_literal", "input_cell"} and (src.get("family"), src.get("position")) == (derived["family"], derived["position"]):
-            ratio["derived_by"] = key
-    if not dry_run:
-        save(path, policy)
-    return key
-
-
 def carry_cuts(policy: dict, prior: dict | None) -> list[str]:
     """A re-upload derives the cut from the sheet again. A cut a person had changed (a service value, D91) stays, when the
     sheet still shows the same cut at the same cells as before."""

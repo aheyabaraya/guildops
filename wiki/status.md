@@ -4,7 +4,7 @@
 
 ## 있는 것
 
-- 2026-11-29 갈래 A 수식 안 숫자의 증거를 계속 찾기(브랜치 feat/v3-a-rate-evidence): 증거 패턴 목록(버전 있는 데이터), 같은 증명, 다시 올릴 때 이어받기·`rate_drift`, 모델 가리킴(`rate_hypothesis`), 사람 지정 `POST /rates/evidence`. 로드나인 8 중 6 풀림. `CHANGELOG.md` 같은 날 절. B 화면 연결은 남았다.
+- 2026-11-29 갈래 A 수식 안 숫자의 증거를 계속 찾기(브랜치 feat/v3-a-rate-evidence): 증거 패턴 목록(버전 있는 데이터), 같은 증명, 다시 올릴 때 이어받기·`rate_drift`, 모델 가리킴(`rate_hypothesis`, 기본 꺼짐). 남은 그룹은 지금 풀지 않음(min), 근거 칸 지정 경로는 뺌. 로드나인 8 중 6 풀림. `CHANGELOG.md` 같은 날 절. B 화면 연결은 남았다.
 - 2026-11-29 갈래 A 수식 안 숫자를 판매 합계에서 되짚기(브랜치 feat/v3-a-derived-rate): 시트가 스스로 설명하는 그룹만 `derived`, `POST /records/calc`가 `total`을 받아 결과값까지 엔진이 계산, cut은 분배 정책의 비율 하나(`group: cut`). `CHANGELOG.md` 같은 날 절. B 화면 연결은 남았다.
 - 2026-11-29 갈래 A 새 기록 배치(`record_layout.json`)와 작업 서버 `POST /records/calc`·`/records/restore`(엔진 분배, 브랜치 feat/v3-a-record-layout): `CHANGELOG.md` 같은 날 절. B 화면 연결(`GUILDOPS_FACE_SHEET_CALC`가 이 엔드포인트를 부르게)은 남았다.
 - 2026-11-28 갈래 A 녹화·시트 기준 비교(브랜치 feat/v3-a-recording): 분배 결과 칸 시트=저장=엔진 전부 같음, API 키 없을 때 모델 실패 처리. `wiki/findings.md`, `CHANGELOG.md` 같은 날 절. 길드 × 콘텐츠 비율 비교와 합성 비율 사례(`examples/ax-agent/ratio_cases/`)도 같은 브랜치.

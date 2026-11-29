@@ -155,9 +155,6 @@ def _explain(groups: list[dict], prepared: list[dict], patterns: dict, prior: di
             group["rate"] = {"mode": "fixed", "reason": out["reason"]}
             continue
         group["rate"], group["derived"] = rate_evidence.finish(facts, out["candidate"], common, out["source"], bool(out.get("carried")))
-        before = carried.get(_group_key(group)) if out.get("carried") else None
-        if group["derived"] and before and before.get("adopted_by"):
-            group["derived"]["adopted_by"] = before["adopted_by"]  # a person's adoption stays with it when it is proved again
 
 
 def load_prior(work_dir, guild: str) -> dict | None:

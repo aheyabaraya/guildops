@@ -2,21 +2,19 @@
 
 Synthetic guild (ratio_cases score tabs). The patterns are data (`rate-evidence.v1.unapproved.json`); the proof is the
 same for every pattern. These tests call the shipped entry points: the pipeline run (`ratio_cases._build` = the graph
-with a fixed synthetic review), `nodes._explain_rates` (the implement step with a model), and the work server's
-`POST /rates/evidence`.
+with a fixed synthetic review), `nodes._explain_rates` (the implement step with a model).
 
 Bad cases that must fail: a match with a cut this guild never proved (no cut proven at all, or another cut), two totals
 that both fit (ambiguous), a relation that broke on a re-upload (drift, never replaced quietly), a pointer from the model
 that the proof does not support (dropped, counted), a pointer to a tab that was never offered, a model that sees any
-number, a nomination by the same person twice, a nomination on the wrong cells, a nomination on another workbook, and a
-nominated group that is not proved again. Expected answers are hand numbers (800 / 45, 800 / 26 ...), never computed by
+number, a pointer step that runs without being switched on (it is off by default), and Expected answers are hand numbers (800 / 45, 800 / 26 ...), never computed by
 the code under test.
 """
 
 from __future__ import annotations
 
-import hashlib
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -32,21 +30,16 @@ for extra in (str(ROOT), str(HERE.parent)):
 
 try:
     import langgraph  # noqa: F401
-    from fastapi.testclient import TestClient
 except ModuleNotFoundError:
     raise unittest.SkipTest("needs .venv with requirements-agent.txt; run product/bin/ax-pipeline test")
 
-from jobserver.app import create_app  # noqa: E402
-from jobserver.store import SqliteJobStore  # noqa: E402
-from jobserver.worker import Settings  # noqa: E402
-from pipeline import models, nodes, policy as policy_mod, rate_evidence, ratio_cases  # noqa: E402
+from pipeline import models, nodes, policy as policy_mod, rate_evidence, rate_hypothesis, ratio_cases  # noqa: E402
 from pipeline import record_layout as layout_mod  # noqa: E402
 from pipeline.prompt_guard import payload_violations  # noqa: E402
 from pipeline.test_models import FakeClient, kind_of, proposals_for  # noqa: E402
 from product.service.triage_model import PROMPT_SEPARATOR  # noqa: E402
 
 NAMES = ratio_cases.NAMES
-TOKEN = "t"
 LEDGER = "합성거래"
 
 
@@ -233,7 +226,7 @@ class RateEvidenceTest(unittest.TestCase):
         client.hypothesis_prompts = seen
         return client
 
-    def explain(self, work, guild, xlsx, client, patterns=None, mode="api"):
+    def explain(self, work, guild, xlsx, client, patterns=None, mode="api", flag=True):
         from product.service.formula.workbook import load_prepared  # noqa: F401
 
         out, work_, guild_, xlsx_ = None, work, guild, xlsx
@@ -245,11 +238,15 @@ class RateEvidenceTest(unittest.TestCase):
         state = self.state(work_, guild_, xlsx_, mode=mode)
         models.CLIENT_OVERRIDE["client"] = client
         issues: list = []
-        if patterns is not None:
-            with mock.patch.object(rate_evidence, "load_patterns", return_value=patterns):
+        env = {rate_hypothesis.ENV_FLAG: "1"} if flag else {}
+        with mock.patch.dict(os.environ, env, clear=False):
+            if not flag:
+                os.environ.pop(rate_hypothesis.ENV_FLAG, None)
+            if patterns is not None:
+                with mock.patch.object(rate_evidence, "load_patterns", return_value=patterns):
+                    result = nodes._explain_rates(state, definition, binding, issues)
+            else:
                 result = nodes._explain_rates(state, definition, binding, issues)
-        else:
-            result = nodes._explain_rates(state, definition, binding, issues)
         nodes.release_memo(state["run_id"])
         return result
 
@@ -262,6 +259,23 @@ class RateEvidenceTest(unittest.TestCase):
 
     def pointer_book(self):
         return [WEEK1(), WEEK4(), ledger_tab(SALES), roster()]
+
+    def test_the_pointer_step_is_off_unless_switched_on_and_runs_when_it_is(self):
+        out, work, guild, xlsx = self.build(self.pointer_book())
+        pointers = {"합성분배 4주": ("T3", "금액")}
+        off = self.hypothesis_client(pointers)
+        proposal, issues, _cost = self.explain(work, guild, xlsx, off, patterns=self.small_cap(), flag=False)
+        self.assertEqual((off.hypothesis_prompts, off.calls), ([], []))  # a model is on, the flag is not: nothing is sent
+        group = next(x for x in proposal["layout"]["groups"] if x["tab"] == "합성분배 4주")
+        self.assertIsNone(group["derived"])
+        self.assertNotIn("rate_hypothesis", proposal)
+        self.assertFalse(rate_hypothesis.enabled({}))
+        self.assertFalse(rate_hypothesis.enabled({rate_hypothesis.ENV_FLAG: "0"}))
+        self.assertTrue(rate_hypothesis.enabled({rate_hypothesis.ENV_FLAG: "1"}))
+        on = self.hypothesis_client(pointers)
+        proposal, _issues, _cost = self.explain(work, guild, xlsx, on, patterns=self.small_cap(), flag=True)
+        self.assertEqual(len(on.hypothesis_prompts), 1)
+        self.assertEqual(proposal["rate_hypothesis"]["adopted"], 1)
 
     def test_a_pointer_the_proof_supports_is_taken_and_stays_for_the_next_run(self):
         out, work, guild, xlsx = self.build(self.pointer_book())
@@ -306,62 +320,6 @@ class RateEvidenceTest(unittest.TestCase):
         silent = self.hypothesis_client({"합성분배 4주": ("T3", "금액")})
         self.explain(work, guild, xlsx, silent, patterns=self.small_cap(), mode="none")
         self.assertEqual(silent.hypothesis_prompts, [])
-
-    # ---- a person's nomination
-    def client_for(self, work, guild, root):
-        settings = Settings(token=TOKEN, upload_roots=[root], work_dir=work, model_cache_dir=root / "c", review_store=root / "r", model="none")
-        return TestClient(create_app(settings, SqliteJobStore(root / "jobs.sqlite")))
-
-    def odd_book(self):
-        # week 3's own total and distribution carry no words the patterns know: only a person can name them
-        return [WEEK1(), week(3, [2, 3, 4, 5, 7], "9.5", None), {"name": "합성기록 3주", "cells": [
-            {"r": "E2", "t": "str", "v": "ㅂ"}, {"r": "F2", "v": "250"}, {"r": "E3", "t": "str", "v": "ㄴ"}, {"r": "F3", "v": "200"}]}, roster()]
-
-    def test_a_person_names_the_cells_a_second_person_approves_and_later_runs_prove_it_again(self):
-        out, work, guild, xlsx = self.build(self.odd_book())
-        group = self.groups(work, guild)["합성분배 3주"]
-        self.assertIsNone(group["derived"])
-        client = self.client_for(work, guild, out)
-        body = {"guild": guild, "group": group["id"], "workbook_ref": str(xlsx), "tab_index": 3, "total_cell": "F2", "distribute_cell": "F3", "actor": "operator-1", "approved_by": "approver-1"}
-        headers = {"x-job-token": TOKEN}
-        before = (work / guild / layout_mod.LAYOUT_FILE).read_bytes(), policy_mod.current_path(work, guild).read_bytes()
-        self.assertEqual(client.post("/rates/evidence", json=body).status_code, 401)
-        same = client.post("/rates/evidence", headers=headers, json=dict(body, approved_by="operator-1"))
-        self.assertEqual((same.status_code, same.json()["detail"]), (400, "approver_must_differ"))
-        wrong = client.post("/rates/evidence", headers=headers, json=dict(body, total_cell="F3", distribute_cell="F2"))
-        self.assertEqual((wrong.status_code, wrong.json()["detail"]), (409, "rate_named_proof_diff"))
-        off = client.post("/rates/evidence", headers=headers, json=dict(body, total_cell="E2"))
-        self.assertEqual((off.status_code, off.json()["detail"]), (409, "rate_named_no_evidence"))
-        self.assertEqual(client.post("/rates/evidence", headers=headers, json=dict(body, group="g9")).json()["detail"], "no_group")
-        self.assertEqual(client.post("/rates/evidence", headers=headers, json=dict(body, workbook_ref="/etc/passwd")).json()["detail"], "bad_workbook")
-        self.assertEqual((work / guild / layout_mod.LAYOUT_FILE).read_bytes(), before[0])  # refusals wrote nothing
-        self.assertEqual(policy_mod.current_path(work, guild).read_bytes(), before[1])
-        dry = client.post("/rates/evidence", headers=headers, json=dict(body, dry_run=True))
-        self.assertEqual(dry.status_code, 200, dry.text)
-        self.assertEqual((dry.status_code, dry.json()["dry_run"], dry.json()["cut"], dry.json()["cut_key"]), (200, True, 0.2, "r1"))
-        self.assertEqual((work / guild / layout_mod.LAYOUT_FILE).read_bytes(), before[0])
-        done = client.post("/rates/evidence", headers=headers, json=body)
-        self.assertEqual((done.status_code, done.json()["pattern"]), (200, "named_cells"))
-        adopted = self.groups(work, guild)["합성분배 3주"]["derived"]
-        self.assertEqual((adopted["source"], adopted["adopted_by"], adopted["cut_key"]), ("nominated", {"actor": "operator-1", "approved_by": "approver-1"}, "r1"))
-        ratios = {r["key"]: r for r in self.policy(work, guild)["ratios"]}
-        self.assertEqual(ratios["r1"]["readers"], 2)
-        self.assertEqual(ratios["c2"]["derived_by"], "r1")
-        self.assertEqual(client.post("/rates/evidence", headers=headers, json=body).json()["detail"], "already_derived")
-        self.build(self.odd_book() + [{"name": "합성메모", "cells": [{"r": "A1", "t": "str", "v": "메모"}]}], out)  # a later upload proves it again and keeps who adopted it
-        again = self.groups(work, guild)["합성분배 3주"]["derived"]
-        self.assertEqual((again["carried"], again["adopted_by"]["approved_by"]), (True, "approver-1"))
-
-    def test_a_nomination_on_another_workbook_is_refused(self):
-        out, work, guild, xlsx = self.build(self.odd_book())
-        group = self.groups(work, guild)["합성분배 3주"]
-        other = out / "other.xlsx"
-        shutil.copy(xlsx, other)
-        other.write_bytes(other.read_bytes() + b"\0")
-        client = self.client_for(work, guild, out)
-        body = {"guild": guild, "group": group["id"], "workbook_ref": str(other), "tab_index": 3, "total_cell": "F2", "distribute_cell": "F3", "actor": "operator-1", "approved_by": "approver-1"}
-        got = client.post("/rates/evidence", headers={"x-job-token": TOKEN}, json=body)
-        self.assertEqual((got.status_code, got.json()["detail"]), (409, "workbook_changed"))
 
 
 if __name__ == "__main__":

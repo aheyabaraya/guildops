@@ -670,8 +670,6 @@ def _store_plan(state: PipelineState, binding: dict, artifacts: dict, new_issues
         policy_mod.attach_cuts(policy, proposal, _prepared(state))
         policy_mod.carry_cuts(policy, _memo(state).get("prior_policy"))
     policy_summary = _publish_policy(state, policy, artifacts) if policy is not None else None
-    if proposal.get("layout"):
-        proposal["layout"]["workbook_sha256"] = state.get("workbook_sha256") or ""  # a person's later nomination is read against this file
     layout_mod.save(state["work_dir"], state["guild"], proposal, _run_dir(state))
     layout_out = _run_dir(state) / layout_mod.PROPOSAL_FILE
     artifacts["record_layout"] = {"path": str(layout_out), "sha256": sha256_file(layout_out)}
@@ -693,7 +691,7 @@ def _explain_rates(state: PipelineState, definition: dict, binding: dict, new_is
     prior = layout_mod.load_prior(state["work_dir"], state["guild"])
     proposal = layout_mod.propose_layout(definition, binding, prepared, guild=state["guild"], game=state["game"], prior=prior)
     cost = None
-    if (state.get("model") or "none") != "none" and rate_hypothesis_mod.asked_groups(proposal):
+    if (state.get("model") or "none") != "none" and rate_hypothesis_mod.enabled() and rate_hypothesis_mod.asked_groups(proposal):
         hints, cost, codes = rate_hypothesis_mod.choose(state, proposal, prepared, dict(state.get("cost") or {}))
         for kind, code, count in codes:
             new_issues.append(issue_mod.make_issue(kind, "implement", code=code, count=count))

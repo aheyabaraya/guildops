@@ -303,7 +303,7 @@ def find_by_pattern(ctx: Ctx, facts: dict, pattern: dict, tab_index: int, proven
 
 
 def verify_named(ctx: Ctx, facts: dict, tab_index: int, total_cell: str, distribute_cell: str) -> tuple[dict | None, str]:
-    """A person named the two cells: the same relation must hold on exactly those cells (no word needed)."""
+    """The relation on exactly two named cells (no word needed): what a later run uses to prove an earlier finding again."""
     tab = ctx.tab(tab_index)
     tc, dc = parse_a1(total_cell), parse_a1(distribute_cell)
     if tc is None or dc is None:
@@ -326,7 +326,7 @@ def verify_named(ctx: Ctx, facts: dict, tab_index: int, total_cell: str, distrib
 
 
 def verify_prior(ctx: Ctx, facts: dict, derived: dict) -> tuple[dict | None, str]:
-    """Prove again, against this workbook, what an earlier run (or a person) found: the same cells, the same relation."""
+    """Prove again, against this workbook, what an earlier run found: the same cells, the same relation."""
     ev = derived.get("evidence") or {}
     ti = ctx.positions.get(ev.get("source_tab"))
     if ti is None:
@@ -348,9 +348,8 @@ def verify_prior(ctx: Ctx, facts: dict, derived: dict) -> tuple[dict | None, str
     return None, "rate_drift"
 
 
-def solve(ctx: Ctx, groups: dict, *, prior: dict | None = None, hints: dict | None = None, named: dict | None = None) -> dict:
+def solve(ctx: Ctx, groups: dict, *, prior: dict | None = None, hints: dict | None = None) -> dict:
     """groups: {gid: {"facts": ..., "tab_index": n}}. prior: {gid: earlier derived}. hints: {gid: {"tab_index", "column_label"}}.
-    named: {gid: {"tab_index", "total_cell", "distribute_cell"}} (a person's nomination, already approved by a second person).
     Returns {gid: {"candidate": ..., "source": ..., "reason": ...}} where candidate is None when nothing was proven."""
     out: dict = {gid: {"candidate": None, "source": "", "carried": False, "reason": g["facts"]["reason"] if g["facts"]["status"] != "facts" else "rate_no_evidence"} for gid, g in groups.items()}
     live = {gid for gid, g in groups.items() if g["facts"]["status"] == "facts"}
@@ -361,15 +360,6 @@ def solve(ctx: Ctx, groups: dict, *, prior: dict | None = None, hints: dict | No
             live.discard(gid)  # drift: nothing replaces it quietly; a person decides
         else:
             out[gid].update(candidate=cand, source=prior[gid].get("source") or "pattern", carried=True)
-            live.discard(gid)
-    for gid in sorted(live & set(named or {})):
-        spec = named[gid]
-        cand, reason = verify_named(ctx, groups[gid]["facts"], int(spec["tab_index"]), spec["total_cell"], spec["distribute_cell"])
-        if cand is not None:
-            out[gid].update(candidate=cand, source="nominated")
-            live.discard(gid)
-        else:
-            out[gid].update(reason="rate_named_" + reason.removeprefix("rate_"))
             live.discard(gid)
     patterns = ctx.patterns["patterns"]
     for _round in range(3):
@@ -410,7 +400,7 @@ def solve(ctx: Ctx, groups: dict, *, prior: dict | None = None, hints: dict | No
     return out
 
 
-def finish(facts: dict, cand: dict, common: set, source: str, carried: bool = False, adopted_by: dict | None = None) -> tuple[dict, dict | None]:
+def finish(facts: dict, cand: dict, common: set, source: str, carried: bool = False) -> tuple[dict, dict | None]:
     """One rounding rule for the guild when the sheets agree, then the proof from the total (exact). -> (rate, derived)."""
     pool = common or set(cand["rules"])
     rule = next(r for r in ("trunc", "round") if r in pool)
@@ -424,8 +414,6 @@ def finish(facts: dict, cand: dict, common: set, source: str, carried: bool = Fa
         "total_cell": ev.get("total_cell"), "distribute_cell": ev.get("distribute_cell") or ev.get("anchor_cell"),
         "source_tab": ev["source_tab"], "source_tab_index": ev["source_tab_index"], "evidence": ev, "source": source, "carried": carried,
     }
-    if adopted_by:
-        derived["adopted_by"] = adopted_by
     return {"mode": "derived", "reason": ""}, derived
 
 
@@ -440,59 +428,3 @@ def public_derived(derived: dict | None) -> dict | None:
         "total_cell": derived.get("total_cell"), "distribute_cell": derived.get("distribute_cell"),
     }
 
-
-class AdoptError(Exception):
-    """A person's nomination was refused; `args[0]` is the reason."""
-
-
-def adopt_named(work_dir, guild: str, workbook_path, group_id: str, tab_index: int, total_cell: str, distribute_cell: str,
-                actor: str, approved_by: str, *, dry_run: bool = False) -> dict:
-    """A person names the two cells (T and D) the rate came from; a second person approves. The sheet is read again here:
-    the same proof as every pattern must hold on exactly those cells, and the workbook must be the one the layout was made
-    from. On success the group is `derived` (source `nominated`, `adopted_by` kept), joins the policy's cut ratio, and later
-    runs prove it again. Refusals: approver_must_differ, no_layout, no_group, already_derived, no_facts, workbook_changed,
-    no_workbook_hash, bad_tab, rate_named_* (the proof did not hold)."""
-    import hashlib
-
-    from pipeline.record_layout import LAYOUT_FILE
-    from product.service.formula.workbook import load_prepared
-
-    if not approved_by or approved_by == actor:
-        raise AdoptError("approver_must_differ")
-    path = Path(work_dir) / guild / LAYOUT_FILE
-    if not path.is_file():
-        raise AdoptError("no_layout")
-    layout = json.loads(path.read_text(encoding="utf-8"))
-    group = next((g for g in layout.get("groups") or [] if g["id"] == group_id), None)
-    if group is None or group["shape"] != "rate_rows":
-        raise AdoptError("no_group")
-    if group.get("derived"):
-        raise AdoptError("already_derived")
-    if not group.get("rate_facts"):
-        raise AdoptError("no_facts")
-    if not layout.get("workbook_sha256"):
-        raise AdoptError("no_workbook_hash")
-    if hashlib.sha256(Path(workbook_path).read_bytes()).hexdigest() != layout["workbook_sha256"]:
-        raise AdoptError("workbook_changed")
-    _raw, prepared = load_prepared(Path(workbook_path))
-    ctx = Ctx(prepared, load_patterns())
-    if not 1 <= int(tab_index) <= len(prepared):
-        raise AdoptError("bad_tab")
-    facts = dict(group["rate_facts"], status="facts")
-    cand, reason = verify_named(ctx, facts, int(tab_index), total_cell, distribute_cell)
-    if cand is None:
-        raise AdoptError("rate_named_" + reason.removeprefix("rate_"))
-    # the guild's rounding rule: keep the one its other proven groups use when this group fits it
-    others = [set(["trunc" if g["derived"]["rounding"] == "trunc" else "round"]) for g in layout["groups"] if g.get("derived")]
-    common = set.intersection(*others, set(cand["rules"])) if others else set()
-    rate, derived = finish(facts, cand, common, "nominated", False, {"actor": actor, "approved_by": approved_by})
-    if derived is None:
-        raise AdoptError("rate_named_proof_diff")
-    out = {"dry_run": dry_run, "group": group_id, "cut": derived["cut"], "rounding": derived["rounding"], "digits": derived["digits"], "pattern": "named_cells"}
-    key = policy_mod.add_cut(work_dir, guild, group, derived, prepared, dry_run=dry_run)
-    derived["cut_key"] = key
-    out["cut_key"] = key
-    if not dry_run:
-        group["rate"], group["derived"] = rate, derived
-        path.write_text(json.dumps(layout, ensure_ascii=False, indent=2), encoding="utf-8")
-    return out

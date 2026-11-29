@@ -66,13 +66,8 @@
       "max_relative_resolution": 0.005
     }
   ],
-  "named_source": {
-    "id": "named_cells",
-    "verifier": "typed_pair",
-    "doc": "A person names the T and D cells; the same relation must hold on exactly those cells. Adopted only with a second person's approval (approved_by differs from actor); the sheet is read again, never trusted from the request."
-  },
   "hypothesis": {
     "id": "model_hypothesis",
-    "doc": "The model may point at a tab and a column header (never a number). The hint only narrows where the verifiers above look; the proof is the same. A hint the proof does not support is dropped and counted."
+    "doc": "The model may point at a tab and a column header (never a number). The hint only narrows where the verifiers above look; the proof is the same. A hint the proof does not support is dropped and counted. Off by default: only with GUILDOPS_RATE_HYPOTHESIS=1."
   }
 }

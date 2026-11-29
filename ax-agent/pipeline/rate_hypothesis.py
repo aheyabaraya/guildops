@@ -3,7 +3,10 @@
 The model sees only tab names and headers (D86): for each group still unexplained, which other tab and which column
 header the number may have come from. It never sees a cell value and never says a number. The answer is only a pointer:
 `rate_evidence` looks where it points with the same proof every pattern has to pass, and a pointer the proof does not
-support is dropped and counted. A pointer that is proven stays in the layout (`derived.evidence`, source
+support is dropped and counted.
+
+Off by default (min, 2026-11-29): the step runs only when `GUILDOPS_RATE_HYPOTHESIS=1` is set for the worker, besides a
+model being on. Without it nothing is sent to a model for this unit. A pointer that is proven stays in the layout (`derived.evidence`, source
 `model_hypothesis`) and is proven again by the next run, so the next upload does not need the model for it.
 """
 
@@ -11,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 
 from pipeline.models import UsageMeter, build_runner, jsonl_sink
@@ -27,6 +31,14 @@ MAX_ATTEMPTS = 3  # D88
 MAX_HEADERS = 8
 MAX_TABS = 40
 ASKED = ("rate_no_evidence", "rate_ambiguous")
+
+
+ENV_FLAG = "GUILDOPS_RATE_HYPOTHESIS"
+
+
+def enabled(env=None) -> bool:
+    """Explicit opt-in: the pointer step is not part of a normal run."""
+    return (os.environ if env is None else env).get(ENV_FLAG, "") == "1"
 
 
 def schema() -> dict:
@@ -84,7 +96,7 @@ def choose(state, proposal: dict, prepared: list[dict], cost: dict) -> tuple[dic
 
     groups = asked_groups(proposal)
     mode = state.get("model") or "none"
-    if not groups or mode == "none":
+    if not groups or mode == "none" or not enabled():
         return {}, cost, []
     items, ids, tabs = payload(groups, prepared)
     if not tabs:

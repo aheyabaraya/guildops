@@ -1,4 +1,4 @@
-"""FastAPI surface: POST /jobs, GET /jobs/{id}, POST /jobs/{id}/rerun-classify, GET /policy/{guild}, POST /policy/apply, POST /policy/lift, GET /records/layout/{guild}, POST /records/calc, POST /records/restore, POST /rates/evidence, POST /recalc, GET /health. Server-to-server only."""
+"""FastAPI surface: POST /jobs, GET /jobs/{id}, POST /jobs/{id}/rerun-classify, GET /policy/{guild}, POST /policy/apply, POST /policy/lift, GET /records/layout/{guild}, POST /records/calc, POST /records/restore, POST /recalc, GET /health. Server-to-server only."""
 
 from __future__ import annotations
 
@@ -61,18 +61,6 @@ class RecordRestoreIn(BaseModel):
     guild: str = Field(min_length=1, max_length=80)
     restore: list[dict] = Field(min_length=1, max_length=5000)
     actor: str = Field(min_length=1, max_length=80)
-
-
-class RateEvidenceIn(BaseModel):
-    guild: str = Field(min_length=1, max_length=80)
-    group: str = Field(min_length=1, max_length=20)
-    workbook_ref: str = Field(min_length=1, max_length=1024)
-    tab_index: int = Field(ge=1, le=500)
-    total_cell: str = Field(min_length=2, max_length=12)
-    distribute_cell: str = Field(min_length=2, max_length=12)
-    actor: str = Field(min_length=1, max_length=80)
-    approved_by: str = Field(min_length=1, max_length=80)
-    dry_run: bool = False
 
 
 class RecalcIn(BaseModel):
@@ -221,31 +209,6 @@ def create_app(settings: Settings | None = None, store=None) -> FastAPI:
         does not know, a name off the roster) comes back with ok=false, writes nothing and gets no equal split.
         After /policy/apply the shares use the new ratios: both go through the same calc store."""
         return record_layout.apply(settings.work_dir, _safe_guild(body.guild), body.actor, body.record, body.roster)
-
-    @app.post("/rates/evidence", dependencies=[Depends(require_token)])
-    def rates_evidence(body: RateEvidenceIn) -> dict:
-        """A person names the cells (a total and a distribution of one tab) a group's formula number came from, a second
-        person approves. The workbook is read again and the same proof as every pattern must hold on exactly those cells.
-        dry_run shows the result without writing. 400 approver_must_differ|bad_workbook|bad_tab|no_group, 404 no_layout|
-        no_policy, 409 already_derived|no_facts|workbook_changed|no_workbook_hash|rate_named_*."""
-        from jobserver.worker import resolve_workbook
-        from pipeline import rate_evidence
-
-        try:
-            path = resolve_workbook(body.workbook_ref, settings.upload_roots)
-        except ValueError as exc:
-            raise HTTPException(status_code=400, detail="bad_workbook") from exc
-        try:
-            return rate_evidence.adopt_named(
-                settings.work_dir, _safe_guild(body.guild), path, body.group, body.tab_index, body.total_cell, body.distribute_cell,
-                body.actor, body.approved_by, dry_run=body.dry_run,
-            )
-        except rate_evidence.AdoptError as exc:
-            code = str(exc)
-            status = 400 if code in {"approver_must_differ", "bad_tab", "no_group"} else 404 if code == "no_layout" else 409
-            raise HTTPException(status_code=status, detail=code) from exc
-        except policy_mod.PolicyError as exc:
-            raise HTTPException(status_code=404 if str(exc) in {"no_policy", "no_calc_store"} else 400, detail=str(exc)) from exc
 
     @app.post("/records/restore", dependencies=[Depends(require_token)])
     def records_restore(body: RecordRestoreIn) -> dict:
