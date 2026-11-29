@@ -2,7 +2,7 @@
 
 # 코드 트리 (생성)
 
-파일 790개 기준(`git ls-files`의 추적·새 파일, 무시 목록과 `var/` 제외). 맨 위 폴더가 곧 묶음이다(`product/` 제품, `ax-agent/` AX 에이전트, `examples/` 예시·합성 자료, `check/`·`.github/` 검사·CI, `wiki/` 문서, `goals/` 플랜). 폴더 설명과 순서는 `wiki/sources/docs/tree-notes.json`. 설명이 없거나 순서에 없는 맨 위 폴더가 생기면 CI가 실패한다. 괄호는 그 아래 파일 수.
+파일 797개 기준(`git ls-files`의 추적·새 파일, 무시 목록과 `var/` 제외). 맨 위 폴더가 곧 묶음이다(`product/` 제품, `ax-agent/` AX 에이전트, `examples/` 예시·합성 자료, `check/`·`.github/` 검사·CI, `wiki/` 문서, `goals/` 플랜). 폴더 설명과 순서는 `wiki/sources/docs/tree-notes.json`. 설명이 없거나 순서에 없는 맨 위 폴더가 생기면 CI가 실패한다. 괄호는 그 아래 파일 수.
 
 ```text
 GuildOps
@@ -19,21 +19,21 @@ GuildOps
 │   │   └── lib/ (127)  화면 로직: 데이터 층, 계약, 스크린샷 읽기, 입찰 규칙, 주 경계
 │   └── service/ (95)  Python 서비스(패키지 product.service): 로컬 serve, 시트 전수 조사·검사기·계산 엔진·분류·정지점
 │       └── formula/ (8)  자체 수식 엔진(D78, 표준 라이브러리)
-├── ax-agent/ (123)  AX 에이전트 — 시트 분석 제작 그래프, 모델 컨텍스트, MCP, 스킬(갈래 A)
-│   ├── feature-context/ (18)  제품 기능 단위 모델 컨텍스트와 매핑 계약(노드 팩과 합치지 않는다)
-│   │   ├── contracts/ (6)  매핑 제안 계약 JSON(VERSION과 같아야 함)
+├── ax-agent/ (130)  AX 에이전트 — 시트 분석 제작 그래프, 모델 컨텍스트, MCP, 스킬(갈래 A)
+│   ├── feature-context/ (20)  제품 기능 단위 모델 컨텍스트와 매핑 계약(노드 팩과 합치지 않는다)
+│   │   ├── contracts/ (8)  매핑 제안 계약 JSON(VERSION과 같아야 함)
 │   │   └── features/ (11)  기능별 모델 팩(스크린샷 읽기, 질문 답 등)
 │   ├── harness/ (13)  노드별 산출물 스키마(하네스)
 │   │   └── nodes/ (13)  노드 하나에 스키마 하나
 │   ├── jobserver/ (9)  작업 서버 뼈대(FastAPI /jobs·/recalc, 로컬 SQLite 대기열, 배포 안 함)
 │   ├── mcp/ (1)  시트 MCP 설정
-│   ├── model-context/ (21)  그래프 노드·작업 단위 모델 컨텍스트 팩
+│   ├── model-context/ (22)  그래프 노드·작업 단위 모델 컨텍스트 팩
 │   │   ├── applications/ (2)  적용 대상(guildops-service) 팩
 │   │   ├── nodes/ (10)  노드별 분석 기준
 │   │   ├── phases/ (3)  단계별 기준
-│   │   └── work_units/ (4)  작업 단위 팩
-│   ├── model-output/ (3)  모델 출력 스키마(강제용)
-│   ├── pipeline/ (32)  시트 분석 LangGraph 그래프(아홉 노드, 오류 종류표, 서비스 계획 연결, 운영 안내서)
+│   │   └── work_units/ (5)  작업 단위 팩
+│   ├── model-output/ (4)  모델 출력 스키마(강제용)
+│   ├── pipeline/ (35)  시트 분석 LangGraph 그래프(아홉 노드, 오류 종류표, 서비스 계획 연결, 운영 안내서)
 │   └── skills/ (2)  스킬
 │       ├── ax-workflow/ (1)  ax-workflow 스킬
 │       └── source-to-schema/ (1)  시트 → 스키마 매핑 스킬

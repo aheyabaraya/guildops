@@ -16,26 +16,25 @@ A layout holds groups, one per (tab, amount column). Two shapes cover the sheets
 other).
 
 A `rate_rows` group may also carry `derived` (a proposal): the number written inside the formula, worked back to a sale
-total. The same tab holds two typed numbers, one near the word "total" (T) and one near "distribution" (D), and the sheet
-itself proves `D = T x (1 - cut)` (one cut, read as a rate with three decimals) and `c = trunc(D / sum of the values)`
-cut to the decimals the sheet's own number has. Only when both hold, and the rate rebuilt from T equals the sheet's number
-exactly, the group gets `derived`. Anything else keeps the number fixed and says why in `rate` (`rate_literals`,
-`rate_values_empty`, `rate_no_evidence`, `rate_ambiguous`, `rate_proof_diff`). Words only name candidates; the numbers
-decide. Cell addresses of T and D stay in the local layout; the public proposal carries the reason codes. `default_group` is set only when the guild has one group; with several weekly clone tabs the record names the
-group (which week). The layout file holds sheet names, so it is a local run artifact under the pipeline folder, never
+total. Where the evidence comes from is a list of patterns in a versioned data file and a proof that is the same for every
+pattern; both live in `rate_evidence.py` (see there). A group the sheet does not explain keeps its number fixed and says
+why in `rate` (`rate_literals`, `rate_values_empty`, `rate_no_evidence`, `rate_ambiguous`, `rate_proof_diff`,
+`rate_drift`, `rate_search_limit`). What proves a group today is kept in `derived.evidence` so a later run proves it
+again against the new workbook (a relation that no longer holds is `rate_drift`, never replaced quietly).
+
+`default_group` is set only when the guild has one group; with several weekly clone tabs the record names the group
+(which week). The layout file holds sheet names, so it is a local run artifact under the pipeline folder, never
 committed. `amounts[].name` carries the name because the calc store keeps only the inputs a formula reads.
 """
 
 from __future__ import annotations
 
 import json
-from decimal import Decimal
 from pathlib import Path
 
 from pipeline import policy as policy_mod
-from product.service.calc_lift import literal_nodes
+from pipeline import rate_evidence
 from product.service.formula.parser import Ref, collect_refs
-from product.service.record_layout import rate_from_total
 from product.service.formula.values import a1
 from product.service.formula.workbook import cell_family_map, formula_graph
 
@@ -43,14 +42,6 @@ KIND = "record_layout"
 VERSION = "1"
 LAYOUT_FILE = "record_layout.json"  # the file the platform and the job server read: <pipeline>/<guild>/record_layout.json
 PROPOSAL_FILE = "record_layout_proposal.json"  # written when no group could be settled (never read by the face)
-
-
-TOTAL_WORDS = ("합계", "총액", "총합")
-DISTRIBUTE_WORDS = ("분배",)
-NEAR_CELLS = ((-1, 0), (-2, 0), (0, -1), (0, -2))  # where a typed number's own words sit: left, then above
-CUT_DECIMALS = 3  # a cut is read as a rate with three decimals; the sheet's own D and T may round the last digit
-CUT_SLACK = 5e-5
-RULES = ("trunc", "round")
 
 
 def content_of(tab_name: str) -> str:
@@ -108,10 +99,6 @@ def _unique(names: list[str], rows: list[int]) -> list[str]:
     return [name if name and seen[name] == 1 else (f"{name}#{row}" if name else f"row:{row}") for name, row in zip(names, rows)]
 
 
-def _decimals(value: float) -> int:
-    return max(0, -Decimal(repr(float(value))).normalize().as_tuple().exponent)
-
-
 def _text_columns(prepared: list[dict]) -> dict:
     """(tab name, column) -> the typed texts of that column. Where the people of a guild are listed (a roster tab)."""
     out: dict = {}
@@ -130,69 +117,59 @@ def _people_rows(names: list[str], tab_name: str, columns: dict) -> bool:
     return any(len(wanted & found) * 10 >= len(wanted) * 9 for (name, _col), found in columns.items() if name != tab_name)
 
 
-def _rate_candidate(tab_name: str, tab: dict, labels: dict, members: list, value_col: int, fam_of: dict, work_by_key: dict) -> dict:
-    """Step one: the unique (T, D, cut) pair a group's sheet shows, or why there is none. Nothing here sets a value."""
-    families = {fam_of.get((tab_name, a1(k[1], k[2]))) for k in members}
-    literals = []
-    for key in members:
-        ast = work_by_key[key][1].get("ast")
-        literals.append([float(n.value) for n in literal_nodes(ast)] if ast is not None else [])
-    if len(families) != 1 or None in families or any(len(item) != 1 for item in literals) or len({item[0] for item in literals}) != 1:
-        return {"status": "unexplained", "reason": "rate_literals"}
-    rate = literals[0][0]
-    value_cells = {(value_col, key[2]) for key in members}
-    numbers = [tab["inputs"].get(cell) for cell in value_cells]
-    value_sum = sum(float(v) for v in numbers if isinstance(v, (int, float)) and not isinstance(v, bool))
-    if value_sum <= 0:
-        return {"status": "unexplained", "reason": "rate_values_empty"}
-    digits = _decimals(rate)
-    totals: dict[float, list] = {}
-    dists: dict[float, list] = {}
-    for (col, row), v in tab["inputs"].items():
-        if isinstance(v, bool) or not isinstance(v, (int, float)) or v <= 0 or (col, row) in value_cells:
+def prior_derived(prior: dict | None) -> dict:
+    """{(tab, amount column letter): derived} of an earlier layout, to prove again and carry (a re-upload, a new week)."""
+    out = {}
+    for group in (prior or {}).get("groups") or []:
+        if group.get("derived") and group.get("amounts"):
+            out[(group["tab"], "".join(ch for ch in group["amounts"][0]["amount_cell"] if ch.isalpha()))] = group["derived"]
+    return out
+
+
+def _group_key(group: dict) -> tuple:
+    return (group["tab"], "".join(ch for ch in group["amounts"][0]["amount_cell"] if ch.isalpha()))
+
+
+def _explain(groups: list[dict], prepared: list[dict], patterns: dict, prior: dict | None, hints: dict | None, seconds: float | None) -> None:
+    """Fill `rate`, `derived`, `rate_facts` on every rate_rows group: carry what an earlier run proved (proved again), then
+    the patterns in order until nothing new is proven, then the model's pointers. One rounding rule for the guild when the
+    proven groups agree."""
+    rated = [g for g in groups if "_facts" in g]
+    if not rated:
+        return
+    ctx = rate_evidence.Ctx(prepared, patterns, **({"seconds": seconds} if seconds is not None else {}))
+    carried = prior_derived(prior)
+    solved = rate_evidence.solve(
+        ctx,
+        {g["id"]: {"facts": g["_facts"], "tab_index": g["tab_index"]} for g in rated},
+        prior={g["id"]: carried[_group_key(g)] for g in rated if _group_key(g) in carried},
+        hints={g["id"]: hints[_group_key(g)] for g in rated if hints and _group_key(g) in hints},
+    )
+    rule_sets = [set(o["candidate"]["rules"]) for o in solved.values() if o["candidate"]]
+    common = set.intersection(*rule_sets) if rule_sets else set()
+    for group in rated:
+        facts, out = group.pop("_facts"), solved[group["id"]]
+        group["rate_facts"] = {k: facts[k] for k in ("family", "position", "rate", "digits", "value_sum")} if facts["status"] == "facts" else None
+        group["derived"] = None
+        if out["candidate"] is None:
+            group["rate"] = {"mode": "fixed", "reason": out["reason"]}
             continue
-        near = " ".join(labels.get((col + dc, row + dr), "") for dc, dr in NEAR_CELLS)
-        if any(word in near for word in TOTAL_WORDS):
-            totals.setdefault(float(v), []).append(a1(col, row))
-        if any(word in near for word in DISTRIBUTE_WORDS):
-            dists.setdefault(float(v), []).append(a1(col, row))
-    pairs = []
-    for d, d_cells in dists.items():
-        rules = [rule for rule in RULES if float(rate_from_total(d, 0, value_sum, digits, rule)) == rate]
-        if not rules:
-            continue
-        for t, t_cells in totals.items():
-            cut = 1 - d / t
-            if cut < 0 or cut >= 1 or abs(cut - round(cut, CUT_DECIMALS)) > CUT_SLACK:
-                continue
-            pairs.append({"total": t, "total_cells": t_cells, "dist": d, "dist_cells": d_cells, "cut": round(cut, CUT_DECIMALS), "rules": rules})
-    if not pairs:
-        return {"status": "unexplained", "reason": "rate_no_evidence"}
-    if len(pairs) > 1:
-        return {"status": "unexplained", "reason": "rate_ambiguous"}
-    return {"status": "candidate", "family": next(iter(families)), "rate": rate, "digits": digits, "value_sum": value_sum, **pairs[0]}
+        group["rate"], group["derived"] = rate_evidence.finish(facts, out["candidate"], common, out["source"], bool(out.get("carried")))
 
 
-def _rate_finish(group: dict, candidates: dict, common: set) -> dict:
-    """Step two: one rounding rule for the guild when the sheets agree, then the proof from T: the rate rebuilt from the
-    sale total, the cut and the sum of the values must be the sheet's number, exactly."""
-    cand = candidates[group["id"]]
-    if cand["status"] != "candidate":
-        return {"mode": "fixed", "reason": cand["reason"]}, None
-    pool = common or set(cand["rules"])
-    rule = next(r for r in RULES if r in pool)
-    rebuilt = float(rate_from_total(cand["total"], cand["cut"], cand["value_sum"], cand["digits"], rule))
-    if rebuilt != cand["rate"]:
-        return {"mode": "fixed", "reason": "rate_proof_diff"}, None
-    derived = {
-        "kind": "per_value_from_total", "status": "proven", "family": cand["family"], "position": 1,
-        "digits": cand["digits"], "rounding": rule, "cut": cand["cut"], "cut_key": None,
-        "total_cell": sorted(cand["total_cells"])[0], "distribute_cell": sorted(cand["dist_cells"])[0],
-    }
-    return {"mode": "derived", "reason": ""}, derived
+def load_prior(work_dir, guild: str) -> dict | None:
+    """The layout an earlier run left (read before this run's layout replaces it), or None."""
+    path = Path(work_dir) / guild / LAYOUT_FILE
+    try:
+        return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+    except (OSError, ValueError):
+        return None
 
 
-def propose_layout(definition: dict, binding: dict, prepared: list[dict], *, guild: str = "", game: str = "") -> dict:
+def propose_layout(definition: dict, binding: dict, prepared: list[dict], *, guild: str = "", game: str = "",
+                   prior: dict | None = None, hints: dict | None = None, patterns: dict | None = None, search_seconds: float | None = None) -> dict:
+    """prior: the earlier record_layout.json (carry what it proved). hints: {(tab name, amount column letter): {"tab_index",
+    "column_label"}} from the model's pointers (the same proof decides)."""
     fam_of = cell_family_map(definition)
     dist_fams = policy_mod.distribution_families(binding)
     by_name = {tab["name"]: tab for tab in prepared}
@@ -244,6 +221,7 @@ def propose_layout(definition: dict, binding: dict, prepared: list[dict], *, gui
     out_groups: list[dict] = []
     dropped: list[dict] = []
     text_columns = _text_columns(prepared)
+    patterns = patterns or rate_evidence.load_patterns()
     for (tab_name, amount_col, shape), members in sorted(groups.items(), key=lambda kv: (positions[kv[0][0]], kv[0][1])):
         tab = by_name[tab_name]
         labels = policy_mod._label_map(tab)
@@ -305,16 +283,11 @@ def propose_layout(definition: dict, binding: dict, prepared: list[dict], *, gui
             group = {"id": "", "shape": shape, "content": content_of(tab_name), "tab_index": positions[tab_name], "tab": tab_name,
                      "writes": writes, "amounts": amounts, "totals": sums, "people_rows": _people_rows(names, tab_name, text_columns)}
             if shape == "rate_rows":
-                group["_candidate"] = _rate_candidate(tab_name, tab, labels, members, value_col, fam_of, work_by_key)
+                group["_facts"] = rate_evidence.group_facts(tab_name, tab, members, value_col, fam_of, work_by_key, patterns["shared"])
             out_groups.append(group)
     for number, group in enumerate(out_groups, start=1):
         group["id"] = f"g{number}"
-    candidates = {g["id"]: g.pop("_candidate") for g in out_groups if "_candidate" in g}
-    rule_sets = [set(c["rules"]) for c in candidates.values() if c["status"] == "candidate"]
-    common = set.intersection(*rule_sets) if rule_sets else set()
-    for group in out_groups:
-        if group["id"] in candidates:
-            group["rate"], group["derived"] = _rate_finish(group, candidates, common)
+    _explain(out_groups, prepared, patterns, prior, hints, search_seconds)
     default_group = out_groups[0]["id"] if len(out_groups) == 1 else None
     reasons = dropped or ([] if out_groups else [{"reason": "no_row_inputs"}])
     return _result(guild, game, out_groups, reasons, default_group)
@@ -325,7 +298,7 @@ def _public(proposal: dict) -> dict:
     groups = [
         {"id": g["id"], "shape": g["shape"], "content": g["content"], "tab_index": g["tab_index"], "rows": len(g["amounts"]),
          "total_cells": [t["cell"] for t in g["totals"]], "value_cells": [w["cell"] for w in g["writes"][:2]],
-         "rate": g.get("rate"), "derived": g.get("derived"), "people_rows": g.get("people_rows")}
+         "rate": g.get("rate"), "derived": rate_evidence.public_derived(g.get("derived")), "people_rows": g.get("people_rows")}
         for g in ((proposal.get("layout") or {}).get("groups") or [])
     ]
     return {**{k: v for k, v in proposal.items() if k != "layout"}, "groups": groups, "default_group": (proposal.get("layout") or {}).get("default_group")}

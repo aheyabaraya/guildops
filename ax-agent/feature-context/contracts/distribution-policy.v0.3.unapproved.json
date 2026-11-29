@@ -1,0 +1,174 @@
+{
+  "kind": "distribution_policy_contract",
+  "contract_version": "0.3.0-unapproved",
+  "status": "unapproved_proposal",
+  "note": "A proposal shape, not a locked schema. Adds to v0.2 (kept as it was): the evidence for a `cut` may sit in another tab than the group (a sibling week, a ledger), so `source.tab_index` is the evidence tab; the evidence patterns are a versioned data file (rate-evidence.v1.unapproved.json); earlier proofs are proved again on every upload. Does not replace mapping-proposal.foundation-0.3.1.json (VERSION unchanged).",
+  "document": {
+    "kind": "distribution_policy",
+    "schema_version": "1",
+    "fields": {
+      "guild": "guild slug",
+      "game": "zeus|lordsnine|hit2",
+      "origin": "sheet | template",
+      "method": [
+        "equal_split",
+        "combat_power",
+        "sheet_formula",
+        "custom"
+      ],
+      "params": "{w_participation?, w_power?} 0..1, written to guildops_v07.guild_policies.params (007 split_sheet_formula); empty when roles unresolved",
+      "ratios": "[{key, role(participation|power|other|unknown), group(weights|factors), label(<=60 chars, a header text, no values), value, pct, source{kind(input_cell|formula_literal|template), tab_index, cell, family?, position?, lifted?}, adjustable, readers, reason(needs_lift when not adjustable), lifted?, lifted_by?{actor, approved_by}, sheet_value?}]. group 'weights': value 0..1, pct = value*100, adjustable weights sum to 100. group 'factors': a number multiplied inside a formula (x1.6 = 160%), value > 0, pct = value*100, any size up to 100000, no sum rule, adjustable only after an approved lift. group 'cut' (v0.2): the share of a sale total the guild keeps before the rest is shared out, 0 <= value < 1, pct = value*100, 0 <= pct < 100, no sum rule, adjustable from the start; source {kind:'derived', tab_index, cell (the typed distribution cell), total_cell (the typed sale total cell)}, readers = number of record layout groups that use it, groups = [record layout group ids]. One key (`r<n>`) per distinct cut. A factor that the sheet explains from a sale total carries `derived_by` = the cut key: it is worked out for each record (`POST /records/calc` with `total`) and `POST /policy/apply` refuses to change it by hand (400 derived_rate). (v0.3) A cut's `source` {kind:'derived', tab_index, cell, total_cell}: `tab_index` is the tab that holds the evidence (the group's own tab, a sibling week or a ledger tab); `cell` is the typed distribution cell, or for a ledger sum the first cell of the summed rows; `total_cell` is null for a ledger sum.",
+      "text_conflicts": "[{text_cell{tab_index,cell}, text_pct[int], adopted:'input_cell'}] the sheet's own words that disagree with the input cell; the input cell wins",
+      "remainder": "{to:'guild'}  what does not divide evenly stays with the guild, never with one member",
+      "scope": "{feature:'distribution', excluded:['siege_distribution','points','tax']}  D72: sheet criteria, never offered for adjustment",
+      "unresolved": "[{reason: weight_roles|no_ratio_found, keys?}]",
+      "requires_human_review": true,
+      "amount_effect": "none",
+      "proof": "{ratios_checked, equal_to_stored_input, diff, pass} default policy equals the stored sheet input cells; for a template {template_basis, participation_events, members, members_with_power}"
+    }
+  },
+  "rules": [
+    "AI and code propose; amounts are never computed or approved here (amount_effect none)",
+    "an input cell beats the sheet's text (Zeus A7 60/40 text vs 0.5/0.5 cells)",
+    "only ratios with adjustable=true can change; they must stay 0..100 and sum to 100",
+    "an adjustment is a service input change on the ratio cell (recalculation + input log); the sheet stays as history; a re-upload keeps the service value (D91)",
+    "money-affecting changes wait for a different approver in the platform before they reach the bank (D16)",
+    "numbers written inside a formula are listed (group factors, formula_literal, needs_lift) and are not adjustable until a person approves lifting them into input cells (POST /policy/lift)",
+    "a lift is approved by someone other than the requester (approved_by != actor), AI never lifts, and it is kept only if a full engine recompute from exactly the new stored rows equals every stored result (0 differences); otherwise nothing is written",
+    "after a lift the number lives in a service input cell on the same tab (a free cell in row 1 beyond the used range) that every formula of the family reads; the sheet file is untouched; the change is in the input log; a re-upload applies the same lifts again (same family and position, same sheet value) and keeps the service value",
+    "a cut (v0.2) is read from two typed numbers of the same tab that the sheet itself explains: D = T x (1 - cut) with the cut read as a rate with three decimals, and the number inside the formula = trunc(D / sum of the scores) cut to the decimals that number has; it is proposed only when the number rebuilt from T equals the sheet's number exactly, for every row of the group having the same single number",
+    "the cut is changed only through POST /policy/apply (the platform's approval first); until it is applied every record uses the cut the sheet shows; a cut outside 0 <= cut < 1 is refused (400 bad_percent), and a record with such a cut in the policy file is refused (bad_cut)",
+    "a record may carry `total` only for a layout group the sheet explains (`accepts_total`); the number inside the formula must already be an input cell (an approved POST /policy/lift), else the record is refused (rate_not_lifted); the number is then total x (1 - cut) / sum of the record's scores, cut the way the sheet cuts it, and the engine gives each share; what truncation leaves is the guild's remainder",
+    "the evidence for a cut is found by the patterns of ax-agent/feature-context/contracts/rate-evidence.v1.unapproved.json; every pattern ends in the same proof (the number rebuilt from the total, the cut and the sum of the values equals the sheet's number exactly); patterns that look in other tabs take only a cut this guild already proved and a number precise enough to tell tabs apart; two totals that both fit are rate_ambiguous, never a pick",
+    "what a run proved is proved again on the next upload (the same cells, the same relation); a relation that no longer holds keeps the number fixed and says rate_drift (a policy_unresolved issue), it is never replaced quietly",
+    "the model may point at a tab and a column header (never a number); a pointer counts only when the same proof holds, otherwise it is dropped and counted (model_rejected, code rate_hypothesis)",
+    "the model's pointer step is off by default (GUILDOPS_RATE_HYPOTHESIS=1 turns it on); the groups no pattern proves keep their number fixed and a record with a total for them is refused (rate_unexplained)"
+  ],
+  "where_it_lives": {
+    "current_policy_file": "<work_dir>/<guild>/distribution_policy.json (confirmed proposal, then every adjustment)",
+    "run_copy": "<work_dir>/<guild>/runs/<run_id>/distribution_policy.json (artifact of that run)",
+    "ratio_cells": "calc_inputs rows of the guild's current calc definition (022_sheet_calc.sql); the tab/cell are in ratios[].source",
+    "db_mirror": "guildops_v07.guild_policies.split_method = method, .params = params (B writes it from the policy; A does not touch SQL)",
+    "work_server": [
+      "GET /policy/{guild} -> the current document (404 no_policy)",
+      "POST /policy/apply {guild, ratios:[{key,pct}], actor} -> {changed, recomputed, verify_pass} (400 pct_not_100|bad_percent|not_adjustable|derived_rate|no_change; 404 no_policy|no_calc_store)",
+      "POST /policy/lift {guild, keys:[ratio key], actor, approved_by, dry_run?} -> {dry_run, lifted:[{key,family,position,tab,cell,value}], proof{pass,text}} (400 approver_must_differ|not_liftable|no_change|bad_targets|lift_unsupported|no_such_literal|duplicate_target, 404 no_policy|no_calc_store, 409 proof_diff). dry_run=true shows the result without writing; B shows it to the approver first.",
+      "GET /records/layout/{guild} groups add accepts_total, rate (derived|fixed), rate_reason (rate_literals|rate_values_empty|rate_no_evidence|rate_ambiguous|rate_proof_diff), people_rows; POST /records/calc takes `total` for a group with accepts_total and answers `derived {total, cut_pct, pool, rate}` and `remainder`; refusals add rate_unexplained, rate_not_lifted, bad_total, bad_value, value_sum_zero, no_policy, no_cut, bad_cut, rate_zero, total_not_accepted"
+    ],
+    "run_json": "run.json.policy = {method, origin, ratios, adjustable, unresolved, text_conflicts, proof}"
+  },
+  "example_synthetic": {
+    "kind": "distribution_policy",
+    "schema_version": "1",
+    "guild": "g-example",
+    "game": "zeus",
+    "origin": "sheet",
+    "method": "sheet_formula",
+    "params": {
+      "w_power": 0.5,
+      "w_participation": 0.5
+    },
+    "ratios": [
+      {
+        "key": "w1",
+        "role": "power",
+        "label": "합성 전투력 비율",
+        "value": 0.5,
+        "pct": 50.0,
+        "source": {
+          "kind": "input_cell",
+          "tab_index": 1,
+          "cell": "B2"
+        },
+        "adjustable": true,
+        "readers": 3,
+        "group": "weights"
+      },
+      {
+        "key": "w2",
+        "role": "participation",
+        "label": "합성 참여 비율",
+        "value": 0.5,
+        "pct": 50.0,
+        "source": {
+          "kind": "input_cell",
+          "tab_index": 1,
+          "cell": "B3"
+        },
+        "adjustable": true,
+        "readers": 3,
+        "group": "weights"
+      },
+      {
+        "key": "c1",
+        "role": "other",
+        "label": "",
+        "value": 6.3,
+        "pct": null,
+        "source": {
+          "kind": "formula_literal",
+          "tab_index": 1,
+          "cell": "G7",
+          "family": "f2",
+          "position": 1
+        },
+        "adjustable": false,
+        "reason": "needs_lift",
+        "group": "factors"
+      },
+      {
+        "key": "r1",
+        "role": "other",
+        "label": "합성 분배",
+        "value": 0.2,
+        "pct": 20.0,
+        "source": {
+          "kind": "derived",
+          "tab_index": 1,
+          "cell": "F3",
+          "total_cell": "F2"
+        },
+        "adjustable": true,
+        "group": "cut",
+        "readers": 2,
+        "groups": [
+          "g1",
+          "g2"
+        ]
+      }
+    ],
+    "text_conflicts": [
+      {
+        "text_cell": {
+          "tab_index": 1,
+          "cell": "A4"
+        },
+        "text_pct": [
+          60,
+          40
+        ],
+        "adopted": "input_cell"
+      }
+    ],
+    "remainder": {
+      "to": "guild"
+    },
+    "scope": {
+      "feature": "distribution",
+      "excluded": [
+        "siege_distribution",
+        "points",
+        "tax"
+      ]
+    },
+    "unresolved": [],
+    "requires_human_review": true,
+    "amount_effect": "none",
+    "proof": {
+      "ratios_checked": 2,
+      "equal_to_stored_input": 2,
+      "diff": 0,
+      "pass": true
+    }
+  }
+}

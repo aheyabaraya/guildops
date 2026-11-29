@@ -279,9 +279,10 @@ def attach_cuts(policy: dict, proposal: dict, prepared: list[dict]) -> list[str]
     for number, (cut, members) in enumerate(by_cut.items(), start=1):
         key = f"r{number}"
         first = members[0]
-        tab = by_name[first["tab"]]
-        col, row = parse_a1(first["derived"]["distribute_cell"])
-        label = label_near(_label_map(tab), col, row)
+        d0 = first["derived"]
+        source_name = d0.get("source_tab") or first["tab"]  # the evidence may sit in another tab (a sibling week, a ledger)
+        col, row = parse_a1(d0["distribute_cell"])
+        label = label_near(_label_map(by_name[source_name]), col, row)
         for group in members:
             group["derived"]["cut_key"] = key
             for ratio in policy.get("ratios") or []:
@@ -291,7 +292,7 @@ def attach_cuts(policy: dict, proposal: dict, prepared: list[dict]) -> list[str]
         policy.setdefault("ratios", []).append(
             {
                 "key": key, "role": "other", "label": label, "value": cut, "pct": round(cut * 100, 6),
-                "source": {"kind": "derived", "tab_index": first["tab_index"], "cell": first["derived"]["distribute_cell"], "total_cell": first["derived"]["total_cell"]},
+                "source": {"kind": "derived", "tab_index": d0.get("source_tab_index") or first["tab_index"], "cell": d0["distribute_cell"], "total_cell": d0.get("total_cell")},
                 "adjustable": True, "group": "cut", "readers": len(members), "groups": [g["id"] for g in members],
             }
         )

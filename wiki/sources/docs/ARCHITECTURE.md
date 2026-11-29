@@ -258,6 +258,8 @@ flowchart LR
 
 새 기록의 판매 합계 → `POST /records/calc`(`total`, `value:<이름>`) → `product/service/record_layout.py`가 그룹의 `derived`와 정책의 cut `r<n>`·lift된 입력 칸을 읽는다 → 수 = 자른(`total × (1 − cut) ÷ 점수 합`)을 그 입력 칸에 쓰고 기록에 없는 줄은 0 → 엔진이 영향받은 칸만 다시 계산 → 사람별 몫·합계·잔여(`derived` 포함)를 돌려준다. 거절하면 쓴 칸을 모두 되돌린다. `derived`는 구현 노드가 시트의 합계·분배 칸으로 증명했을 때만 붙고(`ax-agent/pipeline/record_layout.py`), cut은 같은 노드가 분배 정책에 올리며(`policy.attach_cuts`) 이후 `/policy/apply`로만 바뀐다. 새 저장소·계산기는 없다.
 
+구현 노드의 증거 단계(`ax-agent/pipeline/nodes.py` `_explain_rates`) → 이전 배치(`record_layout.json`)를 읽어 두고 → 그룹마다 수식 안 숫자의 사실을 모은다(한 계열의 수 하나, 점수 합) → 이전에 증명된 근거를 새 시트에서 다시 증명(깨지면 `rate_drift`) → 패턴 목록(`rate-evidence.v1.unapproved.json`)을 차례로(같은 탭 → 형제 탭 → 판매·거래 열 합, 새로 증명되는 게 없을 때까지) → 모델이 켜져 있고 `GUILDOPS_RATE_HYPOTHESIS=1`이면(기본 꺼짐) 남은 그룹에 `rate_hypothesis`(탭·머리글만)로 가리킴을 받아 같은 증명으로 채택 또는 버림 → `derived`와 `rate`를 배치에 쓰고 cut을 정책의 비율로 올린다(`policy.attach_cuts`, `carry_cuts`). 이슈는 기존 `policy_unresolved`(code `rate_unexplained`·`rate_drift`)와 `model_rejected`(code `rate_hypothesis`)다.
+
 ## v0.7 목표 흐름
 
 2026-11-24 D50–D65. 위 절들은 지금 코드다. Next 면은 플랜 14 화면(D57), 플랜 15a 세션, 플랜 17 스크린샷 읽기다. 아래 그림의 올리기→확인→참석·전리품·전투력 스냅샷은 지금 코드다. 입찰·추첨과 Vercel 배포는 아직 코드가 아니다. Vercel 프로젝트는 플랜 15에서 만든다(D56).

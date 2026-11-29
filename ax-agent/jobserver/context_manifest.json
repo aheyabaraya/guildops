@@ -18,6 +18,10 @@
       "sha256": "8acd2aac62c694bb388ebbe2cc882c3caaf90af14c81d8149be34de77be11f31"
     },
     {
+      "path": "ax-agent/model-context/nodes/implement.md",
+      "sha256": "73833f27fdeb345229ba531c8cd177f99066b6f80d6b71af577ebfdac5c3906b"
+    },
+    {
       "path": "ax-agent/model-context/nodes/structure.md",
       "sha256": "3959e1eb6d5cff8776ce288936d7efccf2a3865099f44c309e72adc441aa74aa"
     },
@@ -34,6 +38,10 @@
       "sha256": "cb4445181c9b5e377786f31a0891c6accfa32a4dbe9fe6455f7331b432c009e0"
     },
     {
+      "path": "ax-agent/model-context/work_units/rate_hypothesis.md",
+      "sha256": "c4f63e7debdfa3c90da1cc7090423b2ad9fd0e4ec7aab9f47024df7e99111c41"
+    },
+    {
       "path": "ax-agent/model-output/agent_review.schema.json",
       "sha256": "d539ba9255bf84903b6beca16ea1dbedd2e65c4141409d1e76c408752e774aae"
     },
@@ -44,6 +52,10 @@
     {
       "path": "ax-agent/model-output/missing_tab.schema.json",
       "sha256": "cb87113981f02d6d7a7c6cf2458259f9008fa81f6a357782fa5b4b1ee4a639b3"
+    },
+    {
+      "path": "ax-agent/model-output/rate_hypothesis.schema.json",
+      "sha256": "81a2d1009820e079384872a5a6fbb8dcd37e663f7d03e72d415d04b050f440e9"
     }
   ],
   "kind": "model_context_manifest",
@@ -58,7 +70,7 @@
     },
     {
       "path": "ax-agent/graph.yaml",
-      "sha256": "e990092a3059b9cca12247a549fb6748c395341b1598bf30131d9389529bface"
+      "sha256": "3b1cd2d142294a63cef707838de044dfcdbbaa30b4b892435992c034a6e23d7f"
     },
     {
       "path": "ax-agent/pipeline/prompt_guard.py",
@@ -165,6 +177,39 @@
       "node": "findings",
       "output_schema": "ax-agent/model-output/missing_tab.schema.json",
       "work_unit": "missing_tab"
+    },
+    {
+      "context_hash": "0a5ba5a8607d6395dcae773b61cb8af0b02ca682f384112b39641f9f83573816",
+      "files": [
+        {
+          "bytes": 1642,
+          "path": "ax-agent/model-context/SHARED.md",
+          "sha256": "af872d2f0432a7c25770672345fcdca6b35892444e5d8a611c8e9e1dfdf26905"
+        },
+        {
+          "bytes": 5062,
+          "path": "ax-agent/model-context/applications/guildops-service.md",
+          "sha256": "a54137adabd5647bfdcd04d5cd1dcf28be731a1a50909caef6d7f43cc3873483"
+        },
+        {
+          "bytes": 4185,
+          "path": "ax-agent/model-context/nodes/implement.md",
+          "sha256": "73833f27fdeb345229ba531c8cd177f99066b6f80d6b71af577ebfdac5c3906b"
+        },
+        {
+          "bytes": 2974,
+          "path": "ax-agent/model-context/work_units/rate_hypothesis.md",
+          "sha256": "c4f63e7debdfa3c90da1cc7090423b2ad9fd0e4ec7aab9f47024df7e99111c41"
+        },
+        {
+          "bytes": 581,
+          "path": "ax-agent/model-output/rate_hypothesis.schema.json",
+          "sha256": "81a2d1009820e079384872a5a6fbb8dcd37e663f7d03e72d415d04b050f440e9"
+        }
+      ],
+      "node": "implement",
+      "output_schema": "ax-agent/model-output/rate_hypothesis.schema.json",
+      "work_unit": "rate_hypothesis"
     }
   ]
 }
