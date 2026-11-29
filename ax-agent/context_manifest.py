@@ -1,7 +1,7 @@
 """Manifest of the model context a work server reads (the files to ship when it moves to Modal).
 
-Three model units go through the graph: `feature_split` (node structure), `agent_review` (node
-human_packet) and `missing_tab` (node findings). For each, the rendered context header
+Four model units go through the graph: `feature_split` (node structure), `agent_review` (node
+human_packet), `missing_tab` (node findings) and `rate_hypothesis` (node implement). For each, the rendered context header
 (`context_for_node.render_context`) is what the model gets; the manifest lists its files with
 sha256 and the header's `context_hash`. The product feature tree (`ax-agent/feature-context`) is a
 different tree and never appears here.

@@ -1,0 +1,78 @@
+{
+  "kind": "rate_evidence_patterns",
+  "version": "1",
+  "status": "unapproved_proposal",
+  "note": "A proposal, not a locked rule. Each pattern names a deterministic verifier in ax-agent/pipeline/rate_evidence.py and its parameters. A pattern is only a place to look: it proves a rate when the numbers it finds rebuild the sheet's own number exactly (the proof in `rebuild`), never by a word. Adding a pattern is a data change when an existing verifier fits, a code and test change when it does not. Nothing here computes or approves an amount.",
+  "shared": {
+    "total_words": [
+      "합계",
+      "총액",
+      "총합"
+    ],
+    "distribute_words": [
+      "분배"
+    ],
+    "near_cells": [
+      [
+        -1,
+        0
+      ],
+      [
+        -2,
+        0
+      ],
+      [
+        0,
+        -1
+      ],
+      [
+        0,
+        -2
+      ]
+    ],
+    "cut_decimals": 3,
+    "cut_slack": 5e-05,
+    "rounding_rules": [
+      "trunc",
+      "round"
+    ],
+    "dominant_family_share": 0.9
+  },
+  "rebuild": "number == rule(total x (1 - cut) / sum of the values, digits of the sheet's number), compared exactly (Decimal); `total` is a typed sale total or a sum the pattern found, `cut` is the pattern's clean rate",
+  "patterns": [
+    {
+      "id": "same_tab_total_distribution",
+      "verifier": "typed_pair",
+      "scope": "same_tab",
+      "needs_proven_cut": false,
+      "doc": "The same tab holds a typed number near a total word (T) and one near a distribution word (D): D = T x (1 - cut) with a clean cut, and the rule applied to D / sum of the values gives the sheet's number."
+    },
+    {
+      "id": "sibling_tab_total_distribution",
+      "verifier": "typed_pair",
+      "scope": "other_tabs",
+      "needs_proven_cut": true,
+      "doc": "The same relation, but T and D sit together in another tab (a sibling week). Taken only when the cut is one this guild already proved on another group, and exactly one (T, D) pair of the workbook fits. The sheet's number must be precise enough to tell tabs apart: one unit of its last digit is at most 0.5% of the number (max_relative_resolution), otherwise another tab's pair fits by chance.",
+      "max_relative_resolution": 0.005
+    },
+    {
+      "id": "ledger_key_sum",
+      "verifier": "ledger_sum",
+      "scope": "other_tabs",
+      "needs_proven_cut": true,
+      "max_numeric_cells_per_tab": 30000,
+      "max_key_values": 400,
+      "doc": "A column of another tab (a sales or trade record) summed per key (a date, a week) gives a total whose rule(total x (1 - proven cut) / sum of the values) is the sheet's number. Taken only with a cut this guild already proved and exactly one (column, key) that fits. The sheet's number must be precise enough to tell tabs apart: one unit of its last digit is at most 0.5% of the number (max_relative_resolution), otherwise another tab's pair fits by chance.",
+      "max_relative_resolution": 0.005
+    }
+  ],
+  "named_source": {
+    "id": "named_cells",
+    "verifier": "typed_pair",
+    "doc": "A person names the T and D cells; the same relation must hold on exactly those cells. Adopted only with a second person's approval (approved_by differs from actor); the sheet is read again, never trusted from the request."
+  },
+  "hypothesis": {
+    "id": "model_hypothesis",
+    "doc": "The model may point at a tab and a column header (never a number). The hint only narrows where the verifiers above look; the proof is the same. A hint the proof does not support is dropped and counted."
+  }
+}

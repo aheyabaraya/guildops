@@ -1,0 +1,22 @@
+{
+  "title": "rate_hypothesis",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["items"],
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "source_tab_ref", "column_header", "reason"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "source_tab_ref": {"type": ["string", "null"]},
+          "column_header": {"type": ["string", "null"]},
+          "reason": {"type": "string"}
+        }
+      }
+    }
+  }
+}

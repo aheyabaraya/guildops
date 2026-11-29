@@ -27,3 +27,5 @@ python3 check/test_check_mapping_proposal.py
 어느 파일이 현재인지는 `VERSION`의 `contract_file`이 정한다. 검사기는 그 값을 읽는다.
 - `distribution-policy.v0.1.unapproved.json` — 길드 분배 정책 제안의 모양·저장 위치·규칙(2026-11-28, 갈래 A). 매핑 제안 계약과 별개이고 `VERSION`의 `contract_file`은 그대로다. 검사기는 `ax-agent/pipeline/policy.py`의 `policy_reasons`.
 - `distribution-policy.v0.2.unapproved.json` — v0.1에 비율 그룹 `cut`(소스 `derived`)과 `derived_by`를 더한 제안(2026-11-29, 갈래 A). v0.1은 그대로 남기고, 이 파일도 `VERSION`의 `contract_file`을 바꾸지 않는다. 검사기는 같은 `policy_reasons`.
+- `distribution-policy.v0.3.unapproved.json` — v0.2에 증거 규칙(다른 탭의 근거, 다시 증명, 모델 가리킴, 사람이 칸을 지정)을 더한 제안(2026-11-29, 갈래 A). v0.1·v0.2는 그대로 둔다. `VERSION`의 `contract_file`은 그대로다.
+- `rate-evidence.v1.unapproved.json` — 수식 안 숫자의 증거 패턴 목록(버전 있는 데이터). 패턴은 확인 장소일 뿐이고 증명은 모두 같다(`ax-agent/pipeline/rate_evidence.py`). 제안이다.
