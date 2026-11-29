@@ -112,6 +112,19 @@ def text_ratio_hints(tab: dict, limit_rows: int = 15) -> list[dict]:
     return hints
 
 
+def distribution_families(binding: dict) -> set[str]:
+    """Rule families whose formulas turn a budget into shares (`distribution`, plus `item_price` calc/result/input)."""
+    features = binding.get("features") or {}
+    return {
+        pid[4:]
+        for name, wanted in (("distribution", None), ("item_price", {"calc", "result", "input"}))
+        for part, ids in (features.get(name) or {}).items()
+        if wanted is None or part in wanted
+        for pid in ids
+        if str(pid).startswith("fam:")
+    }
+
+
 def extract_policy(definition: dict, binding: dict, prepared: list[dict], *, guild: str = "", game: str = "") -> dict:
     positions = {tab["name"]: int(tab.get("position") or i) for i, tab in enumerate(prepared, start=1)}
     by_name = {tab["name"]: tab for tab in prepared}
@@ -120,14 +133,7 @@ def extract_policy(definition: dict, binding: dict, prepared: list[dict], *, gui
     # The model sometimes labels the same money formulas `item_price` instead of `distribution` (a price factor
     # reads like a price). Either way these are the formulas that turn a budget into shares, so both count; a
     # price lookup table (part `reference`) does not.
-    dist_fams = {
-        pid[4:]
-        for name, wanted in (("distribution", None), ("item_price", {"calc", "result", "input"}))
-        for part, ids in (features.get(name) or {}).items()
-        if wanted is None or part in wanted
-        for pid in ids
-        if str(pid).startswith("fam:")
-    }
+    dist_fams = distribution_families(binding)
     any_money_fams = {
         pid[4:]
         for name, parts in features.items()

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sys
 import tempfile
 import unittest
@@ -22,10 +23,12 @@ from jobserver.app import create_app  # noqa: E402
 from jobserver.store import SqliteJobStore  # noqa: E402
 from jobserver.worker import Settings, process_next  # noqa: E402
 from pipeline import models  # noqa: E402
+from pipeline import ratio_cases  # noqa: E402
 from pipeline.synthetic_formats import PRIVATE, wrong_cache  # noqa: E402
 from pipeline.test_graph import simple_book  # noqa: E402
 from pipeline.test_models import FakeClient  # noqa: E402
 from pipeline.test_policy import rate_book, split_book  # noqa: E402
+from product.service.formula.values import parse_a1  # noqa: E402
 from product.service.test_sheet_inventory import write_xlsx  # noqa: E402
 
 TOKEN = "synthetic-test-token"
@@ -285,6 +288,75 @@ class JobServerTest(unittest.TestCase):
         with mock.patch.dict(os.environ, env):
             got = settings_from_env()
         self.assertEqual((got.model_cache_dir, got.review_store), (self.dir / "mc", self.dir / "rs"))
+
+    def records_client(self, shape: str):
+        """A server over the work folder of one synthetic guild shape (ratio_cases), with its layout already written."""
+        case = ratio_cases._Case(shape, self.dir / shape)
+        settings = Settings(token=TOKEN, upload_roots=[self.uploads], work_dir=case.work, model_cache_dir=self.dir / "c", review_store=self.dir / "r", model="none")
+        return case, TestClient(create_app(settings, SqliteJobStore(self.dir / f"{shape}.sqlite")))
+
+    def test_records_calc_gives_the_sheets_shares_and_can_be_put_back(self):
+        case, client = self.records_client("hit2_like")
+        body = {"guild": case.guild, "record": {"group": "g1", "value:합성품목1": 40}, "roster": list(ratio_cases.ITEMS), "actor": "operator-1"}
+        self.assertEqual(client.post("/records/calc", json=body).status_code, 401)
+        got = client.post("/records/calc", headers=self.headers, json=body)
+        self.assertEqual(got.status_code, 200, got.text)
+        self.assertTrue(got.json()["ok"], got.json())
+        layout = json.loads((case.work / case.guild / "record_layout.json").read_text(encoding="utf-8"))
+        item = next(i for i in layout["groups"][0]["amounts"] if i["name"] == "합성품목1")
+        col, row = parse_a1(item["amount_cell"])
+        edits = {(layout["groups"][0]["tab"], *parse_a1(layout["groups"][0]["writes"][0]["cell"])): 40}
+        want = float(case.independent(edits=edits)[(item["tab"], col, row)])
+        self.assertEqual([(l["name"], round(float(l["amount"]), 3)) for l in got.json()["lines"]], [("합성품목1", round(want, 3))])
+        back = client.post("/records/restore", headers=self.headers, json={"guild": case.guild, "restore": got.json()["restore"], "actor": "operator-1"})
+        self.assertEqual((back.status_code, back.json()["ok"]), (200, True))
+        self.assertEqual(client.post("/records/restore", headers=self.headers, json={"guild": "nobody", "restore": got.json()["restore"], "actor": "a"}).status_code, 404)
+
+    def test_records_layout_lists_groups_without_cell_addresses(self):
+        case, client = self.records_client("lordsnine_like")
+        self.assertEqual(client.get(f"/records/layout/{case.guild}").status_code, 401)
+        self.assertEqual(client.get("/records/layout/nobody", headers=self.headers).status_code, 404)
+        got = client.get(f"/records/layout/{case.guild}", headers=self.headers).json()
+        self.assertIsNone(got["default_group"])
+        self.assertEqual([g["id"] for g in got["groups"]], ["g1", "g2", "g3", "g4", "g5", "g6"])
+        self.assertTrue(all(g["shape"] == "rate_rows" and g["fields"][0].startswith("value:") for g in got["groups"]))
+        self.assertNotIn("cell", json.dumps(got))
+
+    def test_records_calc_unresolved_cases_write_nothing(self):
+        case, client = self.records_client("lordsnine_like")
+        base = {"guild": case.guild, "record": {"value:합성품목1": 40}, "roster": list(ratio_cases.ITEMS), "actor": "operator-1"}
+        ambiguous = client.post("/records/calc", headers=self.headers, json=base).json()
+        self.assertEqual((ambiguous["ok"], ambiguous["unresolved"]), (False, ["group_ambiguous"]))
+        nobody = client.post("/records/calc", headers=self.headers, json=dict(base, guild="nobody")).json()
+        self.assertEqual((nobody["ok"], nobody["unresolved"]), (False, ["no_calc_store"]))
+        off = client.post("/records/calc", headers=self.headers, json=dict(base, record={"group": "g1", "value:합성품목1": 40}, roster=[])).json()
+        self.assertEqual((off["ok"], off["unresolved"]), (False, ["name_not_on_roster"]))
+        self.assertEqual(client.post("/records/calc", headers=self.headers, json={"guild": "../x", "record": {}, "roster": [], "actor": "a"}).status_code, 400)
+
+    def test_records_calc_after_policy_apply_uses_the_new_ratios(self):
+        case, client = self.records_client("zeus_like")
+        members = [f"합성캐릭터{i}" for i in range(1, 7)]
+        record = {"budget": 90000, **{f"mark:{n}": 1 if i < 4 else 0 for i, n in enumerate(members)}}
+        body = {"guild": case.guild, "record": record, "roster": members, "actor": "operator-1"}
+        before = client.post("/records/calc", headers=self.headers, json=body).json()
+        self.assertTrue(before["ok"], before)
+        client.post("/records/restore", headers=self.headers, json={"guild": case.guild, "restore": before["restore"], "actor": "operator-1"})
+        applied = client.post("/policy/apply", headers=self.headers, json={"guild": case.guild, "ratios": [{"key": "w1", "pct": 70}, {"key": "w2", "pct": 30}], "actor": "approver-1"})
+        self.assertEqual(applied.status_code, 200, applied.text)
+        after = client.post("/records/calc", headers=self.headers, json=body).json()
+        self.assertTrue(after["ok"], after)
+        layout = json.loads((case.work / case.guild / "record_layout.json").read_text(encoding="utf-8"))
+        edits = {}
+        for write in layout["writes"]:
+            if write["field"] in record:
+                edits[(write["tab"], *parse_a1(write["cell"]))] = record[write["field"]]
+        policy = json.loads((case.work / case.guild / "distribution_policy.json").read_text(encoding="utf-8"))
+        for ratio in [r for r in policy["ratios"] if r["group"] == "weights"]:
+            edits[(case.tabs[ratio["source"]["tab_index"] - 1], *parse_a1(ratio["source"]["cell"]))] = {"w1": 0.7, "w2": 0.3}[ratio["key"]]
+        computed = case.independent(edits=edits)
+        want = {i["name"]: float(computed[(i["tab"], *parse_a1(i["amount_cell"]))]) for i in layout["amounts"]}
+        self.assertEqual({l["name"]: float(l["amount"]) for l in after["lines"]}, {k: v for k, v in want.items()})
+        self.assertNotEqual(before["lines"], after["lines"])
 
     def test_bad_game_and_bad_guild_are_refused(self):
         bad_game = self.client.post("/jobs", headers=self.headers, json={"guild": "g", "game": "other", "workbook_ref": "a.xlsx", "actor": "a"})
