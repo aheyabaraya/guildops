@@ -114,7 +114,7 @@ begin
     raise exception 'formula_unresolved_draft_accepted';
   exception
     when others then
-      if sqlerrm not like '%formula_unresolved%' then
+      if sqlerrm not like '%ratio_needs_calc%' then
         raise;
       end if;
   end;

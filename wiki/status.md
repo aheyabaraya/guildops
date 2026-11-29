@@ -11,6 +11,7 @@
 - 2026-11-28 갈래 B 2차(B6-1~3, B1b 핵심, 포스트그레스 B3/B5): `CHANGELOG.md` 같은 날 절. 경매 사진 화면과 B1b 얼굴 연결은 남았다.
 - 2026-11-28 갈래 B 계약·B3·B4·B5(LIVE): `CHANGELOG.md` 같은 날 절. B6·B1b·포스트그레스 경로는 남았다.
 - 2026-11-28 갈래 B QA 후속: POST 리다이렉트를 같은 출처 경로로(localhost 튐 제거), HTTP 합성 시험 25/26. min 결정 반영(거절 모달, 정정 사유 선택, 스샷 명단 정확 일치)은 `CHANGELOG.md` 2026-11-28 절.
+- 2026-11-28 갈래 B 연결(`feat/v3-b-wire`): 화면 고치기·구성원 결과 표, 경매 아이템 사진 첨부, B1b 화면 연결(플래그 뒤, 계산 불가 시 초안 없음). `CHANGELOG.md` 같은 날 절. 남은 것은 시트 기본값 연결, 작업 서버 종단 시험, 로컬 Postgres 패리티, 스크린샷.
 - 2026-11-27 갈래 B 일단 마감·`main` 병합(min): B1·B1c·B1d·B2·생성 문서·CI·폴더 이동·로컬 Postgres 확인까지 PR #22 → `main`. Vercel 루트 `product/face`, main 미리보기 Ready. 원격 SQL 023–025 미적용. 최종 QA·기능 점검은 ax-agent 마무리 뒤. 진행 기록 `goals/streams/B-platform-final.md` 끝.
 - 2026-11-27 폴더 이동(min 지시): 맨 위가 곧 묶음 — `product/`(face·service·db·bin), `ax-agent/`(feature-context·mcp·skills 포함), `examples/`, `check/`, `.github/`, `wiki/`(sources 포함), `goals/`. 지도·검사 `check/relayout.py`, CI가 옛 경로를 막는다. Vercel 루트 변경은 병합 때.
 - 3차 갈래 B(`feat/v3-b-platform`): B1 공동 콘텐츠 보상(D84) — 보상 등록의 `보탐 | 공성` 선택, 같은 흐름·같은 계산 경로, 배지, `023_content_kind.sql`(원격 미적용). B1c 참여 기록(총무 `명단 기록`·구성원 `참여 내역`). B1d 명단 작성 중·확정과 신규 인원 총무 승인. B2 개인 은행·출금 요청·처리함·사후 확인. 생성 문서(`wiki/sources/docs/generated/`)와 첫 CI(`.github/workflows/docs.yml`). B1b는 ax-agent 완료 뒤. 남은 B 플랜은 `goals/plans/v3-b2…b6`.

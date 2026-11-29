@@ -77,6 +77,8 @@ export async function confirmRead({
   saleMinor,
   splitMethod,
   splitPcts,
+  groupId,
+  values,
 } = {}) {
   const roster = typeof store.listRoster === "function" ? await store.listRoster(guildId) : [];
   const maps = rosterMap(roster);
@@ -139,6 +141,8 @@ export async function confirmRead({
       splitMethod,
       splitPcts,
       loot,
+      groupId,
+      values,
     });
     const candidates = await proposeUnknown({
       store,
@@ -185,6 +189,8 @@ export async function confirmRead({
     splitMethod,
     splitPcts,
     loot,
+    groupId,
+    values,
   });
   const candidates = await proposeUnknown({
     store,

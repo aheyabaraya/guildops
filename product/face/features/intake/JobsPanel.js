@@ -19,6 +19,10 @@ const GATE_TEXT = [
   ["verify_pass", "검증 통과"],
 ];
 
+export function jobStatusLabel(job) {
+  return STATUS_TEXT[job?.status] || "진행 중";
+}
+
 export function JobsPanel({ guild, role, job, rerunEnabled }) {
   if (!job) {
     return (

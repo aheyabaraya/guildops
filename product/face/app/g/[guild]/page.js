@@ -9,6 +9,7 @@ import { faceRead } from "../../../lib/data/read";
 import { extrasFromStaff } from "../../../lib/data/staff";
 import { enterFaceTiming } from "../../../lib/data/timing";
 import { one } from "../../../lib/fixture";
+import { applySheetDefault } from "../../../lib/ratio/work-server";
 import { loadFrame } from "../../../lib/frame";
 import { loadBoundBlocks } from "../../../lib/binding/live";
 import { cleanBlock } from "../../../lib/binding/blocks.js";
@@ -68,7 +69,9 @@ export default async function GuildPage({ params, searchParams }) {
     notFound();
   }
   const view = resolveView(query, payload.role, null);
-  const extras = await extrasFromStaff(payload, { store, guild });
+  let viewer = await readSession(store, cookieValue);
+  if (!viewer && allowDevRoleOverride() && roleHint) viewer = await store.sessionForRole(guild, roleHint);
+  const extras = await extrasFromStaff(payload, { store, guild, userId: viewer?.userId || "" });
   const frame = maybeLoadFrame(guild, query);
   // B3: confirmed sheet results for this guild, LIVE on this Mac only (never on Vercel).
   // Postgres store: the database answers (028). Local fixture: the LIVE packet folder, on this Mac only.
@@ -94,11 +97,17 @@ export default async function GuildPage({ params, searchParams }) {
   const rerunEnabled = Boolean(process.env.GUILDOPS_JOB_URL && process.env.GUILDOPS_JOB_TOKEN);
   // Distribution ratios (B ratio): read only on the guild's ratio tab. Members get the approved version.
   let ratio = null;
+  let ratioResults = [];
   if (requested.area === "guild" && requested.tab === "ratio") {
     let who = await readSession(store, cookieValue);
     // Same rule as the access helper: the dev role hint works only where the dev override is on.
     if (!who && allowDevRoleOverride() && roleHint) who = await store.sessionForRole(guild, roleHint);
     ratio = who?.userId ? await store.distributionPolicyRead({ guildId: guild, userId: who.userId }) : null;
+    // The sheet default is read from the work server for staff (GET /policy), with the store's first version as fallback.
+    const membership = who?.userId ? await store.membership(who.userId, guild) : null;
+    const staff = membership?.role === "operator" || membership?.role === "approver";
+    ratio = await applySheetDefault(ratio, guild, { staff });
+    ratioResults = who?.userId && typeof store.exportRows === "function" ? await store.exportRows(guild, who.userId, "splits", "all") : [];
   }
   const budget = /^\d{1,12}$/.test(String(one(query.budget) || "")) ? one(query.budget) : "";
   return (
@@ -107,7 +116,7 @@ export default async function GuildPage({ params, searchParams }) {
         payload={payload}
         query={{ ...query, role: payload.role }}
         view={view}
-        extras={{ ...extras, bound, jobs, rerunEnabled, ratio, budget }}
+        extras={{ ...extras, bound, jobs, rerunEnabled, ratio, ratioResults, budget }}
         frame={frame}
         signedIn={signedIn}
       />

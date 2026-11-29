@@ -4,7 +4,7 @@
 
 대상: Supabase 프로젝트 `ax-guildops`의 스키마 `guildops_v07`. `product/db/v07/*.sql`을 번호 순서로 읽은 **최종 상태**다(뒤 파일의 `alter`·`create or replace`가 앞을 덮는다). 저장소 SQL 기준이며 원격 적용 여부는 `STATUS.md`. 로컬 SQLite(`schema/draft`, `var/calc.sqlite`)와 public 표는 여기 없다. 설명은 `wiki/sources/docs/ARCHITECTURE.md`, `wiki/sources/docs/DB_TENANCY_v0.7.md`.
 
-표 54개 · 함수 83개(앱 역할 실행 54개) · 트리거 8개
+표 54개 · 함수 87개(앱 역할 실행 58개) · 트리거 8개
 
 ## 한눈에
 
@@ -24,7 +24,7 @@ flowchart LR
   d9["<b>기타</b> · 표 8<br/><small>calc_rules, distribution_policy_versions, ingest_files, ingest_issues 외 4</small>"]
   d0 -->|10| d1
   d0 -->|4| d2
-  d0 -->|19| d3
+  d0 -->|20| d3
   d0 -->|4| d4
   d0 -->|3| d5
   d0 -->|2| d6
@@ -141,6 +141,7 @@ erDiagram
   users ||--o{ settlement_runs : "created_by"
   guilds ||--o{ settlement_runs : "guild_id"
   events ||--o{ settlement_runs : "guild_id_event_id"
+  users ||--o{ settlement_runs : "rejected_by"
   guilds ||--o{ sheet_intakes : "guild_id"
   sheet_intakes ||--o{ sheet_tabs : "guild_id_intake_id"
   guilds ||--o{ temp_images : "guild_id"
@@ -408,6 +409,7 @@ RLS · 처음 `001`
 | `params` | jsonb |  | `007` |
 | `power_snapshot_ids` | bigint[] |  | `007` |
 | `posted_idem_key` | text |  | `007` |
+| `rejected_by` | uuid | users | `032` |
 
 복합 외래키: (guild_id,event_id) → events
 
@@ -1142,12 +1144,13 @@ RLS · 처음 `029`
 
 | 함수 | 인자 | 반환 | 보안 | 앱 실행 | 마지막 정의 |
 | --- | --- | --- | --- | --- | --- |
-| `approve_distribution_version` | p_guild text, p_actor uuid, p_policy bigint | integer | definer | ○ | `029` |
+| `approve_distribution_version` | p_guild text, p_actor uuid, p_policy bigint | integer | definer | ○ | `035` |
 | `approve_settlement` | p_run_id uuid, p_approver uuid | void | invoker | ○ | `007` |
 | `attach_temp_image_to_auction` | p_image uuid, p_auction uuid, p_actor uuid | timestamptz | definer | ○ | `029` |
 | `auction_bid_count` | p_auction uuid | int | definer | ○ | `010` |
 | `auction_draw_index` | p_seed bytea, p_auction uuid, p_n int | int | invoker | ○ | `010` |
 | `auction_live` | p_token_hash bytea, p_guild text, p_auction uuid | jsonb | invoker | ○ | `019` |
+| `auction_photo_ids` | p_guild text, p_actor uuid | table | definer | ○ | `029` |
 | `bank_personal_read` | p_guild text, p_actor uuid | jsonb | definer | ○ | `025` |
 | `bank_role` | p_guild uuid, p_user uuid | text | definer |  | `025` |
 | `binding_cell_value` | p_def uuid, p_guild uuid, p_tab text, p_row int, p_col int | jsonb | invoker | ○ | `028` |
@@ -1158,13 +1161,14 @@ RLS · 처음 `029`
 | `confirm_item_delivery` | p_guild text, p_actor uuid, p_delivery bigint | void | definer | ○ | `025` |
 | `confirm_roster` | p_guild text, p_actor uuid, p_event uuid | void | definer | ○ | `024` |
 | `confirm_withdrawal` | p_guild text, p_actor uuid, p_id bigint | void | definer | ○ | `025` |
+| `create_calc_draft` | p_event_id uuid, p_budget bigint, p_author uuid, p_lines jsonb, p_calc jsonb | uuid | invoker | ○ | `031` |
 | `create_invite` | p_guild_id uuid, p_created_by uuid, p_code_hash bytea, p_role text, p_expires_at timestamptz, p_character_id uuid | void | definer | ○ | `019` |
-| `create_split_draft` | p_event_id uuid, p_method text, p_budget bigint, p_author uuid, p_extra jsonb | uuid | invoker | ○ | `007` |
+| `create_split_draft` | p_event_id uuid, p_method text, p_budget bigint, p_author uuid, p_extra jsonb | uuid | invoker | ○ | `036` |
 | `current_user_is_admin` | — | boolean | definer | ○ | `006` |
 | `decide_opening_balances` | p_guild text, p_actor uuid, p_batch bigint, p_approve boolean | void | definer | ○ | `025` |
 | `decide_roster_candidate` | p_guild text, p_actor uuid, p_candidate bigint, p_approve boolean | uuid | definer | ○ | `024` |
 | `distribution_policy_read` | p_guild text, p_actor uuid | jsonb | definer | ○ | `029` |
-| `export_rows` | p_guild text, p_actor uuid, p_kind text, p_period text | jsonb | definer | ○ | `028` |
+| `export_rows` | p_guild text, p_actor uuid, p_kind text, p_period text | jsonb | definer | ○ | `033` |
 | `extend_auction` | p_auction uuid, p_hours int, p_actor uuid | timestamptz | definer | ○ | `019` |
 | `face_read` | p_token_hash bytea, p_guild text, p_area text, p_tab text, p_period text, p_today date | jsonb | invoker | ○ | `029` |
 | `find_session` | p_token_hash bytea | table | definer | ○ | `019` |
@@ -1181,6 +1185,7 @@ RLS · 처음 `029`
 | `insert_session` | p_user_id uuid, p_token_hash bytea, p_provider text, p_expires_at timestamptz | table | definer |  | `005` |
 | `intake_commit` | p_intake uuid, p_actor uuid | void | invoker | ○ | `011` |
 | `intake_set_area` | p_intake uuid, p_tab_index int, p_area text, p_actor uuid | void | invoker | ○ | `011` |
+| `list_raid_evidence` | p_guild text, p_actor uuid | table | definer | ○ | `029` |
 | `mark_item_delivered` | p_guild text, p_actor uuid, p_auction uuid | bigint | definer | ○ | `025` |
 | `open_auction` | p_guild uuid, p_event uuid, p_loot bigint, p_item text, p_category text, p_qty int, p_start bigint, p_actor uuid | uuid | definer | ○ | `019` |
 | `operator_inbox_read` | p_guild text, p_actor uuid | jsonb | definer | ○ | `025` |
@@ -1188,7 +1193,7 @@ RLS · 처음 `029`
 | `place_bid` | p_auction uuid, p_character uuid, p_min bigint, p_max bigint, p_actor uuid | void | definer | ○ | `019` |
 | `post_settlement` | p_run_id uuid, p_idem_key text | bigint | invoker | ○ | `007` |
 | `process_withdrawal` | p_guild text, p_actor uuid, p_id bigint | bigint | definer | ○ | `025` |
-| `propose_distribution_version` | p_guild text, p_actor uuid, p_note text, p_ratios jsonb | bigint | definer | ○ | `029` |
+| `propose_distribution_version` | p_guild text, p_actor uuid, p_note text, p_ratios jsonb | bigint | definer | ○ | `035` |
 | `propose_opening_balances` | p_guild text, p_actor uuid, p_source text, p_lines jsonb | bigint | definer | ○ | `025` |
 | `propose_roster_candidate` | p_guild text, p_actor uuid, p_name text, p_source text, p_event uuid | bigint | definer | ○ | `024` |
 | `purge_expired_temp_images` | — | integer | definer | ○ | `029` |
@@ -1196,6 +1201,7 @@ RLS · 처음 `029`
 | `rebuild_read_models` | p_guild uuid | void | definer |  | `016` |
 | `redeem_invite` | p_token_hash bytea | table | definer | ○ | `005` |
 | `redeem_invite_create_session` | p_invite_hash bytea, p_session_hash bytea, p_expires_at timestamptz, p_ip_hash bytea | table | definer | ○ | `019` |
+| `reject_settlement_draft` | p_run_id uuid, p_actor uuid, p_reason text | jsonb | invoker | ○ | `032` |
 | `reject_withdrawal` | p_guild text, p_actor uuid, p_id bigint, p_reason text | void | definer | ○ | `025` |
 | `request_withdrawal` | p_guild text, p_actor uuid, p_character uuid, p_receive uuid, p_amount bigint | bigint | definer | ○ | `025` |
 | `revoke_all_sessions` | — | void | definer | ○ | `019` |

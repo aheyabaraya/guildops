@@ -1,5 +1,5 @@
 import { ScreenshotDrop } from "../../components/ScreenshotDrop";
-import { PrimaryButton } from "../../components/ui/Button";
+import { PrimaryButton, SecondaryButton } from "../../components/ui/Button";
 import { ContentKindField } from "../../components/ui/ContentKindField";
 import { EvidencePanel } from "../../components/ui/EvidencePanel";
 import { KindBadge } from "../../components/ui/KindBadge";
@@ -12,6 +12,7 @@ import { screenshotBackend } from "../../lib/screenshot/limits.js";
 import { GAMES, categoryNames, gradeNames, loadGameProfile } from "../../lib/screenshot/profile.js";
 import { faceHref } from "../../lib/query";
 import { RaidWizard } from "./client/RaidWizard";
+import { readRecordLayout } from "../../lib/record/engine-client.js";
 
 export function PlaceholderArea({ title }) {
   return (
@@ -28,8 +29,9 @@ function raidProfile(game) {
   return loadGameProfile(slug);
 }
 
-function SplitPreviewBlock({ preview }) {
+function SplitPreviewBlock({ preview, roster }) {
   if (!preview) return null;
+  const nameOf = (id) => (roster || []).find((row) => String(row.id) === String(id))?.name || "";
   return (
     <EvidencePanel title="계산 결과" source="계산됨 · 승인 전">
       <div id="split-preview" className="split-preview">
@@ -38,7 +40,8 @@ function SplitPreviewBlock({ preview }) {
           .filter((line) => line.kind === "credit")
           .map((line, index) => (
             <div className="row" key={`${line.characterId || "row"}-${index}`}>
-              <span className="main">몫</span>
+              {/* 받는 사람 이름. 이름이 없으면 빈 칸 대신 확인 전이라고 쓴다. */}
+              <span className="main">{nameOf(line.characterId) || "확인 전 캐릭터"}</span>
               <span className="num">{line.amount}</span>
             </div>
           ))}
@@ -48,7 +51,9 @@ function SplitPreviewBlock({ preview }) {
   );
 }
 
-export function RaidArea({ guild, role, people, extras }) {
+export async function RaidArea({ guild, role, people, extras }) {
+  // The record layout (groups) is read from the work server for staff each time; the screen never stores group ids.
+  const layout = role === "operator" || role === "approver" ? await readRecordLayout(guild) : { status: "no_layout" };
   const splitMethod = extras?.splitMethod || "equal_split";
   const preview = extras?.splitPreview;
   const period = extras?.period || "7d";
@@ -62,7 +67,7 @@ export function RaidArea({ guild, role, people, extras }) {
       {isResult ? (
         <>
           <StepIndicator steps={RAID_STEPS} current={3} />
-          <SplitPreviewBlock preview={preview} />
+          <SplitPreviewBlock preview={preview} roster={extras?.roster} />
           <p id="draft-note" className="draft-note">
             계산됨 · 승인 전. 은행에 넣지 않아요.
           </p>
@@ -87,6 +92,7 @@ export function RaidArea({ guild, role, people, extras }) {
           grades={gradeNames(profile)}
           categories={categoryNames(profile)}
           readDisabled={readDisabled}
+          layout={layout}
         />
       )}
       <details id="tonight-manual" className="tonight-manual">
@@ -198,7 +204,7 @@ function createdByMeOf(run) {
 }
 
 function ApproveEvidence({ run }) {
-  const draft = run.status === "approved" ? "승인됨" : "승인 전";
+  const draft = "승인 대기";
   const total = run.totalMinor ?? run.budget;
   const remainder = run.remainderMinor ?? run.remainder;
   return (
@@ -256,7 +262,7 @@ export function ApproveArea({ guild, extras }) {
         <ul id="approve-list" className="approve-list">
           {pending.map((run) => {
             const selected = runIdOf(run) === runIdOf(current);
-            const draft = run.status === "approved" ? "승인됨" : "승인 전";
+            const draft = "승인 대기";
             const rosterNote = run.rosterStatus === "draft" ? " · 명단 확정 전" : "";
             return (
               <li
@@ -277,15 +283,31 @@ export function ApproveArea({ guild, extras }) {
                       명단 확정 전이라 승인할 수 없어요
                     </span>
                   ) : selected ? (
-                    <form method="post" action={`/g/${guild}/approve`}>
+                    <form method="post" action={`/g/${guild}/approve`} className="approve-apply-form">
                       <input type="hidden" name="role" value="approver" />
                       <input type="hidden" name="actor" value={ACTOR.approver} />
                       <input type="hidden" name="run_id" value={runIdOf(run)} />
                       <PrimaryButton type="submit">은행에 반영해요</PrimaryButton>
                     </form>
                   ) : null}
+                  {selected && run.rosterStatus !== "draft" ? (
+                    <form method="post" action={`/g/${guild}/reject`} data-refusal-form id="reject-draft-form" className="reject-form">
+                      <input type="hidden" name="role" value="approver" />
+                      <input type="hidden" name="actor" value={ACTOR.approver} />
+                      <input type="hidden" name="run_id" value={runIdOf(run)} />
+                      <input type="text" name="reason" maxLength={200} required placeholder="반려 이유" aria-label="반려 이유" />
+                      <SecondaryButton type="submit">반려해요</SecondaryButton>
+                    </form>
+                  ) : null}
                 </div>
-                {selected ? <ApproveEvidence run={run} /> : null}
+                {selected ? (
+                  <details className="ui-fold approve-fold">
+                    <summary>
+                      승인 근거 보기 <span className="ui-fold-meta">{[bossOf(run), methodOf(run)].filter(Boolean).join(" · ")}</span>
+                    </summary>
+                    <ApproveEvidence run={run} />
+                  </details>
+                ) : null}
               </li>
             );
           })}
@@ -293,10 +315,6 @@ export function ApproveArea({ guild, extras }) {
       ) : (
         <p className="sub">대기 중인 초안이 없어요.</p>
       )}
-      <div className="row">
-        <span className="main">작성 나</span>
-        <span className="dim">초안을 만든 사람은 승인할 수 없어요</span>
-      </div>
     </section>
   );
 }

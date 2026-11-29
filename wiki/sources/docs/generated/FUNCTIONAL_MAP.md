@@ -56,7 +56,7 @@
 | `/api/purge-images` | GET, POST | — | — | Deletes expired temporary images (D70). Only a request with the exact bearer secret from the environment does anything. The secret is read here and never stored in the repository. |
 | `/g/[guild]/approve` | POST | 총무, 승인자 | — | — |
 | `/g/[guild]/auctions/[id]/live` | GET | — | — | — |
-| `/g/[guild]/auctions` | POST | 총무 | `cancel`; `close`; `extend`; `open` | — |
+| `/g/[guild]/auctions` | POST | 총무 | `attach_photo`; `cancel`; `close`; `extend`; `open` | — |
 | `/g/[guild]/bank` | GET | — | — | — |
 | `/g/[guild]/bids` | POST | 구성원, 총무, 승인자 | `place`; `withdraw` | — |
 | `/g/[guild]/chat` | POST | 구성원, 총무, 승인자 | — | — |
@@ -71,6 +71,7 @@
 | `/g/[guild]` | GET | — | — | — |
 | `/g/[guild]/raid` | GET | — | — | — |
 | `/g/[guild]/ratio` | POST | 총무, 승인자 | `approve`; `propose` | 분배 비율 (B ratio). The operator proposes adjustments; a different approver approves; the approval records only after the work server applied the ratios (POST /policy/apply). Members never write. The work server call. In the fixture backend there is no server; the approval still goes through the same c |
+| `/g/[guild]/reject` | POST | 승인자 | — | Rejects a draft (approver only, not the one who made it). A calc-backed draft also puts its record back. |
 | `/g/[guild]/roster` | POST | — | `approve_candidate` → 총무; `candidate` → 총무, 승인자; `confirm` → 총무; `record` → 총무; `reject_candidate` → 총무; `set` → 총무 | 명단 기록 (D84 ②). - record: operator writes who was present without a reward (event + participation, no draft). - set: operator edits a draft roster; unapproved drafts are recalculated the same way. - confirm: operator locks the roster. Approval of that event's settlement needs this. - candidate: opera |
 | `/g/[guild]/screenshot/confirm` | POST | 총무 | — | — |
 | `/g/[guild]/screenshot` | POST | 총무 | — | — |
@@ -84,7 +85,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (340개 이름)
+## 테스트 목록 (375개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -372,7 +373,7 @@
 
 </details>
 
-<details><summary><code>product/face/lib/data/images.test.mjs</code> · 6</summary>
+<details><summary><code>product/face/lib/data/images.test.mjs</code> · 8</summary>
 
 - only the operator saves, and only raid_evidence, PNG/JPEG/WebP, up to 2 MB
 - a member or an other-guild operator cannot read raid evidence; the operator and approver can
@@ -380,12 +381,22 @@
 - purge removes only the expired rows and returns how many
 - an attached item photo is readable by a member of the guild and outlives the auction by 24 hours
 - an image is only shown when it really is a PNG, JPEG or WebP: SVG, GIF and text are refused
+- an attached item photo shows on the auction for members; the picker lists kept read photos to staff only
+- an expired read photo cannot be attached to an auction
 
 </details>
 
 <details><summary><code>product/face/lib/data/live-payload.test.mjs</code> · 1</summary>
 
 - live memo notes carry date and source without amount
+
+</details>
+
+<details><summary><code>product/face/lib/data/postgres-calc.live.test.mjs</code> · 3</summary>
+
+- a calc draft from the Postgres path has the present members as lines and nobody else
+- a roster change the engine cannot take is refused; the Postgres draft and its lines stay as they were
+- the Postgres reject follows the rules: approver only, a reason, and a draft only
 
 </details>
 
@@ -426,6 +437,17 @@
 
 </details>
 
+<details><summary><code>product/face/lib/data/sheet-calc.test.mjs</code> · 6</summary>
+
+- with the engine on, a sheet-formula draft takes the engine's amounts and the remainder is what it does not give
+- an engine refusal keeps the attendance, makes no draft, and says why
+- without the engine, a sheet-formula record makes no draft and no equal split is used in its place
+- an engine that is down gives engine_unavailable and no draft
+- an equal split never calls the engine
+- a rejected engine draft puts its record back through the engine
+
+</details>
+
 <details><summary><code>product/face/lib/data/splits.test.mjs</code> · 6</summary>
 
 - 100 among 3 equal is 33 each and guild remainder 1
@@ -434,6 +456,13 @@
 - unknown sheet formula raises formula_unresolved
 - weighted participation and power uses input-cell weights
 - power split floors shares and leaves guild remainder
+
+</details>
+
+<details><summary><code>product/face/lib/data/staff.test.mjs</code> · 2</summary>
+
+- face_read state maps to the approve view: pending is a draft, calculated is approved
+- the Postgres store supplies the staff roster and the latest split; members get neither
 
 </details>
 
@@ -568,6 +597,43 @@
 - a sum of 99 is refused with pct_not_100 (bad case); a fixed formula row has no pct and is not counted
 - money per ratio row is the budget times pct, and the remainder stays with the guild
 - a member sees the approved version without source cells, never a draft or history
+
+</details>
+
+<details><summary><code>product/face/lib/ratio/work-server.test.mjs</code> · 8</summary>
+
+- the sheet default comes from GET /policy/{guild} with the token in a header and the guild name encoded
+- with the server off (no URL or token) the default is the store's first version and no request is sent
+- a 404 from the server (no policy file) falls back to the store's first version and says so
+- a network failure or a server error counts as unavailable, not as a policy
+- with the server up, the default takes the server's percents and keeps the store's version for the adjusted check
+- with no store version and a server policy, the default has no version number
+- members never trigger the server read, and the view keeps its own data
+- mapServerRatios drops rows without a numeric pct and fills labels and roles
+
+</details>
+
+<details><summary><code>product/face/lib/record/engine-client.test.mjs</code> · 7</summary>
+
+- no URL or token: no call is made and the engine is off
+- a 404 from the server (endpoint not there yet) is engine_missing, not an empty success
+- a network failure is engine_unavailable
+- ok answer maps lines, totals, remainder, sum check, and the restore token
+- ok false is unresolved with the server's reasons; nothing is treated as a draft
+- restore posts the token and reports failure as not ok
+- the layout list maps groups and the default group; 404 is no_layout
+
+</details>
+
+<details><summary><code>product/face/lib/record/engine-record.test.mjs</code> · 7</summary>
+
+- no layout is unresolved: no draft is made
+- budget_marks: the sale and the marks of the present members, with the group id
+- budget_marks without a sale or with a member the layout lacks is refused
+- rate_rows: only the typed values, no budget and no marks
+- rate_rows: a field the layout lacks, a bad number, or no value is refused
+- the group: the chosen one, else the default, else the only one; several and none chosen is ambiguous
+- valuesFromForm keeps only value: entries
 
 </details>
 

@@ -230,6 +230,7 @@ export async function readForm(request) {
     content_kind: get("content_kind"),
     sale_minor: get("sale_minor"),
     split_method: get("split_method"),
+    group: get("group"),
     split_pcts: get("split_pcts"),
     run_id: get("run_id"),
     action: get("action"),

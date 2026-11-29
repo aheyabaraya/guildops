@@ -16,6 +16,11 @@ export async function BidArea({ guild, role, state }) {
     typeof access.store.listAuctions === "function"
       ? await access.store.listAuctions(guild, userId)
       : { auctions: [], loot: [], characterId: access.characterId || "" };
+  const raidRows = typeof access.store.listRaidEvidence === "function" ? await access.store.listRaidEvidence({ guildId: guild, userId }) : [];
+  const raidImages = raidRows.map((row) => ({
+    id: row.id,
+    label: `읽은 사진 · ${Math.max(0, Math.round((Date.parse(row.expiresAt) - Date.now()) / 3600e3))}시간 뒤 사라져요`,
+  }));
   return (
     <BidView
       guild={guild}
@@ -24,6 +29,7 @@ export async function BidArea({ guild, role, state }) {
       auctions={packed.auctions || []}
       loot={packed.loot || []}
       characterId={packed.characterId || access.characterId || ""}
+      raidImages={raidImages}
     />
   );
 }

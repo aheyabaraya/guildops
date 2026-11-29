@@ -33,6 +33,13 @@ function packRow(row, bids, results, draw, bidCount) {
 
 export function bidsPostgresMethods(asUser) {
   return {
+    // Read photos the operator may attach to an auction (unexpired; staff only).
+    async listRaidEvidence({ guildId, userId }) {
+      return asUser(userId, async (tx) => {
+        const rows = await tx`select image_id, expires_at from guildops_v07.list_raid_evidence(${guildId}, ${userId || null}::uuid)`;
+        return rows.map((row) => ({ id: String(row.image_id), expiresAt: new Date(row.expires_at).toISOString() }));
+      });
+    },
     async listAuctions(guildId, userId) {
       return asUser(userId, async (tx) => {
         const roleRows = await tx`
@@ -50,12 +57,15 @@ export function bidsPostgresMethods(asUser) {
           select
             a.id, a.guild_id, a.event_id, a.item_name, a.start_minor, a.status,
             a.loot_record_id, a.qty, a.unit_minor, a.closes_at, a.rule, a.rule_classes,
-            a.seed_hash, a.seed, a.closed_at, a.created_by, l.grade
+            a.seed_hash, a.seed, a.closed_at, a.created_by, l.grade, l.category
           from guildops_v07.auctions_public a
           left join guildops_v07.loot_records l on l.id = a.loot_record_id
           where a.guild_id = guildops_v07.guild_uuid(${guildId})
           order by a.closes_at desc nulls last
         `;
+        // Item photos (D70): the function returns only unexpired ones the actor may see.
+        const photoRows = await tx`select auction_id, image_id from guildops_v07.auction_photo_ids(${guildId}, ${userId || null}::uuid)`;
+        const photoBy = new Map(photoRows.map((item) => [String(item.auction_id), String(item.image_id)]));
         const packed = [];
         for (const row of auctions) {
           const countRows = await tx`select guildops_v07.auction_bid_count(${row.id}::uuid) as n`;
@@ -108,6 +118,7 @@ export function bidsPostgresMethods(asUser) {
             ),
           );
         }
+        for (const item of packed) item.photoId = photoBy.get(String(item.id)) || null;
         let loot = [];
         if (role === "operator") {
           const lootRows = await tx`

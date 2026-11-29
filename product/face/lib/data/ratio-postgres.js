@@ -9,7 +9,7 @@ export function ratioPostgresMethods(asUser) {
     async proposeDistributionVersion({ guildId, actorId, note, ratios }) {
       const list = Array.isArray(ratios) ? ratios : [];
       return asUser(actorId, async (tx) => {
-        const rows = await tx`select guildops_v07.propose_distribution_version(${guildId}, ${actorId}::uuid, ${String(note || "")}, ${JSON.stringify(list)}::jsonb) as id`;
+        const rows = await tx`select guildops_v07.propose_distribution_version(${guildId}, ${actorId}::uuid, ${String(note || "")}, ${tx.json(list)}::jsonb) as id`;
         return { id: Number(rows[0]?.id) };
       });
     },
