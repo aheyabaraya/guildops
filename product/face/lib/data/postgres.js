@@ -624,6 +624,10 @@ export function createPostgresStore() {
             : built.group.shape === "rate_rows"
               ? lines.reduce((sum, line) => sum + line.amount, 0)
               : Number(saleMinor) || 0;
+          // The draft's amounts are whole minor units: a fixed number that gives a fraction is refused, not rounded.
+          if (!Number.isInteger(draftBudget) || lines.some((line) => !Number.isInteger(line.amount))) {
+            return { ok: true, eventId: String(eventId), loot: recordedLoot, calcUnresolved: ["amount_not_whole"] };
+          }
           const made = await tx`
             select guildops_v07.create_calc_draft(
               ${eventId}::uuid, ${draftBudget}::bigint, ${actorId || null}::uuid, ${tx.json(lines)}::jsonb,

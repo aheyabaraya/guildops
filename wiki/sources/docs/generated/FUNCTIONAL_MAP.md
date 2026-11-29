@@ -85,7 +85,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (392개 이름)
+## 테스트 목록 (395개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -647,14 +647,16 @@
 
 </details>
 
-<details><summary><code>product/face/lib/record/engine-reasons.test.mjs</code> · 2</summary>
+<details><summary><code>product/face/lib/record/engine-reasons.test.mjs</code> · 4</summary>
 
 - every derived refusal reason from the work server has a Korean sentence
 - an unknown reason falls back to the one sentence that says nothing was written
+- the rate reasons and the amount reason are Korean sentences that tell the person to check the sheet, never a bare code
+- an issue code from the work server reads as a sentence; an unknown code keeps the server's own message
 
 </details>
 
-<details><summary><code>product/face/lib/record/engine-record.test.mjs</code> · 10</summary>
+<details><summary><code>product/face/lib/record/engine-record.test.mjs</code> · 11</summary>
 
 - no layout is unresolved: no draft is made
 - budget_marks: the sale and the marks of the present members, with the group id
@@ -666,6 +668,7 @@
 - a derived group takes the sale total as the record's total and the typed values; no budget
 - a derived group without a sale total, or with a bad one, is refused
 - a fixed group takes no total at all, even when a sale amount is on the form
+- a drifted group takes no record: the relation broke on the last upload, so the sale total waits for the sheet check
 
 </details>
 
