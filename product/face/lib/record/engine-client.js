@@ -45,6 +45,7 @@ export async function callRecordCalc({ guild, record, roster, actor }, { env = p
     group: body.group ?? null,
     shape: body.shape ?? null,
     restore: Array.isArray(body.restore) ? body.restore : [],
+    derived: body.derived ?? null,
   };
 }
 
@@ -101,6 +102,10 @@ export async function readRecordLayout(guild, { env = process.env, fetchImpl = f
     rows: Number(g.rows) || 0,
     fields: Array.isArray(g.fields) ? g.fields.map(String) : [],
     hasTotal: Boolean(g.has_total),
+    acceptsTotal: Boolean(g.accepts_total),
+    rate: g.rate === "derived" || g.rate === "fixed" ? g.rate : "fixed",
+    rateReason: String(g.rate_reason || ""),
+    peopleRows: Number(g.people_rows) || 0,
   }));
   return { status: "ok", defaultGroup: body?.default_group ?? null, groups };
 }

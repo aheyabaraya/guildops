@@ -4,6 +4,7 @@
 //
 // budget_marks group: {group, budget, "mark:<name>": 1|0} (the sale amount and who was present).
 // rate_rows group: {group, "value:<name>": number} for the rows that were typed (no budget cell).
+// derived rate_rows group (accepts_total): the same, plus total = the sale total. A fixed group takes no total.
 // Unresolved reasons (no draft is made): no_layout, group_ambiguous, group_unknown, budget_missing,
 // layout_field, no_values, bad_value, name_not_on_layout.
 
@@ -44,6 +45,13 @@ export function buildEngineRecord({ layout, groupId, members = [], presentIds = 
     const entries = Object.entries(values || {}).filter(([, value]) => value !== "" && value != null);
     if (!entries.length) return { ok: false, unresolved: ["no_values"] };
     const record = { group: group.id };
+    if (group.acceptsTotal) {
+      // A derived group (the sheet explains its number): the sale total is the record's total; the engine works the rate out.
+      if (saleMinor === "" || saleMinor == null) return { ok: false, unresolved: ["total_missing"] };
+      const total = Number(saleMinor);
+      if (!Number.isFinite(total) || total <= 0) return { ok: false, unresolved: ["bad_total"] };
+      record.total = total;
+    }
     for (const [field, value] of entries) {
       if (!fields.has(field)) return { ok: false, unresolved: ["layout_field"] };
       const number = Number(value);

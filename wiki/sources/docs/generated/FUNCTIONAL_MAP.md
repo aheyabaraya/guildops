@@ -73,7 +73,7 @@
 | `/g/[guild]/ratio` | POST | 총무, 승인자 | `approve`; `propose` | 분배 비율 (B ratio). The operator proposes adjustments; a different approver approves; the approval records only after the work server applied the ratios (POST /policy/apply). Members never write. The work server call. In the fixture backend there is no server; the approval still goes through the same c |
 | `/g/[guild]/reject` | POST | 승인자 | — | Rejects a draft (approver only, not the one who made it). A calc-backed draft also puts its record back. |
 | `/g/[guild]/roster` | POST | — | `approve_candidate` → 총무; `candidate` → 총무, 승인자; `confirm` → 총무; `record` → 총무; `reject_candidate` → 총무; `set` → 총무 | 명단 기록 (D84 ②). - record: operator writes who was present without a reward (event + participation, no draft). - set: operator edits a draft roster; unapproved drafts are recalculated the same way. - confirm: operator locks the roster. Approval of that event's settlement needs this. - candidate: opera |
-| `/g/[guild]/screenshot/confirm` | POST | 총무 | — | — |
+| `/g/[guild]/screenshot/confirm` | POST | 총무 | — | The engine-side reasons that mean "no engine here" keep the one-line notice; every other reason gets its own sentence. |
 | `/g/[guild]/screenshot` | POST | 총무 | — | — |
 | `/g/[guild]/tonight` | POST | 총무 | — | — |
 | `/g/[guild]/withdrawals` | POST | — | `cancel` → 구성원, 총무, 승인자; `confirm` → 승인자; `process` → 총무; `reject` → 총무; `request` → 구성원, 총무, 승인자 | 출금 요청 (F3, D76). request/cancel: any member for their own character. process/reject: operator (after paying in game). confirm: a different approver. |
@@ -85,7 +85,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (375개 이름)
+## 테스트 목록 (382개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -437,7 +437,7 @@
 
 </details>
 
-<details><summary><code>product/face/lib/data/sheet-calc.test.mjs</code> · 6</summary>
+<details><summary><code>product/face/lib/data/sheet-calc.test.mjs</code> · 7</summary>
 
 - with the engine on, a sheet-formula draft takes the engine's amounts and the remainder is what it does not give
 - an engine refusal keeps the attendance, makes no draft, and says why
@@ -445,6 +445,7 @@
 - an engine that is down gives engine_unavailable and no draft
 - an equal split never calls the engine
 - a rejected engine draft puts its record back through the engine
+- a derived group with no sale total is refused with its reason, not taken as a roster-only record
 
 </details>
 
@@ -613,7 +614,7 @@
 
 </details>
 
-<details><summary><code>product/face/lib/record/engine-client.test.mjs</code> · 7</summary>
+<details><summary><code>product/face/lib/record/engine-client.test.mjs</code> · 8</summary>
 
 - no URL or token: no call is made and the engine is off
 - a 404 from the server (endpoint not there yet) is engine_missing, not an empty success
@@ -622,10 +623,18 @@
 - ok false is unresolved with the server's reasons; nothing is treated as a draft
 - restore posts the token and reports failure as not ok
 - the layout list maps groups and the default group; 404 is no_layout
+- the derived fields of a layout group are mapped; a derived engine answer is passed on
 
 </details>
 
-<details><summary><code>product/face/lib/record/engine-record.test.mjs</code> · 7</summary>
+<details><summary><code>product/face/lib/record/engine-reasons.test.mjs</code> · 2</summary>
+
+- every derived refusal reason from the work server has a Korean sentence
+- an unknown reason falls back to the one sentence that says nothing was written
+
+</details>
+
+<details><summary><code>product/face/lib/record/engine-record.test.mjs</code> · 10</summary>
 
 - no layout is unresolved: no draft is made
 - budget_marks: the sale and the marks of the present members, with the group id
@@ -634,6 +643,9 @@
 - rate_rows: a field the layout lacks, a bad number, or no value is refused
 - the group: the chosen one, else the default, else the only one; several and none chosen is ambiguous
 - valuesFromForm keeps only value: entries
+- a derived group takes the sale total as the record's total and the typed values; no budget
+- a derived group without a sale total, or with a bad one, is refused
+- a fixed group takes no total at all, even when a sale amount is on the form
 
 </details>
 

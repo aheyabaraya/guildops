@@ -544,7 +544,8 @@ export function createPostgresStore() {
     }) {
       const kind = parseContentKind(contentKind);
       if (!kind) throw contentKindError();
-      const onlyRoster = isRosterOnly({ rosterOnly, loot, saleMinor });
+      // A chosen layout group means a draft was asked for: a missing sale total is then refused with its reason, not taken as roster-only.
+      const onlyRoster = groupId && !rosterOnly ? false : isRosterOnly({ rosterOnly, loot, saleMinor });
       return asUser(actorId, async (tx) => {
         const eventRows = await tx`
           insert into guildops_v07.events (guild_id, boss, content_kind, happened_at)
@@ -618,7 +619,11 @@ export function createPostgresStore() {
             .map((line) => ({ character_id: members.find((member) => member.name === line.name)?.id, amount: Number(line.amount) }))
             .filter((line) => line.character_id && ids.includes(line.character_id));
           // A row-based group has no budget cell: the draft's budget is the amount the engine gave.
-          const draftBudget = built.group.shape === "rate_rows" ? lines.reduce((sum, line) => sum + line.amount, 0) : Number(saleMinor) || 0;
+          const draftBudget = built.group.acceptsTotal
+            ? Number(built.record.total)
+            : built.group.shape === "rate_rows"
+              ? lines.reduce((sum, line) => sum + line.amount, 0)
+              : Number(saleMinor) || 0;
           const made = await tx`
             select guildops_v07.create_calc_draft(
               ${eventId}::uuid, ${draftBudget}::bigint, ${actorId || null}::uuid, ${tx.json(lines)}::jsonb,

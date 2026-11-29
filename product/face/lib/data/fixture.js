@@ -374,7 +374,7 @@ export function createFixtureStore() {
         recordedLoot.push(recorded);
       }
       if (!ids.length) return { ok: true, eventId, loot: recordedLoot };
-      if (isRosterOnly({ rosterOnly, loot, saleMinor })) {
+      if (!(groupId && !rosterOnly) && isRosterOnly({ rosterOnly, loot, saleMinor })) {
         bump();
         return { ok: true, eventId, loot: recordedLoot, rosterOnly: true };
       }
@@ -384,6 +384,7 @@ export function createFixtureStore() {
       let calcLines = null;
       let calcRestore = null;
       let calcRecordSaved = null;
+      let calcBudget = null;
       if (method === "sheet_formula") {
         if (!engineOn()) {
           bump();
@@ -407,9 +408,14 @@ export function createFixtureStore() {
         }
         calcRestore = out.restore;
         calcRecordSaved = built.record;
+        // A derived group's budget is the sale total; a fixed row group has none, so its budget is what the lines give.
+        if (built.group.acceptsTotal) calcBudget = BigInt(built.record.total);
         calcLines = out.lines
           .map((line) => ({ characterId: roster.find((row) => row.name === line.name)?.id, amount: Number(line.amount) }))
           .filter((row) => row.characterId);
+        if (!built.group.acceptsTotal && built.group.shape === "rate_rows") {
+          calcBudget = calcLines.reduce((sum, row) => sum + BigInt(row.amount), 0n);
+        }
       }
       const run = draftRun(state, {
         guildId,
@@ -417,7 +423,7 @@ export function createFixtureStore() {
         boss,
         kind,
         method: calcLines ? "sheet_formula" : method,
-        budget,
+        budget: calcBudget ?? budget,
         ids,
         actorId,
         splitPcts,

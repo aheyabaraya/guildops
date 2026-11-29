@@ -21,6 +21,8 @@ function seedVersion(guildId) {
       { key: "w1", role: "power", label: "합성 전투력 비율", value: 0.5, pct: 50, adjustable: true, source: { kind: "input_cell", tab_index: 1, cell: "B2" } },
       { key: "w2", role: "participation", label: "합성 참여 비율", value: 0.5, pct: 50, adjustable: true, source: { kind: "input_cell", tab_index: 1, cell: "B3" } },
       { key: "c1", role: "other", label: "", value: null, pct: null, adjustable: false, source: { kind: "formula_literal", tab_index: 1, cell: "G7" } },
+      // The cut (뗄 비율) of a derived sheet: shown as one line here; it is set by /policy/apply, not on this screen (fixture: not adjustable, so the weights still sum to 100).
+      { key: "r1", role: "other", label: "뗄 비율", value: 0.2, pct: 20, adjustable: false, group: "cut", source: { kind: "derived", tab_index: 1, cell: "F3" } },
     ],
     textConflicts: [{ text_cell: { tab_index: 1, cell: "A4" }, text_pct: [60, 40], adopted: "input_cell" }],
     unresolved: [],

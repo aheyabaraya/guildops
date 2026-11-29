@@ -1,5 +1,12 @@
 # GuildOps changelog
 
+## 2026-11-29 — 판매 합계 되짚기 화면 연결 (갈래 B, 브랜치 feat/v3-b-derived-total)
+
+- 보상 등록 화면: `accepts_total` 그룹에만 「판매 합계」 칸과 사람별 점수 칸을 보인다. 거절 이유는 한국어 문장(`engine-reasons.js`)으로 인라인에 보이고 페이지는 유지된다.
+- 흐름: 엔진 답으로 초안을 만들고 기존 승인·원장·은행·CSV 경로를 그대로 쓴다. 반려는 `POST /records/restore`로 되돌린다.
+- 비율 화면: 뗄 비율을 한 줄로 보이고, `derived_by` 배수는 읽기 전용「판매 합계에서 계산됨」이다. 새 화면·새 비율 저장소·새 API는 없다.
+- 시험: `npm test` 251 통과, 0 실패, 3 건너뜀. `npm run build` 통과. 실제 브라우저에서 판매 합계 입력 최종 단계는 아직 확인하지 않았다.
+
 ## 2026-11-29 — 수식 안 숫자를 판매 합계에서 되짚기 (갈래 A, 브랜치 feat/v3-a-derived-rate)
 
 - min 승인: "수식 안 숫자" 역추적을 넣고, 방식만 적지 않고 결과값까지 반영한다. 구현 노드(`ax-agent/pipeline/record_layout.py`)가 `rate_rows` 그룹마다 수식 안 숫자가 어디서 왔는지 찾는다. 같은 탭에 손으로 적은 합계 칸 T와 분배 칸 D가 `D = T × (1 − cut)`과 `수 = 자른(D ÷ 점수 합)`을 둘 다 보이고 T로 다시 만든 수가 시트의 수와 정확히 같을 때만 그룹에 `derived`를 붙인다(결정론적 코드, 모델 아님). 아니면 고정값이고 이유(`rate_literals`·`rate_values_empty`·`rate_no_evidence`·`rate_ambiguous`·`rate_proof_diff`)를 남긴다. 제안일 뿐 운영 규칙으로 잠그지 않았다.

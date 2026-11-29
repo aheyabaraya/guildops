@@ -54,3 +54,31 @@ test("valuesFromForm keeps only value: entries", () => {
   assert.deepEqual(valuesFromForm(form), { "value:품목A": "2" });
   assert.deepEqual(valuesFromForm(null), {});
 });
+
+const DERIVED_LAYOUT = {
+  defaultGroup: "d1",
+  groups: [
+    { id: "d1", shape: "rate_rows", content: "boss", fields: ["value:합성인물1", "value:합성인물2"], acceptsTotal: true, rate: "derived", rateReason: "" },
+    { id: "f1", shape: "rate_rows", content: "boss", fields: ["value:합성인물1"], acceptsTotal: false, rate: "fixed", rateReason: "rate_literals" },
+  ],
+};
+
+test("a derived group takes the sale total as the record's total and the typed values; no budget", () => {
+  const out = buildEngineRecord({ layout: DERIVED_LAYOUT, groupId: "d1", saleMinor: "1000", values: { "value:합성인물1": "3", "value:합성인물2": "5" } });
+  assert.equal(out.ok, true);
+  assert.deepEqual(out.record, { group: "d1", total: 1000, "value:합성인물1": 3, "value:합성인물2": 5 });
+  assert.equal("budget" in out.record, false);
+});
+
+test("a derived group without a sale total, or with a bad one, is refused", () => {
+  const values = { "value:합성인물1": "3" };
+  assert.deepEqual(buildEngineRecord({ layout: DERIVED_LAYOUT, groupId: "d1", saleMinor: "", values }).unresolved, ["total_missing"]);
+  assert.deepEqual(buildEngineRecord({ layout: DERIVED_LAYOUT, groupId: "d1", saleMinor: "0", values }).unresolved, ["bad_total"]);
+  assert.deepEqual(buildEngineRecord({ layout: DERIVED_LAYOUT, groupId: "d1", saleMinor: "abc", values }).unresolved, ["bad_total"]);
+});
+
+test("a fixed group takes no total at all, even when a sale amount is on the form", () => {
+  const out = buildEngineRecord({ layout: DERIVED_LAYOUT, groupId: "f1", saleMinor: "1000", values: { "value:합성인물1": "2" } });
+  assert.equal(out.ok, true);
+  assert.deepEqual(out.record, { group: "f1", "value:합성인물1": 2 });
+});
