@@ -1,5 +1,15 @@
 # GuildOps changelog
 
+## 2026-11-29 — 수식 안 숫자를 판매 합계에서 되짚기 (갈래 A, 브랜치 feat/v3-a-derived-rate)
+
+- min 승인: "수식 안 숫자" 역추적을 넣고, 방식만 적지 않고 결과값까지 반영한다. 구현 노드(`ax-agent/pipeline/record_layout.py`)가 `rate_rows` 그룹마다 수식 안 숫자가 어디서 왔는지 찾는다. 같은 탭에 손으로 적은 합계 칸 T와 분배 칸 D가 `D = T × (1 − cut)`과 `수 = 자른(D ÷ 점수 합)`을 둘 다 보이고 T로 다시 만든 수가 시트의 수와 정확히 같을 때만 그룹에 `derived`를 붙인다(결정론적 코드, 모델 아님). 아니면 고정값이고 이유(`rate_literals`·`rate_values_empty`·`rate_no_evidence`·`rate_ambiguous`·`rate_proof_diff`)를 남긴다. 제안일 뿐 운영 규칙으로 잠그지 않았다.
+- 결과 반영: `POST /records/calc`가 `derived` 그룹에서 `total`(판매 합계)과 `value:<이름>`을 받으면 `product/service/record_layout.py`가 수 = 자른(`total × (1 − cut) ÷ 점수 합`)을 승인된 lift가 만든 입력 칸에 쓰고 엔진이 몫을 다시 계산한다. 기록에 없는 줄은 0, 남는 잔여는 길드 잔여로 `remainder`, 응답에 `derived {total, cut_pct, pool, rate}`가 더해진다. 설명 없는 그룹·lift 전·나쁜 값은 칸을 쓰지 않고 거절한다(`rate_unexplained`, `rate_not_lifted`, `bad_total`, `bad_value`, `value_sum_zero`, `no_cut`, `bad_cut`, `rate_zero`, `total_not_accepted`).
+- 중복 없이: cut은 기존 분배 정책의 비율 하나(`group: cut`, `POST /policy/apply`로만 변경, 승인 전에는 시트의 값, 다시 올려도 사람이 바꾼 값 유지)다. 수식 안 숫자의 입력 칸은 기존 `/policy/lift` 경로를 그대로 쓰고 `derived_by`로 손 조절을 막는다. 새 비율 저장소·정책 파일·화면 경로·분배 계산기는 만들지 않았다. 새 코드는 증거 찾기·`rate_from_total`(자르는 한 줄 계산)·`derived` 쓰기 경로다.
+- 계약: 새 파일 `ax-agent/feature-context/contracts/distribution-policy.v0.2.unapproved.json`(v0.1은 그대로). `VERSION`과 매핑 계약은 그대로다. `GET /records/layout/{guild}` 그룹에 `accepts_total`·`rate`·`rate_reason`·`people_rows`가 더해졌다(B가 쓸 필드는 인계 문서 「연결 계약」).
+- 시험: `ax-agent/pipeline/test_derived_rate.py` 20, `test_jobserver.py` 한 개 더(전체 `ax-pipeline test` 157, `product.service.test_calc_runtime`에 1 더함). 합성 사례 `lordsnine_total_like`(점수 × 수식 안 숫자, 합계·분배로 설명되는 탭 둘 + 설명 없는 탭 하나 + 명단 탭)을 `ratio_cases`에 더했고 기존 세 사례의 답은 그대로다. `total_scenarios`는 같은 기록을 원본 통문서에 점수를 넣고 수를 손으로 계산한 값으로 바꿔 다시 계산한 정답과 같다.
+- 속도: 실제 시트에서 `cmd_set` 한 번이 2~30초라서 `product/service/calc_runtime.py`에 `cmd_set_many`(통문서를 한 번 다시 만들고 한 번 계산, 모두 쓰거나 하나도 안 씀, 끝 상태는 하나씩 쓴 것과 같음)를 더하고 `cmd_set`은 그 한 건짜리 호출로 바꿨다(`test_calc_runtime`에 시험 하나). 새 기록 경로와 되돌리기(`record_calc._restore`)가 쓴다.
+- 실제 세 시트(로컬 복사본, 개수와 PASS/FAIL만): 로드나인 `rate_rows` 8 중 근거 붙음 4, 미확정 4(`rate_no_evidence` 3, `rate_literals` 1). 히트2 1(`rate_literals`), 제우스 18(`rate_no_evidence`). 근거 붙은 4개에서 수 재현 4/4, 시트 자신의 합계·점수로 한 기록 179/179·사슬 PASS 4/4·복원 같음 4/4, 새 기록 정답 4/4, cut 25% 승인 뒤 4/4. 자세한 것은 `wiki/findings.md` 마지막 절.
+
 ## 2026-11-29 — 보탐 기록이 엔진 레이아웃을 쓴다 (feat/v3-b-engine-split)
 
 - 기록 화면: 서버가 준 그룹 목록(`GET /records/layout/{guild}`)을 매번 읽어 그룹을 고르고, 줄 기반 그룹은 `value:<이름>` 숫자 칸을 보인다(375px 한 열, 넓으면 두 열).

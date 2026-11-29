@@ -182,7 +182,9 @@ def create_app(settings: Settings | None = None, store=None) -> FastAPI:
     def records_layout(guild: str) -> dict:
         """What a record screen needs: the groups (which week's tab), their shape and content, and the record fields
         each one takes. Cell addresses are left out. Ids (`g1`...) follow the sheet's order in the current layout, so a
-        screen reads this list each time instead of remembering an id."""
+        screen reads this list each time instead of remembering an id. `accepts_total` is true for a group whose formula number the
+        sheet explains: a record may then carry `total` (the sale total) and the rate is worked out, not typed. `rate` is
+        `derived` or `fixed`; for `fixed`, `rate_reason` says why the sheet did not explain it."""
         try:
             layout = record_layout.load(settings.work_dir, _safe_guild(guild))
         except record_layout.LayoutError as exc:
@@ -191,7 +193,9 @@ def create_app(settings: Settings | None = None, store=None) -> FastAPI:
             "default_group": layout.get("default_group"),
             "groups": [
                 {"id": g["id"], "shape": g["shape"], "content": g.get("content", ""), "tab_index": g["tab_index"], "tab": g["tab"],
-                 "rows": len(g["amounts"]), "fields": [w["field"] for w in g["writes"]], "has_total": bool(g.get("totals"))}
+                 "rows": len(g["amounts"]), "fields": [w["field"] for w in g["writes"]], "has_total": bool(g.get("totals")),
+                 "accepts_total": (g.get("derived") or {}).get("status") == "proven", "rate": (g.get("rate") or {}).get("mode"),
+                 "rate_reason": (g.get("rate") or {}).get("reason") or None, "people_rows": g.get("people_rows")}
                 for g in layout.get("groups") or []
             ],
         }
@@ -199,7 +203,9 @@ def create_app(settings: Settings | None = None, store=None) -> FastAPI:
     @app.post("/records/calc", dependencies=[Depends(require_token)])
     def records_calc(body: RecordIn) -> dict:
         """One new record -> the guild's calc store (the layout says which cells) -> the engine recalculates -> the
-        shares the sheet's own formulas give. An unresolved record (no layout, group not chosen, a field the layout
+        shares the sheet's own formulas give. A record may carry `total` for a group that `accepts_total`: the number the
+        formula holds is then worked out from the total, the policy's cut and the values, and written to its input cell
+        (answer: `derived`, `remainder`). An unresolved record (no layout, group not chosen, a field the layout
         does not know, a name off the roster) comes back with ok=false, writes nothing and gets no equal split.
         After /policy/apply the shares use the new ratios: both go through the same calc store."""
         return record_layout.apply(settings.work_dir, _safe_guild(body.guild), body.actor, body.record, body.roster)

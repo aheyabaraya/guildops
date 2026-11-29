@@ -358,6 +358,34 @@ class JobServerTest(unittest.TestCase):
         self.assertEqual({l["name"]: float(l["amount"]) for l in after["lines"]}, {k: v for k, v in want.items()})
         self.assertNotEqual(before["lines"], after["lines"])
 
+    def test_records_total_is_worked_out_through_the_same_lift_and_apply_paths(self):
+        case, client = self.records_client("lordsnine_total_like")
+        names = list(ratio_cases.NAMES)
+        layout = client.get(f"/records/layout/{case.guild}", headers=self.headers).json()
+        self.assertEqual([(g["id"], g["accepts_total"], g["rate"], g["rate_reason"], g["people_rows"]) for g in layout["groups"]],
+                         [("g1", True, "derived", None, True), ("g2", True, "derived", None, True), ("g3", False, "fixed", "rate_no_evidence", True)])
+        self.assertNotIn("cell", json.dumps(layout))
+        body = {"guild": case.guild, "roster": names, "actor": "operator-1",
+                "record": {"group": "g1", "total": 1000, f"value:{names[0]}": 3, f"value:{names[1]}": 5}}
+        calc = lambda b=body: client.post("/records/calc", headers=self.headers, json=b).json()  # noqa: E731
+        self.assertEqual(calc()["unresolved"], ["rate_not_lifted"])  # nobody approved lifting the number into an input cell yet
+        keys = [r["key"] for r in json.loads((case.work / case.guild / "distribution_policy.json").read_text(encoding="utf-8"))["ratios"] if r["group"] == "factors"]
+        lift = client.post("/policy/lift", headers=self.headers, json={"guild": case.guild, "keys": keys, "actor": "operator-1", "approved_by": "approver-1"})
+        self.assertEqual(lift.status_code, 200, lift.text)
+        first = calc()
+        self.assertTrue(first["ok"], first)
+        self.assertEqual({l["name"]: l["amount"] for l in first["lines"]}, {names[0]: 300, names[1]: 500})
+        self.assertEqual((first["remainder"], first["derived"]["rate"]), (0, 100.0))
+        client.post("/records/restore", headers=self.headers, json={"guild": case.guild, "restore": first["restore"], "actor": "operator-1"})
+        by_hand = client.post("/policy/apply", headers=self.headers, json={"guild": case.guild, "ratios": [{"key": "c1", "pct": 150}], "actor": "operator-1"})
+        self.assertEqual((by_hand.status_code, by_hand.json()["detail"]), (400, "derived_rate"))
+        applied = client.post("/policy/apply", headers=self.headers, json={"guild": case.guild, "ratios": [{"key": "r1", "pct": 30}], "actor": "approver-1"})
+        self.assertEqual(applied.status_code, 200, applied.text)
+        second = calc()
+        self.assertEqual({l["name"]: l["amount"] for l in second["lines"]}, {names[0]: 262.5, names[1]: 437.5})
+        unexplained = calc({**body, "record": {**body["record"], "group": "g3"}})
+        self.assertEqual((unexplained["ok"], unexplained["unresolved"]), (False, ["rate_unexplained"]))
+
     def test_bad_game_and_bad_guild_are_refused(self):
         bad_game = self.client.post("/jobs", headers=self.headers, json={"guild": "g", "game": "other", "workbook_ref": "a.xlsx", "actor": "a"})
         self.assertEqual(bad_game.status_code, 400)

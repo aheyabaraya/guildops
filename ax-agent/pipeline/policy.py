@@ -19,7 +19,7 @@ import re
 from pathlib import Path
 
 from product.service.formula.parser import Ref, collect_refs
-from product.service.formula.values import a1
+from product.service.formula.values import a1, parse_a1
 from product.service.formula.workbook import cell_family_map, formula_graph
 
 KIND = "distribution_policy"
@@ -264,15 +264,80 @@ def extract_policy(definition: dict, binding: dict, prepared: list[dict], *, gui
     return policy
 
 
+def attach_cuts(policy: dict, proposal: dict, prepared: list[dict]) -> list[str]:
+    """A record layout group whose formula number the sheet derives from a sale total (`derived`) has one more ratio: the
+    cut taken off the total before it is shared out. It becomes one ratio of the guild's policy (`group: cut`, key `r<n>`)
+    that the existing paths change (`POST /policy/apply`, the platform's approval); groups with the same cut share one key.
+    The layout group is given the key, and the formula number it replaces is marked `derived_by` (it is computed from
+    each record's total, not adjusted by hand). Returns the keys added. Nothing here computes an amount."""
+    groups = [g for g in ((proposal.get("layout") or {}).get("groups") or []) if g.get("derived")]
+    by_cut: dict[float, list] = {}
+    for group in groups:
+        by_cut.setdefault(group["derived"]["cut"], []).append(group)
+    by_name = {tab["name"]: tab for tab in prepared}
+    added = []
+    for number, (cut, members) in enumerate(by_cut.items(), start=1):
+        key = f"r{number}"
+        first = members[0]
+        tab = by_name[first["tab"]]
+        col, row = parse_a1(first["derived"]["distribute_cell"])
+        label = label_near(_label_map(tab), col, row)
+        for group in members:
+            group["derived"]["cut_key"] = key
+            for ratio in policy.get("ratios") or []:
+                src = ratio.get("source") or {}
+                if src.get("kind") == "formula_literal" and (src.get("family"), src.get("position")) == (group["derived"]["family"], group["derived"]["position"]):
+                    ratio["derived_by"] = key
+        policy.setdefault("ratios", []).append(
+            {
+                "key": key, "role": "other", "label": label, "value": cut, "pct": round(cut * 100, 6),
+                "source": {"kind": "derived", "tab_index": first["tab_index"], "cell": first["derived"]["distribute_cell"], "total_cell": first["derived"]["total_cell"]},
+                "adjustable": True, "group": "cut", "readers": len(members), "groups": [g["id"] for g in members],
+            }
+        )
+        added.append(key)
+    return added
+
+
+def carry_cuts(policy: dict, prior: dict | None) -> list[str]:
+    """A re-upload derives the cut from the sheet again. A cut a person had changed (a service value, D91) stays, when the
+    sheet still shows the same cut at the same cells as before."""
+    old = [r for r in (prior or {}).get("ratios") or [] if r.get("group") == "cut"]
+    kept = []
+    for ratio in policy.get("ratios") or []:
+        if ratio.get("group") != "cut":
+            continue
+        src = ratio["source"]
+        prev = next(
+            (
+                o for o in old
+                if (o["source"].get("tab_index"), o["source"].get("cell")) == (src["tab_index"], src["cell"])
+                and abs(float(o.get("sheet_value", o["value"])) - float(ratio["value"])) <= SUM_TOLERANCE
+            ),
+            None,
+        )
+        if prev is not None and abs(float(prev["value"]) - float(ratio["value"])) > SUM_TOLERANCE:
+            ratio["sheet_value"], ratio["value"], ratio["pct"] = ratio["value"], prev["value"], prev["pct"]
+            ratio["adjusted_by"] = prev.get("adjusted_by")
+            kept.append(ratio["key"])
+    return kept
+
+
 def prove_default(policy: dict, stored_inputs: dict) -> dict:
-    """The default policy is the sheet: every adjustable ratio equals the stored input cell it came from."""
-    rows = [r for r in policy.get("ratios") or [] if r.get("adjustable")]
+    """The default policy is the sheet: every adjustable ratio equals the stored input cell it came from. A cut has no
+    input cell (the sheet shows it as two typed numbers): its proof is the rate rebuilt from them, made when the layout
+    was proposed (`record_layout`), so it is counted apart."""
+    rows = [r for r in policy.get("ratios") or [] if r.get("adjustable") and r["source"].get("kind") != "derived"]
     same = 0
     for ratio in rows:
         got = stored_inputs.get((ratio["source"]["tab_index"], ratio["source"]["cell"]))
         if got is not None and abs(got - float(ratio["value"])) <= SUM_TOLERANCE:
             same += 1
-    return {"ratios_checked": len(rows), "equal_to_stored_input": same, "diff": len(rows) - same, "pass": same == len(rows)}
+    out = {"ratios_checked": len(rows), "equal_to_stored_input": same, "diff": len(rows) - same, "pass": same == len(rows)}
+    cuts = sum(1 for r in policy.get("ratios") or [] if r.get("group") == "cut")
+    if cuts:
+        out["derived_cuts"] = cuts
+    return out
 
 
 def template_policy(basis: dict, *, guild: str = "", game: str = "") -> dict:
@@ -349,13 +414,18 @@ def policy_reasons(policy: dict) -> list[str]:
         if ratio.get("role") not in ROLES:
             reasons.append("role")
         src = ratio.get("source") or {}
-        if src.get("kind") not in {"input_cell", "formula_literal", "template"}:
+        if src.get("kind") not in {"input_cell", "formula_literal", "template", "derived"}:
             reasons.append("source")
-        if ratio.get("group") not in {"weights", "factors"}:
+        if ratio.get("group") not in {"weights", "factors", "cut"}:
             reasons.append("group")
         if ratio.get("adjustable"):
             adjustable.append(ratio)
-            ok_range = 0 <= ratio.get("value", -1) <= 1 if ratio.get("group") == "weights" else ratio.get("value", 0) > 0
+            if ratio.get("group") == "weights":
+                ok_range = 0 <= ratio.get("value", -1) <= 1
+            elif ratio.get("group") == "cut":
+                ok_range = 0 <= ratio.get("value", -1) < 1
+            else:
+                ok_range = ratio.get("value", 0) > 0
             if not isinstance(ratio.get("value"), (int, float)) or not ok_range:
                 reasons.append("value")
             if ratio.get("source", {}).get("kind") == "input_cell" and ratio.get("lifted") and not ratio.get("lifted_by"):
@@ -392,8 +462,13 @@ def validate_adjustment(policy: dict, changes: dict[str, float]) -> dict[str, fl
             raise PolicyError("not_adjustable")
         if not isinstance(pct, (int, float)) or isinstance(pct, bool):
             raise PolicyError("bad_percent")
+        if ratio.get("derived_by"):
+            raise PolicyError("derived_rate")  # computed from each record's total through the cut `derived_by`
         if ratio.get("group") == "factors":
             if not 0 < float(pct) <= 100000:
+                raise PolicyError("bad_percent")
+        elif ratio.get("group") == "cut":
+            if not 0 <= float(pct) < 100:
                 raise PolicyError("bad_percent")
         elif not 0 <= float(pct) <= 100:
             raise PolicyError("bad_percent")
@@ -458,6 +533,10 @@ def apply_adjustment(work_dir, guild: str, changes: dict[str, float], actor: str
                 raise PolicyError(str(exc)) from exc
             if text.startswith("recomputed "):
                 recomputed += int(text.split()[1])
+        if src["kind"] == "derived":
+            # the cut lives in the policy (no sheet cell reads it): the next record's rate is worked out with this value
+            ratio.setdefault("sheet_value", ratio["value"])
+            ratio["adjusted_by"] = actor
         ratio["value"], ratio["pct"] = value, round(value * 100, 6)
         changed.append(ratio["key"])
     policy["params"] = {

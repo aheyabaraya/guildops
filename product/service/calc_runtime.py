@@ -252,10 +252,21 @@ def cmd_set(
     encoded: tuple | None = None,
 ) -> str:
     """encoded=(kind, num, txt) writes an already stored value as is (no text parsing)."""
-    loc = parse_a1(cell)
-    if loc is None:
-        raise CalcRuntimeError("bad_cell")
-    col, row = loc
+    return cmd_set_many(guild, db_path, actor, [{"tab": tab, "cell": cell, "raw_value": raw_value, "clear": clear, "encoded": encoded}])
+
+
+def cmd_set_many(guild: str, db_path: Path, actor: str, items: list[dict]) -> str:
+    """Several input changes as one step: each item is {tab, cell, raw_value?, clear?, encoded?} as `cmd_set` takes them.
+    The end state is the one the same changes made one after another give, but the workbook is rebuilt and the affected
+    cells are computed once, which is what costs time on a real sheet. All or nothing: a refused item changes nothing."""
+    if not items:
+        raise CalcRuntimeError("no_change")
+    parsed = []
+    for item in items:
+        loc = parse_a1(item["cell"])
+        if loc is None:
+            raise CalcRuntimeError("bad_cell")
+        parsed.append((item, loc[0], loc[1]))
     conn = connect(db_path)
     try:
         current = current_definition(conn, guild)
@@ -263,29 +274,36 @@ def cmd_set(
             raise CalcRuntimeError("missing_definition")
         def_id = int(current["id"])
         definition = _load_json(current)
-        tab_names = {item["name"] for item in definition.get("tabs") or []}
-        if tab not in tab_names:
-            raise CalcRuntimeError("unknown_tab")
+        tab_names = {entry["name"] for entry in definition.get("tabs") or []}
         formulas = list_formulas(conn, def_id)
-        if is_protected_cell(formulas, tab, col, row):
-            raise CalcRuntimeError("not_input")
-        existing = get_input(conn, def_id, tab, row, col)
-        if encoded is not None:
-            new_kind, new_num, new_txt = encoded
-        elif clear:
-            new_kind, new_num, new_txt = encode_value(BLANK)
-        else:
-            new_kind, new_num, new_txt = encode_value(parse_set_value("" if raw_value is None else raw_value))
-        old_kind = existing["kind"] if existing is not None else "blank"
-        old_num = existing["num"] if existing is not None else None
-        old_txt = existing["txt"] if existing is not None else None
-        inputs = _apply_input_list(list_inputs(conn, def_id), tab, row, col, new_kind, new_num, new_txt)
+        inputs = list_inputs(conn, def_id)
+        steps = []
+        for item, col, row in parsed:
+            tab = item["tab"]
+            if tab not in tab_names:
+                raise CalcRuntimeError("unknown_tab")
+            if is_protected_cell(formulas, tab, col, row):
+                raise CalcRuntimeError("not_input")
+            existing = get_input(conn, def_id, tab, row, col)
+            if item.get("encoded") is not None:
+                new_kind, new_num, new_txt = item["encoded"]
+            elif item.get("clear"):
+                new_kind, new_num, new_txt = encode_value(BLANK)
+            else:
+                raw_value = item.get("raw_value")
+                new_kind, new_num, new_txt = encode_value(parse_set_value("" if raw_value is None else raw_value))
+            old = (existing["kind"], existing["num"], existing["txt"]) if existing is not None else ("blank", None, None)
+            inputs = _apply_input_list(inputs, tab, row, col, new_kind, new_num, new_txt)
+            steps.append((tab, row, col, existing, old, (new_kind, new_num, new_txt)))
         results = list_results(conn, def_id)
         prepared = reconstruct_prepared(definition, formulas, inputs)
         dialect = ((definition.get("workbook") or {}).get("dialect")) or "excel"
-        affected = dependents_of_input(prepared, tab, col, row)
-        if existing is None and not affected:
-            raise CalcRuntimeError("not_calc_input")
+        affected: set = set()
+        for tab, row, col, existing, _old, _new in steps:
+            reaches = dependents_of_input(prepared, tab, col, row)
+            if existing is None and not reaches:
+                raise CalcRuntimeError("not_calc_input")
+            affected |= set(reaches)
         preset = _preset_from_store(results)
         recomputed = compute_workbook(
             prepared,
@@ -295,26 +313,17 @@ def cmd_set(
             compare_cache=False,
         )
         values = recomputed.get("computed") or {}
-        log_input_change(
-            conn,
-            def_id,
-            tab,
-            row,
-            col,
-            old_kind,
-            old_num,
-            old_txt,
-            new_kind,
-            new_num,
-            new_txt,
-            actor,
-        )
-        upsert_input(conn, def_id, tab, row, col, new_kind, new_num, new_txt)
+        for tab, row, col, _existing, old, new in steps:
+            log_input_change(conn, def_id, tab, row, col, old[0], old[1], old[2], new[0], new[1], new[2], actor)
+            upsert_input(conn, def_id, tab, row, col, new[0], new[1], new[2])
         for key in affected:
             sheet, c, r = key
             kind, num, txt = encode_value(values.get(key))
             update_result_value(conn, def_id, sheet, r, c, kind, num, txt)
         conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
     finally:
         conn.close()
     return f"recomputed {len(affected)}\n"

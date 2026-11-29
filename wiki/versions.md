@@ -54,3 +54,5 @@ UI-09 시트 화면의 진행 단계는 기능명세에 기록했다.
 2026-11-28 갈래 A23: 분류 노드 팩 `feature_split.md`에 한 문장을 더했다(렌더 해시·`context_manifest.json`·분류 캐시 열쇠 변경). SQL `030_ingest_files_and_worker.sql`을 추가했고(적용 목록·스키마 검사 등록) 분배 정책 계약에 `group`·lift 규칙을 더했다. 오류 종류표 23종. `VERSION`과 매핑 계약은 그대로다.
 
 갈래 A 녹화·시트 기준 비교(2026-11-28)는 기계 버전을 올리지 않았다.
+
+2026-11-29 갈래 A 판매 합계 되짚기: 새 문서 계약 `distribution-policy.v0.2.unapproved.json`을 추가했다(v0.1은 그대로, 비율 그룹 `cut`과 `derived_by`). `VERSION`·매핑 계약·기계 버전은 그대로다.
