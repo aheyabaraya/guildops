@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { APPROVE_MESSAGES, approveDraftOnServer, liftKeysOf } from "./approve.js";
+import { reasonSentence } from "../record/engine-reasons.js";
 
 const ENV = { GUILDOPS_JOB_URL: "http://127.0.0.1:8790/", GUILDOPS_JOB_TOKEN: "test-token-not-real" };
 const PROPOSER = "11111111-1111-4111-8111-111111111111";
@@ -136,4 +137,60 @@ test("the server off, unreachable, or without a policy file refuses before any c
   const nopolicy = await approveDraftOnServer({ guild: "g-test", proposerId: PROPOSER, approverId: APPROVER, ratios: RATIOS, env: ENV, fetchImpl: none });
   assert.deepEqual([nopolicy.ok, nopolicy.status], [false, 404]);
   assert.deepEqual(keysOfCalls(none), ["GET /policy/g-test"]);
+});
+
+const EVIDENCE = { group: "g3", tab_index: 2, total_cell: "E2", distribute_cell: "F2", cut: 0.2, cut_key: "r2", workbook_ref: "/uploads/book.xlsx" };
+const ADOPTED = { cut_key: "r2", dry_run: false };
+const POLICY_AFTER_ADOPTION = { ratios: [
+  { key: "c1", group: "factors", adjustable: false, derived_by: "r2", source: { kind: "formula_literal" } },
+  { key: "r2", group: "cut", adjustable: true, value: 0.2 },
+] };
+
+test("a nomination is adopted first (proposer as actor, approver as approved_by), then lift, then apply, in that order", async () => {
+  const f = fakeServer({
+    "POST /rates/evidence": ok200(ADOPTED),
+    "GET /policy/g-test": ok200(POLICY_AFTER_ADOPTION),
+    "POST /policy/lift": ok200({}),
+    "POST /policy/apply": ok200({}),
+  });
+  const ratios = [{ key: "r2", pct: 20 }];
+  const got = await approveDraftOnServer({ guild: "g-test", proposerId: PROPOSER, approverId: APPROVER, ratios, evidence: EVIDENCE, workbookRef: EVIDENCE.workbook_ref, env: ENV, fetchImpl: f });
+  assert.equal(got.ok, true, JSON.stringify(got));
+  assert.deepEqual(keysOfCalls(f), ["POST /rates/evidence", "GET /policy/g-test", "POST /policy/lift", "POST /policy/apply"]);
+  assert.deepEqual(f.calls[0].body, { guild: "g-test", group: "g3", workbook_ref: "/uploads/book.xlsx", tab_index: 2, total_cell: "E2", distribute_cell: "F2", actor: PROPOSER, approved_by: APPROVER, dry_run: false });
+  assert.deepEqual(f.calls[2].body, { guild: "g-test", keys: ["c1"], actor: PROPOSER, approved_by: APPROVER });
+});
+
+test("bad case: a refused adoption stops before lift and apply, and the message is the server's sentence", async () => {
+  const f = fakeServer({
+    "POST /rates/evidence": fail(409, "rate_named_proof_diff"),
+    "GET /policy/g-test": ok200(POLICY_AFTER_ADOPTION),
+    "POST /policy/lift": ok200({}),
+    "POST /policy/apply": ok200({}),
+  });
+  const got = await approveDraftOnServer({ guild: "g-test", proposerId: PROPOSER, approverId: APPROVER, ratios: [{ key: "r2", pct: 20 }], evidence: EVIDENCE, workbookRef: EVIDENCE.workbook_ref, env: ENV, fetchImpl: f });
+  assert.deepEqual([got.ok, got.stage, got.status], [false, "adopt", 409]);
+  assert.equal(got.message, reasonSentence("rate_named_proof_diff"));
+  assert.deepEqual(keysOfCalls(f), ["POST /rates/evidence"]);
+});
+
+test("bad case: an adoption that gives a different cut than the draft shows is refused before apply", async () => {
+  const f = fakeServer({
+    "POST /rates/evidence": ok200({ cut_key: "r5", dry_run: false }),
+    "GET /policy/g-test": ok200(POLICY_AFTER_ADOPTION),
+    "POST /policy/apply": ok200({}),
+  });
+  const got = await approveDraftOnServer({ guild: "g-test", proposerId: PROPOSER, approverId: APPROVER, ratios: [{ key: "r2", pct: 20 }], evidence: EVIDENCE, workbookRef: EVIDENCE.workbook_ref, env: ENV, fetchImpl: f });
+  assert.deepEqual([got.ok, got.stage], [false, "adopt"]);
+  assert.equal(got.message, reasonSentence("evidence_changed"));
+  assert.equal(keysOfCalls(f).includes("POST /policy/apply"), false);
+});
+
+test("bad case: a nomination without a workbook, or by the same person, makes no server call", async () => {
+  const f = fakeServer({});
+  const noBook = await approveDraftOnServer({ guild: "g-test", proposerId: PROPOSER, approverId: APPROVER, ratios: RATIOS, evidence: EVIDENCE, workbookRef: "", env: ENV, fetchImpl: f });
+  assert.deepEqual([noBook.ok, noBook.stage], [false, "adopt"]);
+  const same = await approveDraftOnServer({ guild: "g-test", proposerId: PROPOSER, approverId: PROPOSER, ratios: RATIOS, evidence: EVIDENCE, workbookRef: EVIDENCE.workbook_ref, env: ENV, fetchImpl: f });
+  assert.equal(same.stage, "check");
+  assert.equal(f.calls.length, 0);
 });

@@ -4,7 +4,7 @@
 
 대상: Supabase 프로젝트 `ax-guildops`의 스키마 `guildops_v07`. `product/db/v07/*.sql`을 번호 순서로 읽은 **최종 상태**다(뒤 파일의 `alter`·`create or replace`가 앞을 덮는다). 저장소 SQL 기준이며 원격 적용 여부는 `STATUS.md`. 로컬 SQLite(`schema/draft`, `var/calc.sqlite`)와 public 표는 여기 없다. 설명은 `wiki/sources/docs/ARCHITECTURE.md`, `wiki/sources/docs/DB_TENANCY_v0.7.md`.
 
-표 54개 · 함수 87개(앱 역할 실행 58개) · 트리거 8개
+표 54개 · 함수 88개(앱 역할 실행 58개) · 트리거 8개
 
 ## 한눈에
 
@@ -1009,6 +1009,7 @@ RLS · 처음 `029`
 | `created_at` | timestamptz |  |  |
 | `approved_by` | uuid | users |  |
 | `approved_at` | timestamptz |  |  |
+| `evidence` | jsonb |  | `038` |
 
 정책: no_direct_rows (all → guildops_app)
 
@@ -1167,7 +1168,7 @@ RLS · 처음 `029`
 | `current_user_is_admin` | — | boolean | definer | ○ | `006` |
 | `decide_opening_balances` | p_guild text, p_actor uuid, p_batch bigint, p_approve boolean | void | definer | ○ | `025` |
 | `decide_roster_candidate` | p_guild text, p_actor uuid, p_candidate bigint, p_approve boolean | uuid | definer | ○ | `024` |
-| `distribution_policy_read` | p_guild text, p_actor uuid | jsonb | definer | ○ | `037` |
+| `distribution_policy_read` | p_guild text, p_actor uuid | jsonb | definer | ○ | `038` |
 | `export_rows` | p_guild text, p_actor uuid, p_kind text, p_period text | jsonb | definer | ○ | `033` |
 | `extend_auction` | p_auction uuid, p_hours int, p_actor uuid | timestamptz | definer | ○ | `019` |
 | `face_read` | p_token_hash bytea, p_guild text, p_area text, p_tab text, p_period text, p_today date | jsonb | invoker | ○ | `029` |
@@ -1194,6 +1195,7 @@ RLS · 처음 `029`
 | `post_settlement` | p_run_id uuid, p_idem_key text | bigint | invoker | ○ | `007` |
 | `process_withdrawal` | p_guild text, p_actor uuid, p_id bigint | bigint | definer | ○ | `025` |
 | `propose_distribution_version` | p_guild text, p_actor uuid, p_note text, p_ratios jsonb | bigint | definer | ○ | `035` |
+| `propose_evidence_draft` | p_guild text, p_actor uuid, p_note text, p_ratio jsonb, p_evidence jsonb | bigint | definer |  | `038` |
 | `propose_opening_balances` | p_guild text, p_actor uuid, p_source text, p_lines jsonb | bigint | definer | ○ | `025` |
 | `propose_roster_candidate` | p_guild text, p_actor uuid, p_name text, p_source text, p_event uuid | bigint | definer | ○ | `024` |
 | `purge_expired_temp_images` | — | integer | definer | ○ | `029` |

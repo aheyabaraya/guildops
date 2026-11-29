@@ -1,5 +1,6 @@
 import { DataTable, Field, PrimaryButton, SecondaryButton, Section, StatusLabel } from "../../components/ui";
 import { METHOD_LABEL, ORIGIN_LABEL, REMAINDER_NOTE, SCOPE_NOTE, amountsByRatio, memberView } from "../../lib/ratio/shares.js";
+import { evidenceSentence, nominationSummary } from "../../lib/ratio/evidence.js";
 
 // 분배 비율 (B ratio, 총무 길드관리 탭). The rows are A's ratios (key, label, pct, adjustable).
 // Members see the approved version without source cells. Staff see the source cell, the draft,
@@ -30,7 +31,7 @@ const FALLBACK_REASON = {
   unavailable: "작업 서버에 지금 연결하지 못해서요.",
 };
 
-export function RatioPanel({ guild, role, ratio, ratioResults, budget }) {
+export function RatioPanel({ guild, role, ratio, ratioResults, budget, nominable = [], evidence = null }) {
   const staff = role === "operator" || role === "approver";
   const seen = memberView(ratio);
   const approved = ratio?.approved || null;
@@ -92,6 +93,7 @@ export function RatioPanel({ guild, role, ratio, ratioResults, budget }) {
             ) : (
               <p className="sub">다른 승인자가 승인하면 계산에 적용돼요.</p>
             )}
+            {draft.evidence ? <p className="sub" id="draft-evidence">근거 칸 지정: {nominationSummary(draft.evidence)}</p> : null}
           </div>
         ) : null}
         {staff && role === "operator" && approved && !draft ? (
@@ -102,6 +104,57 @@ export function RatioPanel({ guild, role, ratio, ratioResults, budget }) {
         ) : null}
         {!staff ? <p className="sub">{REMAINDER_NOTE}</p> : null}
       </Section>
+
+      {staff && role === "operator" ? (
+        <Section title="근거 칸 지정" id="ratio-nominate" meta={nominable.length ? `근거를 못 찾은 그룹 ${nominable.length}개` : ""}>
+          <p className="sub">시트에서 수식 안 숫자의 근거를 못 찾은 그룹에, 합계 칸과 분배 칸을 직접 적어 확인해 볼 수 있어요. 다른 승인자가 승인해야 채택돼요.</p>
+          {evidence?.status === "ok" ? (
+            <p className="sub" id="evidence-ok">
+              확인했어요. {evidence.group} 그룹은 탭 {evidence.tab}의 합계 칸 {evidence.total}, 분배 칸 {evidence.dist}로 설명돼요. 뗄 비율 {Math.round(Number(evidence.cut) * 100 * 1e6) / 1e6}%.
+            </p>
+          ) : null}
+          {evidence?.status === "refused" ? <p className="sub" id="evidence-refused">{evidenceSentence(evidence.code)}</p> : null}
+          {evidence?.status === "requested" ? <p className="sub" id="evidence-requested">승인 요청을 만들었어요. 다른 승인자가 승인하면 채택해요.</p> : null}
+          {nominable.length ? (
+            <form method="post" action={`/g/${guild}/ratio`} className="ratio-nominate-form" data-refusal-form>
+              <input type="hidden" name="role" value={role} />
+              <label>
+                그룹
+                <select name="group" defaultValue={evidence?.group || nominable[0].id}>
+                  {nominable.map((row) => (
+                    <option key={row.id} value={row.id}>{`${row.tab} (그룹 ${row.id})`}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                탭 순번
+                <input type="number" name="tab_index" min="1" max="500" inputMode="numeric" required defaultValue={evidence?.tab || ""} />
+              </label>
+              <label>
+                판매 합계 칸
+                <input type="text" name="total_cell" placeholder="예: E2" required defaultValue={evidence?.total || ""} />
+              </label>
+              <label>
+                분배 칸
+                <input type="text" name="distribute_cell" placeholder="예: F2" required defaultValue={evidence?.dist || ""} />
+              </label>
+              <button className="ui-button ui-button-secondary" type="submit" name="action" value="evidence_check">확인해 보기</button>
+            </form>
+          ) : (
+            <p className="sub">근거를 못 찾은 그룹이 없어요.</p>
+          )}
+          {evidence?.status === "ok" ? (
+            <form method="post" action={`/g/${guild}/ratio`} className="ratio-action-row" data-refusal-form>
+              <input type="hidden" name="role" value={role} />
+              <input type="hidden" name="group" value={evidence.group} />
+              <input type="hidden" name="tab_index" value={evidence.tab} />
+              <input type="hidden" name="total_cell" value={evidence.total} />
+              <input type="hidden" name="distribute_cell" value={evidence.dist} />
+              <button className="ui-button" type="submit" name="action" value="evidence_request">승인 요청해요</button>
+            </form>
+          ) : null}
+        </Section>
+      ) : null}
 
       {!staff ? (
         <details className="ratio-fold" id="ratio-results">

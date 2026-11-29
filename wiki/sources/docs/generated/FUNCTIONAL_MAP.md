@@ -70,7 +70,7 @@
 | `/g/[guild]/opening` | POST | — | `approve` → 승인자; `reject` → 승인자 | 시작 잔액 (sheet balances → ledger). approve/reject: an approver who did not propose it. |
 | `/g/[guild]` | GET | — | — | — |
 | `/g/[guild]/raid` | GET | — | — | — |
-| `/g/[guild]/ratio` | POST | 총무, 승인자 | `approve`; `propose` | 분배 비율 (B ratio). The operator proposes adjustments; a different approver approves; the approval records only after the work server applied the ratios (POST /policy/apply). Members never write. |
+| `/g/[guild]/ratio` | POST | 총무, 승인자 | `approve`; `evidence_check`; `evidence_request`; `propose` | 분배 비율 (B ratio). The operator proposes adjustments; a different approver approves; the approval records only after the work server applied the ratios (POST /policy/apply). Members never write. |
 | `/g/[guild]/reject` | POST | 승인자 | — | Rejects a draft (approver only, not the one who made it). A calc-backed draft also puts its record back. |
 | `/g/[guild]/roster` | POST | — | `approve_candidate` → 총무; `candidate` → 총무, 승인자; `confirm` → 총무; `record` → 총무; `reject_candidate` → 총무; `set` → 총무 | 명단 기록 (D84 ②). - record: operator writes who was present without a reward (event + participation, no draft). - set: operator edits a draft roster; unapproved drafts are recalculated the same way. - confirm: operator locks the roster. Approval of that event's settlement needs this. - candidate: opera |
 | `/g/[guild]/screenshot/confirm` | POST | 총무 | — | The engine-side reasons that mean "no engine here" keep the one-line notice; every other reason gets its own sentence. |
@@ -85,7 +85,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (392개 이름)
+## 테스트 목록 (402개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -351,9 +351,10 @@
 
 </details>
 
-<details><summary><code>product/face/lib/data/derived-flow.live.test.mjs</code> · 1</summary>
+<details><summary><code>product/face/lib/data/derived-flow.live.test.mjs</code> · 2</summary>
 
-- derived total: record, approval (lift then apply), ledger, bank, CSV, cut change, reject, bad cases
+- lordsnine derived total: cut 20% and 25% before and after approval, an unapproved cut, reject, bad cases
+- nominated derived total: check, request, approve (adopt, lift, apply), records and bank, re-upload carries it, drift blocks it
 
 </details>
 
@@ -598,7 +599,7 @@
 
 </details>
 
-<details><summary><code>product/face/lib/ratio/approve.test.mjs</code> · 9</summary>
+<details><summary><code>product/face/lib/ratio/approve.test.mjs</code> · 13</summary>
 
 - the lift is asked of the server with the proposer as actor and the approver as approved_by, before apply
 - a derived number already lifted is not lifted again; apply still runs
@@ -609,6 +610,20 @@
 - bad case: without a known proposer the lift is not requested and apply is not called
 - a failed apply after a good lift is reported at the apply stage, with the lift already on the server
 - the server off, unreachable, or without a policy file refuses before any change
+- a nomination is adopted first (proposer as actor, approver as approved_by), then lift, then apply, in that order
+- bad case: a refused adoption stops before lift and apply, and the message is the server's sentence
+- bad case: an adoption that gives a different cut than the draft shows is refused before apply
+- bad case: a nomination without a workbook, or by the same person, makes no server call
+
+</details>
+
+<details><summary><code>product/face/lib/ratio/evidence.test.mjs</code> · 5</summary>
+
+- a nomination is shape-checked on the screen: group, whole tab number, two different A1 cells
+- a check asks the work server for a dry run only, with the workbook it was given
+- bad cases: a refusal keeps its code and says why in a sentence; nothing is checked without a workbook or a server
+- the drift and ambiguity reasons are sentences, not codes, and a drift is never silent
+- the cut row a request adds is built from the server's answer, and the summary shows the percent
 
 </details>
 

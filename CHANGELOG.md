@@ -11,6 +11,15 @@
 - 시험: `test_rate_evidence.py` 18(첫 실행 세 패턴, 새 주 탭 자동 풀림과 이전 증명 이어받기, 깨진 관계 `rate_drift`, 증명된 cut이 없을 때·다른 cut·합계가 둘일 때·정밀도 부족일 때 채택하지 않음, 모델 가리킴 채택·버림·제시하지 않은 탭·숫자가 프롬프트에 없음·모델 없으면 호출 없음, 사람 지정의 같은 사람 거절·틀린 칸·다른 통문서·dry_run·채택·다시 올려도 유지). 전체 `ax-pipeline test` 176(건너뜀 1).
 - 실제 세 시트(로컬 복사본, 개수와 PASS/FAIL만): 로드나인 `rate_rows` 8 중 6 풀림(같은 탭 5, 형제 탭 1, 판매·거래 열 합 0), 2 남음(`rate_no_evidence`). 히트2 1(`rate_literals`), 제우스 18(`rate_no_evidence`) 남음. 풀린 6개: 수 재현 6/6, lift 0 차이·결과 7520/7520, 시트 자신의 합계·점수 기록 271/271·사슬 6/6·복원 6/6, 새 기록 정답 6/6, cut 25% 승인 뒤 6/6. 모델 가리킴 20개(로드나인 2, 제우스 18) 채택 0·버림 20. `wiki/findings.md` 마지막 절.
 
+## 2026-11-29 (3차) — 근거 칸 지정과 채택 (갈래 B, 브랜치 feat/v3-b-rate-evidence, A PR #40 위)
+
+- 비율 화면: 근거를 못 찾은 고정 그룹에 총무가 그룹·탭 순번·판매 합계 칸·분배 칸을 적고 「확인해 보기」(작업 서버 dry run)로 증명 결과를 본다. 맞으면 「승인 요청해요」가 비율 초안(`evidence`, 038)을 남긴다. 다른 승인자의 「승인해요」는 채택 → 되짚은 수 lift → apply → 저장소 순서다.
+- 문장: 근거 이유·지정 거절·`rate_drift`(기록을 막음)·`amount_not_whole`을 한국어 문장으로(`engine-reasons.js`). 접수 작업 이슈 `rate_unexplained`·`rate_drift`도 문장으로.
+- 흐름 시험: `derived-flow.live.test.mjs`에 지정 시나리오(synth-nomination)를 더했다. 확인·요청·같은 사람·두 번째 요청 거절, 채택 뒤 기록 320 / 480, 길드 잔여 200, 원장·은행·CSV, 재업로드 채택 유지, drift 기록 차단. `nomination_case.py`(합성 세 변형)와 `seed-nomination.sql`.
+- 깨끗한 상태에서 두 흐름 시험 모두 통과. `npm test` 269 통과, 0 실패, 5 건너뜀.
+- 채택 밖 고침: 고정 그룹의 몫이 소수면 데이터베이스 오류 대신 `amount_not_whole`로 막는다. 고정 번호를 쓰는 기록이 원 단위가 아닐 때의 정책은 min이 정할 일이다.
+- 요구사항 번호: 같은 `main` 파일에 A의 R114–R118과 B의 R114–R117이 겹쳐 있었다. 이 PR은 B 쪽을 R119–R122로 옮기고 새 B 행을 R123–R125로 쓴다.
+
 ## 2026-11-29 (2차) — 승인할 때 lift, 흐름 시험 (갈래 B, 브랜치 feat/v3-b-derived-total)
 
 - 승인: 되짚은 수가 lift되지 않았으면 승인 화면이 `POST /policy/lift`(초안 작성자 → 승인자)를 먼저 부르고, 성공 뒤에만 `POST /policy/apply`와 저장소 승인을 한다(`lib/ratio/approve.js`). lift가 거절되면 apply를 부르지 않는다.

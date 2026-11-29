@@ -3,6 +3,9 @@
 //    `approved_by` (the lift needs two different people); 2) POST /policy/apply with the draft's ratios; 3) only then
 //    the caller records the approval in the store. Any refusal stops before the next call, so a failed lift never
 //    reaches /policy/apply and the store records nothing. The server decides every rule; nothing is computed here.
+import { REASON_CODES, reasonSentence } from "../record/engine-reasons.js";
+import { EVIDENCE_MESSAGES } from "./evidence.js";
+
 const TIMEOUT_MS = 5000;
 
 export const APPROVE_MESSAGES = {
@@ -63,6 +66,7 @@ async function call(fetchImpl, url, token, method, body) {
 // The code the server gave (its `detail`), mapped to a sentence. Unknown codes get the stage's generic sentence.
 function sentence(stage, detail) {
   if (Object.prototype.hasOwnProperty.call(APPROVE_MESSAGES, detail)) return APPROVE_MESSAGES[detail];
+  if (REASON_CODES.includes(detail)) return reasonSentence(detail);
   return stage === "lift" ? APPROVE_MESSAGES.lift_failed : APPROVE_MESSAGES.apply_failed;
 }
 
@@ -74,12 +78,30 @@ export function liftKeysOf(policy) {
 }
 
 // Returns {ok: true, lifted: [keys]} or {ok: false, status, message, stage}.
-export async function approveDraftOnServer({ guild, proposerId, approverId, ratios, env = process.env, fetchImpl = fetch }) {
+// A draft that carries a nomination (038) is adopted first: the work server proves the named cells again, with the
+// proposer as actor and this approver as approved_by, and the cut it adds must be the one the draft shows.
+export async function approveDraftOnServer({ guild, proposerId, approverId, ratios, evidence = null, workbookRef = "", env = process.env, fetchImpl = fetch }) {
   const base = serverBase(env);
   const token = String(env.GUILDOPS_JOB_TOKEN || "");
   if (!base || !token) return { ok: false, status: 503, stage: "off", message: APPROVE_MESSAGES.off };
   if (proposerId && approverId && proposerId === approverId) {
     return { ok: false, status: 400, stage: "check", message: APPROVE_MESSAGES.same_person };
+  }
+  if (evidence) {
+    if (!proposerId) return { ok: false, status: 400, stage: "adopt", message: APPROVE_MESSAGES.proposer_unknown };
+    if (!workbookRef) return { ok: false, status: 400, stage: "adopt", message: EVIDENCE_MESSAGES.workbook };
+    const adopt = await call(fetchImpl, `${base}/rates/evidence`, token, "POST", {
+      guild, group: evidence.group, workbook_ref: workbookRef, tab_index: evidence.tab_index,
+      total_cell: evidence.total_cell, distribute_cell: evidence.distribute_cell,
+      actor: proposerId, approved_by: approverId, dry_run: false,
+    });
+    if (!adopt.ok) {
+      const status = [400, 404, 409].includes(adopt.status) ? adopt.status : 503;
+      return { ok: false, status, stage: "adopt", message: sentence("adopt", adopt.detail) };
+    }
+    if (adopt.json?.cut_key !== evidence.cut_key) {
+      return { ok: false, status: 409, stage: "adopt", message: reasonSentence("evidence_changed") };
+    }
   }
   const guildPath = encodeURIComponent(guild);
   const read = await call(fetchImpl, `${base}/policy/${guildPath}`, token, "GET");

@@ -3,6 +3,7 @@ import { badRequestResponse, deniedResponse, gateWrite, redirectFace, refusalRes
 import { parsePct, sumCheck } from "../../../../lib/ratio/shares.js";
 import { backendName } from "../../../../lib/data/session.js";
 import { approveDraftOnServer } from "../../../../lib/ratio/approve.js";
+import { checkNomination, cutRowFor, nominationInput } from "../../../../lib/ratio/evidence.js";
 
 // 분배 비율 (B ratio). The operator proposes adjustments; a different approver approves; the approval
 // records only after the work server applied the ratios (POST /policy/apply). Members never write.
@@ -18,6 +19,7 @@ const MESSAGES = {
   approver_must_differ: "초안을 만든 사람은 승인할 수 없어요. 다른 승인자가 승인해요.",
   no_calc_store: "작업 서버에 계산 정의가 없어요. 시트를 먼저 넣어 주세요.",
   no_change: "바뀐 비율이 없어요.",
+  bad_evidence: "이 칸은 이 그룹의 근거로 맞지 않아요. 칸을 다시 골라 주세요.",
 };
 function sayFor(err, fallback) {
   const code = err?.code || String(err?.message || "");
@@ -60,12 +62,14 @@ export async function POST(request, context) {
     if (!draft) return badRequestResponse(MESSAGES.not_a_draft, BACK(guild));
     if (draft.created_by_me) return badRequestResponse(MESSAGES.approver_must_differ, BACK(guild));
     if (backendName() !== "fixture") {
-      // Lift the derived numbers the approver has not lifted yet (proposer proposes, this approver approves), then apply.
+      // A nomination is adopted first, then the derived numbers are lifted (proposer proposes, this approver approves), then apply.
       const applied = await approveDraftOnServer({
         guild,
         proposerId: draft.created_by,
         approverId: actorId,
         ratios: draft.ratios.filter((row) => row.adjustable).map((row) => ({ key: row.key, pct: row.pct })),
+        evidence: draft.evidence || null,
+        workbookRef: draft.evidence?.workbook_ref || "",
       });
       if (!applied.ok) return refusalResponse(applied.status, applied.message, BACK(guild));
     }
@@ -75,6 +79,41 @@ export async function POST(request, context) {
       if (err?.code === "not_approver") return deniedResponse();
       return badRequestResponse(sayFor(err, "승인하지 못했어요."), BACK(guild));
     }
+  } else if (action === "evidence_check" || action === "evidence_request") {
+    // A person names the cells the formula number came from (POST /rates/evidence). The check is the server's dry run;
+    // a request stores the nomination as a draft, and only the other approver's approval adopts it.
+    if (role !== "operator") return deniedResponse();
+    const nomination = nominationInput({
+      group: fields.form.get("group"),
+      tabIndex: fields.form.get("tab_index"),
+      totalCell: fields.form.get("total_cell"),
+      distributeCell: fields.form.get("distribute_cell"),
+    });
+    if (!nomination.ok) return badRequestResponse(nomination.message, BACK(guild));
+    const workbookRef = await store.latestWorkbookRef({ guildId: guild, actorId });
+    const checked = await checkNomination({ guild, workbookRef, nomination: nomination.value, actor: actorId });
+    const cells = { ev_group: nomination.value.group, ev_tab: String(nomination.value.tab_index), ev_total: nomination.value.total_cell, ev_dist: nomination.value.distribute_cell };
+    if (!checked.ok) {
+      return redirectFace(request, guild, { role, area: "guild", tab: "ratio", ev: "refused", ev_code: checked.code, ...cells });
+    }
+    const cut = Number(checked.result?.cut);
+    if (action === "evidence_request") {
+      const ratio = cutRowFor(checked.result, nomination.value);
+      try {
+        await store.proposeEvidenceDraft({
+          guildId: guild,
+          actorId,
+          note: "근거 칸 지정",
+          ratio,
+          evidence: { ...nomination.value, cut, cut_key: ratio.key, workbook_ref: workbookRef },
+        });
+      } catch (err) {
+        if (err?.code === "not_operator") return deniedResponse();
+        return badRequestResponse(sayFor(err, "근거 칸 요청을 만들지 못했어요."), BACK(guild));
+      }
+      return redirectFace(request, guild, { role, area: "guild", tab: "ratio", ev: "requested", ...cells });
+    }
+    return redirectFace(request, guild, { role, area: "guild", tab: "ratio", ev: "ok", ev_cut: String(cut), ev_key: String(checked.result?.cut_key || ""), ...cells });
   } else {
     return badRequestResponse("알 수 없는 작업이에요.", BACK(guild));
   }

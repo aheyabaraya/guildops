@@ -140,7 +140,7 @@ function EmptyGuild() {
 
 function WorkBody({ guild, role, game, view, state, data, frame, extras, emptyFrame, people, noticeCode, auctionFailed }) {
   if (view.area === "guild") {
-    return <GuildArea guild={guild} role={role} state={state} data={data} tab={view.tab} people={people} ratio={extras?.ratio} ratioResults={extras?.ratioResults} budget={extras?.budget} />;
+    return <GuildArea guild={guild} role={role} state={state} data={data} tab={view.tab} people={people} ratio={extras?.ratio} ratioResults={extras?.ratioResults} budget={extras?.budget} nominable={extras?.nominable} evidence={extras?.evidence} />;
   }
   if (view.area === "bank") {
     return <BankArea guild={guild} role={role} game={game} state={state} data={data} tab={view.tab} frame={frame} />;

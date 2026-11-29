@@ -2173,6 +2173,36 @@ textarea {
   border-top: 1px solid var(--line);
 }
 .ratio-action-row .sub { margin: 0; }
+
+/* 근거 칸 지정 (ratio tab, operator). One column on a phone; the inputs keep a 44px touch height. */
+.ratio-nominate-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+.ratio-nominate-form label {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+.ratio-nominate-form input,
+.ratio-nominate-form select {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+.ratio-nominate-form .ui-button {
+  justify-self: start;
+  min-height: 44px;
+}
+@media (min-width: 480px) {
+  .ratio-nominate-form {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ratio-nominate-form .ui-button {
+    grid-column: 1 / -1;
+  }
+}
 .ratio-fold {
   margin-top: 8px;
   padding: 0 16px;

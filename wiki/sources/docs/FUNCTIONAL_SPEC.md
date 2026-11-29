@@ -274,6 +274,16 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 - **흐름 시험(출시 진입점).** `product/face/lib/data/derived-flow.live.test.mjs`는 기록 → 초안 → 승인(lift → apply → 저장소) → 원장 → 개인 은행 → CSV를 실제 데이터베이스와 작업 서버로 돌린다. cut 승인 전(20%: 240 / 400, 잔여 160)과 후(25%: 225 / 375, 잔여 200)를 엔진 답과 손으로 계산한 값으로 맞추고, 승인하지 않은 10%는 바꾸지 않으며, 반려는 되돌리고 원장을 바꾸지 않는다. 나쁜 경우: lift 없는 기록, 합계 없음, 점수 합 0, 고정 그룹의 합계, 자기 승인. 켜려면 `GUILDOPS_V07_LIVE_FLOW=1`과 데이터베이스(`examples/db/derived-flow/seed.sql` 적용), 작업 서버(`ratio_cases.py`의 lordsnine_total_like 작업 폴더)가 필요하다. 없으면 건너뛴다.
 - **확인 상태.** `npm test` 260 통과, 0 실패, 4 건너뜀(흐름 시험은 환경이 없어 건너뜀). 흐름 시험은 실제 데이터베이스에서 깨끗한 상태로 한 번 통과했다. 보상 등록 최종 단계는 실제 브라우저(운영 빌드)에서 데스크톱·375px로 확인했다: 파생 그룹(합성분배 1주)은 판매 합계 칸과 점수 칸 다섯 개, 고정 그룹(합성분배 3주)은 판매 합계 칸이 없다. 비율 화면의 뗄 비율 한 줄은 데스크톱·375px에서 확인했다.
 
+## 근거 칸 지정과 채택 (갈래 B, 2026-11-29 3차, 브랜치 feat/v3-b-rate-evidence)
+
+- **근거 칸 지정(비율 화면, 총무).** 근거를 못 찾은 고정 그룹마다 그룹·탭 순번·판매 합계 칸·분배 칸을 적는다. 「확인해 보기」는 작업 서버 `POST /rates/evidence`를 `dry_run`으로 부른다(`product/face/lib/ratio/evidence.js`). 맞으면 뗄 비율을 한 줄로 보이고 「승인 요청해요」가 나오고, 틀리면 서버의 이유를 한국어 문장으로 보인다(아무것도 쓰지 않음). 화면은 칸 모양만 검사하고 증명·계산은 하지 않는다.
+- **요청 → 승인.** 「승인 요청해요」는 비율 초안(`propose_evidence_draft`, 038)을 남긴다. 같은 cut이 이미 있으면 행을 더하지 않고, 다른 cut이 같은 키로 오면 거절한다. 초안이 있으면 새 요청은 거절한다. 다른 승인자의 「승인해요」는 기존 비율 승인 흐름을 다시 쓴다: 지정 채택(`approved_by` ≠ 요청자, 같은 cut이어야 함) → 되짚은 수 lift → apply → 저장소 승인. 어느 단계든 거절이면 다음 단계를 부르지 않는다. 승인 카드에는 「근거 칸 지정: 그룹 · 탭 · 합계 칸 · 분배 칸 · 뗄 비율」이 보인다.
+- **문장.** 근거 이유(`rate_no_evidence`·`rate_literals`·`rate_ambiguous`·`rate_search_limit`·`rate_drift`·`rate_proof_diff`)와 지정 거절(`rate_named_*`·`already_derived`·`no_facts`·`workbook_changed`·`bad_tab`·`no_group`·`bad_workbook`) 문장은 `engine-reasons.js`에 있다. `rate_drift`는 「다시 올린 시트에서 이전 근거가 맞지 않아요. 확인 전까지 판매 합계 기록을 막아요.」이고, 그 그룹의 기록을 막는다(`rate_drift`). 접수 작업 목록의 이슈 `rate_unexplained`·`rate_drift`도 문장으로 보인다.
+- **몫이 원 단위가 아니면** 초안을 만들지 않는다(`amount_not_whole`). 이전에는 데이터베이스 오류로 끝났다.
+- **흐름 시험(두 번째).** `derived-flow.live.test.mjs`는 합성 시트 두 개를 돌린다. 로드나인 형태(cut 20% → 25%, 승인 안 된 10%, 반려)와 지정 형태(synth-nomination: 3주 합계·분배 칸을 사람이 지정 → 확인 → 요청 → 승인(채택, lift, apply) → 1000 × 0.8 ÷ 5 = 160/점수, 320 / 480, 길드 잔여 200 → 원장 → 은행 → CSV, 재업로드에서 채택 유지, 관계가 깨진 재업로드는 기록을 막음). 숫자는 손으로 계산한 값과 엔진 답을 맞춘다. 켜려면 `GUILDOPS_V07_LIVE_FLOW=1`, 데이터베이스(`seed.sql`, `seed-nomination.sql`), 작업 서버, `GUILDOPS_NOMINATION_DIR`(`nomination_case.py build`)이 필요하다. 없으면 건너뛴다.
+- **확인 상태.** `npm test` 269 통과, 0 실패, 5 건너뜀(흐름 시험 두 개는 환경이 없어 건너뜀). 흐름 시험 두 개는 깨끗한 데이터베이스와 작업 서버에서 한 번씩 통과했다. 비율 화면의 근거 칸 지정은 실제 브라우저(운영 빌드, 픽스처 데이터)에서 데스크톱·375px로 확인했다. 작업 서버 호출은 픽스처 경로(이 브라우저 확인은 승인 때 작업 서버를 부르지 않는 픽스처 백엔드)였고, 채택의 작업 서버 쪽 단계는 흐름 시험이 덮는다.
+- **아직 아님.** 운영의 `ingest_files` 참조를 작업 서버 경로로 풀어 주는 연결은 없다(`latestWorkbookRef`는 `ingest_jobs.workbook_ref`를 읽고, 작업 서버는 경로만 읽는다). 운영 데이터베이스에 038을 적용하지 않았다.
+
 ## 다음 손
 
 플랜 11–20은 저장소에 들어왔다. 플랜 21b(면 경화)는 이 변경이다. 초대 확인 POST, `__Host-` 쿠키 14일, zip·이미지 상한, CSP, `face_read` v2 `staff`, 길드 읽기 404. 플랜 21a SQL은 다른 worktree다. 다음 손은 `NEXT.md`다. 칸 잠금은 `wiki/sources/docs/DASHBOARD_SPEC.md`. 공개 URL은 없다.

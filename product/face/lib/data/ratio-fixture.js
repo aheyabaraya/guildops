@@ -97,6 +97,42 @@ export function ratioFixtureMethods(state, bump) {
       bump();
       return { id: draft.id, version };
     },
+    // The workbook a nomination is read against. The fixture has none unless GUILDOPS_RATE_WORKBOOK_REF names one.
+    async latestWorkbookRef() {
+      return String(process.env.GUILDOPS_RATE_WORKBOOK_REF || "");
+    },
+    // A nomination (038): the same checks as a ratio draft, and the new cut row is appended to the approved rows.
+    async proposeEvidenceDraft({ guildId, actorId, note, ratio, evidence }) {
+      if (roleOf(guildId, actorId) !== "operator") fail("not_operator");
+      const base = current(guildId);
+      if (!base) fail("no_policy");
+      if (state.ratioVersions.some((row) => row.guildId === guildId && row.status === "draft")) fail("draft_exists");
+      if (!ratio || ratio.group !== "cut" || !ratio.key) fail("bad_evidence");
+      // A cut this guild already has (same key and value) is shared; a different cut under a used key is refused.
+      const existing = base.ratios.find((row) => row.key === ratio.key);
+      if (existing && !(existing.group === "cut" && Number(existing.value) === Number(ratio.value))) fail("bad_evidence");
+      const version = state.ratioVersions.filter((row) => row.guildId === guildId).reduce((max, row) => Math.max(max, row.version), 0) + 1;
+      const draft = {
+        id: state.ratioVersions.length + 1,
+        guildId,
+        version,
+        method: base.method,
+        origin: base.origin,
+        params: base.params,
+        ratios: existing ? base.ratios : [...base.ratios, ratio],
+        textConflicts: base.textConflicts,
+        unresolved: base.unresolved,
+        status: "draft",
+        note: String(note || "").slice(0, 200),
+        createdBy: actorId,
+        approvedBy: null,
+        approvedAt: null,
+        evidence: evidence || null,
+      };
+      state.ratioVersions.push(draft);
+      bump();
+      return { id: draft.id, version };
+    },
     async approveDistributionVersion({ guildId, actorId, policyId }) {
       if (roleOf(guildId, actorId) !== "approver") fail("not_approver");
       const draft = state.ratioVersions.find((row) => row.id === Number(policyId) && row.guildId === guildId);
@@ -122,7 +158,7 @@ export function ratioFixtureMethods(state, bump) {
       const draft = mine.find((row) => row.status === "draft");
       return {
         approved: approved ? shown(approved, staff) : null,
-        draft: staff && draft ? { ...shown(draft, true), id: draft.id, created_by_me: draft.createdBy === userId, created_by: draft.createdBy } : null,
+        draft: staff && draft ? { ...shown(draft, true), id: draft.id, created_by_me: draft.createdBy === userId, created_by: draft.createdBy, evidence: draft.evidence || null } : null,
         sheet_default: staff ? (() => {
           const first = mine.filter((row) => row.origin === "sheet").sort((a, b) => a.version - b.version)[0];
           return first ? { version: first.version, ratios: first.ratios } : null;
