@@ -1647,6 +1647,360 @@
    },
    "tabs": 4,
    "weight_scenarios": []
+  },
+  {
+   "baseline_equals_sheet": true,
+   "baseline_shares": [
+    {
+     "amount": 124.39,
+     "cell": "C2",
+     "label": "합성인물1",
+     "tab_index": 1
+    },
+    {
+     "amount": 195.47,
+     "cell": "C3",
+     "label": "합성인물2",
+     "tab_index": 1
+    },
+    {
+     "amount": 231.01,
+     "cell": "C4",
+     "label": "합성인물3",
+     "tab_index": 1
+    },
+    {
+     "amount": 88.85,
+     "cell": "C5",
+     "label": "합성인물4",
+     "tab_index": 1
+    },
+    {
+     "amount": 159.93,
+     "cell": "C6",
+     "label": "합성인물5",
+     "tab_index": 1
+    },
+    {
+     "amount": 61.2,
+     "cell": "C2",
+     "label": "합성인물1",
+     "tab_index": 2
+    },
+    {
+     "amount": 91.8,
+     "cell": "C3",
+     "label": "합성인물2",
+     "tab_index": 2
+    },
+    {
+     "amount": 45.9,
+     "cell": "C4",
+     "label": "합성인물3",
+     "tab_index": 2
+    },
+    {
+     "amount": 122.4,
+     "cell": "C5",
+     "label": "합성인물4",
+     "tab_index": 2
+    },
+    {
+     "amount": 76.5,
+     "cell": "C6",
+     "label": "합성인물5",
+     "tab_index": 2
+    },
+    {
+     "amount": 19.0,
+     "cell": "C2",
+     "label": "합성인물1",
+     "tab_index": 3
+    },
+    {
+     "amount": 28.5,
+     "cell": "C3",
+     "label": "합성인물2",
+     "tab_index": 3
+    },
+    {
+     "amount": 38.0,
+     "cell": "C4",
+     "label": "합성인물3",
+     "tab_index": 3
+    },
+    {
+     "amount": 47.5,
+     "cell": "C5",
+     "label": "합성인물4",
+     "tab_index": 3
+    },
+    {
+     "amount": 57.0,
+     "cell": "C6",
+     "label": "합성인물5",
+     "tab_index": 3
+    }
+   ],
+   "chain_check": "PASS",
+   "description": "가중치 칸 없음, 주차 탭마다 점수 × 수식 안 숫자. 두 탭은 같은 탭의 판매 합계·분배 칸으로 그 숫자가 설명되고(하나의 cut), 한 탭은 설명이 없다",
+   "factor_scenarios": [
+    {
+     "set": {
+      "c3": 1425.0
+     },
+     "shares": [
+      {
+       "amount": 124.39,
+       "cell": "C2",
+       "label": "합성인물1",
+       "tab_index": 1
+      },
+      {
+       "amount": 195.47,
+       "cell": "C3",
+       "label": "합성인물2",
+       "tab_index": 1
+      },
+      {
+       "amount": 231.01,
+       "cell": "C4",
+       "label": "합성인물3",
+       "tab_index": 1
+      },
+      {
+       "amount": 88.85,
+       "cell": "C5",
+       "label": "합성인물4",
+       "tab_index": 1
+      },
+      {
+       "amount": 159.93,
+       "cell": "C6",
+       "label": "합성인물5",
+       "tab_index": 1
+      },
+      {
+       "amount": 61.2,
+       "cell": "C2",
+       "label": "합성인물1",
+       "tab_index": 2
+      },
+      {
+       "amount": 91.8,
+       "cell": "C3",
+       "label": "합성인물2",
+       "tab_index": 2
+      },
+      {
+       "amount": 45.9,
+       "cell": "C4",
+       "label": "합성인물3",
+       "tab_index": 2
+      },
+      {
+       "amount": 122.4,
+       "cell": "C5",
+       "label": "합성인물4",
+       "tab_index": 2
+      },
+      {
+       "amount": 76.5,
+       "cell": "C6",
+       "label": "합성인물5",
+       "tab_index": 2
+      },
+      {
+       "amount": 28.5,
+       "cell": "C2",
+       "label": "합성인물1",
+       "tab_index": 3
+      },
+      {
+       "amount": 42.75,
+       "cell": "C3",
+       "label": "합성인물2",
+       "tab_index": 3
+      },
+      {
+       "amount": 57.0,
+       "cell": "C4",
+       "label": "합성인물3",
+       "tab_index": 3
+      },
+      {
+       "amount": 71.25,
+       "cell": "C5",
+       "label": "합성인물4",
+       "tab_index": 3
+      },
+      {
+       "amount": 85.5,
+       "cell": "C6",
+       "label": "합성인물5",
+       "tab_index": 3
+      }
+     ]
+    }
+   ],
+   "method": "sheet_formula",
+   "ratios": [
+    {
+     "adjustable": false,
+     "group": "factors",
+     "key": "c1",
+     "multiplies": "formula_result",
+     "pct": null,
+     "role": "other",
+     "source": {
+      "cell": "C2",
+      "kind": "formula_literal",
+      "tab_index": 1
+     }
+    },
+    {
+     "adjustable": false,
+     "group": "factors",
+     "key": "c2",
+     "multiplies": "formula_result",
+     "pct": null,
+     "role": "other",
+     "source": {
+      "cell": "C2",
+      "kind": "formula_literal",
+      "tab_index": 2
+     }
+    },
+    {
+     "adjustable": false,
+     "group": "factors",
+     "key": "c3",
+     "multiplies": "formula_result",
+     "pct": null,
+     "role": "other",
+     "source": {
+      "cell": "C2",
+      "kind": "formula_literal",
+      "tab_index": 3
+     }
+    },
+    {
+     "adjustable": true,
+     "group": "cut",
+     "key": "r1",
+     "multiplies": "sale_total_before_split",
+     "pct": 20.0,
+     "role": "other",
+     "source": {
+      "cell": "F3",
+      "kind": "derived",
+      "tab_index": 1
+     }
+    }
+   ],
+   "shape": "lordsnine_total_like",
+   "sum_rule": {
+    "factors": "none: each factor is a multiplier, changed one at a time (after lifting it into an input cell)",
+    "weights": "none (no weight cells)"
+   },
+   "tabs": 4,
+   "total_scenarios": [
+    {
+     "rate": 100.0,
+     "record": "divides_exactly",
+     "remainder": 0,
+     "scores": {
+      "합성인물1": 3,
+      "합성인물2": 5
+     },
+     "shares": [
+      {
+       "amount": 300.0,
+       "name": "합성인물1"
+      },
+      {
+       "amount": 500.0,
+       "name": "합성인물2"
+      }
+     ],
+     "tab_index": 1,
+     "total": 1000
+    },
+    {
+     "rate": 66.66,
+     "record": "leaves_a_remainder",
+     "remainder": 0.08,
+     "scores": {
+      "합성인물1": 3,
+      "합성인물2": 4,
+      "합성인물3": 5
+     },
+     "shares": [
+      {
+       "amount": 199.98,
+       "name": "합성인물1"
+      },
+      {
+       "amount": 266.64,
+       "name": "합성인물2"
+      },
+      {
+       "amount": 333.3,
+       "name": "합성인물3"
+      }
+     ],
+     "tab_index": 1,
+     "total": 1000
+    },
+    {
+     "rate": 100.0,
+     "record": "divides_exactly",
+     "remainder": 0,
+     "scores": {
+      "합성인물1": 3,
+      "합성인물2": 5
+     },
+     "shares": [
+      {
+       "amount": 300.0,
+       "name": "합성인물1"
+      },
+      {
+       "amount": 500.0,
+       "name": "합성인물2"
+      }
+     ],
+     "tab_index": 2,
+     "total": 1000
+    },
+    {
+     "rate": 66.6,
+     "record": "leaves_a_remainder",
+     "remainder": 0.8,
+     "scores": {
+      "합성인물1": 3,
+      "합성인물2": 4,
+      "합성인물3": 5
+     },
+     "shares": [
+      {
+       "amount": 199.8,
+       "name": "합성인물1"
+      },
+      {
+       "amount": 266.4,
+       "name": "합성인물2"
+      },
+      {
+       "amount": 333.0,
+       "name": "합성인물3"
+      }
+     ],
+     "tab_index": 2,
+     "total": 1000
+    }
+   ],
+   "weight_scenarios": []
   }
  ],
  "kind": "ratio_cases",

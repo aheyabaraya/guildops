@@ -664,8 +664,11 @@ def _store_plan(state: PipelineState, binding: dict, artifacts: dict, new_issues
     kept = _memo(state).get("carry_inputs") or {}
     if kept:
         new_issues.extend(_carry_service_inputs(state, kept))
-    policy_summary = _publish_policy(state, policy, artifacts) if policy is not None else None
     proposal = layout_mod.propose_layout(definition, binding, _prepared(state), guild=state["guild"], game=state["game"])
+    if policy is not None:
+        policy_mod.attach_cuts(policy, proposal, _prepared(state))
+        policy_mod.carry_cuts(policy, _memo(state).get("prior_policy"))
+    policy_summary = _publish_policy(state, policy, artifacts) if policy is not None else None
     layout_mod.save(state["work_dir"], state["guild"], proposal, _run_dir(state))
     layout_out = _run_dir(state) / layout_mod.PROPOSAL_FILE
     artifacts["record_layout"] = {"path": str(layout_out), "sha256": sha256_file(layout_out)}

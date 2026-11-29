@@ -127,6 +127,44 @@ class CalcRuntimeTest(unittest.TestCase):
         self.assertEqual(verify.returncode, 0, verify.stdout + verify.stderr)
         self.assertIn("verify: PASS", verify.stdout)
 
+    def test_set_many_is_the_same_end_state_as_one_by_one_and_all_or_nothing(self):
+        from product.service import calc_runtime as cr
+
+        sheets = [{"name": "SynthMany", "cells": [
+            {"r": "A1", "v": "1"}, {"r": "A2", "v": "2"}, {"r": "C1", "v": "10"},
+            {"r": "B1", "f": "A1+C1", "v": "11"}, {"r": "B2", "f": "A2+C1", "v": "12"}, {"r": "D1", "f": "B1+B2", "v": "23"},
+        ]}]
+        one, many = self.dir / "one.xlsx", self.dir / "many.xlsx"
+        write_xlsx(one, sheets)
+        write_xlsx(many, sheets)
+        self.db = self.dir / "one.sqlite"
+        self.assertEqual(self._load(one).returncode, 0)
+        for cell, value in (("A1", "5"), ("A2", "7"), ("C1", "20")):
+            self.assertEqual(self._set("SynthMany", cell, value).returncode, 0)
+        sequential = self._state()
+        self.db = self.dir / "many.sqlite"
+        self.assertEqual(self._load(many).returncode, 0)
+        text = cr.cmd_set_many(GUILD, self.db, "synth-actor", [{"tab": "SynthMany", "cell": c, "raw_value": v} for c, v in (("A1", "5"), ("A2", "7"), ("C1", "20"))])
+        self.assertTrue(text.startswith("recomputed "))
+        self.assertEqual(self._state(), sequential)
+        self.assertEqual(self._verify().returncode, 0)
+        before = self._state()
+        with self.assertRaises(cr.CalcRuntimeError):  # the second item is a formula cell: nothing of the first is written
+            cr.cmd_set_many(GUILD, self.db, "synth-actor", [{"tab": "SynthMany", "cell": "A1", "raw_value": "99"}, {"tab": "SynthMany", "cell": "B1", "raw_value": "1"}])
+        self.assertEqual(self._state(), before)
+        with self.assertRaises(cr.CalcRuntimeError):
+            cr.cmd_set_many(GUILD, self.db, "synth-actor", [])
+
+    def _state(self):
+        conn = self._conn()
+        try:
+            return (
+                sorted(tuple(r) for r in conn.execute("SELECT tab, row, col, kind, num, txt FROM calc_inputs")),
+                sorted(tuple(r) for r in conn.execute("SELECT tab, row, col, kind, num, txt FROM calc_results")),
+            )
+        finally:
+            conn.close()
+
     def test_set_recomputes_only_dependents_and_equals_full(self):
         path = self.dir / "deps.xlsx"
         write_xlsx(

@@ -116,9 +116,9 @@ def apply_record(guild: str, db_path: Path, actor: str, layout: dict, record: di
 
 def _restore(guild: str, db_path: Path, actor: str, before: dict, applied: list[tuple[str, str]]) -> None:
     """Put the old values back, newest write first (the log keeps each step)."""
-    for tab, cell in reversed(applied):
-        kind, num, txt = before[(tab, cell)]
-        cr.cmd_set(guild, db_path, actor, tab, cell, None, encoded=(kind, num, txt))
+    items = [{"tab": tab, "cell": cell, "encoded": before[(tab, cell)]} for tab, cell in reversed(applied)]
+    if items:
+        cr.cmd_set_many(guild, db_path, actor, items)  # one recompute for all of them (the same end state)
 
 
 # ---- CLI (B1b wiring): the face calls `apply` with a folder, a layout, a record and the roster. ----
