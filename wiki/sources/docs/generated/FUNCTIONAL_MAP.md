@@ -85,7 +85,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (363개 이름)
+## 테스트 목록 (375개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -437,16 +437,14 @@
 
 </details>
 
-<details><summary><code>product/face/lib/data/sheet-calc.test.mjs</code> · 8</summary>
+<details><summary><code>product/face/lib/data/sheet-calc.test.mjs</code> · 6</summary>
 
-- with the sheet calc on, the draft takes the sheet's amounts and the remainder is what the calc does not give
-- an unresolved record keeps the attendance, makes no draft, and says why
-- with the sheet calc off, a draft keeps the existing split rules
-- a rejected calc draft puts its record back: the next record of the same members gets the same amounts
-- the approver cannot reject a draft they made, and a rejected draft cannot be rejected twice
-- a roster change on a calc draft recalculates it with the engine (same budget, new members)
-- a roster change the engine cannot take is refused and the draft and roster stay as they were
-- with the sheet calc turned off, a calc draft is not turned into an equal split either
+- with the engine on, a sheet-formula draft takes the engine's amounts and the remainder is what it does not give
+- an engine refusal keeps the attendance, makes no draft, and says why
+- without the engine, a sheet-formula record makes no draft and no equal split is used in its place
+- an engine that is down gives engine_unavailable and no draft
+- an equal split never calls the engine
+- a rejected engine draft puts its record back through the engine
 
 </details>
 
@@ -612,6 +610,30 @@
 - with no store version and a server policy, the default has no version number
 - members never trigger the server read, and the view keeps its own data
 - mapServerRatios drops rows without a numeric pct and fills labels and roles
+
+</details>
+
+<details><summary><code>product/face/lib/record/engine-client.test.mjs</code> · 7</summary>
+
+- no URL or token: no call is made and the engine is off
+- a 404 from the server (endpoint not there yet) is engine_missing, not an empty success
+- a network failure is engine_unavailable
+- ok answer maps lines, totals, remainder, sum check, and the restore token
+- ok false is unresolved with the server's reasons; nothing is treated as a draft
+- restore posts the token and reports failure as not ok
+- the layout list maps groups and the default group; 404 is no_layout
+
+</details>
+
+<details><summary><code>product/face/lib/record/engine-record.test.mjs</code> · 7</summary>
+
+- no layout is unresolved: no draft is made
+- budget_marks: the sale and the marks of the present members, with the group id
+- budget_marks without a sale or with a member the layout lacks is refused
+- rate_rows: only the typed values, no budget and no marks
+- rate_rows: a field the layout lacks, a bad number, or no value is refused
+- the group: the chosen one, else the default, else the only one; several and none chosen is ambiguous
+- valuesFromForm keeps only value: entries
 
 </details>
 

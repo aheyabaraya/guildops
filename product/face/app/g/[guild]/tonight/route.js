@@ -9,16 +9,26 @@ export async function POST(request, context) {
   const { access, fields } = gated;
   const contentKind = parseContentKind(fields.content_kind);
   if (!contentKind) return badRequestResponse("보탐 또는 공성만 고를 수 있어요.");
-  const recorded = await access.store.recordAttendance({
-    guildId: guild,
-    actorId: access.session?.userId,
-    boss: fields.boss_name,
-    contentKind,
-    participants: fields.participant,
-    saleMinor: fields.sale_minor,
-    splitMethod: fields.split_method,
-    splitPcts: fields.split_pcts,
-  });
+  let recorded;
+  try {
+    recorded = await access.store.recordAttendance({
+      guildId: guild,
+      actorId: access.session?.userId,
+      boss: fields.boss_name,
+      contentKind,
+      participants: fields.participant,
+      saleMinor: fields.sale_minor,
+      splitMethod: fields.split_method,
+      splitPcts: fields.split_pcts,
+    });
+  } catch (err) {
+    await invalidateGuild(guild);
+    // 036: the sheet formula needs the calc engine; no draft, attendance kept (same rule as calc-unresolved).
+    if (err?.code === "ratio_needs_calc" || String(err?.message || "").includes("ratio_needs_calc")) {
+      return redirectFace(request, guild, { role: access.role, area: "raid", period: fields.period, notice: "engine-needed" });
+    }
+    throw err;
+  }
   await invalidateGuild(guild);
   if (recorded?.calcUnresolved?.length) {
     // The sheet calc could not take the record: no draft was made, and the attendance stays.

@@ -2247,3 +2247,9 @@ textarea {
 
 /* hidden 속성은 클래스의 display보다 우선한다(버튼 .btn 등). */
 [hidden]{display:none !important}
+
+/* 보탐 기록: 그룹 고르기와 줄 기반 값 입력. 375px에서는 한 열, 넓어지면 두 열. */
+.raid-group-picker{display:grid;gap:8px;margin:8px 0}
+.raid-group-picker select,.raid-value-grid input{min-height:44px;width:100%;min-width:0}
+.raid-value-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+@media (min-width:480px){.raid-value-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

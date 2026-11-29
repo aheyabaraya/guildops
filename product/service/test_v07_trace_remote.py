@@ -95,10 +95,10 @@ AFTER_EVENT = "eeeeeeee-0006-4000-8000-000000000002"
 
 @unittest.skipUnless(LIVE, "GUILDOPS_V07_LIVE=1")
 class V07ApprovedRatioTest(unittest.TestCase):
-    """034: an approved 70/30 reaches the sheet_formula split. Powers 500/300/200, budget 1000, all present:
-    50/50 gives 375/325/300, 70/30 gives 406/318/275 (floor of budget * score / sum of scores)."""
+    """036: an approved 70/30 is mirrored into guild_policies (034) and the SQL sheet split refuses
+    (ratio_needs_calc). The sheet's amounts come from the calc engine only."""
 
-    def test_approved_ratio_changes_the_next_sheet_formula_draft(self):
+    def test_approved_ratio_is_mirrored_and_the_sql_sheet_draft_is_refused(self):
         arr = f"array['{ALPHA}', '{BRAVO}', '{CHARLIE}']::uuid[]"
         body = f"""
 insert into guildops_v07.combat_power_snapshots (guild_id, character_id, value, measured_at, source, confirmed_by) values
@@ -110,36 +110,27 @@ insert into guildops_v07.distribution_policy_versions (guild_id, version, method
    '[{{"key":"w1","role":"power","label":"합성 전투력 비율","value":0.5,"pct":50,"adjustable":true,"group":"weights"}},{{"key":"w2","role":"participation","label":"합성 참여 비율","value":0.5,"pct":50,"adjustable":true,"group":"weights"}}]',
    'approved', 'base', '{ZEUS_POWER_OPERATOR}', '{APPROVER}', now());
 insert into guildops_v07.events (id, guild_id, boss, happened_at, content_kind) values
-  ('{BEFORE_EVENT}', '{ZEUS_GUILD_UUID}', 'synthetic-before-ratio', now(), 'boss'),
-  ('{AFTER_EVENT}', '{ZEUS_GUILD_UUID}', 'synthetic-after-ratio', now(), 'boss');
+  ('{BEFORE_EVENT}', '{ZEUS_GUILD_UUID}', 'synthetic-before-ratio', now(), 'boss');
 """
-        for ev in (BEFORE_EVENT, AFTER_EVENT):
+        for ev in (BEFORE_EVENT,):
             body += (
                 _as(ZEUS_POWER_OPERATOR)
                 + f"select guildops_v07.set_roster('g-zeus', '{ZEUS_POWER_OPERATOR}', '{ev}', {arr});\n"
                 + f"select guildops_v07.confirm_roster('g-zeus', '{ZEUS_POWER_OPERATOR}', '{ev}');\n"
             )
-        body += _as(ZEUS_POWER_OPERATOR) + f"select guildops_v07.create_split_draft('{BEFORE_EVENT}', 'sheet_formula', 1000, '{ZEUS_POWER_OPERATOR}');\n"
         body += _as(ZEUS_POWER_OPERATOR) + f"select guildops_v07.propose_distribution_version('g-zeus', '{ZEUS_POWER_OPERATOR}', 'trace 70/30', '[{{\"key\":\"w1\",\"pct\":70}},{{\"key\":\"w2\",\"pct\":30}}]'::jsonb);\n"
-        # approve_distribution_version is security definer; the draft id is read as the owner, as the route does.
         body += (
             "reset role;\n"
             f"select set_config('app.user_id', '{APPROVER}', true);\n"
             f"select guildops_v07.approve_distribution_version('g-zeus', '{APPROVER}'::uuid, "
             f"(select id from guildops_v07.distribution_policy_versions where guild_id = '{ZEUS_GUILD_UUID}' and status = 'draft'));\n"
         )
-        body += _as(ZEUS_POWER_OPERATOR) + f"select guildops_v07.create_split_draft('{AFTER_EVENT}', 'sheet_formula', 1000, '{ZEUS_POWER_OPERATOR}');\n"
-        body += """
-reset role;
-select jsonb_build_object(
-  'before', (select jsonb_agg(sl.amount_minor order by c.name) from guildops_v07.settlement_lines sl join guildops_v07.characters c on c.id = sl.character_id join guildops_v07.settlement_runs r on r.id = sl.run_id where r.event_id = '""" + BEFORE_EVENT + """'),
-  'after', (select jsonb_agg(sl.amount_minor order by c.name) from guildops_v07.settlement_lines sl join guildops_v07.characters c on c.id = sl.character_id join guildops_v07.settlement_runs r on r.id = sl.run_id where r.event_id = '""" + AFTER_EVENT + """'),
-  'w_power', (select params->>'w_power' from guildops_v07.guild_policies where guild_id = '""" + ZEUS_GUILD_UUID + """')
-) as probe;
-"""
+        body += _as(ZEUS_POWER_OPERATOR) + _capture(
+            f"perform guildops_v07.create_split_draft('{BEFORE_EVENT}', 'sheet_formula', 1000, '{ZEUS_POWER_OPERATOR}');"
+        )
+        body += "reset role;\nselect jsonb_build_object('result', current_setting('trace.result', true), 'w_power', (select params->>'w_power' from guildops_v07.guild_policies where guild_id = '" + ZEUS_GUILD_UUID + "')) as probe;\n"
         probe = _scenario(body)
-        self.assertEqual(probe.get("before"), [375, 325, 300])
-        self.assertEqual(probe.get("after"), [406, 318, 275])
+        self.assertIn("ratio_needs_calc", probe.get("result", ""))
         self.assertEqual(float(probe.get("w_power")), 0.7)
 
 
@@ -238,16 +229,14 @@ class V07RatioShapesTest(unittest.TestCase):
         # The lordsnine guild_policies row is seeded as {} and must stay {} after a zeus approval.
         self.assertEqual(probe.get("after"), "{}")
 
-    def test_unapproved_draft_is_not_applied_to_the_sheet_split(self):
+    def test_unapproved_draft_does_not_change_the_guild_policy(self):
         body = _ratio_setup(
             f"insert into guildops_v07.distribution_policy_versions (guild_id, version, method, origin, params, ratios, status, note, created_by) values"
             f" ('{ZEUS_GUILD_UUID}', 2, 'sheet_formula', 'sheet', '{{}}',"
             f" '[{{\"key\":\"w1\",\"role\":\"power\",\"value\":0.7,\"pct\":70,\"adjustable\":true,\"group\":\"weights\"}},"
-            f"{{\"key\":\"w2\",\"role\":\"participation\",\"value\":0.3,\"pct\":30,\"adjustable\":true,\"group\":\"weights\"}},"
-            f"{{\"key\":\"c1\",\"role\":\"other\",\"value\":1.0,\"pct\":100,\"adjustable\":true,\"group\":\"factors\"}}]',"
+            f"{{\"key\":\"w2\",\"role\":\"participation\",\"value\":0.3,\"pct\":30,\"adjustable\":true,\"group\":\"weights\"}}]',"
             f" 'draft', 'not approved', '{ZEUS_POWER_OPERATOR}');\n"
         )
-        body += _as(ZEUS_POWER_OPERATOR) + f"select guildops_v07.create_split_draft('{BEFORE_EVENT}', 'sheet_formula', 1000, '{ZEUS_POWER_OPERATOR}');\n"
-        body += "reset role;\nselect jsonb_build_object('amounts', (select jsonb_agg(sl.amount_minor order by c.name) from guildops_v07.settlement_lines sl join guildops_v07.characters c on c.id = sl.character_id join guildops_v07.settlement_runs r on r.id = sl.run_id where r.event_id = '" + BEFORE_EVENT + "')) as probe;\n"
+        body += "reset role;\nselect jsonb_build_object('params', (select params::text from guildops_v07.guild_policies where guild_id = '" + ZEUS_GUILD_UUID + "')) as probe;\n"
         probe = _scenario(body)
-        self.assertEqual(probe.get("amounts"), [375, 325, 300])
+        self.assertEqual(json.loads(probe.get("params")), {"w_power": 0.5, "w_participation": 0.5})

@@ -12,6 +12,7 @@ import { screenshotBackend } from "../../lib/screenshot/limits.js";
 import { GAMES, categoryNames, gradeNames, loadGameProfile } from "../../lib/screenshot/profile.js";
 import { faceHref } from "../../lib/query";
 import { RaidWizard } from "./client/RaidWizard";
+import { readRecordLayout } from "../../lib/record/engine-client.js";
 
 export function PlaceholderArea({ title }) {
   return (
@@ -50,7 +51,9 @@ function SplitPreviewBlock({ preview, roster }) {
   );
 }
 
-export function RaidArea({ guild, role, people, extras }) {
+export async function RaidArea({ guild, role, people, extras }) {
+  // The record layout (groups) is read from the work server for staff each time; the screen never stores group ids.
+  const layout = role === "operator" || role === "approver" ? await readRecordLayout(guild) : { status: "no_layout" };
   const splitMethod = extras?.splitMethod || "equal_split";
   const preview = extras?.splitPreview;
   const period = extras?.period || "7d";
@@ -89,6 +92,7 @@ export function RaidArea({ guild, role, people, extras }) {
           grades={gradeNames(profile)}
           categories={categoryNames(profile)}
           readDisabled={readDisabled}
+          layout={layout}
         />
       )}
       <details id="tonight-manual" className="tonight-manual">

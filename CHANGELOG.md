@@ -1,5 +1,28 @@
 # GuildOps changelog
 
+## 2026-11-29 — 보탐 기록이 엔진 레이아웃을 쓴다 (feat/v3-b-engine-split)
+
+- 기록 화면: 서버가 준 그룹 목록(`GET /records/layout/{guild}`)을 매번 읽어 그룹을 고르고, 줄 기반 그룹은 `value:<이름>` 숫자 칸을 보인다(375px 한 열, 넓으면 두 열).
+- 기록 본문은 서버 레이아웃이 정한 필드로 만든다(`lib/record/engine-record.js`). 몫은 엔진 답이고, 엔진이 없거나 거절하면 초안을 만들지 않는다. Postgres와 fixture가 같다.
+- 내내판가 합을 기록 예산으로 넣는다(이전에는 항상 0이었다).
+- 옛 프로세스 호출 모듈(`lib/record/sheet_calc.js`)을 없앴다.
+- 확인: 제우스형 scratch 시험에서 초안·원장·개인 은행·CSV가 엔진 답과 같고, 70/30 뒤 새 초안도 엔진 답과 같다. 반려는 원장을 바꾸지 않는다. 다른 길드 불변. JS 244 OK, Python 얼굴 351 OK, v07 원격 SQL 전체 OK(깨끗한 seed).
+- 막힌 것: 히트2형은 검토된 레이아웃이 없다(`no_layout`). 레이아웃이 생겨도 줄 이름이 품목이라 명단과 맞지 않는다. 품목 몫의 수령자는 min 결정.
+
+## 2026-11-29 — 엔진 이전 2단계: Postgres가 작업 서버 엔진을 쓴다 (feat/v3-b-engine-split)
+
+- `lib/data/postgres.js`: 보상 기록의 계산이 플래그 없이 작업 서버(`POST /records/calc`, `/records/restore`)를 거친다. 기준은 `GUILDOPS_JOB_URL`과 `GUILDOPS_JOB_TOKEN`이 있는가이고, 분배 방식이 `sheet_formula`일 때만이다. 엔빵·전투력·기타 %는 그대로 SQL이다. 엔진 응답이 없으면 초안을 만들지 않는다.
+- 버그 수정: 비율 제안이 SQL에 문자열로 들어가 항상 `ratios_missing`으로 실패하던 것을 `tx.json`으로 고쳤다. 시험 `test_v07_engine_remote`(고치기 전 실패 확인).
+- 종단 확인(로컬 Postgres, 작업 서버는 A의 코드 복사본, 합성 예시 워크북 제우스형): 승인 전 초안 = 엔진 답, 비율 70/30 승인·`/policy/apply` 200 뒤 새 초안 = 엔진 답(50/50과 다름), 승인·반영 → 원장·개인 은행·구성원 CSV 일치, 직원 CSV에 길드 잔여 표시, 다른 길드 엔진 답 불변.
+- 열린 것: 히트2·로드나인 모양의 기록 테스트(레이아웃이 아직 검토 전 `proposed`, 히트2 두 묶음이 같은 칸 B2·B3로 보인다 — A 확인 필요). 개발용 fixture는 아직 자체 계산. 절대 빠진 줄(부재 구성원)의 몫은 길드 잔여로 간다 — min 확인 필요.
+
+## 2026-11-29 — 엔진 이전 1단계 (브랜치 feat/v3-b-engine-split, min 결정 '엔진으로 옮기기')
+
+- 036: 시트 공식(`sheet_formula`) 분배를 SQL로 만들지 않는다. `create_split_draft`는 `ratio_needs_calc`로 거절한다. 엔빵·전투력·기타 %는 그대로. 원격 미적용.
+- 앱: 보상 기록에서 시트 공식 방식이고 계산 엔진 결과가 없으면 초안을 만들지 않고 `engine-needed` 안내(참석은 남는다). 명단 변경 때 시트 공식 초안은 버린다(SQL로 다시 쓸 수 없다).
+- 테스트: 원격 SQL 스플릿·트레이스 테스트를 거절 동작에 맞췄다. Python 얼굴 테스트 351 OK. 엔진 쪽 A의 `test_ratio_cases` 5 OK.
+- 남은 것: 플래그 제거와 작업 서버 `/records/calc` 연결(A 계약 대기), 제우스·히트2·로드나인 기록 테스트(계약 대기), fixture의 자체 계산과 엔진 불일치.
+
 ## 2026-11-28 — 갈래 B 연결 (wire, 브랜치 feat/v3-b-wire)
 
 - 종단 추적(로컬 Postgres 17, 합성, 롤백): 세 길드 × 보탐·공성을 기록→초안→다른 승인자 반영→원장→개인 은행→구성원 분배 CSV까지 확인. 반려 기록은 원장과 구성원 화면에 없다. CSV 두 결함을 033(반려됨 표시, staff 원장에 길드 잔여)으로 고침. 테스트 `test_v07_trace_remote`.

@@ -12,7 +12,14 @@ import { bindingPostgresMethods } from "./binding-postgres.js";
 import { ratioPostgresMethods } from "./ratio-postgres.js";
 import { bumpSqlStatements } from "./timing.js";
 import { contentKindError, isRosterOnly, parseContentKind } from "../content-kind.js";
-import { applySheetRecord, restoreSheetRecord, sheetCalcOn } from "../record/sheet_calc.js";
+import { callRecordCalc, callRecordRestore, engineBase, readRecordLayout } from "../record/engine-client.js";
+import { buildEngineRecord } from "../record/engine-record.js";
+
+// 036+: the sheet formula is computed by the work server's record engine. The engine is on when the work server
+// is configured (GUILDOPS_JOB_URL and GUILDOPS_JOB_TOKEN); no flag.
+function engineOn() {
+  return Boolean(engineBase() && process.env.GUILDOPS_JOB_TOKEN);
+}
 
 export const sqlCalls = new AsyncLocalStorage();
 
@@ -108,6 +115,7 @@ async function asUser(userId, fn) {
       "auction_closed",
       "bid_not_eligible",
       "calc_unresolved",
+      "ratio_needs_calc",
       "same_person",
       "run_missing",
     ]) {
@@ -143,6 +151,11 @@ async function setRosterTx(tx, { guildId, actorId, eventId, characterIds }) {
         droppedCustom = true;
         continue;
       }
+      if (draft.method === "sheet_formula" && !calc) {
+        // 036: SQL cannot write a sheet-formula draft; the old draft is dropped with the roster change.
+        droppedCustom = true;
+        continue;
+      }
       if (calc && draft.method === "sheet_formula") {
         await tx`
           select guildops_v07.create_calc_draft(
@@ -163,11 +176,18 @@ async function setRosterTx(tx, { guildId, actorId, eventId, characterIds }) {
   } catch (err) {
     // The SQL rolls back, the engine does not: put the calc back to the draft's own record.
     if (calc) {
-      restoreSheetRecord({ guild: guildId, restore: calc.restore, actor: actorId });
-      applySheetRecord({ guild: guildId, record: calc.oldRecord, roster: calc.members, actor: actorId });
+      await callRecordRestore({ guild: guildId, restore: calc.restore, actor: actorId });
+      await callRecordCalc({ guild: guildId, record: calc.oldRecord, roster: calc.members, actor: actorId });
     }
     throw err;
   }
+}
+
+// 036: a sheet-formula split is computed by the calc engine only. Without an engine result there is no draft.
+function ratioNeedsCalc() {
+  const err = new Error("ratio_needs_calc");
+  err.code = "ratio_needs_calc";
+  return err;
 }
 
 function calcUnresolved(unresolved) {
@@ -180,20 +200,23 @@ function calcUnresolved(unresolved) {
 // The engine part of a roster change: the first record is put back, the new one written. If the new one
 // cannot be written, the old one is written again and the change is refused.
 async function recalcCalcTx(tx, { guildId, actorId, budget, ids, params }) {
-  if (!sheetCalcOn()) throw calcUnresolved(["calc_off"]);
+  if (!engineOn()) throw calcUnresolved(["calc_off"]);
   const roster = await tx`
     select id, name from guildops_v07.characters
     where guild_id = guildops_v07.guild_uuid(${guildId}) order by name
   `;
   const members = roster.map((row) => ({ id: String(row.id), name: row.name }));
-  const record = { budget: String(budget ?? "0") };
-  for (const member of members) record[`mark:${member.name}`] = ids.includes(member.id) ? 1 : 0;
-  const back = restoreSheetRecord({ guild: guildId, restore: params.restore, actor: actorId });
-  if (!back.ok) throw calcUnresolved(back.unresolved || [back.reason || "restore_failed"]);
-  const out = applySheetRecord({ guild: guildId, record, roster: members, actor: actorId });
-  if (!out.ok) {
-    if (params.record) applySheetRecord({ guild: guildId, record: params.record, roster: members, actor: actorId });
-    throw calcUnresolved(out.unresolved || []);
+  const layout = await readRecordLayout(guildId);
+  if (layout.status !== "ok") throw calcUnresolved([layout.status]);
+  const built = buildEngineRecord({ layout, groupId: params.record?.group || null, members, presentIds: ids, saleMinor: budget });
+  if (!built.ok) throw calcUnresolved(built.unresolved);
+  const record = built.record;
+  const back = await callRecordRestore({ guild: guildId, restore: params.restore, actor: actorId });
+  if (!back.ok) throw calcUnresolved([back.reason || "restore_failed"]);
+  const out = await callRecordCalc({ guild: guildId, record, roster: members, actor: actorId });
+  if (out.status !== "ok") {
+    if (params.record) await callRecordCalc({ guild: guildId, record: params.record, roster: members, actor: actorId });
+    throw calcUnresolved(out.unresolved || [out.status]);
   }
   const lines = out.lines
     .map((line) => ({ character_id: members.find((member) => member.name === line.name)?.id, amount: Number(line.amount) }))
@@ -497,9 +520,9 @@ export function createPostgresStore() {
         const params = info.params || {};
         let restored = false;
         if (params.source === "calc" && params.restore) {
-          if (!sheetCalcOn()) throw calcUnresolved(["calc_off"]);
-          const back = restoreSheetRecord({ guild: guildId, restore: params.restore, actor: actorId });
-          if (!back.ok) throw calcUnresolved(back.unresolved || [back.reason || "restore_failed"]);
+          if (!engineOn()) throw calcUnresolved(["calc_off"]);
+          const back = await callRecordRestore({ guild: guildId, restore: params.restore, actor: actorId });
+          if (!back.ok) throw calcUnresolved([back.reason || "restore_failed"]);
           restored = true;
         }
         return { ok: true, restored };
@@ -516,6 +539,8 @@ export function createPostgresStore() {
       splitPcts,
       loot,
       rosterOnly,
+      groupId,
+      values,
     }) {
       const kind = parseContentKind(contentKind);
       if (!kind) throw contentKindError();
@@ -564,7 +589,7 @@ export function createPostgresStore() {
             characterId: item.characterId || null,
           });
         }
-        if (ids.length && !onlyRoster && sheetCalcOn()) {
+        if (ids.length && !onlyRoster && engineOn() && (splitMethod || "equal_split") === "sheet_formula") {
           // B1b on the platform: the record goes into the guild's sheet calc, and the draft takes the calc's amounts
           // through create_calc_draft. An unresolved record makes no draft (no split in its place) and says why.
           const roster = await tx`
@@ -572,19 +597,31 @@ export function createPostgresStore() {
             where guild_id = guildops_v07.guild_uuid(${guildId}) order by name
           `;
           const members = roster.map((row) => ({ id: String(row.id), name: row.name }));
-          const record = { budget: String(saleMinor || "0") };
-          for (const member of members) record[`mark:${member.name}`] = ids.includes(member.id) ? 1 : 0;
-          const out = applySheetRecord({ guild: guildId, record, roster: members, actor: actorId });
-          if (!out.ok) {
-            return { ok: true, eventId: String(eventId), loot: recordedLoot, calcUnresolved: out.unresolved || [] };
+          const layout = await readRecordLayout(guildId);
+          if (layout.status !== "ok") {
+            // No layout from the work server (off, unreachable, no endpoint, none published): no draft, attendance kept.
+            return { ok: true, eventId: String(eventId), loot: recordedLoot, calcUnresolved: [layout.status] };
           }
-          // Only the present members are lines; the calc gives the others 0 and they are not in the draft.
+          const built = buildEngineRecord({ layout, groupId, members, presentIds: ids, saleMinor, values });
+          if (!built.ok) {
+            return { ok: true, eventId: String(eventId), loot: recordedLoot, calcUnresolved: built.unresolved };
+          }
+          const record = built.record;
+          const out = await callRecordCalc({ guild: guildId, record, roster: members, actor: actorId });
+          if (out.status !== "ok") {
+            // No engine answer (unreachable, no endpoint, or unresolved): no draft, attendance kept.
+            return { ok: true, eventId: String(eventId), loot: recordedLoot, calcUnresolved: out.unresolved || [out.status] };
+          }
+          // Only the present members are lines. The engine also gives the absent members a share (their attendance
+          // counts); those amounts are not drafted and stay in the guild remainder. The rule is min's to confirm.
           const lines = out.lines
             .map((line) => ({ character_id: members.find((member) => member.name === line.name)?.id, amount: Number(line.amount) }))
             .filter((line) => line.character_id && ids.includes(line.character_id));
+          // A row-based group has no budget cell: the draft's budget is the amount the engine gave.
+          const draftBudget = built.group.shape === "rate_rows" ? lines.reduce((sum, line) => sum + line.amount, 0) : Number(saleMinor) || 0;
           const made = await tx`
             select guildops_v07.create_calc_draft(
-              ${eventId}::uuid, ${Number(saleMinor) || 0}::bigint, ${actorId || null}::uuid, ${tx.json(lines)}::jsonb,
+              ${eventId}::uuid, ${draftBudget}::bigint, ${actorId || null}::uuid, ${tx.json(lines)}::jsonb,
               ${tx.json({ record, restore: out.restore })}::jsonb
             ) as id
           `;
@@ -592,6 +629,7 @@ export function createPostgresStore() {
         }
         if (ids.length && !onlyRoster) {
           const method = splitMethod || "equal_split";
+          if (method === "sheet_formula") throw ratioNeedsCalc();
           const extra =
             method === "custom"
               ? {

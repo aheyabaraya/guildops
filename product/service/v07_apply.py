@@ -51,6 +51,7 @@ APPLY_FILES = (
     V07_DIR / "033_export_status_remainder.sql",
     V07_DIR / "034_approved_ratio_weights.sql",
     V07_DIR / "035_ratio_shapes.sql",
+    V07_DIR / "036_sheet_formula_engine_only.sql",
 )
 
 
