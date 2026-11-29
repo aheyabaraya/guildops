@@ -1,5 +1,14 @@
 # GuildOps changelog
 
+## 2026-11-29 — 작업 서버 Modal 배포 준비 (갈래 A, 브랜치 feat/v3-a-modal-deploy, D90)
+
+- min 지시: 원격 SQL 적용과 작업 서버 배포. SQL 쪽은 감독 세션이 `ax-guildops`에 022–037을 적용했다(파일마다 한 트랜잭션, 적용 뒤 표 54개·함수 87개가 로컬 001–037 적용본과 같고 RLS 없는 표 0개, 적용 전 버리는 로컬 Postgres에서 001–037과 SQL 시험 80개 통과, 원격에는 SQL 시험을 돌리지 않음). 이 PR은 작업 서버를 Modal에 올릴 준비다. **배포는 하지 않았다**(이 기계에 `modal` CLI와 로그인이 없다).
+- `ax-agent/jobserver/modal_app.py`: FastAPI 앱과 작업 일꾼을 한 컨테이너에서 돌린다. 길드별 계산 저장소(SQLite)·정책·배치 파일을 일꾼(시트 올리기)과 기록 경로(`/records/calc`, `/policy/*`)가 같이 읽고 쓰고, 길드별 잠금은 프로세스 잠금이라 `max_containers=1`이다. 작업은 컨테이너에 없고 `ingest_jobs` 행(플랫폼이 쌓음)과 `ingest_files`(올린 파일)라서 재시작해도 잃지 않는다. 작업 폴더·모델 캐시·검토 저장소는 Modal Volume `/data`이고, 끝난 작업과 성공한 쓰기 요청마다 commit한다. 지역 `ap-southeast`(`GUILDOPS_MODAL_REGION`으로 바꿈, 빈 값이면 고정 안 함), 요청 제한 900초(그래프 한 번은 요청이 아니라 일꾼 스레드라 이 제한에 걸리지 않음), 상시 1개(`GUILDOPS_MODAL_MIN_CONTAINERS`). 비밀 값은 코드에 없고 Secret 이름 `guildops-ax-agent`(키 `GUILDOPS_JOB_TOKEN`·`GUILDOPS_JOB_DB_DSN`·`ANTHROPIC_API_KEY`)만 참조한다. 키가 없으면 컨테이너가 시작하지 않고 이름만 말한다. 모델 가설(`GUILDOPS_RATE_HYPOTHESIS`)은 꺼짐 그대로다.
+- 고친 것: `jobserver/app.py`에 `build_store`와 `create_app(on_change=)`(성공한 쓰기 요청 뒤에 부름, 오류는 삼킴), `jobserver/worker.py`의 `Worker(after_job=)`와 저장소 오류에 죽지 않는 일꾼 루프, `GUILDOPS_WORKER_POLL_SECONDS`. 로컬 `serve`는 그대로다.
+- 진입점 `product/bin/guildops-modal check|checklist|deploy`. `check`는 배포 설정과 시험을 Modal 없이 돌리고, `deploy`는 `modal deploy`를 부른다. min의 체크리스트는 이 스크립트와 `NEXT.md`.
+- 시험 `ax-agent/jobserver/test_modal_app.py` 10: Modal 없이 모듈이 불러와지고, 설정(한 컨테이너·Volume·Secret 이름·지역), 코드에 비밀 값이 없음, 시작 거부(이름만), `build(modal)`이 Modal에 주는 값(기록하는 대역), 성공한 쓰기만 commit하고 commit이 실패해도 응답이 깨지지 않음, 일꾼이 작업 뒤 commit하고 저장소 오류에 죽지 않음, 마운트한 파일만 복사한 폴더에서 서버를 띄워 합성 통문서 작업 하나를 그래프로 돌림(마운트 목록에서 `product/service`를 빼면 실패). 전체 `ax-pipeline test` 185(건너뜀 1).
+- 처음 배포에서만 확인되는 것: 이미지 빌드(Python 3.14 핀), 지역 이름, `modal.concurrent` 데코레이터 순서, Volume commit 동작.
+
 ## 2026-11-29 (4차) — 근거 이유 문장과 drift 막기 (갈래 B, 브랜치 feat/v3-b-rate-evidence, main 위)
 
 - A PR #40 병합(main 1f9bd92) 뒤 갈래 B 쪽을 줄였다. 근거 칸 지정 화면, SQL 038, 지정용 API 호출, 지정 시험은 뺐다(min: 총무 부담, 지금 필요한 그룹 0개).

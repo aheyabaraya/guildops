@@ -78,6 +78,8 @@ def settings_from_env() -> Settings:
     if roots:
         settings.upload_roots = roots
     settings.model = os.environ.get("GUILDOPS_PIPELINE_MODEL", settings.model)
+    if os.environ.get("GUILDOPS_WORKER_POLL_SECONDS"):
+        settings.poll_seconds = max(1.0, float(os.environ["GUILDOPS_WORKER_POLL_SECONDS"]))
     if os.environ.get("GUILDOPS_PIPELINE_WORK_DIR"):
         settings.work_dir = Path(os.environ["GUILDOPS_PIPELINE_WORK_DIR"])
     # separate model answers and stored reviews (a demo or a test that must call the model for real)
@@ -94,19 +96,38 @@ def _safe_guild(guild: str) -> str:
     return guild
 
 
-def create_app(settings: Settings | None = None, store=None) -> FastAPI:
+def build_store(settings: Settings):
+    """The job store of this server: Postgres (030) when GUILDOPS_JOB_DB_DSN is set, else the local SQLite file."""
+    dsn = os.environ.get("GUILDOPS_JOB_DB_DSN", "")
+    if dsn:
+        from jobserver.pgstore import PostgresJobStore, PsqlRunner
+
+        return PostgresJobStore(PsqlRunner(dsn, local_only=os.environ.get("GUILDOPS_JOB_DB_LOCAL_ONLY") == "1"))
+    return SqliteJobStore(Path(settings.work_dir) / "jobs.sqlite")
+
+
+def create_app(settings: Settings | None = None, store=None, on_change=None) -> FastAPI:
+    """`on_change` (optional) is called after every successful write request (a hosted work folder persists its files
+    there, e.g. a Modal Volume commit). It never changes an answer: an error in it is swallowed."""
     settings = settings or settings_from_env()
     if store is None:
-        dsn = os.environ.get("GUILDOPS_JOB_DB_DSN", "")  # set: jobs live in Postgres (030); else the local SQLite file
-        if dsn:
-            from jobserver.pgstore import PostgresJobStore, PsqlRunner
-
-            store = PostgresJobStore(PsqlRunner(dsn, local_only=os.environ.get("GUILDOPS_JOB_DB_LOCAL_ONLY") == "1"))
-        else:
-            store = SqliteJobStore(Path(settings.work_dir) / "jobs.sqlite")
+        store = build_store(settings)
     app = FastAPI(title="guildops ax-agent jobs", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.settings = settings
     app.state.store = store
+
+    if on_change is not None:
+        @app.middleware("http")
+        async def persist_after_write(request, call_next):
+            response = await call_next(request)
+            if request.method == "POST" and response.status_code < 400:
+                try:
+                    from starlette.concurrency import run_in_threadpool
+
+                    await run_in_threadpool(on_change)
+                except Exception:  # persisting must never turn an answered request into an error
+                    pass
+            return response
 
     def require_token(x_job_token: str = Header(default="")) -> None:
         if not settings.token:

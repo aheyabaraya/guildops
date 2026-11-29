@@ -12,7 +12,9 @@
 
 ## 다음 손
 
-**근거 이유 문장과 drift 막기(2026-11-29, 갈래 B, 브랜치 `feat/v3-b-rate-evidence`, PR #41, main 위).** 근거 이유·이슈를 한국어 문장으로 보이고, drift 그룹의 판매 합계 기록을 막는다. 근거 칸 지정 화면과 SQL 038은 min 판단으로 뺐다(옛 주 탭 고정 수는 마지막 총무 확인에서 거른다). 이전 근거 칸 지정 브랜치는 `backup/v3-b-rate-evidence-40e64da`에 남아 있다.
+**작업 서버 Modal 배포 준비(2026-11-29, 갈래 A, 브랜치 `feat/v3-a-modal-deploy`, D90). 준비만 했고 배포하지 않았다**(이 기계에는 `modal` CLI와 계정 로그인이 없다). 원격 SQL 022–037은 감독 세션이 `ax-guildops`에 적용했다(2026-11-29, 파일마다 한 트랜잭션, 적용 뒤 표 54개·함수 87개가 로컬 001–037 적용본과 같고 RLS 없는 표 0개, 적용 전 버리는 로컬 Postgres에서 001–037과 SQL 시험 80개 통과, 원격에는 SQL 시험을 돌리지 않음). 코드: `ax-agent/jobserver/modal_app.py`(한 컨테이너가 FastAPI와 작업 일꾼을 같이 돌린다: 길드별 계산 저장소·정책·배치 파일을 일꾼과 기록 경로가 같이 쓰므로 `max_containers=1`, 작업 폴더는 Volume `/data`, 끝난 작업과 쓰기 요청마다 Volume commit, 지역 `ap-southeast`·`GUILDOPS_MODAL_REGION`으로 바꿈, 요청 제한 900초, 그래프 한 번은 요청이 아니라 일꾼 스레드라 이 제한에 걸리지 않음, 모델 가설은 꺼짐 그대로), 진입점 `product/bin/guildops-modal check|checklist|deploy`. 작업은 `ingest_jobs`에 플랫폼이 쌓고 일꾼이 `ingest_files`에서 읽어 결과를 DB에 쓴다(10초 간격으로 확인). **min이 할 일:** (1) `pip install modal && modal token new`(계정·로그인). (2) Secret 만들기와 값 넣기: `modal secret create guildops-ax-agent GUILDOPS_JOB_TOKEN=<긴 무작위 값> GUILDOPS_JOB_DB_DSN=<ax-guildops 풀러 DSN> ANTHROPIC_API_KEY=<키>`. (3) `product/bin/guildops-modal deploy`(주소 `https://<작업공간>--guildops-ax-agent-serve.modal.run`이 나온다). (4) `curl <주소>/health`가 `{"ok":true}`인지 본다. (5) Vercel 프로젝트 `guildops`에 `GUILDOPS_JOB_URL`=그 주소, `GUILDOPS_JOB_TOKEN`=(2)와 같은 값을 넣고 다시 배포한다. 이미지 빌드가 Python 3.14를 거절하면 `modal_app.py`의 `PYTHON_VERSION`을 바꾼다. 처음 배포에서만 확인된다: 이미지 빌드, 지역 이름, `modal.concurrent` 데코레이터 순서.
+**원격 적용 스크립트와 Supabase 링크 위치(min이 옮길 것).** `product/service/store.py`의 `linked_project_ref`는 `product/db/supabase/.temp`를 찾는데 Supabase 링크 상태가 아직 폴더 이동 전의 옛 자리(저장소 맨 위에 있던 링크 폴더의 `.temp`)에 있다. min이 그 링크를 `product/db/supabase/.temp`로 옮겨야 `product/bin/guildops-v07-apply`가 돈다(이 세션은 그 폴더를 열지 않았다).
+**근거 이유 문장과 drift 막기(2026-11-29, 갈래 B, 브랜치 `feat/v3-b-rate-evidence`, PR #42로 main에 병합, 8844cd4).** 근거 이유·이슈를 한국어 문장으로 보이고, drift 그룹의 판매 합계 기록을 막는다. 근거 칸 지정 화면과 SQL 038은 min 판단으로 뺐다(옛 주 탭 고정 수는 마지막 총무 확인에서 거른다). 이전 근거 칸 지정 브랜치는 `backup/v3-b-rate-evidence-40e64da`에 남아 있다.
 
 **판매 합계 되짚기 흐름(2026-11-29, 갈래 B, 브랜치 `feat/v3-b-derived-total`, PR #39).** 승인할 때 되짚은 수를 lift한 뒤 apply하고, 흐름 시험(`lib/data/derived-flow.live.test.mjs`)이 기록→승인→원장→은행→CSV를 실제 데이터베이스에서 맞춘다. 남음: 운영 데이터베이스에 037(`created_by`)을 적용하는 일은 min 또는 원격 적용 절차에서 한다. 원격 SQL은 이 PR에서 하지 않았다.
 
@@ -80,7 +82,7 @@ python3 check/check_mapping_proposal.py
 | 서비스 | 확인 | 다음 사람이 할 일 |
 | --- | --- | --- |
 | GitHub | 원격은 비공개 `https://github.com/aheyabaraya/guildops` | 제품 코드를 올리기 전에 이 파일의 순서를 따른다. |
-| Supabase | 조직 `guildops`, 프로젝트 `ax-guildops`. `public` 표 26개. v0.7 스키마 `guildops_v07` 표 37개, `019`까지 적용(2026-11-28 읽기 확인, `022`–`025` 없음). `serve --remote`가 `public`을 읽고 쓴다. | Discord 멤버십 RLS는 백로그. `007`·`008` 원격 적용은 검증자. 토큰은 저장소와 채팅에 붙이지 않는다. |
+| Supabase | 조직 `guildops`, 프로젝트 `ax-guildops`. `public` 표 26개. v0.7 스키마 `guildops_v07` 표 54개·함수 87개, `037`까지 적용(2026-11-29, `022`–`037`을 파일마다 한 트랜잭션으로, 로컬 001–037과 같음, RLS 없는 표 0개). `serve --remote`가 `public`을 읽고 쓴다. | Discord 멤버십 RLS는 백로그. `007`·`008` 원격 적용은 검증자. 토큰은 저장소와 채팅에 붙이지 않는다. |
 | Discord | 연결하지 않았다. | 백로그. 로그인과 봇은 사람 승인 뒤에 별도 플랜으로 연다. |
 | Vercel | 프로젝트 `guildops`(root `product/face`, `sin1`). 운영 주소는 내렸고 미리보기만. | 환경변수 `GUILDOPS_DATABASE_URL`(wire 스크립트), `GUILDOPS_SCREENSHOT_BACKEND=off`, `GUILDOPS_FACE_LIVE=0`. |
 

@@ -62,3 +62,5 @@ UI-09 시트 화면의 진행 단계는 기능명세에 기록했다.
 2026-11-29 갈래 B 2차: SQL 037(`distribution_policy_read`에 `created_by`)을 더했다. `VERSION`·계약 JSON·모델 컨텍스트는 그대로다.
 
 2026-11-29 갈래 B 4차: 화면 문장과 기록 엔진 drift 막기만 바뀌었다. SQL 038은 없다. `VERSION`·계약 JSON·모델 컨텍스트는 그대로다.
+
+2026-11-29 작업 서버 Modal 준비: 기계 버전·계약은 그대로다. 원격 `ax-guildops`의 `guildops_v07`은 `037`까지 적용됐다(표 54개·함수 87개).
