@@ -122,7 +122,7 @@ export function ratioFixtureMethods(state, bump) {
       const draft = mine.find((row) => row.status === "draft");
       return {
         approved: approved ? shown(approved, staff) : null,
-        draft: staff && draft ? { ...shown(draft, true), id: draft.id, created_by_me: draft.createdBy === userId } : null,
+        draft: staff && draft ? { ...shown(draft, true), id: draft.id, created_by_me: draft.createdBy === userId, created_by: draft.createdBy } : null,
         sheet_default: staff ? (() => {
           const first = mine.filter((row) => row.origin === "sheet").sort((a, b) => a.version - b.version)[0];
           return first ? { version: first.version, ratios: first.ratios } : null;

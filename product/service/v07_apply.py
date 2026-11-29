@@ -52,6 +52,7 @@ APPLY_FILES = (
     V07_DIR / "034_approved_ratio_weights.sql",
     V07_DIR / "035_ratio_shapes.sql",
     V07_DIR / "036_sheet_formula_engine_only.sql",
+    V07_DIR / "037_draft_proposer.sql",
 )
 
 

@@ -268,7 +268,9 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 - **계산 위치.** 화면은 몫과 비율을 계산하지 않는다. `POST /records/calc`가 준 `lines`·`remainder`·`derived`만 쓴다. `engine-record.js`는 칸 모양만 만든다(합계 없음·0 이하·점수 합 0 같은 빈 칸을 엔진 전에 거른다).
 - **흐름.** 초안은 SQL 초안 경로(`recordAttendance`)로 만들고, 승인·원장·은행·CSV는 기존 경로를 그대로 쓴다. 반려는 `POST /records/restore`로 되돌린다.
 - **비율 화면.** 뗄 비율(`cut`)은 한 줄로 보인다(정책 값, 승인된 정책 적용으로만 바뀜). `derived_by` 배수는 읽기 전용「판매 합계에서 계산됨」이다. 새 화면·새 비율 저장소·새 API는 없다.
-- **확인 상태.** Node 테스트 251 통과(3 건너뜀, 0 실패), `npm run build` 통과. 실제 브라우저에서 판매 합계 입력 화면의 최종 단계는 이 턴에서 확인하지 못했다(사진 읽기 없이 그 단계에 닿는 길이 없다). 비율 화면은 데스크톱과 375px에서 확인했다.
+- **승인할 때 lift(2026-11-29 2차).** 되짚은 수(`derived_by`)가 아직 lift되지 않았으면 다른 승인자의 승인이 작업 서버에 `POST /policy/lift`(actor = 초안을 만든 사람, approved_by = 승인자)를 먼저 부르고, 성공한 뒤에만 `POST /policy/apply`와 저장소 승인을 한다(`product/face/lib/ratio/approve.js`). 같은 사람, lift 거절(다른 길드 키 `not_liftable`, 증명 차이, 대상 없음)이면 apply를 부르지 않고 승인을 남기지 않는다. 초안을 만든 사람을 모르면 lift를 요청하지 않는다. 승인자 user id는 초안 읽기에 `created_by`로 더했다(`product/db/v07/037_draft_proposer.sql`).
+- **흐름 시험(출시 진입점).** `product/face/lib/data/derived-flow.live.test.mjs`는 기록 → 초안 → 승인(lift → apply → 저장소) → 원장 → 개인 은행 → CSV를 실제 데이터베이스와 작업 서버로 돌린다. cut 승인 전(20%: 240 / 400, 잔여 160)과 후(25%: 225 / 375, 잔여 200)를 엔진 답과 손으로 계산한 값으로 맞추고, 승인하지 않은 10%는 바꾸지 않으며, 반려는 되돌리고 원장을 바꾸지 않는다. 나쁜 경우: lift 없는 기록, 합계 없음, 점수 합 0, 고정 그룹의 합계, 자기 승인. 켜려면 `GUILDOPS_V07_LIVE_FLOW=1`과 데이터베이스(`examples/db/derived-flow/seed.sql` 적용), 작업 서버(`ratio_cases.py`의 lordsnine_total_like 작업 폴더)가 필요하다. 없으면 건너뛴다.
+- **확인 상태.** `npm test` 260 통과, 0 실패, 4 건너뜀(흐름 시험은 환경이 없어 건너뜀). 흐름 시험은 실제 데이터베이스에서 깨끗한 상태로 한 번 통과했다. 보상 등록 최종 단계는 실제 브라우저(운영 빌드)에서 데스크톱·375px로 확인했다: 파생 그룹(합성분배 1주)은 판매 합계 칸과 점수 칸 다섯 개, 고정 그룹(합성분배 3주)은 판매 합계 칸이 없다. 비율 화면의 뗄 비율 한 줄은 데스크톱·375px에서 확인했다.
 
 ## 다음 손
 

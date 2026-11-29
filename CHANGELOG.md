@@ -1,5 +1,13 @@
 # GuildOps changelog
 
+## 2026-11-29 (2차) — 승인할 때 lift, 흐름 시험 (갈래 B, 브랜치 feat/v3-b-derived-total)
+
+- 승인: 되짚은 수가 lift되지 않았으면 승인 화면이 `POST /policy/lift`(초안 작성자 → 승인자)를 먼저 부르고, 성공 뒤에만 `POST /policy/apply`와 저장소 승인을 한다(`lib/ratio/approve.js`). lift가 거절되면 apply를 부르지 않는다.
+- SQL: `037_draft_proposer.sql`은 `distribution_policy_read` 초안에 `created_by`(작성자 user id)를 더한다. 나머지는 029b와 같다. 원격에는 적용하지 않았다.
+- 시험: `approve.test.mjs` 9(같은 사람, lift 거절 시 apply 없음, 다른 길드 키, 증명 차이, 대상 없음, 작성자 모름, 서버 꺼짐). `test_jobserver.py::test_a_lift_names_only_its_own_guilds_numbers`. 흐름 `derived-flow.live.test.mjs`(실제 데이터베이스, 기본 건너뜀).
+- 흐름 결과: 합성 로드나인 되짚기 사례를 깨끗한 데이터베이스에서 한 번 돌려 통과. cut 20%(240 / 400, 잔여 160), 25%(225 / 375, 잔여 200), 승인 안 된 10%는 무시, 반려는 원장을 바꾸지 않는다. 개인 은행 465 / 775.
+- 보상 등록 최종 단계를 운영 빌드 브라우저에서 확인: 파생 그룹은 판매 합계와 점수 칸, 고정 그룹은 판매 합계 칸 없음(데스크톱·375px).
+
 ## 2026-11-29 — 판매 합계 되짚기 화면 연결 (갈래 B, 브랜치 feat/v3-b-derived-total)
 
 - 보상 등록 화면: `accepts_total` 그룹에만 「판매 합계」 칸과 사람별 점수 칸을 보인다. 거절 이유는 한국어 문장(`engine-reasons.js`)으로 인라인에 보이고 페이지는 유지된다.
