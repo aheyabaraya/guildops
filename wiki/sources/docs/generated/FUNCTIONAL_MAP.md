@@ -85,7 +85,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (392개 이름)
+## 테스트 목록 (394개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -647,10 +647,12 @@
 
 </details>
 
-<details><summary><code>product/face/lib/record/engine-reasons.test.mjs</code> · 2</summary>
+<details><summary><code>product/face/lib/record/engine-reasons.test.mjs</code> · 4</summary>
 
 - every derived refusal reason from the work server has a Korean sentence
 - an unknown reason falls back to the one sentence that says nothing was written
+- the rate reasons and the amount reason are Korean sentences that tell the person to check the sheet, never a bare code
+- an issue code from the work server reads as a sentence; an unknown code keeps the server's own message
 
 </details>
 

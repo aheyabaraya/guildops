@@ -42,6 +42,8 @@ export function buildEngineRecord({ layout, groupId, members = [], presentIds = 
   }
 
   if (group.shape === "rate_rows") {
+    // A drifted group (the proof held on the last upload and no longer does): no record for it until the sheet is checked.
+    if (group.rateReason === "rate_drift") return { ok: false, unresolved: ["rate_drift"] };
     const entries = Object.entries(values || {}).filter(([, value]) => value !== "" && value != null);
     if (!entries.length) return { ok: false, unresolved: ["no_values"] };
     const record = { group: group.id };

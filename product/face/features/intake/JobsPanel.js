@@ -1,4 +1,5 @@
 import { canRerun } from "../../lib/jobs/rerun.js";
+import { issueSentence } from "../../lib/record/engine-reasons.js";
 
 // 접수 작업 (B4). Staff only: the page never loads this for members.
 const STATUS_TEXT = {
@@ -52,7 +53,7 @@ export function JobsPanel({ guild, role, job, rerunEnabled }) {
         <ul className="jobs-issues" id="jobs-issues">
           {job.issues.map((issue, index) => (
             <li key={`${issue.kind}-${index}`} data-kind={issue.kind}>
-              <p>{issue.message}</p>
+              <p>{issueSentence(issue.code, issue.message)}</p>
               <p className="sub">
                 {APPLY_TEXT[issue.guild_apply] || "확인 전"}
                 {issue.tab_index ? ` · 탭 순번 ${issue.tab_index}` : ""}

@@ -82,3 +82,11 @@ test("a fixed group takes no total at all, even when a sale amount is on the for
   assert.equal(out.ok, true);
   assert.deepEqual(out.record, { group: "f1", "value:합성인물1": 2 });
 });
+
+test("a drifted group takes no record: the relation broke on the last upload, so the sale total waits for the sheet check", () => {
+  const drifted = { ...LAYOUT, groups: LAYOUT.groups.map((g) => (g.id === "g2" ? { ...g, rateReason: "rate_drift" } : g)) };
+  const out = buildEngineRecord({ layout: drifted, groupId: "g2", members: MEMBERS, presentIds: ["m1"], saleMinor: "1000", values: { "value:품목A": "2" } });
+  assert.deepEqual(out, { ok: false, unresolved: ["rate_drift"] });
+  const other = buildEngineRecord({ layout: drifted, groupId: "g3", members: MEMBERS, presentIds: ["m1"], saleMinor: "", values: { "value:품목A": "2" } });
+  assert.equal(other.ok, true, "a group without drift still records");
+});

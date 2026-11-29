@@ -1,5 +1,10 @@
 # GuildOps changelog
 
+## 2026-11-29 (4차) — 근거 이유 문장과 drift 막기 (갈래 B, 브랜치 feat/v3-b-rate-evidence, main 위)
+
+- A PR #40 병합(main 1f9bd92) 뒤 갈래 B 쪽을 줄였다. 근거 칸 지정 화면, SQL 038, 지정용 API 호출, 지정 시험은 뺐다(min: 총무 부담, 지금 필요한 그룹 0개).
+- 남긴 것: 근거 이유(`rate_no_evidence`·`rate_literals`·`rate_values_empty`·`rate_ambiguous`·`rate_search_limit`·`rate_proof_diff`·`rate_drift`)와 `amount_not_whole`의 한국어 문장(총무가 시트를 확인하라는 문장), 이슈 `rate_unexplained`·`rate_drift`의 문장(`issueSentence`, 접수 작업 목록), `rate_drift` 그룹의 판매 합계 기록 막기(`engine-record.js`), 몫이 원 단위가 아니면 초안 없음(`postgres.js`).
+- 요구사항: main에 R114–R117이 두 번 있었다(A의 #40과 B의 #38·#39). B 쪽 네 행은 R118–R121로 옮기고 새 행은 R122–R123.
 ## 2026-11-29 — 수식 안 숫자의 증거를 계속 찾기 (갈래 A, 브랜치 feat/v3-a-rate-evidence)
 
 - min 지시: 남은 그룹도 근거를 찾고, 한 번만 풀지 않고 계속 풀 수 있게. 증거를 코드 분기가 아니라 버전 있는 패턴 목록으로 옮겼다(`ax-agent/feature-context/contracts/rate-evidence.v1.unapproved.json`, 검증기는 `ax-agent/pipeline/rate_evidence.py`). 첫 패턴은 이전의 같은 탭 합계·분배 칸이고, 형제 탭의 합계·분배 칸과 다른 탭 판매·거래 열의 키별 합이 더해졌다. 증명은 모든 패턴이 같다(합계·cut·점수 합으로 다시 만든 수가 시트의 수와 정확히 같음).

@@ -26,7 +26,27 @@ const SENTENCES = {
   engine_failed: "작업 서버가 답하지 못해 초안을 만들지 않았어요. 참석은 남아요.",
   no_layout: "이 길드의 기록 배치가 아직 없어요. 초안을 만들지 않았어요. 참석은 남아요.",
   calc_off: "계산이 꺼져 있어 초안을 만들지 않았어요. 참석은 남아요.",
+  // Where a group's formula number came from (the work server's rate reasons, stream A PR #40). A reason is shown as it is,
+  // never replaced quietly; the screen sends the total person to the sheet, nothing more.
+  rate_no_evidence: "시트에서 이 수의 근거를 찾지 못했어요. 총무가 시트를 확인해 주세요.",
+  rate_literals: "이 수는 시트에 고정된 숫자로만 적혀 있어요. 총무가 시트를 확인해 주세요.",
+  rate_values_empty: "점수 칸이 비어 있어 근거를 확인하지 못했어요. 시트의 점수 칸을 확인해 주세요.",
+  rate_ambiguous: "같은 수를 설명하는 칸 조합이 둘 이상이라 하나로 고르지 못했어요. 총무가 시트를 확인해 주세요.",
+  rate_search_limit: "근거를 찾는 범위를 넘었어요. 총무가 시트를 확인해 주세요.",
+  rate_drift: "다시 올린 시트에서 이전 근거가 맞지 않아요. 확인 전까지 판매 합계 기록을 막아요.",
+  rate_proof_diff: "근거로 다시 계산한 수가 시트의 수와 맞지 않아요. 총무가 시트를 확인해 주세요.",
+  amount_not_whole: "이 그룹의 몫이 원 단위로 떨어지지 않아 초안을 만들지 않았어요. 참석은 남아요. 총무가 시트를 확인해 주세요.",
 };
+
+// The sentence for a formula-number issue the work server raised (ingest issue `code`), shown in the intake result.
+const ISSUE_SENTENCES = {
+  rate_unexplained: "시트가 수식 안 숫자를 설명하지 않는 그룹이 있어요. 총무가 시트를 확인해 주세요.",
+  rate_drift: "다시 올린 시트에서 이전 근거가 맞지 않아요. 확인 전까지 판매 합계 기록을 막아요.",
+};
+
+export function issueSentence(code, fallback = "") {
+  return ISSUE_SENTENCES[code] || fallback;
+}
 
 const DEFAULT = "시트 계산과 맞지 않아 초안을 만들지 않았어요. 참석은 남아요. 은행에 넣지 않아요.";
 

@@ -7,6 +7,7 @@
 | 워크스페이스 | 기존 GuildOps CORE 케이스의 작업 공간. 네 번째 포트폴리오 프로젝트가 아니다. |
 | 파운데이션 버전 | `0.3.1` (`VERSION`, 2026-11-25 플랜 21 보안 강화). 계약 파일 `ax-agent/feature-context/contracts/mapping-proposal.foundation-0.3.1.json`(규칙은 0.1.0-unapproved와 같고 버전 표기만 다름). 이전 `0.2.8` 계약 파일은 기록으로 남김 |
 | 기준 문서 | GuildOps AX v0.4, 기준일 2026-11-20. 면 추가본 v0.5. 스택 추가본 v0.6. 방향 추가본 v0.7(2026-11-24, D50–D60, min 채택). 화면 설계 `wiki/sources/docs/SCREEN_DESIGN.md` 채택. DB 설계 `wiki/sources/docs/DB_TENANCY_v0.7.md`. 플랜 14가 `product/face/`를 그 화면에 맞췄다. |
+| 근거 이유 문장과 drift 막기 | 갈래 B, 브랜치 `feat/v3-b-rate-evidence`, PR #41(main 위, 병합 안 함). 근거 칸 지정 화면과 SQL 038은 뺐다(min). |
 | 판매 합계 되짚기 화면 | 갈래 B, 브랜치 `feat/v3-b-derived-total`, PR #39(병합 안 함). `npm test` 260 통과·0 실패·4 건너뜀(흐름 시험). 승인 lift → apply, 흐름 시험 깨끗한 데이터베이스에서 통과, 보상 등록 최종 단계 브라우저 확인 완료. |
 | 매핑 계약 | `0.1.0-unapproved`. min 승인 전인 초안이며 Phase 0 잠금이 아니다. |
 | 출시 | Vercel 프로젝트 `guildops`(root `product/face`, 2026-11-27 폴더 이동 뒤, 지역 `sin1`). 운영 공개 주소는 2026-11-24 min 지시로 내렸고 미리보기만 있다(Vercel 로그인 필요). 공개 서비스 URL은 없다. |
