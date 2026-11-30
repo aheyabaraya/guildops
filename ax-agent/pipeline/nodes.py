@@ -847,12 +847,14 @@ def handoff(state: PipelineState) -> dict:
         digest = _write_json(out, {"issues": rows, "kind": "ingest_issues", "schema_version": "1"})
         artifacts = _record(state, "ingest_issues", out, digest)
         status = "unchanged" if state.get("verify_pass") else "needs_review"
-        artifacts.update(_write_guide(state, status, rows))
-        return {"artifacts": artifacts, "issues": rows, "status": status}
+        guide_files, guide = _write_guide(state, status, rows)
+        artifacts.update(guide_files)
+        return {"artifacts": artifacts, "issues": rows, "status": status, "guide": guide, "decisions": binding_decisions(artifacts)}
     classified = not any(row["kind"] in {"classification_failed", "sibling_slot_mismatch"} for row in rows)  # a person decides first
     confirmed = bool(state.get("confirmed_hash")) and state.get("verify_pass") and state.get("confirmed_ok") and classified
     status = "confirmed" if confirmed else "needs_review"
-    artifacts.update(_write_guide(state, status, rows))
+    guide_files, guide = _write_guide(state, status, rows)
+    artifacts.update(guide_files)
     if confirmed:
         memo = _memo(state)
         history.save_last(
@@ -867,7 +869,7 @@ def handoff(state: PipelineState) -> dict:
                 "workbook_sha256": state.get("workbook_sha256") or "",
             },
         )
-    return {"artifacts": artifacts, "issues": rows, "status": status}
+    return {"artifacts": artifacts, "issues": rows, "status": status, "guide": guide, "decisions": binding_decisions(artifacts)}
 
 
 def failure_files(state: dict) -> dict:
@@ -881,14 +883,18 @@ def failure_files(state: dict) -> dict:
     state = dict(state, run_dir=str(run_dir))
     rows = list(state.get("issues") or [])
     artifacts = dict(state.get("artifacts") or {})
+    update: dict = {}
     try:
         out = run_dir / "ingest_issues.json"
         digest = _write_json(out, {"issues": rows, "kind": "ingest_issues", "schema_version": "1"})
         artifacts["ingest_issues"] = {"path": str(out), "sha256": digest}
-        artifacts.update(_write_guide(state, "failed", rows))
+        guide_files, guide = _write_guide(state, "failed", rows)
+        artifacts.update(guide_files)
+        update["guide"] = guide
     except NodeStop:
         pass  # the original failure stays the answer; the files are a convenience
-    return {"run_dir": str(run_dir), "artifacts": artifacts}
+    update["decisions"] = binding_decisions(artifacts)
+    return {"run_dir": str(run_dir), "artifacts": artifacts, **update}
 
 
 def _guide_items(state: PipelineState) -> list[dict]:
@@ -902,8 +908,74 @@ def _guide_items(state: PipelineState) -> list[dict]:
     return []
 
 
-def _write_guide(state: PipelineState, status: str, rows: list[dict]) -> dict:
-    """Operator guide (D88): tenant data in the run folder; JSON for the platform, HTML as a preview."""
+def compact_guide(guide: dict) -> dict:
+    """The part of the operator guide the job row carries (ingest_jobs.summary.guide), so the intake panel shows the
+    same headline and next steps for a hosted (Postgres) run as for a local run folder. Tenant data like the guide file
+    itself (the guild's own tab names in `fix_prompt`), never cell values or member names. Sizes are capped."""
+    issues = []
+    for row in (guide.get("issues") or [])[:50]:
+        issues.append({
+            "kind": str(row.get("kind") or ""),
+            "tab_index": row.get("tab_index") if isinstance(row.get("tab_index"), int) else None,
+            "tab_name": str(row.get("tab_name") or "")[:100] or None,
+            "label": str(row.get("label") or "")[:20],
+            "fix_prompt": str(row.get("fix_prompt") or "")[:400],
+        })
+    tabs = []
+    for section in guide.get("bundles") or []:
+        for tab in section.get("tabs") or []:
+            if isinstance(tab.get("tab_index"), int) and len(tabs) < 200:
+                tabs.append({"tab_index": tab["tab_index"], "area": str(section.get("area") or "")[:20],
+                             "screens": [str(screen)[:60] for screen in (tab.get("screens") or [])[:5]]})
+    return {
+        "status": str(guide.get("status") or ""),
+        "headline": str(guide.get("headline") or "")[:200],
+        "next_steps": [str(step)[:200] for step in (guide.get("next_steps") or [])[:10]],
+        "issues": issues,
+        "tabs": tabs,  # where each tab went (area, GuildOps screens), so an item can open that screen
+    }
+
+
+def _decision_counts(items: list[dict]) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for item in items:
+        key = str(item.get("decision") or "unresolved")
+        counts[key] = counts.get(key, 0) + 1
+    return dict(sorted(counts.items()))
+
+
+def _read_items(artifacts: dict, name: str, field: str) -> list[dict] | None:
+    entry = artifacts.get(name) or {}
+    path = Path(entry.get("path") or "")
+    if not entry.get("path") or not path.is_file():
+        return None
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    rows = doc.get(field) if isinstance(doc, dict) else None
+    return [row for row in rows if isinstance(row, dict)] if isinstance(rows, list) else None
+
+
+def binding_decisions(artifacts: dict) -> dict:
+    """Where each classification decision stands, so the three files are read in order and not as a conflict:
+    `service_binding.json` is the rules/model proposal written by `structure` (before review); `review.json` lists the
+    changes the agent review made to it (`human_packet`); the confirmed binding (`implement`) is the proposal with those
+    changes applied, and only it reaches the guild. Counts only."""
+    proposed = _read_items(artifacts, "service_binding", "items")
+    changes = _read_items(artifacts, "review", "changes")
+    confirmed = _read_items(artifacts, "confirmed_binding", "items")
+    return {
+        "proposed": _decision_counts(proposed) if proposed is not None else None,
+        "review_changes": len(changes) if changes is not None else None,
+        "review_decisions": _decision_counts(changes) if changes is not None else None,
+        "confirmed": _decision_counts(confirmed) if confirmed is not None else None,
+    }
+
+
+def _write_guide(state: PipelineState, status: str, rows: list[dict]) -> tuple[dict, dict]:
+    """Operator guide (D88): tenant data in the run folder; JSON for the platform, HTML as a preview.
+    Returns (artifact entries, compact guide for the job row)."""
     from pipeline import guide as guide_mod
 
     memo = _memo(state)
@@ -934,26 +1006,35 @@ def _write_guide(state: PipelineState, status: str, rows: list[dict]) -> dict:
     return {
         "operator_guide": {"path": str(json_path), "sha256": digest},
         "operator_guide_html": {"path": str(html_path), "sha256": sha256_file(html_path)},
-    }
+    }, compact_guide(guide)
 
 
 def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _calls(cost) -> int:
+    try:
+        return int((cost or {}).get("calls") or 0)
+    except (TypeError, ValueError, AttributeError):
+        return 0
+
+
 def timed(name: str, fn):
-    """Wrap a node: time it, turn NodeStop into a failed state, never swallow it."""
+    """Wrap a node: time it, count the model calls it made (the change in the running `cost.calls`), turn NodeStop
+    into a failed state, never swallow it."""
 
     def run(state: PipelineState) -> dict:
         started = time.monotonic()
         log = list(state.get("node_log") or [])
         if state.get("reupload") == "unchanged" and name in SKIP_WHEN_UNCHANGED:
-            log.append({"node": name, "ok": True, "seconds": 0.0, "skipped": True})
+            log.append({"node": name, "ok": True, "seconds": 0.0, "skipped": True, "model_calls": 0})
             return {"node_log": log}
+        before = _calls(state.get("cost"))
         try:
             update = fn(state) or {}
         except NodeStop as exc:
-            log.append({"node": name, "ok": False, "seconds": round(time.monotonic() - started, 2)})
+            log.append({"node": name, "ok": False, "seconds": round(time.monotonic() - started, 2), "model_calls": 0})
             rows = list(state.get("issues") or [])
             rows.append(issue_mod.make_issue(exc.kind, name, code=exc.code[:80]))
             return {
@@ -963,7 +1044,8 @@ def timed(name: str, fn):
                 "issues": rows,
                 "node_log": log,
             }
-        log.append({"node": name, "ok": True, "seconds": round(time.monotonic() - started, 2)})
+        calls = max(_calls(update["cost"]) - before, 0) if "cost" in update else 0
+        log.append({"node": name, "ok": True, "seconds": round(time.monotonic() - started, 2), "model_calls": calls})
         update["node_log"] = log
         return update
 
