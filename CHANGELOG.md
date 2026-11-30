@@ -1,5 +1,16 @@
 # GuildOps changelog
 
+## 2026-11-30 — 작은 화면 마무리: 추첨 검증 칸, 분배 날짜, fixture 원장 숫자, 비교 시드, 반려 되돌리기 시험 (브랜치 claude/small-ui-b68d73)
+
+- 감독 세션 요청(`NEXT.md` 작은 남은 일). 코드는 `product/face`와 시험뿐이다. SQL·계약·`VERSION`은 그대로다(새 마이그레이션 없음: 읽기 모델 `face_read`·`auction_live`가 이미 닫힌 경매에만 시드를 주고, 해시는 얼굴 층에서 닫힌 경매에만 싣는다).
+- **끝난 경매의 추첨 검증 칸.** 마감된 경매 카드에 경매 번호·시드 해시·시드·해시 일치 확인, 추첨이 있었으면 "직접 다시 계산해요"(후보를 캐릭터 번호 순으로 줄 세워 SHA-256 앞 8자리 mod 후보 수)와 이 경매의 후보 수·순번을 보인다. `drawVerification`(`lib/bids/draw-record.js`)이 계산하고, 기록된 낙찰자를 재현하지 못하면 재현했다고 말하지 않는다. 마감 전에는 시드도 해시도 화면 데이터(`listAuctions`의 두 백엔드)·HTML·`/auctions/<id>/live`(`seed_hash: null`) 어디에도 없다(전엔 해시가 열린 경매 데이터에 실려 있었지만 화면은 닫힌 경매에서만 썼다). fixture 봉인 경매의 해시가 시드와 맞지 않던 것을 맞췄다. 로컬 Postgres에서 SQL `close_auction`이 고른 낙찰자를 화면의 순번이 그대로 재현했다.
+- **분배 결과의 날짜 칸.** Postgres `export_rows`는 이미 날짜를 줬고, fixture는 비워 두었다(구성원 "내 분배 결과" 표의 날짜 칸이 빈칸). fixture 분배 줄은 이벤트 날짜 또는 원장 줄 날짜, 원장 줄은 자기 날짜를 갖는다. **카드 여백**은 2026-11-28 `8d2aab1`(분배 비율 카드 가장자리 여백)로 이미 되어 있었고, 375px·1440px에서 분배 비율·은행·입찰 카드를 다시 보았다(가로 넘침 없음, 고칠 곳 없음).
+- **fixture 화면의 돈 숫자를 원장에서 읽는다.** 내 은행(원장 잔액), 기간 내 몫(기간 안 `credit`), 길드 보유금(구성원 잔액 합), 길드 잔여, 기간 확정 분배(기간 안 `credit` 합). 승인해 반영한 분배와 출금이 숫자를 움직인다(QA 3번의 120 대 333 불일치와 반영 뒤 안 바뀌던 것). 홈 줄(`HISTORY`)·정산 내역 줄(`SPLITS`)은 그대로다. 바뀐 숫자: 내 은행 120 → 333(원장 300 + 33), 기간 내 몫 33 → 333(7일·1달), 1일은 33, 길드 보유금 120 → 533, 기간 확정 분배 33 → 533(7일·1달), 1일 33, 잔여 0 그대로, 진행 중 입찰 1 그대로. 홈 줄 "일 침공 +33"이 원장에도 있도록 fixture 시드에 합성 반영 분배 하나(`run-seed-display`, 33, 2026-11-23)를 더했다. 기준선 시험 다섯(`test_member_home_has_status_and_no_forms`, `test_period_switch_keeps_posted_chip_and_filters_rows`, `test_ui_home_missing_value_not_zero_and_no_draft`, `test_ui_home_groups_bundle_metric_and_list`, `test_ui_bank_pending_amount_not_in_member_response`)의 기대값을 고쳤다. 서버 하나를 공유하는 시험이 앞선 시험의 반영에 따라 숫자가 달라져서, 이 다섯은 정확한 값 대신 관계(홈 은행 = 개인 은행 탭 잔액, 1일 ≤ 7일 = 1달, 시드 하한)로 바꿨고 정확한 시드 값은 새 저장소(`face-read.test.mjs`)에 고정했다.
+- **얼굴 Postgres·fixture 비교.** 합성 시드를 저장소에 올리고(`examples/db/parity/seed.sql`) 봉인 모양·마감 경매와 시작 잔액 요청을 더했다. 로컬 scratch Postgres(001–037 적용)에서 다섯 화면이 줄 단위로 같다(125·87·99·59·72줄). 비교 스크립트 `examples/db/parity/compare.mjs`. 기록 `goals/streams/face-parity-fixture-postgres-2026-11-28.md` 끝 절.
+- **반려 → 계산 되돌리기 시험.** `postgres-reject-calc.test.mjs`(오프라인 3): 계산 초안 반려는 저장된 토큰을 작업 서버 `/records/restore`로 보내고, 되돌리기가 거절·서버 꺼짐·미설정이면 반려 트랜잭션이 롤백된다. 실사 시험 한 개(`postgres-calc.live.test.mjs`): 진짜 Postgres에서 되돌리기가 실패하면 초안이 `draft`로 남고, 성공하면 `rejected`가 되고 토큰이 간다.
+- 시험: `cd product/face && npm test` 305개(300 통과·5 건너뜀), `npm run build` 통과, Python 얼굴 시험(`test_next_face`와 그 상속 모듈)과 실사 시험(로컬 Postgres) 확인.
+- 찾았지만 고치지 않음: `next dev`에서 `face_read` 검증이 500(`validate.js`의 `fileURLToPath(new URL)`), 실사 시험 앞의 둘은 작업 서버 없이는 실패(엔진 이전 경로).
+
 ## 2026-11-30 — 문서 점검: 다음 손·상태 다시 쓰기, 끝난 플랜 보관, CI 브랜치 목록 (감독 세션)
 
 - min 지시: 기록·갱신해야 할 문서를 검토하고 빠진 일을 찾아 `NEXT.md` 등을 갱신한다.

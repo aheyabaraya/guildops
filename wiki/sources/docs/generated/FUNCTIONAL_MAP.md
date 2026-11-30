@@ -90,7 +90,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (395개 이름)
+## 테스트 목록 (406개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -319,6 +319,15 @@
 
 </details>
 
+<details><summary><code>product/face/lib/bids/draw-record.test.mjs</code> · 4</summary>
+
+- an open auction never carries its seed or hash into the screen data, live payload or draw record
+- the Postgres read keeps seed and hash back until closed_at is set
+- a tied close publishes the seed and a recomputation that reproduces the recorded winner
+- a draw record whose seed does not match its hash, or does not reproduce the winner, is not vouched for
+
+</details>
+
 <details><summary><code>product/face/lib/bids/rules.test.mjs</code> · 0</summary>
 
 
@@ -345,7 +354,7 @@
 
 </details>
 
-<details><summary><code>product/face/lib/data/bank-fixture.test.mjs</code> · 6</summary>
+<details><summary><code>product/face/lib/data/bank-fixture.test.mjs</code> · 7</summary>
 
 - a member can only request from their own character and within balance
 - open requests reserve the balance
@@ -353,6 +362,7 @@
 - confirmation is by an approver who did not process it
 - rejection needs a reason and leaves the ledger untouched
 - opening balances: proposer cannot approve, one batch per guild
+- member split results and ledger rows each carry a date, never blank
 
 </details>
 
@@ -362,7 +372,7 @@
 
 </details>
 
-<details><summary><code>product/face/lib/data/face-read.test.mjs</code> · 8</summary>
+<details><summary><code>product/face/lib/data/face-read.test.mjs</code> · 10</summary>
 
 - fixture faceRead payloads for every area/tab match the contract
 - member payload has no settlement_lines, draft fields, or non-posted amounts
@@ -372,6 +382,8 @@
 - Server-Timing formatter prints db duration and statement count
 - D84: raids rows, split rows, and pending runs carry content_kind
 - D84: a raids row without content_kind fails the contract
+- fixture money figures are read from the ledger and move when a run is posted
+- a withdrawal lowers the balance chip but not the posted share
 
 </details>
 
@@ -403,11 +415,20 @@
 
 </details>
 
-<details><summary><code>product/face/lib/data/postgres-calc.live.test.mjs</code> · 3</summary>
+<details><summary><code>product/face/lib/data/postgres-calc.live.test.mjs</code> · 4</summary>
 
 - a calc draft from the Postgres path has the present members as lines and nobody else
 - a roster change the engine cannot take is refused; the Postgres draft and its lines stay as they were
 - the Postgres reject follows the rules: approver only, a reason, and a draft only
+- the Postgres reject of a calc draft runs the calc undo: the restore goes out, and a failed undo rolls the reject back
+
+</details>
+
+<details><summary><code>product/face/lib/data/postgres-reject-calc.test.mjs</code> · 3</summary>
+
+- rejecting a calc draft puts its record back through the engine with the stored restore token
+- a draft that was not made by the calc is rejected without touching the engine
+- when the engine cannot put the record back, nothing is rejected: the whole transaction rolls back
 
 </details>
 

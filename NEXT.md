@@ -42,11 +42,11 @@
 
 ## 작은 남은 일
 
-- 끝난 경매의 추첨 시드 해시를 화면에 보이지 않는다(동률 공개 추첨의 검증 근거, 감독 세션 요청). 분배 결과의 날짜 칸, 카드 여백 요청도 확인하지 않았다.
 - 세션 없는 시트 넣기 POST가 401이 아니라 400이다.
-- 구성원 화면 fixture(`lib/data/face-read-fixture.js`)가 원장을 읽지 않아 숫자가 고정이다. 맞추면 기준선 시험 4개 기대값도 바꾼다.
-- 얼굴 Postgres와 fixture 비교의 남은 차이: 봉인·마감 경매와 시작 잔액 요청을 scratch 시드에 넣기(`goals/streams/face-parity-fixture-postgres-2026-11-28.md`).
-- 반려 실사 시험이 계산 되돌리기 경로를 아직 돌리지 않았다(SQL 시험은 토큰 반환까지).
+- `next dev`로 화면을 열면 `face_read` 계약 검증(`lib/data/validate.js`)이 `fileURLToPath(new URL(...))`에서 500이다(웹팩이 URL을 객체로 바꿈). `GUILDOPS_FACE_VALIDATE=0`으로 우회한다. 운영(`next start`)은 검증이 꺼져 있어 영향 없다.
+- 입찰 화면의 규칙 거절 화면, 전투력·클래스 우선 경매, 구성원 세션은 얼굴 Postgres·fixture 비교 시드에 아직 없다(`goals/streams/face-parity-fixture-postgres-2026-11-28.md` 끝 절).
+- 옛 실사 시험 둘(`postgres-calc.live.test.mjs`의 처음 두 개)은 엔진 이전 전의 `record_calc make-demo` 경로를 쓰고 작업 서버 없이는 실패한다. 작업 서버(가짜 fetch)로 바꾸거나 지운다.
+- 구성원 화면 fixture의 정산 내역·홈 줄(`HISTORY`·`SPLITS`·`BANK_LINES`)은 아직 고정 줄이다. 숫자(내 은행·몫·보유금·잔여·기간 확정 분배)만 원장을 읽는다. 이번 세션에 반영한 분배는 숫자를 움직이지만 줄로는 나오지 않는다.
 - 히트2 명단 탭이 새 모델 호출에서 가끔 원본 보기로 간다(2번 중 1번, `wiki/findings.md`).
 - UI-11 반응형·회귀, UI-12 인계(`goals/ui-redesign-master.md`).
 
