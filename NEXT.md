@@ -14,8 +14,8 @@
 
 순서대로 한다. 앞 단계가 끝나야 뒤 단계의 확인이 된다.
 
-1. **min: 작업 서버 배포.** `product/bin/guildops-modal checklist`의 다섯 단계: Modal 로그인 → Secret `guildops-ax-agent`에 `GUILDOPS_JOB_TOKEN`·`GUILDOPS_JOB_DB_DSN`·`ANTHROPIC_API_KEY` 값 넣기 → `product/bin/guildops-modal deploy` → `curl <주소>/health`가 `{"ok":true}` → Vercel에 `GUILDOPS_JOB_URL`·`GUILDOPS_JOB_TOKEN`을 넣고 다시 배포. 쓰지 않을 때는 꺼져 있고(최소 0개) 요청이 오면 켜진다. 처음 배포에서만 확인되는 것: 이미지 빌드(Python 3.14, 거절하면 `modal_app.py`의 `PYTHON_VERSION`), 지역 이름 `ap-southeast`, `modal.concurrent` 데코레이터 순서.
-2. **min: Supabase 링크 옮기기.** 저장소 맨 위에 남은 링크 상태(`.temp`)를 `product/db/supabase/.temp`로 옮긴다. 그래야 `product/bin/guildops-v07-apply`와 `product/bin/guildops-wire-db`가 돈다.
+1. **min: 작업 서버 비밀 연결.** 자기 터미널에서 `product/bin/guildops-wire-worker`를 한 번 돌린다(링크는 이미 `product/db/supabase/.temp`). 데이터베이스 로그인 역할 `guildops_worker_login`(새 비밀번호, `guildops_worker` 권한만 상속, 표 접근 없음)을 만들고, Modal Secret `guildops-ax-agent`에 `GUILDOPS_JOB_TOKEN`·`GUILDOPS_JOB_DB_DSN`·`ANTHROPIC_API_KEY`를, Vercel에 같은 `GUILDOPS_JOB_TOKEN`을 넣는다. API 키만 숨김 입력으로 묻고 값은 아무것도 출력하지 않는다. 다시 돌리면 비밀번호와 토큰이 세 곳에서 같이 바뀐다. 원격에서 처음 도는 것이라 확인되지 않은 것: `supabase db query --linked`가 `guildops_worker` 부여 권한을 가졌는지(웹용 `guildops-wire-db`와 같은 방식), 풀러 6543에서 `sslmode=require` 접속.
+2. **min: 작업 서버 배포.** `product/bin/guildops-modal deploy` → `curl <주소>/health`가 `{"ok":true}` → 1번에서 `--job-url`을 주지 않았으면 Vercel에 `GUILDOPS_JOB_URL`(비밀 아님)을 넣고 다시 배포(`product/bin/guildops-modal checklist`). 쓰지 않을 때는 꺼져 있고(최소 0개) 요청이 오면 켜진다. 처음 배포에서만 확인되는 것: 이미지 빌드(Python 3.14, 거절하면 `modal_app.py`의 `PYTHON_VERSION`), 지역 이름 `ap-southeast`, `modal.concurrent` 데코레이터 순서.
 3. **웹 업로드 연결(코드, 플랜부터).** `goals/plans/`에 플랜을 쓰고 구현한다. 들어갈 것:
    - 총무가 웹에서 올린 `.xlsx`를 `ingest_files`에 저장하고 `ingest_jobs`에 작업을 쌓는다(`workbook_ref`는 `ingest_files:<id>`, 030). 총무·승인자만, 같은 출처, 크기 한도.
    - 작업을 쌓은 뒤 작업 서버를 한 번 불러 깨운다. 대기열 행만으로는 꺼진 컨테이너가 깨어나지 않는다. 부르기가 실패해도 작업은 대기로 남고 다음 깨우기에서 처리된다.
@@ -85,7 +85,7 @@ python3 check/check_mapping_proposal.py
 | Supabase | 조직 `guildops`, 프로젝트 `ax-guildops`. `public` 표 26개. v0.7 스키마 `guildops_v07` 표 54개·함수 87개, `001`–`037` 적용(2026-11-29, 로컬 적용본과 같음, RLS 없는 표 0개). `serve --remote`가 `public`을 읽고 쓴다. | 링크 상태를 `product/db/supabase/.temp`로 옮긴다(min). Discord 멤버십 RLS는 백로그. 토큰은 저장소와 채팅에 붙이지 않는다. |
 | Discord | 연결하지 않았다. | 백로그. 로그인과 봇은 사람 승인 뒤에 별도 플랜으로 연다. |
 | Vercel | 프로젝트 `guildops`(root `product/face`, `sin1`). 운영 주소는 내렸고 미리보기만. | 환경변수 `GUILDOPS_DATABASE_URL`(wire 스크립트), `GUILDOPS_SCREENSHOT_BACKEND=off`, `GUILDOPS_FACE_LIVE=0`. 작업 서버 배포 뒤 `GUILDOPS_JOB_URL`·`GUILDOPS_JOB_TOKEN`. 사진 정리 크론을 쓰면 `CRON_SECRET`과 `vercel.json`의 `crons`(min 확정 뒤). |
-| Modal | 계정·CLI 없음(이 기계). 설정과 진입점은 저장소에 있다. | min: `product/bin/guildops-modal checklist`. Secret `guildops-ax-agent`(키 세 개)는 min이 넣는다. |
+| Modal | CLI 1.6.4 설치·로그인(min, 2026-11-30). 설정과 진입점은 저장소에 있다. | min: `product/bin/guildops-modal checklist`. Secret `guildops-ax-agent`(키 세 개)는 `product/bin/guildops-wire-worker`가 넣는다. |
 
 ## 아직 하지 않는 일
 

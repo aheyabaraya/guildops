@@ -1,0 +1,183 @@
+#!/usr/bin/env bash
+# Wire the ax-agent work server (Modal, D90) to ax-guildops without ever printing a secret.
+#
+# A person runs this once in their own terminal, from anywhere in the repo:
+#   product/bin/guildops-wire-worker [--job-url https://<workspace>--guildops-ax-agent-serve.modal.run]
+#
+# 1. Refuses unless the linked Supabase project is ax-guildops; reads the pooler host from the link folder.
+# 2. Creates or updates the login role guildops_worker_login with a fresh random password. It is a member of
+#    guildops_worker (030: execute on the ingest_* functions, no table access) and INHERITs those rights, so the
+#    job store needs no role switch through the transaction pooler (6543). The SQL refuses if the login role
+#    ends up with any other role or with table access to ingest_files.
+# 3. Builds the pooler DSN, makes a random job token, and asks for the Anthropic API key (hidden; empty aborts).
+# 4. Writes the Modal secret guildops-ax-agent (GUILDOPS_JOB_TOKEN, GUILDOPS_JOB_DB_DSN, ANTHROPIC_API_KEY)
+#    from a mode-600 temp file that is removed on any exit.
+# 5. Writes GUILDOPS_JOB_TOKEN to Vercel (GUILDOPS_WIRE_TARGETS, default "preview production"), value on stdin.
+#    --job-url also sets GUILDOPS_JOB_URL (not secret).
+#
+# Prints key names and OK/failed only. CLI errors are shown with every generated or typed value replaced by
+# [hidden]. Re-running rotates the password and the token in the database, Modal and Vercel together.
+# After it: product/bin/guildops-modal deploy, then redeploy the Vercel project so both read the new values.
+set -euo pipefail
+umask 077
+
+ROOT=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd)
+WORKDIR=${GUILDOPS_WIRE_WORKDIR:-"$ROOT/product/db"}   # the supabase --workdir; the link lives in $WORKDIR/supabase/.temp
+REF_FILE="$WORKDIR/supabase/.temp/project-ref"
+POOLER_FILE="$WORKDIR/supabase/.temp/pooler-url"
+ALLOWED_REF="hexctebqzssokukdgirt"   # ax-guildops (same guard as guildops-wire-db)
+WORKER_ROLE="guildops_worker"
+LOGIN_ROLE="guildops_worker_login"
+SECRET_NAME="guildops-ax-agent"     # ax-agent/jobserver/modal_app.py SECRET_NAME
+
+fail() { echo "$*" >&2; exit 1; }
+
+JOB_URL=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --job-url) [ $# -ge 2 ] || fail "--job-url needs a URL"; JOB_URL=$2; shift 2 ;;
+    --job-url=*) JOB_URL=${1#--job-url=}; shift ;;
+    -h|--help) sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) fail "usage: $0 [--job-url https://...]" ;;
+  esac
+done
+if [ -n "$JOB_URL" ] && ! [[ $JOB_URL =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._~/-]*)?$ ]]; then
+  fail "--job-url must be a plain https:// URL"
+fi
+
+TARGETS=${GUILDOPS_WIRE_TARGETS:-"preview production"}
+for TARGET in $TARGETS; do
+  case "$TARGET" in development|preview|production) ;; *) fail "unknown Vercel target: $TARGET" ;; esac
+done
+
+# 1. the linked project must be ax-guildops
+[ -f "$REF_FILE" ] || fail "supabase is not linked here"
+REF=$(cat "$REF_FILE")
+[ "$REF" = "$ALLOWED_REF" ] || fail "linked project is not ax-guildops"
+[ -f "$POOLER_FILE" ] || fail "pooler-url missing; run: supabase link --workdir product/db --project-ref $ALLOWED_REF"
+HOST=$(sed -E 's#^[a-z]+://[^@]*@([^:/]+).*#\1#' "$POOLER_FILE")
+[[ $HOST =~ ^[A-Za-z0-9.-]+$ ]] || fail "could not read pooler host"
+
+for TOOL in supabase modal vercel openssl; do
+  command -v "$TOOL" >/dev/null 2>&1 || fail "$TOOL is not installed; nothing changed"
+done
+
+# 3a. the API key, hidden; asked before anything changes
+KEY=""
+printf 'ANTHROPIC_API_KEY (input hidden): ' >&2
+IFS= read -rs KEY || true
+printf '\n' >&2
+KEY=${KEY#"${KEY%%[![:space:]]*}"}; KEY=${KEY%"${KEY##*[![:space:]]}"}   # a paste may carry spaces
+[ -n "$KEY" ] || fail "ANTHROPIC_API_KEY is empty; nothing changed"
+[[ $KEY =~ ^[A-Za-z0-9_-]+$ ]] || { KEY=""; fail "ANTHROPIC_API_KEY has unexpected characters; nothing changed"; }
+
+PASS=$(openssl rand -hex 24)
+TOKEN=$(openssl rand -hex 32)
+DSN="postgresql://$LOGIN_ROLE.$REF:$PASS@$HOST:6543/postgres?sslmode=require"
+
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/guildops-wire-worker.XXXXXX")
+chmod 700 "$WORK"
+cleanup() { rm -rf "$WORK"; }
+trap cleanup EXIT
+trap 'exit 130' INT TERM HUP
+
+# CLI error text with every value we hold replaced (values reach awk through its environment, not its arguments).
+redact() {
+  GW_V1="$DSN" GW_V2="$PASS" GW_V3="$TOKEN" GW_V4="$KEY" awk '
+    BEGIN { n = split("GW_V1 GW_V2 GW_V3 GW_V4", names, " ") }
+    {
+      line = $0
+      for (i = 1; i <= n; i++) {
+        v = ENVIRON[names[i]]
+        if (v == "") continue
+        out = ""
+        while ((p = index(line, v)) > 0) { out = out substr(line, 1, p - 1) "[hidden]"; line = substr(line, p + length(v)) }
+        line = out line
+      }
+      print line
+    }' | head -n 20 >&2
+}
+# Run a CLI with its stdout dropped; on failure show its stderr redacted.
+quiet() {
+  local err
+  if err=$("$@" 2>&1 >/dev/null); then return 0; fi
+  printf '%s\n' "$err" | redact
+  return 1
+}
+
+# 2. the login role (password rotated on every run)
+cat > "$WORK/role.sql" <<EOSQL
+do \$\$
+begin
+  if not exists (select 1 from pg_roles where rolname = '$WORKER_ROLE') then
+    raise exception 'role $WORKER_ROLE is missing: apply guildops_v07 030 first';
+  end if;
+  if not exists (select 1 from pg_roles where rolname = '$LOGIN_ROLE') then
+    create role $LOGIN_ROLE login inherit password '$PASS';
+  else
+    alter role $LOGIN_ROLE login inherit password '$PASS';
+  end if;
+end
+\$\$;
+grant $WORKER_ROLE to $LOGIN_ROLE;
+alter role $LOGIN_ROLE reset all;
+do \$\$
+begin
+  if not pg_has_role('$LOGIN_ROLE', '$WORKER_ROLE', 'USAGE') then
+    raise exception '$LOGIN_ROLE does not inherit $WORKER_ROLE';
+  end if;
+  if exists (select 1 from pg_auth_members m join pg_roles r on r.oid = m.roleid
+             where m.member = (select oid from pg_roles where rolname = '$LOGIN_ROLE') and r.rolname <> '$WORKER_ROLE') then
+    raise exception '$LOGIN_ROLE is a member of another role';
+  end if;
+  if has_table_privilege('$LOGIN_ROLE', 'guildops_v07.ingest_files', 'select')
+     or has_table_privilege('$LOGIN_ROLE', 'guildops_v07.ingest_jobs', 'select') then
+    raise exception '$LOGIN_ROLE has table access';
+  end if;
+end
+\$\$;
+EOSQL
+if ! quiet supabase db query --linked --agent=yes --workdir "$WORKDIR" --file "$WORK/role.sql"; then
+  fail "database role $LOGIN_ROLE: failed (nothing else changed)"
+fi
+rm -f "$WORK/role.sql"
+echo "database role $LOGIN_ROLE: OK (new password, not shown)"
+
+# 4. the Modal secret, all three keys at once
+printf '{"GUILDOPS_JOB_TOKEN": "%s", "GUILDOPS_JOB_DB_DSN": "%s", "ANTHROPIC_API_KEY": "%s"}\n' "$TOKEN" "$DSN" "$KEY" > "$WORK/secret.json"
+if ! quiet modal secret create "$SECRET_NAME" --from-json "$WORK/secret.json" --force; then
+  fail "Modal secret $SECRET_NAME: failed. The database password already changed: run this script again."
+fi
+rm -f "$WORK/secret.json"
+echo "Modal secret $SECRET_NAME: GUILDOPS_JOB_TOKEN GUILDOPS_JOB_DB_DSN ANTHROPIC_API_KEY OK"
+
+# 5. Vercel (root product/face): the same token, and the URL when given
+cd "$ROOT/product/face"
+vercel_set() {   # name target; the value comes on stdin
+  vercel env rm "$1" "$2" --yes </dev/null >/dev/null 2>&1 || true   # stdin kept for `env add`
+  if [ "$2" = "preview" ]; then
+    quiet vercel env add "$1" preview "" --yes   # "" = all preview branches; without it the CLI asks which branch
+  else
+    quiet vercel env add "$1" "$2"
+  fi
+}
+STATUS=0
+for TARGET in $TARGETS; do
+  if printf '%s' "$TOKEN" | vercel_set GUILDOPS_JOB_TOKEN "$TARGET"; then
+    echo "Vercel GUILDOPS_JOB_TOKEN ($TARGET): OK"
+  else
+    echo "Vercel GUILDOPS_JOB_TOKEN ($TARGET): failed" >&2; STATUS=1
+  fi
+  if [ -n "$JOB_URL" ]; then
+    if printf '%s' "$JOB_URL" | vercel_set GUILDOPS_JOB_URL "$TARGET"; then
+      echo "Vercel GUILDOPS_JOB_URL ($TARGET): OK"
+    else
+      echo "Vercel GUILDOPS_JOB_URL ($TARGET): failed" >&2; STATUS=1
+    fi
+  fi
+done
+unset PASS TOKEN KEY DSN
+if [ "$STATUS" -ne 0 ]; then
+  fail "Vercel failed: Modal already holds the new token; run this script again."
+fi
+echo "Values not shown. Next: product/bin/guildops-modal deploy, then redeploy the Vercel project."
