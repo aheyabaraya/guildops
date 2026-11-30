@@ -1,4 +1,4 @@
-import { combatText } from "./display.js";
+import { combatText, formatMeasuredAt } from "./display.js";
 
 const ROSTER_FIELDS = ["character_id", "name", "class", "role", "power", "attend_n", "attend_of"];
 
@@ -53,10 +53,8 @@ export function classDisplay(row) {
 export function powerDisplay(row) {
   const text = combatText({ value: row?.power });
   if (text === "아직 연결 전") return text;
-  if (typeof row?.measured_at === "string" && row.measured_at.trim()) {
-    return `${text} · ${row.measured_at}`;
-  }
-  return text;
+  const when = formatMeasuredAt(row?.measured_at);
+  return when ? `${text} · ${when}` : text;
 }
 
 export function attendDisplay(row) {

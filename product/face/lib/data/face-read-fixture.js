@@ -246,7 +246,8 @@ function buildHome(store, { guildId, characterId, period }) {
     },
     combat: {
       value: snap ? Number(snap.value) : null,
-      measured_at: snap?.measuredAt ? String(snap.measuredAt).slice(0, 10) : null,
+      // The real SQL (017/046) returns the full timestamp; keep it so the screens' time formatting is exercised here too.
+      measured_at: snap?.measuredAt ? String(snap.measuredAt) : null,
     },
     raids,
     items,

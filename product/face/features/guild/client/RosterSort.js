@@ -15,6 +15,7 @@ import {
   powerDisplay,
   sortRosterRows,
 } from "../../../lib/roster-filter";
+import { formatMeasuredAt } from "../../../lib/display";
 
 function AttendCell({ row }) {
   const text = attendDisplay(row);
@@ -66,7 +67,7 @@ function RosterDetail({ row }) {
       </div>
       <div>
         <dt>측정 이력</dt>
-        <dd>{row.measured_at || "아직 연결 전"}</dd>
+        <dd>{formatMeasuredAt(row.measured_at) || "아직 연결 전"}</dd>
       </div>
     </dl>
   );

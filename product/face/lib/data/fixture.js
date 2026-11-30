@@ -308,6 +308,17 @@ function runRosterStatus(state, run) {
 
 export function createFixtureStore() {
   const state = seedState();
+  // GUILDOPS_FACE_SYNTH_JOB=2 (screens of the six small UI items): the sheet's 장비 점수 as the power, with the full
+  // timestamp the real SQL returns. Synthetic values only.
+  if (process.env.GUILDOPS_FACE_SYNTH_JOB === "2") {
+    ["c-alpha", "c-bravo", "c-charlie"].forEach((characterId, index) => {
+      state.powerSnapshots.push({
+        id: index + 1, guildId: "g-zeus", characterId, value: (index + 1) * 1000, source: "sheet", confirmedBy: null,
+        measuredAt: "2026-11-30T09:45:26.666563+00:00", sheetTab: "길드원", sheetCell: `C${index + 2}`, sheetColumn: "장비 점수",
+      });
+      state.powers[characterId] = (index + 1) * 1000;
+    });
+  }
   let inviteSeq = 1;
   function bump() {
     state.version = (Number(state.version) || 1) + 1;
