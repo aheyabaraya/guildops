@@ -46,3 +46,9 @@ test("game resets stay null until confirmed", () => {
   for (const game of ["zeus", "lordsnine", "hit2"]) assert.equal(weeklyResetFor(game), null);
   assert.equal(Object.keys(WEEKLY_RESET).length, 3);
 });
+
+test("the unverified-reset note says plainly what is unknown and what is assumed", async () => {
+  const { WEEK_UNVERIFIED_NOTE } = await import("./week.js");
+  assert.match(WEEK_UNVERIFIED_NOTE, /주간 초기화 시각을 아직 확인하지 못했어요/);
+  assert.match(WEEK_UNVERIFIED_NOTE, /월요일 00:00\(한국 시간\)으로 가정/);
+});
