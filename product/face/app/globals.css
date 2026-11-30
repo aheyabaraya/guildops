@@ -682,14 +682,6 @@ h2 { font-size: 13px; margin: 0; font-weight: 650; }
   overflow-x: auto;
 }
 
-/* 폰 폭: 탭이 가로로 넘쳐 반쯤 잘리지 않게 줄을 바꿔 모두 보여 준다 (QA 2026-11-30: 은행관리 "검산"). */
-@media (max-width: 760px) {
-  .tabs {
-    flex-wrap: wrap;
-    overflow-x: visible;
-  }
-}
-
 .tabs a,
 .tabs button {
   display: inline-flex;
@@ -1681,18 +1673,6 @@ textarea {
   margin: 0;
   padding: 4px 14px 14px;
 }
-/* 375px: 초안 제목 줄이 버튼·반려 칸에 눌려 0 너비가 되지 않게, 제목은 한 줄 전체를 쓰고 버튼은 아래로 내려온다. */
-@media (max-width: 760px) {
-  .approve-item > .row {
-    flex-wrap: wrap;
-    padding-top: 10px;
-    padding-bottom: 10px;
-  }
-  .approve-item > .row > .main {
-    flex: 1 1 100%;
-    white-space: normal;
-  }
-}
 
 .post-confirm > p.dim,
 .post-confirm-opening p.dim {
@@ -1905,6 +1885,21 @@ textarea {
 }
 
 @media (max-width: 760px) {
+  /* 폰 폭: 탭 줄은 줄을 바꿔 모든 탭이 보인다 (QA 2026-11-30: 은행관리 "검산"). */
+  .tabs {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+  /* 초안 제목 줄이 버튼·반려 칸에 눌려 0 너비가 되지 않게, 제목은 한 줄 전체를 쓰고 버튼은 아래로 내려온다. */
+  .approve-item > .row {
+    flex-wrap: wrap;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+  .approve-item > .row > .main {
+    flex: 1 1 100%;
+    white-space: normal;
+  }
   .raid-area .raid-wizard-dropzone {
     min-height: 96px;
   }

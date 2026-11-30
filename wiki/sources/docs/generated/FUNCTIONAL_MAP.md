@@ -90,7 +90,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (527개 이름)
+## 테스트 목록 (542개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -251,7 +251,7 @@
 
 </details>
 
-<details><summary><code>product/service/test_next_face.py</code> · 71</summary>
+<details><summary><code>product/service/test_next_face.py</code> · 72</summary>
 
 - test_static_url_digits_are_ignored_and_payload_digits_remain
 - test_entry_lists_roles_without_amounts
@@ -269,6 +269,7 @@
 - test_ui_power_intake_copy_trimmed
 - test_period_switch_keeps_posted_chip_and_filters_rows
 - test_operator_raid_records_attendance_and_shows_draft_preview
+- test_reward_result_confirms_that_records_roster_inline
 - test_member_tonight_post_is_refused_without_amounts
 - test_unconnected_operator_sees_connect_not_tonight
 - test_operator_rules_is_placeholder
@@ -628,13 +629,14 @@
 
 </details>
 
-<details><summary><code>product/face/lib/games/week.test.mjs</code> · 5</summary>
+<details><summary><code>product/face/lib/games/week.test.mjs</code> · 6</summary>
 
 - no reset value falls back to Monday 00:00 KST and is unverified
 - boundary just before and just after a synthetic Thursday 05:00 reset
 - the same moment lands in different weeks for different game resets
 - groupByWeek orders weeks newest first and keeps rows
 - game resets stay null until confirmed
+- the unverified-reset note says plainly what is unknown and what is assumed
 
 </details>
 
@@ -734,6 +736,15 @@
 - pending on timeout (cold start or a drain in progress)
 - every wake answer says the job stays queued, none says it ran
 - the runner a job is queued for: GUILDOPS_JOB_RUNNER, else modal on Vercel and local elsewhere (044)
+
+</details>
+
+<details><summary><code>product/face/lib/labels.test.mjs</code> · 4</summary>
+
+- every known id has a Korean label and an unknown id reads 기타, never itself
+- 내 현황 with live-shaped rows prints Korean for ledger kinds and item states
+- roster checkboxes are named by the character, and an id never becomes the name
+- every checkbox in the screens has an aria-label (source guard)
 
 </details>
 
@@ -995,6 +1006,20 @@
 - non-POST forms are not touched
 - unlockAll lifts every pending form (page restored from the back/forward cache)
 - the guild page's guard mounts this handler on every submit
+
+</details>
+
+<details><summary><code>product/face/lib/ui-polish.test.mjs</code> · 9</summary>
+
+- phone: the tab row wraps instead of cutting a tab in half (은행관리 검산)
+- phone: the approval card keeps its title and body off the card border
+- landing: Korean wraps by word and balances lines, so one syllable never stands alone
+- roster sort buttons are spelled 전투력순 and 참여율순
+- the same-origin refusal (403) says what to do next and links back
+- 보상 등록: 사진 올리기와 직접 적기가 같은 크기의 선택지로 맨 위에 있다
+- 보상 등록: 한쪽 방법을 고르면 다른 쪽이 접히는 규칙이 CSS에 있다 (JS 없이)
+- 보상 결과: 그 기록의 명단 확정 폼과 명단 링크가 있고, 확정은 기존 roster 경로로 간다
+- 보상 등록 경로 둘은 결과 화면으로 보낼 때 그 행사 id를 record_event로 싣는다
 
 </details>
 
