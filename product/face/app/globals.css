@@ -2441,6 +2441,19 @@ textarea {
 .ui-fold > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ui-fold-meta { margin-left: auto; font-size: 13px; font-weight: 400; color: var(--muted); }
 .ui-fold[open] { padding-bottom: 12px; }
+/* 접기 줄: "펼치기"·"접기"는 한 줄로 둔다. 좁으면 이름과 펼치기가 윗줄, 설명(meta)이 아랫줄(375px, QA 6차 "펼치/기"). */
+.ui-fold > summary,
+.ratio-fold > summary { flex-wrap: wrap; row-gap: 2px; padding: 8px 0; }
+.ui-fold > summary::after,
+.ratio-fold > summary::after { flex: none; order: 2; margin-left: auto; white-space: nowrap; }
+.ui-fold-meta,
+.ratio-fold-meta { order: 3; flex: 1 0 100%; margin-left: 0; min-width: 0; overflow-wrap: anywhere; }
+@media (min-width: 761px) {
+  .ui-fold-meta,
+  .ratio-fold-meta { order: 0; flex: 1 1 auto; margin-left: auto; text-align: right; }
+  .ui-fold > summary::after,
+  .ratio-fold > summary::after { order: 0; margin-left: 12px; }
+}
 
 /* 시트 넣기: 접수 작업 상태는 위에 한 줄. 자세한 줄은 아래 접기. */
 .intake-job-line{margin:0 0 8px;font-size:13px;color:var(--muted)}
