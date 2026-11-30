@@ -2,7 +2,7 @@
 
 이 파일은 매 PR마다 고친다. 다음 세션이 작업을 시작하기 전에 읽는 목록이다. `AGENTS.md` 바로 다음이다. 이 파일은 지침, 계약, 모델 컨텍스트, 스킬을 덮어쓰지 않는다. 여기 있는 항목을 했다고 적기 전에는 구현하지 않는다.
 
-기준일: 2026-11-28. 기계 버전은 `0.3.1`이다(2026-11-25). 매핑 계약은 `0.1.0-unapproved`이고 min 승인이 아니다.
+기준일: 2026-11-30. 기계 버전은 `0.3.1`이다(2026-11-25). 매핑 계약은 `0.1.0-unapproved`이고 min 승인이 아니다.
 
 ## 지금
 
@@ -11,6 +11,14 @@
 `product/face/`는 채택된 화면 설계(내 현황·세 영역·1일/7일/1달)다. 로컬 `serve` 정산은 `product/service/pipeline.py`의 균등 분배다. Next 면 정산은 `guildops_v07` 분배 함수다. `serve --remote`는 `ax-guildops`에 연결한다. 기본 `serve`는 SQLite다. Discord 로그인은 없다. 플랜 16a SQL·검사·적용 스크립트는 `product/db/v07/`와 `./product/bin/guildops-v07-apply`다. 플랜 16 프로필 시드와 분배 함수는 `007`/`008`이다. 플랜 15a 세션·초대·데모 길드는 `product/face/lib/data/`다. 플랜 15b 사용량 화면은 `/admin/usage`다.
 
 ## 다음 손
+
+**정리(2026-11-30, 감독 세션).** 열린 PR을 모두 main에 넣었다: #43(작업 서버 Modal 준비, 쓰지 않을 때 컨테이너 0개), #19(신생 길드 템플릿 메모), #44(갈래 C 총무 AI 대화창을 main 폴더 구조로 다시 만든 것, #20은 닫음). 병합된 갈래 브랜치와 하위 세션(A·B·main 맞추기)은 정리했다. 세션 노트는 `goals/streams/A-langgraph-ax-agent.md`·`B-platform-final.md`·`C-operator-chat.md` 끝. 아래 순서가 다음 손이다.
+
+1. **min:** 작업 서버 배포. `product/bin/guildops-modal checklist`의 다섯 단계(Modal 로그인 → Secret 값 → `deploy` → `/health` → Vercel `GUILDOPS_JOB_URL`·`GUILDOPS_JOB_TOKEN` 뒤 다시 배포). 쓰지 않을 때는 꺼져 있고(최소 0개) 요청이 오면 켜진다. 처음 배포에서만 확인되는 것: 이미지 빌드(Python 3.14), 지역 이름 `ap-southeast`.
+2. **min:** 저장소 맨 위에 남은 Supabase 링크 상태(`.temp`)를 `product/db/supabase/.temp`로 옮긴다(원격 적용 스크립트용).
+3. **웹 업로드 연결(코드, 아직 없음).** 총무가 웹에서 시트를 올리면 `ingest_files`에 저장하고 `ingest_jobs`에 작업을 쌓는 경로가 없다(지금 접수 화면은 웹 안에서 직접 읽는 예전 방식). 만들 때 같이 넣을 것: (a) 작업을 쌓은 뒤 작업 서버를 한 번 불러 깨운다(대기열 행만으로는 꺼진 컨테이너가 깨어나지 않는다), (b) 깨어날 때 `guildops_v07.ingest_requeue_stale`을 불러 10분을 넘겨 중간에 멈춘 작업을 다시 대기로 돌린다(지금은 아무 데서도 부르지 않는다). 그 뒤 총무 확인을 거쳐 서비스에 반영되는 흐름을 출시 진입점으로 끝까지 시험한다.
+4. **min:** 실제 길드 시트로 웹 QA(업로드 → 분석 → 총무 확인 → 분배).
+5. **min이 정할 것(모두 제안, decisions 채택 전):** 히트2 판매 금액 받는 사람 규칙, 되짚기 계산식·뗄 비율과 "기록 = 그 주 이벤트 전체", 몫이 원 단위로 안 떨어질 때(지금은 초안 안 만듦), 운영 이미지의 `psql` 대 psycopg, 대화창 세 가지(플랫폼 시트 넣기 한도, `model_usage_logs.feature`의 `operator_chat`, 대화 저장 정책).
 
 **작업 서버 Modal 배포 준비(2026-11-29, 갈래 A, 브랜치 `feat/v3-a-modal-deploy`, D90). 준비만 했고 배포하지 않았다**(이 기계에는 `modal` CLI와 계정 로그인이 없다). 원격 SQL 022–037은 감독 세션이 `ax-guildops`에 적용했다(2026-11-29, 파일마다 한 트랜잭션, 적용 뒤 표 54개·함수 87개가 로컬 001–037 적용본과 같고 RLS 없는 표 0개, 적용 전 버리는 로컬 Postgres에서 001–037과 SQL 시험 80개 통과, 원격에는 SQL 시험을 돌리지 않음). 코드: `ax-agent/jobserver/modal_app.py`(한 컨테이너가 FastAPI와 작업 일꾼을 같이 돌린다: 길드별 계산 저장소·정책·배치 파일을 일꾼과 기록 경로가 같이 쓰므로 `max_containers=1`, 작업 폴더는 Volume `/data`, 끝난 작업과 쓰기 요청마다 Volume commit, 지역 `ap-southeast`·`GUILDOPS_MODAL_REGION`으로 바꿈, 요청 제한 900초, 그래프 한 번은 요청이 아니라 일꾼 스레드라 이 제한에 걸리지 않음, 모델 가설은 꺼짐 그대로), 진입점 `product/bin/guildops-modal check|checklist|deploy`. 작업은 `ingest_jobs`에 플랫폼이 쌓고 일꾼이 `ingest_files`에서 읽어 결과를 DB에 쓴다(10초 간격으로 확인). **min이 할 일:** (1) `pip install modal && modal token new`(계정·로그인). (2) Secret 만들기와 값 넣기: `modal secret create guildops-ax-agent GUILDOPS_JOB_TOKEN=<긴 무작위 값> GUILDOPS_JOB_DB_DSN=<ax-guildops 풀러 DSN> ANTHROPIC_API_KEY=<키>`. (3) `product/bin/guildops-modal deploy`(주소 `https://<작업공간>--guildops-ax-agent-serve.modal.run`이 나온다). (4) `curl <주소>/health`가 `{"ok":true}`인지 본다. (5) Vercel 프로젝트 `guildops`에 `GUILDOPS_JOB_URL`=그 주소, `GUILDOPS_JOB_TOKEN`=(2)와 같은 값을 넣고 다시 배포한다. 이미지 빌드가 Python 3.14를 거절하면 `modal_app.py`의 `PYTHON_VERSION`을 바꾼다. 처음 배포에서만 확인된다: 이미지 빌드, 지역 이름, `modal.concurrent` 데코레이터 순서.
 **원격 적용 스크립트와 Supabase 링크 위치(min이 옮길 것).** `product/service/store.py`의 `linked_project_ref`는 `product/db/supabase/.temp`를 찾는데 Supabase 링크 상태가 아직 폴더 이동 전의 옛 자리(저장소 맨 위에 있던 링크 폴더의 `.temp`)에 있다. min이 그 링크를 `product/db/supabase/.temp`로 옮겨야 `product/bin/guildops-v07-apply`가 돈다(이 세션은 그 폴더를 열지 않았다).
@@ -34,9 +42,7 @@
 
 파운데이션 0.3.0. v0.7 플랜 13–20은 2026-11-24 끝났다. Vercel 프로젝트 `guildops`(root `product/face`, 지역 `sin1`). 운영 공개 주소는 2026-11-24 min 지시로 내렸고 미리보기만 있다(Vercel 로그인 필요). 공개 서비스 URL은 없다. 원격 `ax-guildops` 확인(2026-11-28, 감독 세션 읽기 쿼리): `guildops_v07` 표 37개, `019_hardening.sql`까지 적용됨. `022`–`025`와 `calc_rules`·`ingest_jobs`·`ingest_issues`는 원격에 없다. `020`·`021`은 UI-16·UI-17 플랜이 번호만 잡아 둔 것이고 파일이 없다. `026`–`029`는 B3–B6에서 만들 번호다. 원격 적용은 min이 말할 때. `public` 표는 그대로.
 
-**갈래 C(총무 AI 대화창, `feat/v3-c-operator-chat`).** C1 엔진, C2 라우트(SSE 스트리밍·멈춤·재시도·첨부 제한·동시 턴 거절), C3 화면 `/g/[guild]/operator-chat`(375px 확인) 끝. 대화창 읽기 한도를 늘려 실제 세 워크북 모두 잘림 없이 읽고 가림 검사 유출 0(`wiki/findings.md`). 대화 모델은 Haiku(`claude-haiku-5-5`)로 준비만 했다. 플랫폼 `시트 넣기`(B)는 아직 옛 한도다(B가 `WORKBOOK_LIMITS`를 쓰면 된다). 다음 손은 min이 로컬 화면에서 실제 시트로 확인(모델 대화 포함), A 작업 서버가 생기면 `GUILDOPS_GRAPH_URL`로 바꿔 끝까지. 플랫폼 메뉴 연결·원격 저장은 나중. 연결 계약과 저장 정책 제안은 `goals/streams/C-operator-chat.md`.
-
-파운데이션 0.3.0. v0.7 플랜 13–20은 2026-11-24 끝났다. Vercel 프로젝트 `guildops`(root `face`, 지역 `sin1`). 운영 공개 주소는 2026-11-24 min 지시로 내렸고 미리보기만 있다(Vercel 로그인 필요). 공개 서비스 URL은 없다. `guildops_v07` 001–018 적용(2026-11-24). `public` 표는 그대로.
+**갈래 C(총무 AI 대화창, 2026-11-30 PR #44로 main에 병합).** C1 엔진, C2 라우트(SSE 스트리밍·멈춤·재시도·첨부 제한·동시 턴 거절), C3 화면 `/g/[guild]/operator-chat`(375px 확인) 끝. 대화창 읽기 한도를 늘려 실제 세 워크북 모두 잘림 없이 읽고 가림 검사 유출 0(`wiki/findings.md`). 대화 모델은 Haiku(`claude-haiku-5-5`)로 준비만 했다. 플랫폼 `시트 넣기`(B)는 아직 옛 한도다(B가 `WORKBOOK_LIMITS`를 쓰면 된다). 다음 손은 min이 로컬 화면에서 실제 시트로 확인(모델 대화 포함), A 작업 서버가 생기면 `GUILDOPS_GRAPH_URL`로 바꿔 끝까지. 플랫폼 메뉴 연결·원격 저장은 나중. 연결 계약과 저장 정책 제안은 `goals/streams/C-operator-chat.md`.
 
 1. **min:** Anthropic API 크레딧이 들어오면 Vercel의 `GUILDOPS_SCREENSHOT_BACKEND`(=off)를 지우고 미리보기를 다시 올려, 배포본 스샷 읽기(API 경로)를 한 번 실제로 돌린다. 그 전까지는 로컬 `claude -p`.
 2. **min:** 게임 프로필 세 개(`unverified`)를 실제 게임과 대조한다.
