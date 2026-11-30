@@ -1,5 +1,15 @@
 # GuildOps changelog
 
+## 2026-11-30 — 총무 AI 대화창을 떠 있는 창으로 (브랜치 claude/chat-widget-ecba89)
+
+- min 지시: 대화창을 플랫폼 화면 오른쪽의 떠 있는 창으로(화면 끝까지 붙이지 않고 모달처럼 열고 접기, Messenger처럼 둥글게, 안쪽은 Claude 앱 느낌), 지금은 API 키가 없으니 로컬 `claude -p`로 대화 확인.
+- 화면: `features/operator-chat/client/OperatorChatWidget.js`(+ `.module.css`)를 플랫폼 셸(`features/shell/view.js`)이 그린다. 총무·승인자만(구성원은 런처 없음, 라우트는 그대로 거절), 데모 길드 제외. 둥근 런처(“왜 이 숫자예요?” 알약 위) → 둥근 창(24px 모서리·그림자·16px 여백·높이 640px까지), 머리에 대화 목록·크게 보기(가운데 880px, 뒤 가림)·접기(대화 유지)·닫기. 접힌 동안 답이 오면 빨간 점. Esc 접기, Tab 가둠, 포커스는 열면 입력창·닫으면 런처. 760px 이하는 아래 시트(위 모서리 22px, 위 12px 틈, `visualViewport`로 키보드 위). 움직임은 `prefers-reduced-motion`이면 끔. 창이 열린 동안 알약은 숨김.
+- 대화 상태·서버 호출을 `useOperatorChat.js`로 빼서 전체 화면 `/g/[guild]/operator-chat`과 창이 같이 쓴다(`ChatThread`, `ConversationList`). 전체 화면 모양은 그대로다. 창 안은 말풍선(내 말은 둥근 색 말풍선)·둥근 입력창·빈 화면.
+- 고친 것: 멈춘 답을 150ms 한 번만 다시 읽어 서버 저장보다 먼저 읽으면 멈춤·다시 시도가 안 보이던 것(이제 정착할 때까지 250ms씩 최대 8번). 빈 입력창이 스타일 전에 잰 자리표시 글 높이로 커지던 것. 모델 글의 마크다운(`##`, `---`, `**`)이 그대로 보이던 것(`format.js`가 블록으로 나눠 React 요소로만 그림).
+- 시험: `widget.test.mjs` 14(출시 컴포넌트를 서버 렌더로 그림 — 역할별 런처, 열림·크게·접힘·빨간 점 ARIA, 상태 전이, Esc, 포커스 대상, Tab 순환, 셸 마운트, 전체 화면 유지, 375px CSS), `format.test.mjs` 3. JSX는 Next에 들어 있는 Babel로 시험 때만 바꾼다(`client/test-support/jsx-loader.mjs`). `npm test` 311(통과 307, 건너뜀 4), main(#47–#49) 합친 뒤 331(통과 326, 실패 0, 건너뜀 5), `npm run build` 통과.
+- 로컬 확인(`claude -p`, 픽스처, 합성 워크북, 대화 저장은 임시 폴더): 런처 → 열림 → 합성 `.xlsx` 첨부 턴(단계 5·탭 3·미정 2) → 자유 질문 답 스트리밍(조각으로 0→203→452→584자) → 중간 멈춤(서버에 `stopped` 저장, 창에 멈춤·다시 시도) → 다시 시도(끝까지 받음) → 답하는 중 접기 → 빨간 점 → 다시 열면 지워짐 → Esc 접기·포커스 런처 → Tab 양방향 순환 → 크게(가운데) → 닫기. 구성원 화면 런처 0·목록 API 403, 승인자 런처 있음, 전체 화면 그대로. 1440px·375px 가로 넘침 0. 화면 `goals/streams/screens/C-widget-*.png`(6장, 합성).
+- 서버·엔진·SQL·`VERSION`·계약은 그대로다. 배포 모델 경로와 지킴은 플랜 22(다른 세션).
+
 ## 2026-11-30 — API 키 없이 두 경로: 모델 끈 Modal 배포와 로컬 모델 경로 (`guildops-remote-run`)
 
 - min 지시: Anthropic API 키가 아직 없으니 실제 `ax-guildops`와 Modal에서 지금 돌리고, 모델 호출은 min 맥의 `claude -p`로 한다. Modal은 `claude -p`를 돌리지 못하므로 (가) Vercel 미리보기 → Modal(모델 꺼짐) → Supabase, (나) 로컬 면 + 로컬 작업 서버(모델 `local`) → 같은 Supabase.

@@ -2,11 +2,13 @@
 
 // 총무 AI 대화창 (갈래 C). Claude 앱 같은 구조: 왼쪽 대화 목록, 가운데 대화,
 // 아래 입력창(여러 줄·첨부·보내기/멈춤). 카드는 서버 상태(state 이벤트)에서 그린다.
+// ChatThread(대화+입력창)와 ConversationList는 떠 있는 창(OperatorChatWidget)도 같이 쓴다.
 // 확정·금액·권한은 서버가 판정한다. 이 화면은 버튼을 보여 줄 뿐이다.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Icon } from "../../../components/ui/icons";
-import { MAX_CLIENT_BYTES, parseSseChunk } from "./sse";
+import { inlineSpans, markdownBlocks } from "./format";
+import { useOperatorChat } from "./useOperatorChat";
 import styles from "./OperatorChat.module.css";
 
 const CHOICES = [
@@ -70,7 +72,7 @@ function StopIcon() {
 // Model text names tabs by id (T03); show the operator their own tab name.
 function RichText({ text, tabs }) {
   const names = useMemo(() => Object.fromEntries((tabs || []).map((t) => [t.id, t.name])), [tabs]);
-  const parts = String(text || "").split(/(\bT\d{2}\b)/g);
+  const parts = String(text || "").split(/(\bT\d{2}\b)/g).filter(Boolean);
   return (
     <>
       {parts.map((part, i) =>
@@ -84,6 +86,49 @@ function RichText({ text, tabs }) {
       )}
     </>
   );
+}
+
+function InlineText({ text, tabs }) {
+  return inlineSpans(text).map((span, i) =>
+    span.strong ? (
+      <strong key={i}>
+        <RichText text={span.text} tabs={tabs} />
+      </strong>
+    ) : (
+      <RichText key={i} text={span.text} tabs={tabs} />
+    ),
+  );
+}
+
+// Calm reading: headings, lists and rules from the model's light markdown, as React elements only.
+export function FormattedText({ text, tabs }) {
+  return markdownBlocks(text).map((block, i) => {
+    if (block.type === "hr") return <hr key={i} className={styles.mdRule} />;
+    if (block.type === "h") {
+      return (
+        <p key={i} className={styles.mdHeading}>
+          <InlineText text={block.text} tabs={tabs} />
+        </p>
+      );
+    }
+    if (block.type === "ul" || block.type === "ol") {
+      const List = block.type;
+      return (
+        <List key={i} className={styles.mdList} start={block.type === "ol" ? block.start : undefined}>
+          {block.items.map((item, j) => (
+            <li key={j}>
+              <InlineText text={item} tabs={tabs} />
+            </li>
+          ))}
+        </List>
+      );
+    }
+    return (
+      <p key={i} className={styles.mdPara}>
+        <InlineText text={block.text} tabs={tabs} />
+      </p>
+    );
+  });
 }
 
 function StagesCard({ conv }) {
@@ -291,10 +336,10 @@ function Message({ message, conv, busy, onAnswer, onConfirm, onRetry, csvHref, i
       </div>
       <div className={styles.assistantBody}>
         {message.text ? (
-          <p className={styles.assistantText}>
-            <RichText text={message.text} tabs={conv.tabs} />
+          <div className={styles.assistantText}>
+            <FormattedText text={message.text} tabs={conv.tabs} />
             {message.status === "streaming" && message.kind === "model" ? <span className={styles.caret} aria-hidden="true" /> : null}
-          </p>
+          </div>
         ) : message.status === "streaming" ? (
           <p className={styles.thinking}>생각 중…</p>
         ) : null}
@@ -324,9 +369,12 @@ function Message({ message, conv, busy, onAnswer, onConfirm, onRetry, csvHref, i
   );
 }
 
-function EmptyStart({ onNew, busy }) {
+function EmptyStart({ onNew, busy, compact }) {
   return (
-    <div className={styles.empty}>
+    <div className={styles.empty} data-compact={compact || undefined}>
+      <span className={styles.emptyMark} aria-hidden="true">
+        G
+      </span>
       <h1 className={styles.emptyTitle}>길드 시트를 넣어 시작해요</h1>
       <p className={styles.muted}>
         엑셀(.xlsx)을 첨부하면 전수 조사 → 검사 → 계산 정의 → 분류 → 검토를 거쳐 공통 기준 세 묶음으로 나눠 드려요. 정하지 못한 탭은 대화로 물어볼게요.
@@ -340,64 +388,47 @@ function EmptyStart({ onNew, busy }) {
   );
 }
 
-export function OperatorChat({ guild, guildLabel, roleHint, initialConversations }) {
-  const [conversations, setConversations] = useState(initialConversations || []);
-  const [conv, setConv] = useState(null);
-  const [text, setText] = useState("");
-  const [file, setFile] = useState(null);
-  const [notice, setNotice] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [drawer, setDrawer] = useState(false);
-  const abortRef = useRef(null);
-  const fileRef = useRef(null);
+// 대화 목록(새 대화 버튼 포함). 전체 화면은 왼쪽 칸, 떠 있는 창은 창 안 목록 화면.
+export function ConversationList({ chat, onPicked }) {
+  const { conversations, conv, busy } = chat;
+  return (
+    <>
+      <button type="button" className={styles.newBtn} disabled={busy} onClick={async () => { await chat.startNew("sheet"); onPicked?.(); }}>
+        <Icon name="plus" /> 새 시트 작업
+      </button>
+      <button type="button" className={styles.newBtnGhost} disabled={busy} onClick={async () => { await chat.startNew("new_game"); onPicked?.(); }}>
+        시트 없이 시작
+      </button>
+      <nav className={styles.convList} aria-label="대화">
+        {conversations.length === 0 ? <p className={styles.muted}>아직 대화가 없어요.</p> : null}
+        {conversations.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            className={styles.convItem}
+            aria-current={conv?.id === c.id ? "true" : undefined}
+            disabled={busy}
+            onClick={async () => {
+              if (await chat.openConversation(c.id)) onPicked?.();
+            }}
+          >
+            <span className={styles.convTitle}>{c.title}</span>
+            <span className={styles.convMeta}>
+              {c.confirmed ? <span className={styles.badge} data-kind="answered">확정</span> : null}
+              {c.unresolved ? <span className={styles.badge} data-kind="unresolved">미정 {c.unresolved}</span> : null}
+            </span>
+          </button>
+        ))}
+      </nav>
+    </>
+  );
+}
+
+// 대화 본문과 입력창. compact는 떠 있는 창 크기(여백·빈 화면을 줄인다).
+export function ChatThread({ chat, compact = false }) {
+  const { conv, text, setText, file, notice, busy, fileRef, csvHref } = chat;
   const listRef = useRef(null);
   const textRef = useRef(null);
-
-  const api = useCallback(
-    (p, extra = "") => {
-      const q = new URLSearchParams(extra);
-      if (roleHint) q.set("role", roleHint);
-      const qs = q.toString();
-      return `/g/${encodeURIComponent(guild)}/operator-chat/api${p}${qs ? `?${qs}` : ""}`;
-    },
-    [guild, roleHint],
-  );
-  const csvHref = useCallback((kind) => api(`/${conv?.id}/csv`, `kind=${kind}`), [api, conv?.id]);
-
-  const refreshList = useCallback(async () => {
-    const res = await fetch(api(""), { cache: "no-store" });
-    if (res.ok) setConversations((await res.json()).conversations);
-  }, [api]);
-
-  const openConversation = useCallback(
-    async (id) => {
-      setNotice("");
-      setDrawer(false);
-      const res = await fetch(api(`/${id}`), { cache: "no-store" });
-      if (!res.ok) {
-        setNotice("대화를 열지 못했어요.");
-        return;
-      }
-      setConv((await res.json()).conversation);
-    },
-    [api],
-  );
-
-  const createConversation = useCallback(
-    async (kind = "sheet") => {
-      const res = await fetch(api(""), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind }) });
-      if (!res.ok) {
-        setNotice("대화를 만들지 못했어요.");
-        return null;
-      }
-      const created = (await res.json()).conversation;
-      setConv(created);
-      setDrawer(false);
-      await refreshList();
-      return created;
-    },
-    [api, refreshList],
-  );
 
   useEffect(() => {
     const el = listRef.current;
@@ -407,133 +438,110 @@ export function OperatorChat({ guild, guildLabel, roleHint, initialConversations
   useEffect(() => {
     const el = textRef.current;
     if (!el) return;
+    // Empty: let CSS size it (one row). Measuring then can catch a wrapped placeholder
+    // before styles apply, which left a tall empty box in the floating panel.
+    if (!text) {
+      el.style.height = "";
+      return;
+    }
     el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
-  }, [text]);
+    el.style.height = `${Math.min(el.scrollHeight, compact ? 140 : 200)}px`;
+  }, [text, compact]);
 
-  const applyEvent = useCallback((type, data) => {
-    if (type === "state") {
-      setConv(data);
-    } else if (type === "message") {
-      setConv((c) => (c ? { ...c, messages: [...c.messages.filter((m) => m.id !== data.id), data] } : c));
-    } else if (type === "message_update") {
-      setConv((c) => (c ? { ...c, messages: c.messages.map((m) => (m.id === data.id ? data : m)) } : c));
-    } else if (type === "message_remove") {
-      setConv((c) => (c ? { ...c, messages: c.messages.filter((m) => m.id !== data.id) } : c));
-    } else if (type === "delta") {
-      setConv((c) => (c ? { ...c, messages: c.messages.map((m) => (m.id === data.id ? { ...m, text: (m.text || "") + data.text } : m)) } : c));
-    } else if (type === "error") {
-      setNotice(data.message || "처리하지 못했어요.");
+  const onKeyDown = (event) => {
+    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      chat.submit();
     }
-  }, []);
-
-  const sendTurn = useCallback(
-    async (fields, convId) => {
-      const id = convId || conv?.id;
-      if (!id) return;
-      const form = new FormData();
-      for (const [k, v] of Object.entries(fields)) if (v != null) form.set(k, v);
-      const controller = new AbortController();
-      abortRef.current = controller;
-      setBusy(true);
-      setNotice("");
-      try {
-        const res = await fetch(api(`/${id}/turn`), { method: "POST", body: form, signal: controller.signal });
-        if (!res.ok || !res.body) {
-          let message = "보내지 못했어요.";
-          try {
-            message = (await res.json()).message || message;
-          } catch {
-            /* keep default */
-          }
-          setNotice(message);
-          return false;
-        }
-        const reader = res.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = "";
-        for (;;) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          const { events, rest } = parseSseChunk(buffer);
-          buffer = rest;
-          for (const ev of events) applyEvent(ev.type, ev.data);
-        }
-        return true;
-      } catch (err) {
-        if (err?.name === "AbortError") {
-          // The server keeps the partial reply as stopped; reload to show it.
-          setTimeout(() => openConversation(id), 150);
-        } else {
-          setNotice("연결이 끊겼어요. 다시 시도해 주세요.");
-        }
-        return false;
-      } finally {
-        abortRef.current = null;
-        setBusy(false);
-        refreshList();
-      }
-    },
-    [api, applyEvent, conv?.id, openConversation, refreshList],
-  );
-
-  const onSubmit = useCallback(
-    async (event) => {
-      event?.preventDefault();
-      if (busy) return;
-      const trimmed = text.trim();
-      if (!trimmed && !file) return;
-      let target = conv;
-      if (!target) target = await createConversation("sheet");
-      if (!target) return;
-      const fields = { action: "message", text: trimmed };
-      if (file) fields.file = file;
-      setText("");
-      setFile(null);
-      if (fileRef.current) fileRef.current.value = "";
-      await sendTurn(fields, target.id);
-    },
-    [busy, conv, createConversation, file, sendTurn, text],
-  );
-
-  const onPickFile = useCallback((event) => {
-    const picked = event.target.files?.[0];
-    if (!picked) return;
-    if (!picked.name.toLowerCase().endsWith(".xlsx")) {
-      setNotice(".xlsx 파일만 받을 수 있어요.");
-      event.target.value = "";
-      return;
-    }
-    if (picked.size > MAX_CLIENT_BYTES) {
-      setNotice("파일이 너무 커요. 20MB 이하 .xlsx만 받을 수 있어요.");
-      event.target.value = "";
-      return;
-    }
-    setNotice("");
-    setFile(picked);
-  }, []);
-
-  const onKeyDown = useCallback(
-    (event) => {
-      if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-        event.preventDefault();
-        onSubmit();
-      }
-    },
-    [onSubmit],
-  );
-
-  const onNew = useCallback(
-    async (kind) => {
-      const created = await createConversation(kind);
-      if (created && kind === "new_game") await sendTurn({ action: "start_new_game" }, created.id);
-    },
-    [createConversation, sendTurn],
-  );
+  };
 
   const lastAssistantId = conv?.messages?.filter((m) => m.role === "assistant").at(-1)?.id;
   const canSend = !busy && (text.trim() || file);
+
+  return (
+    <div className={styles.thread} data-compact={compact || undefined}>
+      <div className={styles.messages} ref={listRef} aria-live="polite">
+        <div className={styles.column}>
+          {!conv || conv.messages.length === 0 ? <EmptyStart onNew={chat.startNew} busy={busy} compact={compact} /> : null}
+          {conv?.messages.map((m) => (
+            <Message
+              key={m.id}
+              message={m}
+              conv={conv}
+              busy={busy}
+              isLast={m.id === lastAssistantId}
+              csvHref={csvHref}
+              onAnswer={(tabId, choice) => chat.sendTurn({ action: "answer", tab_id: tabId, choice })}
+              onConfirm={() => chat.sendTurn({ action: "confirm" })}
+              onRetry={() => chat.sendTurn({ action: "retry" })}
+            />
+          ))}
+        </div>
+      </div>
+
+      <form
+        className={styles.composerWrap}
+        onSubmit={(event) => {
+          event.preventDefault();
+          chat.submit();
+        }}
+      >
+        <div className={styles.column}>
+          {notice ? (
+            <p className={styles.notice} role="alert">
+              <Icon name="alert" size={14} /> {notice}
+            </p>
+          ) : null}
+          <div className={styles.composer}>
+            {file ? (
+              <span className={styles.chip}>
+                <PaperclipIcon /> {file.name} · {formatBytes(file.size)}
+                <button type="button" className={styles.chipX} aria-label="첨부 빼기" onClick={chat.clearFile}>
+                  <Icon name="close" size={12} />
+                </button>
+              </span>
+            ) : null}
+            <textarea
+              ref={textRef}
+              className={styles.textarea}
+              rows={1}
+              value={text}
+              maxLength={4000}
+              placeholder={compact ? "시트를 첨부하거나 물어보세요" : "시트를 첨부하거나 물어보세요 (Enter 보내기, Shift+Enter 줄바꿈)"}
+              aria-label="메시지"
+              data-chat-input
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={onKeyDown}
+            />
+            <div className={styles.composerBar}>
+              <label className={styles.iconBtn} aria-label="엑셀 첨부" title="엑셀 첨부 (.xlsx, 20MB)">
+                <PaperclipIcon />
+                <input ref={fileRef} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className={styles.fileInput} onChange={chat.pickFile} disabled={busy} />
+              </label>
+              <span className={styles.muted}>금액 계산·승인은 하지 않아요</span>
+              {busy ? (
+                <button type="button" className={styles.sendBtn} data-stop onClick={chat.stop} aria-label="멈춤">
+                  <StopIcon />
+                </button>
+              ) : (
+                <button type="submit" className={styles.sendBtn} disabled={!canSend} aria-label="보내기">
+                  <SendIcon />
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+export { CsvLinks };
+
+export function OperatorChat({ guild, guildLabel, roleHint, initialConversations }) {
+  const chat = useOperatorChat({ guild, roleHint, initialConversations });
+  const [drawer, setDrawer] = useState(false);
+  const { conv, csvHref } = chat;
 
   return (
     <div className={styles.shell}>
@@ -546,31 +554,7 @@ export function OperatorChat({ guild, guildLabel, roleHint, initialConversations
             <Icon name="close" />
           </button>
         </div>
-        <button type="button" className={styles.newBtn} disabled={busy} onClick={() => onNew("sheet")}>
-          <Icon name="plus" /> 새 시트 작업
-        </button>
-        <button type="button" className={styles.newBtnGhost} disabled={busy} onClick={() => onNew("new_game")}>
-          시트 없이 시작
-        </button>
-        <nav className={styles.convList}>
-          {conversations.length === 0 ? <p className={styles.muted}>아직 대화가 없어요.</p> : null}
-          {conversations.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              className={styles.convItem}
-              aria-current={conv?.id === c.id ? "true" : undefined}
-              disabled={busy}
-              onClick={() => openConversation(c.id)}
-            >
-              <span className={styles.convTitle}>{c.title}</span>
-              <span className={styles.convMeta}>
-                {c.confirmed ? <span className={styles.badge} data-kind="answered">확정</span> : null}
-                {c.unresolved ? <span className={styles.badge} data-kind="unresolved">미정 {c.unresolved}</span> : null}
-              </span>
-            </button>
-          ))}
-        </nav>
+        <ConversationList chat={chat} onPicked={() => setDrawer(false)} />
       </aside>
       {drawer ? <button type="button" className={styles.scrim} aria-label="목록 닫기" onClick={() => setDrawer(false)} /> : null}
 
@@ -584,80 +568,7 @@ export function OperatorChat({ guild, guildLabel, roleHint, initialConversations
           <span className={styles.topTitle}>{conv?.title || "총무 AI 대화"}</span>
           {conv?.confirmed ? <CsvLinks csvHref={csvHref} /> : null}
         </header>
-
-        <div className={styles.messages} ref={listRef} aria-live="polite">
-          <div className={styles.column}>
-            {!conv || conv.messages.length === 0 ? <EmptyStart onNew={onNew} busy={busy} /> : null}
-            {conv?.messages.map((m) => (
-              <Message
-                key={m.id}
-                message={m}
-                conv={conv}
-                busy={busy}
-                isLast={m.id === lastAssistantId}
-                csvHref={csvHref}
-                onAnswer={(tabId, choice) => sendTurn({ action: "answer", tab_id: tabId, choice })}
-                onConfirm={() => sendTurn({ action: "confirm" })}
-                onRetry={() => sendTurn({ action: "retry" })}
-              />
-            ))}
-          </div>
-        </div>
-
-        <form className={styles.composerWrap} onSubmit={onSubmit}>
-          <div className={styles.column}>
-            {notice ? (
-              <p className={styles.notice} role="alert">
-                <Icon name="alert" size={14} /> {notice}
-              </p>
-            ) : null}
-            <div className={styles.composer}>
-              {file ? (
-                <span className={styles.chip}>
-                  <PaperclipIcon /> {file.name} · {formatBytes(file.size)}
-                  <button
-                    type="button"
-                    className={styles.chipX}
-                    aria-label="첨부 빼기"
-                    onClick={() => {
-                      setFile(null);
-                      if (fileRef.current) fileRef.current.value = "";
-                    }}
-                  >
-                    <Icon name="close" size={12} />
-                  </button>
-                </span>
-              ) : null}
-              <textarea
-                ref={textRef}
-                className={styles.textarea}
-                rows={1}
-                value={text}
-                maxLength={4000}
-                placeholder="시트를 첨부하거나 물어보세요 (Enter 보내기, Shift+Enter 줄바꿈)"
-                aria-label="메시지"
-                onChange={(e) => setText(e.target.value)}
-                onKeyDown={onKeyDown}
-              />
-              <div className={styles.composerBar}>
-                <label className={styles.iconBtn} aria-label="엑셀 첨부" title="엑셀 첨부 (.xlsx, 20MB)">
-                  <PaperclipIcon />
-                  <input ref={fileRef} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className={styles.fileInput} onChange={onPickFile} disabled={busy} />
-                </label>
-                <span className={styles.muted}>금액 계산·승인은 하지 않아요</span>
-                {busy ? (
-                  <button type="button" className={styles.sendBtn} data-stop onClick={() => abortRef.current?.abort()} aria-label="멈춤">
-                    <StopIcon />
-                  </button>
-                ) : (
-                  <button type="submit" className={styles.sendBtn} disabled={!canSend} aria-label="보내기">
-                    <SendIcon />
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-        </form>
+        <ChatThread chat={chat} />
       </main>
     </div>
   );

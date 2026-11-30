@@ -301,9 +301,11 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 
 ## 총무 AI 대화창 (갈래 C)
 
-화면은 `/g/[guild]/operator-chat`(총무·승인자, 플랫폼 메뉴에는 아직 없음), 라우트는 `/g/[guild]/operator-chat/api/`(목록·만들기 `GET`/`POST`, 대화 `GET`/`DELETE` `[id]`, 턴 `POST [id]/turn` SSE, `GET [id]/csv?kind=classification|checks`). 엔진은 `product/face/features/operator-chat/engine/`, 라우트 처리는 `features/operator-chat/server/routes.js`, 화면은 `features/operator-chat/client/`다.
+화면은 플랫폼 길드 화면의 떠 있는 창과 전체 화면 `/g/[guild]/operator-chat`(둘 다 총무·승인자), 라우트는 `/g/[guild]/operator-chat/api/`(목록·만들기 `GET`/`POST`, 대화 `GET`/`DELETE` `[id]`, 턴 `POST [id]/turn` SSE, `GET [id]/csv?kind=classification|checks`). 엔진은 `product/face/features/operator-chat/engine/`, 라우트 처리는 `features/operator-chat/server/routes.js`, 화면은 `features/operator-chat/client/`다.
 
 - 화면: 왼쪽 대화 목록(새 시트 작업·시트 없이 시작), 가운데 말풍선과 카드(단계 진행 접힘, 분류 제안, 정할 탭, 확정, CSV, 표준 템플릿 자리), 아래 입력창(여러 줄, Enter 보내기·Shift+Enter 줄바꿈, `.xlsx` 첨부 칩, 보내기/멈춤). 멈춘·실패한 마지막 답에는 다시 시도. 모델 글의 `T03` 같은 탭 id는 총무 화면에서 실제 탭 이름으로 보인다. 767px 이하는 한 열이고 목록은 서랍이다.
+- 떠 있는 창(`client/OperatorChatWidget.js`, 플랫폼 셸 `features/shell/view.js`가 그림): 총무·승인자에게만 오른쪽 아래 둥근 런처(“왜 이 숫자예요?” 알약 위). 누르면 둥근 창(큰 모서리·그림자·화면 가장자리 여백, 높이 640px까지)이 열리고 입력창에 포커스. 머리: 대화 목록(창 안 목록 화면, 전체 화면 링크), 크게 보기(가운데 큰 창·뒤 가림, 데스크톱만), 접기(대화 유지, 런처로), 닫기(진행 중 답을 멈추고 대화에서 나감, 대화는 서버에 남음). 접혀 있을 때 답이 오면 런처에 빨간 점. Esc는 접기, Tab은 창 안에서 돈다, 접기·닫기 뒤 포커스는 런처로. 760px 이하는 위 모서리가 둥근 아래 시트(위 12px 틈, 화면 키보드 위로 입력창을 올림). 열기·접기는 움직임, `prefers-reduced-motion`이면 없음. 창이 열린 동안 “왜 이 숫자예요?” 알약은 숨긴다. 데모 길드에는 그리지 않는다. 대화 목록은 창을 처음 열 때 읽는다.
+- 모델 글의 가벼운 마크다운(제목·목록·구분선·굵게)은 블록으로 나눠 React 요소로만 그린다(HTML 주입 없음, `client/format.js`). 멈춘 답은 서버 저장을 기다려 다시 읽고 멈춤·다시 시도를 보인다.
 - SSE 이벤트: `message`(새 말), `message_update`, `message_remove`, `delta`(답 조각), `state`(대화 전체 상태), `error`, 마지막 `end`.
 
 - 첨부: `.xlsx` 하나, 20MB 이하, zip 서명 확인. 압축 푼 시트 하나 96MB·합계 192MB·압축률 100배·항목 300, 탭 100, 행 20만, 열 4천까지 읽는다(`WORKBOOK_LIMITS`). 시트 넣기의 공용 기본 한도와 따로다. 글은 4000자까지. 거절한 턴은 아무것도 저장하지 않는다.

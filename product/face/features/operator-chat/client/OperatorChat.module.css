@@ -152,7 +152,13 @@
   flex-direction: column;
   gap: var(--space-3);
 }
-.assistantText { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.assistantText { margin: 2px 0 0; overflow-wrap: anywhere; }
+.mdPara { margin: 0 0 var(--space-2); white-space: pre-wrap; }
+.mdHeading { margin: var(--space-3) 0 var(--space-1); font-weight: 600; }
+.mdList { margin: 0 0 var(--space-2); padding-left: 1.3em; display: grid; gap: 2px; }
+.mdRule { margin: var(--space-3) 0; border: 0; border-top: 1px solid var(--line); }
+.assistantText > :first-child { margin-top: 0; }
+.assistantText > :last-child { margin-bottom: 0; }
 .thinking { margin: 2px 0 0; color: var(--muted); }
 .caret {
   display: inline-block;
@@ -305,6 +311,7 @@ details[open] > .cardSummary .chev { transform: rotate(180deg); }
 .templateList li { display: flex; flex-direction: column; }
 
 .empty { padding: 12vh 0 var(--space-5); display: grid; gap: var(--space-3); }
+.emptyMark { display: none; }
 .emptyTitle { margin: 0; font-size: 24px; line-height: 1.3; }
 
 /* ---- composer ---- */
@@ -392,12 +399,54 @@ details[open] > .cardSummary .chev { transform: rotate(180deg); }
 
 .shell button:focus-visible,
 .shell a:focus-visible,
+.thread button:focus-visible,
+.thread a:focus-visible,
 .iconBtn:focus-within {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 .shell [data-mobile-only] { display: none; }
 .scrim { display: none; }
+
+/* ---- thread (shared by the page and the floating widget) ---- */
+.thread {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.thread[data-compact] .messages { padding: var(--space-4) var(--space-4) var(--space-2); overscroll-behavior: contain; }
+.thread[data-compact] .composerWrap { padding: var(--space-2) var(--space-3) var(--space-3); background: transparent; }
+.thread[data-compact] .composer { border-radius: 22px; padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3); }
+.thread[data-compact] .textarea { padding-top: 6px; max-height: 140px; }
+.thread[data-compact] .sendBtn { border-radius: 50%; }
+.thread[data-compact] .userRow { margin: var(--space-3) 0; }
+.thread[data-compact] .userBubble {
+  max-width: 86%;
+  border-radius: 20px 20px 6px 20px;
+  background: var(--cta);
+  color: var(--cta-ink);
+}
+.thread[data-compact] .userBubble .chip { background: transparent; color: inherit; border-color: currentColor; }
+.thread[data-compact] .assistantRow { gap: var(--space-2); margin: var(--space-3) 0; }
+.thread[data-compact] .avatar { width: 26px; height: 26px; border-radius: 50%; }
+.thread[data-compact] .empty { padding: var(--space-5) var(--space-1) var(--space-3); justify-items: center; text-align: center; }
+.thread[data-compact] .emptyMark {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: 18px;
+  font-weight: 700;
+}
+.thread[data-compact] .emptyTitle { font-size: 17px; }
+.thread[data-compact] .csvRow { justify-content: center; }
+.thread[data-compact] .resultRow { grid-template-columns: minmax(0, 1fr) auto; }
+.thread[data-compact] .resultBundle { grid-column: 1 / -1; grid-row: 2; }
 
 /* ---- narrow: one column, list becomes a drawer ---- */
 @media (max-width: 767px) {
