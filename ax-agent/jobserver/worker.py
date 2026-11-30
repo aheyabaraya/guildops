@@ -101,21 +101,41 @@ def _graph_order() -> list[str]:
         return []
 
 
-def step_logger(store, job_id: str):
-    """`on_step` for `run_pipeline`: the store's step row, plus `node_end` (seconds, model calls of that node) and
-    `node_start` of the next node in graph order. Codes and counts only."""
+def step_logger(store, job_id: str, *, clock=time.monotonic):
+    """`on_step` for `run_pipeline`: the store's step row, plus `node_end` and `node_start` of the next node in graph
+    order. Codes and counts only.
+
+    H3 (job e8f87271, 2026-11-30): every `node_end.seconds` was 0.0 while the lines were ~1.5 s apart. The seconds came
+    from the node's own row (skipped nodes of an unchanged re-upload are 0 by design, fast ones round to 0.0), and the
+    gap was this callback's own `store.step` write (psql to the pooler) logged inside the next node's start/end window.
+    Now: `seconds` is the wall time from this node's `node_start` line to the moment the graph handed its result back
+    (node, graph and summary), `store_seconds` is the step write, done before the next `node_start`, and `skipped`
+    marks a node the unchanged re-upload did not run. Returns (on_step, first_node, start) where `start()` stamps the
+    first node's start; call it right before `run_pipeline`."""
     order = _graph_order()
+    started = {"at": None}
+
+    def start(node: str) -> None:
+        joblog.log("node_start", job=job_id, node=node)
+        started["at"] = clock()
 
     def on_step(node: str, summary: dict) -> None:
+        ended = clock()
+        wall = ended - started["at"] if started["at"] is not None else None
         rows = [row for row in (summary or {}).get("node_log") or [] if isinstance(row, dict) and row.get("node") == node]
         row = rows[-1] if rows else {}
-        joblog.log("node_end", job=job_id, node=node, ok=bool(row.get("ok", True)), seconds=row.get("seconds"),
+        store.step(job_id, node)
+        store_seconds = clock() - ended
+        joblog.log("node_end", job=job_id, node=node, ok=bool(row.get("ok", True)),
+                   seconds=wall if wall is not None else row.get("seconds"), store_seconds=store_seconds,
+                   skipped=True if row.get("skipped") else None,
                    model_calls=row.get("model_calls") if isinstance(row.get("model_calls"), int) else 0)
         if (summary or {}).get("status") != "failed" and node in order and order.index(node) + 1 < len(order):
-            joblog.log("node_start", job=job_id, node=order[order.index(node) + 1])
-        store.step(job_id, node)
+            start(order[order.index(node) + 1])
+        else:
+            started["at"] = None
 
-    return on_step, (order[0] if order else "")
+    return on_step, (order[0] if order else ""), start
 
 
 def process_next(store, settings: Settings) -> dict | None:
@@ -143,9 +163,9 @@ def process_next(store, settings: Settings) -> dict | None:
         result = failed_result((getattr(exc, "message", "") or type(exc).__name__.lower())[:40] or "read_failed")
     else:
         try:
-            on_step, first = step_logger(store, str(job_id))
+            on_step, first, start = step_logger(store, str(job_id))
             if first:
-                joblog.log("node_start", job=str(job_id), node=first)
+                start(first)
             result = run_pipeline(
                 {
                     "guild": job["guild"],

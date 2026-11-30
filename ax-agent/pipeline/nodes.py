@@ -1052,7 +1052,7 @@ def timed(name: str, fn):
         try:
             update = fn(state) or {}
         except NodeStop as exc:
-            log.append({"node": name, "ok": False, "seconds": round(time.monotonic() - started, 2), "model_calls": 0})
+            log.append({"node": name, "ok": False, "seconds": round(time.monotonic() - started, 3), "model_calls": 0})
             rows = list(state.get("issues") or [])
             rows.append(issue_mod.make_issue(exc.kind, name, code=exc.code[:80]))
             return {
@@ -1063,7 +1063,7 @@ def timed(name: str, fn):
                 "node_log": log,
             }
         calls = max(_calls(update["cost"]) - before, 0) if "cost" in update else 0
-        log.append({"node": name, "ok": True, "seconds": round(time.monotonic() - started, 2), "model_calls": calls})
+        log.append({"node": name, "ok": True, "seconds": round(time.monotonic() - started, 3), "model_calls": calls})
         update["node_log"] = log
         return update
 

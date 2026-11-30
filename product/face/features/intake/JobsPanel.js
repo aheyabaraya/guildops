@@ -1,17 +1,9 @@
 import { canRerun } from "../../lib/jobs/rerun.js";
 import { decisionsLine, jobItems } from "../../lib/jobs/actions.js";
-import { runnerLine } from "../../lib/jobs/db-view.js";
+import { jobStatusText, runnerLine } from "../../lib/jobs/db-view.js";
 import { CopyPrompt } from "./CopyPrompt.js";
 
 // 접수 작업 (B4). Staff only: the page never loads this for members.
-const STATUS_TEXT = {
-  queued: "대기 중",
-  running: "분석 중",
-  confirmed: "확정됨",
-  needs_review: "검토 대기",
-  unchanged: "변경 없음",
-  failed: "실패",
-};
 const GATE_TEXT = [
   ["confirmed_ok", "확정 조건"],
   ["strict_pass", "엄격 검사"],
@@ -19,7 +11,32 @@ const GATE_TEXT = [
 ];
 
 export function jobStatusLabel(job) {
-  return STATUS_TEXT[job?.status] || "진행 중";
+  return jobStatusText(job?.status);
+}
+
+// H3 (run 5, shot 91): older jobs disappeared. The short list (newest first, this guild only) links each job's details.
+function JobList({ guild, role, list, missing }) {
+  if (!Array.isArray(list) || list.length < 1) return null;
+  return (
+    <nav className="jobs-list" id="jobs-list" aria-label="접수 작업 목록">
+      <h3 className="jobs-sub">{`최근 작업 ${list.length}개`}</h3>
+      {missing ? <p className="sub" id="jobs-missing">고른 작업은 이 길드 목록에 없어요. 가장 최근 작업을 보여 줘요.</p> : null}
+      <ol>
+        {list.map((row) => (
+          <li key={row.job_id} data-job={row.job_id} data-status={row.status}>
+            <a
+              href={`/g/${guild}?role=${role}&area=intake&job=${row.job_id}`}
+              aria-current={row.selected ? "true" : undefined}
+            >
+              <span className="jobs-list-at">{row.at || "시각 없음"}</span>
+              <span className="badge">{row.status_text}</span>
+              <span className="sub">{`보낸 곳 ${row.runner || "지정 없음"} · 돌린 곳 ${row.ran_on || "-"}${row.rerun ? " · 다시 분류" : ""}`}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
 }
 
 function ItemAction({ action, guild, role }) {
@@ -41,12 +58,13 @@ function ItemAction({ action, guild, role }) {
   );
 }
 
-export function JobsPanel({ guild, role, job, rerunEnabled }) {
+export function JobsPanel({ guild, role, job, list = null, missing = false, rerunEnabled }) {
   if (!job) {
     return (
       <section className="card jobs-panel" id="jobs-panel" aria-label="접수 작업">
         <h2>접수 작업</h2>
         <p className="sub">아직 접수한 시트가 없어요.</p>
+        <JobList guild={guild} role={role} list={list} missing={missing} />
       </section>
     );
   }
@@ -60,8 +78,12 @@ export function JobsPanel({ guild, role, job, rerunEnabled }) {
     <section className="card jobs-panel" id="jobs-panel" aria-label="접수 작업">
       <header className="bound-head">
         <h2>접수 작업</h2>
-        <span className="badge">{STATUS_TEXT[job.status] || "진행 중"}</span>
+        <span className="badge">{jobStatusText(job.status)}</span>
       </header>
+      <JobList guild={guild} role={role} list={list} missing={missing} />
+      {Array.isArray(list) && list.length ? (
+        <p className="sub" id="jobs-selected" data-job={job.job_id}>{`이 작업: ${job.at || "시각 없음"} · ${jobStatusText(job.status)}`}</p>
+      ) : null}
       {job.guide?.headline ? (
         <div id="jobs-guide">
           <p className="jobs-guide">{job.guide.headline}</p>
