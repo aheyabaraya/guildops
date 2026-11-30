@@ -11,6 +11,7 @@ import {
   ZEUS,
 } from "../fixture.js";
 import { PERIODS, inPeriod, normalizePeriod } from "../query.js";
+import { personalBalance } from "./bank-fixture.js";
 import { allowDevRoleOverride, readSession, requireGuildRole } from "./session.js";
 
 const DEMO = "g-demo";
@@ -36,6 +37,45 @@ function parseRate(rate) {
   const match = String(rate || "").match(/(\d+)\s*\/\s*(\d+)/);
   if (!match) return { n: 0, of: 0 };
   return { n: Number(match[1]), of: Number(match[2]) };
+}
+
+// Money figures come from the fixture ledger (the same rows the personal bank and the CSV export read),
+// so a run approved during a fixture session moves them. A ledger row without a date was posted in this
+// session: it sits on the frozen calendar's last day, like a recorded event does.
+function ledgerDay(row) {
+  return row.at ? String(row.at).slice(0, 10) : PERIODS["1d"].end;
+}
+
+function ledgerOf(store, guildId) {
+  return (store.state.ledger || []).filter((row) => row.guildId === guildId);
+}
+
+// Posted shares of one character in the period (Postgres: rm_character_day.share_posted_minor).
+function shareInPeriod(store, guildId, characterId, period) {
+  if (!characterId) return 0;
+  return ledgerOf(store, guildId)
+    .filter((row) => row.kind === "credit" && row.characterId === characterId && inPeriod(ledgerDay(row), period))
+    .reduce((sum, row) => sum + Number(row.amount || 0), 0);
+}
+
+// Everything the guild has posted in the period (Postgres: rm_guild_day.posted_minor).
+function postedInPeriod(store, guildId, period) {
+  return ledgerOf(store, guildId)
+    .filter((row) => row.kind === "credit" && inPeriod(ledgerDay(row), period))
+    .reduce((sum, row) => sum + Number(row.amount || 0), 0);
+}
+
+// Guild bank = sum of the members' balances (Postgres: sum of rm_character_bank.balance_minor).
+function guildBank(store, guildId) {
+  return store.state.characters
+    .filter((row) => row.guildId === guildId)
+    .reduce((sum, row) => sum + personalBalance(store.state, guildId, row.id), 0);
+}
+
+function guildRemainder(store, guildId) {
+  return ledgerOf(store, guildId)
+    .filter((row) => row.kind === "remainder")
+    .reduce((sum, row) => sum + Number(row.amount || 0), 0);
 }
 
 function characterName(store, characterId) {
@@ -161,10 +201,6 @@ function buildHome(store, { guildId, characterId, period }) {
         };
       })
     : [];
-  const share_minor = raids.reduce(
-    (sum, row) => (row.state === "posted" && row.share_minor != null ? sum + row.share_minor : sum),
-    0,
-  );
   const attend_count = raids.filter((row) => row.attended).length;
   const open = hasDisplay
     ? (store.state.auctions || []).filter(
@@ -200,10 +236,10 @@ function buildHome(store, { guildId, characterId, period }) {
   return {
     kind: "home",
     chips: {
-      share_minor: hasDisplay ? share_minor || Number(MEMBER.share) : 0,
-      bank_minor: hasDisplay ? Number(MEMBER.bank) : 0,
+      share_minor: shareInPeriod(store, guildId, characterId, period),
+      bank_minor: characterId ? personalBalance(store.state, guildId, characterId) : 0,
       attend_count,
-      open_bids: hasDisplay ? myOpen.length || Number(MEMBER.bids) : 0,
+      open_bids: myOpen.length,
     },
     combat: {
       value: snap ? Number(snap.value) : null,
@@ -374,10 +410,6 @@ function buildBank(store, { guildId, tab, period, role }) {
   const ledger = DISPLAY_GUILDS.has(guildId)
     ? BANK_LINES.filter((row) => inPeriod(row.date, period))
     : [];
-  const posted_in_range_minor = postedLines.reduce((sum, row) => {
-    const money = splitState(row);
-    return money.state === "posted" ? sum + (money.amount || 0) : sum;
-  }, 0);
   let rows = [];
   if (tab === "split") {
     rows = postedLines.map((row, index) => {
@@ -410,9 +442,9 @@ function buildBank(store, { guildId, tab, period, role }) {
     kind: "bank",
     tab,
     totals: {
-      guild_bank_minor: DISPLAY_GUILDS.has(guildId) ? Number(MEMBER.bank) : 0,
-      remainder_minor: 0,
-      posted_in_range_minor,
+      guild_bank_minor: guildBank(store, guildId),
+      remainder_minor: guildRemainder(store, guildId),
+      posted_in_range_minor: postedInPeriod(store, guildId, period),
       pending_runs: pending.length,
     },
     rows,

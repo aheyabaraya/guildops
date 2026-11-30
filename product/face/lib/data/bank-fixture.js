@@ -41,9 +41,27 @@ export function ensureBankState(state) {
       { characterId: "c-bravo", amount: 200, kind: "credit" },
     ],
   });
+  // The display history's posted row (home "일 침공 +33", bank split "일 침공 반영됨 33") as a real posted run,
+  // so the figures read from the ledger agree with the rows the screens list.
+  state.runs.push({
+    id: "run-seed-display",
+    guildId: "g-zeus",
+    event: "일 침공",
+    contentKind: "boss",
+    status: "posted",
+    method: "equal_split",
+    budget: 33,
+    remainder: 0,
+    createdBy: "u-zeus-op",
+    approvedBy: "u-zeus-ap",
+    postedIdemKey: "run-seed-display",
+    ledgerCount: 1,
+    lines: [{ characterId: "c-alpha", amount: 33, kind: "credit" }],
+  });
   state.ledger.push(
     { id: state.bankSeq++, runId: "run-seed-posted", guildId: "g-zeus", characterId: "c-alpha", amount: 300, kind: "credit", at: "2026-11-20" },
     { id: state.bankSeq++, runId: "run-seed-posted", guildId: "g-zeus", characterId: "c-bravo", amount: 200, kind: "credit", at: "2026-11-20" },
+    { id: state.bankSeq++, runId: "run-seed-display", guildId: "g-zeus", characterId: "c-alpha", amount: 33, kind: "credit", at: "2026-11-23" },
   );
   // Synthetic opening-balance draft (from a sheet) waiting for a different approver.
   state.openingBatches.push({

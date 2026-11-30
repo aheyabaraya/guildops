@@ -97,8 +97,8 @@ test("member split results and ledger rows each carry a date, never blank", asyn
   const posted = mine.filter((row) => row.status === "반영됨");
   assert.ok(posted.length >= 1, "the seeded posted run is visible to its member");
   for (const row of posted) assert.match(row.date, /^\d{4}-\d{2}-\d{2}$/, "a posted split without a date");
-  // the legacy run has no event: its day is the day of its ledger rows
-  assert.equal(posted[0].date, "2026-11-20");
+  // the seeded runs have no event: their day is the day of their ledger rows
+  assert.deepEqual(posted.map((row) => row.date).sort(), ["2026-11-20", "2026-11-23"]);
 
   const ledger = await store.exportRows(G, MEM, "ledger", "all");
   assert.ok(ledger.length >= 1);
