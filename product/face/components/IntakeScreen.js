@@ -10,6 +10,7 @@ import { PageHeader } from "./ui/PageHeader";
 import { StepIndicator } from "./ui/StepIndicator";
 import styles from "./IntakeScreen.module.css";
 import { jobStatusLabel } from "../features/intake/JobsPanel";
+import { rosterProposalLabel } from "../lib/labels.js";
 import { wakeNotice } from "../lib/jobs/wake-notice.js";
 
 const AREA_LABEL = {
@@ -358,7 +359,7 @@ export function IntakeScreen({ guild, role, job }) {
             {preview.roster.map((row) => (
               <li key={row.id} className={styles.rosterRow}>
                 <span>{row.name}</span>
-                <span>{row.status}</span>
+                <span>{rosterProposalLabel(row.status)}</span>
                 {row.status === "proposed" ? (
                   <span className={styles.rosterActions}>
                     <PrimaryButton type="button" onClick={() => onRoster(row.id, true)}>

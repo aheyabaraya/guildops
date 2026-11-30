@@ -156,6 +156,7 @@ function WidgetBody({ guild, guildLabel, roleHint = "", initialView = "closed", 
         type="button"
         className={styles.launcher}
         aria-label={launcherLabel(state.unread)}
+        title="시트 넣기와 분배 작업을 대화로 도와요"
         aria-haspopup="dialog"
         aria-controls="operator-chat-panel"
         aria-expanded={shown ? "true" : "false"}
@@ -164,6 +165,7 @@ function WidgetBody({ guild, guildLabel, roleHint = "", initialView = "closed", 
         onClick={() => dispatch({ type: "open" })}
       >
         <ChatIcon />
+        <span className={styles.launcherText}>총무 AI</span>
         {state.unread ? <span className={styles.dot} data-unread-dot aria-hidden="true" /> : null}
       </button>
 

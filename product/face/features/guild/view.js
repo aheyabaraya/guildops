@@ -34,7 +34,7 @@ function UnmatchedPower({ rows }) {
   );
 }
 
-export function GuildArea({ guild, role, state, data, tab, people, ratio, ratioResults }) {
+export function GuildArea({ guild, role, state, data, tab, people, ratio, ratioResults, openEvent }) {
   const sourceTabs = sourceTabList(data.tabs);
   const staff = role === "operator" || role === "approver";
   const periodLabel = PERIODS[state?.period]?.label || "7일";
@@ -47,7 +47,7 @@ export function GuildArea({ guild, role, state, data, tab, people, ratio, ratioR
         {tab === "roster" && staff && data.power_unmatched?.length ? <UnmatchedPower rows={data.power_unmatched} /> : null}
         {tab === "raids" ? (
           staff ? (
-            <StaffRoster guild={guild} role={role} state={state} data={data} people={people} periodLabel={periodLabel} />
+            <StaffRoster guild={guild} role={role} state={state} data={data} people={people} periodLabel={periodLabel} openEvent={openEvent} />
           ) : (
             <MemberParticipation data={data} periodLabel={periodLabel} />
           )

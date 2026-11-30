@@ -1,7 +1,13 @@
 # GuildOps changelog
 
-## 2026-11-30 — H1: 전투력은 길드 시트의 장비 점수에서 (브랜치 claude/power-from-sheet-a8e954, Haiku 시험 5차 94번)
+## 2026-11-30 — H2: Haiku 시험 화면 다듬기 11건 (브랜치 claude/ui-polish-53f83e, 면만, SQL 없음)
 
+- 시험 기록(`var/qa/walkthrough/notes.md`, 합성 길드 `g-zeus`)에 남은 화면 문구·배치 문제를 항목마다 한 커밋으로 고쳤다. 금액·규칙·서버 동작은 그대로다.
+- ① 구성원 화면의 영어: `credit`·`withdrawal`·`lost`가 그대로 나왔다. `lib/labels.js` 한 곳이 한국어로 바꾸고(분배·출금·낙찰 못 했어요 등), 목록에 없는 enum 꼴 값은 `기타`로 읽는다. 시트 넣기 명단 후보의 `proposed`도 같은 곳을 쓴다. ② 375px 반영 대기 카드: 제목·본문에 안쪽 여백, 초안 제목 줄이 버튼 위에 한 줄 전체로(전엔 0 너비라 안 보였다), 사후 확인 카드 본문도 같다. ③ 폰 폭 탭 줄은 줄을 바꿔 모든 탭이 보인다. ④ 첫 화면 제목 "…화면이에 / 요." → 단어 단위 줄바꿈과 균형. ⑤ `투력순` → `전투력순`. ⑥ 명단 체크박스에 캐릭터 이름 `aria-label`(id는 이름이 되지 않는다). ⑦ 채팅 진입 둘: 둥근 버튼을 `총무 AI` 알약으로(시트·분배 작업), `왜 이 숫자예요?`는 숫자 출처 질문으로 두고 각각 `title`을 달았다. 하는 일은 그대로다. ⑧ 403 같은 화면 거절에 새로고침·초대 링크 다시 열기·총무에게 새 링크 요청을 적고 처음 화면 링크를 둔다. ⑨ 정산 내역 안내를 "게임의 주간 초기화 시각을 아직 확인하지 못했어요. 월요일 00:00(한국 시간)으로 가정해서 주를 나눠요."로. ⑩ 보상 등록: 사진과 직접 적기를 같은 크기의 두 선택지로 맨 위에 두고(CSS만, 사진 읽기를 끈 배포본은 직접 적기가 기본), 폰에서 사진 칸을 96px로 줄였다. ⑪ 보상 결과 화면에 `다음: 이 기록의 명단 확정` 카드: 행사 id를 `record_event`로 받아 `명단 확정해요`(기존 `POST /roster` confirm, 확정 규칙 그대로)와 그 행사 줄이 열린 명단 기록 링크.
+- 시험: 면 `lib/labels.test.mjs`(원시 enum이 화면 글자에 나오면·체크박스에 이름이 없으면·id가 이름이면 실패), `lib/ui-polish.test.mjs`(오타·탭·카드·403·두 선택지·명단 확정 카드), `widget.test.mjs`·`week.test.mjs` 추가, `product.service.test_next_face`에 결과 → 명단 확정 흐름, `test_face_bank`의 안내 문구. 전·후 화면은 `goals/streams/screens/h2-*.png`(1440·375, 합성 fixture).
+- 건드리지 않은 것: 제출 잠금(`lib/submit-lock.js`), 접수 작업 패널·작업 서버(H3), 명단 전투력 표시·비율 초안(H1). 계약 JSON·`VERSION`은 그대로다.
+
+## 2026-11-30 — H1: 전투력은 길드 시트의 장비 점수에서 (브랜치 claude/power-from-sheet-a8e954, Haiku 시험 5차 94번)
 - 원인: 5차 시험에서 참여·전투력 비율 보상이 "전투력 기록이 없는 참석자" 때문에 막혔고, 전투력은 사진으로만 들어왔다. min: 길드 시트의 장비 점수 열이 곧 전투력이니 시트에서 가져오고, 사진은 다른 입력 경로로 둔다.
 - ax-agent: 새 모듈 `ax-agent/pipeline/power_column.py`와 규칙 `ax-agent/power_column_rules.json`(머리글 낱말, 게임 이름 없음). 머리글 줄에 이름 머리글(닉네임·캐릭터…)과 전투력 머리글(장비 점수·장비점수·전투력·CP…)이 같이 있는 열을 찾고, 수식 사본(조회로 명단을 끌어온 열)보다 사람이 적는 열을, 그래도 여럿이면 명단 탭의 것을 고른다. 규칙이 못 정하면(여럿이거나 모르는 머리글) 모델이 탭 이름과 머리글 줄만 보고 하나를 가리키고(D86, 새 작업 단위 `power_column`, 노드 implement, 출력 `ax-agent/model-output/power_column.schema.json`), 코드가 그 열에 숫자가 있는지 다시 본다. 값은 코드가 칸에서 읽고, 빈칸·0·글·음수·소수는 이유가 붙은 줄로 남는다(0으로 바꾸지 않음). 서비스 계획 `service_plan.json`에 `feature_inputs`(`combat_power`, 탭 순번·열·머리글 칸·개수, 이름·값 없음), 실행 요약과 작업 줄에 `power`(개수만), 이름·값이 든 줄은 로컬 실행 폴더 `combat_power.json`에만.
 - 모델 컨텍스트: 새 작업 단위 팩 `ax-agent/model-context/work_units/power_column.md`, `graph.yaml`의 `work_units`·`work_unit_nodes`에 추가. 기존 네 단위(`feature_split`·`agent_review`·`missing_tab`·`rate_hypothesis`)의 컨텍스트 해시는 그대로라 기존 모델 캐시는 그대로 쓰인다. 새 단위 해시 `54ca6632…`(`ax-agent/jobserver/context_manifest.json` 갱신).

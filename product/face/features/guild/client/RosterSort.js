@@ -179,7 +179,7 @@ export function RosterTable({ rows, sort: initialSort }) {
       </div>
       <nav className="tabs" id="sort-nav">
         <button type="button" onClick={() => setSort("power")} aria-current={sort === "power" ? "true" : undefined}>
-          투력순
+          전투력순
         </button>
         <button type="button" onClick={() => setSort("attend")} aria-current={sort === "attend" ? "true" : undefined}>
           참여율순

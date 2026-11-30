@@ -7,6 +7,7 @@ import { PageHeader } from "../../components/ui/PageHeader";
 import { StatusLabel } from "../../components/ui/StatusLabel";
 import { chipCount, combatText, figureMinor, raidStateLabel } from "../../lib/display";
 import { splitVisibleRows } from "../../lib/home-groups";
+import { itemStatusLabel, ledgerKindLabel } from "../../lib/labels";
 import { faceHref } from "../../lib/query";
 import { HomeGroupTabs } from "./client/HomeGroupTabs";
 
@@ -88,7 +89,7 @@ export function HomeArea({ guild, state, data, emptyFrame }) {
             empty="반영된 줄만 있어요."
             renderRow={(row) => (
               <div className="row" key={`${row.date}-${row.label}`}>
-                <span className="main">{row.label}</span>
+                <span className="main">{ledgerKindLabel(row.label)}</span>
                 <span className="num">{row.amount_minor >= 0 ? `+${row.amount_minor}` : String(row.amount_minor)}</span>
               </div>
             )}
@@ -150,7 +151,7 @@ export function HomeArea({ guild, state, data, emptyFrame }) {
             renderRow={(item) => (
               <div className="row" key={item.auction_id}>
                 <span className="main">{item.item}</span>
-                <span className="dim">{item.status === "open" ? "진행 중" : item.status}</span>
+                <span className="dim">{itemStatusLabel(item.status)}</span>
               </div>
             )}
           />

@@ -5,6 +5,7 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { KindBadge } from "../../components/ui/KindBadge";
 import { MetricCard } from "../../components/ui/MetricCard";
 import { PrimaryButton } from "../../components/ui/Button";
+import { personLabel } from "../../lib/labels";
 import { ratioText } from "../../lib/participation";
 import { faceHref } from "../../lib/query";
 
@@ -87,7 +88,7 @@ function RosterForm({ guild, role, state, people }) {
             people.map((row) => (
               <div className="person-row" key={row.id}>
                 <label>
-                  <input type="checkbox" name="participant" value={row.id} /> {row.name}
+                  <input type="checkbox" name="participant" value={row.id} aria-label={personLabel(row)} /> {personLabel(row)}
                 </label>
               </div>
             ))
@@ -130,9 +131,10 @@ function RosterEdit({ guild, role, state, row, people }) {
                   type="checkbox"
                   name="participant"
                   value={person.id}
+                  aria-label={personLabel(person)}
                   defaultChecked={present.has(String(person.id))}
                 />{" "}
-                {person.name}
+                {personLabel(person)}
               </label>
             </div>
           ))}
@@ -209,7 +211,7 @@ function Candidates({ guild, role, state, candidates }) {
   );
 }
 
-export function StaffRoster({ guild, role, state, data, people, periodLabel }) {
+export function StaffRoster({ guild, role, state, data, people, periodLabel, openEvent }) {
   const rows = data.rows || [];
   return (
     <div id="roster-log">
@@ -219,7 +221,7 @@ export function StaffRoster({ guild, role, state, data, people, periodLabel }) {
       <div id="raid-log">
         {rows.length ? (
           rows.map((row) => (
-            <details className="roster-event" key={row.event_id} id={`roster-${row.event_id}`}>
+            <details className="roster-event" key={row.event_id} id={`roster-${row.event_id}`} open={Boolean(openEvent) && String(openEvent) === String(row.event_id)}>
               <summary className="row">
                 <span className="dim">{row.date}</span>
                 <span className="main">

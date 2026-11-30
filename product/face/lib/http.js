@@ -46,7 +46,7 @@ function page(status, body) {
   html,body{margin:0;overflow-x:hidden;max-width:100%;background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Pretendard","Apple SD Gothic Neo",sans-serif}
   main{max-width:40em;padding:48px 16px;box-sizing:border-box}
   h1{margin:0 0 12px;font-size:24px;line-height:1.3}
-  p{margin:0 0 12px;color:var(--muted)}
+  p{margin:0 0 12px;color:var(--muted);word-break:keep-all}
   .invite-link{overflow-wrap:anywhere;word-break:break-all;margin:16px 0;padding:12px;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-ctl)}
   .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;border:0;border-radius:var(--r-ctl);background:var(--cta);color:var(--cta-ink);font:inherit;font-weight:650;cursor:pointer}
   .btn:hover{background:var(--cta-hover)}
@@ -132,8 +132,12 @@ export function inviteConfirmPage() {
   return response;
 }
 
+// A refusal with nowhere to go is a dead end (QA 2026-11-30): say what to do next and offer the way back.
+export const CSRF_MESSAGE =
+  "이 요청은 같은 화면에서만 보낼 수 있어요. 화면을 새로고침하고 다시 눌러 주세요. 초대 링크로 들어오는 중이면 링크를 다시 열어 주세요. 그래도 안 되면 총무에게 새 링크를 받아요.";
+
 export function csrfRejected() {
-  return deniedResponse("이 요청은 같은 화면에서만 보낼 수 있어요.");
+  return deniedResponse(CSRF_MESSAGE, "/");
 }
 
 export function attachSessionCookie(response, token) {

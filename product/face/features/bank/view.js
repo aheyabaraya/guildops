@@ -10,7 +10,7 @@ import { TabNav } from "../shell/TabNav";
 import { BankTable } from "./client/BankTable";
 import { PersonalBank } from "./personal";
 import { weeklyResetFor } from "../../lib/games/calendar";
-import { weekRange } from "../../lib/games/week";
+import { WEEK_UNVERIFIED_NOTE, weekRange } from "../../lib/games/week";
 
 function BankTotals({ totals }) {
   if (!hasBankTotals(totals)) return null;
@@ -106,7 +106,7 @@ export function BankArea({ guild, role, game, state, data, tab, frame }) {
           <>
             {weekly.unverified ? (
               <p className="note" id="week-unverified">
-                패치 시각 미확인 · 월요일 00:00 기준
+                {WEEK_UNVERIFIED_NOTE}
               </p>
             ) : null}
             <BankTable id="bank-table" rows={rows} empty="정산 내역이 아직 없어요." />

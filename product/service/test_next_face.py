@@ -756,6 +756,37 @@ class NextFaceTest(unittest.TestCase):
         self.assertIn("50", _chunk(body, "split-preview"))
         self.assertIn("은행에 넣지 않아요", body)
 
+    def test_reward_result_confirms_that_records_roster_inline(self):
+        # H2 (QA 2026-11-30): after a reward the operator confirms its roster from the result, not by hunting
+        # for it on another screen. Same route and rule as 명단 기록: confirm needs the roster, then approval.
+        body = self.post(
+            "/g/g-zeus/tonight",
+            {
+                "role": "operator",
+                "actor": "u-zeus-op",
+                "boss_name": "합성 결과 명단",
+                "sale_minor": "100",
+                "split_method": "equal_split",
+                "participant": ["c-bravo", "c-charlie"],
+            },
+        )
+        card = _chunk(body, "roster-next")
+        self.assertTrue(card)
+        form = _chunk(card, "roster-next-confirm")
+        self.assertIn('name="action" value="confirm"', form)
+        match = re.search(r'name="event_id" value="([^"]+)"', form)
+        self.assertTrue(match)
+        event_id = match.group(1)
+        self.assertIn("명단 확정해요", form)
+        self.assertIn(f'href="/g/g-zeus?role=operator&amp;area=guild&amp;tab=raids&amp;period=7d&amp;record_event={event_id}#roster-{event_id}"', card)
+        confirmed = self.post(
+            "/g/g-zeus/roster",
+            {"role": "operator", "action": "confirm", "event_id": event_id, "period": "7d"},
+        )
+        self.assertIn("명단을 확정했어요", confirmed)
+        opened = self.get(f"/g/g-zeus?role=operator&area=guild&tab=raids&record_event={event_id}")
+        self.assertRegex(opened, rf'<details class="roster-event" id="roster-{event_id}" open=""')
+
     def test_member_tonight_post_is_refused_without_amounts(self):
         code, body = self.post_status("/g/g-zeus/tonight", {"role": "member", "sale_minor": "100"})
         self.assertEqual(code, 403)

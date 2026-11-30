@@ -99,5 +99,7 @@ export async function POST(request, context) {
     period: fields.period,
     notice: refused || notice,
     auction_failed: failed > 0 ? String(failed) : "",
+    // The result screen offers to confirm this record's roster (use the roster route), so it needs the event.
+    record_event: !refused && notice === "draft-preview" && confirmed?.eventId ? String(confirmed.eventId) : "",
   });
 }

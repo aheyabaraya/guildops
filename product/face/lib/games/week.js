@@ -4,6 +4,10 @@ const KST_MS = 9 * 3600 * 1000;
 const DAY_MS = 24 * 3600 * 1000;
 const DEFAULT_RESET = { weekday: 1, time: "00:00" };
 
+// Shown above 정산 내역 while a game's weekly reset time is unknown (QA 2026-11-30: "패치 시각 미확인" was not clear).
+export const WEEK_UNVERIFIED_NOTE =
+  "패치 시각 미확인: 게임의 주간 초기화 시각을 아직 확인하지 못했어요. 월요일 00:00(한국 시간)으로 가정해서 주를 나눠요.";
+
 function parseReset(reset) {
   const weekday = Number(reset?.weekday);
   const match = String(reset?.time || "").match(/^(\d{2}):(\d{2})$/);

@@ -193,7 +193,8 @@ class FaceBankTest(NextFaceTest):
 
     def test_settlements_grouped_by_week_with_kind_badge(self):
         page = self.get("/g/g-zeus?role=member&area=bank&tab=split&period=7d")
-        self.assertIn("패치 시각 미확인", page)
+        self.assertIn("게임의 주간 초기화 시각을 아직 확인하지 못했어요", page)
+        self.assertIn("월요일 00:00(한국 시간)으로 가정해서", page)
         table = _chunk(page, "bank-table")
         self.assertIn(">주<", table)
         self.assertRegex(table, r"\d{2}/\d{2}–\d{2}/\d{2}")

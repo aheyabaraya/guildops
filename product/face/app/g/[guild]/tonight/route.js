@@ -81,5 +81,6 @@ export async function POST(request, context) {
     area: "raid",
     period: fields.period,
     notice: "draft-preview",
+    record_event: recorded?.eventId ? String(recorded.eventId) : "",
   });
 }

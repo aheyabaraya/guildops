@@ -6,6 +6,7 @@ import { PrimaryButton, SecondaryButton } from "../../../components/ui/Button";
 import { ContentKindField } from "../../../components/ui/ContentKindField";
 import { StepIndicator } from "../../../components/ui/StepIndicator";
 import { SPLIT_METHODS } from "../../../lib/data/splits";
+import { personLabel } from "../../../lib/labels";
 import {
   RAID_STEPS,
   bindParticipant,
@@ -202,7 +203,7 @@ export function RaidWizard({
               </label>
             </div>
             {disabled ? (
-              <p id="screenshot-disabled">이 배포본에서는 아직 사진 읽기를 쓰지 않아요. 아래에 직접 적어 주세요.</p>
+              <p id="screenshot-disabled">이 배포본에서는 아직 사진 읽기를 쓰지 않아요. 위에서 「직접 적기」를 골라 적어 주세요.</p>
             ) : null}
             <label
               ref={zoneRef}
@@ -263,7 +264,7 @@ export function RaidWizard({
       {step === 2 ? (
         <div className="raid-wizard-panel">
           {disabled ? (
-            <p id="screenshot-disabled">이 배포본에서는 아직 사진 읽기를 쓰지 않아요. 아래에 직접 적어 주세요.</p>
+            <p id="screenshot-disabled">이 배포본에서는 아직 사진 읽기를 쓰지 않아요. 위에서 「직접 적기」를 골라 적어 주세요.</p>
           ) : null}
           <div className="raid-wizard-list">
             <section className="raid-wizard-group">
@@ -289,6 +290,7 @@ export function RaidWizard({
                     <label>
                       <input
                         type="checkbox"
+                        aria-label={`${personLabel(row)} 포함`}
                         checked={Boolean(row.included)}
                         onChange={(event) => patchParticipant(row.id, { included: event.target.checked })}
                       />
