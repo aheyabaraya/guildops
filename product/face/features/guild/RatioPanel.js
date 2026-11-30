@@ -74,7 +74,7 @@ export function RatioPanel({ guild, role, ratio, ratioResults }) {
               {seen.approved_at ? ` · ${String(seen.approved_at).slice(0, 10)} 승인` : ""}
             </p>
             {seen.origin === "template" && seen.method === "sheet_formula" ? (
-              // The reward path does not compute the template mix yet (SQL 040 split_template_weights is the hand-off).
+              // The reward path does not compute the template mix yet (SQL 041 split_template_weights is the hand-off).
               <p className="sub ratio-scope" id="ratio-template-mix-note">
                 보상 등록에서 이 비율로 바로 계산하는 연결은 다음 작업이에요. 그때까지 보상 초안은 엔빵이나 전투력을 골라 만들어요.
               </p>

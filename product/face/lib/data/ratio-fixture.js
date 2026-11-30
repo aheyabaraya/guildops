@@ -97,7 +97,7 @@ export function ratioFixtureMethods(state, bump) {
       bump();
       return { id: draft.id, version };
     },
-    // 040 propose_ratio_draft: every guild can start a draft (approved sheet version, the work server's sheet
+    // 041 propose_ratio_draft: every guild can start a draft (approved sheet version, the work server's sheet
     // policy, or the default method when there are no sheet ratios). Same codes and rules as the SQL.
     async proposeRatioDraft({ guildId, actorId, note, method, ratios, sheet }) {
       if (roleOf(guildId, actorId) !== "operator") fail("not_operator");

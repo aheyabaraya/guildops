@@ -5,7 +5,7 @@
 //
 // Runs only when both are set (skipped otherwise, so `npm test` stays offline):
 //   GUILDOPS_V07_LIVE_RATIO=1
-//   GUILDOPS_DATABASE_URL   a throwaway local database with the v07 migrations 001-040 applied (product/db/v07/README.md)
+//   GUILDOPS_DATABASE_URL   a throwaway local database with the v07 migrations 001-041 applied (product/db/v07/README.md)
 // The work server is not used (a template draft has no policy file there). The test deletes g-zeus's ratio versions,
 // guild policy and power snapshots first, so it only belongs on a throwaway database.
 import assert from "node:assert/strict";

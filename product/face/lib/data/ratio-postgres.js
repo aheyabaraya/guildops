@@ -38,7 +38,7 @@ export function ratioPostgresMethods(rawAsUser) {
         return { id: Number(rows[0]?.id) };
       });
     },
-    // 040: every guild can start a draft. `sheet` is the work server's policy, read on the app server (never the browser).
+    // 041: every guild can start a draft. `sheet` is the work server's policy, read on the app server (never the browser).
     async proposeRatioDraft({ guildId, actorId, note, method, ratios, sheet }) {
       const list = Array.isArray(ratios) ? ratios : [];
       return asUser(actorId, async (tx) => {

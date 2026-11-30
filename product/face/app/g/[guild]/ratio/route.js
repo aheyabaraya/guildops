@@ -5,7 +5,7 @@ import { handleRatioPost } from "../../../../lib/ratio/handle.js";
 
 // 분배 비율 (B ratio). The operator starts a draft from what the guild has (sheet or default method); a different
 // approver approves; a sheet draft records only after the work server applied it. Members never write.
-// The rules are in lib/ratio/handle.js (tested) and the store (SQL 040). Amounts never travel in this request.
+// The rules are in lib/ratio/handle.js (tested) and the store (SQL 041). Amounts never travel in this request.
 const BACK = (guild) => `/g/${guild}?area=guild&tab=ratio`;
 
 export async function POST(request, context) {

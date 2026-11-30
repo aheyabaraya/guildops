@@ -1,4 +1,4 @@
--- 040: every guild can start a distribution ratio draft (QA 2026-11-30, walkthrough run 2 step 7, run 3 item 4).
+-- 041: every guild can start a distribution ratio draft (QA 2026-11-30, walkthrough run 2 step 7, run 3 item 4).
 -- Before: propose_distribution_version (029b/035) refused with no_policy unless an approved version already existed,
 -- and nothing in the app ever wrote the first version (only seeds did), so no guild could start a draft.
 -- Now propose_ratio_draft starts from what the guild has:
@@ -205,7 +205,7 @@ $$;
 -- A reward split from the approved template weights (participation w1, power w2). Every present member has
 -- participation 1; power is the member's latest snapshot. split_sheet_formula (007) gives the shares and the guild
 -- residue. Refuses unless the approved version is a template weights version. Staff only. The reward path
--- (recordAttendance -> create_split_draft) does not call this yet: see the 040 hand-off in the PR.
+-- (recordAttendance -> create_split_draft) does not call this yet: see the 041 hand-off in the PR.
 create or replace function guildops_v07.split_template_weights(p_guild text, p_event_id uuid, p_budget bigint)
 returns table (member_id uuid, member_share bigint, guild_remainder bigint)
 language plpgsql

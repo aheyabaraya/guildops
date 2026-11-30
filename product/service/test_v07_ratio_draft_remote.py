@@ -1,7 +1,7 @@
-"""Ratio drafts for every guild (040) run for real. Synthetic seed only; each scenario rolls back.
+"""Ratio drafts for every guild (041) run for real. Synthetic seed only; each scenario rolls back.
 
 The QA walkthrough (2026-11-30) found no way to start a ratio draft: propose needed an approved version that no app
-path ever wrote. 040's propose_ratio_draft starts from what the guild has (approved sheet version, the work server's
+path ever wrote. 041's propose_ratio_draft starts from what the guild has (approved sheet version, the work server's
 sheet policy, or the default method). Bad cases: a draft refused for a guild without sheet ratios, weights not summing
 to 100, a ratio on a method that has none, a per-record method as a guild ratio, the sheet's method changed, the author
 approving, a member proposing. Good path: draft -> a different approver approves -> the next reward draft uses it.

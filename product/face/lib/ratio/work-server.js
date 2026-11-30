@@ -26,7 +26,7 @@ export function mapServerRatios(ratios) {
     }));
 }
 
-// The policy fields a first sheet draft keeps (SQL 040 propose_ratio_draft p_sheet). Read on the app server only.
+// The policy fields a first sheet draft keeps (SQL 041 propose_ratio_draft p_sheet). Read on the app server only.
 export function mapServerDoc(body) {
   const list = (value) => (Array.isArray(value) ? value : []);
   return {

@@ -1,5 +1,5 @@
 // Where a distribution ratio draft starts, and what each field may do (QA 2026-11-30: no guild could start a draft).
-// Pure: no I/O. The store (SQL 040 propose_ratio_draft, or the fixture) decides every rule again; this module only
+// Pure: no I/O. The store (SQL 041 propose_ratio_draft, or the fixture) decides every rule again; this module only
 // shapes the form and refuses an obviously wrong submission early with the same codes.
 //
 // Three starts, in order:
