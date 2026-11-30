@@ -1,7 +1,9 @@
 """Job store on Postgres (guildops_v07, files 027 + 030): the work server claims jobs and reads uploads in the DB.
 
 The same methods as `SqliteJobStore` for the worker (`claim`, `step`, `finish`, `get`, `active_for_guild`), plus
-`read_file`, and the wake housekeeping `requeue_stale` and `expire_files` (plan 23). Every call is one of the 030 functions (security definer, execute granted to `guildops_worker`), so
+`read_file`, and the wake housekeeping `requeue_stale` and `expire_files` (plan 23). `claim`, `requeue_stale` and `rerun`
+take the server's `runner` (044, G4): a server claims and requeues only jobs for its own runner or with no runner, and a
+re-run it queues is for its own runner, so a job the face sent to one server never runs on another. Every call is one of the 030 functions (security definer, execute granted to `guildops_worker`), so
 the work server needs no table access. Rows hold ids, hashes, counts and codes; never cell values or member names. The
 summary also carries the compact operator guide (headline, next steps, issue prompts that name the guild's own tabs),
 the same tenant data as the run folder's operator_guide.json.
@@ -73,9 +75,11 @@ class PostgresJobStore:
     def put(self, **_kw) -> str:
         raise DbError("jobs_are_queued_by_the_platform")  # the platform writes ingest_jobs (027); the server only claims
 
-    def claim(self) -> dict | None:
+    def claim(self, runner: str | None = None) -> dict | None:
+        """`ingest_claim_job` (044): the oldest queued job for `runner` or with no runner. No runner: only jobs with none."""
         rows = self.db.rows(
-            "select coalesce(json_agg(t), '[]') from guildops_v07.ingest_claim_job(:'worker') t", worker=self.worker
+            "select coalesce(json_agg(t), '[]') from guildops_v07.ingest_claim_job(:'worker', nullif(:'runner', '')) t",
+            worker=self.worker, runner=runner or "",
         )
         if not rows:
             return None
@@ -115,21 +119,28 @@ class PostgresJobStore:
             issues=json.dumps(result.get("issues") or [], ensure_ascii=False),
         )
 
-    def rerun(self, job_id: str, actor: str) -> str:
-        """Queue a fresh model classification of a job waiting for review. Raises DbError(code) on refusal."""
+    def rerun(self, job_id: str, actor: str, runner: str | None = None) -> str:
+        """Queue a fresh model classification of a job waiting for review, for `runner` (this server). Raises DbError(code) on refusal."""
         try:
-            rows = self.db.rows("select coalesce(json_agg(guildops_v07.ingest_job_rerun(:'job'::uuid, :'actor')), '[]')", job=job_id, actor=actor)
+            rows = self.db.rows(
+                "select coalesce(json_agg(guildops_v07.ingest_job_rerun(:'job'::uuid, :'actor', nullif(:'runner', ''))), '[]')",
+                job=job_id, actor=actor, runner=runner or "",
+            )
         except DbError as exc:
-            for code in ("unknown_job", "not_waiting_for_review", "job_active", "file_expired", "bad_actor"):
+            for code in ("unknown_job", "not_waiting_for_review", "job_active", "file_expired", "bad_actor", "bad_runner"):
                 if code in exc.message:
                     raise DbError(code) from exc
             raise
         return str(rows[0])
 
-    def requeue_stale(self, minutes: int) -> int:
-        """`ingest_requeue_stale` (030): running jobs that have not moved for `minutes` go back to the queue (a stopped
-        container left them `running`); a job already tried three times becomes `failed` instead. Returns the requeued count."""
-        rows = self.db.rows("select coalesce(json_agg(guildops_v07.ingest_requeue_stale(:'mins'::int)), '[]')", mins=str(int(minutes)))
+    def requeue_stale(self, minutes: int, runner: str | None = None) -> int:
+        """`ingest_requeue_stale` (030, 044): running jobs for `runner` (or with no runner) that have not moved for `minutes`
+        go back to the queue (a stopped container left them `running`); a job already tried three times becomes `failed`
+        instead. Another server's stale job is left to that server. Returns the requeued count."""
+        rows = self.db.rows(
+            "select coalesce(json_agg(guildops_v07.ingest_requeue_stale(:'mins'::int, nullif(:'runner', ''))), '[]')",
+            mins=str(int(minutes)), runner=runner or "",
+        )
         return int(rows[0]) if rows else 0
 
     def expire_files(self) -> int:

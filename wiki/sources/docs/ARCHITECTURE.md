@@ -265,15 +265,17 @@ flowchart LR
 ```mermaid
 flowchart LR
   U[총무·승인자 .xlsx] --> R["POST /g/[guild]/intake<br/>세션 먼저(없으면 401)"]
-  R -->|작업 서버 설정 + Postgres| Q["ingest_enqueue_upload (038)<br/>ingest_files + ingest_jobs queued"]
+  R -->|작업 서버 설정 + Postgres| Q["ingest_enqueue_upload (038, 044)<br/>ingest_files + ingest_jobs queued<br/>runner = 깨울 서버"]
   R -->|그 밖| O[예전 Node 읽기<br/>sheet_intakes · 자리 · 넣기]
   Q --> W["POST /jobs/wake (토큰, 2.5초)"]
-  W --> H["ingest_requeue_stale(10)<br/>ingest_files_expire()"]
-  H --> D[요청 안에서 대기열 비우기<br/>780초까지 · 잠금 하나]
+  W --> H["ingest_requeue_stale(10, runner)<br/>ingest_files_expire()"]
+  H --> D[요청 안에서 대기열 비우기<br/>780초까지 · 잠금 하나<br/>자기 runner·이름 없는 작업만]
   D --> J[(ingest_jobs · ingest_issues)]
   J --> P[접수 작업 패널 B4<br/>상태 · 운영 안내 · 항목별 할 일]
   P -->|대기·진행 중이면 after| W
 ```
+
+작업 서버 둘(Modal `modal`, 로컬 `guildops-remote-run`의 `local`)이 같은 대기열을 본다(044, G4). 면은 `GUILDOPS_JOB_RUNNER`(없으면 Vercel `modal`·그 밖 `local`)를 작업 줄 `runner`에 적고, 작업 서버는 `ingest_claim_job(일꾼, runner)`·`ingest_requeue_stale(분, runner)`로 자기 이름과 이름 없는 작업만 가져가고 되돌린다(깨우기 비우기·일꾼 폴링 모두). 이름 없는 작업은 044 전의 줄이고 어느 서버든 가져간다. 한 인자 함수(다시 배포하지 않은 서버)는 이름 없는 작업만 본다. 적용 순서는 044 → 작업 서버 다시 배포 → 면이다.
 
 깨우기 요청이 열려 있는 동안 Modal은 그 컨테이너를 끄지 않는다. 그래도 멈춘 작업(요청 창보다 긴 실행, 끊긴 연결, 충돌)은 `running`으로 남고, 10분 뒤의 다음 깨우기가 대기로 되돌린다(세 번째면 `failed`). 면은 깨우기의 답을 기다리지 않는다.
 
@@ -324,7 +326,7 @@ flowchart LR
   OP[총무 대화창] -->|글 + .xlsx| T[handleTurn]
   T --> P[parseWorkbook → 구조<br/>불투명 id · 가린 라벨 · 개수]
   P --> G{작업 서버 + 대기열 저장소}
-  G -->|있음| A[ingest_enqueue_upload 038<br/>POST /jobs/wake · GET /jobs/id]
+  G -->|있음| A[ingest_enqueue_upload 038·044 runner<br/>POST /jobs/wake · GET /jobs/id]
   G -->|없음| FG[가짜 그래프<br/>같은 이벤트 모양]
   A --> S[단계 · 제안 · 불일치]
   FG --> S

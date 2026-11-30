@@ -1,5 +1,13 @@
 # GuildOps changelog
 
+## 2026-11-30 — G4: 작업은 면이 보낸 작업 서버에서만 (브랜치 claude/queue-per-server-4f204c, SQL 044)
+
+- 원인: 배포된 Modal 작업 서버와 `guildops-remote-run`의 로컬 작업 서버가 같은 `ax-guildops` 대기열을 보고, 먼저 가져간 쪽이 돌렸다. 2026-11-30 로컬 모델 경로 시험에서 올린 합성 작업을 깨어 있던 Modal이 가져가 규칙만으로 확정했고 로컬 서버에는 가지 않았다.
+- SQL `044_job_runner.sql`(원격 미적용): `ingest_jobs.runner`(이름 꼴 검사). 네 인자 `ingest_enqueue_upload`(면이 깨울 서버 이름), 두 인자 `ingest_claim_job`·`ingest_requeue_stale`과 세 인자 `ingest_job_rerun`은 자기 이름과 이름 없는 작업만 다룬다. 옛 서명(038·030)은 그대로 있고 이름 없는 작업만 다룬다(다시 배포하지 않은 면·서버). `ingest_job_read`에 `runner`. 권한은 그대로(`guildops_worker` 실행, `guildops_app` 쌓기). 길드당 진행 중 작업 하나는 서버와 상관없다.
+- 작업 서버: `claim`·`requeue_stale`·`rerun`에 `settings.runner`(깨우기 비우기와 일꾼 폴링 모두). 면: `GUILDOPS_JOB_RUNNER`(없으면 Vercel `modal`, 그 밖 `local`)를 쌓을 때 적고, 이름 꼴이 아니면 쌓지 않는다(503 `intake_runner_unset`). 접수 작업 패널에 "작업 서버: 보낸 곳 · 돌린 곳" 한 줄. `guildops-remote-run`은 면·작업 서버 둘 다 `GUILDOPS_JOB_RUNNER=local`.
+- 시험: `test_v07_job_runner_remote` 11(SQL 함수, 다른 서버의 가져가기·되돌리기·실패 처리, 한 인자 함수, 잘못된 이름, 권한), `test_pgstore.RunnerQueueTest` 7(두 서버 앱의 `POST /jobs/wake`·일꾼 폴링·다시 분류), `test_face_upload_queue` 단언 추가(면 업로드의 `runner`, 패널 줄), 면 `wake.test`·`db-view.test`·새 `ingest-postgres.test`. 줄 거르는 조건을 뺀 044로 바꾸면 SQL 6·엔드포인트 6이 실패한다. 실제 `ax-pipeline serve` 두 개(`local`·`modal`, 일꾼 1초 폴링)로 네 작업이 모두 보낸 서버에서만 돌았고, 로컬을 끈 동안 Modal은 로컬 작업을 가져가지 않았다.
+- 적용 순서(감독 세션): 044 → 작업 서버 다시 배포(Modal) → 면. 044 전에 면을 배포하면 네 인자 함수가 없어 업로드가 `queue_failed`로 거절된다(잘못된 서버로 가지는 않는다). 044 뒤 다시 배포 전의 Modal은 이름 없는 작업만 가져간다.
+
 ## 2026-11-30 — 작업 서버 로그: 어느 서버가 돌렸는지와 깨우기·일꾼 오류 (F4 후속, 브랜치 claude/joblog-every-run)
 
 - 감독 세션의 원격 시험(`guildops-remote-run` → `ax-guildops`)에서 확정된 작업의 줄이 로컬 `job.log`에 없었다(`server_start`·`wake`뿐). 깨우기 안에서 돈 작업과 일꾼 스레드가 가져간 작업 모두 줄을 쓴다는 것을 출시 진입점(`POST /jobs/wake`, `Worker`)으로 시험했다. 그 작업은 로컬 실행 폴더도 없어 로컬 서버가 돌리지 않았다. 같은 대기열을 보는 배포된 Modal 작업 서버(이 로그가 없는 옛 코드)가 먼저 가져간 것으로 보인다(확인 방법: 그 작업 줄 `summary`에 `guide`·노드별 `model_calls`가 없으면 옛 코드).

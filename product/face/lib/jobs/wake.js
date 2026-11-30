@@ -12,6 +12,22 @@ export function jobServerConfigured(env = process.env) {
   return Boolean(env.GUILDOPS_JOB_URL && env.GUILDOPS_JOB_TOKEN);
 }
 
+// The runner of the job server this face wakes (044, G4): an upload is queued for that server only, so another server
+// watching the same queue (the deployed Modal app next to a local one) never takes it. GUILDOPS_JOB_RUNNER names it; the
+// default is `modal` on Vercel and `local` elsewhere (product/bin/guildops-remote-run sets `local`), the same names the
+// job servers use. A set value that is not a runner name gives "" and the upload is refused, never queued for any server.
+const RUNNER = /^[a-z0-9_-]{1,20}$/;
+
+export function isRunner(value) {
+  return typeof value === "string" && RUNNER.test(value);
+}
+
+export function jobRunner(env = process.env) {
+  const raw = String(env.GUILDOPS_JOB_RUNNER ?? "").trim();
+  if (raw) return isRunner(raw) ? raw : "";
+  return env.VERCEL ? "modal" : "local";
+}
+
 export async function wakeJobServer({ env = process.env, fetchImpl = globalThis.fetch, timeoutMs = WAKE_TIMEOUT_MS } = {}) {
   const base = String(env.GUILDOPS_JOB_URL || "").replace(/\/+$/, "");
   const token = String(env.GUILDOPS_JOB_TOKEN || "");

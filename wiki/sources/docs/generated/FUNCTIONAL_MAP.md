@@ -90,7 +90,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (474개 이름)
+## 테스트 목록 (479개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -440,6 +440,14 @@
 
 </details>
 
+<details><summary><code>product/face/lib/data/ingest-postgres.test.mjs</code> · 3</summary>
+
+- an upload is queued for the configured runner, as the fourth argument
+- without an explicit runner the environment decides (GUILDOPS_JOB_RUNNER, Vercel default modal)
+- a configured runner that is not a runner name queues nothing (no job any server could take)
+
+</details>
+
 <details><summary><code>product/face/lib/data/live-payload.test.mjs</code> · 1</summary>
 
 - live memo notes carry date and source without amount
@@ -646,12 +654,13 @@
 
 </details>
 
-<details><summary><code>product/face/lib/jobs/db-view.test.mjs</code> · 4</summary>
+<details><summary><code>product/face/lib/jobs/db-view.test.mjs</code> · 5</summary>
 
 - rerun only for needs_review with classification_failed or model_failed
 - failed has no rerun
 - queued and running show the step and are unfinished
 - issue lines keep addresses and the catalog sentence, gates come from the summary
+- the panel names the server a job was sent to and the one that ran it (044, #61)
 
 </details>
 
@@ -663,13 +672,14 @@
 
 </details>
 
-<details><summary><code>product/face/lib/jobs/wake.test.mjs</code> · 5</summary>
+<details><summary><code>product/face/lib/jobs/wake.test.mjs</code> · 6</summary>
 
 - off without url or token, and nothing is called
 - sent on 202, with the token header and POST /jobs/wake
 - failed on 401/500 and on connection error
 - pending on timeout (cold start or a drain in progress)
 - every wake answer says the job stays queued, none says it ran
+- the runner a job is queued for: GUILDOPS_JOB_RUNNER, else modal on Vercel and local elsewhere (044)
 
 </details>
 

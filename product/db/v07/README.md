@@ -22,6 +22,7 @@
 | `038_upload_queue.sql` | 웹 업로드 대기열 `ingest_enqueue_upload`(플랜 23): 그 길드 총무·승인자만, 크기·zip 머리·진행 중 작업·보관 수 검사 뒤 `ingest_files`와 `ingest_jobs`에 쓴다. 앱 역할은 `ingest_files`를 읽지 못한다 |
 | `040_reward_waits_roster.sql` | 참석자 없이 적은 보상의 조건 `events.reward_terms`(엔빵·전투력). `set_roster`가 실행 없는 행사의 조건을 첫 초안으로 돌려주고, `confirm_roster`가 조건만 있는 행사를 거절한다(F2) |
 | `041_ratio_draft_any_guild.sql` | 분배 비율 초안 `propose_ratio_draft`: 승인된 시트 판, 작업 서버 시트 정책, 기본 방식(엔빵·전투력·참여·전투력 비율 합 100) 순으로 시작. `split_template_weights`(승인된 참여·전투력 비율의 몫), `distribution_policy_read`에 `basis`·`split_default`. 원격 미적용 |
+| `044_job_runner.sql` | 작업은 보낸 서버에서만(G4): `ingest_jobs.runner`, 네 인자 `ingest_enqueue_upload`(면이 깨울 서버 이름), 두 인자 `ingest_claim_job`·`ingest_requeue_stale`과 세 인자 `ingest_job_rerun`은 자기 이름·이름 없는 작업만. 옛 서명은 이름 없는 작업만 다룬다. `ingest_job_read`에 `runner`. 권한은 그대로. 원격 미적용(적용 순서: 044 → 작업 서버 다시 배포 → 면) |
 
 시드는 실제 길드 기록이 아니다. 이미지·프롬프트·토큰 원문 칸은 없다.
 
@@ -71,6 +72,7 @@ drop schema guildops_v07 cascade;
 - `039_operator_chat.sql`
 - `040_reward_waits_roster.sql`
 - `041_ratio_draft_any_guild.sql`
+- `044_job_runner.sql`
 
 ## 로컬 Postgres로 먼저 확인
 

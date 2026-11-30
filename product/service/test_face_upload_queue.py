@@ -1,6 +1,6 @@
 """Web upload -> job queue through the shipped Next face on the Postgres backend (plan 23).
 
-Runs only against a throwaway LOCAL Postgres with 001-038 where the role guildops_app may log in (local only):
+Runs only against a throwaway LOCAL Postgres with 001-044 where the role guildops_app may log in (local only):
   GUILDOPS_V07_LIVE=1 GUILDOPS_V07_LOCAL_DSN=postgres://postgres@127.0.0.1:<port>/guildops \
     python3 -m unittest product.service.test_face_upload_queue
 A fake job server on 127.0.0.1 stands in for the work server and records the wake calls. Synthetic seed users (003)
@@ -34,7 +34,7 @@ from product.service.test_next_face import BIN, FACE, ROOT, _free_port
 LIVE = os.environ.get("GUILDOPS_V07_LIVE") == "1"
 DSN = local_dsn() if LIVE else None
 if not DSN or shutil.which("psql") is None:
-    raise unittest.SkipTest("needs GUILDOPS_V07_LIVE=1, a localhost GUILDOPS_V07_LOCAL_DSN with 001-038, and psql")
+    raise unittest.SkipTest("needs GUILDOPS_V07_LIVE=1, a localhost GUILDOPS_V07_LOCAL_DSN with 001-044, and psql")
 APP_DSN = "postgres://guildops_app@" + DSN.split("@", 1)[1]
 
 USERS = {
@@ -100,6 +100,7 @@ class UploadQueueFaceTest(unittest.TestCase):
             "NEXT_TELEMETRY_DISABLED": "1", "GUILDOPS_FACE_PORT": str(cls.port), "GUILDOPS_FACE_LIVE": "0",
             "GUILDOPS_FACE_DEV_ROLE": "0", "GUILDOPS_DATABASE_URL": APP_DSN, "GUILDOPS_SCREENSHOT_BACKEND": "fake",
             "GUILDOPS_JOB_URL": f"http://127.0.0.1:{cls.jobs.server_address[1]}", "GUILDOPS_JOB_TOKEN": TOKEN,
+            "GUILDOPS_JOB_RUNNER": "local",  # the server this face wakes (044): every upload is queued for it
         })
         if os.environ.get("GUILDOPS_FACE_SKIP_BUILD") != "1":
             subprocess.check_call(["npm", "run", "build"], cwd=FACE, env=env, stdout=subprocess.DEVNULL)
@@ -182,6 +183,10 @@ class UploadQueueFaceTest(unittest.TestCase):
         ref = sql(f"select workbook_ref = 'ingest_files:' || (select id::text from guildops_v07.ingest_files where guild_id = guildops_v07.guild_uuid('g-zeus')) "
                   f"from guildops_v07.ingest_jobs where id = '{answer['job']['id']}'::uuid;")
         self.assertEqual(ref, "t")
+        # 044: the job is for the server this face wakes; the other runner's claim does not take it
+        self.assertEqual(sql(f"select coalesce(runner, '-') from guildops_v07.ingest_jobs where id = '{answer['job']['id']}'::uuid;"), "local")
+        self.assertEqual(sql("select count(*) from guildops_v07.ingest_claim_job('test-worker', 'modal');"), "0")
+        self.assertEqual(self.job_status(answer["job"]["id"]), "queued")
         self.assertEqual(self.wake_calls(), 1)
         self.assertNotIn(TOKEN, body)
 
@@ -245,12 +250,13 @@ class UploadQueueFaceTest(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertIn('id="jobs-panel"', page)
         self.assertIn("대기 중", page)
+        self.assertIn("작업 서버: 보낸 곳 local · 돌린 곳 아직 없음", page)
         for _ in range(40):  # the unfinished job gets one wake after the page is sent
             if self.wake_calls():
                 break
             time.sleep(0.1)
         self.assertEqual(self.wake_calls(), 1)
-        sql("select * from guildops_v07.ingest_claim_job('test-worker'); "
+        sql("select * from guildops_v07.ingest_claim_job('test-worker', 'local'); "
             f"select guildops_v07.ingest_job_step('{job_id}'::uuid, 'classify');")
         page = self.request("/g/g-zeus?area=intake", user="zeus_operator")[1]
         self.assertIn("분석 중", page)
@@ -258,9 +264,10 @@ class UploadQueueFaceTest(unittest.TestCase):
         issues = [{"kind": "classification_failed", "node": "classify", "severity": "block", "guild_apply": "pending", "retry": False,
                    "message": "m", "code": "model_timeout", "tab_index": 2, "cells": ["A1"], "count": 1}]
         sql(f"select guildops_v07.ingest_job_finish('{job_id}'::uuid, 'needs_review', 'run-1', '', '', "
-            f"'{json.dumps({'strict_pass': True, 'verify_pass': False})}'::jsonb, '{json.dumps(issues)}'::jsonb);")
+            f"'{json.dumps({'strict_pass': True, 'verify_pass': False, 'ran_on': 'local'})}'::jsonb, '{json.dumps(issues)}'::jsonb);")
         page = self.request("/g/g-zeus?area=intake", user="zeus_operator")[1]
         self.assertIn("검토 대기", page)
+        self.assertIn("작업 서버: 보낸 곳 local · 돌린 곳 local", page)
         self.assertIn('data-kind="classification_failed"', page)
         self.assertIn(f"/g/g-zeus/jobs/{job_id}/rerun", page)
         # the same job with only a wrong-cell issue: no rerun button (stream A contract)
@@ -284,7 +291,7 @@ class UploadQueueFaceTest(unittest.TestCase):
                    "decisions": {"proposed": {"keep": 2}, "review_changes": 2, "confirmed": {"combine": 2}}}
         changed = [{"kind": "reupload_changed_tab", "node": "human_packet", "severity": "info", "guild_apply": "pending", "retry": False,
                     "message": "m", "code": "", "tab_index": 1, "cells": [], "count": 1}]
-        sql("select * from guildops_v07.ingest_claim_job('test-worker'); "
+        sql("select * from guildops_v07.ingest_claim_job('test-worker', 'local'); "
             f"select guildops_v07.ingest_job_finish('{job_id}'::uuid, 'confirmed', 'run-1', '', 'h', "
             f"'{json.dumps(summary, ensure_ascii=False)}'::jsonb, '{json.dumps(changed)}'::jsonb);")
         page = self.request("/g/g-zeus?area=intake", user="zeus_operator")[1]

@@ -88,8 +88,9 @@ class SqliteJobStore:
             row = conn.execute("SELECT 1 FROM ingest_jobs WHERE guild = ? AND status IN ('queued', 'running') LIMIT 1", (guild,)).fetchone()
         return row is not None
 
-    def claim(self) -> dict | None:
-        """Take the oldest queued job (queued -> running). One worker per job."""
+    def claim(self, runner: str | None = None) -> dict | None:
+        """Take the oldest queued job (queued -> running). One worker per job. `runner` is accepted for the worker's sake and
+        not used: a SQLite jobs file belongs to one server, so no other server can take its jobs (044 is for Postgres)."""
         with self.lock, self._conn() as conn:
             row = conn.execute("SELECT * FROM ingest_jobs WHERE status = 'queued' ORDER BY created_at, id LIMIT 1").fetchone()
             if row is None:
@@ -100,7 +101,7 @@ class SqliteJobStore:
             ).rowcount
             return dict(row) if updated == 1 else None
 
-    def requeue_stale(self, minutes: int) -> int:
+    def requeue_stale(self, minutes: int, runner: str | None = None) -> int:
         """A running job that has not moved for `minutes` (its process stopped) goes back to the queue."""
         if minutes < 1:
             raise ValueError("bad_minutes")

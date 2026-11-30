@@ -57,6 +57,7 @@ APPLY_FILES = (
     V07_DIR / "039_operator_chat.sql",
     V07_DIR / "040_reward_waits_roster.sql",
     V07_DIR / "041_ratio_draft_any_guild.sql",
+    V07_DIR / "044_job_runner.sql",
 )
 
 

@@ -173,7 +173,8 @@ def create_app(settings: Settings | None = None, store=None, on_change=None, cha
         `wake_drain_seconds`, so a scale-to-zero host counts the run as an active request. The caller does not wait
         for the answer; a job that is still queued when this ends is picked up by the next wake or the worker."""
         try:
-            requeued = store.requeue_stale(settings.stale_minutes) if hasattr(store, "requeue_stale") else 0
+            # only this server's stale jobs (or ones with no runner): another server's job is that server's to requeue (044)
+            requeued = store.requeue_stale(settings.stale_minutes, runner=settings.runner) if hasattr(store, "requeue_stale") else 0
             expired = store.expire_files() if hasattr(store, "expire_files") else 0
         except Exception as exc:
             raise HTTPException(status_code=503, detail="store_unavailable") from exc

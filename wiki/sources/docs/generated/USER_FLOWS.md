@@ -285,7 +285,7 @@ flowchart LR
   end
   subgraph operator["총무"]
     s1["1. 시트 넣기<br/><small>시트 넣기</small>"]
-    s2["2. 올리기 → 작업 대기열·작업 서버 깨우기(작업 서버가 있을 때, 승인자도)<br/><small>POST /g/[guild]/intake</small>"]
+    s2["2. 올리기 → 작업 대기열(깨울 작업 서버 이름을 적음)·작업 서버 깨우기(작업 서버가 있을 때, 승인자도)<br/><small>POST /g/[guild]/intake</small>"]
     s3["3. 접수 작업 패널: 상태·단계·이슈<br/><small>시트 넣기</small>"]
     s4["4. 탭 자리 정하기(작업 서버가 없을 때의 예전 Node 읽기)<br/><small>POST /g/[guild]/intake place</small>"]
     s5["5. 넣기(원본 칸은 바꾸지 않음)<br/><small>POST /g/[guild]/intake commit</small>"]
@@ -300,7 +300,7 @@ flowchart LR
 | # | 누가 | 화면·호출 | 하는 일 |
 | --- | --- | --- | --- |
 | 1 | 총무 | 화면 `intake` | 시트 넣기 |
-| 2 | 총무 | `POST /g/[guild]/intake` | 올리기 → 작업 대기열·작업 서버 깨우기(작업 서버가 있을 때, 승인자도) |
+| 2 | 총무 | `POST /g/[guild]/intake` | 올리기 → 작업 대기열(깨울 작업 서버 이름을 적음)·작업 서버 깨우기(작업 서버가 있을 때, 승인자도) |
 | 3 | 총무 | 화면 `intake` | 접수 작업 패널: 상태·단계·이슈 |
 | 4 (또는) | 총무 | `POST /g/[guild]/intake` `action=place` | 탭 자리 정하기(작업 서버가 없을 때의 예전 Node 읽기) |
 | 5 | 총무 | `POST /g/[guild]/intake` `action=commit` | 넣기(원본 칸은 바꾸지 않음) |
