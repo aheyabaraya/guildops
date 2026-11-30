@@ -135,7 +135,7 @@
 
 min이 채팅으로 요청했다. 채택 전이므로 제안이다. 채택하면 `decisions.md`로 올린다.
 
-### 총무 할 일 화면과 주간 정산 (구현 가능, 플랜 초안 `goals/plans/ui-17-operator-tasks.md`)
+### 총무 할 일 화면과 주간 정산 (구현 가능, 플랜 초안 `goals/archive/plans/ui-17-operator-tasks.md`)
 
 문제: 총무가 누구에게 얼마를 주고 어떤 아이템을 누구에게 전달해야 하는지 한 곳에서 보고, 했는지 체크해 추적할 곳이 없다. 정산은 주 단위로 보고, 공성 분배와 보스 분배가 서로 다르다.
 
@@ -157,7 +157,7 @@ min이 채팅으로 요청했다. 채택 전이므로 제안이다. 채택하면
 
 min 지시(채팅, 원문 요지): ① 시트의 계산식과 그 결과가 서비스 계산과 **똑같이** 나와야 하고 이를 확인하는 **검사기가 필수**다. ② 시트의 **공성 분배 기준과 포인트 기준은 절대 바꾸지 않는다.** ③ 등급·세율 숫자까지 기능을 완성한다. ④ 은행은 정산 내역과 현재 은행 보유금을 관리하고 **개인 은행** 기준을 따른다. 구성원은 분배금을 바로 받는 것이 아니라 **출금을 요청**하고(게임 안에서 받아야 하므로) 총무가 그 요청을 본다. ⑤ 읽지 못한 것을 **모두** 찾아 반영한다. 목표: 시트를 가진 길드가 시트를 넣으면 **그 결과값이 그대로 유지**된다. 지금 만드는 것은 **AI가 어떤 기준으로 추출할지에 대한 정보**와, **고정된 서비스 플랫폼 안에서 길드별 전용 플랫폼**이 돌아가는 구조다.
 
-부딪히는 잠금(채택하면 고친다): R11(수식 글은 계산하지 않는다), R19(세금·공성 풀은 금액·캐릭터를 비운다), R20(등급·세율 칸 찾기는 값을 돌려주지 않는다), R23(검토 행 항목은 계산 금액을 만들지 않는다), G45(읽지 못한 공식은 계산하지 않고 검토로). `goals/plans/ui-17-operator-tasks.md`의 공성 처리·지급 체크 설계(보류함).
+부딪히는 잠금(채택하면 고친다): R11(수식 글은 계산하지 않는다), R19(세금·공성 풀은 금액·캐릭터를 비운다), R20(등급·세율 칸 찾기는 값을 돌려주지 않는다), R23(검토 행 항목은 계산 금액을 만들지 않는다), G45(읽지 못한 공식은 계산하지 않고 검토로). `goals/archive/plans/ui-17-operator-tasks.md`의 공성 처리·지급 체크 설계(보류함).
 
 1. 누가 손해·분쟁: 서비스 계산이 시트와 다르면 구성원이 받는 몫이 시트와 달라 총무가 설명을 떠안는다. 공성·포인트 기준이 바뀌면 길드 규칙 자체가 바뀐다.
 2. 선택지와 위험: (가) 지금처럼 단순화한 분배 방식 — 시트와 다른 금액. (나) 시트 수식을 그대로 결정론적 엔진으로 재계산하고 검사기가 시트의 저장된 결과와 비교 — 엔진이 지원하지 못한 함수가 남을 수 있으나 그 목록이 드러난다. (다) AI가 금액을 계산 — AGENTS 위반, 재현 불가.
@@ -308,7 +308,7 @@ min 지시(채팅, 원문 요지): ① 시트의 계산식과 그 결과가 서�
 - 서비스 형태: 네 산출물(`sheet_inventory`·`fidelity_report`·`calc_definition`·`service_binding`)이 `check_node_output`을, `bundles`·`operator_guide`·`service_plan`·`ingest_issues` 줄이 각자 검사기를 통과. 로컬 계산 저장소의 사슬 검사 PASS. 일회용 로컬 Postgres(001–025)에서 계산 표(022)와 `ingest_tables.sql`에 넣고 다시 꺼내 Postgres 줄만으로 만든 저장소를 `calc_runtime verify`한 결과도 세 길드 PASS(입력·결과·예외·규칙 줄이 원본과 같음).
 - 계약 어긋남(고치는 것은 B 몫, 제안만):
   1. `022_sheet_calc.sql`에 `calc_rules`가 없고 `calc_formulas.kind`에 `array1`이 없다. 확정 뒤 저장되는 규칙(16·60·2줄)이 갈 곳이 없어 이번 시험은 일회용 DB에만 같은 꼴 표를 만들어 넣었다.
-  2. `product/db/v07/`에 `026`·`027`이 없다(인계 문서의 "표 열"은 B의 플랜 `goals/plans/v3-b4-ingest-jobs-and-issues.md`). 지금 있는 것은 A의 `ingest_tables.sql` 제안뿐이고 B 플랜과 다르다: 작업 상태(A `queued|running|confirmed|needs_review|unchanged|failed`, B `queued|running|stopped_for_review|applying|done|failed|cancelled`), 오류 종류(A 20종, B 8종이라 `classification_failed`·`artifact_rejected`·`chain_mismatch`·`confirm_refused`·`external_value`·`model_rejected`·`reupload_unchanged`·`review_missing`·`review_rejected`·`uncomparable_cell`·`unknown`·`workbook_unreadable` 12종이 갈 곳이 없음), `retry`(A 참·거짓, B `auto|manual|none`), `message`(A 문장, B `message_code`), `guild_apply`(A 4값, B 참·거짓 `guild_applies`), `tab_index`(A 순번, B 탭 글 `tab`), `count`(A 0 이상, B 1 이상), `workbook_ref`(A 업로드 폴더 경로, B `ingest_files`에서만 읽음).
+  2. `product/db/v07/`에 `026`·`027`이 없다(인계 문서의 "표 열"은 B의 플랜 `goals/archive/plans/v3-b4-ingest-jobs-and-issues.md`). 지금 있는 것은 A의 `ingest_tables.sql` 제안뿐이고 B 플랜과 다르다: 작업 상태(A `queued|running|confirmed|needs_review|unchanged|failed`, B `queued|running|stopped_for_review|applying|done|failed|cancelled`), 오류 종류(A 20종, B 8종이라 `classification_failed`·`artifact_rejected`·`chain_mismatch`·`confirm_refused`·`external_value`·`model_rejected`·`reupload_unchanged`·`review_missing`·`review_rejected`·`uncomparable_cell`·`unknown`·`workbook_unreadable` 12종이 갈 곳이 없음), `retry`(A 참·거짓, B `auto|manual|none`), `message`(A 문장, B `message_code`), `guild_apply`(A 4값, B 참·거짓 `guild_applies`), `tab_index`(A 순번, B 탭 글 `tab`), `count`(A 0 이상, B 1 이상), `workbook_ref`(A 업로드 폴더 경로, B `ingest_files`에서만 읽음).
   3. 작업 서버가 `ingest_files`에서 파일을 가져와 쓰는 SQL 030–039(`for update skip locked` 등)는 아직 없다(A 몫). 지금 작업 처리기는 업로드 폴더의 파일만 읽는다.
   4. `026`의 `service_bindings`·`service_binding_items`와 `product.service.binding_store`도 아직 없다.
 

@@ -14,8 +14,14 @@ Do not start the next plan’s code before the current plan is done.
 
 ## Open now
 
-Goal: `goals/v0.7-direction.md` — v0.7 direction (D50–D62): screen design, face rebuild, web deploy, DB tenancy, game profile + split methods, screenshot input, range bids, sheet intake into three areas. Direction source: `wiki/sources/implementation/GuildOps_AX_Direction_v0.7.md`.
+Updated 2026-11-30. Next work is in `NEXT.md`.
 
-The previous goal `goals/archive/next-sql-face.md` is closed. Plans 10–12 are in `goals/archive/plans/` (12 folds into v0.7 plan 16). `goals/plans/10-next-face.md` is only a pointer to the archived text.
+- `goals/v0.7-direction.md` — v0.7 direction (D50–D62). Plans 13–21 are done and archived.
+- `goals/v2-sheet-fidelity.md` (handoff `goals/v2-handoff.md`) — second phase. F0–F4 are done; F5 (deployable) is open: job server deploy, web upload → `ingest_files` → `ingest_jobs`, real-guild QA.
+- `goals/ui-redesign-master.md` — UI-11 (responsive and regression) and UI-12 (handoff) are open: `goals/plans/ui-11-responsive-and-regression.md`, `goals/plans/ui-12-handoff-and-portfolio.md`.
+- `goals/plans/22-operator-chat-via-ax-agent.md` — proposal: operator chat through the ax-agent job server (local `claude -p`, deploy via Modal), context only rather than MCP, four guardrail layers. Waits for min's answers.
+- `goals/plans/R02-verify-game-profiles.md` — min checks the three game profiles (`unverified`).
+- `goals/streams/` — stream A/B/C handoff docs and contracts. All stream PRs are merged (2026-11-30); session notes are at the end of each doc.
+- `goals/memo-new-guild-template.md` — new-guild template, after GuildOps is finished.
 
-Next hand: plan 13 (screen design adoption). Discord login and membership RLS stay backlog until min approves.
+New plans go in `goals/plans/NN-name.md` (`product/bin/grok-implement` takes that path). Discord login and membership RLS stay backlog until min approves.

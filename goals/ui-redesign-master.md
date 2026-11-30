@@ -39,16 +39,16 @@ flowchart TD
 
 | 순서 | 작업 | Gate | 담당 |
 |---|---|---|---|
-| UI-01 | [현행 기준선·레퍼런스 캡처](plans/ui-01-baseline-and-capture.md) | 기준선 | 감독자 |
-| UI-02 | [디자인 토큰·공통 컴포넌트](plans/ui-02-design-system.md) | 시각·동작·권한 | Grok + 감독자 |
-| UI-03 | [App Shell·네비게이션](plans/ui-03-app-shell.md) | 시각·동작·권한 | Grok + 감독자 |
-| UI-04 | [내 현황·모바일 홈](plans/ui-04-home-dashboard.md) | 시각·동작·권한 | Grok + 감독자 |
-| UI-05 | [길드관리·원본 보기](plans/ui-05-guild-roster.md) | 시각·동작·권한 | Grok + 감독자 |
-| UI-06 | [은행관리·정산 상세](plans/ui-06-bank-ledger.md) | 시각·동작·권한 | Grok + 감독자 |
-| UI-07 | [기타메모·길드 규칙·입장](plans/ui-07-memo-and-rules.md) | 시각·동작·권한 | Grok + 감독자 |
-| UI-08 | [AI 보탐 기록·전투력 워크스페이스](plans/ui-08-ai-raid-and-power.md) | 시각·동작·권한 | Grok + 감독자 |
-| UI-09 | [시트 가져오기·AX 매핑](plans/ui-09-sheet-intake.md) | 시각·동작·권한 | Grok + 감독자 |
-| UI-10 | [입찰·승인·AI 보조 패널](plans/ui-10-bid-approval-assistant.md) | 시각·동작·권한 | Grok + 감독자 |
+| UI-01 | [현행 기준선·레퍼런스 캡처](archive/plans/ui-01-baseline-and-capture.md) | 기준선 | 감독자 |
+| UI-02 | [디자인 토큰·공통 컴포넌트](archive/plans/ui-02-design-system.md) | 시각·동작·권한 | Grok + 감독자 |
+| UI-03 | [App Shell·네비게이션](archive/plans/ui-03-app-shell.md) | 시각·동작·권한 | Grok + 감독자 |
+| UI-04 | [내 현황·모바일 홈](archive/plans/ui-04-home-dashboard.md) | 시각·동작·권한 | Grok + 감독자 |
+| UI-05 | [길드관리·원본 보기](archive/plans/ui-05-guild-roster.md) | 시각·동작·권한 | Grok + 감독자 |
+| UI-06 | [은행관리·정산 상세](archive/plans/ui-06-bank-ledger.md) | 시각·동작·권한 | Grok + 감독자 |
+| UI-07 | [기타메모·길드 규칙·입장](archive/plans/ui-07-memo-and-rules.md) | 시각·동작·권한 | Grok + 감독자 |
+| UI-08 | [AI 보탐 기록·전투력 워크스페이스](archive/plans/ui-08-ai-raid-and-power.md) | 시각·동작·권한 | Grok + 감독자 |
+| UI-09 | [시트 가져오기·AX 매핑](archive/plans/ui-09-sheet-intake.md) | 시각·동작·권한 | Grok + 감독자 |
+| UI-10 | [입찰·승인·AI 보조 패널](archive/plans/ui-10-bid-approval-assistant.md) | 시각·동작·권한 | Grok + 감독자 |
 | UI-11 | [반응형·접근성·보안 회귀](plans/ui-11-responsive-and-regression.md) | 최종 회귀 | 감독자 |
 | UI-12 | [최종 검수·인계·포트폴리오](plans/ui-12-handoff-and-portfolio.md) | 인계 | 감독자 |
 
@@ -66,7 +66,7 @@ git rev-parse HEAD
 GUILDOPS_FACE_BACKEND=fixture GUILDOPS_FACE_DEV_ROLE=1 GUILDOPS_FACE_LIVE=0 ./product/bin/guildops-face
 # 별도 터미널: http://127.0.0.1:3456/ 에서 fixture 역할 진입 링크 확인
 # 한 단계씩 위임 (01 완료 후)
-./product/bin/grok-implement goals/plans/ui-02-design-system.md
+./product/bin/grok-implement goals/archive/plans/ui-02-design-system.md
 # 이후 각 단계 파일명으로 동일하게 실행
 ```
 Grok wrapper는 `goals/plans/*.md`를 받는다. 외부/로컬 스크린샷, 실제 xlsx, var/, .env는 입력에 넣지 않는다. 감독자는 이미지에서 확인한 구체적 UI 관찰만 텍스트로 계획에 기록한다. Work/Computer Use를 쓸 경우에도 로컬 접근 불가면 사용자의 로컬 도구로 전환한다. 브라우저 세션/계정/프로덕션 자료 접근을 자동으로 요구하지 않는다.

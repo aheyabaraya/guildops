@@ -3,7 +3,7 @@
 갈래 B(`goals/streams/B-platform-final.md` 7번). B1–B5 위에 쌓는다. UI-11 반응형·접근성 회귀의 브라우저 측정과 UI-12 인계는 감독자가 한다(이 플랜 밖).
 
 ## 1. UI-16 임시 사진 (D70·D77)
-`goals/plans/ui-16-temp-image-storage.md`를 **그대로** 실행하되 아래만 바꾼다.
+`goals/archive/plans/ui-16-temp-image-storage.md`를 **그대로** 실행하되 아래만 바꾼다.
 - SQL 파일 번호는 `product/db/v07/029_images_loot_memo.sql`(020이 아님). 다른 내용은 그 플랜 그대로(표 `temp_images` bytea ≤ 2MB, 함수 `save_temp_image`·`read_temp_image`·`attach_temp_image_to_auction`·`purge_expired_temp_images`, 만료 읽기 거절, 구성원은 경매 `item_photo`만).
 - 크론: `vercel.json`에 `crons`를 더하는 것은 **이 플랜에서 하지 않는다**(배포 설정은 min 확정 뒤). 대신 `product/face/app/api/purge-images/route.js`(Bearer `CRON_SECRET`이 맞을 때만, 값은 환경에서 읽기만)와, 모든 업로드 때 `purge_expired_temp_images()` 한 번. 크론이 없으면 물리 삭제는 다음 업로드 때까지 늦어질 수 있고, 그동안에도 읽기는 거절된다 — 보고서에 적는다.
 - 그 플랜의 완료 조건 테스트 이름 7개를 새 파일 `product/service/test_face_images.py`(`NextFaceTest` 상속)에 둔다.

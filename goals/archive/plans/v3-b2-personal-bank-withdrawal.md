@@ -2,7 +2,7 @@
 
 **2026-11-27 감독 세션이 직접 구현(min 지시, Grok 위임 없음).** 이 플랜과 다른 점: SQL 번호 `025`. 처리함은 탭 대신 한 화면의 세 묶음(출금 요청·아이템 전달·경매). 시트 잔액 → 시작 잔액 후보 만들기는 B3. 픽스처의 시작 잔액 초안은 합성 시드 하나. 실제 데이터 화면(`GUILDOPS_FACE_LIVE=1`)에서는 개인 은행·처리함·사후 확인이 합성 이름 대신 "아직 없어요"를 보인다(실제 원장 연결은 B3).
 
-갈래 B(`goals/streams/B-platform-final.md` 2번). B1(`v3-b1-content-kind-siege.md`, `023_content_kind.sql`, `content_kind`) 위에 쌓는다. 보류 플랜 `goals/plans/ui-17-operator-tasks.md`를 흡수한다(그 플랜의 '공성은 금액 없음'·'지급 체크' 설계는 버린다 — D72·D84가 이긴다).
+갈래 B(`goals/streams/B-platform-final.md` 2번). B1(`v3-b1-content-kind-siege.md`, `023_content_kind.sql`, `content_kind`) 위에 쌓는다. 보류 플랜 `goals/archive/plans/ui-17-operator-tasks.md`를 흡수한다(그 플랜의 '공성은 금액 없음'·'지급 체크' 설계는 버린다 — D72·D84가 이긴다).
 
 ## 정해진 것
 - D76: 개인 은행 출금은 총무가 **게임 안에서 준 뒤** `처리함`을 누르고, 그때 개인 은행 차감 **원장 거래**가 생긴다. **다른 승인자**가 사후 확인하며, 확인 전 거래는 `미확인`으로 보인다. 작성자≠승인자(D16).

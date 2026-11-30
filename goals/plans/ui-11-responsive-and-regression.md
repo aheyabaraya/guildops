@@ -1,7 +1,7 @@
 # UI-11 · 반응형·접근성·보안 회귀
 상태: READY FOR LOCAL EXECUTION / 미실행. 기준 main `5e2b62af667ce20f1fa54073347cb73078a0da40`.
 
-- 선행: UI-10 · [입찰·승인·AI 보조 패널](ui-10-bid-approval-assistant.md)
+- 선행: UI-10 · [입찰·승인·AI 보조 패널](../archive/plans/ui-10-bid-approval-assistant.md)
 - 다음: UI-12 · [최종 검수·인계·포트폴리오](ui-12-handoff-and-portfolio.md)
 - 마스터: [UI Redesign Master](../ui-redesign-master.md)
 - 레퍼런스: R08,R01,R16 · [목록/이미지](../../wiki/sources/references/ui-redesign/README.md) · [레이아웃 초안](../../wiki/sources/references/ui-redesign/wireframes/layout-spec.html)

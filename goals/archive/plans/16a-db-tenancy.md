@@ -1,6 +1,6 @@
 # Plan 16a — DB tenancy schema, sessions, model usage log
 
-**Status: code ready; remote apply pending.** Implementer: Grok 4.6 (`./product/bin/grok-implement goals/plans/16a-db-tenancy.md`). Verifier: the planning session. Decisions: D58, D62, D64. Design: `wiki/sources/docs/DB_TENANCY_v0.7.md` (read it fully; its SQL is a reference, not final).
+**Status: code ready; remote apply pending.** Implementer: Grok 4.6 (`./product/bin/grok-implement goals/archive/plans/16a-db-tenancy.md`). Verifier: the planning session. Decisions: D58, D62, D64. Design: `wiki/sources/docs/DB_TENANCY_v0.7.md` (read it fully; its SQL is a reference, not final).
 
 min asked on 2026-11-24 to apply 16a now. That approval covers **only** creating the new schema `guildops_v07` in the linked `ax-guildops` project. It does not cover touching `public`, dropping anything outside `guildops_v07`, or any other project.
 

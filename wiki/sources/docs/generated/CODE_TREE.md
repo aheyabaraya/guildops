@@ -64,8 +64,8 @@ GuildOps
 │       ├── references/ (27)  외부 레퍼런스·UI 규격
 │       └── vision/ (3)  목적 원고
 └── goals/ (156)  플랜 — 플랜·인계·보고서. 끝난 것은 archive
-    ├── archive/ (30)  끝난 플랜과 목표 원문
-    ├── plans/ (57)  실행 플랜(NN-*, ui-*, v2-*, v3-b*)
+    ├── archive/ (83)  끝난 플랜과 목표 원문
+    ├── plans/ (4)  실행 플랜(NN-*, ui-*, v2-*, v3-b*)
     ├── reports/ (2)  점검 보고서
     └── streams/ (61)  세 갈래 인계 문서(D85)
 ```
