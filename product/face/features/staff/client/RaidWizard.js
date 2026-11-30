@@ -203,7 +203,7 @@ export function RaidWizard({
               </label>
             </div>
             {disabled ? (
-              <p id="screenshot-disabled">이 배포본에서는 아직 사진 읽기를 쓰지 않아요. 아래에 직접 적어 주세요.</p>
+              <p id="screenshot-disabled">이 배포본에서는 아직 사진 읽기를 쓰지 않아요. 위에서 「직접 적기」를 골라 적어 주세요.</p>
             ) : null}
             <label
               ref={zoneRef}
@@ -264,7 +264,7 @@ export function RaidWizard({
       {step === 2 ? (
         <div className="raid-wizard-panel">
           {disabled ? (
-            <p id="screenshot-disabled">이 배포본에서는 아직 사진 읽기를 쓰지 않아요. 아래에 직접 적어 주세요.</p>
+            <p id="screenshot-disabled">이 배포본에서는 아직 사진 읽기를 쓰지 않아요. 위에서 「직접 적기」를 골라 적어 주세요.</p>
           ) : null}
           <div className="raid-wizard-list">
             <section className="raid-wizard-group">

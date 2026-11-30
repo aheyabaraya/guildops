@@ -77,7 +77,7 @@ export async function RaidArea({ guild, role, people, extras }) {
   const readDisabled = screenshotBackend() === "off";
   return (
     <section id="raid-area" className="raid-area">
-      <PageHeader title="보상 등록" description="보탐·공성 모두 사진을 올리고 줄을 확인한 뒤 등급과 내판가만 적어요. 몫은 시스템이 계산하고 은행에는 넣지 않아요." />
+      <PageHeader title="보상 등록" description="보탐·공성 모두 사진을 올려 줄을 확인하거나, 사진 없이 직접 적어요. 몫은 시스템이 계산하고 은행에는 넣지 않아요." />
       {isResult ? (
         <>
           <StepIndicator steps={RAID_STEPS} current={3} />
@@ -98,82 +98,100 @@ export async function RaidArea({ guild, role, people, extras }) {
           <p id="roster-confirm-hint">
             승인 전에 <a href={faceHref(guild, { role, area: "guild", tab: "raids", period })}>명단 기록</a>에서 명단을 확정해요
           </p>
-          <p>
-            <a href={faceHref(guild, { role, area: "raid", period })}>새 사진 올리기</a>
-          </p>
         </>
-      ) : (
-        <RaidWizard
-          guild={guild}
-          role={role}
-          period={period}
-          people={rows}
-          splitMethod={splitMethod}
-          methods={methods}
-          grades={gradeNames(profile)}
-          categories={categoryNames(profile)}
-          readDisabled={readDisabled}
-          layout={layout}
-        />
-      )}
-      <details id="tonight-manual" className="tonight-manual">
-        <summary>사진 없이 직접 적기</summary>
-        <section id="tonight" className="card">
-          <p className="sr-only">참석 명단이 본문</p>
-          <form method="post" action={`/g/${guild}/tonight`}>
-            <input type="hidden" name="role" value={role} />
-            {/* G2 (SQL 045): one key per rendered form, so a resend of this same press writes nothing. */}
-            <input type="hidden" name="once" value={randomUUID()} />
-            <input type="hidden" name="actor" value={ACTOR.operator} />
-            <ContentKindField idPrefix="manual-content-kind" />
-            <div className="actionbar">
-              <label>
-                보스
-                <input type="text" name="boss_name" defaultValue="침공" />
-              </label>
-              <label>
-                내판가
-                <input type="text" name="sale_minor" defaultValue={DRAFT_SALE} />
-              </label>
-              <label>
-                분배 방식
-                <select name="split_method" defaultValue={splitMethod}>
-                  {methods.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                비율
-                <input type="text" name="split_pcts" placeholder="40,40,20" />
-              </label>
-              <PrimaryButton type="submit">이 시스템에 참석을 적어요</PrimaryButton>
-            </div>
-            <div className="people">
-              {rows.length ? (
-                rows.map((row) => (
-                  <div className="person-row" key={row.id}>
-                    <label>
-                      <input type="checkbox" name="participant" value={row.id} aria-label={personLabel(row)} /> {personLabel(row)}
-                    </label>
-                    <span className="dim">{row.attend || ""}</span>
-                  </div>
-                ))
-              ) : (
-                <p>명단에 적힌 이름이 아직 없어요.</p>
-              )}
-            </div>
-          </form>
-          {isResult ? null : <SplitPreviewBlock preview={preview} />}
-          {isResult || !calculated ? null : (
-            <p id="draft-note" className="draft-note">
-              계산됨 · 승인 전. 은행에 넣지 않아요.
+      ) : null}
+      <div id="reward-entry" className="reward-entry">
+        <fieldset className="reward-entry-choice">
+          <legend>보상을 적는 방법</legend>
+          <label className="reward-entry-option">
+            <input type="radio" name="reward_entry" value="photo" defaultChecked={!readDisabled} />
+            <span className="reward-entry-title">사진으로 올리기</span>
+            <span className="reward-entry-hint">화면 사진을 읽어 줄을 채워요</span>
+          </label>
+          <label className="reward-entry-option">
+            <input type="radio" name="reward_entry" value="manual" defaultChecked={readDisabled} />
+            <span className="reward-entry-title">직접 적기</span>
+            <span className="reward-entry-hint">사진 없이 보스·내판가·참석자를 적어요</span>
+          </label>
+        </fieldset>
+        <div className="reward-entry-photo">
+          {isResult ? (
+            <p>
+              <a href={faceHref(guild, { role, area: "raid", period })}>새 사진 올리기</a>
             </p>
+          ) : (
+            <RaidWizard
+              guild={guild}
+              role={role}
+              period={period}
+              people={rows}
+              splitMethod={splitMethod}
+              methods={methods}
+              grades={gradeNames(profile)}
+              categories={categoryNames(profile)}
+              readDisabled={readDisabled}
+              layout={layout}
+            />
           )}
+        </div>
+        <section id="tonight-manual" className="tonight-manual reward-entry-manual">
+          <section id="tonight" className="card">
+            <p className="sr-only">참석 명단이 본문</p>
+            <form method="post" action={`/g/${guild}/tonight`}>
+              <input type="hidden" name="role" value={role} />
+              {/* G2 (SQL 045): one key per rendered form, so a resend of this same press writes nothing. */}
+              <input type="hidden" name="once" value={randomUUID()} />
+              <input type="hidden" name="actor" value={ACTOR.operator} />
+              <ContentKindField idPrefix="manual-content-kind" />
+              <div className="actionbar">
+                <label>
+                  보스
+                  <input type="text" name="boss_name" defaultValue="침공" />
+                </label>
+                <label>
+                  내판가
+                  <input type="text" name="sale_minor" defaultValue={DRAFT_SALE} />
+                </label>
+                <label>
+                  분배 방식
+                  <select name="split_method" defaultValue={splitMethod}>
+                    {methods.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  비율
+                  <input type="text" name="split_pcts" placeholder="40,40,20" />
+                </label>
+                <PrimaryButton type="submit">이 시스템에 참석을 적어요</PrimaryButton>
+              </div>
+              <div className="people">
+                {rows.length ? (
+                  rows.map((row) => (
+                    <div className="person-row" key={row.id}>
+                      <label>
+                        <input type="checkbox" name="participant" value={row.id} aria-label={personLabel(row)} /> {personLabel(row)}
+                      </label>
+                      <span className="dim">{row.attend || ""}</span>
+                    </div>
+                  ))
+                ) : (
+                  <p>명단에 적힌 이름이 아직 없어요.</p>
+                )}
+              </div>
+            </form>
+            {isResult ? null : <SplitPreviewBlock preview={preview} />}
+            {isResult || !calculated ? null : (
+              <p id="draft-note" className="draft-note">
+                계산됨 · 승인 전. 은행에 넣지 않아요.
+              </p>
+            )}
+          </section>
         </section>
-      </details>
+      </div>
     </section>
   );
 }
