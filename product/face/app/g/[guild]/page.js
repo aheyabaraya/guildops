@@ -112,12 +112,12 @@ export default async function GuildPage({ params, searchParams }) {
   }
   // B4: the newest intake run, staff only. The job server URL and token are never sent to the page.
   const staffRole = payload.role === "operator" || payload.role === "approver";
-  const synthJob = process.env.GUILDOPS_FACE_BACKEND === "fixture" && process.env.GUILDOPS_FACE_SYNTH_JOB === "1";
+  const synthJob = process.env.GUILDOPS_FACE_BACKEND === "fixture" && ["1", "2"].includes(process.env.GUILDOPS_FACE_SYNTH_JOB);
   let jobs = null;
   let jobList = null;
   let jobMissing = false;
   if (staffRole && synthJob) {
-    jobs = syntheticJob();
+    jobs = syntheticJob(process.env.GUILDOPS_FACE_SYNTH_JOB);
   } else if (staffRole && view.area === "intake" && typeof store.ingestJobs === "function" && viewer?.userId) {
     // Postgres: the short job list (newest first) and the chosen job (?job=, default the newest) with its issues
     // (plan 23, H3). The read selects by this guild and the 027 RLS keeps it to this guild's staff.

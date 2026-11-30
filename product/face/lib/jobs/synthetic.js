@@ -1,6 +1,9 @@
 // Synthetic intake job for the fixture screens and the screenshots (B ratio PR). Only shown when
 // GUILDOPS_FACE_BACKEND=fixture and GUILDOPS_FACE_SYNTH_JOB=1, for staff. Never real data.
-export function syntheticJob() {
+// GUILDOPS_FACE_SYNTH_JOB=2 is the confirmed re-upload of the 2026-11-30 walkthrough (three reviewed tabs, one applied
+// ratio notice), used for the before/after screens of the six small UI items.
+export function syntheticJob(mode = "1") {
+  if (String(mode) === "2") return confirmedJob();
   return {
     run_id: "synth-run-0001",
     status: "needs_review",
@@ -36,5 +39,50 @@ export function syntheticJob() {
     issue_total: 2,
     can_rerun: true,
     guide: { headline: "합성 안내 문장입니다. 실제 시트가 아닙니다.", bundles: [] },
+  };
+}
+
+function confirmedJob() {
+  const changed = (tab) => ({
+    kind: "reupload_changed_tab", severity: "info", guild_apply: "pending", retry: false,
+    message: "m", code: "reupload_changed_tab", tab_index: tab, cells: [], count: 1,
+  });
+  return {
+    run_id: "synth-run-0002",
+    status: "confirmed",
+    origin: "job",
+    job_id: "synth-job-0002",
+    at: "11-30 15:21",
+    runner: "local",
+    ran_on: "local",
+    rerun_of: null,
+    gates: { confirmed_ok: true, strict_pass: true, verify_pass: true },
+    steps: ["load", "classify", "review", "confirm"],
+    issues: [
+      changed(1),
+      changed(2),
+      changed(3),
+      {
+        kind: "policy_unresolved", severity: "warn", guild_apply: "applied", retry: false,
+        message: "m", code: "policy_unresolved", tab_index: 4, cells: [], count: 1,
+      },
+    ],
+    issue_total: 4,
+    can_rerun: false,
+    guide: {
+      headline: "시트를 그대로 옮겼어요. 합성 안내 문장입니다.",
+      next_steps: ["보탐이 끝날 때마다 ‘보탐 기록’에 스샷을 올려요."],
+      issues: [
+        { kind: "reupload_changed_tab", tab_index: 1, tab_name: "길드원", fix_prompt: "" },
+        { kind: "reupload_changed_tab", tab_index: 2, tab_name: "보스참여", fix_prompt: "" },
+        { kind: "reupload_changed_tab", tab_index: 3, tab_name: "분배", fix_prompt: "" },
+      ],
+      tabs: [
+        { tab_index: 1, area: "길드관리", screens: ["길드관리 › 명단"] },
+        { tab_index: 2, area: "길드관리", screens: ["길드관리 › 참여 기록"] },
+        { tab_index: 3, area: "은행관리", screens: ["은행관리 › 분배"] },
+      ],
+      bundles: [],
+    },
   };
 }
