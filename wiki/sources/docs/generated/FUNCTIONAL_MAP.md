@@ -75,7 +75,7 @@
 | `/g/[guild]/operator-chat` | GET | — | — | — |
 | `/g/[guild]` | GET | — | — | — |
 | `/g/[guild]/raid` | GET | — | — | — |
-| `/g/[guild]/ratio` | POST | 총무, 승인자 | `approve`; `propose` | 분배 비율 (B ratio). The operator proposes adjustments; a different approver approves; the approval records only after the work server applied the ratios (POST /policy/apply). Members never write. |
+| `/g/[guild]/ratio` | POST | 총무, 승인자 | — | 분배 비율 (B ratio). The operator starts a draft from what the guild has (sheet or default method); a different approver approves; a sheet draft records only after the work server applied it. Members never write. The rules are in lib/ratio/handle.js (tested) and the store (SQL 041). Amounts never travel |
 | `/g/[guild]/reject` | POST | 승인자 | — | Rejects a draft (approver only, not the one who made it). A calc-backed draft also puts its record back. |
 | `/g/[guild]/roster` | POST | — | `approve_candidate` → 총무; `candidate` → 총무, 승인자; `confirm` → 총무; `record` → 총무; `reject_candidate` → 총무; `set` → 총무 | 명단 기록 (D84 ②). - record: operator writes who was present without a reward (event + participation, no draft). - set: operator edits a draft roster; unapproved drafts are recalculated the same way. - confirm: operator locks the roster. Approval of that event's settlement needs this. - candidate: opera |
 | `/g/[guild]/screenshot/confirm` | POST | 총무 | — | The engine-side reasons that mean "no engine here" keep the one-line notice; every other reason gets its own sentence. |
@@ -90,7 +90,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (456개 이름)
+## 테스트 목록 (474개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -203,9 +203,10 @@
 
 </details>
 
-<details><summary><code>product/service/test_face_ratio.py</code> · 7</summary>
+<details><summary><code>product/service/test_face_ratio.py</code> · 8</summary>
 
-- test_budget_preview_shows_each_ratio_and_the_residue_for_staff
+- test_the_preview_amount_is_never_read_from_or_put_in_the_address
+- test_a_guild_without_sheet_ratios_has_a_draft_control
 - test_member_cannot_propose_or_approve
 - test_operator_sum_of_99_percent_is_refused_with_the_sum
 - test_operator_cannot_approve
@@ -471,7 +472,14 @@
 
 </details>
 
-<details><summary><code>product/face/lib/data/ratio.test.mjs</code> · 7</summary>
+<details><summary><code>product/face/lib/data/ratio-draft.live.test.mjs</code> · 2</summary>
+
+- draft -> author refused -> other approver -> the next reward draft uses the approved method
+- approved template weights: split_template_weights gives the participation/power mix (reward hand-off)
+
+</details>
+
+<details><summary><code>product/face/lib/data/ratio.test.mjs</code> · 8</summary>
 
 - the seeded synthetic version is approved, with w1 and w2 at 50 and one formula literal
 - only the operator proposes; a member is refused
@@ -480,6 +488,7 @@
 - members read the approved version without source cells; staff see sources, the draft and history
 - an approval supersedes the old version and keeps it in history
 - a member cannot approve, and the sheet default reaches staff only
+- the Postgres ratio store names the SQL refusal code that asUser leaves generic
 
 </details>
 
@@ -711,6 +720,30 @@
 
 </details>
 
+<details><summary><code>product/face/lib/ratio/draft.test.mjs</code> · 7</summary>
+
+- bad case: a guild without sheet ratios gets a draft control from its default method
+- the template starts from the approved template method and weights
+- a server that cannot be reached does not let a template quietly replace possible sheet ratios
+- a sheet guild starts from the sheet default values; a fixed row says why it cannot move
+- bad case: weights that do not sum to 100 are refused before the store
+- sheetRowWhy: only adjustable, non-derived, non-cut rows are editable
+- bad case: the preview amount never goes into the address
+
+</details>
+
+<details><summary><code>product/face/lib/ratio/handle.test.mjs</code> · 7</summary>
+
+- bad case: a guild without sheet ratios can start a draft (template), and only the operator can
+- bad case: weights that do not sum to 100 are refused, and nothing is stored
+- bad case: the author cannot approve their own draft; a different approver must
+- draft -> a different approver approves -> the next reward draft starts from the approved method
+- an approved template weights version keeps its weights as params for the next draft
+- a sheet draft is applied on the work server before the approval is recorded; a refusal records nothing
+- a first sheet draft starts from the work server's sheet values, read on the server
+
+</details>
+
 <details><summary><code>product/face/lib/ratio/shares.test.mjs</code> · 4</summary>
 
 - percent input accepts whole numbers 0..100 only
@@ -729,7 +762,7 @@
 - with the server up, the default takes the server's percents and keeps the store's version for the adjusted check
 - with no store version and a server policy, the default has no version number
 - members never trigger the server read, and the view keeps its own data
-- mapServerRatios drops rows without a numeric pct and fills labels and roles
+- mapServerRatios keeps formula numbers (pct null), drops rows without a key or with a non-numeric pct
 
 </details>
 

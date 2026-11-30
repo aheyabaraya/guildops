@@ -33,8 +33,10 @@ test("the sheet default comes from GET /policy/{guild} with the token in a heade
   assert.equal(read.source, "work_server");
   assert.equal(fetchImpl.calls[0].url, `http://127.0.0.1:8790/policy/${encodeURIComponent("예시길드")}`);
   assert.equal(fetchImpl.calls[0].init.headers["x-job-token"], "test-token-not-real");
-  // The server's proof and text conflicts stay on the server; the rows keep only what the table shows.
-  assert.deepEqual(read.ratios.map((row) => row.key), ["w1", "w2"], "rows without a numeric pct are left out");
+  // The server's proof stays on the server. A number written inside a formula (pct null) is listed, not adjustable.
+  assert.deepEqual(read.ratios.map((row) => row.key), ["w1", "w2", "f1"]);
+  assert.equal(read.ratios[2].pct, null);
+  assert.equal(read.ratios[2].adjustable, false);
   assert.equal(read.ratios[0].pct, 50);
   assert.equal(read.ratios[0].source.cell, "B2");
   assert.equal(JSON.stringify(read).includes("test-token-not-real"), false, "the token is never returned");
@@ -86,7 +88,7 @@ test("members never trigger the server read, and the view keeps its own data", a
   assert.equal(out, ratio);
 });
 
-test("mapServerRatios drops rows without a numeric pct and fills labels and roles", () => {
-  const rows = mapServerRatios([{ key: "a", pct: 40 }, { key: "b", pct: null }, { pct: 10 }, null]);
-  assert.deepEqual(rows.map((row) => [row.key, row.label, row.role, row.pct]), [["a", "a", "unknown", 40]]);
+test("mapServerRatios keeps formula numbers (pct null), drops rows without a key or with a non-numeric pct", () => {
+  const rows = mapServerRatios([{ key: "a", pct: 40 }, { key: "b", pct: null }, { key: "c", pct: "10" }, { pct: 10 }, null]);
+  assert.deepEqual(rows.map((row) => [row.key, row.label, row.role, row.pct]), [["a", "a", "unknown", 40], ["b", "b", "unknown", null]]);
 });

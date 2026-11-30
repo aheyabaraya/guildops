@@ -4,7 +4,7 @@
 
 대상: Supabase 프로젝트 `ax-guildops`의 스키마 `guildops_v07`. `product/db/v07/*.sql`을 번호 순서로 읽은 **최종 상태**다(뒤 파일의 `alter`·`create or replace`가 앞을 덮는다). 저장소 SQL 기준이며 원격 적용 여부는 `STATUS.md`. 로컬 SQLite(`schema/draft`, `var/calc.sqlite`)와 public 표는 여기 없다. 설명은 `wiki/sources/docs/ARCHITECTURE.md`, `wiki/sources/docs/DB_TENANCY_v0.7.md`.
 
-표 54개 · 함수 90개(앱 역할 실행 58개) · 트리거 8개
+표 54개 · 함수 92개(앱 역할 실행 60개) · 트리거 8개
 
 ## 한눈에
 
@@ -1169,7 +1169,7 @@ RLS · 처음 `029`
 | `current_user_is_admin` | — | boolean | definer | ○ | `006` |
 | `decide_opening_balances` | p_guild text, p_actor uuid, p_batch bigint, p_approve boolean | void | definer | ○ | `025` |
 | `decide_roster_candidate` | p_guild text, p_actor uuid, p_candidate bigint, p_approve boolean | uuid | definer | ○ | `024` |
-| `distribution_policy_read` | p_guild text, p_actor uuid | jsonb | definer | ○ | `037` |
+| `distribution_policy_read` | p_guild text, p_actor uuid | jsonb | definer | ○ | `041` |
 | `export_rows` | p_guild text, p_actor uuid, p_kind text, p_period text | jsonb | definer | ○ | `033` |
 | `extend_auction` | p_auction uuid, p_hours int, p_actor uuid | timestamptz | definer | ○ | `019` |
 | `face_read` | p_token_hash bytea, p_guild text, p_area text, p_tab text, p_period text, p_today date | jsonb | invoker | ○ | `029` |
@@ -1200,6 +1200,7 @@ RLS · 처음 `029`
 | `process_withdrawal` | p_guild text, p_actor uuid, p_id bigint | bigint | definer | ○ | `025` |
 | `propose_distribution_version` | p_guild text, p_actor uuid, p_note text, p_ratios jsonb | bigint | definer | ○ | `035` |
 | `propose_opening_balances` | p_guild text, p_actor uuid, p_source text, p_lines jsonb | bigint | definer | ○ | `025` |
+| `propose_ratio_draft` | p_guild text, p_actor uuid, p_note text, p_method text, p_ratios jsonb, p_sheet jsonb | bigint | definer | ○ | `041` |
 | `propose_roster_candidate` | p_guild text, p_actor uuid, p_name text, p_source text, p_event uuid | bigint | definer | ○ | `024` |
 | `purge_expired_temp_images` | — | integer | definer | ○ | `029` |
 | `read_temp_image` | p_image uuid, p_actor uuid | table | definer | ○ | `029` |
@@ -1227,6 +1228,7 @@ RLS · 처음 `029`
 | `split_custom_pct` | p_budget bigint, p_pcts numeric[] | table | invoker | ○ | `007` |
 | `split_equal` | p_budget bigint, p_n int | table | invoker | ○ | `007` |
 | `split_sheet_formula` | p_budget bigint, p_params jsonb, p_rows jsonb | table | invoker | ○ | `007` |
+| `split_template_weights` | p_guild text, p_event_id uuid, p_budget bigint | table | definer | ○ | `041` |
 | `trg_participations_roster_lock` | — | trigger | definer |  | `024` |
 | `trg_rm_combat_power_snapshots` | — | trigger | definer |  | `016` |
 | `trg_rm_events` | — | trigger | definer |  | `016` |

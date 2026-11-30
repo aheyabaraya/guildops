@@ -2220,6 +2220,21 @@ textarea {
   gap: 8px 12px;
 }
 .ratio-preview-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.ratio-preview-form > :not(label) { flex-basis: 100%; }
+/* 비율 초안 만들기: method choice, then one line per ratio with why it can or cannot move (375px: one column). */
+.ratio-form { display: grid; gap: 12px; }
+.ratio-methods { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.ratio-methods > legend { padding: 0; margin-bottom: 4px; font-weight: 600; }
+.ratio-method { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.ratio-method input { margin-top: 3px; flex: none; }
+.ratio-method > span { display: grid; gap: 2px; min-width: 0; }
+.ratio-method .sub { margin: 0; }
+.ratio-method:has(input:checked) { border-color: var(--accent); }
+.ratio-fields { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px 16px; }
+.ratio-fields > li { display: grid; gap: 4px; align-content: start; min-width: 0; }
+.ratio-fields > li[data-editable="no"] { opacity: 0.85; }
+.ratio-field-fixed { margin: 0; }
+.ratio-field-why { margin: 0; font-size: 13px; }
 
 /* 접기 패널 (shared): the same fold style for the ratio tab and the approve desk. */
 .ui-fold {

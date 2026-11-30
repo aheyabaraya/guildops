@@ -2,7 +2,7 @@
 approver approves, members read the approved version without source cells. Subclasses NextFaceTest.
 Synthetic fixture only (the seeded version lives in lib/data/ratio-fixture.js).
 
-Bad cases pinned here: a sum of 99% is refused, a member cannot propose or approve, the operator cannot
+Bad cases pinned here: a guild without sheet ratios has no draft control, an amount in the address, a sum of 99% is refused, a member cannot propose or approve, the operator cannot
 approve, a member's page shows no source cell, no draft and no history.
 """
 
@@ -12,10 +12,34 @@ from product.service.test_next_face import NextFaceTest
 
 
 class FaceRatioTest(NextFaceTest):
-    def test_budget_preview_shows_each_ratio_and_the_residue_for_staff(self):
+    def test_the_preview_amount_is_never_read_from_or_put_in_the_address(self):
+        # QA 2026-11-30: the preview put the amount in the address (?budget=). It is now a browser-only form.
         page = self.get("/g/g-zeus?role=operator&area=guild&tab=ratio&budget=1000")
-        self.assertIn('id="ratio-preview-table"', page)
-        self.assertIn("길드 잔여", page)
+        self.assertIn('id="ratio-preview-form"', page)
+        self.assertNotIn('id="ratio-preview-table"', page, "an amount in the address is not read")
+        self.assertNotIn("1000원 기준", page)
+        self.assertNotIn('name="budget"', page)
+        self.assertNotIn('method="get"', page.split('id="ratio-panel"', 1)[1])
+
+    def test_a_guild_without_sheet_ratios_has_a_draft_control(self):
+        # QA 2026-11-30: g-lords has no ratio version and no sheet policy; the operator still starts a draft.
+        page = self.get("/g/g-lords?role=operator&area=guild&tab=ratio")
+        self.assertIn('id="ratio-new-form"', page)
+        for method in ("equal_split", "combat_power", "sheet_formula"):
+            self.assertIn(f'value="{method}"', page)
+        self.assertIn("기본 방식에서 시작해요", page)
+        code, body = self.post_status("/g/g-lords/ratio", {"role": "operator", "action": "propose", "ratio_method": "sheet_formula", "pct_w1": "60", "pct_w2": "30"})
+        self.assertEqual(code, 400)
+        self.assertIn("비율의 합이 90%예요", body)
+        code, _ = self.post_status("/g/g-lords/ratio", {"role": "operator", "action": "propose", "ratio_method": "combat_power"})
+        self.assertEqual(code, 200)
+        code, _ = self.post_status("/g/g-lords/ratio", {"role": "operator", "action": "approve"})
+        self.assertEqual(code, 403, "the author cannot approve")
+        code, _ = self.post_status("/g/g-lords/ratio", {"role": "approver", "action": "approve"})
+        self.assertEqual(code, 200)
+        member = self.get("/g/g-lords?role=member&area=guild&tab=ratio")
+        self.assertIn("전투력", member)
+        self.assertIn("기본 방식", member)
 
     def test_member_cannot_propose_or_approve(self):
         code, _ = self.post_status("/g/g-zeus/ratio", {"role": "member", "action": "propose", "pct_w1": "60", "pct_w2": "40"})

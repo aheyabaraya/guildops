@@ -118,14 +118,13 @@ export default async function GuildPage({ params, searchParams }) {
     ratio = await applySheetDefault(ratio, guild, { staff });
     ratioResults = who?.userId && typeof store.exportRows === "function" ? await store.exportRows(guild, who.userId, "splits", "all") : [];
   }
-  const budget = /^\d{1,12}$/.test(String(one(query.budget) || "")) ? one(query.budget) : "";
   return (
     <>
       <GuildFace
         payload={payload}
         query={{ ...query, role: payload.role }}
         view={view}
-        extras={{ ...extras, bound, jobs, rerunEnabled, ratio, ratioResults, budget }}
+        extras={{ ...extras, bound, jobs, rerunEnabled, ratio, ratioResults }}
         frame={frame}
         signedIn={signedIn}
       />

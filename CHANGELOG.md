@@ -1,7 +1,13 @@
 # GuildOps changelog
 
-## 2026-11-30 — 참석자 없이 적은 보상이 승인자에게 가지 않던 문제 (F2, 브랜치 claude/fix-approval-queue-798dd2, Haiku 시험에서 발견)
+## 2026-11-30 — F3: 모든 길드가 분배 비율 초안을 만든다 (브랜치 claude/fix-ratio-draft-5ee167, Haiku 워크스루 2차 7단계·3차 4번)
 
+- 원인: 분배 비율 탭의 조정 폼은 승인된 판이 있을 때만 그려졌고(`RatioPanel` `role === "operator" && approved`), SQL `propose_distribution_version`(029b/035)도 승인된 판이 없으면 `no_policy`로 거절했다. 첫 판을 쓰는 앱 경로는 없고 시드만 썼으므로, 실제 길드는 시트 유무와 상관없이 초안을 시작할 수 없었다. 시트에 비율 줄이 0이면 "조정 초안의 첫 값은 이 시트 기본값이에요"만 보였다.
+- SQL `041_ratio_draft_any_guild.sql`(원격 미적용): `propose_ratio_draft`가 길드가 가진 것에서 시작한다. 승인된 시트 판 → 그 판 조정(035 규칙 그대로, 가중치 전부·합 100, 뗄 비율 0–99, 되짚은 수 거절). 승인된 시트 판이 없고 작업 서버 시트 정책(앱 서버가 토큰으로 읽음)에 조정 가능 칸이 있으면 → 첫 시트 초안(시트 값은 `sheet_pct`로 남김). 둘 다 아니면 → 기본 방식 초안: 엔빵·전투력(비율 없음) 또는 참여·전투력 비율(w1 + w2 = 100, `template_policy` 모양). 승인(035)은 그대로라 방식·매개변수가 `guild_policies`로 가고, 다음 보상 초안의 기본 방식(`face_read` `split_method_default`)이 된다. `split_template_weights`는 승인된 참여·전투력 비율로 몫을 낸다(보상 경로 연결은 인계). `distribution_policy_read`에 초안 방식·출처, `basis`, `split_default`를 더했다.
+- 면: `lib/ratio/draft.js`(시작점·칸마다 바꿀 수 있는/없는 이유), `lib/ratio/handle.js`(POST 처리, 경로는 얇게), 기본 방식 초안이면 승인 때 작업 서버를 부르지 않음, Postgres 저장소가 비율 거절 코드를 이름으로 돌려줌. 작업 서버에 연결하지 못하면 시트 비율이 있을지 모르므로 초안을 막고 이유를 적는다.
+- 금액 미리 보기는 브라우저 폼 안에서만 계산한다(`features/guild/client/RatioPreview.js`). `?budget=`을 읽지도 만들지도 않는다.
+- 시험: 면 `lib/ratio/draft.test.mjs` 7, `lib/ratio/handle.test.mjs` 7, `lib/data/ratio.test.mjs` +1, `work-server.test.mjs` 2 고침(수식 안 숫자 줄을 버리지 않고 보인다), `product.service.test_face_ratio` 미리 보기 시험을 "주소의 금액을 읽지 않는다"로 바꾸고 시트 없는 길드 초안·승인 시험 추가. 면 `npm test` 357 중 350 통과·0 실패·7 건너뜀. 로컬 Postgres `product.service.test_v07_ratio_draft_remote` 6, `lib/data/ratio-draft.live.test.mjs` 2(초안 → 작성자 거절 → 다른 승인자 → 다음 보상 초안이 전투력으로 100/200/700). 계약 JSON·`VERSION`은 그대로다.
+## 2026-11-30 — 참석자 없이 적은 보상이 승인자에게 가지 않던 문제 (F2, 브랜치 claude/fix-approval-queue-798dd2, Haiku 시험에서 발견)
 - 원인(버그): `사진 없이 직접 적기`로 참석자를 고르지 않고 보상(내판가·분배 방식)을 적으면 `recordAttendance`가 행사만 만들고 초안을 만들지 않았고 내판가도 버렸다. 나중에 `명단 기록`에서 명단을 저장하면 `set_roster`는 "있던 초안"만 다시 만들었으므로 만들 초안이 없었고, 확정해도 `face_read`의 `staff.pending_runs`(초안·승인된 실행만)에 아무것도 없어 세 승인자 모두 `반영 대기`가 비어 있었다. 화면은 그 사이에 초안이 없는데도 "계산됨 · 승인 전"을 보였다.
 - SQL `040_reward_waits_roster.sql`(원격 미적용): `events.reward_terms`(엔빵·전투력, 내판가, 검사 제약). `set_roster`는 실행이 하나도 없는 행사의 조건을 첫 명단 저장 때 초안으로 돌려주고(`from_terms`), `confirm_roster`는 조건이 있는데 초안이 없는 행사를 거절한다(`reward_awaits_roster`). 비율·시트 공식은 사람이 먼저 있어야 해서 기다리지 않고 "초안을 만들지 않았어요"라고 말한다(`lib/reward-terms.js`, 두 스토어 같은 규칙).
 - 화면 문구: 참석자 없는 보상은 `계산됨` 대신 "참석자가 없어 아직 계산하지 않았어요…", 명단 저장은 초안을 만들었는지·다시 계산했는지·없는지를 따로 말한다. 길드 명단에만 들어간 신규 인원은 "기록의 참석 명단은 그대로예요". 내 현황 참여 줄은 실행이 없으면 `분배 전`(전에는 `승인 대기`), 초안이 있으면 `계산됨 · 승인 대기`. `반영 대기`가 행사 이름·날짜·합계를 받는다(전에는 모든 줄이 "침공"). 작성자 자신의 초안에는 반영 버튼 대신 "내가 만든 초안이라 승인할 수 없어요". fixture `face_read`의 `pending_runs`가 SQL처럼 반려된 초안을 빼고 `state`를 R101대로 준다.
