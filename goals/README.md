@@ -20,7 +20,8 @@ Updated 2026-11-30. Next work is in `NEXT.md`.
 - `goals/v2-sheet-fidelity.md` (handoff `goals/v2-handoff.md`) — second phase. F0–F4 are done; F5 (deployable) is open: job server deploy, web upload → `ingest_files` → `ingest_jobs`, real-guild QA.
 - `goals/ui-redesign-master.md` — UI-11 (responsive and regression) and UI-12 (handoff) are open: `goals/plans/ui-11-responsive-and-regression.md`, `goals/plans/ui-12-handoff-and-portfolio.md`.
 - `goals/plans/22-operator-chat-via-ax-agent.md` — proposal: operator chat through the ax-agent job server (local `claude -p`, deploy via Modal), context only rather than MCP, four guardrail layers. Waits for min's answers.
-- `goals/plans/R02-verify-game-profiles.md` — min checks the three game profiles (`unverified`).
+- `goals/plans/R02-verify-game-profiles.md`- `goals/plans/24-auction-balance-and-hosted-path.md` — handoff for the next PR: auction B11 balance rule (min decides first) and the hosted path (API key, Modal model on, deployed chat store, hosted walkthrough).
+ — min checks the three game profiles (`unverified`).
 - `goals/streams/` — stream A/B/C handoff docs and contracts. All stream PRs are merged (2026-11-30); session notes are at the end of each doc.
 - `goals/memo-new-guild-template.md` — new-guild template, after GuildOps is finished.
 

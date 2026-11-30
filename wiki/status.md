@@ -4,6 +4,7 @@
 
 ## 있는 것
 
+- 2026-11-30 플랜 24(초안 PR `feat/balance-and-hosted-path`): 경매 B11 잔액 규칙과 서버 연결의 인계.
 - 2026-11-30 QA 절차 스킬 `.claude/skills/guildops-walkthrough-qa/`. 남은 일: 경매 B11 잔액 규칙, 서버 연결(초안 PR `feat/balance-and-hosted-path`).
 - 2026-11-30 작은 화면 6건(브랜치 `feat/small-ui-six`, 병합 전, 면만): 대화 진입 둘을 머리 아래 한 줄로(떠 있지 않음), 측정 시각 KST, 전투력 = 시트 장비 점수 힌트, 접기 줄 펼치기 줄바꿈, 접수 작업 항목 세 묶음(처리할 것·알아 둘 것·끝난 것), 링크 이름 = 탭 이름. 캡처 `goals/streams/screens/small-ui-six/`.
 - 2026-11-30 최종 점검 마무리: 세션 노트 `goals/streams/QA-2026-11-30.md`, 원격 001–046, 열린 PR 0. 다음은 min 결정과 실제 길드 QA.

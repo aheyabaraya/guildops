@@ -1,5 +1,9 @@
 # GuildOps changelog
 
+## 2026-11-30 — 플랜 24 인계: 경매 잔액 규칙과 서버 연결 (초안 PR)
+
+- `goals/plans/24-auction-balance-and-hosted-path.md`: 다음 PR의 시작점. 읽는 순서, A 경매 B11(우선 룰 낙찰에 잔액 검사 없음, min이 정할 질문 셋, 정한 뒤 구현·시험), B 서버 연결(min의 API 키 → Modal 모델 켬, 배포 면 대화 저장소 D92, 배포 경로 화면 시험, 지역·컨테이너 확인). 아직 코드 없음.
+
 ## 2026-11-30 — QA 절차를 프로젝트 스킬로, 감독 세션 마무리 (감독 세션)
 
 - `.claude/skills/guildops-walkthrough-qa/`: Haiku 시험 세션 + 감독 세션 방식의 끝까지 QA 절차(SKILL.md)와 보조 스크립트(`qa-invites.py` 합성 초대, `qa-upload.sh` 합성 시트 업로드·작업 대기·노드 시간, `apply-sql.sh` 원격 SQL 한 트랜잭션씩, `resolve.py`·`sortmig.py`·`renum.py` 병합 보조, `shots-to-jpg.sh`), 보고서 예시(합성). 새 맨 위 폴더 `.claude`를 `tree-notes.json`에 올렸다(`.claude/worktrees`는 git 밖).
