@@ -1,7 +1,8 @@
 """Structured job log: one JSON line per event on stderr (`var/remote-run/job.log` locally, the Modal log when hosted).
 
 Events: `server_start` (model, store kind, runner), `wake` (requeued, expired, or `draining` when another wake already
-runs the queue), `wake_done` (how many jobs this wake ran), `job_claimed`, `node_start`, `node_end` (seconds, model_calls),
+runs the queue), `wake_done` (how many jobs this wake ran), `job_claimed`, `node_start`, `node_end` (seconds = wall time of the
+node from its start line, store_seconds = the step write after it, skipped, model_calls),
 `job_finished` (status, fail_code, model calls, issue count), `worker_error` (where: poll | wake, the exception class).
 Every job a server runs, from a wake or from the polling worker, writes claimed -> node lines -> finished, tagged with the
 server's `runner` (local | modal), so a job that left no lines here ran on another server sharing the queue.
@@ -36,6 +37,8 @@ FIELDS = {
     "fresh": "bool",
     "ok": "bool",
     "seconds": "num",
+    "store_seconds": "num",
+    "skipped": "bool",
     "model_calls": "int",
     "issues": "int",
     "block": "int",
@@ -65,7 +68,7 @@ def _clean(kind: str, value):
         return (int(value), True) if isinstance(value, int) and not isinstance(value, bool) else (None, False)
     if kind == "num":
         if isinstance(value, (int, float)) and not isinstance(value, bool):
-            return round(float(value), 2), True
+            return round(float(value), 3), True
         return None, False
     text = str(value) if isinstance(value, str) else None
     if text is None or not CODE_RE.match(text) or SUSPECT_RE.search(text):

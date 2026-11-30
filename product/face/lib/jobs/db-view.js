@@ -80,6 +80,7 @@ export function dbJobView(row) {
     .filter(Boolean);
   return {
     job_id: String(row.id),
+    at: jobTimeText(row.created_at),
     run_id: row.run_id || null,
     status,
     step: row.step || null,
@@ -110,4 +111,62 @@ export function runnerLine(job) {
   const unfinished = job?.status === "queued" || job?.status === "running";
   const ran = job?.ran_on ? job.ran_on : unfinished ? "아직 없음" : "기록 없음";
   return `작업 서버: 보낸 곳 ${target} · 돌린 곳 ${ran}`;
+}
+
+// H3: a job id in the address (?job=) must look like a uuid before it reaches SQL; anything else means "the newest".
+const JOB_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isJobId(value) {
+  return typeof value === "string" && JOB_ID_RE.test(value);
+}
+
+const STATUS_TEXT = {
+  queued: "대기 중",
+  running: "분석 중",
+  confirmed: "확정됨",
+  needs_review: "검토 대기",
+  unchanged: "변경 없음",
+  failed: "실패",
+};
+
+export function jobStatusText(status) {
+  return STATUS_TEXT[status] || "진행 중";
+}
+
+// "11-30 17:22" in KST. Only the time a job was queued; no workbook text.
+export function jobTimeText(value) {
+  const date = value instanceof Date ? value : new Date(String(value || ""));
+  if (Number.isNaN(date.getTime())) return "";
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Seoul",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    })
+      .formatToParts(date)
+      .map((part) => [part.type, part.value]),
+  );
+  return `${parts.month}-${parts.day} ${parts.hour}:${parts.minute}`;
+}
+
+// The short job list for the panel (newest first): id, status, when, which server it went to and ran on.
+export function jobListView(rows, selectedId) {
+  return (Array.isArray(rows) ? rows : [])
+    .filter((row) => row && isJobId(String(row.id || "")))
+    .map((row) => {
+      const status = String(row.status || "");
+      return {
+        job_id: String(row.id),
+        status,
+        status_text: jobStatusText(status),
+        at: jobTimeText(row.created_at),
+        runner: text(row.runner, 20) || null,
+        ran_on: text(row.ran_on, 20) || null,
+        rerun: Boolean(row.rerun_of),
+        selected: String(row.id) === String(selectedId || ""),
+      };
+    });
 }

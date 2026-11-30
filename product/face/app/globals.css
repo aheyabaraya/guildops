@@ -2229,6 +2229,11 @@ textarea {
 .refusal-dialog::backdrop{background:rgba(20,24,32,.45)}
 .refusal-dialog h2{margin:0 0 8px;font-size:18px;line-height:1.3}
 .refusal-dialog p{margin:0 0 16px;color:var(--text);overflow-wrap:anywhere}
+/* H3 제출 결과 한 줄(RefusalGuard). 결과 화면이 오기 전에 바로 보이고, 이동이 막히면 결과 화면 링크가 붙는다. 375px에서 양쪽 16px. */
+.submit-status{position:fixed;left:16px;right:16px;bottom:16px;z-index:60;max-width:480px;margin:0 auto;padding:12px 16px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--surface);color:var(--text);box-shadow:var(--shadow);overflow-wrap:anywhere}
+.submit-status[hidden]{display:none}
+.submit-status a{color:var(--cta);font-weight:650}
+@media (max-width:760px){.submit-status{bottom:calc(var(--touch) + 16px + env(safe-area-inset-bottom, 0px));right:calc(72px + env(safe-area-inset-right, 0px))}}
 
 /* B3 시트 결과 표(BoundSheets). 같은 틀, 데이터만 다르다. 375px에서는 표만 가로로 스크롤한다. */
 .bound-sheets{display:grid;gap:12px;margin-top:16px}
@@ -2267,6 +2272,12 @@ textarea {
 .jobs-panel .jobs-prompt .text-button{justify-self:start;min-height:44px}
 .jobs-panel .jobs-prompt-text{overflow-wrap:anywhere}
 .jobs-panel .jobs-detail{margin-top:12px}
+/* H3 접수 작업 목록: 최신순, 줄마다 그 작업 열기. 375px에서는 시각·상태 아래로 서버 줄이 내려간다. */
+.jobs-panel .jobs-list ol{list-style:none;margin:4px 0 8px;padding:0;display:grid;gap:4px}
+.jobs-panel .jobs-list a{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;color:var(--text);text-decoration:none;min-width:0}
+.jobs-panel .jobs-list a[aria-current="true"]{border-color:var(--cta);background:var(--accent-soft)}
+.jobs-panel .jobs-list .jobs-list-at{font-variant-numeric:tabular-nums;font-weight:650}
+.jobs-panel .jobs-list .sub{margin:0;overflow-wrap:anywhere}
 
 /* 분배 비율 화면: 카드 가장자리에 붙은 문구와 입력칸에 여백을 준다(B wire). */
 .ratio-panel .card > *:not(h2){margin-left:14px;margin-right:14px}

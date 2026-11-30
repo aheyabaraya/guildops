@@ -1,4 +1,6 @@
 import { resolveWriteAccess } from "./data/access.js";
+import { noticeText } from "./fixture.js";
+import { LOCATION_HEADER, SUBMIT_HEADER } from "./submit-lock.js";
 import { sameOrigin } from "./data/csrf.js";
 import {
   inviteCookieName,
@@ -291,5 +293,16 @@ export function redirectFace(request, guild, params) {
     if (value) query.set(key, value);
   }
   const search = query.toString();
-  return new Response(null, { status: 303, headers: { Location: `/g/${guild}${search ? `?${search}` : ""}` } });
+  const location = `/g/${guild}${search ? `?${search}` : ""}`;
+  // H3: the page's submit lock (lib/submit-lock.js) asks with SUBMIT_HEADER. It gets the path and the notice sentence
+  // instead of a redirect, so its fetch does not render the result page only to throw it away. A form sent without
+  // JavaScript still gets the 303.
+  if (request?.headers?.get?.(SUBMIT_HEADER) === "1") {
+    const notice = noticeText(params.notice, params.loaded, params.records);
+    return new Response(JSON.stringify({ location, notice }), {
+      status: 200,
+      headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", [LOCATION_HEADER]: location },
+    });
+  }
+  return new Response(null, { status: 303, headers: { Location: location } });
 }
