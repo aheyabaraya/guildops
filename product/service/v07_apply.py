@@ -54,6 +54,7 @@ APPLY_FILES = (
     V07_DIR / "036_sheet_formula_engine_only.sql",
     V07_DIR / "037_draft_proposer.sql",
     V07_DIR / "038_upload_queue.sql",
+    V07_DIR / "039_operator_chat.sql",
 )
 
 

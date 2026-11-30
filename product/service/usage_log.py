@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 CONTENT_FIELDS = frozenset({"prompt", "image", "result", "text"})
-FEATURES = frozenset({"screenshot_read", "dashboard_ask", "mapping", "other"})
+FEATURES = frozenset({"screenshot_read", "dashboard_ask", "mapping", "operator_chat", "other"})
 BACKENDS = frozenset({"claude_cli", "anthropic_api", "grok_cli"})
 ROW_FIELDS = (
     "feature",

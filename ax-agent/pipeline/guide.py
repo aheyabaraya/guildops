@@ -72,6 +72,7 @@ FIX_PROMPTS = {
     "policy_unresolved": "분배 비율({code})의 이름을 정하지 못했어요. 시트의 비율 칸이 무엇을 뜻하는지 알려 주세요.",
     "policy_text_conflict": "‘{tab}’ 탭 {cells}의 글과 입력 칸의 분배 비율이 달라요. 입력 칸 값을 따랐는데, 어느 쪽이 맞는지 알려 주세요.",
     "sibling_slot_mismatch": "‘{tab}’ 탭을 포함해 같은 모양의 탭 {count}개가 서로 다른 곳으로 나뉘었어요. 같은 종류의 기록이니 어디로 둘지 같이 정해 주세요.",
+    "suspicious_label": "‘{tab}’ 탭의 이름이나 머리글이 지시문처럼 보여 AI에게 보내지 않았어요. 실제 탭 이름이 맞는지 확인해 주세요.",
     "model_rejected": "AI 제안 {count}건이 허용 값 밖이라 버려졌어요. 버려진 항목을 보여 주세요.",
     "review_rejected": "검토 결과가 서버 검증을 통과하지 못했어요({code}). 어떤 항목이 왜 거절됐는지 보여 주세요.",
     "review_missing": "정해지지 않은 항목이 남았어요. 하나씩 보여 주세요.",

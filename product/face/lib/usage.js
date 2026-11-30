@@ -1,5 +1,5 @@
 const CONTENT_FIELDS = new Set(["prompt", "image", "result", "text"]);
-const FEATURES = new Set(["screenshot_read", "dashboard_ask", "mapping", "other"]);
+const FEATURES = new Set(["screenshot_read", "dashboard_ask", "mapping", "operator_chat", "other"]);
 const BACKENDS = new Set(["claude_cli", "anthropic_api", "grok_cli"]);
 
 function toInt(value) {

@@ -3,9 +3,13 @@
 //   model view    (opaque ids + allowlist-masked labels + counts; no data values)
 // The secret list is every non-vocab word the workbook holds; it never leaves
 // the server and is used to mask user text and to refuse leaking prompts.
+// A tab name or header that reads like an instruction (boundary.json suspicious_patterns) is masked as a whole and the
+// tab is marked `suspicious` (issue suspicious_label, plan 22): its text never reaches the model, even masked word by word.
+import { isSuspicious } from "./boundary.js";
 import { hasMoneyWord } from "./bundles.js";
 import {
   MARK_WORDS,
+  REDACT,
   DISPLAY_ONLY_FUNCTIONS,
   SUPPORTED_FUNCTIONS,
   isVocabWord,
@@ -88,8 +92,10 @@ export function buildStructure(parsedTabs) {
       if (any) nonEmptyRows += 1;
     }
     const header = headerRow(tab.rows);
-    const maskedHeaders = [...new Set(header.texts.map(redactLabel))];
-    const maskedName = redactLabel(tab.name);
+    const suspiciousName = isSuspicious(tab.name);
+    const suspiciousHeaders = header.texts.some(isSuspicious);
+    const maskedHeaders = [...new Set(header.texts.map((text) => (isSuspicious(text) ? REDACT : redactLabel(text))))];
+    const maskedName = suspiciousName ? REDACT : redactLabel(tab.name);
     const tokens = [maskedName, ...maskedHeaders].flatMap(wordTokens).filter(isVocabWord);
     const fnList = [...functions].sort();
     return {
@@ -107,6 +113,7 @@ export function buildStructure(parsedTabs) {
       money: hasMoneyWord(tokens),
       tokens: [...new Set(tokens)],
       truncated: Boolean(tab.truncated),
+      suspicious: suspiciousName || suspiciousHeaders,
     };
   });
   return { tabs, secrets: [...secrets].sort((a, b) => b.length - a.length) };

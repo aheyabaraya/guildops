@@ -4,6 +4,7 @@
 
 ## 있는 것
 
+- 2026-11-30 플랜 22 대화창 → ax-agent 작업 서버(D92, 브랜치 `claude/peaceful-feynman-ff05fc`, 병합 전): 작업 서버 `POST /chat/turn`(맥락만, 도구 없음, Haiku, 로컬 `claude -p`·배포 API·키 없으면 꺼짐 문장), 규범 팩 `operator-chat-norms-v1`, 입력·출력 경계, 길드별 턴·토큰 한도, `model_usage_logs`(`operator_chat`, 팩 해시), SQL 039(원격 미적용), 면은 전달만 하고 첨부는 업로드 대기열로(`POST /jobs` 제거), 가린 글로만 저장, 인젝션 합성 세트(가짜 모델 CI, 실제 `claude -p` 16턴 유출 0·상태 변화 0).
 - 2026-11-30 총무 AI 대화창을 떠 있는 창으로(브랜치 `claude/chat-widget-ecba89`): 플랫폼 길드 화면 오른쪽 아래 둥근 런처(총무·승인자만) → 둥근 창, 접기·크게·닫기, 빨간 점, Esc·포커스 가둠, 375px 아래 시트. 전체 화면 `/operator-chat`은 같은 대화 코드를 쓴다. 로컬 `claude -p`로 브라우저 확인. 서버·엔진은 그대로.
 - 2026-11-30 API 키 없이 두 경로: `guildops-modal deploy --no-model`(모델 끈 Modal, 모델 단계는 `needs_review`), `guildops-wire-worker --skip-model-key`(Secret 두 키), `--local-env`(wire 두 스크립트가 600·git 무시 파일 `var/secrets/remote-run.env`에 씀), `product/bin/guildops-remote-run`(로컬 작업 서버 모델 `local` + 로컬 면, 원격 `ax-guildops`). 시험 `test_remote_run` 15, wire-worker 23, modal 12. 원격 실행은 min.
 - 2026-11-30 작은 화면 마무리(브랜치 claude/small-ui-b68d73): 끝난 경매 추첨 검증 칸(시드·해시·다시 계산하는 법, 마감 전에는 어디에도 없음), fixture 분배·원장의 날짜 칸, fixture 화면 돈 숫자를 원장에서 읽기(내 은행 333·보유금 533 등), 얼굴 Postgres·fixture 비교 시드(`examples/db/parity/`)와 다섯 화면 같음, 반려 → 계산 되돌리기 시험. `CHANGELOG.md` 같은 날 절. SQL·계약·`VERSION`은 그대로다.

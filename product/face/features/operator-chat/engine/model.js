@@ -1,32 +1,10 @@
-// Chat model backends. Each backend streams text deltas and ends with usage.
-//   anthropic_api — Anthropic Messages API stream (deploy; key from env only)
-//   claude_cli    — local `claude -p` stream-json (min's Mac, logged-in CLI)
-//   fake          — deterministic scripted reply (tests, offline)
-//   off           — no model call; the chat still runs graph/answers/confirm
-import { spawn } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-
-// 2026-11-27 min: Haiku reads for now. Override with GUILDOPS_CHAT_MODEL.
-export const CHAT_MODEL = process.env.GUILDOPS_CHAT_MODEL || "claude-haiku-5-5";
-
-// Server-side refusal fallback exists for these lines; Haiku 5.5 has none.
-export function refusalFallback(model) {
-  return /^claude-(opus|sonnet|fable)-/.test(model) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" } : {};
-}
-
-export function apiRequest({ model, system, messages }) {
-  return {
-    model,
-    max_tokens: CHAT_MAX_TOKENS,
-    system,
-    messages,
-    output_config: { effort: "low" },
-    ...refusalFallback(model),
-  };
-}
-export const CHAT_MAX_TOKENS = 16000;
+// Chat model clients. The face never calls a model (plan 22, D92): the turn goes to the ax-agent job server, which builds
+// the read-only context, calls the model (local `claude -p`, deploy Anthropic API, or "model off"), checks the whole reply
+// and streams it back. Vercel holds no model key for the chat. Backends:
+//   job_server — POST {GUILDOPS_JOB_URL}/chat/turn with the job token (x-job-token); SSE meta/delta/done/error
+//   fake       — deterministic scripted reply (tests; local UI work with GUILDOPS_CHAT_BACKEND=fake)
+//   none       — no job server configured: the chat says so (no face-side model fallback)
+// Each backend streams text deltas and returns {suggestions, check, issues, usage}.
 
 export class ModelUnavailable extends Error {
   constructor(code) {
@@ -36,11 +14,10 @@ export class ModelUnavailable extends Error {
   }
 }
 
-export function chatBackend() {
-  const forced = process.env.GUILDOPS_CHAT_BACKEND;
-  if (["anthropic_api", "claude_cli", "fake", "off"].includes(forced)) return forced;
-  if (process.env.VERCEL) return "anthropic_api";
-  return "claude_cli";
+export function chatBackend(env = process.env) {
+  if (env.GUILDOPS_CHAT_BACKEND === "fake") return "fake";
+  if (env.GUILDOPS_JOB_URL && env.GUILDOPS_JOB_TOKEN) return "job_server";
+  return "none";
 }
 
 function abortError(signal) {
@@ -66,12 +43,16 @@ function sleep(ms, signal) {
 }
 
 // ---- fake ---------------------------------------------------------------
-export function fakeModel({ reply, chunkMs = 0, failTimes = 0 } = {}) {
+export function fakeModel({ reply, chunkMs = 0, failTimes = 0, suggestions = [], check = null, issues = [] } = {}) {
   let failures = 0;
+  const calls = [];
   return {
     backend: "fake",
     model: "fake-chat",
-    async *stream({ messages, signal }) {
+    calls,
+    async *stream(request) {
+      calls.push(structuredClone({ ...request, signal: undefined }));
+      const { messages, signal } = request;
       if (failures < failTimes) {
         failures += 1;
         throw new ModelUnavailable("model_failed");
@@ -79,7 +60,7 @@ export function fakeModel({ reply, chunkMs = 0, failTimes = 0 } = {}) {
       const last = messages[messages.length - 1]?.content || "";
       const text =
         typeof reply === "function"
-          ? reply(messages)
+          ? reply(request)
           : reply || `확인했습니다. (${last.length}자 질문) 미정 탭은 아래 카드에서 묶음을 골라 주세요.`;
       const parts = text.match(/.{1,12}/gsu) || [text];
       for (const part of parts) {
@@ -87,133 +68,90 @@ export function fakeModel({ reply, chunkMs = 0, failTimes = 0 } = {}) {
         if (chunkMs) await sleep(chunkMs, signal);
         yield { type: "text", text: part };
       }
-      return { usage: { input_tokens: 0, output_tokens: 0 }, latencyMs: 0 };
+      return { suggestions, check, issues, usage: { input_tokens: 0, output_tokens: 0 } };
     },
   };
 }
 
-// ---- anthropic api --------------------------------------------------------
-export function anthropicModel({ client: givenClient, model = CHAT_MODEL } = {}) {
-  return {
-    backend: "anthropic_api",
-    model,
-    async *stream({ system, messages, signal }) {
-      let client = givenClient;
-      if (!client) {
-        const Anthropic = (await import("@anthropic-ai/sdk")).default;
-        client = new Anthropic();
-      }
-      const started = Date.now();
-      const stream = client.beta.messages.stream(apiRequest({ model, system, messages }), { signal });
-      for await (const event of stream) {
-        if (event.type === "content_block_delta" && event.delta?.type === "text_delta") {
-          yield { type: "text", text: event.delta.text };
-        }
-      }
-      const final = await stream.finalMessage();
-      if (final.stop_reason === "refusal") yield { type: "refusal" };
-      return { usage: final.usage || {}, latencyMs: Date.now() - started, model: final.model || model };
-    },
-  };
-}
+// ---- job server -----------------------------------------------------------
+// HTTP refusals of POST /chat/turn (before any stream) -> chat codes.
+const REFUSALS = {
+  chat_rate_limited: "chat_rate_limited",
+  chat_budget_spent: "chat_budget_spent",
+  prompt_leak_refused: "prompt_leak_refused",
+  prompt_needs_user_turn: "model_failed",
+  unknown_job: "model_failed",
+};
 
-// ---- claude cli -----------------------------------------------------------
-export function renderTranscript(messages) {
-  return messages
-    .map((m) => `${m.role === "user" ? "총무" : "도우미"}: ${m.content}`)
-    .join("\n\n")
-    .concat("\n\n도우미:");
-}
-
-export function claudeCliArgv({ system, model = CHAT_MODEL }) {
-  return [
-    "-p",
-    "--model",
-    model,
-    "--output-format",
-    "stream-json",
-    "--verbose",
-    "--include-partial-messages",
-    "--no-session-persistence",
-    "--strict-mcp-config",
-    "--tools",
-    "",
-    "--system-prompt",
-    system,
-  ];
-}
-
-export function parseCliLine(line) {
-  let obj;
+export function parseSseBlock(block) {
+  const type = /^event: (.+)$/m.exec(block)?.[1];
+  const raw = /^data: (.+)$/m.exec(block)?.[1];
+  if (!type || raw == null) return null;
   try {
-    obj = JSON.parse(line);
+    return { type, data: JSON.parse(raw) };
   } catch {
     return null;
   }
-  if (obj.type === "stream_event") {
-    const ev = obj.event || {};
-    if (ev.type === "content_block_delta" && ev.delta?.type === "text_delta") return { type: "text", text: ev.delta.text };
-    return null;
-  }
-  if (obj.type === "result") return { type: "result", raw: obj };
-  return null;
 }
 
-export function claudeCliModel({ model = CHAT_MODEL, spawnImpl = spawn } = {}) {
+export function jobServerModel({ env = process.env, fetchImpl = globalThis.fetch } = {}) {
+  const base = String(env.GUILDOPS_JOB_URL || "").replace(/\/+$/, "");
+  const token = String(env.GUILDOPS_JOB_TOKEN || "");
   return {
-    backend: "claude_cli",
-    model,
-    async *stream({ system, messages, signal }) {
-      const cwd = await mkdtemp(join(tmpdir(), "guildops-chat-"));
-      const started = Date.now();
-      const child = spawnImpl("claude", claudeCliArgv({ system, model }), { cwd, stdio: ["pipe", "pipe", "pipe"] });
-      const onAbort = () => child.kill("SIGTERM");
-      signal?.addEventListener("abort", onAbort, { once: true });
-      let stderr = "";
-      child.stderr.on("data", (chunk) => {
-        stderr += chunk;
-      });
-      const exited = new Promise((resolve) => child.on("close", (code) => resolve(code)));
-      const spawnFailed = new Promise((_, reject) => child.on("error", reject));
-      child.stdin.end(renderTranscript(messages));
-      let result = null;
-      let buffer = "";
+    backend: "job_server",
+    model: "job-server",
+    async *stream({ guild, convId, jobId = null, messages, context, secretHashes = [], signal }) {
+      let res;
       try {
-        for await (const chunk of child.stdout) {
-          buffer += chunk;
-          let nl;
-          while ((nl = buffer.indexOf("\n")) >= 0) {
-            const parsed = parseCliLine(buffer.slice(0, nl));
-            buffer = buffer.slice(nl + 1);
-            if (!parsed) continue;
-            if (parsed.type === "text") yield parsed;
-            else result = parsed.raw;
-          }
-        }
-        const code = await Promise.race([exited, spawnFailed]);
+        res = await fetchImpl(`${base}/chat/turn`, {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-job-token": token },
+          body: JSON.stringify({ guild, conversation_id: convId, job_id: jobId || null, messages, context, secret_hashes: secretHashes }),
+          cache: "no-store",
+          signal,
+        });
+      } catch (err) {
         if (signal?.aborted) throw abortError(signal);
-        if (code !== 0 || !result || result.is_error) {
-          if (/not logged in|login/i.test(stderr + (result?.result || ""))) throw new ModelUnavailable("model_login_required");
-          throw new ModelUnavailable("model_failed");
-        }
-        return {
-          usage: result.usage || {},
-          latencyMs: result.duration_ms ?? Date.now() - started,
-          costUsd: result.total_cost_usd ?? null,
-          model,
-        };
-      } finally {
-        signal?.removeEventListener("abort", onAbort);
-        if (child.exitCode === null) child.kill("SIGTERM");
-        await rm(cwd, { recursive: true, force: true });
+        throw new ModelUnavailable("job_server_unreachable");
       }
+      if (!res.ok || !res.body) {
+        let detail = "";
+        try {
+          detail = (await res.json())?.detail || "";
+        } catch {
+          detail = "";
+        }
+        throw new ModelUnavailable(REFUSALS[detail] || (res.status === 401 || res.status === 503 ? "job_server_unreachable" : "model_failed"));
+      }
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let done = null;
+      for await (const chunk of res.body) {
+        buffer += decoder.decode(chunk, { stream: true });
+        let cut;
+        while ((cut = buffer.indexOf("\n\n")) >= 0) {
+          const event = parseSseBlock(buffer.slice(0, cut));
+          buffer = buffer.slice(cut + 2);
+          if (!event) continue;
+          if (event.type === "delta" && typeof event.data?.text === "string") yield { type: "text", text: event.data.text };
+          else if (event.type === "error") throw new ModelUnavailable(event.data?.code === "model_login_required" ? "model_login_required" : "model_failed");
+          else if (event.type === "done") done = event.data || {};
+        }
+      }
+      if (signal?.aborted) throw abortError(signal);
+      if (!done) throw new ModelUnavailable("model_failed");
+      return {
+        suggestions: Array.isArray(done.suggestions) ? done.suggestions : [],
+        check: done.check || null,
+        issues: Array.isArray(done.issues) ? done.issues : [],
+        usage: done.usage || {},
+      };
     },
   };
 }
 
 export function createModel(backend = chatBackend()) {
-  if (backend === "anthropic_api") return anthropicModel();
-  if (backend === "claude_cli") return claudeCliModel();
+  if (backend === "job_server") return jobServerModel();
   if (backend === "fake") return fakeModel({ chunkMs: 25 });
   return null;
 }

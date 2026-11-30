@@ -1,4 +1,4 @@
-"""FastAPI surface: POST /jobs, POST /jobs/wake, GET /jobs/{id}, POST /jobs/{id}/rerun-classify, GET /policy/{guild}, POST /policy/apply, POST /policy/lift, GET /records/layout/{guild}, POST /records/calc, POST /records/restore, POST /recalc, GET /health. Server-to-server only."""
+"""FastAPI surface: POST /chat/turn (jobserver/chat.py), POST /jobs, POST /jobs/wake, GET /jobs/{id}, POST /jobs/{id}/rerun-classify, GET /policy/{guild}, POST /policy/apply, POST /policy/lift, GET /records/layout/{guild}, POST /records/calc, POST /records/restore, POST /recalc, GET /health. Server-to-server only."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
+from jobserver.chat import chat_router
 from jobserver.store import SqliteJobStore
 from jobserver.worker import RerunRefused, Settings, drain, rerun_classify
 from pipeline import policy as policy_mod
@@ -110,8 +111,8 @@ def build_store(settings: Settings):
     return SqliteJobStore(Path(settings.work_dir) / "jobs.sqlite")
 
 
-def create_app(settings: Settings | None = None, store=None, on_change=None) -> FastAPI:
-    """`on_change` (optional) is called after every successful write request (a hosted work folder persists its files
+def create_app(settings: Settings | None = None, store=None, on_change=None, chat_options: dict | None = None) -> FastAPI:
+    """`chat_options` (tests) go to `chat_router` (backend, pack, limits, env). `on_change` (optional) is called after every successful write request (a hosted work folder persists its files
     there, e.g. a Modal Volume commit). It never changes an answer: an error in it is swallowed."""
     settings = settings or settings_from_env()
     if store is None:
@@ -140,6 +141,8 @@ def create_app(settings: Settings | None = None, store=None, on_change=None) -> 
             raise HTTPException(status_code=503, detail="job_token_unset")
         if not hmac.compare_digest(x_job_token.encode(), settings.token.encode()):
             raise HTTPException(status_code=401, detail="bad_token")
+
+    app.include_router(chat_router(settings, store, require_token, **(chat_options or {})))  # operator chat model call (plan 22, D92)
 
     @app.get("/health")
     def health() -> dict:

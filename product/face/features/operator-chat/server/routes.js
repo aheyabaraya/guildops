@@ -1,7 +1,9 @@
 // Route handlers for the operator chat. The files under
 // app/g/[guild]/operator-chat/api/ only re-export these, so the same code is
 // what tests call. Access: operator or approver of that guild (requireGuildRole
-// via resolveWriteAccess); writes also need a same-origin request.
+// via resolveWriteAccess); writes also need a same-origin request. A message turn is forwarded to the ax-agent job server
+// (engine/model.js, plan 22): no model is called from here. A chat attachment goes through the web upload path
+// (ingest_enqueue_upload + POST /jobs/wake) when a job server and a store that can queue are configured.
 import { resolveWriteAccess } from "../../../lib/data/access.js";
 import { getStore } from "../../../lib/data/store.js";
 import { cookieValue, requireSameOrigin } from "../../../lib/http.js";
@@ -13,6 +15,25 @@ import { createFileStore } from "../engine/store.js";
 export const CHAT_ROLES = ["operator", "approver"];
 // One attachment plus form fields.
 export const MAX_REQUEST_BYTES = MAX_ATTACHMENT_BYTES + 512 * 1024;
+// Per guild, per face instance: a first cheap gate. The job server keeps the authoritative turn rate and daily token
+// budget (one container), and its refusals come back as chat_rate_limited / chat_budget_spent.
+export const FACE_TURNS_PER_MINUTE = Number(process.env.GUILDOPS_CHAT_FACE_TURNS_PER_MINUTE) || 12;
+const turnWindows = new Map();
+
+export function admitTurn(guild, limit = FACE_TURNS_PER_MINUTE, nowMs = Date.now()) {
+  const window = (turnWindows.get(guild) || []).filter((t) => nowMs - t < 60_000);
+  if (window.length >= limit) {
+    turnWindows.set(guild, window);
+    return false;
+  }
+  window.push(nowMs);
+  turnWindows.set(guild, window);
+  return true;
+}
+
+export function resetTurnLimitsForTests() {
+  turnWindows.clear();
+}
 
 let chatStore = null;
 export function getChatStore() {
@@ -141,6 +162,7 @@ export async function postTurn(request, { guild, id }, deps = {}) {
   }
   const pre = precheckTurn(input);
   if (pre) return fail(pre.code, pre.status);
+  if ((input.action === "message" || input.action === "retry") && !admitTurn(guild, deps.turnLimit)) return fail("chat_rate_limited", 429);
   const store = deps.store || getChatStore();
   let exists = null;
   try {
@@ -171,8 +193,9 @@ export async function postTurn(request, { guild, id }, deps = {}) {
           convId: id,
           input,
           actor: gate.actor,
+          actorId: gate.access.session?.userId || null,
           model: deps.model !== undefined ? deps.model : createModel(),
-          usageStore: deps.usageStore || getStore(),
+          uploadStore: deps.uploadStore !== undefined ? deps.uploadStore : getStore(),
           graphRunner: deps.graphRunner,
           emit,
           signal: abort.signal,

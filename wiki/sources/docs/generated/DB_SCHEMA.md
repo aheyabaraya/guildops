@@ -4,7 +4,7 @@
 
 대상: Supabase 프로젝트 `ax-guildops`의 스키마 `guildops_v07`. `product/db/v07/*.sql`을 번호 순서로 읽은 **최종 상태**다(뒤 파일의 `alter`·`create or replace`가 앞을 덮는다). 저장소 SQL 기준이며 원격 적용 여부는 `STATUS.md`. 로컬 SQLite(`schema/draft`, `var/calc.sqlite`)와 public 표는 여기 없다. 설명은 `wiki/sources/docs/ARCHITECTURE.md`, `wiki/sources/docs/DB_TENANCY_v0.7.md`.
 
-표 54개 · 함수 88개(앱 역할 실행 58개) · 트리거 8개
+표 54개 · 함수 90개(앱 역할 실행 58개) · 트리거 8개
 
 ## 한눈에
 
@@ -949,6 +949,7 @@ RLS · 처음 `001`
 | `latency_ms` | integer |  |  |
 | `ok` | boolean |  |  |
 | `error_kind` | text |  |  |
+| `context_hash` | text |  | `039` |
 
 정책: admin_select (select → guildops_app), app_insert (insert → guildops_app), member_select (select → public)
 
@@ -1179,6 +1180,7 @@ RLS · 처음 `029`
 | `ingest_job_file` | p_job uuid | table | definer |  | `030` |
 | `ingest_job_finish` | p_job uuid, p_status text, p_run_id text, p_workbook_sha256 text, p_confirmed_hash text, p_summary jsonb, p_issues jsonb | void | definer |  | `030` |
 | `ingest_job_read` | p_job uuid | jsonb | definer |  | `030` |
+| `ingest_job_read_for_guild` | p_job uuid, p_guild text | jsonb | definer |  | `039` |
 | `ingest_job_rerun` | p_job uuid, p_requested_by text | uuid | definer |  | `030` |
 | `ingest_job_step` | p_job uuid, p_step text | void | definer |  | `030` |
 | `ingest_requeue_stale` | p_minutes integer | integer | definer |  | `030` |
@@ -1188,6 +1190,7 @@ RLS · 처음 `029`
 | `intake_set_area` | p_intake uuid, p_tab_index int, p_area text, p_actor uuid | void | invoker | ○ | `011` |
 | `list_raid_evidence` | p_guild text, p_actor uuid | table | definer | ○ | `029` |
 | `mark_item_delivered` | p_guild text, p_actor uuid, p_auction uuid | bigint | definer | ○ | `025` |
+| `model_usage_record_worker` | p_guild text, p_feature text, p_backend text, p_model text, p_input integer, p_output integer, p_cache_read integer, p_cache_write integer, p_cost numeric, p_latency integer, p_ok boolean, p_error text, p_context_hash text | bigint | definer |  | `039` |
 | `open_auction` | p_guild uuid, p_event uuid, p_loot bigint, p_item text, p_category text, p_qty int, p_start bigint, p_actor uuid | uuid | definer | ○ | `019` |
 | `operator_inbox_read` | p_guild text, p_actor uuid | jsonb | definer | ○ | `025` |
 | `personal_balance` | p_guild uuid, p_character uuid | bigint | definer |  | `025` |

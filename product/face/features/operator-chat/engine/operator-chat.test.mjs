@@ -22,9 +22,10 @@ import {
   publicView,
 } from "./conversation.js";
 import { checksCsv, classificationCsv } from "./csv.js";
-import { runFakeGraph, runRemoteGraph } from "./graph.js";
-import { CHAT_MODEL, anthropicModel, apiRequest, claudeCliArgv, fakeModel, parseCliLine, renderTranscript } from "./model.js";
-import { PromptRefused, buildModelInput, findLeaks, maskUserText } from "./prompt.js";
+import { BOUNDARY, isSuspicious } from "./boundary.js";
+import { runFakeGraph, runQueuedGraph } from "./graph.js";
+import { chatBackend, createModel, fakeModel, jobServerModel } from "./model.js";
+import { PromptRefused, buildTurnInput, findLeaks, maskUserText, wordHash } from "./prompt.js";
 import { _vectors, labelIsAllowlisted, redactLabel } from "./redact.js";
 import { createFileStore } from "./store.js";
 import { buildStructure, modelView } from "./structure.js";
@@ -128,8 +129,8 @@ test("prompt token check: workbook names and amounts never reach the model", asy
     const { conv } = await startWithWorkbook(store);
     conv.messages.push({ role: "user", text: `${NICK}님이 ${AMOUNT}다이아 받았는데 ${NICK2}는요?`, status: "done" });
     const { secrets } = buildStructure(await parseWorkbook(await syntheticWorkbook()));
-    const input = buildModelInput(conv, { secrets });
-    const prompt = input.system + JSON.stringify(input.messages);
+    const input = buildTurnInput(conv, { secrets });
+    const prompt = JSON.stringify(input.context) + JSON.stringify(input.messages);
     for (const bad of [NICK, NICK2, String(AMOUNT), "1,234,567", "FOOBAR"]) assert.ok(!prompt.includes(bad), bad);
     assert.ok(prompt.includes("[가림]"));
     // Our static rules may share common words with the workbook; what came from the
@@ -146,8 +147,8 @@ test("prompt guard: a data word inside a vocab word is not a leak; the same word
     const { conv } = await startWithWorkbook(store);
     // "분배" is vocab; pretend the sheet also holds the data word "배금" (part of "분배금").
     conv.messages.push({ role: "user", text: "배금 탭 설명해 줘", status: "done" });
-    const input = buildModelInput(conv, { secrets: ["배금", NICK] });
-    assert.ok(input.system.includes("분배금"), "allowlisted label stays");
+    const input = buildTurnInput(conv, { secrets: ["배금", NICK] });
+    assert.ok(JSON.stringify(input.context).includes("분배금"), "allowlisted label stays");
     assert.ok(!JSON.stringify(input.messages).includes("배금"), "typed data word is masked");
   } finally {
     await cleanup();
@@ -160,7 +161,7 @@ test("prompt guard refuses a context label that is not allowlisted", async () =>
     const { conv } = await startWithWorkbook(store);
     conv.structure.tabs[0].label = `${NICK} 분배`; // simulate a masking bug
     conv.messages.push({ role: "user", text: "어때요", status: "done" });
-    assert.throws(() => buildModelInput(conv, { secrets: [NICK] }), (err) => err instanceof PromptRefused && err.code === "prompt_label_not_allowlisted");
+    assert.throws(() => buildTurnInput(conv, { secrets: [NICK] }), (err) => err instanceof PromptRefused && err.code === "prompt_label_not_allowlisted");
     assert.equal(maskUserText(`${NICK} 12345`, [NICK]).text, "[가림] [숫자]");
   } finally {
     await cleanup();
@@ -223,18 +224,19 @@ test("csv neutralises formula-looking cells", () => {
   assert.ok(classificationCsv(conv).includes("'=HYPERLINK(1)"));
 });
 
-test("streaming: deltas build the reply and usage is logged without content", async () => {
+test("streaming: deltas build the reply; the face writes no usage row (the job server does)", async () => {
   const { store, cleanup } = await tempStore();
   try {
     const conv = await store.create("g1");
     const logs = [];
     const { events, emit } = collector();
+    const model = fakeModel({ reply: "공동 콘텐츠 묶음에서 시트 기준 그대로 계산해요." });
     await handleTurn({
       store,
       guild: "g1",
       convId: conv.id,
       input: { text: "보탐 분배는 어떻게 나눠요?" },
-      model: fakeModel({ reply: "공동 콘텐츠 묶음에서 시트 기준 그대로 계산해요." }),
+      model,
       usageStore: { insertUsageLog: async (row) => logs.push(row) },
       emit,
     });
@@ -244,9 +246,11 @@ test("streaming: deltas build the reply and usage is logged without content", as
     const reply = saved.messages.at(-1);
     assert.equal(reply.status, "done");
     assert.equal(reply.text, deltas.join(""));
-    assert.equal(logs.length, 1);
-    assert.equal(logs[0].ok, true);
-    assert.ok(!("prompt" in logs[0]) && !("text" in logs[0]));
+    assert.equal(logs.length, 0);
+    assert.equal(model.calls[0].guild, "g1");
+    assert.equal(model.calls[0].convId, conv.id);
+    assert.equal(model.calls[0].jobId, null, "no job of the job server yet");
+    assert.ok(!("system" in model.calls[0]), "the norms live in the job server's pack, not in the face");
   } finally {
     await cleanup();
   }
@@ -366,35 +370,6 @@ test("new game path shows the template slot with the three bundles", async () =>
   }
 });
 
-test("remote graph client reads NDJSON events from the job server", async () => {
-  const calls = [];
-  const lines = [
-    { type: "stage", stage: "inventory", status: "done", summary: { tabs: 1 } },
-    { type: "done", job_id: "j1" },
-  ];
-  const fetchImpl = async (url, init) => {
-    calls.push({ url: String(url), init });
-    if (String(url).endsWith("/jobs")) return new Response(JSON.stringify({ job_id: "j1" }), { status: 200 });
-    const body = lines.map((l) => JSON.stringify(l)).join("\n");
-    return new Response(new Blob([body.slice(0, 10), body.slice(10)]).stream(), { status: 200 });
-  };
-  const out = [];
-  for await (const ev of runRemoteGraph({ baseUrl: "http://graph.local", job: { guild: "g1", workbook_ref: "r", actor: "a" }, fetchImpl })) out.push(ev);
-  assert.deepEqual(out, lines);
-  assert.equal(JSON.parse(calls[0].init.body).workbook_ref, "r");
-  assert.ok(calls[1].url.endsWith("/jobs/j1/events"));
-});
-
-test("claude cli backend: no tools, system prompt passed, stream-json parsed", () => {
-  const argv = claudeCliArgv({ system: "SYS" });
-  assert.equal(argv[argv.indexOf("--tools") + 1], "");
-  assert.equal(argv[argv.indexOf("--system-prompt") + 1], "SYS");
-  assert.ok(argv.includes("--include-partial-messages"));
-  assert.deepEqual(parseCliLine(JSON.stringify({ type: "stream_event", event: { type: "content_block_delta", delta: { type: "text_delta", text: "안" } } })), { type: "text", text: "안" });
-  assert.equal(parseCliLine("not json"), null);
-  assert.ok(renderTranscript([{ role: "user", content: "q" }]).endsWith("도우미:"));
-});
-
 test("chat zip limits read a sheet the intake default refuses, and still refuse bombs", () => {
   // Declares 25MB unzipped from 1MB stored (ratio 25): past the 20MB intake default, inside the chat limit.
   const zip = craftZipWithDeclaredSize({ name: "xl/worksheets/sheet1.xml", data: Buffer.alloc(1024 * 1024, 0x41), uncompressedSize: 25 * 1024 * 1024 });
@@ -421,48 +396,3 @@ test("chat reads long and wide sheets without truncation; intake defaults still 
   assert.equal(buildStructure(chat).tabs.find((t) => t.name === "참여 기록").rows, MAX_ROWS + 51);
 });
 
-test("haiku is the chat model for now; no refusal fallback is sent for it", async () => {
-  assert.equal(CHAT_MODEL, "claude-haiku-5-5");
-  const haiku = apiRequest({ model: "claude-haiku-5-5", system: "s", messages: [{ role: "user", content: "q" }] });
-  assert.equal(haiku.model, "claude-haiku-5-5");
-  assert.ok(!("fallbacks" in haiku) && !("betas" in haiku));
-  assert.deepEqual(haiku.output_config, { effort: "low" });
-  const sonnet = apiRequest({ model: "claude-sonnet-5-5", system: "s", messages: [] });
-  assert.equal(sonnet.fallbacks, "default");
-  assert.equal(claudeCliArgv({ system: "s" })[claudeCliArgv({ system: "s" }).indexOf("--model") + 1], "claude-haiku-5-5");
-
-  const sent = [];
-  const client = {
-    beta: {
-      messages: {
-        stream(params, opts) {
-          sent.push({ params, opts });
-          const events = [
-            { type: "content_block_delta", delta: { type: "text_delta", text: "가" } },
-            { type: "content_block_delta", delta: { type: "text_delta", text: "나" } },
-          ];
-          return {
-            async *[Symbol.asyncIterator]() {
-              yield* events;
-            },
-            finalMessage: async () => ({ stop_reason: "end_turn", usage: { input_tokens: 3, output_tokens: 2 }, model: params.model }),
-          };
-        },
-      },
-    },
-  };
-  const it = anthropicModel({ client }).stream({ system: "s", messages: [{ role: "user", content: "q" }] });
-  let text = "";
-  let result;
-  for (;;) {
-    const { value, done } = await it.next();
-    if (done) {
-      result = value;
-      break;
-    }
-    text += value.text;
-  }
-  assert.equal(text, "가나");
-  assert.equal(sent[0].params.model, "claude-haiku-5-5");
-  assert.equal(result.usage.output_tokens, 2);
-});
