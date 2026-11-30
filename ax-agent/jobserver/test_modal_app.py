@@ -189,11 +189,11 @@ class PersistHooksTest(unittest.TestCase):
         class FlakyStore(SqliteJobStore):
             failed = False
 
-            def claim(self):
+            def claim(self, runner=None):
                 if not FlakyStore.failed:
                     FlakyStore.failed = True
                     raise OSError("pooler hiccup")
-                return super().claim()
+                return super().claim(runner)
 
         store = FlakyStore(self.tmp / "flaky.sqlite")
         settings = Settings(token=TOKEN, upload_roots=[self.uploads], work_dir=self.tmp / "w2", model_cache_dir=self.tmp / "c2", review_store=self.tmp / "r2", model="none", poll_seconds=0.05)

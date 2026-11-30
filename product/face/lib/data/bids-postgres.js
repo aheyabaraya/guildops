@@ -6,7 +6,7 @@ function asHex(value) {
   return Buffer.from(value).toString("hex");
 }
 
-export function packRow(row, bids, results, draw, bidCount) {
+export function packRow(row, bids, results, draw, bidCount, excluded = []) {
   const closed = Boolean(row.closed_at);
   return {
     id: String(row.id),
@@ -28,6 +28,8 @@ export function packRow(row, bids, results, draw, bidCount) {
     myBid: bids.find((item) => !item.withdrawn) || null,
     bids,
     results,
+    // Why the close left a bidder out (042 auction_exclusions). Empty before close and for old closes.
+    excluded: closed ? excluded : [],
     draw,
     eventId: row.event_id ? String(row.event_id) : "",
     lootId: row.loot_record_id == null ? null : Number(row.loot_record_id),
@@ -69,20 +71,37 @@ export function bidsPostgresMethods(asUser) {
         // Item photos (D70): the function returns only unexpired ones the actor may see.
         const photoRows = await tx`select auction_id, image_id from guildops_v07.auction_photo_ids(${guildId}, ${userId || null}::uuid)`;
         const photoBy = new Map(photoRows.map((item) => [String(item.auction_id), String(item.image_id)]));
+        // 042 adds auction_exclusions. Read it only once it exists, so a face deployed before the SQL still works.
+        const exclusionTable = await tx`select to_regclass('guildops_v07.auction_exclusions') is not null as ok`;
+        const hasExclusions = Boolean(exclusionTable[0]?.ok);
         const packed = [];
         for (const row of auctions) {
           const countRows = await tx`select guildops_v07.auction_bid_count(${row.id}::uuid) as n`;
+          // Names, not ids, on the revealed bids and results (run 4 showed a raw character uuid).
           const bidRows = await tx`
-            select character_id, min_minor, max_minor, withdrawn
-            from guildops_v07.bids
-            where auction_id = ${row.id}::uuid
+            select b.character_id, b.min_minor, b.max_minor, b.withdrawn, ch.name as character_name
+            from guildops_v07.bids b
+            left join guildops_v07.characters ch on ch.id = b.character_id
+            where b.auction_id = ${row.id}::uuid
           `;
           const resultRows = await tx`
-            select id, character_id, price_minor, rank, decided_by, cancelled, cancel_reason
-            from guildops_v07.auction_results
-            where auction_id = ${row.id}::uuid
-            order by rank
+            select r.id, r.character_id, r.price_minor, r.rank, r.decided_by, r.cancelled, r.cancel_reason,
+              ch.name as character_name
+            from guildops_v07.auction_results r
+            left join guildops_v07.characters ch on ch.id = r.character_id
+            where r.auction_id = ${row.id}::uuid
+            order by r.rank
           `;
+          const exclusionRows =
+            hasExclusions && row.closed_at
+              ? await tx`
+                  select e.character_id, e.reason, ch.name as character_name
+                  from guildops_v07.auction_exclusions e
+                  left join guildops_v07.characters ch on ch.id = e.character_id
+                  where e.auction_id = ${row.id}::uuid
+                  order by e.id
+                `
+              : [];
           const drawRows = await tx`
             select seed_commit, seed_reveal, winner_character_id, drawn_at
             from guildops_v07.draws
@@ -92,6 +111,7 @@ export function bidsPostgresMethods(asUser) {
           `;
           const bids = bidRows.map((item) => ({
             characterId: String(item.character_id),
+            name: item.character_name || "",
             min: Number(item.min_minor),
             max: Number(item.max_minor),
             withdrawn: Boolean(item.withdrawn),
@@ -103,6 +123,7 @@ export function bidsPostgresMethods(asUser) {
               resultRows.map((item) => ({
                 id: Number(item.id),
                 characterId: item.character_id ? String(item.character_id) : null,
+                name: item.character_name || "",
                 price: item.price_minor == null ? null : Number(item.price_minor),
                 rank: Number(item.rank),
                 decidedBy: item.decided_by,
@@ -118,6 +139,11 @@ export function bidsPostgresMethods(asUser) {
                   }
                 : null,
               Number(countRows[0]?.n || 0),
+              exclusionRows.map((item) => ({
+                characterId: String(item.character_id),
+                name: item.character_name || "",
+                reason: item.reason,
+              })),
             ),
           );
         }
@@ -187,8 +213,9 @@ export function bidsPostgresMethods(asUser) {
           `;
           if (existing[0]) return { ok: true, id: String(existing[0].id), duplicate: true };
         }
+        // 045: the same item, kind and qty from the same operator within 60 seconds returns the auction already open.
         const rows = await tx`
-          select guildops_v07.open_auction(
+          select guildops_v07.open_auction_once(
             guildops_v07.guild_uuid(${guildId}),
             ${event}::uuid,
             ${lootId || null}::bigint,
@@ -197,9 +224,10 @@ export function bidsPostgresMethods(asUser) {
             ${Number(qty) || 1}::int,
             ${Number(startMinor) || 0}::bigint,
             ${actorId || null}::uuid
-          ) as id
+          ) as r
         `;
-        return { ok: true, id: String(rows[0].id) };
+        const out = typeof rows[0].r === "string" ? JSON.parse(rows[0].r) : rows[0].r;
+        return { ok: true, id: String(out.id), duplicate: Boolean(out.duplicate) };
       });
     },
     async placeBid({ auctionId, characterId, min, max, actorId }) {

@@ -2338,3 +2338,79 @@ writeFileSync(process.argv[1], Buffer.from(await workbook.xlsx.writeBuffer()));
         self.assertIn("760px", compact)
         self.assertIn("usage-card-row", css)
         self.assertIn("overflow-x:hidden", compact)
+
+    # G2 (QA 2026-11-30 run 4): the first press showed nothing, the tester pressed again, and the same auction
+    # opened twice. A second identical POST must not make a second auction, withdrawal request or reward.
+    def test_double_post_opens_one_auction(self):
+        item = "합성 아이템 G2"
+        form = {
+            "role": "operator",
+            "action": "open",
+            "period": "7d",
+            "item": item,
+            "category": "스킬류",
+            "qty": "1",
+            "start_minor": "2000",
+        }
+        first = self.post("/g/g-zeus/auctions", form)
+        second = self.post("/g/g-zeus/auctions", form)
+        self.assertIn("입찰을 열었어요", _visible(first))
+        self.assertIn("방금 연 같은 경매가 있어 새로 열지 않았어요", _visible(second))
+        page = self.get("/g/g-zeus?role=operator&area=bid")
+        self.assertEqual(page.count(f"<h2>{item}</h2>"), 1, "two POSTs opened two auctions")
+        # A different qty is a different auction.
+        self.post("/g/g-zeus/auctions", {**form, "qty": "2"})
+        page = self.get("/g/g-zeus?role=operator&area=bid")
+        self.assertEqual(page.count(f"<h2>{item}</h2>"), 2)
+        # Leave the shared fixture as it was for the home tests (they count open auctions).
+        for card in re.findall(r'<article[^>]*id="auction-([^"]+)"[^>]*>(.*?)</article>', page, re.S):
+            if f"<h2>{item}</h2>" in card[1]:
+                self.post("/g/g-zeus/auctions", {"role": "operator", "action": "close", "auction_id": card[0], "period": "7d"})
+
+    def test_double_post_makes_one_withdrawal_request(self):
+        def open_requests() -> int:
+            page = self.get("/g/g-zeus?role=member&area=bank&tab=personal")
+            return len(re.findall(r'data-status="requested"', _chunk(page, "my-withdrawals")))
+
+        before = open_requests()
+        form = {"role": "member", "action": "request", "amount_minor": "3", "period": "7d"}
+        first = self.post("/g/g-zeus/withdrawals", form)
+        second = self.post("/g/g-zeus/withdrawals", form)
+        self.assertIn("출금을 요청했어요", _visible(first))
+        self.assertIn("방금 같은 출금 요청을 받았어요", _visible(second))
+        self.assertEqual(open_requests(), before + 1, "two POSTs made two withdrawal requests")
+        page = _chunk(self.get("/g/g-zeus?role=member&area=bank&tab=personal"), "my-withdrawals")
+        newest = max(int(value) for value in re.findall(r'name="item_id" value="(\d+)"', page))
+        self.post("/g/g-zeus/withdrawals", {"role": "member", "action": "cancel", "item_id": str(newest), "period": "7d"})
+        self.assertEqual(open_requests(), before)
+
+    def test_reward_form_key_writes_once(self):
+        page = self.get("/g/g-zeus?role=operator&area=raid")
+        tonight = _chunk(page, "tonight")
+        key = re.search(r'name="once" value="([0-9a-f-]{36})"', tonight)
+        self.assertIsNotNone(key, "the reward form carries a one-time key")
+        again = re.search(r'name="once" value="([0-9a-f-]{36})"', _chunk(self.get("/g/g-zeus?role=operator&area=raid"), "tonight"))
+        self.assertNotEqual(key.group(1), again.group(1), "each drawn form gets its own key")
+        form = {
+            "role": "operator",
+            "boss_name": "합성보스G2",
+            "sale_minor": "90",
+            "split_method": "equal_split",
+            "participant": ["c-bravo", "c-charlie"],
+            "once": key.group(1),
+        }
+        records = "/g/g-zeus?role=operator&area=guild&tab=raids&period=1d"
+        first = self.post("/g/g-zeus/tonight", form)
+        self.assertIn("계산됨 · 승인 전", first)
+        after_first = _visible(self.get(records)).count("합성보스G2")
+        self.assertGreater(after_first, 0)
+        second = self.post("/g/g-zeus/tonight", form)
+        self.assertIn("방금 같은 보상을 적었어요", _visible(second))
+        self.assertEqual(_visible(self.get(records)).count("합성보스G2"), after_first, "the same form sent twice wrote two rewards")
+
+    def test_post_forms_are_locked_by_the_shared_guard(self):
+        # The guild page mounts the guard that locks every POST form while it is on its way (lib/submit-lock.js).
+        guard = (FACE / "features" / "shell" / "RefusalGuard.js").read_text(encoding="utf-8")
+        self.assertIn("createSubmitHandler(", guard)
+        page = (FACE / "app" / "g" / "[guild]" / "page.js").read_text(encoding="utf-8")
+        self.assertIn("<RefusalGuard />", page)

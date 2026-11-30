@@ -3,48 +3,40 @@
 import { useEffect, useRef, useState } from "react";
 
 import { isRefusalStatus, refusalMessage } from "../../lib/refusal.js";
+import { createSubmitHandler, unlockAll } from "../../lib/submit-lock.js";
 
-// data-refusal-form 이 붙은 입찰·정정·출금 폼만 가로챈다.
-// 403·400이면 같은 화면에 사유 모달을 띄우고 페이지를 옮기지 않는다(입력값이 남는다).
+// 이 화면의 모든 POST 폼을 한 곳에서 다룬다(G2, lib/submit-lock.js).
+// 누르는 즉시 버튼이 "처리 중…"으로 바뀌고 잠기며, 요청이 끝나기 전 두 번째 제출은 보내지 않는다.
+// data-refusal-form 이 붙은 폼은 fetch로 보낸다. 403·400이면 같은 화면에 사유 모달을 띄우고 잠금을 푼다(입력값이 남는다).
 // 성공(303 뒤 같은 출처 화면)이면 그 화면으로 간다. JS가 꺼져 있으면 서버의 거절 화면과 돌아가기 링크가 나간다.
 export function RefusalGuard() {
   const [message, setMessage] = useState("");
   const dialog = useRef(null);
 
   useEffect(() => {
-    async function onSubmit(event) {
-      const form = event.target;
-      if (!(form instanceof HTMLFormElement) || !form.hasAttribute("data-refusal-form")) return;
-      event.preventDefault();
-      let response;
-      let text;
-      try {
-        // form.action은 name="action" 입력칸에 가려지므로 속성 값을 읽는다(같은 출처 경로).
-        const target = new URL(form.getAttribute("action") || window.location.pathname, window.location.href);
-        response = await fetch(target.href, {
-          method: "POST",
-          body: new FormData(form, event.submitter || undefined),
-          credentials: "same-origin",
-        });
-        text = await response.text();
-      } catch {
-        setMessage("연결이 끊겼어요. 입력은 그대로 두었어요. 다시 눌러 주세요.");
-        return;
-      }
-      if (isRefusalStatus(response.status)) {
-        setMessage(refusalMessage(text) || "이 요청은 처리하지 않았어요.");
-        return;
-      }
-      if (response.redirected) {
-        window.location.assign(response.url);
-        return;
-      }
-      document.open();
-      document.write(text);
-      document.close();
+    const onSubmit = createSubmitHandler({
+      fetch: (...args) => window.fetch(...args),
+      isRefusalStatus,
+      refusalMessage,
+      makeBody: (form, submitter) => new FormData(form, submitter),
+      navigate: (url) => window.location.assign(url),
+      write: (text) => {
+        document.open();
+        document.write(text);
+        document.close();
+      },
+      showMessage: setMessage,
+      location: window.location,
+    });
+    function onPageShow(event) {
+      if (event.persisted) unlockAll(document);
     }
     document.addEventListener("submit", onSubmit);
-    return () => document.removeEventListener("submit", onSubmit);
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      document.removeEventListener("submit", onSubmit);
+      window.removeEventListener("pageshow", onPageShow);
+    };
   }, []);
 
   useEffect(() => {

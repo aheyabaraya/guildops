@@ -90,7 +90,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (488개 이름)
+## 테스트 목록 (527개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -112,7 +112,7 @@
 
 </details>
 
-<details><summary><code>product/service/test_face_bids.py</code> · 13</summary>
+<details><summary><code>product/service/test_face_bids.py</code> · 15</summary>
 
 - test_member_sees_bid_form_without_operator_controls
 - test_operator_sees_open_and_close
@@ -120,6 +120,8 @@
 - test_bid_area_wrapper_is_not_a_scroll_box
 - test_non_eligible_bid_is_refused
 - test_ui_bid_sealed_before_close
+- test_ui_closed_auction_says_why_and_drops_open_controls
+- test_ui_closed_auction_skill_item_with_power
 - test_fold375_present_in_shipped_css
 - test_ui_bid_card_has_no_explanatory_text
 - test_ui_raid_confirm_auto_opens_auction_for_graded_items
@@ -249,7 +251,7 @@
 
 </details>
 
-<details><summary><code>product/service/test_next_face.py</code> · 67</summary>
+<details><summary><code>product/service/test_next_face.py</code> · 71</summary>
 
 - test_static_url_digits_are_ignored_and_payload_digits_remain
 - test_entry_lists_roles_without_amounts
@@ -318,6 +320,10 @@
 - test_admin_usage_totals_match_fixture_rows
 - test_admin_usage_html_has_no_prompt_image_result
 - test_admin_usage_css_has_mobile_fold
+- test_double_post_opens_one_auction
+- test_double_post_makes_one_withdrawal_request
+- test_reward_form_key_writes_once
+- test_post_forms_are_locked_by_the_shared_guard
 
 </details>
 
@@ -338,6 +344,15 @@
 - autoOpenGradedLoot opens graded items once and skips unresolved
 - autoOpenGradedLoot keeps going when one open fails
 - a loot row's sale price, category and quantity become the auction's start, kind and count (B6-2)
+
+</details>
+
+<details><summary><code>product/face/lib/bids/closed-card.test.mjs</code> · 4</summary>
+
+- a close recorded before 042 (no_bids next to a valid bid) never says 입찰이 없어
+- no_bids stays when the only bid was withdrawn
+- reasons attach to their bidder once each, names replace ids
+- every valid bidder without power → the general-auction note
 
 </details>
 
@@ -385,6 +400,18 @@
 - rejection needs a reason and leaves the ledger untouched
 - opening balances: proposer cannot approve, one batch per guild
 - member split results and ledger rows each carry a date, never blank
+
+</details>
+
+<details><summary><code>product/face/lib/data/bids-close.test.mjs</code> · 7</summary>
+
+- run 4: skill item, no combat power, balance short → 미거래 for balance, never 입찰이 없어
+- one valid bid with enough balance wins at max(own min, start)
+- tie on max → public draw at the tied max, with the draw record
+- priority kind with combat power: highest power wins at the start price
+- priority kind without any combat power falls to the general auction and says so
+- no bids → 미거래 with 입찰이 없어
+- closed auction: extend and bid are refused, close again changes nothing
 
 </details>
 
@@ -437,6 +464,14 @@
 - an image is only shown when it really is a PNG, JPEG or WebP: SVG, GIF and text are refused
 - an attached item photo shows on the auction for members; the picker lists kept read photos to staff only
 - an expired read photo cannot be attached to an auction
+
+</details>
+
+<details><summary><code>product/face/lib/data/ingest-postgres.test.mjs</code> · 3</summary>
+
+- an upload is queued for the configured runner, as the fourth argument
+- without an explicit runner the environment decides (GUILDOPS_JOB_RUNNER, Vercel default modal)
+- a configured runner that is not a runner name queues nothing (no job any server could take)
 
 </details>
 
@@ -556,6 +591,24 @@
 
 </details>
 
+<details><summary><code>product/face/lib/data/write-once.live.test.mjs</code> · 3</summary>
+
+- two presses at once open one auction, and a new item opens a second
+- two withdrawal presses at once make one request; after cancelling, a new one
+- a reward form key claims once, even when both presses arrive together
+
+</details>
+
+<details><summary><code>product/face/lib/data/write-once.test.mjs</code> · 5</summary>
+
+- a double open of the same item, kind and qty makes one auction
+- a different qty, kind or item is a new auction
+- the repeat guard only matches an auction that is still open
+- a double withdrawal request makes one request
+- a reward form key is claimed once; a release lets the same press go again
+
+</details>
+
 <details><summary><code>product/face/lib/display.test.mjs</code> · 3</summary>
 
 - member memo list hides staff notes and keeps public titles
@@ -655,12 +708,13 @@
 
 </details>
 
-<details><summary><code>product/face/lib/jobs/db-view.test.mjs</code> · 4</summary>
+<details><summary><code>product/face/lib/jobs/db-view.test.mjs</code> · 5</summary>
 
 - rerun only for needs_review with classification_failed or model_failed
 - failed has no rerun
 - queued and running show the step and are unfinished
 - issue lines keep addresses and the catalog sentence, gates come from the summary
+- the panel names the server a job was sent to and the one that ran it (044, #61)
 
 </details>
 
@@ -672,13 +726,14 @@
 
 </details>
 
-<details><summary><code>product/face/lib/jobs/wake.test.mjs</code> · 5</summary>
+<details><summary><code>product/face/lib/jobs/wake.test.mjs</code> · 6</summary>
 
 - off without url or token, and nothing is called
 - sent on 202, with the token header and POST /jobs/wake
 - failed on 401/500 and on connection error
 - pending on timeout (cold start or a drain in progress)
 - every wake answer says the job stays queued, none says it ran
+- the runner a job is queued for: GUILDOPS_JOB_RUNNER, else modal on Vercel and local elsewhere (044)
 
 </details>
 
@@ -926,6 +981,20 @@
 
 - screenshot drop keeps native multipart post and immediate submit
 - raid and power keep layout titles and native drop forms
+
+</details>
+
+<details><summary><code>product/face/lib/submit-lock.test.mjs</code> · 9</summary>
+
+- a guarded press locks the button at once and a second press sends nothing
+- a refusal unlocks the form, restores the label and shows the reason
+- a lost connection unlocks the form and says the input was kept
+- the pressed button's name and value are read before the buttons are disabled
+- a plain form submits natively: locked at once, disabled a tick later, second press dropped
+- a submit another client handler already took is left alone
+- non-POST forms are not touched
+- unlockAll lifts every pending form (page restored from the back/forward cache)
+- the guild page's guard mounts this handler on every submit
 
 </details>
 

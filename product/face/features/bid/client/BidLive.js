@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 export function remainingLabel(closesAt) {
@@ -40,6 +41,16 @@ export function BidLive({ guild, auctionId, initial, compact, className }) {
     };
   }, [guild, auctionId, live.status, live.closed]);
   const closed = live.status === "closed" || live.closed;
+  const startedClosed = Boolean(initial?.status === "closed" || initial?.closed);
+  const router = useRouter();
+  // The poll saw the close before this page reloaded (run 4: the card kept 입찰해요·마감해요·연장해요 after the
+  // close). Hide the open-only controls at once, then re-render the card from the server with the result.
+  useEffect(() => {
+    if (!closed || startedClosed) return;
+    const card = typeof document !== "undefined" ? document.getElementById(`auction-${auctionId}`) : null;
+    if (card) card.setAttribute("data-bid-state", "closed");
+    router.refresh();
+  }, [closed, startedClosed, auctionId, router]);
   const mine = live.my_bid || live.myBid;
   const text = closed ? "마감했어요." : remainingLabel(live.closes_at || live.closesAt);
   if (compact) {

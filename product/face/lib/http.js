@@ -244,6 +244,7 @@ export async function readForm(request) {
     auction_id: get("auction_id"),
     kind: get("kind"),
     kind_hint: get("kind_hint"),
+    once: get("once"),
     participant: form.getAll("participant").map((value) => String(value)),
     row_text: form.getAll("row_text").map((value) => String(value)),
     row_name: form.getAll("row_name").map((value) => String(value)),

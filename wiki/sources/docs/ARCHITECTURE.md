@@ -244,6 +244,10 @@ flowchart LR
 
 `IntakeScreen`은 기존 preview, 미배치 수, 요청 중 상태에 따라 업로드·배치·확정 화면을 그린다. 영역 버튼은 기존 intake 배치 요청을 쓴다.
 
+### 쓰기 한 번 (G2)
+
+브라우저: 제출 → `lib/submit-lock.js`(문서에 한 번, `RefusalGuard`) → 폼 잠금 → `fetch` POST(`data-refusal-form`) 또는 브라우저 POST → 라우트. 라우트: 경매 열기 → `guildops_v07.open_auction_once` → (60초 안 같은 열린 경매면 그것, 아니면) `open_auction`. 출금 요청 → `request_withdrawal_once` → `request_withdrawal`. 보상 적기 → `claim_reward_record(폼 키)` → `recordAttendance` → 실패면 `release_reward_record`. 감싼 함수는 `write_guards`(RLS, 앱 권한 없음)에 남기고 길드·사람·작업마다 트랜잭션 잠금을 잡는다(SQL 045).
+
 ## 2차 시트 그대로 (F0)
 
 워크북 → `product.service.sheet_inventory`(표준 라이브러리 zip·XML, 값 없음) → `var/sheet-inventory.json` → `check_node_output.py --artifact sheet_inventory`. 이 산출물이 `evidence` 노드의 work_unit `sheet_inventory`다. 다음 F1 검사기(`findings`, work_unit `sheet_fidelity_check`)는 워크북 → `product.service.sheet_fidelity`(엔진 `product/service/formula/`) → `var/sheet-fidelity.json` → `check_node_output.py --artifact fidelity_report`다. 계산 엔진은 저장소 안 자체 구현(D78)이고, 서비스 계산은 같은 엔진이 쓸 때 다시 계산하고 결과를 DB에 저장한다(D80): 워크북 → `product.service.calc_runtime load`(정의·수식·입력·결과 저장) → 입력 변경 `set`(의존 수식만 재계산) → `verify`(사슬 검사). 화면은 저장된 결과를 읽는다. `classify_frame.placement`는 `name_contains`로 이름 일부만 맞아도 자리를 정한다. 제우스 작업시트는 검토다. 추적 파일의 탭 이름에는 개인 이름 접두가 없다.
@@ -267,15 +271,17 @@ flowchart LR
 ```mermaid
 flowchart LR
   U[총무·승인자 .xlsx] --> R["POST /g/[guild]/intake<br/>세션 먼저(없으면 401)"]
-  R -->|작업 서버 설정 + Postgres| Q["ingest_enqueue_upload (038)<br/>ingest_files + ingest_jobs queued"]
+  R -->|작업 서버 설정 + Postgres| Q["ingest_enqueue_upload (038, 044)<br/>ingest_files + ingest_jobs queued<br/>runner = 깨울 서버"]
   R -->|그 밖| O[예전 Node 읽기<br/>sheet_intakes · 자리 · 넣기]
   Q --> W["POST /jobs/wake (토큰, 2.5초)"]
-  W --> H["ingest_requeue_stale(10)<br/>ingest_files_expire()"]
-  H --> D[요청 안에서 대기열 비우기<br/>780초까지 · 잠금 하나]
+  W --> H["ingest_requeue_stale(10, runner)<br/>ingest_files_expire()"]
+  H --> D[요청 안에서 대기열 비우기<br/>780초까지 · 잠금 하나<br/>자기 runner·이름 없는 작업만]
   D --> J[(ingest_jobs · ingest_issues)]
   J --> P[접수 작업 패널 B4<br/>상태 · 운영 안내 · 항목별 할 일]
   P -->|대기·진행 중이면 after| W
 ```
+
+작업 서버 둘(Modal `modal`, 로컬 `guildops-remote-run`의 `local`)이 같은 대기열을 본다(044, G4). 면은 `GUILDOPS_JOB_RUNNER`(없으면 Vercel `modal`·그 밖 `local`)를 작업 줄 `runner`에 적고, 작업 서버는 `ingest_claim_job(일꾼, runner)`·`ingest_requeue_stale(분, runner)`로 자기 이름과 이름 없는 작업만 가져가고 되돌린다(깨우기 비우기·일꾼 폴링 모두). 이름 없는 작업은 044 전의 줄이고 어느 서버든 가져간다. 한 인자 함수(다시 배포하지 않은 서버)는 이름 없는 작업만 본다. 적용 순서는 044 → 작업 서버 다시 배포 → 면이다.
 
 깨우기 요청이 열려 있는 동안 Modal은 그 컨테이너를 끄지 않는다. 그래도 멈춘 작업(요청 창보다 긴 실행, 끊긴 연결, 충돌)은 `running`으로 남고, 10분 뒤의 다음 깨우기가 대기로 되돌린다(세 번째면 `failed`). 면은 깨우기의 답을 기다리지 않는다.
 
@@ -326,7 +332,7 @@ flowchart LR
   OP[총무 대화창] -->|글 + .xlsx| T[handleTurn]
   T --> P[parseWorkbook → 구조<br/>불투명 id · 가린 라벨 · 개수]
   P --> G{작업 서버 + 대기열 저장소}
-  G -->|있음| A[ingest_enqueue_upload 038<br/>POST /jobs/wake · GET /jobs/id]
+  G -->|있음| A[ingest_enqueue_upload 038·044 runner<br/>POST /jobs/wake · GET /jobs/id]
   G -->|없음| FG[가짜 그래프<br/>같은 이벤트 모양]
   A --> S[단계 · 제안 · 불일치]
   FG --> S

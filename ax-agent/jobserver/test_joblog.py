@@ -180,7 +180,7 @@ class WorkerLogTest(LogCapture):
 
     def test_a_store_that_fails_in_the_worker_thread_is_logged_not_silent(self):
         class Broken:
-            def claim(self):
+            def claim(self, runner=None):
                 raise RuntimeError("synthetic")
 
         self.settings.poll_seconds = 0.05

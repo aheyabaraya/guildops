@@ -27,5 +27,7 @@ export async function POST(request, context) {
     return badRequestResponse(out.message, BACK(guild));
   }
   await invalidateGuild(guild);
-  return redirectFace(request, guild, { role: access.role, area: "guild", tab: "ratio", notice: "ok" });
+  // G2: say what happened (the form's own action), so the press has a visible result.
+  const done = { propose: "ratio-drafted", approve: "ratio-approved" }[String(fields.form?.get?.("action") || "")] || "ok";
+  return redirectFace(request, guild, { role: access.role, area: "guild", tab: "ratio", notice: done });
 }

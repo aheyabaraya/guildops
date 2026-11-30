@@ -8,6 +8,7 @@ import { intakePostgresMethods } from "./intake-postgres.js";
 import { ingestPostgresMethods } from "./ingest-postgres.js";
 import { bidsPostgresMethods } from "./bids-postgres.js";
 import { bankPostgresMethods } from "./bank-postgres.js";
+import { oncePostgresMethods } from "./once-postgres.js";
 import { imagesPostgresMethods } from "./images-postgres.js";
 import { bindingPostgresMethods } from "./binding-postgres.js";
 import { ratioPostgresMethods } from "./ratio-postgres.js";
@@ -1076,6 +1077,7 @@ export function createPostgresStore() {
     ...imagesPostgresMethods(asUser),
     ...bindingPostgresMethods(asUser),
     ...ratioPostgresMethods(asUser),
+    ...oncePostgresMethods(asUser),
   };
 }
 

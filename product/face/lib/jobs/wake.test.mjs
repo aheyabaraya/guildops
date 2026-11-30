@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import test from "node:test";
 
-import { jobServerConfigured, wakeJobServer } from "./wake.js";
+import { jobRunner, jobServerConfigured, wakeJobServer } from "./wake.js";
 import { wakeNotice } from "./wake-notice.js";
 
 const ENV = { GUILDOPS_JOB_URL: "http://127.0.0.1:9", GUILDOPS_JOB_TOKEN: "synthetic-token" };
@@ -58,4 +58,14 @@ test("every wake answer says the job stays queued, none says it ran", () => {
     assert.match(text, /대기열에 올렸어요/);
     assert.doesNotMatch(text, /확정|반영했어요/);
   }
+});
+
+test("the runner a job is queued for: GUILDOPS_JOB_RUNNER, else modal on Vercel and local elsewhere (044)", () => {
+  assert.equal(jobRunner({}), "local");
+  assert.equal(jobRunner({ VERCEL: "1" }), "modal");
+  assert.equal(jobRunner({ VERCEL: "1", GUILDOPS_JOB_RUNNER: "local" }), "local");
+  assert.equal(jobRunner({ GUILDOPS_JOB_RUNNER: " modal " }), "modal");
+  // a set value that is not a runner name is no runner at all (the upload is refused), never the default
+  assert.equal(jobRunner({ GUILDOPS_JOB_RUNNER: "Modal" }), "");
+  assert.equal(jobRunner({ VERCEL: "1", GUILDOPS_JOB_RUNNER: "local; drop" }), "");
 });

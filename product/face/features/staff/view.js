@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { ScreenshotDrop } from "../../components/ScreenshotDrop";
 import { PrimaryButton, SecondaryButton } from "../../components/ui/Button";
 import { ContentKindField } from "../../components/ui/ContentKindField";
@@ -119,6 +121,8 @@ export async function RaidArea({ guild, role, people, extras }) {
           <p className="sr-only">참석 명단이 본문</p>
           <form method="post" action={`/g/${guild}/tonight`}>
             <input type="hidden" name="role" value={role} />
+            {/* G2 (SQL 045): one key per rendered form, so a resend of this same press writes nothing. */}
+            <input type="hidden" name="once" value={randomUUID()} />
             <input type="hidden" name="actor" value={ACTOR.operator} />
             <ContentKindField idPrefix="manual-content-kind" />
             <div className="actionbar">
