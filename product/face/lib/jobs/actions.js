@@ -3,7 +3,7 @@
 // (pending, blocked, original view only); an open item always carries one action, and every action goes through a
 // route that already checks the session: the rerun form (POST /g/<guild>/jobs/<id>/rerun, A19), the upload form of
 // this screen (POST /g/<guild>/intake), or a link to a screen (원본 보기, 분배 비율). Nothing here approves an amount.
-import { faceHref } from "../query.js";
+import { BANK_TABS_ALL, faceHref, guildTabsFor } from "../query.js";
 import { canRerun } from "./rerun.js";
 
 // kind -> [what it means for the operator, the action kind]. Action kinds: rerun (when the contract allows it, else
@@ -37,17 +37,29 @@ export const KIND_TEXT = {
 
 // A screen name of the operator guide ("은행관리 › 분배") -> the face area and tab it lives on.
 const AREA_ID = { 길드관리: "guild", 은행관리: "bank", 기타메모: "memo" };
-const SCREEN_TAB = {
+export const SCREEN_TAB = {
   명단: "roster", "참여 기록": "raids", 기여: "contribution", "원본 보기": "source", "분배 비율": "ratio",
   분배: "split", "분배(공성)": "split", "개인 은행": "personal", "판매·입찰": "sales", 입출금: "ledger", 검산: "checks", 길드창고: "warehouse",
 };
 
+// The tab name a viewer of this job panel (operator or approver) sees on the tab itself. The stored guide may call a
+// tab by an older or shorter name ("참여 기록", "분배"); the link must say what the tab is called (QA 2026-11-30:
+// "참여 기록 열기" opened the "명단 기록" tab).
+function visibleTabName(areaId, tab) {
+  const list = areaId === "guild" ? guildTabsFor("operator") : areaId === "bank" ? BANK_TABS_ALL : [];
+  return list.find(([id]) => id === tab)?.[1] || "";
+}
+
 export function screenTarget(screen) {
-  const [area, rest = ""] = String(screen || "").split(" › ");
+  const [area, ...parts] = String(screen || "").split(" › ");
   const areaId = AREA_ID[area.trim()];
   if (!areaId) return null;
-  const tab = SCREEN_TAB[rest.split(" › ")[0].split(" · ")[0].trim()] || "";
-  return { area: areaId, tab: areaId === "memo" ? "" : tab, label: String(screen) };
+  const rest = parts.join(" › ");
+  const written = rest.split(" › ")[0].split(" · ")[0].trim();
+  const tab = SCREEN_TAB[written] || "";
+  const shown = visibleTabName(areaId, tab);
+  const label = shown && shown !== written ? `${area.trim()} › ${rest.replace(written, shown)}` : String(screen);
+  return { area: areaId, tab: areaId === "memo" ? "" : tab, label };
 }
 
 function placeOf(job, issue) {
