@@ -1572,6 +1572,41 @@ textarea {
   box-shadow: none;
 }
 
+/* 반영 대기·사후 확인 카드: 제목과 본문이 카드 왼쪽 테두리에 붙지 않게 안쪽 여백을 둔다 (QA 2026-11-30, 375px). */
+.approve-desk > .ui-page-header {
+  margin: 0;
+  padding: 12px 14px 8px;
+}
+.approve-desk > p.sub {
+  margin: 0;
+  padding: 4px 14px 14px;
+}
+/* 375px: 초안 제목 줄이 버튼·반려 칸에 눌려 0 너비가 되지 않게, 제목은 한 줄 전체를 쓰고 버튼은 아래로 내려온다. */
+@media (max-width: 760px) {
+  .approve-item > .row {
+    flex-wrap: wrap;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+  .approve-item > .row > .main {
+    flex: 1 1 100%;
+    white-space: normal;
+  }
+}
+
+.post-confirm > p.dim,
+.post-confirm-opening p.dim {
+  margin: 0;
+  padding: 12px 14px;
+}
+.post-confirm-opening h3.sub {
+  margin: 0;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 650;
+}
+
 #bank-totals {
   grid-template-columns: 2fr 1fr 1fr;
   gap: 16px;
