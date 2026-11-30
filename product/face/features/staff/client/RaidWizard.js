@@ -6,6 +6,7 @@ import { PrimaryButton, SecondaryButton } from "../../../components/ui/Button";
 import { ContentKindField } from "../../../components/ui/ContentKindField";
 import { StepIndicator } from "../../../components/ui/StepIndicator";
 import { SPLIT_METHODS } from "../../../lib/data/splits";
+import { personLabel } from "../../../lib/labels";
 import {
   RAID_STEPS,
   bindParticipant,
@@ -289,6 +290,7 @@ export function RaidWizard({
                     <label>
                       <input
                         type="checkbox"
+                        aria-label={`${personLabel(row)} 포함`}
                         checked={Boolean(row.included)}
                         onChange={(event) => patchParticipant(row.id, { included: event.target.checked })}
                       />

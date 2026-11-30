@@ -8,6 +8,7 @@ import { KindBadge } from "../../components/ui/KindBadge";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { StepIndicator } from "../../components/ui/StepIndicator";
 import { ACTOR, DRAFT_SALE } from "../../lib/fixture";
+import { personLabel } from "../../lib/labels";
 import { SPLIT_METHODS } from "../../lib/data/splits";
 import { rewardMethods } from "../../lib/ratio/reward.js";
 import { RAID_STEPS } from "../../lib/raid-wizard.js";
@@ -155,7 +156,7 @@ export async function RaidArea({ guild, role, people, extras }) {
                 rows.map((row) => (
                   <div className="person-row" key={row.id}>
                     <label>
-                      <input type="checkbox" name="participant" value={row.id} /> {row.name}
+                      <input type="checkbox" name="participant" value={row.id} aria-label={personLabel(row)} /> {personLabel(row)}
                     </label>
                     <span className="dim">{row.attend || ""}</span>
                   </div>

@@ -46,3 +46,15 @@ export function enumLabel(map, value) {
 export const ledgerKindLabel = (value) => enumLabel(LEDGER_KIND_LABEL, value);
 export const itemStatusLabel = (value) => enumLabel(ITEM_STATUS_LABEL, value);
 export const rosterProposalLabel = (value) => enumLabel(ROSTER_PROPOSAL_LABEL, value);
+
+// A character's name for people and for assistive tech. An id (UUID) is never a name:
+// QA 2026-11-30 heard the roster checkboxes read as "dddddddd-0001-…".
+const UUID_LIKE = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
+export const UNNAMED_CHARACTER = "이름 없는 캐릭터";
+
+export function personLabel(person) {
+  const name = person && typeof person === "object" ? person.name : person;
+  const text = name === null || name === undefined ? "" : String(name).trim();
+  if (!text || UUID_LIKE.test(text)) return UNNAMED_CHARACTER;
+  return text;
+}
