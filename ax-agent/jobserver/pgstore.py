@@ -106,7 +106,7 @@ class PostgresJobStore:
         status = result.get("status") if result.get("status") in {"confirmed", "needs_review", "unchanged", "failed"} else "failed"
         keys = ("status", "reupload", "strict_pass", "verify_pass", "review_source", "confirmed_hash", "definition_hash",
                 "packet_hash", "issue_summary", "cost", "node_log", "failed_node", "fail_code", "policy",
-                "guide", "decisions")  # guide: the compact operator guide (headline, next steps, issue prompts) for the panel
+                "guide", "decisions", "ran_on")  # guide: the compact operator guide (headline, next steps, issue prompts) for the panel
         summary = {key: result.get(key) for key in keys}
         self.db.execute(
             "select guildops_v07.ingest_job_finish(:'job'::uuid, :'status', :'run', :'sha', :'conf', :'summary'::jsonb, :'issues'::jsonb);",

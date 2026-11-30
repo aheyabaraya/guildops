@@ -1,5 +1,11 @@
 # GuildOps changelog
 
+## 2026-11-30 — 작업 서버 로그: 어느 서버가 돌렸는지와 깨우기·일꾼 오류 (F4 후속, 브랜치 claude/joblog-every-run)
+
+- 감독 세션의 원격 시험(`guildops-remote-run` → `ax-guildops`)에서 확정된 작업의 줄이 로컬 `job.log`에 없었다(`server_start`·`wake`뿐). 깨우기 안에서 돈 작업과 일꾼 스레드가 가져간 작업 모두 줄을 쓴다는 것을 출시 진입점(`POST /jobs/wake`, `Worker`)으로 시험했다. 그 작업은 로컬 실행 폴더도 없어 로컬 서버가 돌리지 않았다. 같은 대기열을 보는 배포된 Modal 작업 서버(이 로그가 없는 옛 코드)가 먼저 가져간 것으로 보인다(확인 방법: 그 작업 줄 `summary`에 `guide`·노드별 `model_calls`가 없으면 옛 코드).
+- 이제 모든 줄과 작업 줄 `summary.ran_on`에 서버 이름 `runner`(`GUILDOPS_JOB_RUNNER`, 로컬 `local`, Modal 이미지 `modal`)가 붙는다. 깨우기는 끝에 `wake_done`(돌린 작업 수)을, 다른 깨우기가 비우는 중이면 `wake draining`을 남긴다. 일꾼 스레드가 조용히 삼키던 예외는 `worker_error`(어디서·예외 종류, 같은 종류는 한 번)로 남긴다. 새 SQL 없음.
+- 시험: `test_joblog` +3(깨우기로 돈 작업, 일꾼이 가져간 작업, 일꾼 예외), `test_pgstore` +1(DB 저장소에서 깨우기 → 줄 전부 + `ran_on`), `test_modal_app` 이미지 환경에 `modal`.
+
 ## 2026-11-30 — F3: 모든 길드가 분배 비율 초안을 만든다 (브랜치 claude/fix-ratio-draft-5ee167, Haiku 워크스루 2차 7단계·3차 4번)
 
 - 원인: 분배 비율 탭의 조정 폼은 승인된 판이 있을 때만 그려졌고(`RatioPanel` `role === "operator" && approved`), SQL `propose_distribution_version`(029b/035)도 승인된 판이 없으면 `no_policy`로 거절했다. 첫 판을 쓰는 앱 경로는 없고 시드만 썼으므로, 실제 길드는 시트 유무와 상관없이 초안을 시작할 수 없었다. 시트에 비율 줄이 0이면 "조정 초안의 첫 값은 이 시트 기본값이에요"만 보였다.

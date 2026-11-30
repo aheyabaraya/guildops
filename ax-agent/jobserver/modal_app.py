@@ -90,6 +90,7 @@ def image_env(data: str = DATA, model: str = "api") -> dict[str, str]:
         "GUILDOPS_UPLOAD_ROOT": f"{data}/uploads",
         "GUILDOPS_PIPELINE_MODEL": model,
         "GUILDOPS_WORKER_POLL_SECONDS": "10",
+        "GUILDOPS_JOB_RUNNER": "modal",  # job log lines and job rows say a job ran here, not on a local server
     }
 
 
@@ -142,7 +143,7 @@ def make_asgi(commit=None, env=None):
     app = create_app(settings, store, on_change=commit)
     from jobserver import joblog
 
-    joblog.log("server_start", model=settings.model, store="db" if hasattr(store, "read_file") else "sqlite")
+    joblog.log("server_start", model=settings.model, runner=settings.runner, store="db" if hasattr(store, "read_file") else "sqlite")
     worker = Worker(store, settings, after_job=commit, lock=app.state.job_lock)
     worker.start()
     app.state.worker = worker

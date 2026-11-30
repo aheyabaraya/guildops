@@ -1,8 +1,11 @@
 """Structured job log: one JSON line per event on stderr (`var/remote-run/job.log` locally, the Modal log when hosted).
 
-Events: `job_claimed`, `node_start`, `node_end` (seconds, model_calls), `job_finished` (status, fail_code, model calls,
-issue count), `wake`. Allowlisted keys only, and every string value must be a short code (letters, digits, `_ . : -`).
-A value that is not a code, or that looks like a connection string, a secret or a path, is dropped and the line says
+Events: `server_start` (model, store kind, runner), `wake` (requeued, expired, or `draining` when another wake already
+runs the queue), `wake_done` (how many jobs this wake ran), `job_claimed`, `node_start`, `node_end` (seconds, model_calls),
+`job_finished` (status, fail_code, model calls, issue count), `worker_error` (where: poll | wake, the exception class).
+Every job a server runs, from a wake or from the polling worker, writes claimed -> node lines -> finished, tagged with the
+server's `runner` (local | modal), so a job that left no lines here ran on another server sharing the queue.
+Allowlisted keys only, and every string value must be a short code (letters, digits, `_ . : -`). A value that is not a code, or that looks like a connection string, a secret or a path, is dropped and the line says
 `"dropped": [key]`. So no DSN, token, workbook text, tab or member name, or amount ever reaches the log.
 """
 
@@ -14,7 +17,7 @@ import sys
 import threading
 from datetime import datetime, timezone
 
-EVENTS = frozenset({"job_claimed", "node_start", "node_end", "job_finished", "wake", "server_start"})
+EVENTS = frozenset({"job_claimed", "node_start", "node_end", "job_finished", "wake", "wake_done", "server_start", "worker_error"})
 # key -> kind: "code" (short identifier), "int", "num" (seconds), "bool"
 FIELDS = {
     "job": "code",
@@ -26,6 +29,10 @@ FIELDS = {
     "model": "code",
     "store": "code",
     "rerun_of": "code",
+    "runner": "code",
+    "where": "code",
+    "code": "code",
+    "draining": "bool",
     "fresh": "bool",
     "ok": "bool",
     "seconds": "num",

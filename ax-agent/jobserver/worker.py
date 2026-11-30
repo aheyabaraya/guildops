@@ -26,6 +26,7 @@ class Settings:
     poll_seconds: float = 2.0
     wake_drain_seconds: float = 780.0  # a wake request runs queued jobs this long (below Modal's 900 s request timeout)
     stale_minutes: int = 10  # a running job that has not moved this long is requeued by the next wake
+    runner: str = "local"  # which server this is (local | modal): in every job log line and in the job row's summary
 
 
 def resolve_workbook(ref: str, roots: list[Path]) -> Path:
@@ -120,7 +121,7 @@ def process_next(store, settings: Settings) -> dict | None:
     if job is None:
         return None
     job_id = job["id"]
-    joblog.log("job_claimed", job=str(job_id), game=job.get("game"), model=settings.model,
+    joblog.log("job_claimed", job=str(job_id), runner=settings.runner, game=job.get("game"), model=settings.model,
                fresh=bool(job.get("fresh_classify")), rerun_of=str(job.get("rerun_of") or "") or None)
     incoming: Path | None = None
     try:
@@ -165,9 +166,10 @@ def process_next(store, settings: Settings) -> dict | None:
     finally:
         if incoming is not None:
             shutil.rmtree(incoming, ignore_errors=True)  # no workbook copy is left behind
+    result["ran_on"] = settings.runner  # the job row says which server ran it (several servers can share one queue)
     store.finish(job_id, result)
     summary = result.get("issue_summary") or {}
-    joblog.log("job_finished", job=str(job_id), status=result.get("status"), fail_code=result.get("fail_code") or None,
+    joblog.log("job_finished", job=str(job_id), runner=settings.runner, status=result.get("status"), fail_code=result.get("fail_code") or None,
                failed_node=result.get("failed_node") or None, model_calls=int((result.get("cost") or {}).get("calls") or 0),
                issues=int(summary.get("total") or 0), block=int(summary.get("block") or 0))
     retry = any(row.get("retry") for row in result.get("issues") or [])
@@ -191,6 +193,9 @@ def drain(store, settings: Settings, lock: threading.Lock, deadline: float, afte
             if time.monotonic() >= deadline:
                 break
             result = process_next(store, settings)
+        except Exception as exc:
+            joblog.log("worker_error", where="wake", runner=settings.runner, code=type(exc).__name__)
+            raise
         finally:
             lock.release()
         if result is None:
@@ -214,11 +219,17 @@ class Worker(threading.Thread):
         self.stop_event = threading.Event()
 
     def run(self) -> None:
+        last_error = ""
         while not self.stop_event.is_set():
             try:
                 with self.lock:
                     result = process_next(self.store, self.settings)
-            except Exception:  # a store that cannot be reached for a moment (a pooler, a network) must not end the worker
+                last_error = ""
+            except Exception as exc:  # a store that cannot be reached for a moment (a pooler, a network) must not end the worker
+                code = type(exc).__name__
+                if code != last_error:  # one line per kind of failure, not one per poll
+                    joblog.log("worker_error", where="poll", runner=self.settings.runner, code=code)
+                last_error = code
                 result = None
             if result is None:
                 self.stop_event.wait(self.settings.poll_seconds)

@@ -71,6 +71,7 @@ class ModalConfigTest(unittest.TestCase):
         for pattern in (r"sk-ant", r"postgres(ql)?://", r"eyJ[A-Za-z0-9_-]{20,}", r"password\s*="):
             self.assertIsNone(re.search(pattern, text), pattern)
         self.assertNotIn("GUILDOPS_RATE_HYPOTHESIS", modal_app.image_env())
+        self.assertEqual(modal_app.image_env()["GUILDOPS_JOB_RUNNER"], "modal")  # log lines and job rows say a job ran on Modal
         self.assertEqual(modal_app.REQUIRED_SECRET_KEYS, ("GUILDOPS_JOB_TOKEN", "GUILDOPS_JOB_DB_DSN", "ANTHROPIC_API_KEY"))
 
     def test_the_container_will_not_start_without_its_secret_keys_and_names_them_without_values(self):

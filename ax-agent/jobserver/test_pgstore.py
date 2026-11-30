@@ -133,6 +133,36 @@ class PgStoreTest(unittest.TestCase):
         self.assertEqual(prompts[0]["tab_index"], 1)
         self.assertIn("Synth분배", prompts[0]["fix_prompt"])
 
+    def test_a_job_drained_by_the_wake_endpoint_logs_every_line_and_says_where_it_ran(self):
+        # 2026-11-30 remote run: job.log had only server_start and wake. The wake path on the database store must log the
+        # claimed -> node -> finished lines, and the job row must name the server that ran it.
+        import io
+
+        from fastapi.testclient import TestClient
+
+        from jobserver import joblog
+        from jobserver.app import create_app
+        from pipeline.graph import graph_order
+
+        job_id = self.queue(self.upload())
+        stream = io.StringIO()
+        joblog.set_stream(stream)
+        try:
+            self.settings.runner = "local"
+            client = TestClient(create_app(self.settings, self.store))
+            answer = client.post("/jobs/wake", headers={"X-Job-Token": "t"})
+        finally:
+            joblog.set_stream(None)
+        self.assertEqual(answer.status_code, 200, answer.text)
+        rows = [json.loads(line) for line in stream.getvalue().splitlines()]
+        mine = [row for row in rows if row.get("job") == job_id]
+        self.assertEqual([mine[0]["event"], mine[-1]["event"]], ["job_claimed", "job_finished"])
+        self.assertEqual([row["node"] for row in mine if row["event"] == "node_end"], graph_order())
+        self.assertTrue(all(isinstance(row["model_calls"], int) for row in mine if row["event"] == "node_end"))
+        self.assertEqual((rows[-1]["event"], rows[-1]["ran"]), ("wake_done", 1))
+        self.assertEqual(self.job(job_id)["summary"]["ran_on"], "local")
+        self.assertNotIn("postgres", stream.getvalue())
+
     def test_a_tampered_upload_fails_visibly_and_the_job_is_not_confirmed(self):
         job_id = self.queue(self.upload(sha="0" * 64))
         result = process_next(self.store, self.settings)
