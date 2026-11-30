@@ -211,7 +211,7 @@ function Candidates({ guild, role, state, candidates }) {
   );
 }
 
-export function StaffRoster({ guild, role, state, data, people, periodLabel }) {
+export function StaffRoster({ guild, role, state, data, people, periodLabel, openEvent }) {
   const rows = data.rows || [];
   return (
     <div id="roster-log">
@@ -221,7 +221,7 @@ export function StaffRoster({ guild, role, state, data, people, periodLabel }) {
       <div id="raid-log">
         {rows.length ? (
           rows.map((row) => (
-            <details className="roster-event" key={row.event_id} id={`roster-${row.event_id}`}>
+            <details className="roster-event" key={row.event_id} id={`roster-${row.event_id}`} open={Boolean(openEvent) && String(openEvent) === String(row.event_id)}>
               <summary className="row">
                 <span className="dim">{row.date}</span>
                 <span className="main">

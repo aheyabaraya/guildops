@@ -143,6 +143,8 @@ export function faceHref(guild, opts = {}) {
   if (opts.records) params.set("records", opts.records);
   if (opts.reply) params.set("reply", opts.reply);
   if (opts.event) params.set("event", opts.event);
+  // 보상 등록 결과 → 그 기록의 명단 (record_event = events id). `event`는 채팅 줄 이름이라 따로 둔다.
+  if (opts.record_event) params.set("record_event", opts.record_event);
   const query = params.toString();
   return query ? `/g/${guild}?${query}` : `/g/${guild}`;
 }

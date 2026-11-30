@@ -139,16 +139,16 @@ function EmptyGuild() {
   );
 }
 
-function WorkBody({ guild, role, game, view, state, data, frame, extras, emptyFrame, people, noticeCode, auctionFailed }) {
+function WorkBody({ guild, role, game, view, state, data, frame, extras, emptyFrame, people, noticeCode, auctionFailed, recordEvent }) {
   if (view.area === "guild") {
-    return <GuildArea guild={guild} role={role} state={state} data={data} tab={view.tab} people={people} ratio={extras?.ratio} ratioResults={extras?.ratioResults} />;
+    return <GuildArea guild={guild} role={role} state={state} data={data} tab={view.tab} people={people} ratio={extras?.ratio} ratioResults={extras?.ratioResults} openEvent={recordEvent} />;
   }
   if (view.area === "bank") {
     return <BankArea guild={guild} role={role} game={game} state={state} data={data} tab={view.tab} frame={frame} />;
   }
   if (view.area === "tasks") return <TasksArea guild={guild} role={role} state={state} live={Boolean(frame)} />;
   if (view.area === "memo") return <MemoArea data={data} role={role} />;
-  if (view.area === "raid") return <RaidArea guild={guild} role={role} people={people} extras={{ ...extras, period: state.period, notice: noticeCode, auctionFailed }} />;
+  if (view.area === "raid") return <RaidArea guild={guild} role={role} people={people} extras={{ ...extras, period: state.period, notice: noticeCode, auctionFailed, recordEvent }} />;
   if (view.area === "intake") return <IntakeArea guild={guild} role={role} job={extras?.jobs} />;
   if (view.area === "rules") return <PlaceholderArea title="길드 규칙" />;
   if (view.area === "power") return <PowerArea guild={guild} role={role} extras={{ ...extras, period: state.period }} />;
@@ -237,6 +237,7 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
             people={people}
             noticeCode={one(query.notice)}
             auctionFailed={one(query.auction_failed)}
+            recordEvent={one(query.record_event)}
           />
           {extras?.jobs !== undefined && view.area === "intake" && (role === "operator" || role === "approver") ? (
             <details className="ui-fold jobs-fold">

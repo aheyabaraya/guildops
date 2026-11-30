@@ -991,6 +991,30 @@ th {
   display: none;
 }
 
+/* 보상 결과 아래 "다음: 명단 확정" 카드 */
+.raid-area .roster-next {
+  margin: var(--space-3) 0;
+}
+.raid-area .roster-next > p {
+  margin: 0;
+  padding: 12px 14px 4px;
+  word-break: keep-all;
+}
+.raid-area .roster-next-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  padding: 8px 14px 14px;
+}
+.raid-area .roster-next-actions a.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch);
+  text-decoration: none;
+}
+
 .raid-area .raid-wizard-split,
 .raid-area .tonight-manual {
   margin: var(--space-3) 0;

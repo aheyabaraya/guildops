@@ -62,6 +62,41 @@ function SplitPreviewBlock({ preview, roster }) {
   );
 }
 
+// 보상 결과 → 그 기록의 명단. 승인자는 명단이 확정된 기록만 승인하므로(roster_not_confirmed), 결과 화면에서 바로
+// 확정하거나 그 기록의 명단 줄을 열 수 있게 한다. 확정은 기존 POST /g/[guild]/roster (action=confirm)이고, 확정 뒤에는 고칠 수 없다.
+export function RosterNext({ guild, role, period, eventId, calculated }) {
+  const listHref = `${faceHref(guild, { role, area: "guild", tab: "raids", period, record_event: eventId || "" })}${eventId ? `#roster-${eventId}` : ""}`;
+  if (!eventId) {
+    return (
+      <p id="roster-confirm-hint">
+        승인 전에 <a href={listHref}>명단 기록</a>에서 명단을 확정해요
+      </p>
+    );
+  }
+  return (
+    <section id="roster-next" className="card roster-next">
+      <h2>다음: 이 기록의 명단 확정</h2>
+      <p id="roster-confirm-hint" className="dim">
+        다른 승인자가 승인하려면 이 기록의 명단이 확정돼 있어야 해요. 확정한 명단은 고치지 않아요.
+      </p>
+      <div className="roster-next-actions">
+        {calculated ? (
+          <form method="post" action={`/g/${guild}/roster`} id="roster-next-confirm">
+            <input type="hidden" name="role" value={role} />
+            <input type="hidden" name="action" value="confirm" />
+            <input type="hidden" name="event_id" value={eventId} />
+            <input type="hidden" name="period" value={period} />
+            <PrimaryButton type="submit">명단 확정해요</PrimaryButton>
+          </form>
+        ) : null}
+        <a className="btn ghost" id="roster-next-open" href={listHref}>
+          명단 먼저 보기
+        </a>
+      </div>
+    </section>
+  );
+}
+
 export async function RaidArea({ guild, role, people, extras }) {
   // The record layout (groups) is read from the work server for staff each time; the screen never stores group ids.
   const layout = role === "operator" || role === "approver" ? await readRecordLayout(guild) : { status: "no_layout" };
@@ -95,9 +130,7 @@ export async function RaidArea({ guild, role, people, extras }) {
             <p id="auction-open-failed">{`경매를 열지 못한 아이템 ${Number(extras.auctionFailed)}개`}</p>
           ) : null}
           <p className="raid-wizard-hint">다른 승인자가 승인하면 은행에 반영돼요</p>
-          <p id="roster-confirm-hint">
-            승인 전에 <a href={faceHref(guild, { role, area: "guild", tab: "raids", period })}>명단 기록</a>에서 명단을 확정해요
-          </p>
+          <RosterNext guild={guild} role={role} period={period} eventId={extras?.recordEvent} calculated={calculated} />
         </>
       ) : null}
       <div id="reward-entry" className="reward-entry">

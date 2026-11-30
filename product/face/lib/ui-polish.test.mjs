@@ -92,3 +92,33 @@ test("보상 등록: 한쪽 방법을 고르면 다른 쪽이 접히는 규칙�
   assert.match(phone, /\.raid-wizard-dropzone\s*\{\s*min-height:\s*96px/);
   assert.equal(/\.raid-wizard-dropzone\s*\{\s*min-height:\s*30vh/.test(phone), false);
 });
+
+// ---- item 11: the reward result confirms (or opens) that record's roster ----
+test("보상 결과: 그 기록의 명단 확정 폼과 명단 링크가 있고, 확정은 기존 roster 경로로 간다", async () => {
+  const { RosterNext } = await import("../features/staff/view.js");
+  const EVENT = "11111111-2222-4333-8444-555555555555";
+  const html = renderToStaticMarkup(h(RosterNext, { guild: "g-test", role: "operator", period: "7d", eventId: EVENT, calculated: true }));
+  assert.match(html, /<form id="roster-next-confirm" action="\/g\/g-test\/roster" method="post">/);
+  assert.match(html, /name="action" value="confirm"/);
+  assert.match(html, new RegExp(`name="event_id" value="${EVENT}"`));
+  assert.match(html, /명단 확정해요/);
+  assert.match(html, new RegExp(`href="/g/g-test\\?role=operator&amp;area=guild&amp;tab=raids&amp;period=7d&amp;record_event=${EVENT}#roster-${EVENT}"`));
+  // No draft with shares: nothing to confirm yet, the link stays.
+  const noDraft = renderToStaticMarkup(h(RosterNext, { guild: "g-test", role: "operator", period: "7d", eventId: EVENT, calculated: false }));
+  assert.equal(/id="roster-next-confirm"/.test(noDraft), false);
+  assert.match(noDraft, /id="roster-next-open"/);
+  // An older redirect without the event keeps the plain link.
+  const legacy = renderToStaticMarkup(h(RosterNext, { guild: "g-test", role: "operator", period: "7d", eventId: "", calculated: true }));
+  assert.equal(/<form/.test(legacy), false);
+  assert.match(legacy, /명단 기록/);
+});
+
+test("보상 등록 경로 둘은 결과 화면으로 보낼 때 그 행사 id를 record_event로 싣는다", () => {
+  for (const route of ["../app/g/[guild]/tonight/route.js", "../app/g/[guild]/screenshot/confirm/route.js"]) {
+    const source = readFileSync(new URL(route, import.meta.url), "utf8");
+    assert.match(source, /record_event:[^\n]*eventId/, route);
+  }
+  const roster = readFileSync(new URL("../app/g/[guild]/roster/route.js", import.meta.url), "utf8");
+  // The confirm rule is untouched: the roster route still runs confirmRoster for action=confirm.
+  assert.match(roster, /store\.confirmRoster\(/);
+});
