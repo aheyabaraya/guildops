@@ -7,6 +7,7 @@ import { PageHeader } from "../../components/ui/PageHeader";
 import { StepIndicator } from "../../components/ui/StepIndicator";
 import { ACTOR, DRAFT_SALE } from "../../lib/fixture";
 import { SPLIT_METHODS } from "../../lib/data/splits";
+import { rewardMethods } from "../../lib/ratio/reward.js";
 import { RAID_STEPS } from "../../lib/raid-wizard.js";
 import { screenshotBackend } from "../../lib/screenshot/limits.js";
 import { GAMES, categoryNames, gradeNames, loadGameProfile } from "../../lib/screenshot/profile.js";
@@ -42,6 +43,7 @@ function SplitPreviewBlock({ preview, roster }) {
     <EvidencePanel title="계산 결과" source="계산됨 · 승인 전">
       <div id="split-preview" className="split-preview">
         <p>계산됨 · 승인 전</p>
+        {preview.basisLabel ? <p id="split-preview-basis" className="dim">{`분배 ${preview.basisLabel}`}</p> : null}
         {preview.lines
           .filter((line) => line.kind === "credit")
           .map((line, index) => (
@@ -61,6 +63,8 @@ export async function RaidArea({ guild, role, people, extras }) {
   // The record layout (groups) is read from the work server for staff each time; the screen never stores group ids.
   const layout = role === "operator" || role === "approver" ? await readRecordLayout(guild) : { status: "no_layout" };
   const splitMethod = extras?.splitMethod || "equal_split";
+  // 043: an approved 참여·전투력 ratio is its own method (listed first, the default); the others never read it.
+  const methods = rewardMethods(SPLIT_METHODS, extras?.ratioWeights || null);
   const preview = extras?.splitPreview;
   const period = extras?.period || "7d";
   const rows = people || extras?.roster || [];
@@ -102,6 +106,7 @@ export async function RaidArea({ guild, role, people, extras }) {
           period={period}
           people={rows}
           splitMethod={splitMethod}
+          methods={methods}
           grades={gradeNames(profile)}
           categories={categoryNames(profile)}
           readDisabled={readDisabled}
@@ -128,7 +133,7 @@ export async function RaidArea({ guild, role, people, extras }) {
               <label>
                 분배 방식
                 <select name="split_method" defaultValue={splitMethod}>
-                  {SPLIT_METHODS.map((item) => (
+                  {methods.map((item) => (
                     <option key={item.id} value={item.id}>
                       {item.label}
                     </option>
@@ -208,6 +213,8 @@ function bossOf(run) {
 }
 
 function methodOf(run) {
+  // 043: the method and ratio version that made the draft ("참여 60 / 전투력 40, 비율 버전 1", "엔빵").
+  if (run?.basisLabel) return run.basisLabel;
   const found = SPLIT_METHODS.find((item) => item.id === run?.method);
   return found?.label || run?.method || "";
 }

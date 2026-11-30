@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { ACTOR, MEMBER, ZEUS } from "../fixture.js";
 import { fixtureModel } from "../model.js";
 import { hash, newToken } from "./session.js";
-import { parsePcts, splitByPower, splitCustomPct, splitEqual, splitSheetFormula } from "./splits.js";
+import { parsePcts, splitByPower, splitCustomPct, splitEqual, splitSheetFormula, splitWeightedPools } from "./splits.js";
 import { usageRowsFromRows, usageTotalsFromRows } from "./usage-query.js";
 import USAGE_FIXTURE from "./usage-fixture.json" with { type: "json" };
 import { intakeFixtureMethods } from "./intake-fixture.js";
@@ -22,6 +22,7 @@ const SYNTH_PHOTO_ID = "00000000-0000-4000-8000-0000000000a1";
 import { ratioFixtureMethods } from "./ratio-fixture.js";
 import { contentKindError, isRosterOnly, parseContentKind } from "../content-kind.js";
 import { rewardWithoutRoster } from "../reward-terms.js";
+import { RATIO_METHOD, approvedWeights } from "../ratio/reward.js";
 
 export const DEMO = "g-demo";
 export const ADMIN_USER = "u-admin";
@@ -218,12 +219,15 @@ async function recalcCalcDraft(state, guildId, old, ids, actorId) {
   return { lines, restore: out.restore, record: built.record };
 }
 
-function draftRun(state, { guildId, eventId, boss, kind, method, budget, ids, actorId, splitPcts, calcLines }) {
+function draftRun(state, { guildId, eventId, boss, kind, method, budget, ids, actorId, splitPcts, calcLines, fixed }) {
   // calcLines (B1b): the amounts the sheet calc gave for these members; the split rules are not used.
   // What the calc does not hand out is the guild's remainder (the budget minus the shares).
-  const result = calcLines
-    ? calcResult(budget, ids, calcLines)
-    : computeSplit(state, guildId, method, budget, ids, splitPcts);
+  // fixed (043): shares already computed (the 참여·전투력 비율 split).
+  const result = fixed
+    ? fixed
+    : calcLines
+      ? calcResult(budget, ids, calcLines)
+      : computeSplit(state, guildId, method, budget, ids, splitPcts);
   return {
     id: randomUUID(),
     guildId,
@@ -246,6 +250,51 @@ function draftRun(state, { guildId, eventId, boss, kind, method, budget, ids, ac
       })),
       { characterId: null, amount: Number(result.remainder), kind: "remainder" },
     ],
+  };
+}
+
+// 043 mirror (create_ratio_draft): a 참여·전투력 비율 draft from the approved template weights, recording the version.
+// A present member without combat power makes no draft (never 0): the terms wait on the event, the answer names who.
+function fixtureWeights(state, guildId) {
+  const approved = (state.ratioVersions || []).find((row) => row.guildId === guildId && row.status === "approved") || null;
+  return approvedWeights({ approved });
+}
+
+function ratioDraft(state, { guildId, eventId, boss, kind, budget, ids, actorId }) {
+  const weights = fixtureWeights(state, guildId);
+  if (!weights) throw fixtureError("not_template_weights");
+  const powers = ids.map((id) => state.powers[id]);
+  const missing = weights.power > 0 ? ids.filter((id, index) => !(Number(powers[index]) > 0)) : [];
+  if (missing.length) {
+    const event = state.attendance.find((row) => row.id === eventId);
+    if (event) event.rewardTerms = { method: RATIO_METHOD, budget_minor: Number(budget) };
+    return {
+      status: "unresolved",
+      reason: "missing_power",
+      ratioVersion: weights.version,
+      missing: missing.map((id) => state.characters.find((row) => row.id === id)?.name || "이름 없는 캐릭터"),
+    };
+  }
+  const result = splitWeightedPools(budget, weights.participation, weights.power, powers);
+  const run = draftRun(state, { guildId, eventId, boss, kind, method: "sheet_formula", budget, ids, actorId, calcLines: null, fixed: result });
+  run.params = {
+    source: "ratio",
+    ratio_version: weights.version,
+    w_participation_pct: weights.participation,
+    w_power_pct: weights.power,
+  };
+  return { status: "ok", run, ratioVersion: weights.version };
+}
+
+function fixtureBasis(run) {
+  const params = run.params || {};
+  return {
+    run_id: String(run.id),
+    method: run.method,
+    source: params.source || (run.calcRecord ? "calc" : null),
+    ratio_version: params.ratio_version ?? null,
+    w_participation_pct: params.w_participation_pct ?? null,
+    w_power_pct: params.w_power_pct ?? null,
   };
 }
 
@@ -332,6 +381,9 @@ export function createFixtureStore() {
       const kind = parseContentKind(contentKind);
       if (!kind) throw contentKindError();
       const ids = Array.isArray(participants) ? participants.slice() : [];
+      // 043: 참여·전투력 비율 exists only while approved weights exist; refused before anything is written.
+      const rosterOnlyEarly = !(groupId && !rosterOnly) && isRosterOnly({ rosterOnly, loot, saleMinor });
+      if (splitMethod === RATIO_METHOD && !rosterOnlyEarly && !fixtureWeights(state, guildId)) throw fixtureError("not_template_weights");
       const eventId = randomUUID();
       state.attendance.push({
         id: eventId,
@@ -395,6 +447,13 @@ export function createFixtureStore() {
       }
       const method = splitMethod || state.policies[guildId]?.splitMethod || "equal_split";
       const budget = BigInt(String(saleMinor || "0") || "0");
+      if (method === RATIO_METHOD) {
+        const made = ratioDraft(state, { guildId, eventId, boss, kind, budget, ids, actorId });
+        bump();
+        if (made.status !== "ok") return { ok: true, eventId, loot: recordedLoot, ratioUnresolved: made };
+        state.runs.push(made.run);
+        return { ok: true, runId: made.run.id, eventId, loot: recordedLoot, ratioVersion: made.ratioVersion };
+      }
       // The sheet formula goes through the record engine (work server). Without it there is no draft.
       let calcLines = null;
       let calcRestore = null;
@@ -468,6 +527,7 @@ export function createFixtureStore() {
                 method: latest.method,
                 remainder: latest.remainder,
                 lines: latest.lines,
+                basis: fixtureBasis(latest),
                 label: "계산됨 · 승인 전",
               }
             : null,
@@ -482,6 +542,16 @@ export function createFixtureStore() {
           .map((row) => ({ ...row })),
         powers: { ...state.powers },
       };
+    },
+    // 043: which method and ratio version made each run (members: posted runs only, like the SQL).
+    async runBases({ guildId, userId, runIds }) {
+      const role = state.memberships.find((row) => row.guildId === guildId && row.userId === userId)?.role;
+      if (!role) return [];
+      const staff = role === "operator" || role === "approver";
+      const wanted = new Set((runIds || []).map(String));
+      return state.runs
+        .filter((row) => row.guildId === guildId && wanted.has(String(row.id)) && (staff || row.status === "posted"))
+        .map(fixtureBasis);
     },
     async rejectDraft({ guildId, actorId, runId, reason }) {
       const run = state.runs.find((row) => row.id === runId && row.guildId === guildId);
@@ -570,9 +640,22 @@ export function createFixtureStore() {
       event.participants = ids;
       state.runs = state.runs.filter((row) => !(row.eventId === eventId && row.status === "draft"));
       let droppedCustom = false;
+      let ratioUnresolved = null;
+      let ratioMade = 0;
+      const remakeRatio = (budget) => {
+        const made = ratioDraft(state, { guildId, eventId, boss: event.boss, kind: event.contentKind, budget: BigInt(budget || 0), ids, actorId });
+        if (made.status === "ok") {
+          state.runs.push(made.run);
+          ratioMade += 1;
+        } else {
+          ratioUnresolved = made;
+        }
+      };
       // 040: a reward written before its roster (terms, no run yet) becomes its first draft now.
       const fromTerms = !runs.length && event.rewardTerms ? event.rewardTerms : null;
-      if (fromTerms) {
+      if (fromTerms && fromTerms.method === RATIO_METHOD) {
+        remakeRatio(fromTerms.budget_minor);
+      } else if (fromTerms) {
         state.runs.push(
           draftRun(state, {
             guildId,
@@ -589,6 +672,10 @@ export function createFixtureStore() {
       for (const old of runs) {
         if (old.method === "custom") {
           droppedCustom = true;
+          continue;
+        }
+        if (old.params?.source === "ratio") {
+          remakeRatio(old.budget);
           continue;
         }
         if (calc && old === calcOld) {
@@ -622,12 +709,14 @@ export function createFixtureStore() {
         );
       }
       bump();
+      const ratioRuns = runs.filter((row) => row.params?.source === "ratio").length + (fromTerms?.method === RATIO_METHOD ? 1 : 0);
       return {
         ok: true,
-        recalculated: runs.length - (droppedCustom ? 1 : 0) + (fromTerms ? 1 : 0),
+        recalculated: runs.length - (droppedCustom ? 1 : 0) + (fromTerms ? 1 : 0) - ratioRuns + ratioMade,
         droppedCustom,
         recalcCalc: Boolean(calc),
-        fromTerms: Boolean(fromTerms),
+        fromTerms: Boolean(fromTerms) && !ratioUnresolved,
+        ratioUnresolved,
       };
     },
     async confirmRoster({ guildId, actorId, eventId }) {

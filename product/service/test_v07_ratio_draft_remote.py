@@ -178,9 +178,10 @@ class V07RatioDraftRemoteTest(unittest.TestCase):
             + _as(OPERATOR)
             + f"select s.member_id, s.member_share, s.guild_remainder from guildops_v07.split_template_weights('g-zeus', '{EVENT}', 1000) s;\n"
         )
-        # 0.7 x participation 1 + 0.3 x power share (100, 200, 700 of 1000): 0.73, 0.76, 0.91 of 2.40.
+        # 043: shares of the pot. 70% of 1000 equally by 3 -> 233.33 each; 30% by power 100:200:700 of 1000 -> 30, 60, 210.
+        # Floors 263, 293, 443; 1 to the guild.
         by_id = {row["member_id"]: int(row["member_share"]) for row in rows}
-        self.assertEqual(by_id, {ALPHA: 304, BRAVO: 316, CHARLIE: 379})
+        self.assertEqual(by_id, {ALPHA: 263, BRAVO: 293, CHARLIE: 443})
         self.assertEqual({int(row["guild_remainder"]) for row in rows}, {1})
 
     def test_a_sheet_guild_starts_from_the_sheet_default_values(self):

@@ -112,3 +112,31 @@ export function parsePcts(raw) {
     .filter(Boolean)
     .map((part) => Number(part));
 }
+
+// Mirror of SQL 043 split_weighted_pools: w1% of the pot equally among the present members, w2% by combat power.
+// share_i = floor(B x (w1 x P + w2 x n x p_i) / (100 x n x P)). A null or 0 power is missing_power when w2 > 0.
+export function splitWeightedPools(budget, wParticipation, wPower, powers) {
+  const b = asBudget(budget);
+  const w1 = Number(wParticipation);
+  const w2 = Number(wPower);
+  if (!Number.isInteger(w1) || !Number.isInteger(w2) || w1 < 0 || w2 < 0 || w1 + w2 !== 100) throw new Error("pct_not_100");
+  if (!Array.isArray(powers) || powers.length === 0) throw new Error("participants_required");
+  const n = BigInt(powers.length);
+  let total = 1n;
+  if (w2 > 0) {
+    total = 0n;
+    for (const item of powers) {
+      if (item == null || item === "") throw new Error("missing_power");
+      const value = typeof item === "bigint" ? item : BigInt(item);
+      if (value <= 0n) throw new Error("missing_power");
+      total += value;
+    }
+  }
+  const den = 100n * n * total;
+  const shares = powers.map((item) => {
+    const p = w2 > 0 ? (typeof item === "bigint" ? item : BigInt(item)) : 0n;
+    return (b * (BigInt(w1) * total + BigInt(w2) * n * p)) / den;
+  });
+  const remainder = b - shares.reduce((sum, item) => sum + item, 0n);
+  return { shares, remainder };
+}

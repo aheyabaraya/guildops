@@ -5,7 +5,7 @@
 //
 // Runs only when both are set (skipped otherwise, so `npm test` stays offline):
 //   GUILDOPS_V07_LIVE_RATIO=1
-//   GUILDOPS_DATABASE_URL   a throwaway local database with the v07 migrations 001-041 applied (product/db/v07/README.md)
+//   GUILDOPS_DATABASE_URL   a throwaway local database with the v07 migrations 001-043 applied (product/db/v07/README.md)
 // The work server is not used (a template draft has no policy file there). The test deletes g-zeus's ratio versions,
 // guild policy and power snapshots first, so it only belongs on a throwaway database.
 import assert from "node:assert/strict";
@@ -97,7 +97,7 @@ test("draft -> author refused -> other approver -> the next reward draft uses th
   assert.deepEqual(lines.map((l) => Number(l.amount_minor)), [100, 200, 700]);
 });
 
-test("approved template weights: split_template_weights gives the participation/power mix (reward hand-off)", { skip: SKIP }, async () => {
+test("approved template weights: split_template_weights gives the participation/power shares of the pot (043)", { skip: SKIP }, async () => {
   await reset();
   assert.deepEqual(await post("operator", OP, { action: "propose", ratio_method: "sheet_formula", pct_w1: "70", pct_w2: "30" }), { ok: true });
   assert.deepEqual(await post("approver", AP, { action: "approve" }), { ok: true });
@@ -109,7 +109,8 @@ test("approved template weights: split_template_weights gives the participation/
     return tx`select member_id, member_share, guild_remainder from guildops_v07.split_template_weights(${GUILD}, ${made.eventId}::uuid, 1000)`;
   });
   const byId = Object.fromEntries(shares.map((row) => [row.member_id, Number(row.member_share)]));
-  // 0.7 x 1 + 0.3 x power share: 0.73, 0.76, 0.91 of 2.40 -> 304, 316, 379, guild residue 1.
-  assert.deepEqual(byId, { [CHARS[0]]: 304, [CHARS[1]]: 316, [CHARS[2]]: 379 });
+  // 043: shares of the pot. 70% of 1000 = 700 equally by 3 -> 233.33 each; 30% = 300 by power 100:200:700 of 1000
+  // -> 30, 60, 210. Floors 263, 293, 443; 1000 - 999 = 1 guild residue.
+  assert.deepEqual(byId, { [CHARS[0]]: 263, [CHARS[1]]: 293, [CHARS[2]]: 443 });
   assert.equal(Number(shares[0].guild_remainder), 1);
 });

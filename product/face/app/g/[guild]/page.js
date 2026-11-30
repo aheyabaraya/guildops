@@ -11,6 +11,7 @@ import { extrasFromStaff } from "../../../lib/data/staff";
 import { enterFaceTiming } from "../../../lib/data/timing";
 import { one } from "../../../lib/fixture";
 import { applySheetDefault } from "../../../lib/ratio/work-server";
+import { runIdsOf, withRunBasis } from "../../../lib/ratio/reward.js";
 import { loadFrame } from "../../../lib/frame";
 import { loadBoundBlocks } from "../../../lib/binding/live";
 import { cleanBlock } from "../../../lib/binding/blocks.js";
@@ -75,6 +76,16 @@ export default async function GuildPage({ params, searchParams }) {
   let viewer = await readSession(store, cookieValue);
   if (!viewer && allowDevRoleOverride() && roleHint) viewer = await store.sessionForRole(guild, roleHint);
   const extras = await extrasFromStaff(payload, { store, guild, userId: viewer?.userId || "" });
+  // 043: 정산 내역 says which method and ratio version made each run ("참여 60 / 전투력 40, 비율 버전 1", "엔빵").
+  // The cached payload is not changed; the page gets a copy with the labels.
+  let shownPayload = payload;
+  if (requested.area === "bank" && requested.tab === "split" && Array.isArray(payload.data?.rows) && viewer?.userId && typeof store.runBases === "function") {
+    const ids = runIdsOf(payload.data.rows);
+    if (ids.length) {
+      const bases = await store.runBases({ guildId: guild, userId: viewer.userId, runIds: ids });
+      shownPayload = { ...payload, data: { ...payload.data, rows: withRunBasis(payload.data.rows, bases) } };
+    }
+  }
   const frame = maybeLoadFrame(guild, query);
   // B3: confirmed sheet results for this guild, LIVE on this Mac only (never on Vercel).
   // Postgres store: the database answers (028). Local fixture: the LIVE packet folder, on this Mac only.
@@ -121,7 +132,7 @@ export default async function GuildPage({ params, searchParams }) {
   return (
     <>
       <GuildFace
-        payload={payload}
+        payload={shownPayload}
         query={{ ...query, role: payload.role }}
         view={view}
         extras={{ ...extras, bound, jobs, rerunEnabled, ratio, ratioResults }}

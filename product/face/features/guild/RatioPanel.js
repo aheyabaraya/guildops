@@ -74,9 +74,9 @@ export function RatioPanel({ guild, role, ratio, ratioResults }) {
               {seen.approved_at ? ` · ${String(seen.approved_at).slice(0, 10)} 승인` : ""}
             </p>
             {seen.origin === "template" && seen.method === "sheet_formula" ? (
-              // The reward path does not compute the template mix yet (SQL 041 split_template_weights is the hand-off).
+              // 043: the reward path splits 참여·전투력 비율 drafts by these weights (create_ratio_draft). Say exactly where it applies.
               <p className="sub ratio-scope" id="ratio-template-mix-note">
-                보상 등록에서 이 비율로 바로 계산하는 연결은 다음 작업이에요. 그때까지 보상 초안은 엔빵이나 전투력을 골라 만들어요.
+                보상 등록에서 「참여·전투력 비율」로 만드는 새 초안에 적용돼요. 참여 몫은 참석자에게 똑같이, 전투력 몫은 마지막 전투력 기록에 비례해 나누고, 남는 금액은 길드 잔여예요. 보상 등록은 이 방식에서 시작해요. 엔빵·전투력·기타 %로 만든 초안, 이미 만든 초안, 반영된 분배는 바뀌지 않아요. 전투력 기록이 없는 참석자가 있으면 0으로 치지 않고 초안을 만들지 않아요.
               </p>
             ) : seen.origin === "template" ? (
               <p className="sub ratio-scope">

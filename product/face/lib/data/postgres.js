@@ -14,6 +14,7 @@ import { ratioPostgresMethods } from "./ratio-postgres.js";
 import { bumpSqlStatements } from "./timing.js";
 import { contentKindError, isRosterOnly, parseContentKind } from "../content-kind.js";
 import { rewardWithoutRoster } from "../reward-terms.js";
+import { RATIO_METHOD, approvedWeights } from "../ratio/reward.js";
 import { callRecordCalc, callRecordRestore, engineBase, readRecordLayout } from "../record/engine-client.js";
 import { buildEngineRecord } from "../record/engine-record.js";
 
@@ -121,6 +122,7 @@ async function asUser(userId, fn) {
       "same_person",
       "run_missing",
       "reward_awaits_roster",
+      "not_template_weights",
     ]) {
       if (text.includes(code)) wrapped.code = code;
     }
@@ -141,6 +143,13 @@ async function setRosterTx(tx, { guildId, actorId, eventId, characterIds }) {
     limit 1
   `;
   const calc = calcRows[0] ? await recalcCalcTx(tx, { guildId, actorId, budget: calcRows[0].budget_minor, ids, params: calcRows[0].params || {} }) : null;
+  // 043: a 참여·전투력 비율 draft is remade by create_ratio_draft (the version approved now, recorded on the draft).
+  const ratioRows = await tx`
+    select 1 from guildops_v07.settlement_runs
+    where event_id = ${eventId}::uuid and status = 'draft' and params->>'source' = 'ratio'
+    limit 1
+  `;
+  const ratioDraft = ratioRows.length > 0;
   try {
     const rows = await tx`
       select guildops_v07.set_roster(${guildId}, ${actorId}::uuid, ${eventId}::uuid, ${ids}::uuid[]) as drafts
@@ -149,11 +158,18 @@ async function setRosterTx(tx, { guildId, actorId, eventId, characterIds }) {
     const drafts = typeof raw === "string" ? JSON.parse(raw) : raw || [];
     let droppedCustom = false;
     let recalculated = 0;
+    let ratioUnresolved = null;
     // 040: a reward written before its roster comes back once as its terms (from_terms); it becomes the first draft.
     const fromTerms = drafts.some((draft) => draft.from_terms);
     for (const draft of drafts) {
       if (draft.method === "custom") {
         droppedCustom = true;
+        continue;
+      }
+      if (draft.method === RATIO_METHOD || (draft.method === "sheet_formula" && ratioDraft && !calc)) {
+        const made = await createRatioDraftTx(tx, { eventId, budget: draft.budget_minor, actorId });
+        if (made.status === "ok") recalculated += 1;
+        else ratioUnresolved = made;
         continue;
       }
       if (draft.method === "sheet_formula" && !calc) {
@@ -177,7 +193,7 @@ async function setRosterTx(tx, { guildId, actorId, eventId, characterIds }) {
       }
       recalculated += 1;
     }
-    return { ok: true, recalculated, droppedCustom, recalcCalc: Boolean(calc), fromTerms };
+    return { ok: true, recalculated, droppedCustom, recalcCalc: Boolean(calc), fromTerms: fromTerms && !ratioUnresolved, ratioUnresolved };
   } catch (err) {
     // The SQL rolls back, the engine does not: put the calc back to the draft's own record.
     if (calc) {
@@ -188,11 +204,52 @@ async function setRosterTx(tx, { guildId, actorId, eventId, characterIds }) {
   }
 }
 
+// 043: a reward draft split by the approved 참여·전투력 ratio. A present member without combat power makes no draft
+// (never counted as 0): the answer says who, and the reward's terms wait on the event for the next roster save.
+async function createRatioDraftTx(tx, { eventId, budget, actorId }) {
+  const rows = await tx`
+    select guildops_v07.create_ratio_draft(${eventId}::uuid, ${Number(budget) || 0}::bigint, ${actorId}::uuid) as r
+  `;
+  const raw = rows[0]?.r;
+  const out = (typeof raw === "string" ? JSON.parse(raw) : raw) || {};
+  if (out.status === "ok") return { status: "ok", runId: String(out.run_id), ratioVersion: Number(out.ratio_version) };
+  return {
+    status: "unresolved",
+    reason: out.reason || "missing_power",
+    ratioVersion: out.ratio_version == null ? null : Number(out.ratio_version),
+    missing: (out.missing || []).map((row) => row.name || "이름 없는 캐릭터"),
+  };
+}
+
+async function approvedWeightsTx(tx, { guildId, actorId }) {
+  const rows = await tx`select guildops_v07.distribution_policy_read(${guildId}, ${actorId}::uuid) as r`;
+  const raw = rows[0]?.r;
+  return approvedWeights(typeof raw === "string" ? JSON.parse(raw) : raw);
+}
+
+function notTemplateWeights() {
+  const err = new Error("not_template_weights");
+  err.code = "not_template_weights";
+  return err;
+}
+
 // 036: a sheet-formula split is computed by the calc engine only. Without an engine result there is no draft.
 function ratioNeedsCalc() {
   const err = new Error("ratio_needs_calc");
   err.code = "ratio_needs_calc";
   return err;
+}
+
+function basisOfRun(run) {
+  const params = (typeof run.params === "string" ? JSON.parse(run.params) : run.params) || {};
+  return {
+    run_id: String(run.id),
+    method: run.method,
+    source: params.source || null,
+    ratio_version: params.ratio_version ?? null,
+    w_participation_pct: params.w_participation_pct ?? null,
+    w_power_pct: params.w_power_pct ?? null,
+  };
 }
 
 function calcUnresolved(unresolved) {
@@ -490,7 +547,7 @@ export function createPostgresStore() {
     async splitPreviewRead({ guildId, userId }) {
       return asUser(userId, async (tx) => {
         const runs = await tx`
-          select sr.id, sr.status, sr.method, sr.remainder_minor
+          select sr.id, sr.status, sr.method, sr.remainder_minor, sr.params
           from guildops_v07.settlement_runs sr
           join guildops_v07.events e on e.id = sr.event_id
           where sr.guild_id = guildops_v07.guild_uuid(${guildId}) and sr.status in ('draft', 'approved')
@@ -507,6 +564,8 @@ export function createPostgresStore() {
           runId: String(run.id),
           status: run.status,
           method: run.method,
+          // 043: which method and ratio version made this draft (lib/ratio/reward.js runBasisLabel).
+          basis: basisOfRun(run),
           remainder: Number(run.remainder_minor) || 0,
           lines: lines.map((row) => ({
             characterId: row.character_id ? String(row.character_id) : null,
@@ -516,6 +575,22 @@ export function createPostgresStore() {
           label: "계산됨 · 승인 전",
         };
       });
+    },
+    // 043: which method and ratio version made each run (members: posted runs only).
+    async runBases({ guildId, userId, runIds }) {
+      const ids = (runIds || []).map(String).filter(Boolean);
+      if (!userId || !ids.length) return [];
+      try {
+        return await asUser(userId, async (tx) => {
+          const rows = await tx`select guildops_v07.settlement_run_basis(${guildId}, ${userId}::uuid, ${ids}::uuid[]) as r`;
+          const raw = rows[0]?.r;
+          return (typeof raw === "string" ? JSON.parse(raw) : raw) || [];
+        });
+      } catch (err) {
+        // A database without 043 yet: the screens fall back to the method names (엔빵, 시트 공식…), never a raw id.
+        if (err?.cause?.code === "42883") return [];
+        throw err;
+      }
     },
     async rejectDraft({ guildId, actorId, runId, reason }) {
       return asUser(actorId, async (tx) => {
@@ -554,6 +629,8 @@ export function createPostgresStore() {
       // 040: a reward with no one checked yet keeps its terms on the event; the first roster save makes the draft.
       const pending = rewardWithoutRoster({ participants, onlyRoster, splitMethod, saleMinor });
       return asUser(actorId, async (tx) => {
+        // 043: 참여·전투력 비율 exists only while approved weights exist; checked before anything is written.
+        if (splitMethod === RATIO_METHOD && !onlyRoster && !(await approvedWeightsTx(tx, { guildId, actorId }))) throw notTemplateWeights();
         // reward_terms (040) is written only when a reward waits, so every other record also works on a database
         // that does not have 040 yet.
         const eventRows = pending.terms
@@ -650,6 +727,11 @@ export function createPostgresStore() {
             ) as id
           `;
           return { ok: true, eventId: String(eventId), loot: recordedLoot, runId: String(made[0].id) };
+        }
+        if (ids.length && !onlyRoster && splitMethod === RATIO_METHOD) {
+          const made = await createRatioDraftTx(tx, { eventId, budget: saleMinor, actorId });
+          if (made.status !== "ok") return { ok: true, eventId: String(eventId), loot: recordedLoot, ratioUnresolved: made };
+          return { ok: true, eventId: String(eventId), loot: recordedLoot, runId: made.runId, ratioVersion: made.ratioVersion };
         }
         if (ids.length && !onlyRoster) {
           const method = splitMethod || "equal_split";

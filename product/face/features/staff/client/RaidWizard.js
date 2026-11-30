@@ -42,6 +42,7 @@ export function RaidWizard({
   period,
   people,
   splitMethod,
+  methods,
   grades,
   categories,
   readDisabled,
@@ -429,7 +430,12 @@ export function RaidWizard({
               )}
             </div>
             <details className="raid-wizard-split">
-              <summary>분배 방식 바꾸기</summary>
+              <summary>
+                분배 방식 바꾸기{" "}
+                <span className="ui-fold-meta" id="raid-split-current">
+                  {((methods || SPLIT_METHODS).find((item) => item.id === (state.splitMethod || "equal_split")) || {}).label || ""}
+                </span>
+              </summary>
               <label>
                 분배 방식
                 <select
@@ -437,13 +443,18 @@ export function RaidWizard({
                   value={state.splitMethod || "equal_split"}
                   onChange={(event) => setState((current) => ({ ...current, splitMethod: event.target.value }))}
                 >
-                  {SPLIT_METHODS.map((item) => (
+                  {(methods || SPLIT_METHODS).map((item) => (
                     <option key={item.id} value={item.id}>
                       {item.label}
                     </option>
                   ))}
                 </select>
               </label>
+              {state.splitMethod === "ratio_weights" ? (
+                <p className="sub" id="ratio-weights-note">
+                  승인된 비율로 이 보상의 새 초안을 나눠요. 전투력 기록이 없는 참석자가 있으면 0으로 치지 않고 초안을 만들지 않아요.
+                </p>
+              ) : null}
               <label>
                 비율
                 <input

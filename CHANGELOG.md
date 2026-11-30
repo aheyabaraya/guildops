@@ -1,5 +1,13 @@
 # GuildOps changelog
 
+## 2026-11-30 — G3: 승인된 참여·전투력 비율이 보상 초안을 나눈다 (브랜치 claude/ratio-in-drafts-e22e99, Haiku 시험 4차 5번)
+
+- 원인: 비율 화면은 승인된 참여 60% / 전투력 40%를 "지금 적용 중"이라고 했지만, 보상 경로는 그 판을 읽지 않았다. 041 승인은 `guild_policies.split_method = sheet_formula`만 남겼고 그 방식은 엔진(036)으로 가서 기본 방식 길드에는 초안이 없었으며, `split_template_weights`는 아무도 부르지 않았다. 정산 내역 근거는 `equal_split` 같은 내부 이름이었다. 041의 그 함수는 시트 점수 식이라 사람 수가 늘수록 전투력 몫이 줄었다(미리 보기의 "참여 600 / 전투력 400"과 다른 뜻).
+- SQL `043_ratio_in_reward_drafts.sql`(원격 미적용, 040·041 다음): `split_weighted_pools`(참여 w1%는 똑같이, 전투력 w2%는 마지막 전투력에 비례, 내림, 잔여는 따로), `create_ratio_draft`(승인된 기본 방식 참여·전투력 비율 판만, 총무만, 판 번호·비율을 `settlement_runs.params`에, 잔여는 길드 줄, 전투력 없거나 0인 참석자가 있으면 초안 없이 `reward_terms` `ratio_weights`와 이름 목록), `reward_terms` 검사에 `ratio_weights` 추가, `split_template_weights`를 같은 식으로, `settlement_run_basis`(방식·판 이름, 구성원은 반영된 줄만).
+- 면: 보상 등록 방식 목록에 「참여·전투력 비율 (참여 60 / 전투력 40, 비율 버전 1)」(승인된 판이 있을 때만, 기본값), `recordAttendance`·명단 저장이 그 방식을 `create_ratio_draft`로(두 스토어 같은 규칙, fixture 거울 `splitWeightedPools`), 승인된 판 없이 고르면 `not_template_weights`로 아무것도 쓰지 않음, 전투력 없음 안내(`ratio-missing-power`·`roster-ratio-missing-power`). 정산 내역 근거·정산 상세의 분배 방식·반영 대기 승인 근거·계산 결과가 방식과 판 이름을 보인다. 비율 화면 문구는 "「참여·전투력 비율」로 만드는 새 초안에 적용돼요…이미 만든 초안, 반영된 분배는 바뀌지 않아요"로 범위를 적는다.
+- 규칙은 제안이다(`wiki/findings.md` 2026-11-30 G3). 계약 JSON·`VERSION`은 그대로다.
+- 시험: 면 `lib/ratio-reward-flow.test.mjs` 5, `lib/ratio/reward.test.mjs` 5(fixture·순수), `lib/data/ratio-reward.live.test.mjs` 4(로컬 Postgres, 출시 진입점), `product.service.test_v07_ratio_reward_remote` 7(SQL), F3의 `split_template_weights` 기대값을 새 식으로(손 계산 263/293/443). 면 `npm test` 395 중 381 통과·0 실패·14 건너뜀(실사 시험), 면 서버 `test_face_ratio`·`test_face_participation`·`test_face_bank` 통과, `npm run build` 통과. 로컬 버리는 Postgres(001–043)에서 SQL 시험 16(043·041·040) 통과, 깨뜨린 043 네 가지(비율 무시, 잔여를 구성원에게, 판 번호 없음, 전투력 없음을 0으로)는 모두 실패함을 확인. 브라우저(로컬 Postgres, `next start`) 1440·375px: 총무 보상 → 266/333/400 "비율 버전 1", 승인자 반영 대기, 구성원 정산 내역·상세, 비율 화면 문구, 전투력 없음 안내.
+
 ## 2026-11-30 — 작업 서버 로그: 어느 서버가 돌렸는지와 깨우기·일꾼 오류 (F4 후속, 브랜치 claude/joblog-every-run)
 
 - 감독 세션의 원격 시험(`guildops-remote-run` → `ax-guildops`)에서 확정된 작업의 줄이 로컬 `job.log`에 없었다(`server_start`·`wake`뿐). 깨우기 안에서 돈 작업과 일꾼 스레드가 가져간 작업 모두 줄을 쓴다는 것을 출시 진입점(`POST /jobs/wake`, `Worker`)으로 시험했다. 그 작업은 로컬 실행 폴더도 없어 로컬 서버가 돌리지 않았다. 같은 대기열을 보는 배포된 Modal 작업 서버(이 로그가 없는 옛 코드)가 먼저 가져간 것으로 보인다(확인 방법: 그 작업 줄 `summary`에 `guide`·노드별 `model_calls`가 없으면 옛 코드).

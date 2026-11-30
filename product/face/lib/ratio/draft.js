@@ -17,7 +17,7 @@ export const TEMPLATE_METHOD_LABEL = {
 export const TEMPLATE_METHOD_NOTE = {
   equal_split: "참여한 사람 수로 똑같이 나눠요. 조정할 비율이 없어요.",
   combat_power: "참여한 사람의 마지막 전투력 기록에 비례해 나눠요. 조정할 비율이 없어요.",
-  sheet_formula: "참여 몫과 전투력 몫을 아래 비율로 섞어요. 두 비율의 합은 100%예요. 보상 등록에서 이 방식으로 바로 계산하는 연결은 다음 작업이에요.",
+  sheet_formula: "참여 몫과 전투력 몫을 아래 비율로 섞어요. 두 비율의 합은 100%예요. 승인되면 보상 등록에서 「참여·전투력 비율」로 만드는 새 초안에 적용돼요.",
 };
 const TEMPLATE_ROWS = [
   { key: "w1", role: "participation", label: "참여 비율", param: "w_participation" },
