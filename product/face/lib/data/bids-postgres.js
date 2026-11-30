@@ -213,8 +213,9 @@ export function bidsPostgresMethods(asUser) {
           `;
           if (existing[0]) return { ok: true, id: String(existing[0].id), duplicate: true };
         }
+        // 045: the same item, kind and qty from the same operator within 60 seconds returns the auction already open.
         const rows = await tx`
-          select guildops_v07.open_auction(
+          select guildops_v07.open_auction_once(
             guildops_v07.guild_uuid(${guildId}),
             ${event}::uuid,
             ${lootId || null}::bigint,
@@ -223,9 +224,10 @@ export function bidsPostgresMethods(asUser) {
             ${Number(qty) || 1}::int,
             ${Number(startMinor) || 0}::bigint,
             ${actorId || null}::uuid
-          ) as id
+          ) as r
         `;
-        return { ok: true, id: String(rows[0].id) };
+        const out = typeof rows[0].r === "string" ? JSON.parse(rows[0].r) : rows[0].r;
+        return { ok: true, id: String(out.id), duplicate: Boolean(out.duplicate) };
       });
     },
     async placeBid({ auctionId, characterId, min, max, actorId }) {

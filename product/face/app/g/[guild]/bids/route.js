@@ -50,6 +50,6 @@ export async function POST(request, context) {
     role: access.role,
     area: "bid",
     period,
-    notice: "ok",
+    notice: action === "withdraw" ? "bid-withdrawn" : "bid-placed",
   });
 }

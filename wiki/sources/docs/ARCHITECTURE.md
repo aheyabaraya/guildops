@@ -244,6 +244,10 @@ flowchart LR
 
 `IntakeScreen`은 기존 preview, 미배치 수, 요청 중 상태에 따라 업로드·배치·확정 화면을 그린다. 영역 버튼은 기존 intake 배치 요청을 쓴다.
 
+### 쓰기 한 번 (G2)
+
+브라우저: 제출 → `lib/submit-lock.js`(문서에 한 번, `RefusalGuard`) → 폼 잠금 → `fetch` POST(`data-refusal-form`) 또는 브라우저 POST → 라우트. 라우트: 경매 열기 → `guildops_v07.open_auction_once` → (60초 안 같은 열린 경매면 그것, 아니면) `open_auction`. 출금 요청 → `request_withdrawal_once` → `request_withdrawal`. 보상 적기 → `claim_reward_record(폼 키)` → `recordAttendance` → 실패면 `release_reward_record`. 감싼 함수는 `write_guards`(RLS, 앱 권한 없음)에 남기고 길드·사람·작업마다 트랜잭션 잠금을 잡는다(SQL 045).
+
 ## 2차 시트 그대로 (F0)
 
 워크북 → `product.service.sheet_inventory`(표준 라이브러리 zip·XML, 값 없음) → `var/sheet-inventory.json` → `check_node_output.py --artifact sheet_inventory`. 이 산출물이 `evidence` 노드의 work_unit `sheet_inventory`다. 다음 F1 검사기(`findings`, work_unit `sheet_fidelity_check`)는 워크북 → `product.service.sheet_fidelity`(엔진 `product/service/formula/`) → `var/sheet-fidelity.json` → `check_node_output.py --artifact fidelity_report`다. 계산 엔진은 저장소 안 자체 구현(D78)이고, 서비스 계산은 같은 엔진이 쓸 때 다시 계산하고 결과를 DB에 저장한다(D80): 워크북 → `product.service.calc_runtime load`(정의·수식·입력·결과 저장) → 입력 변경 `set`(의존 수식만 재계산) → `verify`(사슬 검사). 화면은 저장된 결과를 읽는다. `classify_frame.placement`는 `name_contains`로 이름 일부만 맞아도 자리를 정한다. 제우스 작업시트는 검토다. 추적 파일의 탭 이름에는 개인 이름 접두가 없다.

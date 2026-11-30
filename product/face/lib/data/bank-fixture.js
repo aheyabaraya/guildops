@@ -2,6 +2,9 @@
 // Same rules and error codes as product/db/v07/025_personal_bank.sql. Balances are ledger
 // sums only; a processed withdrawal is one negative `withdrawal` ledger row.
 
+import { withdrawalKey } from "../write-once.js";
+import { recentGuard, rememberGuard } from "./once-fixture.js";
+
 const BALANCE_KINDS = new Set(["credit", "adjustment", "withdrawal", "opening"]);
 
 function fail(code) {
@@ -329,6 +332,11 @@ export function bankFixtureMethods(state, bump) {
       if (receive !== characterId && !linked(state, guildId, characterId, receive)) fail("receive_not_linked");
       const amount = positiveInt(amountMinor);
       if (!amount) fail("amount_invalid");
+      // SQL 045 request_withdrawal_once: the same amount to the same character within 60 seconds.
+      const onceKey = withdrawalKey({ characterId, receiveCharacterId: receive, amountMinor: amount });
+      const repeat = recentGuard(state, { guildId, actorId, action: "withdrawal_request", key: onceKey });
+      const live = repeat && state.withdrawals.find((w) => w.id === repeat.target && w.status === "requested");
+      if (live) return { ok: true, id: live.id, duplicate: true };
       if (amount > personalBalance(state, guildId, characterId) - openRequested(state, guildId, characterId)) {
         fail("insufficient_balance");
       }
@@ -348,6 +356,7 @@ export function bankFixtureMethods(state, bump) {
         confirmedAt: null,
       };
       state.withdrawals.push(row);
+      rememberGuard(state, { guildId, actorId, action: "withdrawal_request", key: onceKey, target: row.id });
       touch();
       return { ok: true, id: row.id };
     },

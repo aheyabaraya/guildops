@@ -90,7 +90,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (492개 이름)
+## 테스트 목록 (513개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -251,7 +251,7 @@
 
 </details>
 
-<details><summary><code>product/service/test_next_face.py</code> · 67</summary>
+<details><summary><code>product/service/test_next_face.py</code> · 71</summary>
 
 - test_static_url_digits_are_ignored_and_payload_digits_remain
 - test_entry_lists_roles_without_amounts
@@ -320,6 +320,10 @@
 - test_admin_usage_totals_match_fixture_rows
 - test_admin_usage_html_has_no_prompt_image_result
 - test_admin_usage_css_has_mobile_fold
+- test_double_post_opens_one_auction
+- test_double_post_makes_one_withdrawal_request
+- test_reward_form_key_writes_once
+- test_post_forms_are_locked_by_the_shared_guard
 
 </details>
 
@@ -575,6 +579,24 @@
 
 - face_read state maps to the approve view: pending is a draft, calculated is approved
 - the Postgres store supplies the staff roster and the latest split; members get neither
+
+</details>
+
+<details><summary><code>product/face/lib/data/write-once.live.test.mjs</code> · 3</summary>
+
+- two presses at once open one auction, and a new item opens a second
+- two withdrawal presses at once make one request; after cancelling, a new one
+- a reward form key claims once, even when both presses arrive together
+
+</details>
+
+<details><summary><code>product/face/lib/data/write-once.test.mjs</code> · 5</summary>
+
+- a double open of the same item, kind and qty makes one auction
+- a different qty, kind or item is a new auction
+- the repeat guard only matches an auction that is still open
+- a double withdrawal request makes one request
+- a reward form key is claimed once; a release lets the same press go again
 
 </details>
 
@@ -930,6 +952,20 @@
 
 - screenshot drop keeps native multipart post and immediate submit
 - raid and power keep layout titles and native drop forms
+
+</details>
+
+<details><summary><code>product/face/lib/submit-lock.test.mjs</code> · 9</summary>
+
+- a guarded press locks the button at once and a second press sends nothing
+- a refusal unlocks the form, restores the label and shows the reason
+- a lost connection unlocks the form and says the input was kept
+- the pressed button's name and value are read before the buttons are disabled
+- a plain form submits natively: locked at once, disabled a tick later, second press dropped
+- a submit another client handler already took is left alone
+- non-POST forms are not touched
+- unlockAll lifts every pending form (page restored from the back/forward cache)
+- the guild page's guard mounts this handler on every submit
 
 </details>
 

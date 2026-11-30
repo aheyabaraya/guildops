@@ -59,6 +59,7 @@ APPLY_FILES = (
     V07_DIR / "041_ratio_draft_any_guild.sql",
     V07_DIR / "042_auction_close_reasons.sql",
     V07_DIR / "044_job_runner.sql",
+    V07_DIR / "045_write_once.sql",
 )
 
 

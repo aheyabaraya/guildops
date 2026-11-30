@@ -14,7 +14,8 @@ function fakeStore({ events = [{ id: EVENT }] } = {}) {
     const text = strings.join("?").replace(/\s+/g, " ");
     calls.push({ text, values });
     if (text.includes("from guildops_v07.events")) return events;
-    if (text.includes("open_auction")) return [{ id: "auction-1" }];
+    // 045: the manual open goes through open_auction_once, which says whether it was a repeat.
+    if (text.includes("open_auction_once")) return [{ r: { id: "auction-1", duplicate: false } }];
     return [];
   };
   const methods = bidsPostgresMethods(async (_userId, fn) => fn(tx));
@@ -26,8 +27,8 @@ const base = { guildId: "g-zeus", lootId: "", item: "synthetic-blade", category:
 test("manual open with the fixture's made-up event id uses the guild's latest event, not the uuid cast of it", async () => {
   const { methods, calls } = fakeStore();
   const out = await methods.openAuction({ ...base, eventId: "e-open" });
-  assert.deepEqual(out, { ok: true, id: "auction-1" });
-  const open = calls.find((call) => call.text.includes("open_auction"));
+  assert.deepEqual(out, { ok: true, id: "auction-1", duplicate: false });
+  const open = calls.find((call) => call.text.includes("open_auction_once"));
   assert.ok(open.values.includes(EVENT));
   assert.ok(!calls.some((call) => call.values.includes("e-open")));
 });

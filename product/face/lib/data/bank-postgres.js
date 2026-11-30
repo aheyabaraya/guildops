@@ -22,13 +22,15 @@ export function bankPostgresMethods(asUser) {
     },
     async requestWithdrawal({ guildId, actorId, characterId, receiveCharacterId, amountMinor }) {
       return asUser(actorId, async (tx) => {
+        // 045: the same amount to the same character within 60 seconds returns the request that is still open.
         const rows = await tx`
-          select guildops_v07.request_withdrawal(
+          select guildops_v07.request_withdrawal_once(
             ${guildId}, ${actorId}::uuid, ${characterId}::uuid,
             ${receiveCharacterId || characterId}::uuid, ${String(amountMinor ?? "")}::bigint
-          ) as id
+          ) as r
         `;
-        return { ok: true, id: Number(rows[0].id) };
+        const out = jsonOf(rows[0].r);
+        return { ok: true, id: Number(out.id), duplicate: Boolean(out.duplicate) };
       });
     },
     async cancelWithdrawal({ guildId, actorId, id }) {

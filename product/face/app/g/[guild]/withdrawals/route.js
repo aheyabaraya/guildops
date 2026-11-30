@@ -33,7 +33,7 @@ export async function POST(request, context) {
   const back = (notice) => redirectFace(request, guild, { role: access.role, period: fields.period, notice, ...target });
   try {
     if (action === "request") {
-      await store.requestWithdrawal({
+      const made = await store.requestWithdrawal({
         guildId: guild,
         actorId,
         characterId: access.characterId,
@@ -41,7 +41,8 @@ export async function POST(request, context) {
         amountMinor: fields.amount_minor,
       });
       await invalidateGuild(guild);
-      return back("withdraw-requested");
+      // 045: a second press within a minute gets the request already open, not a second one.
+      return back(made?.duplicate ? "withdraw-repeat" : "withdraw-requested");
     }
     if (!/^\d+$/.test(String(fields.item_id || ""))) return badRequestResponse("요청을 골라 주세요.");
     const id = Number(fields.item_id);

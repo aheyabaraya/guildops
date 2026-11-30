@@ -9,6 +9,7 @@ import USAGE_FIXTURE from "./usage-fixture.json" with { type: "json" };
 import { intakeFixtureMethods } from "./intake-fixture.js";
 import { bidsFixtureMethods } from "./bids-fixture.js";
 import { bankFixtureMethods } from "./bank-fixture.js";
+import { onceFixtureMethods } from "./once-fixture.js";
 import { imagesFixtureMethods } from "./images-fixture.js";
 import { callRecordCalc, callRecordRestore, engineBase, readRecordLayout } from "../record/engine-client.js";
 import { buildEngineRecord } from "../record/engine-record.js";
@@ -889,6 +890,7 @@ export function createFixtureStore() {
     ...bankFixtureMethods(state, bump),
     ...imagesFixtureMethods(state),
     ...ratioFixtureMethods(state, bump),
+    ...onceFixtureMethods(state),
   };
   // Dev and capture only: one synthetic read photo the operator can attach to an open auction (a-open).
   if (process.env.GUILDOPS_FACE_SYNTH_PHOTO === "1") {

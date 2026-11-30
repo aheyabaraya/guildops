@@ -25,6 +25,10 @@ export async function POST(request, context) {
   const action = get(form, "action") || "open";
   const period = get(form, "period");
   const actorId = access.session?.userId;
+  // G2: a visible result for every press (the redirect used to say nothing).
+  let notice =
+    { close: "auction-closed", extend: "auction-extended", attach_photo: "auction-photo", cancel: "auction-result-cancelled" }[action] ||
+    "auction-opened";
   try {
     if (action === "close") {
       await access.store.closeAuction({ auctionId: get(form, "auction_id"), actorId });
@@ -48,7 +52,7 @@ export async function POST(request, context) {
         actorId,
       });
     } else {
-      await access.store.openAuction({
+      const opened = await access.store.openAuction({
         guildId: guild,
         eventId: get(form, "event_id"),
         lootId: get(form, "loot_id"),
@@ -58,6 +62,8 @@ export async function POST(request, context) {
         startMinor: get(form, "start_minor"),
         actorId,
       });
+      // 045: the same item, kind and qty within a minute returns the auction already open; say so.
+      if (opened?.duplicate) notice = "auction-repeat";
     }
   } catch (err) {
     const code = err?.code || String(err?.message || "");
@@ -72,6 +78,6 @@ export async function POST(request, context) {
     role: access.role,
     area: "bid",
     period,
-    notice: "ok",
+    notice,
   });
 }
