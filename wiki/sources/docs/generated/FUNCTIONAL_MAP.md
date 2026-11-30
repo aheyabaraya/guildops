@@ -90,7 +90,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (425개 이름)
+## 테스트 목록 (426개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -468,7 +468,7 @@
 
 </details>
 
-<details><summary><code>product/face/lib/data/session.test.mjs</code> · 11</summary>
+<details><summary><code>product/face/lib/data/session.test.mjs</code> · 12</summary>
 
 - raw invite and session tokens are stored only as hashes
 - expired or revoked session is the same as no session
@@ -480,6 +480,7 @@
 - production mode ignores ?admin=1
 - no session on a non-demo guild is 401
 - production cookie options stay secure even with GUILDOPS_FACE_DEV_ROLE=1
+- same-origin CSRF: Origin null from a no-referrer page passes only with Sec-Fetch-Site same-origin
 - same-origin CSRF accepts matching Origin and rejects a different host
 
 </details>
