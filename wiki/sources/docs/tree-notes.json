@@ -6,6 +6,7 @@
     "examples",
     "check",
     ".github",
+    ".claude",
     "wiki",
     "goals"
   ],
@@ -13,7 +14,8 @@
     "product",
     "ax-agent",
     "examples",
-    "wiki"
+    "wiki",
+    ".claude"
   ],
   "notes": {
     "product": "제품 — 사람이 쓰는 서비스(화면·Python 서비스·DB·실행 진입점)",
@@ -80,6 +82,9 @@
     "goals/archive": "끝난 플랜과 목표 원문",
     "goals/plans": "실행 플랜(NN-*, ui-*, v2-*, v3-b*)",
     "goals/reports": "점검 보고서",
-    "goals/streams": "세 갈래 인계 문서(D85)"
+    "goals/streams": "세 갈래 인계 문서(D85)",
+    ".claude": "Claude Code 프로젝트 설정 — 저장소와 같이 버전 관리하는 스킬(세션 작업 폴더 `.claude/worktrees`는 git 밖)",
+    ".claude/skills": "프로젝트 스킬. 세션이 이 저장소에서 반복하는 절차",
+    ".claude/skills/guildops-walkthrough-qa": "끝까지 QA 절차 스킬: Haiku 시험 세션이 합성 길드 g-zeus를 총무·승인자·구성원으로 밟고, 감독 세션이 업로드·수정 세션·병합·원격 SQL·보고서를 맡는다. scripts/(합성 초대·업로드·원격 SQL·병합 보조·스크린샷), assets/(보고서 예시, 합성)"
   }
 }

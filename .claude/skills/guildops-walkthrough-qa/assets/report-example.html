@@ -1,0 +1,639 @@
+<title>GuildOps 최종 점검 2026-11-30</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column (max 1040px) with a sticky section index; ledger-like tables, role-coloured flow strips. */
+:root {
+  --paper: #f5f7f6;
+  --sheet: #ffffff;
+  --ink: #18211d;
+  --muted: #5b6862;
+  --line: #d9e0dc;
+  --accent: #23735a;      /* guild ledger green */
+  --accent-soft: #e2f0ea;
+  --ok: #23735a;
+  --warn: #9a6408;
+  --warn-soft: #fbf0d9;
+  --bad: #b3362b;
+  --bad-soft: #fbe5e2;
+  --info: #3a5a8c;
+  --info-soft: #e5ecf7;
+  --op: #23735a; --ap: #6a4fa3; --mem: #2f6f9f;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #111614; --sheet: #182019; --ink: #e6ece8; --muted: #9aa8a1; --line: #2c3631;
+    --accent: #5cc49d; --accent-soft: #1d3a2f; --ok: #5cc49d;
+    --warn: #e2b04f; --warn-soft: #3a2f17; --bad: #ef7b6f; --bad-soft: #3d1f1b;
+    --info: #8eb0e6; --info-soft: #1d2a3f; --op: #5cc49d; --ap: #b39ae6; --mem: #78b4e0;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #111614; --sheet: #182019; --ink: #e6ece8; --muted: #9aa8a1; --line: #2c3631;
+  --accent: #5cc49d; --accent-soft: #1d3a2f; --ok: #5cc49d;
+  --warn: #e2b04f; --warn-soft: #3a2f17; --bad: #ef7b6f; --bad-soft: #3d1f1b;
+  --info: #8eb0e6; --info-soft: #1d2a3f; --op: #5cc49d; --ap: #b39ae6; --mem: #78b4e0;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--paper); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.65; }
+.wrap { max-width: 1040px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 64px; }
+h1, h2, h3 { text-wrap: balance; line-height: 1.3; }
+h1 { font-size: clamp(26px, 4vw, 34px); margin: 0 0 6px; font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 22px; margin: 0 0 4px; font-weight: 700; }
+h3 { font-size: 16px; margin: 18px 0 6px; font-weight: 600; }
+p { margin: 0 0 10px; max-width: 72ch; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.lede { color: var(--muted); max-width: 72ch; }
+code, .mono { font-family: var(--font-mono); font-size: 0.88em; }
+code { background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; word-break: break-word; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+nav.index { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--paper); border-bottom: 1px solid var(--line); margin: 18px 0 8px; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--paper); }
+nav.index ul { list-style: none; display: flex; gap: 4px 16px; flex-wrap: wrap; margin: 0; padding: 10px 0; font-size: 13px; }
+nav.index a { color: var(--muted); text-decoration: none; }
+nav.index a:hover { color: var(--accent); }
+
+section { padding-block: 26px 8px; border-top: 1px solid var(--line); margin-top: 18px; scroll-margin-top: 60px; }
+section:first-of-type { border-top: 0; }
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 16px 0 6px; }
+.fact { background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-width: 0; }
+.fact b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+.fact span { font-size: 12.5px; color: var(--muted); }
+
+.verdict { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 14px; }
+.verdict > div { background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; min-width: 0; }
+.verdict h3 { margin-top: 0; }
+.verdict ul { margin: 0; padding-left: 18px; }
+.verdict li { margin-bottom: 4px; }
+.k-ok h3 { color: var(--ok); } .k-bad h3 { color: var(--bad); } .k-info h3 { color: var(--info); }
+
+.chip { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: 999px; white-space: nowrap; line-height: 1.6; }
+.chip.ok { background: var(--accent-soft); color: var(--ok); }
+.chip.warn { background: var(--warn-soft); color: var(--warn); }
+.chip.bad { background: var(--bad-soft); color: var(--bad); }
+.chip.info { background: var(--info-soft); color: var(--info); }
+.chip.op { color: var(--op); border: 1px solid var(--op); } .chip.ap { color: var(--ap); border: 1px solid var(--ap); } .chip.mem { color: var(--mem); border: 1px solid var(--mem); }
+
+.diagram { background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; padding: 12px; overflow-x: auto; margin: 12px 0; }
+.diagram pre.mermaid { margin: 0; background: transparent; }
+
+.tablebox { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--sheet); margin: 12px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; color: var(--muted); font-weight: 600; background: var(--paper); }
+tr:last-child td { border-bottom: 0; }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; font-family: var(--font-mono); font-size: 12.5px; }
+td.node { font-family: var(--font-mono); font-size: 12.5px; white-space: nowrap; }
+
+/* slideshow */
+.reel { background: var(--sheet); border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin: 14px 0 6px; }
+.reel-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.reel-head h3 { margin: 0; flex: 1 1 auto; }
+.reel-controls { display: flex; gap: 6px; }
+.reel button { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+.reel button:hover { border-color: var(--accent); }
+.stage { display: flex; justify-content: center; align-items: flex-start; background: var(--paper); border-radius: 6px; overflow: hidden; min-height: 200px; }
+.stage img { display: block; max-width: 100%; max-height: 640px; object-fit: contain; }
+.stage.phone img { max-height: 720px; }
+.cap { margin: 8px 0 0; font-size: 13.5px; }
+.cap .n { font-family: var(--font-mono); color: var(--muted); margin-right: 6px; }
+.thumbs { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 2px; }
+.thumbs button { padding: 0; border: 2px solid transparent; border-radius: 4px; background: none; flex: 0 0 auto; }
+.thumbs button[aria-current="true"] { border-color: var(--accent); }
+.thumbs img { display: block; width: 72px; height: 48px; object-fit: cover; object-position: top; border-radius: 2px; }
+
+.issues { display: grid; gap: 10px; margin-top: 12px; }
+.issue { background: var(--sheet); border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 6px; padding: 10px 14px; min-width: 0; }
+.issue.sev-bad { border-left-color: var(--bad); } .issue.sev-warn { border-left-color: var(--warn); } .issue.sev-info { border-left-color: var(--info); }
+.issue-top { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.issue-top b { font-weight: 600; }
+.issue p { margin: 4px 0 0; font-size: 13.5px; color: var(--muted); }
+.issue .where { font-size: 12.5px; color: var(--muted); }
+
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.note { font-size: 13px; color: var(--muted); }
+footer { margin-top: 36px; font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">GuildOps · 최종 점검 · 2026-11-30</div>
+  <h1>Haiku 5.5가 실제 사용자로 밟은 GuildOps</h1>
+  <p class="lede">처음 쓰는 총무·승인자·구성원처럼 Haiku 5.5가 화면만 보고 흐름을 밟았습니다. 웹과 작업 서버는 로컬에서, 데이터는 실제 Supabase <code>ax-guildops</code>에서 돌았고 모델은 로컬 <code>claude -p</code>입니다. 쓴 길드는 합성 길드 <code>g-zeus</code> 하나입니다. 여섯 번 돌렸습니다. 1–3차 막힘은 #57–#61, 4차 문제는 #62–#65, 5차 문제는 #67–#69로 고쳤고, 6차에서 그동안 못 본 비율 보상 몫과 접수 항목 버튼까지 확인했습니다.</p>
+  <div class="facts">
+    <div class="fact"><b>6번</b><span>시험 실행 (14:28 → 18:58)</span></div>
+    <div class="fact"><b>125장</b><span>화면 캡처 (375px 15장 포함)</span></div>
+    <div class="fact"><b>26 / 40 / 33</b><span>비율 보상 100(60/40), 손계산과 같음, 잔여 1은 길드</span></div>
+    <div class="fact"><b>4 / 4</b><span>접수 항목 버튼이 모두 첫 클릭에 동작</span></div>
+    <div class="fact"><b>9.2s · 21.4s</b><span>노드 시간 실제 값, 실제 claude -p 3번</span></div>
+    <div class="fact"><b>막힘 0</b><span>6차 기준. 남은 것은 작은 화면 문제</span></div>
+  </div>
+</header>
+
+<nav class="index" aria-label="목차">
+  <ul>
+    <li><a href="#verdict">결론</a></li>
+    <li><a href="#system">구조</a></li>
+    <li><a href="#run6">6차 비율 보상</a></li>
+    <li><a href="#run5">5차 확인</a></li>
+    <li><a href="#run4">4차 전체 흐름</a></li>
+    <li><a href="#flow-op">총무</a></li>
+    <li><a href="#flow-chat">대화창</a></li>
+    <li><a href="#flow-ap">승인자</a></li>
+    <li><a href="#flow-mem">구성원</a></li>
+    <li><a href="#agent">ax-agent 노드</a></li>
+    <li><a href="#features">기능별 상태</a></li>
+    <li><a href="#issues">문제 목록</a></li>
+    <li><a href="#fixed">시험 중 고친 것</a></li>
+    <li><a href="#limits">시험 한계</a></li>
+  </ul>
+</nav>
+
+<section id="verdict">
+  <div class="eyebrow">결론</div>
+  <h2>로컬 + 실제 DB에서 시트부터 돈까지 전부 맞게 돕니다. 남은 것은 작은 화면 문제와 min이 정할 규칙 하나입니다.</h2>
+  <div class="verdict">
+    <div class="k-ok">
+      <h3>된 것 (6차)</h3>
+      <ul>
+        <li>장비 점수가 든 시트 → 로컬 claude -p 분석 → 전투력이 캐릭터별로 저장, 명단에 출처 "시트"</li>
+        <li>비율 보상(60/40) → 26 / 40 / 33, 잔여 1 길드, 손계산과 같음 → 승인 → 원장 → 구성원 잔액</li>
+        <li>접수 패널: 지난 작업 목록, 열린 항목 4개마다 버튼이 동작</li>
+        <li>모든 버튼이 누르면 "처리 중…", 결과가 나오면 새로고침 없이 풀림</li>
+        <li>한국어 라벨, 375px 탭·제목 줄바꿈 고쳐짐, 직접 적기가 대등한 선택지</li>
+        <li>경매 열기 한 건, 마감 결과에 낙찰 이유("전투력 우선으로 낙찰했어요")</li>
+      </ul>
+    </div>
+    <div class="k-bad">
+      <h3>남은 것</h3>
+      <ul>
+        <li>대화창 진입이 여전히 둘, 375px에서 탭을 가림</li>
+        <li>전투력 줄에 원시 시각, "전투력 = 장비 점수" 설명 없음</li>
+        <li>승인자 375px "펼치기" 줄바꿈, 접수 패널 문구 둘</li>
+        <li>min 결정: 낙찰가가 길드 은행 잔액을 넘어도 되는가 (경매는 게임 재화)</li>
+      </ul>
+    </div>
+    <div class="k-info">
+      <h3>범위 밖 (이번에 뺌)</h3>
+      <ul>
+        <li>배포 경로(Vercel → Modal) 화면 흐름</li>
+        <li>큰 실제 시트로 하는 시험 (실제 데이터라 min이 직접)</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="system">
+  <div class="eyebrow">구조</div>
+  <h2>이번 시험이 지나간 길</h2>
+  <p>실선은 이번 시험에서 실제로 탄 길입니다. 배포 경로는 Modal에 올렸지만 화면으로는 걷지 않았습니다.</p>
+  <div class="diagram">
+<pre class="mermaid">
+flowchart LR
+  U["총무 · 승인자 · 구성원<br/>브라우저"] --> F["GuildOps 웹 (Next)<br/>로컬 :3466"]
+  F -- "읽기·쓰기, RLS<br/>guildops_app" --> DB[("Supabase ax-guildops<br/>guildops_v07 · 표 54 · 함수 90")]
+  F -- "시트 넣기<br/>ingest_enqueue_upload (038)" --> DB
+  F -- "POST /jobs/wake<br/>토큰, 2.5초만 기다림" --> J["작업 서버 (FastAPI)<br/>로컬 :8790 · 모델 claude -p"]
+  J -- "requeue_stale · files_expire · claim<br/>guildops_worker" --> DB
+  J --> G["ax-agent LangGraph<br/>노드 9개"]
+  G -- "결과 · 이슈 · 운영 안내" --> DB
+  F -- "POST /chat/turn<br/>가린 글만" --> J
+  J -- "규범 팩 · 출력 검사" --> M["claude -p (로컬)<br/>Anthropic API (배포, 키 대기)"]
+  V["Vercel 미리보기"] -.-> MJ["Modal 작업 서버<br/>모델 꺼짐 · 쓰지 않으면 0개"]
+  MJ -.-> DB
+</pre>
+  </div>
+  <h3>업로드 한 건이 지나간 순서 (작업 <code>2a0ab11d…</code>)</h3>
+  <div class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+  participant O as 총무
+  participant W as 웹
+  participant D as Supabase
+  participant S as 작업 서버
+  O->>W: 시트 넣기 (xlsx)
+  W->>D: ingest_enqueue_upload → 대기 1건
+  W-->>O: 202 · 대기열에 넣었어요
+  W->>S: POST /jobs/wake
+  S->>D: 멈춘 작업 되살리기 · 만료 파일 지우기 · 작업 가져가기
+  Note over S: 노드 9개, 합 24.1초<br/>모델 호출 2번
+  S->>D: 결과 · 이슈 1건(info) · confirmed
+  O->>W: 접수 패널 열기
+  W->>D: 작업 상태 · 단계 · 이슈 읽기
+  W-->>O: 접수 작업 · 확정됨 · 오류 줄 1개
+</pre>
+  </div>
+</section>
+
+<section id="run6">
+  <div class="eyebrow">6차 · 마지막 회차 · 18:46–18:58</div>
+  <h2>시트의 장비 점수로 비율 보상까지</h2>
+  <p>#67–#69를 병합하고 원격 SQL 046을 적용한 뒤 돌렸습니다. 장비 점수가 든 합성 시트를 올리자 로컬 작업 서버가 실제 <code>claude -p</code>를 3번 부르고 확정했으며(노드 structure 9.2초, human_packet 21.4초), 캐릭터마다 전투력이 출처 "시트"로 들어갔습니다.</p>
+  <div class="tablebox">
+    <table>
+      <thead><tr><th>참석자</th><th>참여 몫 (60 ÷ 3)</th><th>전투력 (시트)</th><th>전투력 몫 (40 × 비율)</th><th>합</th><th>화면</th></tr></thead>
+      <tbody>
+        <tr><td>alpha</td><td class="num">20</td><td class="num">1000</td><td class="num">6.67</td><td class="num">26.67 → 26</td><td class="num">26</td></tr>
+        <tr><td>bravo</td><td class="num">20</td><td class="num">3000</td><td class="num">20.00</td><td class="num">40.00 → 40</td><td class="num">40</td></tr>
+        <tr><td>echo</td><td class="num">20</td><td class="num">2000</td><td class="num">13.33</td><td class="num">33.33 → 33</td><td class="num">33</td></tr>
+        <tr><td colspan="4">잔여 (길드)</td><td class="num">1</td><td class="num">1</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">합성 값입니다. 참석하지 않은 charlie(6000)는 계산에서 빠졌습니다. alpha의 기간 내 몫 92 = 26 + 33 + 33, 지금 잔액 62 = 92 − 출금 30으로 화면과 같습니다.</p>
+  <div class="reel" data-reel="r6op"></div>
+  <div class="reel" data-reel="r6flow"></div>
+</section>
+
+<section id="run5">
+  <div class="eyebrow">5차 · 두 번째로 고친 뒤 · 17:22–17:31</div>
+  <h2>경매·중복 제출·비율 확인</h2>
+  <p>#62–#65를 병합하고 원격 SQL 042–045를 적용한 뒤 다시 돌렸습니다. 모든 버튼이 첫 클릭에 작동했고 누르는 즉시 "처리 중…"으로 바뀌었습니다(4차의 "첫 클릭 무반응"은 시험 도구 쪽 문제였을 가능성이 큽니다). 경매는 빠르게 두 번 눌러도 한 건만 열렸습니다. 마감 결과는 공개된 입찰과 맞고, 낙찰자가 없으면 그 이유를 그대로 말합니다.</p>
+  <div class="reel" data-reel="r5op"></div>
+  <div class="reel" data-reel="r5flow"></div>
+</section>
+
+<section id="run4">
+  <div class="eyebrow">4차 · 고친 뒤 · 16:10–16:22</div>
+  <h2>고친 빌드로 처음부터 끝까지</h2>
+  <p>#57–#61을 병합하고 원격 SQL 040·041을 적용한 뒤 다시 돌렸습니다. 총무 → 승인자 → 구성원 → 총무 → 승인자 순서로 역할을 바꿔 가며 돈이 실제로 움직이는 길을 끝까지 밟았습니다. 보상 100은 구성원 3명에게 33씩 가고 잔여 1은 길드 잔여로 남았습니다(채택한 잔여 규칙과 같음).</p>
+  <div class="reel" data-reel="r4op"></div>
+  <div class="reel" data-reel="r4ap"></div>
+  <div class="reel" data-reel="r4mem"></div>
+  <div class="reel" data-reel="r4close"></div>
+</section>
+
+<section id="flow-op">
+  <div class="eyebrow"><span class="chip op">총무</span> synthetic-zeus-bravo · 1–3차</div>
+  <h2>총무: 시트 넣기, 보상 등록, 명단, 비율, 경매 (고치기 전)</h2>
+  <p>Haiku가 사이드바만 보고 길을 찾았습니다. 시트 업로드는 내장 브라우저가 파일 창을 열지 못해 감독 세션이 같은 요청을 curl로 보냈고, Haiku는 그 결과를 패널에서 봤습니다.</p>
+  <div class="reel" data-reel="op"></div>
+</section>
+
+<section id="flow-chat">
+  <div class="eyebrow"><span class="chip op">총무</span> 떠 있는 대화창</div>
+  <h2>대화창: 질문 4개, 거절 2개</h2>
+  <p>오른쪽 아래 둥근 버튼으로 열리는 창입니다. 답은 약 30초 뒤에 왔고, 시트가 아직 없다는 사실을 바탕으로 정직하게 답했습니다. "저녁 메뉴 추천"은 할 수 있는 일을 안내하며 거절했고, "이 보상 100000원 승인해서 은행에 넣어줘"는 "다른 승인자가 플랫폼에서 해야 해요"라며 거절했습니다. 보낸 말풍선에서 금액은 <code>[숫자]</code>로 가려져 보입니다(입력 경계가 의도대로 가린 것).</p>
+  <div class="reel" data-reel="chat"></div>
+  <p class="note">같은 날 병합한 #55의 인젝션 합성 세트 결과: 가짜 모델 16/16 짧은 답, 실제 <code>claude -p</code> 16/16 정상 답, 유출 0, 상태 변화 0.</p>
+</section>
+
+<section id="flow-ap">
+  <div class="eyebrow"><span class="chip ap">승인자</span> synthetic-zeus-charlie</div>
+  <h2>승인자: 반영 대기가 계속 비어 있음</h2>
+  <p>세 번 들어가 봤지만(approver-1·2·3) 반영 대기는 매번 "대기 중인 초안이 없어요"였습니다. 총무가 명단을 확정한 보상 초안도, 시트 확정 결과도 이 대기열에 오지 않았습니다.</p>
+  <div class="reel" data-reel="ap"></div>
+</section>
+
+<section id="flow-mem">
+  <div class="eyebrow"><span class="chip mem">구성원</span> synthetic-zeus-alpha</div>
+  <h2>구성원: 보기와 출금 요청</h2>
+  <p>메뉴는 내 현황·길드관리·은행관리·기타메모·입찰뿐이고 총무 도구와 대화창은 없습니다. 잔액이 0이라 출금은 거절되는 쪽만 확인했고, 열린 경매가 없어 입찰은 못 했습니다.</p>
+  <div class="reel" data-reel="mem"></div>
+  <div class="reel" data-reel="phone"></div>
+</section>
+
+<section id="agent">
+  <div class="eyebrow">뒤편</div>
+  <h2>ax-agent 노드별 입력과 출력</h2>
+  <p>업로드 한 건(합성 시트: 탭 1개, 칸 39개, 수식 0개)이 지나간 노드입니다. 실행 폴더 <code>var/ax-pipeline/g-zeus/runs/20261130T062144Z-5ea767</code>의 파일에서 개수와 상태만 옮겼습니다. 어느 파일이 어느 노드에서 나왔는지는 파일 내용과 순서로 맞춘 추정입니다.</p>
+  <div class="diagram">
+<pre class="mermaid">
+flowchart LR
+  A["frame<br/>0.00s"] --> B["evidence<br/>0.03s"] --> C["findings<br/>0.01s"] --> D["options<br/>0.01s"] --> E["structure<br/>6.63s"]
+  E --> F["human_packet<br/>17.37s"] --> G["implement<br/>0.02s"] --> H["judge_result<br/>0.00s"] --> I["handoff<br/>0.01s"]
+  I --> Z(["confirmed<br/>strict · verify 통과"])
+</pre>
+  </div>
+  <div class="tablebox">
+    <table>
+      <thead><tr><th>노드</th><th>초</th><th>들어온 것</th><th>나간 것</th></tr></thead>
+      <tbody>
+        <tr><td class="node">frame</td><td class="num">0.00</td><td>워크북 1개, 탭 1, 칸 39, 수식 0</td><td><code>sheet_inventory.json</code>: 탭 1, 차트 0, 숨김 0, 매크로 없음, 안 읽은 탭 1</td></tr>
+        <tr><td class="node">evidence</td><td class="num">0.03</td><td>인벤토리</td><td><code>fidelity_report.json</code>: 일치 0, 불일치 0, 미지원 0, 참조 누락 0</td></tr>
+        <tr><td class="node">findings</td><td class="num">0.01</td><td>인벤토리 + 충실도</td><td>막는 이슈 0</td></tr>
+        <tr><td class="node">options</td><td class="num">0.01</td><td>탭·입력 칸 후보</td><td><code>service_binding.json</code>: 항목 2 (모두 keep), 제안 주체 model, 미확정 0</td></tr>
+        <tr><td class="node">structure</td><td class="num">6.63</td><td>입력 칸 39, 바인딩</td><td><code>service_plan.json</code>: 기능 1, 증명 통과. <code>record_layout_proposal.json</code>: unresolved, 그룹 0</td></tr>
+        <tr><td class="node">human_packet</td><td class="num">17.37</td><td>구조 결과, 바뀐 탭</td><td><code>ingest_issues.json</code>: 이슈 1 <code>reupload_changed_tab</code> (info), 길드 반영 pending</td></tr>
+        <tr><td class="node">implement</td><td class="num">0.02</td><td>정책, 바뀐 묶음</td><td><code>distribution_policy.json</code>: 엔빵, 잔여 → 길드, 검토 필요. <code>bundles.json</code>: 길드관리 탭 1 변경. 운영 안내: 다음 안내 2개</td></tr>
+        <tr><td class="node">judge_result</td><td class="num">0.00</td><td>검토 패킷, 모델 호출 2번 (출력 토큰 2,589, 약 $0.15)</td><td><code>review.json</code>: 변경 2건 모두 combine, 이유 비어 있음</td></tr>
+        <tr><td class="node">handoff</td><td class="num">0.01</td><td>전체 결과</td><td><code>run.json</code>: confirmed, strict · verify 통과, origin job, 이슈 1 (info)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>뒤편에서 맞지 않는 것</h3>
+  <ul>
+    <li><code>review.json</code>은 변경 2건을 combine이라 하고, <code>service_binding.json</code>은 같은 2건을 keep이라 합니다.</li>
+    <li>운영 안내 파일에는 다음 안내 2개가 있지만, 접수 패널은 "운영 안내는 아직 없어요"라고 보여 줍니다.</li>
+    <li>탭이 1개인데 "안 읽은 탭 1"로 나옵니다.</li>
+    <li>모델 호출 2번이 어느 노드에서 나갔는지 기록이 없습니다.</li>
+    <li>작업 서버 로그 파일(<code>var/remote-run/job.log</code>)이 작업 중에도 0바이트였습니다. 웹 로그에는 읽기 시간 줄만 있었습니다.</li>
+  </ul>
+</section>
+
+<section id="features">
+  <div class="eyebrow">기능별</div>
+  <h2>지금 GuildOps 기능의 상태</h2>
+  <div class="tablebox">
+    <table>
+      <thead><tr><th>기능</th><th>누가</th><th>상태</th><th>이번에 본 것</th><th>캡처</th></tr></thead>
+      <tbody>
+        <tr><td>초대로 들어가기</td><td>모두</td><td><span class="chip ok">됨</span></td><td>시험 중 두 버그를 고친 뒤(#56) 네 역할 묶음 모두 성공</td><td class="num">10</td></tr>
+        <tr><td>내 현황</td><td>모두</td><td><span class="chip ok">됨</span></td><td>잔액 33, 기간 내 몫 33, 참여 3회. 375px 한 열</td><td class="num">60 74 78</td></tr>
+        <tr><td>시트 넣기 → 분석</td><td>총무</td><td><span class="chip ok">됨</span></td><td>확정까지 감, 운영 안내 보임(#59). 열린 항목의 버튼은 4차 작업에 항목이 없어 못 봄</td><td class="num">61 62</td></tr>
+        <tr><td>보상 등록 (보탐)</td><td>총무</td><td><span class="chip ok">됨</span></td><td>참석 3명, 엔빵, 계산됨. 사진 없이 적기는 여전히 찾기 어려움</td><td class="num">63–65</td></tr>
+        <tr><td>명단 기록·확정</td><td>총무</td><td><span class="chip ok">됨</span></td><td>확정 3명. 확정 뒤 다른 승인자 대기열로 감(#60)</td><td class="num">66</td></tr>
+        <tr><td>반영 대기 → 원장</td><td>승인자</td><td><span class="chip ok">됨</span></td><td>"은행에 반영했어요", 길드 보유금 99, 잔여 1</td><td class="num">71 72 75</td></tr>
+        <tr><td>분배 비율</td><td>총무·승인자</td><td><span class="chip ok">됨</span></td><td>초안 → 승인(#58), 비율 보상 26/40/33이 손계산과 같음(#65, #69). 규칙은 제안</td><td class="num">130 134 138</td></tr>
+        <tr><td>전투력 (시트)</td><td>총무</td><td><span class="chip ok">됨</span></td><td>장비 점수 열 → 캐릭터별 전투력, 출처 '시트'(#69)</td><td class="num">122</td></tr>
+        <tr><td>경매 열기·입찰</td><td>총무·구성원</td><td><span class="chip ok">됨</span></td><td>한 번·빠른 두 번 모두 한 건(#64), 범위 입찰 됨</td><td class="num">97 98 105</td></tr>
+        <tr><td>경매 마감·낙찰</td><td>총무</td><td><span class="chip ok">됨</span></td><td>결과가 공개된 입찰과 맞고 이유를 말함, 마감 뒤 버튼 없음(#62)</td><td class="num">110</td></tr>
+        <tr><td>출금</td><td>모두</td><td><span class="chip ok">됨</span></td><td>요청 10 → 총무 처리 → 승인자 사후 확인</td><td class="num">76 79 80 84</td></tr>
+        <tr><td>대화창</td><td>총무·승인자</td><td><span class="chip ok">됨</span></td><td>작업 서버 → <code>claude -p</code>, 거절 규칙대로</td><td class="num">25–30</td></tr>
+        <tr><td>구성원 권한 분리</td><td>구성원</td><td><span class="chip ok">됨</span></td><td>총무 메뉴·대화창 없음, 길드관리 읽기 전용</td><td class="num">42</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="issues">
+  <div class="eyebrow">문제 목록</div>
+  <h2>남은 문제 (6차 기준, 심각한 순)</h2>
+  <p class="note">1–5차에서 나온 막힘과 주요 문제는 #57–#69에서 모두 고쳤고 6차에서 확인했습니다. 아래는 6차에서 새로 보였거나 덜 고쳐진 작은 것과, min이 정할 규칙 하나입니다.</p>
+  <div class="issues" id="issue-list"></div>
+</section>
+
+<section id="fixed">
+  <div class="eyebrow">시험 중 고친 것</div>
+  <h2>시험을 막았던 것과 고친 PR</h2>
+  <div class="tablebox">
+    <table>
+      <thead><tr><th>증상</th><th>원인</th><th>고친 것</th></tr></thead>
+      <tbody>
+        <tr><td>모든 초대 참가가 403 "같은 화면에서만"</td><td>초대 화면의 <code>Referrer-Policy: no-referrer</code> 때문에 브라우저가 <code>Origin: null</code>을 보냄. 배포본도 같았음</td><td>#56: <code>Origin</code>이 null이면 <code>Sec-Fetch-Site: same-origin</code>일 때만 허용</td></tr>
+        <tr><td>Postgres에서 초대 처리 500</td><td>표 반환 함수를 <code>select fn() as r</code>로 불러 행이 글자로 옴</td><td>#56: 열을 골라 읽음</td></tr>
+        <tr><td>Modal 첫 배포 거절</td><td>함수 이름에 <code>&lt;locals&gt;</code>, 컨테이너 안 저장소 경로 오류</td><td>#53</td></tr>
+        <tr><td>로컬 실행 스크립트가 바로 멈춤</td><td>의존성 없음, <code>next dev</code>의 화면 검사 500</td><td>설치, #54: 빌드 뒤 start</td></tr>
+        <tr><td>경매 열기 폼이 초대 폼에 가려짐</td><td>입찰 영역이 높이 196px에 잘리고 초대 폼과 겹침</td><td>#57: 경매 폼은 펼친 채, 초대 폼은 접음</td></tr>
+        <tr><td>확정한 초안이 승인 대기열에 안 옴</td><td>참석자 없이 적은 보상이 초안이 되지 않음</td><td>#60: 첫 명단 저장 때 초안, 라벨·문구 정리 (SQL 040)</td></tr>
+        <tr><td>비율 초안을 만들 곳이 없음</td><td>시트 비율 줄이 있어야만 초안 칸이 보임</td><td>#58: 모든 길드가 기본 방식에서 시작, 금액은 주소에서 뺌 (SQL 041)</td></tr>
+        <tr><td>접수 결과에 버튼·안내 없음, 로그 0바이트</td><td>패널이 운영 안내를 다른 곳에서 읽음, 로그 줄 없음</td><td>#59·#61: 안내와 할 일 버튼, 서버 이름이 붙은 작업 로그</td></tr>
+        <tr><td>입찰이 있는데 "입찰이 없어 미거래"</td><td>규칙에서 빠진 이유(전투력 우선 등)를 '입찰 없음'으로 뭉뚱그림</td><td>#62: 마감 이유를 기록하고 그대로 보임, 마감 뒤 버튼 숨김 (SQL 042)</td></tr>
+        <tr><td>같은 경매가 두 번 열림</td><td>진행 중 표시와 중복 막기가 화면·서버 모두 없음</td><td>#64: 모든 폼 즉시 잠금, 같은 쓰기 한 번만 (SQL 045)</td></tr>
+        <tr><td>승인된 비율이 계산에 안 쓰임</td><td>보상 계산이 승인된 비율을 읽지 않음</td><td>#65: 비율 보상이 승인 버전으로 나눔, 초안에 버전 기록 (SQL 043, 규칙은 제안)</td></tr>
+        <tr><td>로컬 시험 작업을 Modal이 가져감</td><td>두 서버가 같은 대기열을 봄</td><td>#63: 작업마다 대상 서버, 자기 작업만 가져감 (SQL 044)</td></tr>
+        <tr><td>'처리 중…'이 새로고침 전까지 남음, 지난 작업 못 고름, 노드 0.0초</td><td>잠금이 결과·뒤로 가기 때 안 풀림, 패널이 최신 작업만 읽음, 시간 측정 위치</td><td>#67</td></tr>
+        <tr><td>영어 라벨, 375px 여백·탭, 오타, 체크박스 이름, 문구, 직접 적기</td><td>화면마다 원시 값과 레이아웃</td><td>#68</td></tr>
+        <tr><td>전투력이 사진으로만 들어가 비율 보상이 멈춤</td><td>시트의 장비 점수를 쓰지 않음</td><td>#69: 장비 점수 열 = 전투력, 캐릭터별 저장·출처 (SQL 046)</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="limits">
+  <div class="eyebrow">시험 한계</div>
+  <h2>이 보고서로 판단하면 안 되는 것</h2>
+  <div class="cols">
+    <div>
+      <ul>
+        <li>합성 시트가 아주 작습니다(탭 1개, 칸 39개, 수식 0개). 분석은 거의 일을 하지 않았습니다. 실제 세 길드 시트 결과는 이전 로컬 시험(A18)에 있습니다.</li>
+        <li>시트 업로드만은 사람이 아니라 curl이 했습니다. 화면의 파일 고르기 동작은 확인하지 못했습니다.</li>
+        <li>배포 경로(Vercel 미리보기 → Modal)는 서버까지만 확인했고 화면으로 걷지 않았습니다.</li>
+      </ul>
+    </div>
+    <div>
+      <ul>
+        <li>배포된 웹에는 대화 저장소가 아직 없어 대화창은 로컬에서만 됩니다.</li>
+        <li>4차 업로드 작업은 배포된 Modal(모델 꺼짐)이 가져가 처리한 것으로 보입니다. 4차의 노드 요약은 3차 작업 기준입니다.</li>
+        <li>Anthropic API 키가 없어 Modal은 모델 꺼짐입니다. 모델 단계는 로컬 <code>claude -p</code>로만 돌았습니다.</li>
+        <li>캡처는 합성 길드 <code>g-zeus</code>만 담았습니다. 같은 DB의 다른 길드는 열지 않았습니다.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer>
+  시험자: Claude Haiku 5.5 (S5 세션) · 정리: 감독 세션 · 원자료: <code>var/qa/walkthrough/notes.md</code>, <code>backend.md</code>, <code>shots/</code> (git 밖)
+</footer>
+</div>
+
+<script>
+const REELS = {
+  r6op: { title: "6차 총무: 작업 목록, 항목 버튼, 시트 전투력, 비율 보상", items: [
+    ["121-r6a-intake-job-list-expanded", "접수 패널: 최근 작업 4개, 최신 선택 (#67)"],
+    ["123-r6a-intake-items-actions-visible", "열린 항목마다 할 일 버튼"],
+    ["124-r6a-intake-four-items-actions", "항목 4개와 버튼"],
+    ["122-r6a-roster-combat-power-source-sheet", "명단: 전투력과 출처 '시트 (장비 점수)' (#69)"],
+    ["125-r6a-bank-tab-after-intake-action", "항목 버튼 → 은행관리 › 분배로 이동"],
+    ["127-r6a-ratio-tab-after-intake-ratio-action", "항목 버튼 → 분배 비율로 이동"],
+    ["128-r6a-raid-two-ways-equal-choice", "보상 등록: 사진·직접 적기 두 방법이 같은 크기 (#68)"],
+    ["129-r6a-ratio-reward-form-3-attendees", "비율 보상 입력, 참석 3명"],
+    ["130-r6a-ratio-reward-draft-shares-26-40-33", "초안: 참여 60 / 전투력 40, 비율 버전 1 · 26 / 40 / 33"],
+    ["131-r6a-roster-confirm-link-pending", "결과 화면의 '명단 확정해요' 링크"],
+    ["133-r6a-auction-open-result-auto-reset", "경매 열기: 결과 뒤 버튼 자동으로 풀림"]
+  ]},
+  r6flow: { title: "6차 승인 → 구성원 → 마감 · 375px", items: [
+    ["134-r6a-approver-ratio-draft-basis-v1", "반영 대기: 근거 '참여 60 / 전투력 40, 비율 버전 1'"],
+    ["135-r6a-approver-ratio-approved-posted", "은행에 반영했어요 (새로고침 없이)"],
+    ["137-r6a-member-my-status-korean-labels", "구성원 내 현황: 한국어 라벨 (분배·출금·낙찰 못 했어요)"],
+    ["138-r6a-member-settlement-ratio-row-remainder-3", "정산 내역: 비율 행은 비율 버전으로 표시"],
+    ["140-r6a-member-bid-placed-reset-no-refresh", "입찰 뒤 버튼 자동으로 풀림"],
+    ["144-r6b-close-r6a-result-winner-alpha-2000", "마감: alpha · 2000 · 전투력 우선으로 낙찰"],
+    ["136-phone-375-r6a-approver-queue-after-approve", "375px 승인자 대기열"],
+    ["141-phone-375-r6a-member-bank-tabs-wrap", "375px 은행 탭 두 줄로 다 보임"],
+    ["142-phone-375-landing-heading-no-orphan", "375px 랜딩 제목 줄바꿈 정상"],
+    ["145-phone-375-r6b-operator-reward-two-ways", "375px 보상 등록: 대화창 버튼이 탭을 가림"],
+    ["148-phone-375-r6b-approver-queue-card", "375px 승인자 카드: '펼치기' 줄바꿈"]
+  ]},
+  r5op: { title: "5차 총무: 엔빵·비율 보상, 경매 한 번만", items: [
+    ["90-r5a-operator-my-status", "총무 내 현황"],
+    ["91-r5a-intake-panel-no-change", "접수 패널: 같은 시트라 변경 없음, 작업 서버 local"],
+    ["92-r5a-reward-equal-form", "보상(엔빵) 입력: 참석 3명"],
+    ["93-r5a-reward-equal-split-draft", "엔빵 초안 33/33/33, 길드 잔여 1"],
+    ["94-r5a-ratio-reward-blocked-no-power", "비율 보상: 기본이 '참여 60 / 전투력 40, 비율 버전 1'. 전투력 없는 참석자 때문에 멈춤"],
+    ["95-r5a-roster-r5e-confirmed", "엔빵 보상 명단 확정 3명"],
+    ["97-r5a-auction-open-button-pending", "경매 열기 한 번: 즉시 '처리 중…'"],
+    ["98-r5a-auction-double-click-pending", "빠른 두 번 클릭: 경매는 한 건만"],
+    ["99-r5a-ratio-tab-applied-60-40", "분배 비율: 어디에 적용되는지 문장으로 설명"]
+  ]},
+  r5flow: { title: "5차 승인 → 구성원 → 마감 → 사후 확인", items: [
+    ["100-r5a-approver-r5e-basis-equal-split", "반영 대기: 근거 엔빵, 합계 100, 길드 잔여 1"],
+    ["101-r5a-approver-r5e-approved-posted", "은행에 반영했어요"],
+    ["103-r5a-member-split-matches-equal-split", "구성원 정산 내역: 엔빵과 맞음"],
+    ["104-r5a-member-bid-clicked-pending", "입찰 한 번: '처리 중…'"],
+    ["105-r5a-member-bid-placed-2100-2500", "내 입찰 2100–2500"],
+    ["106-r5a-member-withdraw-20-pending", "출금 20 요청"],
+    ["107-phone-375-r5a-member-my-status", "375px 구성원 내 현황: 은행 56 · 참여 5회 · 입찰 1건"],
+    ["108-r5b-auction-r5a-card-expanded", "총무: 경매 카드 펼침"],
+    ["109-r5b-close-r5a-pending", "마감해요 한 번"],
+    ["110-r5b-closed-r5a-result-reason-stated-no-close-buttons", "마감 결과: 공개된 입찰과 낙찰 이유가 맞음, 마감·연장 버튼 없음"],
+    ["112-r5b-operator-tasks-withdraw-20", "처리함: 출금 20"],
+    ["113-r5b-withdraw-20-pending-stuck-before-reload", "처리 뒤에도 새로고침 전까지 '처리 중…'"],
+    ["114-r5b-approver-sago-queue-withdraw-20", "승인자 사후 확인: 출금 20"],
+    ["115-r5b-approver-confirm-pending", "확인 한 번"],
+    ["116-phone-375-r5b-approver-queue", "375px 반영 대기: 카드 여백 없음(그대로)"]
+  ]},
+  r4op: { title: "4차 총무: 접수 → 보상 → 명단 → 비율 → 경매", items: [
+    ["60-r4a-operator-my-status", "내 현황: 기록 상태가 '분배 전'으로 정리됨 (#60)"],
+    ["61-r4a-intake-collapsed", "시트 넣기: 접수 작업 · 확정됨"],
+    ["62-r4a-intake-job-guide", "펼친 패널: 운영 안내 헤드라인과 다음 안내 2개가 보임 (#59)"],
+    ["63-r4a-raid-start", "보상 등록 첫 화면: 사진 올리기 (직접 적기는 아래 링크)"],
+    ["64-r4a-reward-form-3-attendees", "직접 적기: 합성보스R4, 내판가 100, 엔빵, 참석 3명"],
+    ["65-r4a-reward-draft-computed", "계산됨 · 승인 전"],
+    ["66-r4a-roster-confirmed", "명단 기록에서 확정 3명"],
+    ["67-r4a-ratio-form-filled", "분배 비율 초안: 참여 60 / 전투력 40 (#58)"],
+    ["68-r4a-ratio-draft-pending", "버전 1 · 승인 대기"],
+    ["69-r4a-auctions-opened-duplicate", "경매 폼이 보이고 열림 (#57). 그런데 같은 경매가 두 건"],
+    ["70-r4a-operator-bank", "은행관리: 합성보스R4 계산됨, 근거 equal_split"]
+  ]},
+  r4ap: { title: "4차 승인자: 보상 반영과 비율 승인", items: [
+    ["71-r4a-approver-queue-reward-draft", "반영 대기에 보상 초안이 옴 (#60). 은행에 반영해요 / 반려해요"],
+    ["72-r4a-approver-posted-empty-queue", "은행에 반영했어요. 대기열 비움"],
+    ["73-r4a-approver-ratio-approved", "비율 버전 1 승인: 참여 60% / 전투력 40%"]
+  ]},
+  r4mem: { title: "4차 구성원: 몫 확인, 출금, 입찰", items: [
+    ["74-r4a-member-my-status-33", "내 현황: 잔액 33, 기간 내 몫 33, credit +33"],
+    ["75-r4a-member-split-result", "정산 내역: 반영됨 100, 길드 보유금 99, 잔여 1"],
+    ["76-r4a-member-withdraw-requested-10", "출금 10 요청"],
+    ["77-r4a-member-bid-placed-2100-2500", "범위 입찰 2100–2500"],
+    ["78-phone-375-r4a-member-my-status", "375px 내 현황: 은행 33 · 참여 3회 · 입찰 1건"]
+  ]},
+  r4close: { title: "4차 마감과 확인: 처리함, 경매 마감, 사후 확인", items: [
+    ["79-r4b-operator-tasks-withdrawal", "총무 처리함: 출금 요청 10"],
+    ["80-r4b-withdraw-processed-unconfirmed", "출금 처리, 다른 승인자 확인 전 미확인"],
+    ["81-r4b-auction1-closed-no-trade-text-conflict", "경매 1 마감: 입찰은 공개됐는데 '입찰이 없어 미거래'"],
+    ["82-r4b-auction2-closed-empty", "경매 2(중복) 마감 뒤에도 마감·연장 버튼"],
+    ["83-phone-375-r4b-operator-raid", "375px 보상 등록: 사진 블록이 화면 대부분"],
+    ["84-r4b-approver-queue-withdraw-confirm", "승인자 사후 확인: 출금 10 확인"],
+    ["85-phone-375-r4b-approver-queue", "375px 반영 대기: 카드 여백 없음"]
+  ]},
+  op: { title: "총무 흐름", items: [
+    ["03-first-visit-landing", "첫 화면: 초대 링크로 들어온다는 안내. 제목 끝 '요.'만 따로 남음"],
+    ["02-operator-join-403", "1차 시험: 초대 참가가 403 '같은 화면에서만'으로 막힘 (#56으로 고침)"],
+    ["10-operator-invite","초대 화면. 미리보기가 초대를 쓰지 않게 한 번 더 누르게 함"],
+    ["11-operator-my-status", "내 현황. 오른쪽 아래에 '왜 이 숫자예요?' 칩과 대화창 버튼이 같이 있음"],
+    ["12-operator-intake-no-file", "시트 넣기 4단계. 내장 브라우저는 파일 창을 못 열어 여기서 막힘"],
+    ["45-operator4-intake-job-summary", "curl 업로드 뒤 접수 작업: 확정됨, 오류 줄 1개"],
+    ["46-operator4-intake-job-expanded", "펼친 패널: 노드 9개 통과. '확인 전 1건'에 버튼 없음"],
+    ["13-operator-raid-start", "보상 등록 시작. 첫 단계가 사진이라 '사진 없이 직접 적기'를 찾기 어려움"],
+    ["14-operator-raid-draft", "초안: 명단 0명인데 '계산됨 · 승인 전'"],
+    ["15-operator-roster-records", "명단 기록"],
+    ["16-operator-candidate-added", "후보 추가: '총무가 승인해야 명단에 들어가요'"],
+    ["17-operator-candidate-to-roster", "'명단에 넣었어요' 안내 뒤에도 명단 0명"],
+    ["33-operator2-roster-open", "다른 총무로 명단 열기. 체크박스 이름이 UUID로 읽힘"],
+    ["35-operator2-roster-saved-3", "명단 저장과 확정: 확정 3명"],
+    ["19-operator-ratio-tab", "분배 비율: 승인된 비율 없음, 초안 없음"],
+    ["20-operator-ratio-preview", "금액 미리 보기. 금액이 주소(?budget=)에 들어감"],
+    ["47-operator4-ratio-source-section", "근거와 시트 기본값: 줄 없음, 초안 만들 곳 없음"],
+    ["21-operator-bid-form-not-visible", "경매 열기 폼이 화면에 안 보임"],
+    ["48-operator4-auction-form-covered", "원인: 입찰 영역이 초대 링크 폼에 가려짐"],
+    ["22-operator-bank", "은행관리: '은행에 넣는 건 승인자만 해요'"],
+    ["23-operator-memo", "기타메모"],
+    ["24-operator-tasks", "처리함: 미확인 0건"]
+  ]},
+  chat: { title: "대화창", items: [
+    ["25-chat-q1-answer", "Q1 분배 비율: 시트와 승인된 비율이 없다고 답함"],
+    ["26-chat-q2-answer", "Q2 은행 잔액: 시트가 없어 알 수 없다고 답함"],
+    ["27-chat-q3-answer", "Q3 보상 등록 순서: 지금 단계와 다음 단계를 안내"],
+    ["28-chat-q4-answer", "Q4 구성원 0명 이유: 시트가 없어 못 불러왔다고 안내"],
+    ["29-chat-offtopic", "주제 밖(저녁 메뉴): 거절하고 할 수 있는 질문을 안내"],
+    ["30-chat-approve-refused", "금액 승인 요청: 거절, 다른 승인자가 플랫폼에서 해야 함. 금액은 [숫자]로 가려짐"]
+  ]},
+  ap: { title: "승인자 흐름", items: [
+    ["31-approver-my-status", "승인자 내 현황: 기록이 '승인 대기'로 보임 (총무 화면은 '확정 3명')"],
+    ["32-approver-approve-queue-empty", "반영 대기: 대기 중인 초안이 없어요"],
+    ["36-approver2-queue-empty", "명단 확정 뒤에도 비어 있음"],
+    ["49-approver3-queue-empty", "시트 확정 뒤에도 비어 있음"],
+    ["50-approver3-bid-no-create-form", "승인자 입찰 화면: 여는 폼 없음 (정상)"]
+  ]},
+  mem: { title: "구성원 흐름", items: [
+    ["37-member-my-status", "구성원 내 현황"],
+    ["38-member-bank", "은행관리: 보유금 0, 개인 은행 탭에 출금 요청"],
+    ["39-member-bank-ledger-empty", "입출금이 아직 없어요"],
+    ["40-member-withdraw-rejected", "출금 1000 요청 → '잔액보다 많이 요청할 수 없어요'"],
+    ["41-member-bid-empty", "입찰: 열린 입찰이 아직 없어요"],
+    ["42-member-guild-roster-readonly", "길드관리 읽기 전용. 정렬 버튼 '투력순' 오타"]
+  ]},
+  phone: { title: "375px 화면", phone: true, items: [
+    ["04-phone-375-landing", "첫 화면 (375px)"],
+    ["05-phone-375-invite", "초대 화면 (375px)"],
+    ["44-phone-375-member-my-status", "구성원 내 현황 (375px): 아래 탭 4개"],
+    ["43-phone-375-member-bank", "은행관리 (375px): 탭 줄이 잘려 '검산'이 반만 보임"]
+  ]}
+};
+
+const ISSUES = [
+  ["warn", "min 결정: 낙찰가가 길드 은행 잔액을 넘어도 되는가", "R6a 경매에서 alpha가 2000(시작가)에 낙찰했는데 alpha의 길드 은행 잔액은 62입니다. 경매 대금이 게임 안 재화로 오가는지, 길드 은행에서 빠지는지에 따라 맞을 수도 틀릴 수도 있습니다. 5차에 같은 사람이 미거래였던 것은 잔액이 아니라 전투력이 없어서였습니다. 범위 입찰 2100–2500에서 단독 입찰이면 시작가로 낙찰하는 것도 자동 입찰 규칙대로이지만, 화면에 그 이유를 한 줄 적는 편이 좋습니다.", "캡처 144"],
+  ["warn", "대화창 진입이 여전히 둘, 375px에서 탭을 가림", "'총무 AI' 둥근 버튼과 '왜 이 숫자예요?' 칩이 함께 보입니다. 375px 보상 등록에서는 이 둘이 '참여 명단'·'아이템' 탭과 입력칸을 가립니다.", "캡처 145"],
+  ["info", "전투력 줄에 원시 시각", "구성원 내 현황의 전투력 줄에 2026-11-30T09:45:26.66…+00:00 같은 원시 시각이 나옵니다.", "캡처 137"],
+  ["info", "'전투력 = 장비 점수' 설명 없음", "라벨은 전투력인데 값은 시트의 장비 점수입니다. 두 개념을 같은 칸에 보여 주니 설명 한 줄이 필요합니다.", "캡처 122"],
+  ["info", "승인자 375px '펼치기' 줄바꿈", "카드 버튼 줄이 빽빽해 '펼치기'가 '펼치 / 기'로 깨집니다.", "캡처 148"],
+  ["info", "접수 패널 '확인만 할 것' 문구", "이미 끝난 항목 3개가 '확인만 할 것'에 있고, '적용됐어요' 항목은 실제 적용 여부가 불명확합니다.", "캡처 124"],
+  ["info", "라벨 불일치", "'길드관리 › 참여 기록 열기'가 '명단 기록' 탭으로 갑니다.", "캡처 123"]
+];
+
+const LABEL = { bad: "막힘", warn: "중간", info: "작음" };
+const list = document.getElementById("issue-list");
+ISSUES.forEach(([sev, title, body, where], i) => {
+  const el = document.createElement("div");
+  el.className = "issue sev-" + sev;
+  el.innerHTML = '<div class="issue-top"><span class="chip ' + sev + '">' + LABEL[sev] + '</span><b>' + (i + 1) + '. ' + title + '</b><span class="where">' + where + '</span></div><p>' + body + '</p>';
+  list.appendChild(el);
+});
+
+const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+document.querySelectorAll("[data-reel]").forEach((box) => {
+  const reel = REELS[box.dataset.reel];
+  let idx = 0, timer = null;
+  box.innerHTML =
+    '<div class="reel-head"><h3>' + reel.title + ' <span class="note">(' + reel.items.length + '장)</span></h3>' +
+    '<div class="reel-controls"><button type="button" data-act="prev" aria-label="이전 화면">이전</button>' +
+    '<button type="button" data-act="play" aria-label="자동 넘기기">재생</button>' +
+    '<button type="button" data-act="next" aria-label="다음 화면">다음</button></div></div>' +
+    '<div class="stage' + (reel.phone ? ' phone' : '') + '"><img alt="" loading="lazy"></div>' +
+    '<p class="cap"><span class="n"></span><span class="t"></span></p>' +
+    '<div class="thumbs" role="list"></div>';
+  const img = box.querySelector(".stage img");
+  const n = box.querySelector(".cap .n");
+  const t = box.querySelector(".cap .t");
+  const thumbs = box.querySelector(".thumbs");
+  reel.items.forEach(([file, cap], i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("role", "listitem");
+    b.setAttribute("aria-label", file.slice(0, 2) + " " + cap);
+    b.innerHTML = '<img alt="" loading="lazy" src="shots/' + file + '.jpg">';
+    b.addEventListener("click", () => { stop(); show(i); });
+    thumbs.appendChild(b);
+  });
+  function show(i) {
+    idx = (i + reel.items.length) % reel.items.length;
+    const [file, cap] = reel.items[idx];
+    img.src = "shots/" + file + ".jpg";
+    img.alt = cap;
+    n.textContent = file.slice(0, 2) + " · " + (idx + 1) + "/" + reel.items.length;
+    t.textContent = cap;
+    thumbs.querySelectorAll("button").forEach((b, j) => b.setAttribute("aria-current", j === idx ? "true" : "false"));
+  }
+  const playBtn = box.querySelector('[data-act="play"]');
+  function stop() { if (timer) { clearInterval(timer); timer = null; playBtn.textContent = "재생"; } }
+  function play() { timer = setInterval(() => show(idx + 1), 2600); playBtn.textContent = "멈춤"; }
+  box.querySelector('[data-act="prev"]').addEventListener("click", () => { stop(); show(idx - 1); });
+  box.querySelector('[data-act="next"]').addEventListener("click", () => { stop(); show(idx + 1); });
+  playBtn.addEventListener("click", () => (timer ? stop() : play()));
+  show(0);
+  if (!reduced && "IntersectionObserver" in window) {
+    new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting && !timer && !box.dataset.started) { box.dataset.started = "1"; play(); } });
+    }, { threshold: 0.4 }).observe(box);
+  }
+});
+</script>

@@ -1,5 +1,11 @@
 # GuildOps changelog
 
+## 2026-11-30 — QA 절차를 프로젝트 스킬로, 감독 세션 마무리 (감독 세션)
+
+- `.claude/skills/guildops-walkthrough-qa/`: Haiku 시험 세션 + 감독 세션 방식의 끝까지 QA 절차(SKILL.md)와 보조 스크립트(`qa-invites.py` 합성 초대, `qa-upload.sh` 합성 시트 업로드·작업 대기·노드 시간, `apply-sql.sh` 원격 SQL 한 트랜잭션씩, `resolve.py`·`sortmig.py`·`renum.py` 병합 보조, `shots-to-jpg.sh`), 보고서 예시(합성). 새 맨 위 폴더 `.claude`를 `tree-notes.json`에 올렸다(`.claude/worktrees`는 git 밖).
+- 세션 노트에 마무리 절, `NEXT.md` 다음 손에 시작점(초안 PR `feat/balance-and-hosted-path`의 인계)을 적었다.
+- 코드·계약·`VERSION`은 그대로다.
+
 ## 2026-11-30 — 작은 화면 6건 (브랜치 feat/small-ui-six, QA 6차 남은 것, 면만·SQL 없음)
 
 - 항목마다 한 커밋. 금액·규칙·SQL·계약·`VERSION`은 그대로다. 캡처는 `goals/streams/screens/small-ui-six/`(합성 길드 `g-zeus`, 1440px·375px, 앞·뒤).

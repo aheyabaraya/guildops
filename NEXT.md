@@ -12,6 +12,8 @@
 
 ## 다음 손
 
+**시작점(2026-11-30):** 남은 일은 경매 낙찰과 길드 은행 잔액(B11) 규칙, 서버 연결(배포 경로) 둘이다. 초안 PR 브랜치 `feat/balance-and-hosted-path`의 인계 `goals/plans/24-auction-balance-and-hosted-path.md`부터 읽는다. 시험은 `.claude/skills/guildops-walkthrough-qa/`(스킬)로 한다.
+
 1. **min이 정할 것**(아래 절). 특히 경매 B11: 전투력 우선 낙찰(시작가)에 길드 은행 잔액 검사가 없어 6차에서 잔액 62인 구성원이 2000에 낙찰했다. 경매 대금이 게임 재화인지 길드 은행인지에 따라 정한다.
 2. **min: 실제 길드 QA(로컬).** `guildops-remote-run`의 로컬 화면에 실제 길드 시트를 올려 업로드 → 분석 → 총무 확인 → 분배를 본다(실제 데이터라 min이 직접). 같이 볼 것: 히트2·로드나인 기록 배치, 큰 시트에서 제우스 lift 증명 시간(로컬 약 73초).
 3. **API 키가 생기면.** `product/bin/guildops-wire-worker`(키 숨김 입력) → `product/bin/guildops-modal deploy`(모델 켬) → 미리보기에서 스샷 읽기·대화창·분석을 한 번씩.
