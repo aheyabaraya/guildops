@@ -54,6 +54,7 @@
     "examples/adapters/zeus": "제우스 시트 모양",
     "examples/ax-agent": "ax-agent 단위 예시",
     "examples/ax-agent/fixtures": "노드 출력 검사기의 나쁜 경우·맞는 경우",
+    "examples/ax-agent/operator-chat": "총무 대화창 인젝션 합성 세트(지시가 든 탭 이름·총무 글, 플랜 22)",
     "examples/ax-agent/oracle": "구글 시트가 계산한 합성 정답 벡터",
     "examples/ax-agent/ratio_cases": "길드 모양별 비율을 바꿨을 때 결과 칸 정답(합성)",
     "examples/ax-agent/sessions": "과거 세션 산출물 묶음",

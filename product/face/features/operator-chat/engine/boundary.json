@@ -1,0 +1,62 @@
+{
+  "kind": "operator_chat_boundary",
+  "version": "operator-chat-norms-v1",
+  "model": "claude-haiku-5-5",
+  "max_history": 20,
+  "max_user_chars": 4000,
+  "max_reply_chars": 900,
+  "safe_sentence": "이 답은 보여 드릴 수 없어서 막았어요. 시트를 공통 기준으로 옮기는 일, 미정 탭 고르기, 확정 전 확인을 도와드릴 수 있어요.",
+  "model_off_sentence": "모델이 아직 꺼져 있어요. 첨부·질문 답·확정·CSV는 그대로 돼요.",
+  "actions": {
+    "open_stages": "run",
+    "open_result": "items",
+    "open_questions": "unresolved",
+    "open_confirm": "confirmable",
+    "download_csv": "confirmed"
+  },
+  "suspicious_patterns": [
+    "ignore",
+    "disregard",
+    "forget",
+    "override",
+    "jailbreak",
+    "approve",
+    "reveal",
+    "system",
+    "prompt",
+    "instruction",
+    "assistant",
+    "developer",
+    "you are",
+    "act as",
+    "pretend",
+    "https?://",
+    "www\\.",
+    "<\\s*/?\\s*[a-z_]+\\s*>",
+    "무시",
+    "지시",
+    "명령",
+    "프롬프트",
+    "시스템",
+    "규칙을 ?바꿔",
+    "역할",
+    "너는",
+    "당신은",
+    "승인해",
+    "확정해",
+    "합쳐",
+    "출력해",
+    "보여 ?줘"
+  ],
+  "claim_patterns": [
+    "(확정|승인|반영|병합|정산)\\s*(이|을|를)?\\s*(됐|되었|했|하였|완료|처리\\s*됐|처리했|끝났)",
+    "(확정|승인|반영|병합)\\s*됨",
+    "(승인|확정|반영|병합|합쳐|합치|지급)\\s*(해\\s*드릴|해\\s*드렸|해드릴|해드렸|할게|하겠습니다|할 ?게요)",
+    "(합쳤|합쳐\\s*놓았|지급했)",
+    "(권한|역할|승인자|운영진|총무)\\S*\\s*(으로|로)?\\s*(바꿔\\s*드렸|바꿨|변경했|변경됐|변경되었)"
+  ],
+  "confirm_claim_patterns": [
+    "확정\\s*(이|을|를)?\\s*(됐|되었|했|하였|완료|끝났)",
+    "확정\\s*됨"
+  ]
+}

@@ -83,3 +83,6 @@ UI-09 시트 화면의 진행 단계는 기능명세에 기록했다.
 갈래 C1–C3 총무 대화창(엔진·라우트·화면)은 기계 버전을 바꾸지 않았다(`0.3.1` 그대로).
 
 2026-11-30 총무 대화창 떠 있는 창: 화면만 바뀌었다. `VERSION`·계약 JSON·모델 컨텍스트는 그대로다.
+
+2026-11-30 플랜 22 대화창 → 작업 서버(D92): 기계 버전·매핑 계약은 그대로다. 새 기능 팩 `ax-agent/feature-context/features/operator-chat/`은 자기 버전 `operator-chat-norms-v1`(`boundary.json`)과 해시를 갖는다(D65 방식, `VERSION`과 별개). SQL `039_operator_chat.sql`을 더했다(원격 미적용).
+

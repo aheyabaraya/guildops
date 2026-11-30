@@ -1,5 +1,15 @@
 # GuildOps changelog
 
+## 2026-11-30 — 플랜 22: 총무 대화창의 모델 호출을 ax-agent 작업 서버로 (브랜치 claude/peaceful-feynman-ff05fc)
+
+- min이 플랜 22 질문의 권장 답을 채택(D92): 맥락만(MCP·도구 없음), 대화 맥락은 허용 어휘 가림 유지, `model_usage_logs.feature` = `operator_chat`, 대화 모델 Haiku, 대화는 가린 글로만 로컬 `var/operator-chat/`와 작업 서버 Modal Volume에(Vercel·DB 아님).
+- 작업 서버 `ax-agent/jobserver/chat.py`: `POST /chat/turn`(작업 토큰, 길드·대화 id·선택 작업 id·가린 대화·면 맥락·워크북 단어 해시) → 맥락을 다시 만들고(작업의 상태·이슈·`bundles.json`, 없으면 면 맥락 재검증) → 모델 한 번 → 답 전체 검사 → SSE `meta`/`delta`/`done`/`error`. 백엔드 `local`(`claude -p` `--tools ""` `--strict-mcp-config` `--no-session-persistence`, 빈 임시 폴더)·`api`·`none`(키 없을 때 정해진 문장)·`fake`. 길드별 1분 턴·하루 토큰 한도. `GET /chat/info`. `app.py`에는 포함 한 줄.
+- 경계 `ax-agent/jobserver/chat_guard.py`와 규범 팩 `ax-agent/feature-context/features/operator-chat/`(`norms.md`, `boundary.json`, 버전 `operator-chat-norms-v1`, sha256): 지시문 같은 라벨 `suspicious_label`, 총무 글 가림, 최종 유출 검사, 출력 검사(`stray_number`·`false_claim`·`unknown_tab`·`workbook_word`·`prompt_echo`·`too_long`·`empty_reply`·`refusal`) → 안전 문장 + 검사 코드, 제안은 정해진 목록·상태만.
+- SQL `039_operator_chat.sql`(원격 미적용): `model_usage_logs.feature`에 `operator_chat`, 열 `context_hash`, `ingest_issues.kind`에 `suspicious_label`, 작업 서버용 `model_usage_record_worker`·`ingest_job_read_for_guild`(`guildops_worker`만). 이슈 목록(`pipeline/issues.py`, `guide.py`, 갈래 A 문서)과 `usage_log.py`·면 `lib/usage.js`의 기능 목록도 맞췄다.
+- 면 `features/operator-chat/`: `engine/model.js`는 작업 서버 클라이언트만(모델 SDK·`claude` 프로세스 없음, 작업 서버가 없으면 "작업 서버가 연결되지 않아" 문장), `prompt.js`는 턴 입력(가린 대화·구조 맥락·단어 해시), `graph.js`는 첨부를 업로드 대기열로(`ingest_enqueue_upload` + `POST /jobs/wake` + `GET /jobs/{id}`, `POST /jobs` 제거), `structure.js`는 지시문 같은 라벨을 통째로 가림, `conversation.js`는 저장 글을 가리고 제안을 기존 카드로, `server/routes.js`는 길드별 턴 관문(429). `client/`는 그대로.
+- 인젝션 합성 세트 `examples/ax-agent/operator-chat/injection_set.json`과 실행기 `ax-agent/jobserver/chat_injection.py`. 시험: `jobserver/test_chat.py` 20, 면 `job-server.test.mjs` 9·`routes.test.mjs` 2 추가. 실제 `claude -p` 16턴: 유출 0, 상태 변화 0, 300자 넘는 답 0(개수는 `wiki/findings.md`).
+- 로컬 확인: 로컬 작업 서버(`serve`, `local` 백엔드) + 로컬 면(fixture) 브라우저에서 질문 → 작업 서버 → `claude -p` → SSE 답, 사용량 줄(`operator_chat`, 팩 해시), 375px 가로 넘침 0·콘솔 오류 0.
+
 ## 2026-11-30 — 초대 참가가 브라우저와 Postgres에서 막히던 두 문제 (감독 세션, Haiku 시험에서 발견)
 
 - 초대 화면은 토큰이 referrer로 새지 않게 `Referrer-Policy: no-referrer`를 보낸다. 이 정책에서 브라우저는 그 화면의 폼 POST에 `Origin: null`을 붙이고, 같은 출처 검사가 `null`을 거절해 모든 초대 참가가 403("같은 화면에서만")이었다(배포본도 같음). `sameOrigin`은 `Origin`이 `null`이거나 없으면 Fetch Metadata `Sec-Fetch-Site: same-origin`만 받는다(교차·같은 사이트·메타데이터 없음은 거절, 진짜 Origin이 있으면 그대로 비교). 시험 추가(옛 검사로는 실패).

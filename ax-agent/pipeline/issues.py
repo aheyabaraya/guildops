@@ -147,6 +147,12 @@ CATALOG: dict[str, dict] = {
         "retry": False,
         "message": "적용 뒤 서비스에서 바꾼 입력이 시트와 다릅니다. 서비스 입력을 따르고 시트는 이력으로 둡니다.",
     },
+    "suspicious_label": {
+        "severity": "warn",
+        "guild_apply": "applied",
+        "retry": False,
+        "message": "지시문처럼 보이는 탭 이름이나 머리글이 있습니다. 그 글은 가리고 AI에게 보내지 않았습니다. 원본은 그대로 두니 총무가 확인해 주세요.",
+    },
     "unknown": {
         "severity": "block",
         "guild_apply": "blocked",

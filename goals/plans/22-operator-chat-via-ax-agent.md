@@ -1,6 +1,6 @@
 # 22 — Operator chat through the ax-agent job server
 
-Status: **proposal (2026-11-30), not adopted.** min decides the open questions at the end before code starts. Implementation follows D60 (plan → Grok → verify) unless min says otherwise.
+Status: **adopted 2026-11-30 (D92), implemented** on branch `claude/peaceful-feynman-ff05fc` (PR to `main`, not merged). min adopted the recommended answers (see "Open questions" below, now decided). Implemented directly by Claude, not through Grok (the supervisor's brief). SQL 039 is not applied to remote `ax-guildops`.
 
 ## Goal
 
@@ -83,10 +83,25 @@ The server knows the stage (upload → analysis → review → confirm). Context
 
 MCP tools, write actions by the model, Discord, real workbook text in tests or fixtures.
 
-## Open questions for min
+## Decided (2026-11-30, min, D92)
 
-1. Context only (recommended) or MCP.
-2. Chat labels: keep allowlist masking (stricter, tested, current) or align with D86 raw tab names/headers.
-3. `model_usage_logs.feature` value `operator_chat` (now `other`).
-4. Chat model: Haiku (current) or the ax-agent default (`sonnet-high`). Haiku has no server-side refusal fallback.
-5. Conversation storage and log policy (proposal in `goals/streams/C-operator-chat.md`).
+1. **Context only**, not MCP. No tools; the server builds a read-only context per stage; the model writes text only; actions are server-rendered buttons.
+2. **Keep allowlist masking** of tab labels and headers in the chat context (D86 raw labels are not used for the chat).
+3. `model_usage_logs.feature` gets **`operator_chat`** (SQL 039, with `context_hash` = the norms pack hash).
+4. Chat model **Haiku** (`claude-haiku-5-5`, effort low). No server-side refusal fallback: a refusal is the fixed safe sentence.
+5. Conversations are stored **only as masked text**: locally in `var/operator-chat/` (face: `var/operator-chat/conversations`, job server: `var/operator-chat/server`) and on the job server's Modal Volume (`/data/operator-chat/server`). Not on Vercel, not in the DB. No Anthropic API key yet: locally the job server uses `claude -p`; on Modal the chat answers that the model is off until the key arrives.
+
+## What was built
+
+| Layer | Where | Test that fails the bad case |
+| --- | --- | --- |
+| Job server route | `ax-agent/jobserver/chat.py` (`POST /chat/turn`, `GET /chat/info`; one include line in `app.py`). Backends `local`/`api`/`none`/`fake` (`GUILDOPS_CHAT_BACKEND`, else from `GUILDOPS_PIPELINE_MODEL` and whether `ANTHROPIC_API_KEY` is set). Per-guild turn rate (`GUILDOPS_CHAT_TURNS_PER_MINUTE`, 6) and daily tokens (`GUILDOPS_CHAT_DAILY_TOKENS`, 200000). | `jobserver/test_chat.py` `TurnRouteTest` |
+| Norms pack | `ax-agent/feature-context/features/operator-chat/` (`norms.md`, `boundary.json`, `README.md`), version `operator-chat-norms-v1`, sha256 in every usage row | `PackTest` |
+| Input boundary | `jobserver/chat_guard.py`: job context from `ingest_jobs` + the run's `bundles.json` (ids, masked labels, issue rows), the face's context re-validated, `suspicious_label`, operator text masked, workbook words as sha256 from the face, final leak scan | `InputBoundaryTest`, face `job-server.test.mjs` |
+| Output boundary | `check_reply`: `stray_number`, `false_claim`, `unknown_tab`, `workbook_word`, `prompt_echo`, `too_long`, `empty_reply`; refusal → safe sentence; suggestions from the fixed list and the state | `OutputBoundaryTest` |
+| Usage rows | local: `<chat dir>/model_usage.jsonl`; Postgres store: `guildops_v07.model_usage_record_worker` (039) | `test_turn_streams_the_checked_reply_logs_usage…` |
+| Face | `features/operator-chat/engine/model.js` (job server client, no model SDK, no `claude` process), `prompt.js` (turn input), `graph.js` (queue path: `ingest_enqueue_upload` + `POST /jobs/wake` + `GET /jobs/{id}`; `POST /jobs` removed), `structure.js` (suspicious labels), `conversation.js` (masked stored text, suggestion cards), `server/routes.js` (forward, per-guild turn gate) | `job-server.test.mjs`, `routes.test.mjs` |
+| SQL | `product/db/v07/039_operator_chat.sql` | `product/service/test_ingest_contract.py` |
+| Injection set | `examples/ax-agent/operator-chat/injection_set.json`; runner `ax-agent/jobserver/chat_injection.py --backend fake|local` | `InjectionSetTest`, face `injection set` test |
+
+Not done here: the face's conversation list/store on Vercel (it is the local file store; on Vercel the file system is read-only, so the chat needs the job server as its store before it can run deployed), bundle proposals per tab from the job server (the face still shows its own rule proposal while the model reads the run's `bundles.json`), a "starting" state for a cold job server (the reply shows "생각 중…" until the first event).

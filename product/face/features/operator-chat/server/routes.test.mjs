@@ -18,6 +18,7 @@ import {
   listConversations,
   postTurn,
   readConversation,
+  resetTurnLimitsForTests,
   setChatStoreForTests,
 } from "./routes.js";
 
@@ -169,4 +170,50 @@ test("a second turn while one is running is refused as busy", async () => {
   const second = await readSse(await postTurn(post(`/${id}/turn`, fast), { guild: G, id }, { model }));
   assert.ok(second.some((e) => e.type === "error" && e.data.code === "turn_busy"));
   await firstEvents;
+});
+
+test("the shipped route forwards a message turn to the job server's /chat/turn (no model call in the face)", async () => {
+  resetTurnLimitsForTests();
+  const id = await newConversation();
+  const saved = { url: process.env.GUILDOPS_JOB_URL, token: process.env.GUILDOPS_JOB_TOKEN, fetch: globalThis.fetch };
+  const calls = [];
+  process.env.GUILDOPS_JOB_URL = "http://jobs.test";
+  process.env.GUILDOPS_JOB_TOKEN = "synthetic-token";
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: String(url), init });
+    const body = 'event: meta\ndata: {}\n\nevent: delta\ndata: {"text":"작업 서버 답이에요."}\n\nevent: done\ndata: {"suggestions":[],"check":null,"issues":[]}\n\n';
+    return new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } });
+  };
+  try {
+    const form = new FormData();
+    form.set("text", "T01은 어느 묶음이에요?");
+    const events = await readSse(await postTurn(post(`/${id}/turn`, form), { guild: G, id }, { uploadStore: null }));
+    assert.ok(events.some((e) => e.type === "delta" && e.data.text === "작업 서버 답이에요."));
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, "http://jobs.test/chat/turn");
+    assert.equal(calls[0].init.headers["x-job-token"], "synthetic-token");
+    assert.equal(JSON.parse(calls[0].init.body).guild, G);
+  } finally {
+    globalThis.fetch = saved.fetch;
+    if (saved.url === undefined) delete process.env.GUILDOPS_JOB_URL;
+    else process.env.GUILDOPS_JOB_URL = saved.url;
+    if (saved.token === undefined) delete process.env.GUILDOPS_JOB_TOKEN;
+    else process.env.GUILDOPS_JOB_TOKEN = saved.token;
+  }
+});
+
+test("per-guild turn limit answers 429 before any stream", async () => {
+  resetTurnLimitsForTests();
+  const id = await newConversation();
+  const form = () => {
+    const f = new FormData();
+    f.set("text", "질문");
+    return f;
+  };
+  const model = fakeModel({ reply: "네." });
+  await readSse(await postTurn(post(`/${id}/turn`, form()), { guild: G, id }, { model, turnLimit: 1 }));
+  const limited = await postTurn(post(`/${id}/turn`, form()), { guild: G, id }, { model, turnLimit: 1 });
+  assert.equal(limited.status, 429);
+  assert.equal((await limited.json()).error, "chat_rate_limited");
+  resetTurnLimitsForTests();
 });

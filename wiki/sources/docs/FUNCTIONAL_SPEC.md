@@ -310,10 +310,15 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 
 - 첨부: `.xlsx` 하나, 20MB 이하, zip 서명 확인. 압축 푼 시트 하나 96MB·합계 192MB·압축률 100배·항목 300, 탭 100, 행 20만, 열 4천까지 읽는다(`WORKBOOK_LIMITS`). 시트 넣기의 공용 기본 한도와 따로다. 글은 4000자까지. 거절한 턴은 아무것도 저장하지 않는다.
 - 구조: 워크북 탭마다 불투명 id(`T01`…), 머리글 줄(위 10줄 중 글 칸이 가장 많은 줄), 가린 라벨, 행·수식 수, 쓴 함수, 엔진 목록 밖 함수, 돈 표시. 총무 화면에는 실제 탭 이름, 모델에는 id·가린 라벨·개수만.
-- 가짜 그래프: 전수 조사 → 검사 → 계산 정의 → 분류 → 검토 단계 이벤트. 엔진 밖 함수·잘린 탭·머리글 없음은 불일치(원본 보기만), 묶음을 못 정한 탭은 미정.
+- 첨부 분석(플랜 22·23): 작업 서버(`GUILDOPS_JOB_URL`·`GUILDOPS_JOB_TOKEN`)와 대기열을 쓸 수 있는 저장소(Postgres)가 있으면 첨부는 웹 업로드와 같은 길로 간다. `ingest_enqueue_upload`(038)가 `ingest_files`·`ingest_jobs`에 넣고(10MB까지, 진행 중 작업이 있으면 `queue_job_active`), 면이 `POST /jobs/wake`를 한 번 부르고, `GET /jobs/{id}`를 2초마다 280초까지 읽어 그래프 단계(`frame`…`handoff`)를 대화창 단계 다섯으로 보인다. 작업 서버의 `POST /jobs`는 부르지 않는다. 다 읽지 못하면 `graph_wait_timeout`이고 다시 시도하면 같은 작업을 이어 본다. 작업의 이슈 줄은 탭 id로 보인다. 묶음 제안은 아직 면의 허용 어휘 규칙 제안이다(모델은 작업의 `bundles.json`을 읽는다).
+- 가짜 그래프(작업 서버나 대기열 저장소가 없을 때, 픽스처·로컬 화면 작업): 전수 조사 → 검사 → 계산 정의 → 분류 → 검토 단계 이벤트. 엔진 밖 함수·잘린 탭·머리글 없음은 불일치(원본 보기만), 묶음을 못 정한 탭은 미정.
+- 지시문처럼 보이는 탭 이름·머리글(`boundary.json`의 `suspicious_patterns`, 예: ignore·system·URL·“무시”·“승인해”)은 통째로 `[가림]`이 되고 이슈 `suspicious_label`이 보인다. 그 글은 어디로도 보내지 않는다.
 - 분류 제안: D84 세 묶음(① 공동 콘텐츠 보상·분배(보탐·공성) ② 참여 기록 ③ 길드 은행 자산)과 기타. 허용 어휘 단어 점수가 2 이상이고 다음보다 높을 때만 제안, 아니면 미정.
 - 답: 총무가 탭 하나의 묶음을 고른다(버림 포함). 돈 탭은 버릴 수 없다. 답마다 검토 기록(이전→이후, 이유, 답한 사람).
 - 확정: 분석 끝, 미정 0, 돈 탭 버림 0, 이미 확정 아님일 때만. 기록 이름은 `ax-agent(chat)`(D82). 금액은 적용하지 않는다.
 - CSV: 분류표(탭 id·이름·묶음·상태·근거·정한 사람)와 검사 요약(단계·불일치·확정). UTF-8 BOM, 수식처럼 시작하는 칸은 글로 바꾼다.
-- 모델 대화: 모델은 `claude-haiku-5-5`(effort low). 자유 질문에만 모델을 쓴다. 단계·요약·확정 문장은 결정론이다. 백엔드는 Anthropic API(스트리밍)·로컬 `claude -p`(stream-json, 도구 없음)·가짜·끔.
+- 모델 대화(D92): 면은 모델을 부르지 않는다. 자유 질문 한 턴을 작업 서버 `POST /chat/turn`(작업 토큰)으로 넘긴다: 길드, 대화 id, 시트 작업 id(대기열로 분석했을 때), 가린 대화(최근 20턴), 면의 구조 맥락(id·가린 라벨·개수·제안·이슈·단계·확정), 워크북 단어의 sha256. 작업 서버가 맥락을 다시 만들고(작업이 있으면 그 작업의 상태·이슈·`bundles.json`), 규범 팩 `operator-chat-norms-v1`과 함께 `claude-haiku-5-5`(effort low)를 부르고, 답 전체를 검사한 뒤 SSE로 돌려준다. 모델 백엔드: 로컬 `claude -p`(`--tools ""`, `--strict-mcp-config`, `--no-session-persistence`, 빈 임시 폴더), 배포 Anthropic API, API 키가 없으면 "모델이 아직 꺼져 있어요". 작업 서버 주소가 없으면 면은 "작업 서버가 연결되지 않아 모델 대화가 꺼져 있어요"라고 답한다(면 쪽 모델 대체 없음). 단계·요약·확정 문장은 결정론이다.
+- 답 검사(작업 서버, 보이기 전): 맥락에 없는 세 자리 이상 숫자(`stray_number`), 맥락이 확정이 아닌데 확정·승인·반영·병합·권한 변경을 했다는 말(`false_claim`, 확정된 맥락에서도 확정만 허용), 맥락에 없는 탭 id(`unknown_tab`), 워크북 단어(`workbook_word`, 규범이 스스로 쓰는 단어는 제외), 규범 되풀이(`prompt_echo`), 900자 초과(`too_long`), 모델 거절(`refusal`). 걸리면 정해진 안전 문장으로 바뀌고 검사 코드만 남는다. 답 끝의 `[[제안: …]]`은 정해진 id(`open_stages`·`open_result`·`open_questions`·`open_confirm`·`download_csv`) 중 상태가 허락하는 것만 남고, 면이 다시 상태를 보고 기존 카드(단계·결과·정할 탭·확정·CSV)로 그린다.
+- 한도: 면 인스턴스마다 길드당 1분 12턴(`GUILDOPS_CHAT_FACE_TURNS_PER_MINUTE`, 넘으면 429 `chat_rate_limited`), 작업 서버가 길드당 1분 6턴·하루 20만 토큰(`GUILDOPS_CHAT_TURNS_PER_MINUTE`·`GUILDOPS_CHAT_DAILY_TOKENS`, `chat_rate_limited`·`chat_budget_spent`).
+- 저장(D92): 대화의 글은 가린 글로 저장한다(총무가 친 글도 워크북 단어 `[가림]`, 긴 숫자 `[숫자]`). 면은 로컬 `var/operator-chat/`, 작업 서버는 `var/operator-chat/server`(로컬)·Modal Volume `/data/operator-chat/server`에 가린 턴과 검사 코드를 쌓는다. Vercel과 DB에는 대화가 없다. 모델 호출 기록은 작업 서버가 `model_usage_logs`(`operator_chat`, `context_hash` = 규범 팩 해시)에 남긴다(로컬 SQLite 작업 저장소일 때는 `model_usage.jsonl`).
 - 신생 게임: 시트 없이 시작하면 세 묶음 자리 카드를 보인다. 템플릿 자체는 마무리 뒤.

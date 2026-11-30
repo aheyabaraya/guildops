@@ -57,3 +57,8 @@
 ## 세션 노트 2026-11-30 (떠 있는 창)
 
 min 지시로 대화창을 플랫폼 길드 화면 오른쪽 아래의 떠 있는 창으로 붙였다(총무·승인자만). 둥근 런처 → 둥근 창(접기·크게·닫기), 접힌 동안 답이 오면 빨간 점, Esc 접기·Tab 가둠·포커스 런처로, 760px 이하 아래 시트. 대화 상태·호출은 `client/useOperatorChat.js` 하나를 전체 화면과 창이 같이 쓴다. 서버·엔진은 손대지 않았다(플랜 22 세션 몫). 로컬 `claude -p`로 첨부·스트리밍·멈춤·다시 시도·접기·빨간 점을 브라우저에서 확인했다(개수는 `CHANGELOG.md` 같은 날 절). 화면 `screens/C-widget-1440-open.png`, `-1440-expanded`, `-1440-minimized-unread`, `-375-open`, `-375-minimized`, `-375-empty`(합성 데이터). 확인 못 한 것: 실제 휴대폰의 화면 키보드 위 입력창(데스크톱 375px 흉내만), 다크 모드 화면 캡처(토큰은 같이 씀, 내장 브라우저 다크에서 육안만).
+
+## 세션 노트 2026-11-30 (플랜 22 구현, D92)
+
+모델 호출을 작업 서버로 옮겼다. 위의 "연결 계약"의 `POST /jobs` + NDJSON 그래프와 면의 `anthropic_api`·`claude_cli` 백엔드는 없어졌다: 첨부는 업로드 대기열(`ingest_enqueue_upload` → `POST /jobs/wake` → `GET /jobs/{id}`), 자유 질문은 작업 서버 `POST /chat/turn`. 면의 `GUILDOPS_CHAT_BACKEND`는 이제 `fake`만 뜻이 있고, 작업 서버 쪽 `GUILDOPS_CHAT_BACKEND`(`local`·`api`·`none`·`fake`)가 모델을 고른다. `model_usage_logs.feature`는 `operator_chat`(039). 저장 정책은 D92(가린 글만). 남은 것: 배포 면의 대화 저장소(Vercel 파일 시스템은 읽기 전용이라 대화 목록·저장을 작업 서버로 옮겨야 배포에서 돈다), 작업 서버의 탭별 묶음 제안을 화면에 쓰기, 작업 서버가 깨는 동안의 "켜는 중" 표시. 자세한 표는 `goals/plans/22-operator-chat-via-ax-agent.md`.
+

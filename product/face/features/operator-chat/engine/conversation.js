@@ -3,13 +3,16 @@
 // confirm (server validation, then confirm in the agent's name — D82),
 // retry (re-run the last failed/stopped step), start_new_game (template slot).
 // The chat never computes or approves amounts, merges identities or changes roles.
+// The model call happens in the ax-agent job server (plan 22, D92): this file builds the masked turn, forwards it
+// (model.js) and turns the job server's allowed suggestions into server-drawn cards. Stored message text is masked
+// text (workbook words -> [가림], long numbers -> [숫자]); model usage rows are written by the job server.
 import { randomUUID } from "node:crypto";
 
 import { parseWorkbook } from "../../../lib/intake/parse.js";
-import { recordModelCall } from "../../../lib/usage.js";
+import { SUGGESTION_CARDS } from "./boundary.js";
 import { BUNDLES, CHOICE_IDS, DISCARD, bundleLabel } from "./bundles.js";
-import { STAGES, runGraph } from "./graph.js";
-import { PromptRefused, buildModelInput } from "./prompt.js";
+import { QueueRefused, STAGES, runGraph } from "./graph.js";
+import { PromptRefused, buildTurnInput, maskUserText } from "./prompt.js";
 import { buildStructure } from "./structure.js";
 
 export const MAX_TEXT_CHARS = 4000;
@@ -54,6 +57,15 @@ export const MESSAGES = {
   model_failed: "답을 만들지 못했어요. 다시 시도해 주세요.",
   model_login_required: "로컬 claude 로그인이 필요해요.",
   model_off: "지금은 모델 대화가 꺼져 있어요. 첨부·질문 답·확정·CSV는 그대로 돼요.",
+  job_server_off: "작업 서버가 연결되지 않아 모델 대화가 꺼져 있어요(GUILDOPS_JOB_URL·GUILDOPS_JOB_TOKEN). 첨부·질문 답·확정·CSV는 그대로 돼요.",
+  job_server_unreachable: "작업 서버에 닿지 못했어요. 잠시 뒤 다시 시도해 주세요.",
+  chat_rate_limited: "질문이 너무 빨라요. 잠시 뒤 다시 보내 주세요.",
+  chat_budget_spent: "오늘 이 길드의 대화 한도를 다 썼어요. 내일 다시 쓸 수 있어요.",
+  queue_job_active: "이 길드에 아직 끝나지 않은 시트 분석이 있어요. 끝난 뒤 다시 올려 주세요.",
+  queue_too_many_files: "저장된 업로드가 너무 많아요. 이전 작업이 정리된 뒤 다시 올려 주세요.",
+  queue_file_too_large: "작업 서버로 보내는 시트는 10MB까지예요.",
+  queue_refused: "이 시트를 작업 대기열에 넣지 못했어요.",
+  graph_wait_timeout: "분석이 아직 끝나지 않았어요. 잠시 뒤 '다시'를 누르면 이어서 봐요.",
   graph_failed: "시트 분석이 중간에 멈췄어요. 다시 시도해 주세요.",
   turn_busy: "앞의 답이 아직 진행 중이에요. 멈추거나 끝난 뒤 보내 주세요.",
   conversation_not_found: "대화를 찾지 못했어요.",
@@ -169,9 +181,15 @@ function graphSummaryText(conv) {
   return lines.join("\n");
 }
 
-async function runGraphTurn({ store, conv, assistant, actor, signal, emit, graphRunner }) {
+const QUEUE_CODES = {
+  job_active: "queue_job_active",
+  too_many_files: "queue_too_many_files",
+  file_too_large: "queue_file_too_large",
+};
+
+async function runGraphTurn({ store, conv, assistant, actor, actorId, signal, emit, graphRunner, uploadStore, buffer, resumeJobId = null }) {
   const att = conv.attachments[conv.attachments.length - 1];
-  conv.run = { status: "running", stages: {}, started_at: now() };
+  conv.run = { status: "running", stages: {}, started_at: now(), source: "fake" };
   conv.items = [];
   conv.issues = [];
   conv.review = [];
@@ -180,11 +198,18 @@ async function runGraphTurn({ store, conv, assistant, actor, signal, emit, graph
   try {
     const events = runner({
       structure: conv.structure,
-      job: { guild: conv.guild, game: conv.game || null, workbook_ref: att.ref, actor },
+      job: { guild: conv.guild, game: conv.game || null, workbook_ref: att.ref, actor, actorId },
+      buffer: resumeJobId ? null : buffer || (await store.readUpload(conv.id, att.sha256)),
+      uploadStore,
+      jobId: resumeJobId,
       signal,
     });
     for await (const event of events) {
-      if (event.type === "stage") {
+      if (event.type === "queued") {
+        conv.run.source = "queue";
+        conv.run.job_id = event.job_id;
+        await store.save(conv);
+      } else if (event.type === "stage") {
         conv.run.stages[event.stage] = { status: event.status, summary: event.summary || null };
       } else if (event.type === "proposal") {
         conv.items = event.items.map((item) => ({ ...item, decided_by: item.status === "proposed" ? AGENT_NAME : null }));
@@ -201,13 +226,18 @@ async function runGraphTurn({ store, conv, assistant, actor, signal, emit, graph
     assistant.status = "done";
   } catch (err) {
     const aborted = signal?.aborted;
+    const code = err instanceof QueueRefused ? QUEUE_CODES[err.code] || "queue_refused" : err?.message === "graph_wait_timeout" ? "graph_wait_timeout" : "graph_failed";
     conv.run.status = aborted ? "stopped" : "failed";
     for (const stage of STAGES) {
       if (conv.run.stages[stage.id]?.status === "running") conv.run.stages[stage.id].status = aborted ? "stopped" : "failed";
     }
     assistant.status = aborted ? "stopped" : "error";
-    assistant.error = aborted ? null : "graph_failed";
-    assistant.text = aborted ? "분석을 멈췄어요. 다시 시도하면 처음부터 해요." : MESSAGES.graph_failed;
+    assistant.error = aborted ? null : code;
+    assistant.text = aborted
+      ? conv.run.job_id
+        ? "보기를 멈췄어요. 작업 서버의 분석은 계속돼요. 다시 시도하면 이어서 봐요."
+        : "분석을 멈췄어요. 다시 시도하면 처음부터 해요."
+      : MESSAGES[code];
   }
   await store.save(conv);
   emit("message_update", assistant);
@@ -222,16 +252,44 @@ async function drive(iterator, onText) {
   }
 }
 
-async function runModelTurn({ store, conv, model, usageStore, actor, signal, emit }) {
+function mergeIssues(conv, issues) {
+  for (const issue of issues || []) {
+    if (!issue || typeof issue.kind !== "string") continue;
+    if (conv.issues.some((i) => i.kind === issue.kind && i.tab_id === issue.tab_id)) continue;
+    conv.issues.push({ kind: issue.kind, tab_id: issue.tab_id ?? null, apply: false, resolved: false });
+  }
+}
+
+// Suggestions are ids from the job server's fixed list, already filtered by its state; the face checks its own state
+// again and draws the existing cards (their buttons go through the normal turn actions and checks).
+function suggestionCards(conv, suggestions) {
+  const allowed = {
+    open_stages: Boolean(conv.run),
+    open_result: (conv.items || []).length > 0,
+    open_questions: (conv.items || []).some((i) => i.status === "unresolved") && !conv.confirmed,
+    open_confirm: confirmState(conv).enabled,
+    download_csv: Boolean(conv.confirmed),
+  };
+  const cards = [];
+  for (const id of suggestions || []) {
+    const type = SUGGESTION_CARDS[id];
+    if (type && allowed[id] && !cards.some((c) => c.type === type)) cards.push({ type });
+  }
+  return cards;
+}
+
+async function runModelTurn({ store, conv, model, signal, emit }) {
   if (!model) {
-    const off = addMessage(conv, { role: "assistant", text: MESSAGES.model_off, kind: "model", status: "done" });
+    const off = addMessage(conv, { role: "assistant", text: MESSAGES.job_server_off, kind: "model", status: "done" });
     await store.save(conv);
     emit("message", off);
     return;
   }
   let input;
+  let secrets = [];
   try {
-    input = buildModelInput(conv, { secrets: await loadSecrets(store, conv) });
+    secrets = await loadSecrets(store, conv);
+    input = buildTurnInput(conv, { secrets });
   } catch (err) {
     const code = err instanceof PromptRefused ? err.code : "model_failed";
     const msg = addMessage(conv, { role: "assistant", kind: "model", status: "error", error: code, text: MESSAGES[code] || MESSAGES.model_failed });
@@ -241,43 +299,43 @@ async function runModelTurn({ store, conv, model, usageStore, actor, signal, emi
   }
   const assistant = addMessage(conv, { role: "assistant", kind: "model", status: "streaming", text: "" });
   emit("message", assistant);
-  const started = Date.now();
   let result = {};
-  let errorKind = null;
   try {
-    result = await drive(model.stream({ system: input.system, messages: input.messages, signal }), (text) => {
-      assistant.text += text;
-      emit("delta", { id: assistant.id, text });
-    });
+    result = await drive(
+      model.stream({
+        guild: conv.guild,
+        convId: conv.id,
+        jobId: conv.run?.source === "queue" ? conv.run.job_id || null : null,
+        messages: input.messages,
+        context: input.context,
+        secretHashes: input.secretHashes,
+        signal,
+      }),
+      (text) => {
+        assistant.text += text;
+        emit("delta", { id: assistant.id, text });
+      },
+    );
     assistant.status = "done";
+    // The job server checked the whole reply before sending it (its workbook-word check uses the hashes of the words
+    // this face found, minus words the norms use themselves); the face keeps the check code it reports.
+    if (result.check) assistant.check = result.check;
+    mergeIssues(conv, result.issues);
+    const cards = suggestionCards(conv, result.suggestions);
+    if (cards.length) assistant.cards = cards;
   } catch (err) {
     if (signal?.aborted || err?.name === "AbortError") {
       assistant.status = "stopped";
-      errorKind = "stopped";
     } else {
       assistant.status = "error";
-      assistant.error = err?.code === "model_login_required" ? "model_login_required" : "model_failed";
-      errorKind = assistant.error;
+      const code = err?.code && MESSAGES[err.code] ? err.code : "model_failed";
+      assistant.error = code;
+      if (!assistant.text) assistant.text = MESSAGES[code];
     }
-  }
-  try {
-    await recordModelCall(usageStore, {
-      feature: "other",
-      backend: model.backend === "fake" ? "claude_cli" : model.backend,
-      model: result.model || model.model,
-      guildId: null,
-      userId: null,
-      usage: result.usage || {},
-      costUsd: result.costUsd ?? null,
-      latencyMs: result.latencyMs ?? Date.now() - started,
-      ok: assistant.status === "done",
-      errorKind,
-    });
-  } catch {
-    /* usage logging must not break the chat */
   }
   await store.save(conv);
   emit("message_update", assistant);
+  if (result.issues?.length) emit("state", publicView(conv));
 }
 
 function answerTurn({ conv, input, actor }) {
@@ -340,7 +398,7 @@ export async function handleTurn(args) {
   }
 }
 
-async function runTurn({ store, guild, convId, input = {}, actor = "operator", model = null, usageStore = null, emit = () => {}, signal, graphRunner }) {
+async function runTurn({ store, guild, convId, input = {}, actor = "operator", actorId = null, model = null, uploadStore = null, emit = () => {}, signal, graphRunner }) {
   const conv = await store.get(guild, convId);
   if (!conv) throw new TurnRejected("conversation_not_found", 404);
   const action = input.action || "message";
@@ -376,11 +434,12 @@ async function runTurn({ store, guild, convId, input = {}, actor = "operator", m
       last.error = null;
       last.text = "시트를 다시 살펴볼게요.";
       emit("message_update", last);
-      await runGraphTurn({ store, conv, assistant: last, actor, signal, emit, graphRunner });
+      const resumeJobId = conv.run?.source === "queue" && conv.run.job_id ? conv.run.job_id : null;
+      await runGraphTurn({ store, conv, assistant: last, actor, actorId, signal, emit, graphRunner, uploadStore, resumeJobId });
     } else {
       conv.messages = conv.messages.filter((m) => m.id !== last.id);
       emit("message_remove", { id: last.id });
-      await runModelTurn({ store, conv, model, usageStore, actor, signal, emit });
+      await runModelTurn({ store, conv, model, signal, emit });
     }
     return conv;
   }
@@ -399,15 +458,18 @@ async function runTurn({ store, guild, convId, input = {}, actor = "operator", m
       throw new TurnRejected("attachment_unreadable");
     }
   }
+  // stored as masked text (D92): workbook words of the newest sheet (this turn's or the last one) and long numbers
+  const parsedSecrets = parsed ? buildStructure(parsed) : null;
+  const maskSecrets = parsedSecrets ? parsedSecrets.secrets : await loadSecrets(store, conv);
   const user = addMessage(conv, {
     role: "user",
     kind: "message",
-    text,
+    text: maskUserText(text, maskSecrets).text,
     attachment: file ? { name: String(file.name), size: file.buffer.length } : null,
   });
   if (file) {
     const saved = await store.saveUpload(conv.id, file.buffer);
-    const { tabs, secrets } = buildStructure(parsed);
+    const { tabs, secrets } = parsedSecrets;
     secretsCache.set(`${conv.id}:${saved.sha256}`, secrets);
     conv.attachments.push({ name: String(file.name), size: file.buffer.length, sha256: saved.sha256, ref: saved.ref, at: now() });
     conv.structure = { tabs };
@@ -427,9 +489,9 @@ async function runTurn({ store, guild, convId, input = {}, actor = "operator", m
       cards: [{ type: "stages" }, { type: "result" }, { type: "questions" }, { type: "confirm" }],
     });
     emit("message", assistant);
-    await runGraphTurn({ store, conv, assistant, actor, signal, emit, graphRunner });
+    await runGraphTurn({ store, conv, assistant, actor, actorId, signal, emit, graphRunner, uploadStore, buffer: file.buffer });
     return conv;
   }
-  await runModelTurn({ store, conv, model, usageStore, actor, signal, emit });
+  await runModelTurn({ store, conv, model, signal, emit });
   return conv;
 }
