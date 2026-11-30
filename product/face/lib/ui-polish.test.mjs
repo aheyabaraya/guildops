@@ -24,3 +24,18 @@ test("phone: the approval card keeps its title and body off the card border", ()
   assert.match(CSS, /\.approve-desk > \.ui-page-header\s*\{[^}]*padding:\s*12px 14px/);
   assert.match(CSS, /\.approve-desk > p\.sub\s*\{[^}]*padding:[^;]*14px/);
 });
+
+test("landing: Korean wraps by word and balances lines, so one syllable never stands alone", () => {
+  const h1 = CSS.slice(CSS.indexOf(".landing h1 {"), CSS.indexOf("}", CSS.indexOf(".landing h1 {")));
+  assert.match(h1, /word-break:\s*keep-all/);
+  assert.match(h1, /text-wrap:\s*balance/);
+  const lead = CSS.slice(CSS.indexOf(".landing-lead {"), CSS.indexOf("}", CSS.indexOf(".landing-lead {")));
+  assert.match(lead, /word-break:\s*keep-all/);
+});
+
+test("roster sort buttons are spelled 전투력순 and 참여율순", () => {
+  const source = readFileSync(new URL("../features/guild/client/RosterSort.js", import.meta.url), "utf8");
+  assert.match(source, />\s*전투력순\s*</);
+  assert.equal(/>\s*투력순\s*</.test(source), false);
+  assert.match(source, />\s*참여율순\s*</);
+});
