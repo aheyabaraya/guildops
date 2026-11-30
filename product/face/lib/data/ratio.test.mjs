@@ -73,3 +73,11 @@ test("a member cannot approve, and the sheet default reaches staff only", async 
   const member = await store.distributionPolicyRead({ guildId: "g-zeus", userId: MEM });
   assert.equal(member.sheet_default, null);
 });
+
+test("the Postgres ratio store names the SQL refusal code that asUser leaves generic", async () => {
+  const { ratioCodeOf } = await import("./ratio-postgres.js");
+  const wrapped = Object.assign(new Error("v07_query_failed"), { cause: new Error("method_fixed_by_sheet") });
+  assert.equal(ratioCodeOf(wrapped), "method_fixed_by_sheet");
+  assert.equal(ratioCodeOf(Object.assign(new Error("v07_query_failed"), { cause: new Error("pct_not_100") })), "pct_not_100");
+  assert.equal(ratioCodeOf(new Error("something else")), null);
+});

@@ -7,22 +7,38 @@ function serverBase(env) {
   return String(env.GUILDOPS_JOB_URL || "").replace(/\/+$/, "");
 }
 
-// Keeps what the sheet-default table needs; the server's own fields (proof, text_conflicts) stay on the server.
+// Keeps what the sheet-default table and a first sheet draft need; the server's proof stays on the server.
+// A row whose number is written inside a formula has pct null: it is listed (not adjustable), never dropped.
 export function mapServerRatios(ratios) {
   return (Array.isArray(ratios) ? ratios : [])
-    .filter((row) => row && typeof row.key === "string" && typeof row.pct === "number")
+    .filter((row) => row && typeof row.key === "string" && (typeof row.pct === "number" || row.pct == null))
     .map((row) => ({
       key: row.key,
       label: row.label || row.key,
       role: row.role || "unknown",
       group: row.group || "weights",
-      pct: row.pct,
+      pct: typeof row.pct === "number" ? row.pct : null,
+      value: typeof row.value === "number" ? row.value : null,
       adjustable: Boolean(row.adjustable),
+      ...(row.derived_by ? { derived_by: String(row.derived_by) } : {}),
+      ...(row.reason ? { reason: String(row.reason) } : {}),
       source: row.source ? { kind: row.source.kind, tab_index: row.source.tab_index, cell: row.source.cell } : null,
     }));
 }
 
-// Returns {source: 'work_server', ratios} or {source: 'off' | 'no_policy' | 'unavailable'}.
+// The policy fields a first sheet draft keeps (SQL 040 propose_ratio_draft p_sheet). Read on the app server only.
+export function mapServerDoc(body) {
+  const list = (value) => (Array.isArray(value) ? value : []);
+  return {
+    method: typeof body?.method === "string" ? body.method : "sheet_formula",
+    params: body?.params && typeof body.params === "object" && !Array.isArray(body.params) ? body.params : {},
+    ratios: mapServerRatios(body?.ratios),
+    text_conflicts: list(body?.text_conflicts),
+    unresolved: list(body?.unresolved),
+  };
+}
+
+// Returns {source: 'work_server', ratios, doc} or {source: 'off' | 'no_policy' | 'unavailable'}.
 export async function readSheetPolicy(guild, { env = process.env, fetchImpl = fetch } = {}) {
   const base = serverBase(env);
   const token = String(env.GUILDOPS_JOB_TOKEN || "");
@@ -45,7 +61,8 @@ export async function readSheetPolicy(guild, { env = process.env, fetchImpl = fe
   } catch {
     return { source: "unavailable" };
   }
-  return { source: "work_server", ratios: mapServerRatios(body?.ratios) };
+  const doc = mapServerDoc(body);
+  return { source: "work_server", ratios: doc.ratios, doc };
 }
 
 // The page's ratio view. For staff only: the sheet default comes from the server when it can be read.
@@ -63,6 +80,7 @@ export async function applySheetDefault(ratio, guild, { staff, env = process.env
   return {
     ...ratio,
     sheet_default: { version: ratio.sheet_default?.version ?? null, ratios: read.ratios, from: "work_server" },
+    sheet_doc: read.doc,
     sheetSource: "work_server",
     sheetSourceReason: "",
   };

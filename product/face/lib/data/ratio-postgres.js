@@ -4,12 +4,45 @@ function jsonOf(value) {
   return typeof value === "string" ? JSON.parse(value) : value;
 }
 
-export function ratioPostgresMethods(asUser) {
+// The ratio functions' refusal codes. asUser wraps every database error as v07_query_failed and names only a shared
+// list of codes, so the ratio store names its own here (the route turns the code into a sentence).
+export const RATIO_CODES = [
+  "not_operator", "not_approver", "draft_exists", "ratios_missing", "duplicate_key", "bad_percent", "not_adjustable",
+  "derived_rate", "pct_not_100", "method_unknown", "method_fixed_by_sheet", "bad_sheet", "no_policy", "not_a_draft",
+  "approver_must_differ", "not_staff", "not_template_weights",
+];
+export function ratioCodeOf(err) {
+  if (err?.code && RATIO_CODES.includes(err.code)) return err.code;
+  const text = `${err?.message || ""} ${err?.cause?.message || ""}`;
+  return RATIO_CODES.find((code) => text.includes(code)) || err?.code || null;
+}
+function named(asUser) {
+  return async (userId, fn) => {
+    try {
+      return await asUser(userId, fn);
+    } catch (err) {
+      const code = ratioCodeOf(err);
+      if (code) err.code = code;
+      throw err;
+    }
+  };
+}
+
+export function ratioPostgresMethods(rawAsUser) {
+  const asUser = named(rawAsUser);
   return {
     async proposeDistributionVersion({ guildId, actorId, note, ratios }) {
       const list = Array.isArray(ratios) ? ratios : [];
       return asUser(actorId, async (tx) => {
         const rows = await tx`select guildops_v07.propose_distribution_version(${guildId}, ${actorId}::uuid, ${String(note || "")}, ${tx.json(list)}::jsonb) as id`;
+        return { id: Number(rows[0]?.id) };
+      });
+    },
+    // 040: every guild can start a draft. `sheet` is the work server's policy, read on the app server (never the browser).
+    async proposeRatioDraft({ guildId, actorId, note, method, ratios, sheet }) {
+      const list = Array.isArray(ratios) ? ratios : [];
+      return asUser(actorId, async (tx) => {
+        const rows = await tx`select guildops_v07.propose_ratio_draft(${guildId}, ${actorId}::uuid, ${String(note || "")}, ${method || null}, ${tx.json(list)}::jsonb, ${sheet ? tx.json(sheet) : null}::jsonb) as id`;
         return { id: Number(rows[0]?.id) };
       });
     },
