@@ -50,6 +50,8 @@ UI-09 시트 화면의 진행 단계는 기능명세에 기록했다.
 2026-11-28 갈래 A19: 오류 종류표에 `classification_failed`를 더했고(20종), 작업 서버 표에 `fresh_classify`·`rerun_of`를 더했다. 서비스 계획 `keep`에 `false_flags_dropped`가 생겼다. 노드 팩 글은 그대로라 `context_manifest.json`·모델 캐시 열쇠는 바뀌지 않았다. 계약 JSON과 기계 버전은 그대로다.
 2026-11-28 갈래 B QA 후속: POST 리다이렉트를 같은 출처 경로로 바꿨다(`redirectFace`, `invite-flow`). 계약 JSON과 기계 버전은 그대로다. 같은 날 min 결정 반영: 거절 모달, 정정 사유 선택 입력, 스크린샷 명단 정확 일치 연결(R70·R71). 같은 날 갈래 B 계약(026·027)과 B3·B4·B5 LIVE(R77–R80). 계약 JSON과 기계 버전은 그대로다.
 2026-11-28 갈래 A20: 분류 노드 팩 `feature_split.md`가 바뀌었다("자리의 뜻"·"결정 신호"). 렌더된 컨텍스트 해시가 바뀌어 분류 모델 캐시는 새로 쌓이고 `ax-agent/jobserver/context_manifest.json`을 다시 만들었다. 계약 JSON과 기계 버전은 그대로다.
+2026-11-30 원격 SQL 042–045 적용·재배포·5차 시험 기록: 기계 버전·계약은 그대로다.
+
 2026-11-30 F1 경매 열기 폼: 화면·Postgres 경매 열기·시험만 바뀌었다. SQL·계약·기계 버전은 그대로다.
 2026-11-30 작은 화면 마무리: 화면·fixture·시험만 바뀌었다. SQL·계약·기계 버전은 그대로다.
 2026-11-30 작업 서버 로그 후속: 작업 줄 `summary`에 `ran_on`, 환경 `GUILDOPS_JOB_RUNNER`(Modal 이미지 `modal`). SQL·계약·기계 버전은 그대로다.
