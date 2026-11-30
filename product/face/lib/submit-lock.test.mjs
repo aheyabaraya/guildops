@@ -6,7 +6,23 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { PENDING_LABEL, createSubmitHandler, isPending, lockForm, unlockAll, unlockForm } from "./submit-lock.js";
+import { redirectFace } from "./http.js";
+import {
+  DONE_FALLBACK_TEXT,
+  LOCATION_HEADER,
+  NATIVE_FALLBACK_MS,
+  NAVIGATE_FALLBACK_MS,
+  PENDING_LABEL,
+  REQUEST_TIMEOUT_MS,
+  SLOW_TEXT,
+  SUBMIT_HEADER,
+  createSubmitHandler,
+  isPending,
+  lockForm,
+  mountSubmitLock,
+  unlockAll,
+  unlockForm,
+} from "./submit-lock.js";
 
 class FakeNode {
   constructor(attrs = {}) {
@@ -72,17 +88,48 @@ function deferred() {
   return { promise, resolve, reject };
 }
 
+class FakeTimers {
+  constructor() {
+    this.next = 1;
+    this.live = new Map();
+  }
+  set(fn, ms) {
+    const id = this.next++;
+    this.live.set(id, { fn, ms });
+    return id;
+  }
+  clear(id) {
+    this.live.delete(id);
+  }
+  // Run every live timer of exactly this delay (the clock reached it).
+  fire(ms) {
+    for (const [id, item] of [...this.live]) {
+      if (item.ms === ms) {
+        this.live.delete(id);
+        item.fn();
+      }
+    }
+  }
+  has(ms) {
+    return [...this.live.values()].some((item) => item.ms === ms);
+  }
+}
+
 function harness({ refusal = (status) => status === 403 || status === 400 } = {}) {
   const calls = [];
   const pending = [];
   const messages = [];
   const navigated = [];
   const scheduled = [];
-  const onSubmit = createSubmitHandler({
+  const done = [];
+  const timers = new FakeTimers();
+  const deps = {
     fetch: (url, init) => {
       calls.push({ url, init });
       const next = deferred();
       pending.push(next);
+      // a real fetch rejects with AbortError when its signal aborts
+      init?.signal?.addEventListener?.("abort", () => next.reject(Object.assign(new Error("aborted"), { name: "AbortError" })));
       return next.promise;
     },
     isRefusalStatus: refusal,
@@ -93,10 +140,24 @@ function harness({ refusal = (status) => status === 403 || status === 400 } = {}
       throw new Error("write should not run in these cases");
     },
     showMessage: (text) => messages.push(text),
+    showDone: (text, href) => done.push({ text, href: href || "" }),
     schedule: (fn) => scheduled.push(fn),
+    timer: timers,
     location: { href: "http://localhost:3481/g/g-zeus?area=bid", pathname: "/g/g-zeus" },
-  });
-  return { onSubmit, calls, pending, messages, navigated, scheduled };
+  };
+  const onSubmit = createSubmitHandler(deps);
+  return { onSubmit, deps, calls, pending, messages, navigated, scheduled, done, timers };
+}
+
+// What the server sends the lock now (lib/http.js redirectFace with SUBMIT_HEADER): the path and the notice.
+function answer(location, notice) {
+  return {
+    status: 200,
+    ok: true,
+    redirected: false,
+    headers: { get: (name) => (name.toLowerCase() === LOCATION_HEADER ? location : null) },
+    json: async () => ({ location, notice }),
+  };
 }
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));
@@ -218,11 +279,168 @@ test("unlockAll lifts every pending form (page restored from the back/forward ca
   assert.equal(form.buttons[0].textContent, "입찰을 열어요");
 });
 
-test("the guild page's guard mounts this handler on every submit", () => {
+test("the guild page's guard mounts the shipped lock, resets it on route change and shows the result line", () => {
   const source = readFileSync(new URL("../features/shell/RefusalGuard.js", import.meta.url), "utf8");
-  assert.match(source, /createSubmitHandler\(/);
-  assert.match(source, /document\.addEventListener\("submit", onSubmit\)/);
-  assert.match(source, /unlockAll\(document\)/);
+  assert.match(source, /mountSubmitLock\(window, document,/);
+  assert.match(source, /showDone:/);
+  assert.match(source, /lock\.current\?\.reset\(\);\s*setDone\(null\);\s*\}, \[pathname, search\]\)/, "a client-side route change must reset the lock");
+  assert.match(source, /mounted\.unmount\(\)/);
+  assert.match(source, /role="status"/);
   const page = readFileSync(new URL("../app/g/[guild]/page.js", import.meta.url), "utf8");
   assert.match(page, /<RefusalGuard \/>/);
+});
+
+// --- H3 (run 5, shot 113): "처리 중…" stayed until a manual refresh. ---------------------------------------------
+
+test("the fetch asks for the result path, shows the notice at once and loads the result page once", async () => {
+  const h = harness();
+  const form = new FakeForm({ buttons: [new FakeButton("처리함")], action: "/g/g-zeus/withdrawals" });
+  const run = h.onSubmit(submitEvent(form));
+  assert.equal(h.calls[0].init.headers[SUBMIT_HEADER], "1", "the server must know this is the lock's fetch");
+  assert.ok(h.calls[0].init.signal, "the request can be cut off");
+  h.pending[0].resolve(answer("/g/g-zeus?area=tasks&notice=withdraw-processed", "출금을 처리했어요."));
+  await run;
+  assert.deepEqual(h.done, [{ text: "출금을 처리했어요.", href: "" }], "the result must show before the next page arrives");
+  assert.deepEqual(h.navigated, ["http://localhost:3481/g/g-zeus?area=tasks&notice=withdraw-processed"]);
+  assert.equal(form.buttons[0].disabled, true, "still locked while the result page loads");
+  assert.equal(h.timers.has(REQUEST_TIMEOUT_MS), false, "the request cut-off is cleared once it answered");
+});
+
+test("a navigation that never replaces the page unlocks the form and leaves a link to the result", async () => {
+  const h = harness();
+  const form = new FakeForm({ buttons: [new FakeButton("확인")], action: "/g/g-zeus/withdrawals" });
+  const run = h.onSubmit(submitEvent(form));
+  h.pending[0].resolve(answer("/g/g-zeus?area=approve&notice=withdraw-confirmed", "출금 처리를 확인했어요."));
+  await run;
+  assert.equal(isPending(form), true);
+  h.timers.fire(NAVIGATE_FALLBACK_MS); // the page is still here (slow, cancelled or blocked navigation)
+  assert.equal(isPending(form), false, "the lock must not outlive a navigation that did not happen");
+  assert.equal(form.buttons[0].disabled, false);
+  assert.equal(form.buttons[0].textContent, "확인");
+  assert.deepEqual(h.done.at(-1), { text: "출금 처리를 확인했어요.", href: "http://localhost:3481/g/g-zeus?area=approve&notice=withdraw-confirmed" });
+});
+
+test("an old-style redirect still navigates and still falls back", async () => {
+  const h = harness();
+  const form = new FakeForm();
+  const run = h.onSubmit(submitEvent(form));
+  h.pending[0].resolve({ status: 200, ok: true, redirected: true, url: "http://localhost:3481/g/g-zeus?notice=auction-opened", headers: { get: () => null } });
+  await run;
+  assert.deepEqual(h.navigated, ["http://localhost:3481/g/g-zeus?notice=auction-opened"]);
+  h.timers.fire(NAVIGATE_FALLBACK_MS);
+  assert.equal(isPending(form), false);
+  assert.equal(h.done.at(-1).text, DONE_FALLBACK_TEXT);
+});
+
+test("an answer path that leaves the site is not followed", async () => {
+  const h = harness();
+  const written = [];
+  h.deps.write = (text) => written.push(text);
+  const form = new FakeForm();
+  const run = h.onSubmit(submitEvent(form));
+  h.pending[0].resolve({ ...answer("//evil.example/x", "x"), text: async () => "<p>page</p>" });
+  await run;
+  assert.deepEqual(h.navigated, []);
+  assert.deepEqual(written, ["<p>page</p>"]);
+});
+
+test("a server error unlocks the form and says so (no endless 처리 중…)", async () => {
+  const h = harness();
+  const form = new FakeForm();
+  const run = h.onSubmit(submitEvent(form));
+  h.pending[0].resolve({ status: 500, ok: false, redirected: false, headers: { get: () => null }, text: async () => "boom" });
+  await run;
+  assert.equal(isPending(form), false);
+  assert.equal(form.buttons[0].disabled, false);
+  assert.match(h.messages[0], /처리하지 못했어요/);
+});
+
+test("a request that never answers is cut off and unlocks", async () => {
+  const h = harness();
+  const form = new FakeForm();
+  const run = h.onSubmit(submitEvent(form));
+  assert.equal(h.timers.has(REQUEST_TIMEOUT_MS), true);
+  h.timers.fire(REQUEST_TIMEOUT_MS);
+  await run;
+  assert.equal(isPending(form), false, "a hung request must not keep the lock");
+  assert.deepEqual(h.messages, [SLOW_TEXT]);
+});
+
+test("a native submit whose page never leaves unlocks after the fallback", async () => {
+  const h = harness();
+  const form = new FakeForm({ guarded: false });
+  await h.onSubmit(submitEvent(form));
+  h.scheduled[0]();
+  assert.equal(form.buttons[0].disabled, true);
+  h.timers.fire(NATIVE_FALLBACK_MS);
+  assert.equal(isPending(form), false);
+  assert.equal(form.buttons[0].disabled, false);
+});
+
+class FakeTarget {
+  constructor() {
+    this.listeners = {};
+  }
+  addEventListener(type, fn) {
+    (this.listeners[type] ||= []).push(fn);
+  }
+  removeEventListener(type, fn) {
+    this.listeners[type] = (this.listeners[type] || []).filter((item) => item !== fn);
+  }
+  dispatch(type, event) {
+    return Promise.all((this.listeners[type] || []).map((fn) => fn(event)));
+  }
+}
+
+function mounted() {
+  const h = harness();
+  const win = new FakeTarget();
+  const forms = [];
+  const doc = new FakeTarget();
+  doc.querySelectorAll = (selector) => (selector === 'form[data-pending="1"]' ? forms.filter((form) => isPending(form)) : []);
+  const lock = mountSubmitLock(win, doc, { ...h.deps });
+  return { h, win, doc, forms, lock };
+}
+
+test("pageshow unlocks every pending form, from the back/forward cache or not", async () => {
+  for (const persisted of [true, false]) {
+    const m = mounted();
+    const form = new FakeForm();
+    m.forms.push(form);
+    const run = m.doc.dispatch("submit", submitEvent(form));
+    m.h.pending[0].resolve(answer("/g/g-zeus?notice=auction-opened", "입찰을 열었어요."));
+    await run;
+    assert.equal(isPending(form), true);
+    await m.win.dispatch("pageshow", { persisted });
+    assert.equal(isPending(form), false, `pageshow (persisted=${persisted}) must unlock`);
+    assert.equal(form.buttons[0].textContent, "입찰을 열어요");
+    assert.equal(m.h.timers.has(NAVIGATE_FALLBACK_MS), false, "the old fallback must not fire on the shown page");
+  }
+});
+
+test("a client-side route change resets the lock; unmount removes the listeners", async () => {
+  const m = mounted();
+  const form = new FakeForm({ guarded: false });
+  m.forms.push(form);
+  await m.doc.dispatch("submit", submitEvent(form));
+  assert.equal(isPending(form), true);
+  m.lock.reset();
+  assert.equal(isPending(form), false);
+  m.lock.unmount();
+  assert.equal((m.doc.listeners.submit || []).length, 0);
+  assert.equal((m.win.listeners.pageshow || []).length, 0);
+});
+
+test("redirectFace answers the lock's fetch with the path and the notice, and a plain form with the 303", async () => {
+  const asked = new Request("http://127.0.0.1:3456/g/g-zeus/withdrawals", { method: "POST", headers: { [SUBMIT_HEADER]: "1" } });
+  const res = redirectFace(asked, "g-zeus", { role: "operator", area: "tasks", notice: "withdraw-processed" });
+  assert.equal(res.status, 200);
+  const location = res.headers.get(LOCATION_HEADER);
+  assert.equal(location, "/g/g-zeus?role=operator&area=tasks&notice=withdraw-processed");
+  const data = await res.json();
+  assert.equal(data.location, location);
+  assert.match(data.notice, /출금을 처리했어요/);
+  const plain = redirectFace(new Request("http://127.0.0.1:3456/g/g-zeus/withdrawals", { method: "POST" }), "g-zeus", { area: "tasks" });
+  assert.equal(plain.status, 303);
+  assert.equal(plain.headers.get("location"), "/g/g-zeus?area=tasks");
 });

@@ -1,5 +1,14 @@
 # GuildOps changelog
 
+## 2026-11-30 — H3: "처리 중…"이 결과까지 가고 풀린다, 접수 작업 목록, 노드 시간 (브랜치 claude/pending-intake-log-eea426, Haiku 시험 5차 1·6번)
+
+- "처리 중…"이 새로고침 전까지 남던 원인: 잠금의 `fetch`가 303을 따라가 결과 화면 전체를 한 번 그려 버리고, 그 뒤 `location.assign`이 같은 화면을 또 그렸다. 원격(Vercel → Supabase)에서는 POST + 두 번 그리기라 15–20초 동안 아무것도 바뀌지 않았고, 그 이동이 늦거나 취소·차단되면 잠금을 풀 길이 없었다(`pageshow`도 뒤로 가기 캐시일 때만). 실제 Chromium(headless, playwright-core)으로 로컬 Postgres 면에서 POST 303 → fetch가 결과 화면 GET → 문서 GET 두 번을 재현했다.
+- 고침: 잠금의 `fetch`는 `x-guildops-submit: 1`을 보내고 `redirectFace`는 그 요청에만 303 대신 200 `{location, notice}`를 준다(JS 없는 폼은 그대로 303). 결과 문장이 화면 아래 한 줄(`#submit-status`)로 바로 보이고 결과 화면은 한 번만 그린다. 12초 안에 화면이 바뀌지 않으면 잠금을 풀고 "결과 화면 열기" 링크를 붙인다. 45초 안에 답이 없으면 끊고 잠금을 푼다. 5xx도 잠금을 풀고 말한다. `pageshow`(뒤로 가기 캐시든 아니든)·화면 안 경로 변경·브라우저 POST 30초 뒤에 잠금을 푼다(`mountSubmitLock`). 실제 Chromium: 결과 화면을 6초 늦췄을 때 문장이 누른 뒤 0.2초에 보임, 결과 화면이 오지 않을 때(204) 12초 뒤 잠금 해제와 링크.
+- 접수 작업 목록: 패널 위에 이 길드의 최근 작업 10개(최신순, 접수 시각 KST·상태·보낸 곳·돌린 곳·다시 분류)와 줄마다 그 작업 열기(`?area=intake&job=<id>`: 운영 안내·항목별 할 일·검사와 단계). 길드 uuid로 고르고 027 RLS 위에서 읽는다. 다른 길드 작업 id는 보이지 않고 최신 작업과 안내 한 줄. 새 SQL 없음.
+- 노드 시간: `node_end.seconds`가 모두 0.0이던 원인은 노드 자체의 반올림 값(다시 올린 같은 시트의 건너뛴 노드는 0, 빠른 노드는 0.0)을 쓴 것과, 단계 기록 쓰기(원격 psql 약 1.5초)가 다음 노드의 시작·끝 줄 사이에 들어가 어디에도 세어지지 않은 것이다. 이제 `seconds`는 그 노드의 시작 줄부터의 벽시계 시간(소수 셋째 자리), `store_seconds`는 단계 기록 쓰기(다음 `node_start` 전에 끝남), 건너뛴 노드는 `skipped`.
+- 시험: `lib/submit-lock.test.mjs` 19개(시간 초과·5xx·이동 실패·`pageshow`·경로 변경·서버 응답), `db-view.test.mjs` +2, `test_face_upload_queue` +2(로컬 Postgres: 두 길드 총무인 사람에게도 다른 길드 작업이 안 보임, 잠금 요청 200·폼 303), `test_joblog` `NodeTimingTest` 2개(잠자는 노드의 초 > 0, 줄 간격 = 초 + 쓰기). 길드 필터를 빼면 목록 시험이 실패하는 것을 확인했다.
+- 요구사항 R168–R170. 계약 JSON·`VERSION`은 그대로다.
+
 ## 2026-11-30 — 원격 SQL 042–045 적용, 재배포, Haiku 5차 시험 (감독 세션)
 
 - 원격 `ax-guildops`에 042–045를 파일마다 한 트랜잭션으로 적용했다(표 56·함수 104, RLS 없는 표 0). Modal(모델 꺼짐)과 Vercel 미리보기를 다시 배포했다.

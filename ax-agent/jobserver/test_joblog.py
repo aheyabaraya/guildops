@@ -13,7 +13,9 @@ import sys
 import tempfile
 import time
 import unittest
+from datetime import datetime
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -29,7 +31,8 @@ except ModuleNotFoundError:
 from jobserver import joblog  # noqa: E402
 from jobserver.app import create_app  # noqa: E402
 from jobserver.store import SqliteJobStore  # noqa: E402
-from jobserver.worker import Settings, Worker, process_next  # noqa: E402
+from jobserver.worker import Settings, Worker, process_next, step_logger  # noqa: E402
+from pipeline import nodes as pipeline_nodes  # noqa: E402
 from pipeline.graph import graph_order  # noqa: E402
 from pipeline.test_graph import simple_book  # noqa: E402
 
@@ -71,7 +74,7 @@ class JobLogLineTest(LogCapture):
         for leak in (TAB, "125000", "book.xlsx", "/tmp", "/var"):
             self.assertNotIn(leak, text)
         first, second = self.lines()
-        self.assertEqual((first["seconds"], first["model_calls"]), (1.23, 2))
+        self.assertEqual((first["seconds"], first["model_calls"]), (1.234, 2))
         self.assertEqual(sorted(first["dropped"]), ["amount", "node", "tab", "workbook"])
         self.assertEqual((second["game"], second["dropped"]), ("zeus", ["job"]))
 
@@ -204,6 +207,72 @@ class WorkerLogTest(LogCapture):
         self.assertEqual(rows[0]["event"], "wake")
         self.assertEqual((rows[0]["requeued"], rows[0]["expired"]), (0, 0))
         self.assertNotIn(TOKEN, self.stream.getvalue())
+
+
+def _at(row: dict) -> float:
+    return datetime.strptime(row["ts"], "%Y-%m-%dT%H:%M:%S.%fZ").timestamp()
+
+
+class NodeTimingTest(LogCapture):
+    """H3 (job e8f87271, 2026-11-30): every node_end said 0.0 s while the lines were ~1.5 s apart, because the step write
+    (psql to the pooler) ran between one node's start line and the next node's end line and was counted nowhere.
+    Bad cases: a node that sleeps reporting 0, the step write counted inside the next node, no store time at all."""
+
+    NODE_SLEEP = 0.3
+    STEP_SLEEP = 0.25
+
+    def setUp(self):
+        super().setUp()
+        self.uploads = self.dir / "uploads"
+        self.uploads.mkdir()
+        self.settings = Settings(token=TOKEN, upload_roots=[self.uploads], work_dir=self.dir / "work",
+                                 model_cache_dir=self.dir / "cache", review_store=self.dir / "reviews", model="none")
+        step_sleep = self.STEP_SLEEP
+
+        class SlowStepStore(SqliteJobStore):
+            def step(self, job_id, node):  # stands in for the psql round trip to the pooler
+                time.sleep(step_sleep)
+                return super().step(job_id, node)
+
+        self.store = SlowStepStore(self.dir / "work" / "jobs.sqlite")
+
+    def test_a_node_with_a_known_sleep_reports_its_duration_and_the_step_write_apart(self):
+        simple_book(self.uploads / "book.xlsx", tab=TAB)
+        job_id = self.store.put(guild="synth-guild", game="zeus", workbook_ref="book.xlsx", actor="operator-1")
+        original = pipeline_nodes.NODE_FUNCS["evidence"]
+        nap = self.NODE_SLEEP
+
+        def slow_evidence(state):
+            time.sleep(nap)
+            return original(state)
+
+        with mock.patch.dict(pipeline_nodes.NODE_FUNCS, {"evidence": slow_evidence}):
+            process_next(self.store, self.settings)
+        rows = [row for row in self.lines() if row.get("job") == job_id]
+        ends = {row["node"]: row for row in rows if row["event"] == "node_end"}
+        starts = {row["node"]: row for row in rows if row["event"] == "node_start"}
+        self.assertEqual(list(ends), graph_order())
+        slow = ends["evidence"]
+        self.assertGreaterEqual(slow["seconds"], self.NODE_SLEEP, slow)
+        for node, row in ends.items():
+            self.assertGreaterEqual(row["store_seconds"], self.STEP_SLEEP - 0.01, (node, row))
+            # the line gap is the node's own time plus its step write, nothing from the previous node's write
+            gap = _at(row) - _at(starts[node])
+            self.assertAlmostEqual(gap, row["seconds"] + row["store_seconds"], delta=0.15, msg=(node, gap, row))
+            # the step write is never inside the next node: its start line comes after the write
+        self.assertFalse(any("dropped" in row for row in rows))
+
+    def test_a_skipped_node_says_so_instead_of_a_bare_zero(self):
+        class Store:
+            def step(self, job_id, node):
+                pass
+
+        on_step, first, start = step_logger(Store(), "job-1")
+        start(first)
+        on_step(first, {"node_log": [{"node": first, "ok": True, "seconds": 0.0, "skipped": True, "model_calls": 0}]})
+        end = [row for row in self.lines() if row["event"] == "node_end"][0]
+        self.assertTrue(end["skipped"])
+        self.assertIn("store_seconds", end)
 
 
 if __name__ == "__main__":

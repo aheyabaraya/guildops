@@ -2411,6 +2411,6 @@ writeFileSync(process.argv[1], Buffer.from(await workbook.xlsx.writeBuffer()));
     def test_post_forms_are_locked_by_the_shared_guard(self):
         # The guild page mounts the guard that locks every POST form while it is on its way (lib/submit-lock.js).
         guard = (FACE / "features" / "shell" / "RefusalGuard.js").read_text(encoding="utf-8")
-        self.assertIn("createSubmitHandler(", guard)
+        self.assertIn("mountSubmitLock(window, document,", guard)  # H3: the shipped mount (submit + pageshow + reset)
         page = (FACE / "app" / "g" / "[guild]" / "page.js").read_text(encoding="utf-8")
         self.assertIn("<RefusalGuard />", page)

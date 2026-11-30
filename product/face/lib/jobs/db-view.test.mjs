@@ -55,3 +55,29 @@ test("the panel names the server a job was sent to and the one that ran it (044,
   assert.equal(runnerLine(dbJobView({ ...row("confirmed", [], { ran_on: "modal" }), runner: "local" })), "작업 서버: 보낸 곳 local · 돌린 곳 modal");
   assert.equal(dbJobView({ ...row("queued"), runner: "x".repeat(40) }).runner.length, 20);
 });
+
+// H3 (run 5, shot 91): the job list and the ?job= pick.
+test("only a uuid picks a job; anything else means the newest", async () => {
+  const { isJobId } = await import("./db-view.js");
+  assert.equal(isJobId("e8f87271-a6f3-4102-bfee-285bbcc72581"), true);
+  for (const bad of ["", "1", "../x", "e8f87271-a6f3-4102-bfee-285bbcc72581' or 1=1", null, undefined, ["e8f87271-a6f3-4102-bfee-285bbcc72581"]]) {
+    assert.equal(isJobId(bad), false, String(bad));
+  }
+});
+
+test("the job list keeps order, marks the open job, and says when and where each ran", async () => {
+  const { jobListView } = await import("./db-view.js");
+  const rows = [
+    { id: "22222222-2222-4222-8222-222222222222", status: "needs_review", runner: "local", ran_on: "local", rerun_of: "11111111-1111-4111-8111-111111111111", created_at: "2026-11-30T08:22:00Z" },
+    { id: "11111111-1111-4111-8111-111111111111", status: "confirmed", runner: null, ran_on: null, created_at: new Date("2026-11-30T07:11:00Z") },
+    { id: "not-a-job", status: "confirmed" },
+  ];
+  const list = jobListView(rows, "11111111-1111-4111-8111-111111111111");
+  assert.deepEqual(list.map((row) => row.job_id), ["22222222-2222-4222-8222-222222222222", "11111111-1111-4111-8111-111111111111"]);
+  assert.deepEqual(list.map((row) => row.selected), [false, true]);
+  assert.deepEqual(list.map((row) => row.at), ["11-30 17:22", "11-30 16:11"]);
+  assert.deepEqual(list.map((row) => row.status_text), ["검토 대기", "확정됨"]);
+  assert.equal(list[0].rerun, true);
+  assert.equal(list[1].runner, null);
+  assert.deepEqual(jobListView(null, null), []);
+});
