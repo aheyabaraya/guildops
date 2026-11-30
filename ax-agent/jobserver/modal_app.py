@@ -2,10 +2,13 @@
 
 It scales to zero (min 2026-11-30): the server is only needed when an operator first loads a sheet or an image, so
 no container runs while nobody uses it. Any request wakes it (a cold start), and it stops `SCALEDOWN_SECONDS` after
-the last request. A queued `ingest_jobs` row alone does not wake it: whatever queues a job must also call the server
-(the platform upload path, not built yet, has to do that), and a graph run in the worker thread is not a request, so
-a run longer than the scaledown window can be stopped mid-run; that job stays `running` until
-`guildops_v07.ingest_requeue_stale` puts it back (nothing calls it on a schedule yet). `GUILDOPS_MODAL_MIN_CONTAINERS=1` keeps one container on (paid all day).
+the last request. A queued `ingest_jobs` row alone does not wake it, so the platform calls `POST /jobs/wake` after it
+queues an upload (plan 23) and again when someone opens the intake panel of an unfinished job. The wake requeues stale
+running jobs (`ingest_requeue_stale`), deletes expired uploads (`ingest_files_expire`) and then drains the queue inside
+the request (`GUILDOPS_WAKE_DRAIN_SECONDS`, default 780, below `REQUEST_TIMEOUT_SECONDS`), so a run counts as an active
+request. A run the host stops anyway (longer than that window, a crash) stays `running` and the next wake puts it back
+in the queue once it has not moved for 10 minutes (three attempts, then `failed`). `GUILDOPS_MODAL_MIN_CONTAINERS=1`
+keeps one container on (paid all day).
 
 Why one container: the per-guild calc stores (SQLite files), the distribution policy and the record layout live in the
 work folder, and both the worker (a sheet upload) and the record routes (`/records/calc`, `/policy/*`) read and write them.
@@ -109,7 +112,7 @@ def make_asgi(commit=None, env=None):
         Path(folder).mkdir(parents=True, exist_ok=True)
     store = build_store(settings)
     app = create_app(settings, store, on_change=commit)
-    worker = Worker(store, settings, after_job=commit)
+    worker = Worker(store, settings, after_job=commit, lock=app.state.job_lock)
     worker.start()
     app.state.worker = worker
     return app

@@ -260,9 +260,26 @@ flowchart LR
 
 구현 노드의 증거 단계(`ax-agent/pipeline/nodes.py` `_explain_rates`) → 이전 배치(`record_layout.json`)를 읽어 두고 → 그룹마다 수식 안 숫자의 사실을 모은다(한 계열의 수 하나, 점수 합) → 이전에 증명된 근거를 새 시트에서 다시 증명(깨지면 `rate_drift`) → 패턴 목록(`rate-evidence.v1.unapproved.json`)을 차례로(같은 탭 → 형제 탭 → 판매·거래 열 합, 새로 증명되는 게 없을 때까지) → 모델이 켜져 있고 `GUILDOPS_RATE_HYPOTHESIS=1`이면(기본 꺼짐) 남은 그룹에 `rate_hypothesis`(탭·머리글만)로 가리킴을 받아 같은 증명으로 채택 또는 버림 → `derived`와 `rate`를 배치에 쓰고 cut을 정책의 비율로 올린다(`policy.attach_cuts`, `carry_cuts`). 이슈는 기존 `policy_unresolved`(code `rate_unexplained`·`rate_drift`)와 `model_rejected`(code `rate_hypothesis`)다.
 
+### 웹 업로드 → 작업 대기열 → 깨우기 (플랜 23)
+
+```mermaid
+flowchart LR
+  U[총무·승인자 .xlsx] --> R["POST /g/[guild]/intake<br/>세션 먼저(없으면 401)"]
+  R -->|작업 서버 설정 + Postgres| Q["ingest_enqueue_upload (038)<br/>ingest_files + ingest_jobs queued"]
+  R -->|그 밖| O[예전 Node 읽기<br/>sheet_intakes · 자리 · 넣기]
+  Q --> W["POST /jobs/wake (토큰, 2.5초)"]
+  W --> H["ingest_requeue_stale(10)<br/>ingest_files_expire()"]
+  H --> D[요청 안에서 대기열 비우기<br/>780초까지 · 잠금 하나]
+  D --> J[(ingest_jobs · ingest_issues)]
+  J --> P[접수 작업 패널 B4<br/>상태 · 단계 · 이슈]
+  P -->|대기·진행 중이면 after| W
+```
+
+깨우기 요청이 열려 있는 동안 Modal은 그 컨테이너를 끄지 않는다. 그래도 멈춘 작업(요청 창보다 긴 실행, 끊긴 연결, 충돌)은 `running`으로 남고, 10분 뒤의 다음 깨우기가 대기로 되돌린다(세 번째면 `failed`). 면은 깨우기의 답을 기다리지 않는다.
+
 ### 작업 서버 호스팅(Modal, 준비만, D90)
 
-Vercel(`product/face`) → `GUILDOPS_JOB_URL`의 Modal 웹 함수 `serve`(`ax-agent/jobserver/modal_app.py`, 한 컨테이너) → FastAPI 라우트(`/records/*`, `/policy/*`, `/recalc`, `/jobs`, `/health`)와 같은 컨테이너의 작업 일꾼 스레드 → 일꾼은 `ingest_jobs`에서 작업을 가져가(`claim`) `ingest_files`에서 통문서를 읽어 그래프를 한 번 돌리고 결과·이슈를 DB에 쓴다. 작업 폴더(길드별 계산 저장소·정책·배치·모델 캐시·검토 저장소)는 Volume `/data`이고 끝난 작업·쓰기 요청마다 commit한다. 컨테이너가 하나인 이유는 길드별 파일을 일꾼과 기록 경로가 같이 쓰기 때문이다. 쓰지 않을 때는 컨테이너 0개이고 요청이 오면 켜진다(마지막 요청 600초 뒤 꺼짐). `ingest_jobs` 행만으로는 깨어나지 않으므로, 작업을 쌓는 쪽이 작업 서버를 불러야 한다(웹 업로드 경로는 아직 없음). 비밀은 Modal Secret `guildops-ax-agent`(이름만 코드에 있음). 값은 `product/bin/guildops-wire-worker`가 넣는다: Supabase 링크(`ax-guildops`만) → 로그인 역할 `guildops_worker_login`(`guildops_worker` 상속, 표 접근 없음) → 풀러 6543 DSN·작업 토큰·숨김 입력 API 키 → Modal Secret(임시 파일 `--from-json`) → Vercel `GUILDOPS_JOB_TOKEN`(표준 입력). 작업 저장소는 psql 한 번에 함수 하나를 부르므로 역할 전환 없이 상속 권한으로 돈다. 배포는 `product/bin/guildops-modal deploy`(min).
+Vercel(`product/face`) → `GUILDOPS_JOB_URL`의 Modal 웹 함수 `serve`(`ax-agent/jobserver/modal_app.py`, 한 컨테이너) → FastAPI 라우트(`/records/*`, `/policy/*`, `/recalc`, `/jobs`, `/health`)와 같은 컨테이너의 작업 일꾼 스레드 → 일꾼은 `ingest_jobs`에서 작업을 가져가(`claim`) `ingest_files`에서 통문서를 읽어 그래프를 한 번 돌리고 결과·이슈를 DB에 쓴다. 작업 폴더(길드별 계산 저장소·정책·배치·모델 캐시·검토 저장소)는 Volume `/data`이고 끝난 작업·쓰기 요청마다 commit한다. 컨테이너가 하나인 이유는 길드별 파일을 일꾼과 기록 경로가 같이 쓰기 때문이다. 쓰지 않을 때는 컨테이너 0개이고 요청이 오면 켜진다(마지막 요청 600초 뒤 꺼짐). `ingest_jobs` 행만으로는 깨어나지 않으므로, 작업을 쌓는 쪽이 작업 서버를 부른다(아래 웹 업로드 흐름). 비밀은 Modal Secret `guildops-ax-agent`(이름만 코드에 있음). 값은 `product/bin/guildops-wire-worker`가 넣는다: Supabase 링크(`ax-guildops`만) → 로그인 역할 `guildops_worker_login`(`guildops_worker` 상속, 표 접근 없음) → 풀러 6543 DSN·작업 토큰·숨김 입력 API 키 → Modal Secret(임시 파일 `--from-json`) → Vercel `GUILDOPS_JOB_TOKEN`(표준 입력). 작업 저장소는 psql 한 번에 함수 하나를 부르므로 역할 전환 없이 상속 권한으로 돈다. 배포는 `product/bin/guildops-modal deploy`(min).
 
 ## v0.7 목표 흐름
 

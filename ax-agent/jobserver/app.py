@@ -1,17 +1,19 @@
-"""FastAPI surface: POST /jobs, GET /jobs/{id}, POST /jobs/{id}/rerun-classify, GET /policy/{guild}, POST /policy/apply, POST /policy/lift, GET /records/layout/{guild}, POST /records/calc, POST /records/restore, POST /recalc, GET /health. Server-to-server only."""
+"""FastAPI surface: POST /jobs, POST /jobs/wake, GET /jobs/{id}, POST /jobs/{id}/rerun-classify, GET /policy/{guild}, POST /policy/apply, POST /policy/lift, GET /records/layout/{guild}, POST /records/calc, POST /records/restore, POST /recalc, GET /health. Server-to-server only."""
 
 from __future__ import annotations
 
 import hmac
 import json
 import os
+import threading
+import time
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from jobserver.store import SqliteJobStore
-from jobserver.worker import RerunRefused, Settings, rerun_classify
+from jobserver.worker import RerunRefused, Settings, drain, rerun_classify
 from pipeline import policy as policy_mod
 from pipeline import ROOT
 
@@ -80,6 +82,8 @@ def settings_from_env() -> Settings:
     settings.model = os.environ.get("GUILDOPS_PIPELINE_MODEL", settings.model)
     if os.environ.get("GUILDOPS_WORKER_POLL_SECONDS"):
         settings.poll_seconds = max(1.0, float(os.environ["GUILDOPS_WORKER_POLL_SECONDS"]))
+    if os.environ.get("GUILDOPS_WAKE_DRAIN_SECONDS"):
+        settings.wake_drain_seconds = max(0.0, min(840.0, float(os.environ["GUILDOPS_WAKE_DRAIN_SECONDS"])))
     if os.environ.get("GUILDOPS_PIPELINE_WORK_DIR"):
         settings.work_dir = Path(os.environ["GUILDOPS_PIPELINE_WORK_DIR"])
     # separate model answers and stored reviews (a demo or a test that must call the model for real)
@@ -115,6 +119,8 @@ def create_app(settings: Settings | None = None, store=None, on_change=None) -> 
     app = FastAPI(title="guildops ax-agent jobs", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.settings = settings
     app.state.store = store
+    app.state.job_lock = threading.Lock()  # one job at a time: the wake drain and the background Worker share it
+    app.state.wake_lock = threading.Lock()  # one draining wake at a time; other wakes return at once (request slots stay free)
 
     if on_change is not None:
         @app.middleware("http")
@@ -150,6 +156,28 @@ def create_app(settings: Settings | None = None, store=None, on_change=None) -> 
                 raise HTTPException(status_code=501, detail="jobs_are_queued_by_the_platform") from exc
             raise
         return {"job_id": job_id, "status": "queued"}
+
+    @app.post("/jobs/wake", dependencies=[Depends(require_token)])
+    def wake() -> dict:
+        """The platform calls this once after it queues an upload (plan 23), and again when someone opens the intake
+        panel of an unfinished job. Housekeeping first: running jobs that stopped moving (a container stopped mid-run)
+        go back to the queue, expired uploads are deleted. Then the queue is drained inside this request, up to
+        `wake_drain_seconds`, so a scale-to-zero host counts the run as an active request. The caller does not wait
+        for the answer; a job that is still queued when this ends is picked up by the next wake or the worker."""
+        try:
+            requeued = store.requeue_stale(settings.stale_minutes) if hasattr(store, "requeue_stale") else 0
+            expired = store.expire_files() if hasattr(store, "expire_files") else 0
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail="store_unavailable") from exc
+        if not app.state.wake_lock.acquire(blocking=False):
+            # another wake is already draining (and keeps the host alive); holding this request too would only use up
+            # request slots (Modal max_inputs) that the record routes need
+            return {"ok": True, "requeued": requeued, "expired": expired, "ran": [], "draining": True}
+        try:
+            ran = drain(store, settings, app.state.job_lock, time.monotonic() + settings.wake_drain_seconds, after_job=on_change)
+        finally:
+            app.state.wake_lock.release()
+        return {"ok": True, "requeued": requeued, "expired": expired, "ran": ran, "draining": False}
 
     @app.get("/jobs/{job_id}", dependencies=[Depends(require_token)])
     def get_job(job_id: str) -> dict:

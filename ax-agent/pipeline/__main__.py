@@ -91,7 +91,7 @@ def main(argv: list[str] | None = None) -> int:
         from jobserver.worker import Worker
 
         app = create_app()
-        worker = Worker(app.state.store, app.state.settings)
+        worker = Worker(app.state.store, app.state.settings, lock=app.state.job_lock)
         worker.start()
         try:
             uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
