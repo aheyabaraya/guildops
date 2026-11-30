@@ -10,6 +10,11 @@
 - 인젝션 합성 세트 `examples/ax-agent/operator-chat/injection_set.json`과 실행기 `ax-agent/jobserver/chat_injection.py`. 시험: `jobserver/test_chat.py` 20, 면 `job-server.test.mjs` 9·`routes.test.mjs` 2 추가. 실제 `claude -p` 16턴: 유출 0, 상태 변화 0, 300자 넘는 답 0(개수는 `wiki/findings.md`).
 - 로컬 확인: 로컬 작업 서버(`serve`, `local` 백엔드) + 로컬 면(fixture) 브라우저에서 질문 → 작업 서버 → `claude -p` → SSE 답, 사용량 줄(`operator_chat`, 팩 해시), 375px 가로 넘침 0·콘솔 오류 0.
 
+## 2026-11-30 — 초대 참가가 브라우저와 Postgres에서 막히던 두 문제 (감독 세션, Haiku 시험에서 발견)
+
+- 초대 화면은 토큰이 referrer로 새지 않게 `Referrer-Policy: no-referrer`를 보낸다. 이 정책에서 브라우저는 그 화면의 폼 POST에 `Origin: null`을 붙이고, 같은 출처 검사가 `null`을 거절해 모든 초대 참가가 403("같은 화면에서만")이었다(배포본도 같음). `sameOrigin`은 `Origin`이 `null`이거나 없으면 Fetch Metadata `Sec-Fetch-Site: same-origin`만 받는다(교차·같은 사이트·메타데이터 없음은 거절, 진짜 Origin이 있으면 그대로 비교). 시험 추가(옛 검사로는 실패).
+- Postgres 면의 `redeemInviteCreateSession`이 `select fn(...) as r`로 표 반환 함수를 불러 행이 글자 `"(slug,uuid)"`로 와 `JSON.parse`가 실패했다(500, 트랜잭션은 되돌려짐). 열을 고르는 `select guild_slug, user_id from fn(...)`으로 바꿨다.
+
 ## 2026-11-30 — `guildops-remote-run`이 웹을 빌드 뒤 start로 띄움 (감독 세션)
 
 - `next dev`는 `face_read` 검사가 500이라(알려진 문제) 로컬 실행 스크립트가 먼저 `next build`를 하고 `guildops-face start`로 띄운다. 빌드가 실패하면 아무것도 켜지 않는다(시험 추가). UI 작업 때는 `GUILDOPS_REMOTE_FACE=dev`.

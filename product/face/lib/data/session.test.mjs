@@ -229,6 +229,17 @@ test("production cookie options stay secure even with GUILDOPS_FACE_DEV_ROLE=1",
   assert.equal(sessionCookieName().startsWith("__Host-"), true);
 });
 
+test("same-origin CSRF: Origin null from a no-referrer page passes only with Sec-Fetch-Site same-origin", () => {
+  const url = "http://localhost:3466/invite";
+  const call = (headers) => sameOrigin({ url, headers: new Headers({ host: "localhost:3466", ...headers }) });
+  assert.equal(call({ origin: "null", "sec-fetch-site": "same-origin" }), true); // the invite join form (2026-11-30 QA)
+  assert.equal(call({ origin: "null", "sec-fetch-site": "cross-site" }), false);
+  assert.equal(call({ origin: "null", "sec-fetch-site": "same-site" }), false);
+  assert.equal(call({ origin: "null" }), false); // no metadata: refuse rather than guess
+  assert.equal(call({ "sec-fetch-site": "cross-site" }), false);
+  assert.equal(call({ origin: "http://evil.example", "sec-fetch-site": "same-origin" }), false); // a real Origin wins
+});
+
 test("same-origin CSRF accepts matching Origin and rejects a different host", () => {
   const ok = sameOrigin({
     url: "http://127.0.0.1:3456/g/g-zeus/tonight",

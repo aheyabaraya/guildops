@@ -14,7 +14,12 @@ function matchesRequest(request, absoluteUrl) {
 
 export function sameOrigin(request) {
   const origin = request.headers.get("origin");
-  if (origin) return matchesRequest(request, origin);
+  if (origin && origin !== "null") return matchesRequest(request, origin);
+  // A page sent with Referrer-Policy: no-referrer (the invite pages keep the token out of referrers) makes the
+  // browser send `Origin: null` on its own form posts. Fetch Metadata still says where the request came from.
+  const site = request.headers.get("sec-fetch-site");
+  if (site) return site === "same-origin";
+  if (origin === "null") return false;
   const referer = request.headers.get("referer");
   if (referer) return matchesRequest(request, referer);
   return process.env.NODE_ENV !== "production";

@@ -5,6 +5,7 @@
 ## 있는 것
 
 - 2026-11-30 플랜 22 대화창 → ax-agent 작업 서버(D92, 브랜치 `claude/peaceful-feynman-ff05fc`, 병합 전): 작업 서버 `POST /chat/turn`(맥락만, 도구 없음, Haiku, 로컬 `claude -p`·배포 API·키 없으면 꺼짐 문장), 규범 팩 `operator-chat-norms-v1`, 입력·출력 경계, 길드별 턴·토큰 한도, `model_usage_logs`(`operator_chat`, 팩 해시), SQL 039(원격 미적용), 면은 전달만 하고 첨부는 업로드 대기열로(`POST /jobs` 제거), 가린 글로만 저장, 인젝션 합성 세트(가짜 모델 CI, 실제 `claude -p` 16턴 유출 0·상태 변화 0).
+- 2026-11-30 초대 참가 수정: `Origin: null`(no-referrer 화면) + `Sec-Fetch-Site: same-origin` 허용, Postgres 초대 교환의 행 읽기 수정.
 - 2026-11-30 `guildops-remote-run`: 웹을 빌드 뒤 start로 띄운다(`next dev`의 500 회피).
 - 2026-11-30 작업 서버 Modal 첫 배포(모델 꺼짐): `https://aheayabaraya--guildops-ax-agent-serve.us-east.modal.run`, `/health` 200. 배포에서 드러난 전역 함수 이름과 컨테이너 안 저장소 위치 두 가지를 고쳤다.
 - 2026-11-30 총무 AI 대화창을 떠 있는 창으로(브랜치 `claude/chat-widget-ecba89`): 플랫폼 길드 화면 오른쪽 아래 둥근 런처(총무·승인자만) → 둥근 창, 접기·크게·닫기, 빨간 점, Esc·포커스 가둠, 375px 아래 시트. 전체 화면 `/operator-chat`은 같은 대화 코드를 쓴다. 로컬 `claude -p`로 브라우저 확인. 서버·엔진은 그대로.

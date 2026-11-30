@@ -852,16 +852,17 @@ export function createPostgresStore() {
     },
     async redeemInviteCreateSession({ inviteHash, sessionHash, expiresAt, ipHash }) {
       return asUser("", async (tx) => {
+        // The function returns a table (guild_slug, user_id). `select fn(...)` would hand back the row as text
+        // "(slug,uuid)", which is not JSON; select its columns instead.
         const rows = await tx`
-          select guildops_v07.redeem_invite_create_session(
+          select guild_slug, user_id from guildops_v07.redeem_invite_create_session(
             ${inviteHash},
             ${sessionHash},
             ${expiresAt},
             ${ipHash}
-          ) as r
+          )
         `;
-        const raw = rows[0]?.r ?? rows[0];
-        const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+        const parsed = rows[0];
         if (!parsed || parsed.ok === false) {
           return { ok: false, reason: parsed?.reason || "invalid" };
         }
