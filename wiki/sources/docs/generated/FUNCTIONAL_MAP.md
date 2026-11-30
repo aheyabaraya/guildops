@@ -90,7 +90,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (443개 이름)
+## 테스트 목록 (456개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -186,7 +186,7 @@
 
 </details>
 
-<details><summary><code>product/service/test_face_participation.py</code> · 9</summary>
+<details><summary><code>product/service/test_face_participation.py</code> · 12</summary>
 
 - test_member_sees_own_participation_history
 - test_operator_sees_roster_names_and_form
@@ -197,6 +197,9 @@
 - test_roster_actions_are_operator_only
 - test_new_member_needs_operator_approval
 - test_manual_candidate_and_exact_name_guard
+- test_reward_without_people_waits_then_reaches_another_approver
+- test_custom_percent_without_people_says_no_draft
+- test_manual_candidate_message_matches_roster
 
 </details>
 
@@ -477,6 +480,14 @@
 - members read the approved version without source cells; staff see sources, the draft and history
 - an approval supersedes the old version and keeps it in history
 - a member cannot approve, and the sheet default reaches staff only
+
+</details>
+
+<details><summary><code>product/face/lib/data/reward-roster.live.test.mjs</code> · 3</summary>
+
+- a reward with no one checked waits for the roster, then reaches a different approver and the ledger
+- custom percent with no one checked keeps no terms and makes no draft
+- reward terms take only the methods that follow from the roster
 
 </details>
 
@@ -775,6 +786,18 @@
 - refusal statuses open the modal; a redirect or an unexpected server error does not
 - the no-JS back link stays on the same-origin path and the message is still first
 - bid rule codes map to a reason the member can act on, unknown codes keep the fallback
+
+</details>
+
+<details><summary><code>product/face/lib/reward-roster-flow.test.mjs</code> · 7</summary>
+
+- a reward with no one checked makes no draft, keeps its terms, and is not 'calculated'
+- confirming a reward's empty roster is refused; nothing is locked
+- roster save -> draft from the terms -> confirm -> other approver's queue -> approve -> ledger
+- a rejected draft leaves 반영 대기 (same rows as SQL face_read)
+- custom percent and sheet formula with no one checked make nothing and say so
+- a manual candidate joins the guild roster only; the record's attendance does not change
+- a candidate read on the record joins its attendance, and the waiting reward becomes a draft
 
 </details>
 

@@ -349,6 +349,7 @@ RLS · 처음 `001`
 | `roster_status` | text |  | `024` |
 | `roster_confirmed_by` | uuid | users | `024` |
 | `roster_confirmed_at` | timestamptz |  | `024` |
+| `reward_terms` | jsonb |  | `040` |
 
 정책: app_select (select → guildops_app), demo_select (select → public), member_select (select → public), operator_insert (insert → guildops_app), operator_update (update → guildops_app)
 
@@ -1160,7 +1161,7 @@ RLS · 처음 `029`
 | `cancel_withdrawal` | p_guild text, p_actor uuid, p_id bigint | void | definer | ○ | `025` |
 | `close_auction` | p_auction uuid, p_actor uuid | int | definer | ○ | `019` |
 | `confirm_item_delivery` | p_guild text, p_actor uuid, p_delivery bigint | void | definer | ○ | `025` |
-| `confirm_roster` | p_guild text, p_actor uuid, p_event uuid | void | definer | ○ | `024` |
+| `confirm_roster` | p_guild text, p_actor uuid, p_event uuid | void | definer | ○ | `040` |
 | `confirm_withdrawal` | p_guild text, p_actor uuid, p_id bigint | void | definer | ○ | `025` |
 | `create_calc_draft` | p_event_id uuid, p_budget bigint, p_author uuid, p_lines jsonb, p_calc jsonb | uuid | invoker | ○ | `031` |
 | `create_invite` | p_guild_id uuid, p_created_by uuid, p_code_hash bytea, p_role text, p_expires_at timestamptz, p_character_id uuid | void | definer | ○ | `019` |
@@ -1220,7 +1221,7 @@ RLS · 처음 `029`
 | `rm_touch_character_day` | p_guild uuid, p_character uuid, p_day date, p_attend int, p_share bigint, p_bank bigint | void | definer |  | `016` |
 | `rm_touch_guild_day` | p_guild uuid, p_day date, p_events int, p_posted bigint, p_remainder bigint, p_bank bigint | void | definer |  | `016` |
 | `save_temp_image` | p_guild text, p_actor uuid, p_purpose text, p_mime text, p_bytes bytea | uuid | definer | ○ | `029` |
-| `set_roster` | p_guild text, p_actor uuid, p_event uuid, p_characters uuid[] | jsonb | definer | ○ | `024` |
+| `set_roster` | p_guild text, p_actor uuid, p_event uuid, p_characters uuid[] | jsonb | definer | ○ | `040` |
 | `sheet_tabs_immutable_cells` | — | trigger | invoker |  | `014` |
 | `split_by_power` | p_budget bigint, p_powers bigint[] | table | invoker | ○ | `007` |
 | `split_custom_pct` | p_budget bigint, p_pcts numeric[] | table | invoker | ○ | `007` |

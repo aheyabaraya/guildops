@@ -13,6 +13,7 @@ import { bindingPostgresMethods } from "./binding-postgres.js";
 import { ratioPostgresMethods } from "./ratio-postgres.js";
 import { bumpSqlStatements } from "./timing.js";
 import { contentKindError, isRosterOnly, parseContentKind } from "../content-kind.js";
+import { rewardWithoutRoster } from "../reward-terms.js";
 import { callRecordCalc, callRecordRestore, engineBase, readRecordLayout } from "../record/engine-client.js";
 import { buildEngineRecord } from "../record/engine-record.js";
 
@@ -119,6 +120,7 @@ async function asUser(userId, fn) {
       "ratio_needs_calc",
       "same_person",
       "run_missing",
+      "reward_awaits_roster",
     ]) {
       if (text.includes(code)) wrapped.code = code;
     }
@@ -147,6 +149,8 @@ async function setRosterTx(tx, { guildId, actorId, eventId, characterIds }) {
     const drafts = typeof raw === "string" ? JSON.parse(raw) : raw || [];
     let droppedCustom = false;
     let recalculated = 0;
+    // 040: a reward written before its roster comes back once as its terms (from_terms); it becomes the first draft.
+    const fromTerms = drafts.some((draft) => draft.from_terms);
     for (const draft of drafts) {
       if (draft.method === "custom") {
         droppedCustom = true;
@@ -173,7 +177,7 @@ async function setRosterTx(tx, { guildId, actorId, eventId, characterIds }) {
       }
       recalculated += 1;
     }
-    return { ok: true, recalculated, droppedCustom, recalcCalc: Boolean(calc) };
+    return { ok: true, recalculated, droppedCustom, recalcCalc: Boolean(calc), fromTerms };
   } catch (err) {
     // The SQL rolls back, the engine does not: put the calc back to the draft's own record.
     if (calc) {
@@ -547,12 +551,22 @@ export function createPostgresStore() {
       if (!kind) throw contentKindError();
       // A chosen layout group means a draft was asked for: a missing sale total is then refused with its reason, not taken as roster-only.
       const onlyRoster = groupId && !rosterOnly ? false : isRosterOnly({ rosterOnly, loot, saleMinor });
+      // 040: a reward with no one checked yet keeps its terms on the event; the first roster save makes the draft.
+      const pending = rewardWithoutRoster({ participants, onlyRoster, splitMethod, saleMinor });
       return asUser(actorId, async (tx) => {
-        const eventRows = await tx`
-          insert into guildops_v07.events (guild_id, boss, content_kind, happened_at)
-          values (guildops_v07.guild_uuid(${guildId}), ${boss || "침공"}, ${kind}, now())
-          returning id
-        `;
+        // reward_terms (040) is written only when a reward waits, so every other record also works on a database
+        // that does not have 040 yet.
+        const eventRows = pending.terms
+          ? await tx`
+              insert into guildops_v07.events (guild_id, boss, content_kind, happened_at, reward_terms)
+              values (guildops_v07.guild_uuid(${guildId}), ${boss || "침공"}, ${kind}, now(), ${tx.json(pending.terms)}::jsonb)
+              returning id
+            `
+          : await tx`
+              insert into guildops_v07.events (guild_id, boss, content_kind, happened_at)
+              values (guildops_v07.guild_uuid(${guildId}), ${boss || "침공"}, ${kind}, now())
+              returning id
+            `;
         const eventId = eventRows[0].id;
         const ids = Array.isArray(participants) ? participants : [];
         for (const characterId of ids) {
@@ -660,7 +674,7 @@ export function createPostgresStore() {
             )
           `;
         }
-        return { ok: true, eventId: String(eventId), loot: recordedLoot, rosterOnly: onlyRoster };
+        return { ok: true, eventId: String(eventId), loot: recordedLoot, rosterOnly: onlyRoster, ...pending.result };
       });
     },
     async setRoster({ guildId, actorId, eventId, characterIds }) {

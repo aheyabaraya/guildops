@@ -34,6 +34,14 @@
         },
         {
           "actor": "operator",
+          "label": "또는 사진 없이 직접 적기. 참석자를 안 고르면 보상만 남고(엔빵·전투력) 초안은 명단을 저장할 때 생긴다",
+          "call": {
+            "route": "/g/[guild]/tonight"
+          },
+          "alt": true
+        },
+        {
+          "actor": "operator",
           "screen": {
             "area": "guild",
             "tab": "raids"
@@ -42,7 +50,7 @@
         },
         {
           "actor": "operator",
-          "label": "필요하면 명단을 고친다(승인 전 초안 재계산)",
+          "label": "명단을 저장·고친다(승인 전 초안 재계산, 기다리던 보상은 이때 초안이 된다)",
           "call": {
             "route": "/g/[guild]/roster",
             "action": "set"
@@ -51,7 +59,7 @@
         },
         {
           "actor": "operator",
-          "label": "명단 확정(잠김)",
+          "label": "명단 확정(잠김). 보상이 있는데 초안이 없으면 거절",
           "call": {
             "route": "/g/[guild]/roster",
             "action": "confirm"

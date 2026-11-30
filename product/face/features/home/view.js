@@ -5,7 +5,7 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { MetricCard } from "../../components/ui/MetricCard";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { StatusLabel } from "../../components/ui/StatusLabel";
-import { chipCount, combatText, figureMinor, stateLabel } from "../../lib/display";
+import { chipCount, combatText, figureMinor, raidStateLabel } from "../../lib/display";
 import { splitVisibleRows } from "../../lib/home-groups";
 import { faceHref } from "../../lib/query";
 import { HomeGroupTabs } from "./client/HomeGroupTabs";
@@ -112,13 +112,13 @@ export function HomeArea({ guild, state, data, emptyFrame }) {
             rows={data.raids}
             empty="참여가 아직 없어요."
             renderRow={(row) => {
-              const status = stateLabel(row.state);
+              const label = raidStateLabel(row.state);
               const posted = row.state === "posted" && row.share_minor != null;
               return (
                 <div className="row" key={row.event_id}>
                   <span className="dim">{(row.date || "").slice(5)}</span>
                   <span className="main">{row.boss}</span>
-                  <StatusLabel status={status} />
+                  <StatusLabel status={label.status}>{label.text}</StatusLabel>
                   <span className="num">{posted ? figureMinor(row.share_minor) : "—"}</span>
                   <AskRow event={row.boss} />
                 </div>
