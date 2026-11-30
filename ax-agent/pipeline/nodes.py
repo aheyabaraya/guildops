@@ -19,6 +19,7 @@ from pipeline import bundles as bundle_mod
 from pipeline import history
 from pipeline import issues as issue_mod
 from pipeline import policy as policy_mod
+from pipeline import power_column as power_mod
 from pipeline import rate_hypothesis as rate_hypothesis_mod
 from pipeline import record_layout as layout_mod
 from pipeline.state import PipelineState
@@ -651,6 +652,8 @@ def _store_plan(state: PipelineState, binding: dict, artifacts: dict, new_issues
     bad = plan_mod.plan_reasons(plan)
     if bad:
         raise NodeStop("artifact_rejected", f"service_plan:{bad[0]}")
+    power, power_cost = _power_column(state, binding, artifacts, new_issues)
+    plan["feature_inputs"] = [power_mod.plan_entry(power)]  # H1: combat power is read from this column of the sheet
     out = _run_dir(state) / "service_plan.json"
     artifacts["service_plan"] = {"path": str(out), "sha256": _write_json(out, plan)}
     _memo(state)["plan"] = plan
@@ -665,7 +668,7 @@ def _store_plan(state: PipelineState, binding: dict, artifacts: dict, new_issues
     kept = _memo(state).get("carry_inputs") or {}
     if kept:
         new_issues.extend(_carry_service_inputs(state, kept))
-    proposal, rate_issues, rate_cost = _explain_rates(state, definition, binding, new_issues)
+    proposal, rate_issues, rate_cost = _explain_rates(state, definition, binding, new_issues, base_cost=power_cost)
     if policy is not None:
         policy_mod.attach_cuts(policy, proposal, _prepared(state))
         policy_mod.carry_cuts(policy, _memo(state).get("prior_policy"))
@@ -675,15 +678,30 @@ def _store_plan(state: PipelineState, binding: dict, artifacts: dict, new_issues
     artifacts["record_layout"] = {"path": str(layout_out), "sha256": sha256_file(layout_out)}
     if policy_summary is not None:
         policy_summary["record_layout"] = proposal["status"]
-    out = {"issues": new_issues, "plan": _plan_summary(plan, stored)}
+    out = {"issues": new_issues, "plan": _plan_summary(plan, stored), "power": power_mod.summary(power)}
     if rate_cost is not None:
         out["cost"] = rate_cost
+    elif power_cost is not None:
+        out["cost"] = power_cost
     if policy_summary is not None:
         out["policy"] = policy_summary
     return out
 
 
-def _explain_rates(state: PipelineState, definition: dict, binding: dict, new_issues: list[dict]):
+def _power_column(state: PipelineState, binding: dict, artifacts: dict, new_issues: list[dict]) -> tuple[dict, dict | None]:
+    """H1: which column of the confirmed sheet is the members' combat power (rules, then the model on headers only),
+    read by code. The rows (names, values) go only to the local run folder; the worker stores them for a confirmed job."""
+    base = dict(state.get("cost") or {})
+    doc, cost, codes = power_mod.propose(state, binding, _prepared(state), base)
+    for kind, code, count in codes:
+        new_issues.append(issue_mod.make_issue(kind, "implement", code=code, count=count))
+    if doc["status"] == "found":
+        path = _run_dir(state) / power_mod.FILE
+        artifacts["combat_power"] = {"path": str(path), "sha256": _write_json(path, doc)}
+    return doc, (cost if cost != base else None)
+
+
+def _explain_rates(state: PipelineState, definition: dict, binding: dict, new_issues: list[dict], base_cost: dict | None = None):
     """The record layout, with the evidence for each rate group (patterns, then what an earlier run proved again, then the
     model's pointers proved the same way). A relation that held before and no longer holds is an issue, not a quiet
     replacement; a group nothing explains is told to the operator through the usual issue rows."""
@@ -692,7 +710,7 @@ def _explain_rates(state: PipelineState, definition: dict, binding: dict, new_is
     proposal = layout_mod.propose_layout(definition, binding, prepared, guild=state["guild"], game=state["game"], prior=prior)
     cost = None
     if (state.get("model") or "none") != "none" and rate_hypothesis_mod.enabled() and rate_hypothesis_mod.asked_groups(proposal):
-        hints, cost, codes = rate_hypothesis_mod.choose(state, proposal, prepared, dict(state.get("cost") or {}))
+        hints, cost, codes = rate_hypothesis_mod.choose(state, proposal, prepared, dict(base_cost or state.get("cost") or {}))
         for kind, code, count in codes:
             new_issues.append(issue_mod.make_issue(kind, "implement", code=code, count=count))
         if hints:

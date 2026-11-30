@@ -38,6 +38,10 @@
       "sha256": "cb4445181c9b5e377786f31a0891c6accfa32a4dbe9fe6455f7331b432c009e0"
     },
     {
+      "path": "ax-agent/model-context/work_units/power_column.md",
+      "sha256": "ff9407e129e2156e558fe4d0735463867ae13c8fa0d35c93803b4f334307c2d7"
+    },
+    {
       "path": "ax-agent/model-context/work_units/rate_hypothesis.md",
       "sha256": "c4f63e7debdfa3c90da1cc7090423b2ad9fd0e4ec7aab9f47024df7e99111c41"
     },
@@ -52,6 +56,10 @@
     {
       "path": "ax-agent/model-output/missing_tab.schema.json",
       "sha256": "cb87113981f02d6d7a7c6cf2458259f9008fa81f6a357782fa5b4b1ee4a639b3"
+    },
+    {
+      "path": "ax-agent/model-output/power_column.schema.json",
+      "sha256": "080eb3122be781edc02d1f5274f51ba20877e20114328cb1980b4148352537e4"
     },
     {
       "path": "ax-agent/model-output/rate_hypothesis.schema.json",
@@ -70,7 +78,7 @@
     },
     {
       "path": "ax-agent/graph.yaml",
-      "sha256": "3b1cd2d142294a63cef707838de044dfcdbbaa30b4b892435992c034a6e23d7f"
+      "sha256": "2826919f4d013872324d67fb1c62c3c581a47b16c9778dcfdc4a760afb58a72b"
     },
     {
       "path": "ax-agent/pipeline/prompt_guard.py",
@@ -177,6 +185,39 @@
       "node": "findings",
       "output_schema": "ax-agent/model-output/missing_tab.schema.json",
       "work_unit": "missing_tab"
+    },
+    {
+      "context_hash": "54ca663218582d881753d691eb252dc1b3be995ea162a11a07a14af2c32259e5",
+      "files": [
+        {
+          "bytes": 1642,
+          "path": "ax-agent/model-context/SHARED.md",
+          "sha256": "af872d2f0432a7c25770672345fcdca6b35892444e5d8a611c8e9e1dfdf26905"
+        },
+        {
+          "bytes": 5062,
+          "path": "ax-agent/model-context/applications/guildops-service.md",
+          "sha256": "a54137adabd5647bfdcd04d5cd1dcf28be731a1a50909caef6d7f43cc3873483"
+        },
+        {
+          "bytes": 4185,
+          "path": "ax-agent/model-context/nodes/implement.md",
+          "sha256": "73833f27fdeb345229ba531c8cd177f99066b6f80d6b71af577ebfdac5c3906b"
+        },
+        {
+          "bytes": 3140,
+          "path": "ax-agent/model-context/work_units/power_column.md",
+          "sha256": "ff9407e129e2156e558fe4d0735463867ae13c8fa0d35c93803b4f334307c2d7"
+        },
+        {
+          "bytes": 502,
+          "path": "ax-agent/model-output/power_column.schema.json",
+          "sha256": "080eb3122be781edc02d1f5274f51ba20877e20114328cb1980b4148352537e4"
+        }
+      ],
+      "node": "implement",
+      "output_schema": "ax-agent/model-output/power_column.schema.json",
+      "work_unit": "power_column"
     },
     {
       "context_hash": "0a5ba5a8607d6395dcae773b61cb8af0b02ca682f384112b39641f9f83573816",

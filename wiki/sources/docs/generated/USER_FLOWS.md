@@ -56,7 +56,7 @@ flowchart TB
   end
   subgraph f6["시트 넣기"]
     direction LR
-    f6s0["<b>총무</b><br/>시트 넣기 → intake → 넣기 확정"]:::operator
+    f6s0["<b>총무</b><br/>시트 넣기 → intake → 길드관리/명단 → 넣기 확정"]:::operator
     f6s1["<b>구성원</b><br/>길드관리/원본 보기"]:::member
     f6s0 --> f6s1
   end
@@ -84,7 +84,7 @@ flowchart LR
     s1["1. 보상 등록에서 보탐 / 공성을 고르고 사진을 올린다<br/><small>보상 등록</small>"]
     s2["2. 사진 읽기(참여 명단·아이템)<br/><small>POST /g/[guild]/screenshot</small>"]
     s3["3. 정리 결과·내판가 확인 → 명단(작성 중)과 분배 초안<br/><small>POST /g/[guild]/screenshot/confirm</small>"]
-    s4["4. 또는 사진 없이 직접 적기. 참석자를 안 고르면 보상만 남고(엔빵·전투력·참여·전투력 비율) 초안은 명단을 저장할 때 생긴다. 승인된 참여·전투력 비율이 있으면 그 방식에서 시작한다(전투력 기록이 없는 참석자가 있으면 초안 없음)<br/><small>POST /g/[guild]/tonight</small>"]
+    s4["4. 또는 사진 없이 직접 적기. 참석자를 안 고르면 보상만 남고(엔빵·전투력·참여·전투력 비율) 초안은 명단을 저장할 때 생긴다. 승인된 참여·전투력 비율이 있으면 그 방식에서 시작한다(전투력은 시트의 장비 점수 또는 사진, 전투력 기록이 없는 참석자가 있으면 초안 없음)<br/><small>POST /g/[guild]/tonight</small>"]
     s5["5. 명단 기록에서 명단을 확인한다<br/><small>길드관리 · raids</small>"]
     s6["6. 명단을 저장·고친다(승인 전 초안 재계산, 기다리던 보상은 이때 초안이 된다)<br/><small>POST /g/[guild]/roster set</small>"]
     s7["7. 명단 확정(잠김). 보상이 있는데 초안이 없으면 거절<br/><small>POST /g/[guild]/roster confirm</small>"]
@@ -110,7 +110,7 @@ flowchart LR
 | 1 | 총무 | 화면 `raid` | 보상 등록에서 보탐 | 공성을 고르고 사진을 올린다 |
 | 2 | 총무 | `POST /g/[guild]/screenshot` | 사진 읽기(참여 명단·아이템) |
 | 3 | 총무 | `POST /g/[guild]/screenshot/confirm` | 정리 결과·내판가 확인 → 명단(작성 중)과 분배 초안 |
-| 4 (또는) | 총무 | `POST /g/[guild]/tonight` | 또는 사진 없이 직접 적기. 참석자를 안 고르면 보상만 남고(엔빵·전투력·참여·전투력 비율) 초안은 명단을 저장할 때 생긴다. 승인된 참여·전투력 비율이 있으면 그 방식에서 시작한다(전투력 기록이 없는 참석자가 있으면 초안 없음) |
+| 4 (또는) | 총무 | `POST /g/[guild]/tonight` | 또는 사진 없이 직접 적기. 참석자를 안 고르면 보상만 남고(엔빵·전투력·참여·전투력 비율) 초안은 명단을 저장할 때 생긴다. 승인된 참여·전투력 비율이 있으면 그 방식에서 시작한다(전투력은 시트의 장비 점수 또는 사진, 전투력 기록이 없는 참석자가 있으면 초안 없음) |
 | 5 | 총무 | 화면 `guild` / `raids` | 명단 기록에서 명단을 확인한다 |
 | 6 (선택) | 총무 | `POST /g/[guild]/roster` `action=set` | 명단을 저장·고친다(승인 전 초안 재계산, 기다리던 보상은 이때 초안이 된다) |
 | 7 | 총무 | `POST /g/[guild]/roster` `action=confirm` | 명단 확정(잠김). 보상이 있는데 초안이 없으면 거절 |
@@ -281,20 +281,22 @@ flowchart LR
 ```mermaid
 flowchart LR
   subgraph member["구성원"]
-    s6["6. 원본 보기<br/><small>길드관리 · source</small>"]
+    s7["7. 원본 보기<br/><small>길드관리 · source</small>"]
   end
   subgraph operator["총무"]
     s1["1. 시트 넣기<br/><small>시트 넣기</small>"]
     s2["2. 올리기 → 작업 대기열(깨울 작업 서버 이름을 적음)·작업 서버 깨우기(작업 서버가 있을 때, 승인자도)<br/><small>POST /g/[guild]/intake</small>"]
     s3["3. 접수 작업 패널: 상태·단계·이슈<br/><small>시트 넣기</small>"]
-    s4["4. 탭 자리 정하기(작업 서버가 없을 때의 예전 Node 읽기)<br/><small>POST /g/[guild]/intake place</small>"]
-    s5["5. 넣기(원본 칸은 바꾸지 않음)<br/><small>POST /g/[guild]/intake commit</small>"]
+    s4["4. 작업이 확정되면 시트의 장비 점수 열이 캐릭터별 전투력이 된다(046). 명단에서 전투력과 출처(시트 탭!칸, 사진)·열린 칸(빈칸, 명단에 없는 이름)을 본다<br/><small>길드관리 · roster</small>"]
+    s5["5. 탭 자리 정하기(작업 서버가 없을 때의 예전 Node 읽기)<br/><small>POST /g/[guild]/intake place</small>"]
+    s6["6. 넣기(원본 칸은 바꾸지 않음)<br/><small>POST /g/[guild]/intake commit</small>"]
   end
   s1 --> s2
   s2 --> s3
-  s2 -.->|또는| s4
-  s3 --> s5
-  s5 --> s6
+  s3 --> s4
+  s3 -.->|또는| s5
+  s4 --> s6
+  s6 --> s7
 ```
 
 | # | 누가 | 화면·호출 | 하는 일 |
@@ -302,9 +304,10 @@ flowchart LR
 | 1 | 총무 | 화면 `intake` | 시트 넣기 |
 | 2 | 총무 | `POST /g/[guild]/intake` | 올리기 → 작업 대기열(깨울 작업 서버 이름을 적음)·작업 서버 깨우기(작업 서버가 있을 때, 승인자도) |
 | 3 | 총무 | 화면 `intake` | 접수 작업 패널: 상태·단계·이슈 |
-| 4 (또는) | 총무 | `POST /g/[guild]/intake` `action=place` | 탭 자리 정하기(작업 서버가 없을 때의 예전 Node 읽기) |
-| 5 | 총무 | `POST /g/[guild]/intake` `action=commit` | 넣기(원본 칸은 바꾸지 않음) |
-| 6 | 구성원 | 화면 `guild` / `source` | 원본 보기 |
+| 4 | 총무 | 화면 `guild` / `roster` | 작업이 확정되면 시트의 장비 점수 열이 캐릭터별 전투력이 된다(046). 명단에서 전투력과 출처(시트 탭!칸, 사진)·열린 칸(빈칸, 명단에 없는 이름)을 본다 |
+| 5 (또는) | 총무 | `POST /g/[guild]/intake` `action=place` | 탭 자리 정하기(작업 서버가 없을 때의 예전 Node 읽기) |
+| 6 | 총무 | `POST /g/[guild]/intake` `action=commit` | 넣기(원본 칸은 바꾸지 않음) |
+| 7 | 구성원 | 화면 `guild` / `source` | 원본 보기 |
 
 ## 초대와 입장
 

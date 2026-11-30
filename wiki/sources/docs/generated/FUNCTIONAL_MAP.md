@@ -90,7 +90,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (541개 이름)
+## 테스트 목록 (546개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -927,6 +927,16 @@
 - public roster rows keep provided fields and drop extras
 - roster filter does not change values and empty query restores the list
 - missing combat stays unlinked and class choices come from current rows
+
+</details>
+
+<details><summary><code>product/face/lib/roster-power.test.mjs</code> · 5</summary>
+
+- each roster power says where it came from: sheet tab!cell (header) or a screenshot
+- a blank sheet cell stays missing with its reason, never shown as 0
+- a row without a recorded source gets no made-up source
+- sheet names that match no character are listed for staff, never as a power
+- fixture store answers the same shape for its guild only
 
 </details>
 

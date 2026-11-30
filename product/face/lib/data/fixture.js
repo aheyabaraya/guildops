@@ -348,6 +348,26 @@ export function createFixtureStore() {
         .filter((row) => row.guildId === guildId && (!characterId || row.characterId === characterId))
         .map((row) => ({ ...row }));
     },
+    // 046 shape: the newest snapshot per character (fixture seeds without one keep the value and no source).
+    async rosterPower({ guildId }) {
+      const characters = state.characters
+        .filter((row) => row.guildId === guildId)
+        .map((row) => {
+          const snap = state.powerSnapshots.filter((s) => s.guildId === guildId && s.characterId === row.id).at(-1);
+          return {
+            character_id: row.id,
+            value: snap ? Number(snap.value) : state.powers[row.id] ?? null,
+            source: snap?.source || null,
+            measured_at: snap?.measuredAt || null,
+            sheet_tab: snap?.sheetTab || null,
+            sheet_cell: snap?.sheetCell || null,
+            sheet_column: snap?.sheetColumn || null,
+            job_id: null,
+            gap: null,
+          };
+        });
+      return { characters, unmatched: [] };
+    },
     async insertCombatPowerSnapshot({ guildId, characterId, value, source, confirmedBy, measuredAt }) {
       const character = state.characters.find((row) => row.id === characterId && row.guildId === guildId);
       if (!character) return { ok: false, reason: "unknown_character" };

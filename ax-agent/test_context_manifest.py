@@ -28,7 +28,7 @@ class ContextManifestTest(unittest.TestCase):
         cls.doc = cls.mod.build()
 
     def test_three_model_units_with_renderer_hashes(self):
-        self.assertEqual({u["work_unit"] for u in self.doc["units"]}, {"feature_split", "agent_review", "missing_tab", "rate_hypothesis"})
+        self.assertEqual({u["work_unit"] for u in self.doc["units"]}, {"feature_split", "agent_review", "missing_tab", "rate_hypothesis", "power_column"})
         for unit in self.doc["units"]:
             _text, digest = self.ctx.render_context(unit["node"], "guildops-service", unit["work_unit"])
             self.assertEqual(unit["context_hash"], digest, unit["work_unit"])
