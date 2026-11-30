@@ -8,7 +8,15 @@ export const DECIDED_BY_KO = {
   queue: "순번으로 낙찰했어요",
   draw: "공개 추첨으로 골랐어요",
   no_bids: "입찰이 없어 미거래예요",
+  // B11: there were bids, but no bidder's bank balance covered their price. Never "입찰이 없어".
+  no_payable: "입찰은 있었지만 은행 잔액이 낙찰가보다 적어 미거래예요",
   fallback_balance: "잔액이 부족해 다음 사람이 낙찰했어요",
+};
+
+// Why a bidder was left out at close (auction_exclusions.reason). Shown next to that bidder's revealed bid.
+export const EXCLUDED_KO = {
+  no_power: "전투력 정보가 없어 우선순위에서 빠졌어요",
+  balance_short: "은행 잔액이 낙찰가보다 적어 다음 순위로 넘어갔어요",
 };
 
 function asBuf(seedHex) {
@@ -118,10 +126,12 @@ function collapseLinks(bids, links) {
   return out;
 }
 
+// Same as close_auction: a character with no posted ledger rows has balance 0. Only a missing map
+// (balances null/undefined: a rule-only vector) skips the B11 check.
 function balanceOf(balances, id) {
-  if (!balances || typeof balances !== "object") return Number.MAX_SAFE_INTEGER;
-  if (balances[id] == null && balances[String(id)] == null) return Number.MAX_SAFE_INTEGER;
-  return Number(balances[id] ?? balances[String(id)]);
+  if (balances == null || typeof balances !== "object") return Number.MAX_SAFE_INTEGER;
+  const value = balances[id] ?? balances[String(id)];
+  return value == null ? 0 : Number(value);
 }
 
 function winnerSlate(pool, k, seedHex, auctionId) {
@@ -164,10 +174,11 @@ function noBids() {
     winners: [{ c: null, price: null, decidedBy: "no_bids", rank: 1 }],
     issues: [],
     draw: null,
+    excluded: [],
   };
 }
 
-function fillPaying({ pool, k, start, unit, balances, seedHex, auctionId, baseDecided, issues }) {
+function fillPaying({ pool, k, start, unit, balances, seedHex, auctionId, baseDecided, issues, excluded }) {
   const winners = [];
   let remainingPool = [...pool];
   let usedDraw = null;
@@ -186,6 +197,7 @@ function fillPaying({ pool, k, start, unit, balances, seedHex, auctionId, baseDe
       if (winners.length >= k) break;
       const price = slot.fromDraw ? slot.tieMax : proxyPrice(slot.bid, kthPlus1, start, unit);
       if (balanceOf(balances, slot.bid.c) < price) {
+        excluded.push({ c: slot.bid.c, reason: "balance_short" });
         usedFallback = true;
         remainingPool = remainingPool.filter((b) => String(b.c) !== String(slot.bid.c));
         originalPass = false;
@@ -206,9 +218,16 @@ function fillPaying({ pool, k, start, unit, balances, seedHex, auctionId, baseDe
   }
 
   if (!winners.length) {
-    return { ...noBids(), issues, draw: usedDraw };
+    // The pool had bids (decideAuction returns no_bids before this when it is empty), so nobody
+    // won only because B11 skipped every bidder. Say that, not "no bids" (2026-11-30 run 4).
+    return {
+      winners: [{ c: null, price: null, decidedBy: "no_payable", rank: 1 }],
+      issues,
+      draw: usedDraw,
+      excluded,
+    };
   }
-  return { winners, issues, draw: usedDraw };
+  return { winners, issues, draw: usedDraw, excluded };
 }
 
 export function decideAuction({
@@ -234,12 +253,18 @@ export function decideAuction({
   if (!effective.length) return noBids();
 
   const ruleName = rule || "none";
+  const excluded = [];
   if (ruleName === "queue") {
     issues.push("queue rule not configured");
   }
 
   if (ruleName === "combat_power") {
     const withPower = effective.filter((b) => powers?.[b.c] != null && powers[b.c] !== "");
+    // §05.3: a bidder without combat power drops out of the priority step. Record it so the result
+    // screen can say so. If nobody has power, everyone is recorded and the auction falls to 05.2.
+    for (const b of effective) {
+      if (!withPower.includes(b)) excluded.push({ c: b.c, reason: "no_power" });
+    }
     if (withPower.length) {
       const maxPower = Math.max(...withPower.map((b) => Number(powers[b.c])));
       const tied = withPower.filter((b) => Number(powers[b.c]) === maxPower);
@@ -248,6 +273,7 @@ export function decideAuction({
           winners: [{ c: tied[0].c, price: start, decidedBy: "priority_power", rank: 1 }],
           issues,
           draw: null,
+          excluded,
         };
       }
       const drawn = pickDraw(
@@ -260,6 +286,7 @@ export function decideAuction({
         winners: [{ c: drawn.winner, price: start, decidedBy: "draw", rank: 1 }],
         issues,
         draw: drawn,
+        excluded,
       };
     }
   }
@@ -280,10 +307,11 @@ export function decideAuction({
     k,
     start,
     unit: unitN,
-    balances: balances || {},
+    balances,
     seedHex,
     auctionId,
     baseDecided,
     issues,
+    excluded,
   });
 }

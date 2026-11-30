@@ -89,6 +89,8 @@ UI-09 시트 화면의 진행 단계는 기능명세에 기록했다.
 
 2026-11-30 플랜 22 대화창 → 작업 서버(D92): 기계 버전·매핑 계약은 그대로다. 새 기능 팩 `ax-agent/feature-context/features/operator-chat/`은 자기 버전 `operator-chat-norms-v1`(`boundary.json`)과 해시를 갖는다(D65 방식, `VERSION`과 별개). SQL `039_operator_chat.sql`을 더했다(원격 미적용).
 
+2026-11-30 G1 경매 마감 이유: SQL `042_auction_close_reasons.sql`을 더했다(원격 미적용). `auction_results.decided_by`에 `no_payable`, 새 표 `auction_exclusions`. 기계 버전·매핑 계약·`face_read` 계약은 그대로다.
+
 2026-11-30 F3 분배 비율 초안: SQL `041_ratio_draft_any_guild.sql`을 더했다(원격 미적용). 분배 정책 계약(v0.1–v0.3)의 `origin: template` 모양을 그대로 쓰므로 계약 파일·`VERSION`·매핑 계약은 그대로다.
 
 2026-11-30 F2 반영 대기 수정: 기계 버전·매핑 계약은 그대로다. SQL `040_reward_waits_roster.sql`을 더했다(원격 미적용). `face_read` 계약은 그대로다.
