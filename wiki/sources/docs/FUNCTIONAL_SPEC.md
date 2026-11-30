@@ -289,6 +289,13 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 - **흐름 시험(출시 진입점).** `product/face/lib/data/derived-flow.live.test.mjs`는 기록 → 초안 → 승인(lift → apply → 저장소) → 원장 → 개인 은행 → CSV를 실제 데이터베이스와 작업 서버로 돌린다. cut 승인 전(20%: 240 / 400, 잔여 160)과 후(25%: 225 / 375, 잔여 200)를 엔진 답과 손으로 계산한 값으로 맞추고, 승인하지 않은 10%는 바꾸지 않으며, 반려는 되돌리고 원장을 바꾸지 않는다. 나쁜 경우: lift 없는 기록, 합계 없음, 점수 합 0, 고정 그룹의 합계, 자기 승인. 켜려면 `GUILDOPS_V07_LIVE_FLOW=1`과 데이터베이스(`examples/db/derived-flow/seed.sql` 적용), 작업 서버(`ratio_cases.py`의 lordsnine_total_like 작업 폴더)가 필요하다. 없으면 건너뛴다.
 - **확인 상태.** `npm test` 260 통과, 0 실패, 4 건너뜀(흐름 시험은 환경이 없어 건너뜀). 흐름 시험은 실제 데이터베이스에서 깨끗한 상태로 한 번 통과했다. 보상 등록 최종 단계는 실제 브라우저(운영 빌드)에서 데스크톱·375px로 확인했다: 파생 그룹(합성분배 1주)은 판매 합계 칸과 점수 칸 다섯 개, 고정 그룹(합성분배 3주)은 판매 합계 칸이 없다. 비율 화면의 뗄 비율 한 줄은 데스크톱·375px에서 확인했다.
 
+## 한 번 누르면 한 번 (G2, 2026-11-30)
+
+- **누른 즉시.** 길드 화면의 모든 POST 폼은 `product/face/lib/submit-lock.js`를 탄다(`features/shell/RefusalGuard.js`가 문서에 한 번 건다). 누르면 폼이 `aria-busy`가 되고 제출 버튼이 모두 꺼지며 누른 버튼은 "처리 중…"이다. 요청이 끝나기 전의 두 번째 제출은 보내지 않는다. `data-refusal-form` 폼은 `fetch`로 보내고, 거절(400·403·404·409·503)이나 연결 끊김이면 잠금을 풀고 사유 모달을 띄운다. 성공(303)이면 그 화면으로 가고, 다음 화면이 올 때까지 잠금이 남는다. 다른 폼은 브라우저가 보내며 한 틱 뒤에 버튼을 끈다(누른 버튼의 이름·값을 보내기 위해). 뒤로 가기 캐시로 돌아오면 잠금을 푼다.
+- **결과 문구.** 입찰·경매·분배 비율 쓰기는 무엇을 했는지 문구로 돌아온다(`auction-opened`·`auction-closed`·`auction-extended`·`bid-placed`·`bid-withdrawn`·`ratio-drafted`·`ratio-approved` 등, `lib/fixture.js` `NOTICES`).
+- **되풀이 막기(SQL 045).** 경매 열기는 `open_auction_once`: 같은 총무가 60초 안에 같은 아이템·종류·개수를 다시 열면 아직 열린 그 경매를 돌려주고 "방금 연 같은 경매가 있어 새로 열지 않았어요"라고 말한다. 출금 요청은 `request_withdrawal_once`: 같은 구성원·캐릭터·받는 캐릭터·금액이 60초 안이면 아직 요청 중인 그 요청을 돌려준다. 보상 적기 폼은 그릴 때마다 새 키 `once`를 싣고, 같은 키가 10분 안에 다시 오면 아무것도 쓰지 않는다(`claim_reward_record`, 실패하면 `release_reward_record`로 풀어 다시 보낼 수 있다). 키가 없는 POST는 이 검사를 건너뛴다. fixture 저장소도 같은 규칙이다. 금액 계산과 원장은 감싼 함수 그대로다.
+- **그대로인 것.** 분배 비율 초안은 초안이 있으면 `draft_exists`로, 승인·처리·확인·마감의 두 번째 요청은 원래 거절되거나 아무 일도 하지 않는다. 이들은 면 잠금으로 두 번째 요청을 보내지 않는다.
+
 ## 다음 손
 
 플랜 11–20은 저장소에 들어왔다. 플랜 21b(면 경화)는 이 변경이다. 초대 확인 POST, `__Host-` 쿠키 14일, zip·이미지 상한, CSP, `face_read` v2 `staff`, 길드 읽기 404. 플랜 21a SQL은 다른 worktree다. 다음 손은 `NEXT.md`다. 칸 잠금은 `wiki/sources/docs/DASHBOARD_SPEC.md`. 공개 URL은 없다.

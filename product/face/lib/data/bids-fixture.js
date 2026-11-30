@@ -3,6 +3,8 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { applyCancel, checkPlaceBid, decideAuction } from "../bids/rules.js";
 import { listedLoot } from "../bids/auto-open.js";
 import { ACTOR } from "../fixture.js";
+import { auctionKey } from "../write-once.js";
+import { recentGuard, rememberGuard } from "./once-fixture.js";
 
 function fail(code) {
   const err = new Error(code);
@@ -317,6 +319,11 @@ export function bidsFixtureMethods(state) {
         const existing = state.auctions.find((row) => String(row.lootId) === String(lootId));
         if (existing) return { ok: true, id: existing.id, duplicate: true };
       }
+      // SQL 045 open_auction_once: the same item, kind and qty from the same operator within 60 seconds.
+      const onceKey = auctionKey({ item: itemName, category, qty, lootId });
+      const repeat = recentGuard(state, { guildId, actorId, action: "auction_open", key: onceKey });
+      const live = repeat && state.auctions.find((row) => row.id === repeat.target && row.status === "open");
+      if (live) return { ok: true, id: live.id, duplicate: true };
       let rule = "none";
       let ruleClasses = [];
       const found = (state.itemCategoryRules || []).find((row) => row.guildId === guildId && row.category === category);
@@ -349,6 +356,7 @@ export function bidsFixtureMethods(state) {
       };
       void policy;
       state.auctions.push(row);
+      rememberGuard(state, { guildId, actorId, action: "auction_open", key: onceKey, target: row.id });
       return { ok: true, id: row.id };
     },
     async placeBid({ auctionId, characterId, min, max, actorId }) {
