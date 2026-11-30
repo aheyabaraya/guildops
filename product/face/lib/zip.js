@@ -82,26 +82,31 @@ export function zipEntriesFromFflate(buffer) {
   return entries;
 }
 
-export function assertZipLimits(entries) {
-  if (!Array.isArray(entries) || entries.length > ZIP_MAX_ENTRIES) {
+// limits: optional per-caller override (defaults above are the intake guard).
+export function assertZipLimits(entries, limits = {}) {
+  const maxEntries = limits.maxEntries ?? ZIP_MAX_ENTRIES;
+  const maxEntry = limits.maxEntryUncompressed ?? ZIP_MAX_ENTRY_UNCOMPRESSED;
+  const maxTotal = limits.maxTotalUncompressed ?? ZIP_MAX_TOTAL_UNCOMPRESSED;
+  const maxRatio = limits.maxRatio ?? ZIP_MAX_RATIO;
+  if (!Array.isArray(entries) || entries.length > maxEntries) {
     throw failZip("too_many_entries");
   }
   let total = 0;
   for (const entry of entries) {
     const original = Number(entry.originalSize) || 0;
     const compressed = Number(entry.size) || 0;
-    if (original > ZIP_MAX_ENTRY_UNCOMPRESSED) throw failZip("entry_too_large");
+    if (original > maxEntry) throw failZip("entry_too_large");
     total += original;
-    if (total > ZIP_MAX_TOTAL_UNCOMPRESSED) throw failZip("zip_too_large");
+    if (total > maxTotal) throw failZip("zip_too_large");
     if (original > 0 && compressed === 0) throw failZip("zip_ratio");
-    if (compressed > 0 && original / compressed > ZIP_MAX_RATIO) throw failZip("zip_ratio");
+    if (compressed > 0 && original / compressed > maxRatio) throw failZip("zip_ratio");
   }
 }
 
-export function inspectZip(buffer) {
+export function inspectZip(buffer, limits = {}) {
   const fromCd = readZipCentralDirectory(buffer);
   if (fromCd) {
-    assertZipLimits(fromCd);
+    assertZipLimits(fromCd, limits);
     return fromCd;
   }
   let entries;
@@ -110,7 +115,7 @@ export function inspectZip(buffer) {
   } catch {
     throw failZip("not_zip");
   }
-  assertZipLimits(entries);
+  assertZipLimits(entries, limits);
   return entries;
 }
 
