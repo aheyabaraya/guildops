@@ -51,3 +51,5 @@
 ## 세션 노트 2026-11-30 (main 병합)
 
 #20은 옛 기준 브랜치(`feat/v2-sheet-fidelity`)와 옮기기 전 옛 폴더 구조 위에 있어 main과 문서 10개가 충돌했다. 감독 세션이 같은 변경을 `product/face/`·`wiki/sources/` 경로로 다시 적용해 #44로 main에 넣고 #20은 닫았다. 코드는 그대로다. main 어휘가 바뀌어 가림 벡터를 다시 만들었고(JS 가림 일치), `npm test`는 `lib/`과 `features/`를 둘 다 돈다. 옮긴 뒤 브라우저 확인은 하지 않았다. 화면은 플랫폼 메뉴에 아직 연결되어 있지 않다. min 결정 세 가지(플랫폼 시트 넣기 한도, `model_usage_logs.feature`의 `operator_chat`, 대화 저장 정책)는 그대로다.
+
+다음 손(2026-11-30, 제안): 대화창을 ax-agent 작업 서버에 붙인다. 로컬은 `claude -p`, 배포는 Modal 작업 서버 안에서 모델을 부르고, MCP 대신 맥락만 준다. 지킴 네 층과 완료 조건은 `goals/plans/22-operator-chat-via-ax-agent.md`. 이 문서의 그래프 연결 계약(`POST /jobs`)은 배포된 작업 서버에서 501로 거절되므로 업로드 경로(`ingest_files` → `ingest_jobs`)로 바뀐다.

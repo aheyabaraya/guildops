@@ -9,6 +9,7 @@
 - 끝난 플랜 53개를 `goals/plans/`에서 `goals/archive/plans/`로 옮겼다(10–21, UI-01–10·04b·14·15a·15b·16·17, R01·R03·R04, v2 F0–F4e, v3 B1–B6). 남은 열린 플랜은 UI-11·UI-12·R02. `goals/plans/10-next-face.md`(보관본을 가리키는 메모)는 지웠다. 참조 경로를 고쳤고 `goals/README.md`·`goals/archive/README.md`를 맞췄다.
 - `.github/workflows/docs.yml`: 지운 브랜치 `feat/v2-sheet-fidelity`를 통합 브랜치 목록 두 곳에서 뺐다(`main`만).
 - `wiki/status.md`: 중복 2차 줄을 지우고 "없는 것"·"다음으로 미룬 일"을 지금에 맞췄다.
+- 플랜 22(제안) `goals/plans/22-operator-chat-via-ax-agent.md`: 총무 대화창을 ax-agent 작업 서버에 붙인다(로컬 `claude -p`, 배포는 Modal 안에서 API). 권장은 MCP가 아니라 맥락만 제공. 지킴 네 층(입력 경계·규범 기능 팩·출력 경계·작업 흐름)과 인젝션 합성 세트 완료 조건. 찾은 어긋남 둘: 대화창의 원격 그래프 경로가 `POST /jobs`를 부르는데 배포 작업 서버는 501로 거절, 대화창은 탭 이름을 허용 어휘로 가리고 ax-agent는 D86대로 원문을 보냄.
 - 코드·계약·`VERSION`은 그대로다.
 
 ## 2026-11-30 — 열린 PR 병합과 브랜치·세션 정리 (감독 세션)
