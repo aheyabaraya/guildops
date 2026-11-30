@@ -74,6 +74,7 @@ export function ChatLauncher({
         id="chat-launcher"
         className="chat-launcher"
         type="button"
+        title="이 화면의 숫자가 어디서 왔는지 물어요"
         aria-haspopup="dialog"
         aria-controls="chat-panel"
         aria-expanded={open ? "true" : "false"}

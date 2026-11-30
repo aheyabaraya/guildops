@@ -17,19 +17,27 @@
   right: calc(var(--go-gap) + env(safe-area-inset-right, 0px));
   bottom: var(--go-launcher-bottom);
   z-index: 45;
-  display: grid;
-  place-items: center;
-  width: var(--go-launcher);
+  /* A pill with its name, not a bare icon: next to "왜 이 숫자예요?" the two buttons must say what each is for. */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: var(--go-launcher);
   height: var(--go-launcher);
-  padding: 0;
+  padding: 0 18px 0 14px;
   border: 0;
-  border-radius: 50%;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
   background: var(--cta);
   color: var(--cta-ink);
   box-shadow: 0 8px 24px rgba(20, 24, 32, 0.22), 0 1px 3px rgba(20, 24, 32, 0.12);
   cursor: pointer;
   transition: transform 200ms var(--go-ease), opacity 160ms ease, background var(--move);
 }
+.launcherText { line-height: 1; }
 .launcher:hover { background: var(--cta-hover); transform: scale(1.05); }
 .launcher:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .launcher[data-hidden] { opacity: 0; transform: scale(0.6); pointer-events: none; }

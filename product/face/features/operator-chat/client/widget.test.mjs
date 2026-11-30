@@ -178,3 +178,14 @@ test("375px bottom sheet, safe areas and reduced motion are in the stylesheet", 
   assert.match(CSS, /@media \(prefers-reduced-motion: reduce\)[\s\S]*transition: none/);
   assert.match(CSS, /env\(safe-area-inset-bottom/);
 });
+
+// H2 item 7: next to the "왜 이 숫자예요?" chip the round button must say what it is.
+test("the launcher is named 총무 AI in text, and the number chip says what it asks", () => {
+  const html = render({ role: "operator" });
+  const launcher = html.match(/<button[^>]*id="operator-chat-launcher"[\s\S]*?<\/button>/)?.[0] || "";
+  assert.match(launcher, />총무 AI</);
+  assert.match(launcher, /title="[^"]*시트[^"]*"/);
+  const chip = readFileSync(new URL("../../../components/ChatLauncher.js", import.meta.url), "utf8");
+  assert.match(chip, /왜 이 숫자예요\?/);
+  assert.match(chip, /title="이 화면의 숫자가 어디서 왔는지 물어요"/);
+});
