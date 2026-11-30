@@ -682,6 +682,14 @@ h2 { font-size: 13px; margin: 0; font-weight: 650; }
   overflow-x: auto;
 }
 
+/* 폰 폭: 탭이 가로로 넘쳐 반쯤 잘리지 않게 줄을 바꿔 모두 보여 준다 (QA 2026-11-30: 은행관리 "검산"). */
+@media (max-width: 760px) {
+  .tabs {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+
 .tabs a,
 .tabs button {
   display: inline-flex;
