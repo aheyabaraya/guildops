@@ -1,5 +1,14 @@
 # GuildOps changelog
 
+## 2026-11-30 — 총무가 경매를 열 수 없던 문제 수정 (F1, Haiku 시험 막힘 1)
+
+- 시험 기록은 "경매 열기 폼이 초대 폼에 가려진다"였다. 로컬 Postgres(001–039, 경매 0건)에서 재현하니 겹침은 없었다: "직접 아이템 적기" 폼이 닫힌 `<details>` 안에 있어 경매가 없는 길드에서는 입찰 영역이 요약 한 줄(197px)로 줄고, 닫힌 폼은 그려지지 않는데도 DOM 좌표는 남아 그 자리를 차지한 초대 폼과 같은 좌표에 놓였다(`elementFromPoint` → `invite-form`). 눈에 보이는 컨트롤은 맨바닥에 있던 "초대 링크 만들기"뿐이었다. `.wrap`의 `overflow-x: hidden`은 `overflow-y`를 `auto`로 만들어 `hidden auto`인 스크롤 상자가 되어 있었다(높이는 내용 그대로).
+- 고침: 총무의 경매 열기 폼 `<details id="auction-open-manual">`은 처음부터 열려 있고 요약은 눌러 접는 줄로 보인다. 초대 폼은 모든 총무 화면에서 닫힌 접기 `<details id="invite-fold" class="ui-fold invite-fold">` 안에 둔다(예전엔 시트 넣기 화면만 접었다). `.wrap`은 `overflow-x: clip`이라 스크롤 상자가 아니다.
+- 고치다 드러난 두 번째 막힘: 열린 폼을 내도 Postgres에서는 403이었다. 폼의 숨은 `event_id`가 fixture 값 `"e-open"`이어서 `open_auction`의 `::uuid` 형변환이 실패했다. 이제 폼은 비워 보내고, `openAuction`(Postgres)은 길드의 가장 최근 일정(`events.happened_at`)을 쓴다. 일정이 하나도 없으면 `event_missing`을 "경매를 열 보스 일정이 아직 없어요. 보스 기록을 먼저 올려 주세요."로 거절한다(`lib/bids/refusal.js`). 실제 uuid를 보내면 그대로 쓴다.
+- 시험(옛 코드에서 실패 확인): `test_face_bids` 두 개(경매 폼은 열려 있고 `bid-area` 안·`auction-open-manual` 안에 있으며 열기 버튼이 그 폼 안에 있다 / 초대 폼은 `bid-area`·경매 폼 밖의 닫힌 `invite-fold` 안에 있다 / 구성원에겐 초대 폼이 없다 / `.wrap`이 `overflow-x: clip`), 면 `bids-postgres.test.mjs` 4개(`"e-open"`이 uuid로 가지 않고 가장 최근 일정이 쓰인다·일정 없으면 열지 않고 읽을 수 있는 거절).
+- 로컬 확인(버리는 Postgres 001–039, 합성 시드): 총무가 입찰 화면에서 폼을 채워 "입찰을 열어요" → 경매 1건 → 구성원 화면의 입찰 목록에 보임 → 구성원이 1500–2000 입찰 → "내 입찰 1500–2000". 1440px·375px 모두 폼·버튼이 보이고 버튼 자리의 `elementFromPoint`가 그 버튼이다(375px 가로 넘침 0).
+- SQL·계약·`VERSION`은 그대로다.
+
 ## 2026-11-30 — 플랜 22: 총무 대화창의 모델 호출을 ax-agent 작업 서버로 (브랜치 claude/peaceful-feynman-ff05fc)
 
 - min이 플랜 22 질문의 권장 답을 채택(D92): 맥락만(MCP·도구 없음), 대화 맥락은 허용 어휘 가림 유지, `model_usage_logs.feature` = `operator_chat`, 대화 모델 Haiku, 대화는 가린 글로만 로컬 `var/operator-chat/`와 작업 서버 Modal Volume에(Vercel·DB 아님).
