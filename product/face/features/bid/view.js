@@ -77,7 +77,7 @@ export function BidView({ guild, role, state, auctions, loot, characterId, raidI
                   <input type="hidden" name="role" value={role} />
                   <input type="hidden" name="action" value="open" />
                   <input type="hidden" name="period" value={state.period || "7d"} />
-                  <input type="hidden" name="event_id" value={row.eventId || "e-open"} />
+                  <input type="hidden" name="event_id" value={row.eventId || ""} />
                   <input type="hidden" name="loot_id" value={row.id} />
                   <input type="hidden" name="item" value={row.itemName || ""} />
                   <input type="hidden" name="category" value={row.category || ""} />
@@ -93,7 +93,7 @@ export function BidView({ guild, role, state, auctions, loot, characterId, raidI
         </section>
       ) : null}
       {operator ? (
-        <details className={styles.fold} id="auction-open-manual">
+        <details className={`${styles.fold} ${styles.manual}`} id="auction-open-manual" open>
           <summary>직접 아이템 적기</summary>
           <form data-refusal-form className={styles.card} id="auction-open" method="post" action={`/g/${guild}/auctions`}>
             <input type="hidden" name="role" value={role} />
@@ -118,7 +118,7 @@ export function BidView({ guild, role, state, auctions, loot, characterId, raidI
                 <input type="number" name="start_minor" defaultValue={pending[0] ? startOf(pending[0]) : "2000"} min="0" />
               </label>
             </div>
-            <input type="hidden" name="event_id" value={pending[0]?.eventId || "e-open"} />
+            <input type="hidden" name="event_id" value={pending[0]?.eventId || ""} />
             <input type="hidden" name="loot_id" value={pending[0]?.id || ""} />
             <button className="btn" type="submit">
               입찰을 열어요

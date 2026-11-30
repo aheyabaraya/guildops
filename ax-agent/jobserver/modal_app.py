@@ -140,6 +140,9 @@ def make_asgi(commit=None, env=None):
         Path(folder).mkdir(parents=True, exist_ok=True)
     store = build_store(settings)
     app = create_app(settings, store, on_change=commit)
+    from jobserver import joblog
+
+    joblog.log("server_start", model=settings.model, store="db" if hasattr(store, "read_file") else "sqlite")
     worker = Worker(store, settings, after_job=commit, lock=app.state.job_lock)
     worker.start()
     app.state.worker = worker

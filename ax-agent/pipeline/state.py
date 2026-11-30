@@ -40,7 +40,9 @@ class PipelineState(TypedDict, total=False):
     bundles: dict  # final bundle counts after classification
     plan: dict  # D91 service plan summary: rows before/after, proof
     policy: dict  # distribution policy summary: method, ratios, adjustable, unresolved, text_conflicts
-    node_log: list  # {node, ok, seconds}
+    node_log: list  # {node, ok, seconds, model_calls}
+    decisions: dict  # proposal (service_binding.json) -> review changes (review.json) -> confirmed binding counts
+    guide: dict  # compact operator guide for the job row: status, headline, next_steps, issue prompts
     status: str  # running | failed | needs_review | confirmed
     failed_node: str
     fail_code: str

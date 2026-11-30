@@ -5,6 +5,8 @@
 ## 있는 것
 
 - 2026-11-30 F2 반영 대기 수정(브랜치 `claude/fix-approval-queue-798dd2`, 병합 전): 참석자 없이 적은 보상(엔빵·전투력)의 조건을 행사에 남기고 첫 명단 저장 때 초안으로 만든다(SQL 040, 원격 미적용). 초안 없는 확정 거절, `계산됨`·`승인 대기`·명단 안내 문구를 실제 상태대로, 반영 대기에 행사 이름. 로컬 Postgres와 fixture로 초안 → 확정 → 다른 승인자 → 원장 → 구성원 몫까지 확인.
+- 2026-11-30 접수 작업 패널 F4(브랜치 `claude/fix-intake-actions-89b46e`, 병합 전): 이슈 항목마다 뜻·상태·할 일(다시 분류·다시 올리기·탭이 간 화면·원본 보기·분배 비율, 기존 경로만), 운영 안내(머리글·다음 할 일)를 작업 줄 `summary.guide`로 Postgres·로컬 모두 표시, `decisions`(제안 → 검토 → 확정본 개수), 노드별 `model_calls`, 작업 서버 JSON 로그(`joblog.py`, 코드·개수만). 새 SQL 없음. `CHANGELOG.md` 같은 날 절.
+- 2026-11-30 F1 경매 열기 폼 수정(Haiku 시험 막힘): 폼이 닫힌 접기 안에 있어 경매 없는 길드에서 초대 폼만 보였다 → 열린 채로, 초대 폼은 모든 총무 화면에서 접기로. Postgres에서는 폼의 가짜 `event_id`(`e-open`)가 uuid 형변환에 실패해 열기가 403이던 것도 고쳤다(최근 일정 사용, 없으면 읽을 수 있는 거절). 로컬 Postgres로 총무 열기 → 구성원 목록 → 입찰까지 확인. `CHANGELOG.md` 같은 날 절.
 - 2026-11-30 플랜 22 대화창 → ax-agent 작업 서버(D92, 브랜치 `claude/peaceful-feynman-ff05fc`, 병합 전): 작업 서버 `POST /chat/turn`(맥락만, 도구 없음, Haiku, 로컬 `claude -p`·배포 API·키 없으면 꺼짐 문장), 규범 팩 `operator-chat-norms-v1`, 입력·출력 경계, 길드별 턴·토큰 한도, `model_usage_logs`(`operator_chat`, 팩 해시), SQL 039(원격 미적용), 면은 전달만 하고 첨부는 업로드 대기열로(`POST /jobs` 제거), 가린 글로만 저장, 인젝션 합성 세트(가짜 모델 CI, 실제 `claude -p` 16턴 유출 0·상태 변화 0).
 - 2026-11-30 초대 참가 수정: `Origin: null`(no-referrer 화면) + `Sec-Fetch-Site: same-origin` 허용, Postgres 초대 교환의 행 읽기 수정.
 - 2026-11-30 `guildops-remote-run`: 웹을 빌드 뒤 start로 띄운다(`next dev`의 500 회피).

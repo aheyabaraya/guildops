@@ -90,7 +90,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (439개 이름)
+## 테스트 목록 (456개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -112,10 +112,12 @@
 
 </details>
 
-<details><summary><code>product/service/test_face_bids.py</code> · 11</summary>
+<details><summary><code>product/service/test_face_bids.py</code> · 13</summary>
 
 - test_member_sees_bid_form_without_operator_controls
 - test_operator_sees_open_and_close
+- test_operator_auction_form_is_open_and_not_mixed_with_invite_form
+- test_bid_area_wrapper_is_not_a_scroll_box
 - test_non_eligible_bid_is_refused
 - test_ui_bid_sealed_before_close
 - test_fold375_present_in_shipped_css
@@ -231,7 +233,7 @@
 
 </details>
 
-<details><summary><code>product/service/test_face_upload_queue.py</code> · 9</summary>
+<details><summary><code>product/service/test_face_upload_queue.py</code> · 10</summary>
 
 - test_operator_upload_queues_one_job_and_a_file_and_wakes_once
 - test_approver_upload_queues
@@ -242,6 +244,7 @@
 - test_second_upload_while_active_is_409
 - test_wake_failure_keeps_the_job_queued
 - test_panel_reads_the_jobs_status_step_and_issues
+- test_panel_shows_the_stored_guide_and_an_action_for_every_open_item
 
 </details>
 
@@ -381,6 +384,15 @@
 - rejection needs a reason and leaves the ledger untouched
 - opening balances: proposer cannot approve, one batch per guild
 - member split results and ledger rows each carry a date, never blank
+
+</details>
+
+<details><summary><code>product/face/lib/data/bids-postgres.test.mjs</code> · 4</summary>
+
+- manual open with the fixture's made-up event id uses the guild's latest event, not the uuid cast of it
+- manual open with no event id also takes the latest event
+- a real event id is used as given and the events table is not read
+- a guild with no event at all is refused with a sentence the operator can read, and opens nothing
 
 </details>
 
@@ -607,6 +619,21 @@
 - fixture stores parsed cells and refuses unplaced commit and silent roster
 - zip with a 1GB declared entry is rejected before exceljs load
 - a 6000-row sheet is stored at 5000 rows and marked truncated
+
+</details>
+
+<details><summary><code>product/face/lib/jobs/actions.test.mjs</code> · 10</summary>
+
+- every catalog kind has a plain sentence
+- an open item never comes without an action, for every kind, job status and job server state
+- an unknown kind is open with the upload action, not dropped
+- the walkthrough job: a changed tab in a confirmed job is done, named, and opens the source view
+- a changed tab opens the screen it went to; without that screen, the original view
+- rerun only through the A19 route and only when the contract allows it
+- ratio issues link to the ratio tab; nothing in an action approves an amount
+- an unfinished job has no items
+- the guide stored in the job row reaches the panel; a row without one is no guide
+- decisions read as proposal, then review changes, then the confirmed binding
 
 </details>
 
