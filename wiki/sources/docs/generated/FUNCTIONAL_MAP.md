@@ -90,7 +90,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (527개 이름)
+## 테스트 목록 (541개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -236,7 +236,7 @@
 
 </details>
 
-<details><summary><code>product/service/test_face_upload_queue.py</code> · 10</summary>
+<details><summary><code>product/service/test_face_upload_queue.py</code> · 12</summary>
 
 - test_operator_upload_queues_one_job_and_a_file_and_wakes_once
 - test_approver_upload_queues
@@ -248,6 +248,8 @@
 - test_wake_failure_keeps_the_job_queued
 - test_panel_reads_the_jobs_status_step_and_issues
 - test_panel_shows_the_stored_guide_and_an_action_for_every_open_item
+- test_job_list_is_this_guilds_newest_first_and_opens_an_older_job
+- test_the_lock_fetch_gets_the_result_path_and_notice_and_a_plain_form_the_303
 
 </details>
 
@@ -708,13 +710,15 @@
 
 </details>
 
-<details><summary><code>product/face/lib/jobs/db-view.test.mjs</code> · 5</summary>
+<details><summary><code>product/face/lib/jobs/db-view.test.mjs</code> · 7</summary>
 
 - rerun only for needs_review with classification_failed or model_failed
 - failed has no rerun
 - queued and running show the step and are unfinished
 - issue lines keep addresses and the catalog sentence, gates come from the summary
 - the panel names the server a job was sent to and the one that ran it (044, #61)
+- only a uuid picks a job; anything else means the newest
+- the job list keeps order, marks the open job, and says when and where each ran
 
 </details>
 
@@ -984,7 +988,7 @@
 
 </details>
 
-<details><summary><code>product/face/lib/submit-lock.test.mjs</code> · 9</summary>
+<details><summary><code>product/face/lib/submit-lock.test.mjs</code> · 19</summary>
 
 - a guarded press locks the button at once and a second press sends nothing
 - a refusal unlocks the form, restores the label and shows the reason
@@ -994,7 +998,17 @@
 - a submit another client handler already took is left alone
 - non-POST forms are not touched
 - unlockAll lifts every pending form (page restored from the back/forward cache)
-- the guild page's guard mounts this handler on every submit
+- the guild page's guard mounts the shipped lock, resets it on route change and shows the result line
+- the fetch asks for the result path, shows the notice at once and loads the result page once
+- a navigation that never replaces the page unlocks the form and leaves a link to the result
+- an old-style redirect still navigates and still falls back
+- an answer path that leaves the site is not followed
+- a server error unlocks the form and says so (no endless 처리 중…)
+- a request that never answers is cut off and unlocks
+- a native submit whose page never leaves unlocks after the fallback
+- pageshow unlocks every pending form, from the back/forward cache or not
+- a client-side route change resets the lock; unmount removes the listeners
+- redirectFace answers the lock's fetch with the path and the notice, and a plain form with the 303
 
 </details>
 

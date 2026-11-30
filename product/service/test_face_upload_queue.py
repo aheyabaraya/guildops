@@ -23,6 +23,7 @@ import threading
 import time
 import unittest
 import urllib.error
+import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -315,6 +316,101 @@ class UploadQueueFaceTest(unittest.TestCase):
         self.assertIn("원본 보기에서 탭 열기", page)
         self.assertIn("운영 안내가 저장되지 않았어요", page)
 
+
+    # --- H3: the job list (run 5, shot 91) and the submit lock's answer (shot 113) --------------------------------
+    def finish(self, job_id: str, status: str, summary: dict, issues: list, runner: str = "local") -> None:
+        sql(f"select * from guildops_v07.ingest_claim_job('test-worker', '{runner}'); "
+            f"select guildops_v07.ingest_job_finish('{job_id}'::uuid, '{status}', 'run-h3', '', 'h', "
+            f"'{json.dumps(summary, ensure_ascii=False)}'::jsonb, '{json.dumps(issues)}'::jsonb);")
+
+    def test_job_list_is_this_guilds_newest_first_and_opens_an_older_job(self):
+        older = json.loads(self.upload("zeus_operator")[1])["job"]["id"]
+        self.finish(older, "confirmed", {"ran_on": "local", "guide": {"headline": "합성 첫 작업 안내", "next_steps": []}}, [])
+        newer = json.loads(self.upload("zeus_approver")[1])["job"]["id"]
+        open_rows = [{"kind": "unresolved_item", "node": "human_packet", "severity": "block", "guild_apply": "pending", "retry": False,
+                      "message": "m", "code": "", "tab_index": 2, "cells": [], "count": 1}]
+        self.finish(newer, "needs_review", {"ran_on": "local", "guide": {"headline": "합성 둘째 작업 안내", "next_steps": []}}, open_rows)
+        sql(f"update guildops_v07.ingest_jobs set created_at = now() - interval '1 hour' where id = '{older}'::uuid;")
+        lords = json.loads(self.upload("lords_operator", guild="g-lords")[1])["job"]["id"]
+        self.finish(lords, "confirmed", {"guide": {"headline": "다른 길드 비밀 안내", "next_steps": []}}, [])
+
+        code, page = self.request("/g/g-zeus?area=intake", user="zeus_operator")
+        self.assertEqual(code, 200)
+        self.assertIn('id="jobs-list"', page)
+        self.assertLess(page.index(f'data-job="{newer}"'), page.index(f'data-job="{older}"'), "newest first")
+        self.assertIn("최근 작업 2개", page)
+        self.assertNotIn(lords, page, "another guild's job must never be listed")
+        self.assertNotIn("다른 길드 비밀 안내", page)
+        self.assertIn(f'id="jobs-selected" data-job="{newer}"', page)
+        self.assertIn("합성 둘째 작업 안내", page)
+        self.assertIn('data-kind="unresolved_item" data-open="1"', page)
+        self.assertIn(f"area=intake&amp;job={older}", page)
+
+        page = self.request(f"/g/g-zeus?area=intake&job={older}", user="zeus_operator")[1]
+        self.assertIn(f'id="jobs-selected" data-job="{older}"', page)
+        self.assertIn("합성 첫 작업 안내", page)
+        self.assertNotIn("합성 둘째 작업 안내", page)
+        self.assertIn("<details class=\"ui-fold jobs-fold\" open=\"\"", page, "a picked job opens the fold")
+
+        # another guild's job id in the address: not shown, the newest job of this guild is, with a note
+        page = self.request(f"/g/g-zeus?area=intake&job={lords}", user="zeus_operator")[1]
+        self.assertNotIn("다른 길드 비밀 안내", page)
+        self.assertIn('id="jobs-missing"', page)
+        self.assertIn(f'id="jobs-selected" data-job="{newer}"', page)
+        page = self.request("/g/g-zeus?area=intake&job=../../etc", user="zeus_operator")[1]
+        self.assertIn(f'id="jobs-selected" data-job="{newer}"', page)
+        self.assertNotIn('id="jobs-missing"', page)
+
+        # staff of both guilds: RLS lets this user read g-lords jobs too, so only the guild filter keeps them out
+        sql(f"insert into guildops_v07.memberships (user_id, guild_id, role) values ('{USERS['zeus_operator']}'::uuid, "
+            "guildops_v07.guild_uuid('g-lords'), 'operator') on conflict do nothing; select 1;")
+        try:
+            page = self.request("/g/g-zeus?area=intake", user="zeus_operator")[1]
+            self.assertNotIn(lords, page, "a job of another guild the same person runs must not be listed here")
+            self.assertIn("최근 작업 2개", page)
+            page = self.request(f"/g/g-zeus?area=intake&job={lords}", user="zeus_operator")[1]
+            self.assertNotIn("다른 길드 비밀 안내", page)
+            self.assertIn('id="jobs-missing"', page)
+        finally:
+            sql(f"delete from guildops_v07.memberships where user_id = '{USERS['zeus_operator']}'::uuid "
+                "and guild_id = guildops_v07.guild_uuid('g-lords'); select 1;")
+        # the other guild's operator cannot open this guild's intake at all (the face has no g-lords page yet)
+        code, page = self.request(f"/g/g-zeus?area=intake&job={older}", user="lords_operator")
+        self.assertNotIn("합성 첫 작업 안내", page)
+        self.assertNotIn('id="jobs-list"', page)
+        # members never see it
+        page = self.request(f"/g/g-zeus?area=intake&job={older}", user="zeus_member")[1]
+        self.assertNotIn('id="jobs-list"', page)
+        self.assertNotIn("합성 첫 작업 안내", page)
+
+    def test_the_lock_fetch_gets_the_result_path_and_notice_and_a_plain_form_the_303(self):
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, *args, **kwargs):
+                return None
+
+        body = urllib.parse.urlencode({"action": "request", "role": "member", "amount_minor": "999999999", "period": "7d"}).encode()
+        def post(extra: dict):
+            req = urllib.request.Request(self.base + "/g/g-zeus/withdrawals", data=body, method="POST", headers={
+                "Origin": self.base, "Referer": self.base + "/g/g-zeus", "Cookie": f"go_session={self.tokens['zeus_member']}",
+                "Content-Type": "application/x-www-form-urlencoded", **extra})
+            try:
+                with urllib.request.build_opener(NoRedirect).open(req, timeout=30) as res:
+                    return res.status, {k.lower(): v for k, v in res.headers.items()}, res.read().decode()
+            except urllib.error.HTTPError as err:
+                out = (err.code, {k.lower(): v for k, v in err.headers.items()}, err.read().decode())
+                err.close()
+                return out
+
+        code, headers, text = post({"x-guildops-submit": "1"})
+        self.assertEqual(code, 200, text)
+        answer = json.loads(text)
+        self.assertTrue(answer["location"].startswith("/g/g-zeus?"), answer)
+        self.assertIn("notice=insufficient-balance", answer["location"])
+        self.assertEqual(headers.get("x-guildops-location"), answer["location"])
+        self.assertTrue(answer["notice"], "the lock shows this sentence before the result page arrives")
+        code, headers, _ = post({})
+        self.assertEqual(code, 303)
+        self.assertIn("notice=insufficient-balance", headers.get("location", ""))
 
 if __name__ == "__main__":
     unittest.main()

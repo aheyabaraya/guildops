@@ -16,7 +16,7 @@ import { loadFrame } from "../../../lib/frame";
 import { loadBoundBlocks } from "../../../lib/binding/live";
 import { cleanBlock } from "../../../lib/binding/blocks.js";
 import { allowDevRoleOverride, readSession } from "../../../lib/data/session.js";
-import { dbJobView } from "../../../lib/jobs/db-view";
+import { dbJobView, isJobId, jobListView } from "../../../lib/jobs/db-view";
 import { loadJobView } from "../../../lib/jobs/live";
 import { syntheticJob } from "../../../lib/jobs/synthetic";
 import { jobServerConfigured, wakeJobServer } from "../../../lib/jobs/wake";
@@ -103,11 +103,18 @@ export default async function GuildPage({ params, searchParams }) {
   const staffRole = payload.role === "operator" || payload.role === "approver";
   const synthJob = process.env.GUILDOPS_FACE_BACKEND === "fixture" && process.env.GUILDOPS_FACE_SYNTH_JOB === "1";
   let jobs = null;
+  let jobList = null;
+  let jobMissing = false;
   if (staffRole && synthJob) {
     jobs = syntheticJob();
-  } else if (staffRole && view.area === "intake" && typeof store.latestIngestJob === "function" && viewer?.userId) {
-    // Postgres: the newest queued upload's job row and issues (plan 23, 027 RLS keeps it to this guild's staff).
-    jobs = dbJobView(await store.latestIngestJob({ guildId: guild, userId: viewer.userId }));
+  } else if (staffRole && view.area === "intake" && typeof store.ingestJobs === "function" && viewer?.userId) {
+    // Postgres: the short job list (newest first) and the chosen job (?job=, default the newest) with its issues
+    // (plan 23, H3). The read selects by this guild and the 027 RLS keeps it to this guild's staff.
+    const wanted = one(query.job);
+    const read = await store.ingestJobs({ guildId: guild, userId: viewer.userId, jobId: isJobId(wanted) ? wanted : null });
+    jobs = dbJobView(read.job);
+    jobList = jobListView(read.list, jobs?.job_id);
+    jobMissing = Boolean(read.missing);
     // A job still queued or running gets one wake after the page is sent: a container stopped mid-run is requeued
     // and a queued job is drained without anyone uploading again. The page never waits for it.
     if (jobs?.unfinished && jobServerConfigured()) after(() => wakeJobServer());
@@ -135,7 +142,7 @@ export default async function GuildPage({ params, searchParams }) {
         payload={shownPayload}
         query={{ ...query, role: payload.role }}
         view={view}
-        extras={{ ...extras, bound, jobs, rerunEnabled, ratio, ratioResults }}
+        extras={{ ...extras, bound, jobs, jobList, jobMissing, rerunEnabled, ratio, ratioResults }}
         frame={frame}
         signedIn={signedIn}
       />

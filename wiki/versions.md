@@ -99,3 +99,5 @@ UI-09 시트 화면의 진행 단계는 기능명세에 기록했다.
 2026-11-30 G3 승인된 비율 → 보상 초안: SQL `043_ratio_in_reward_drafts.sql`을 더했다(원격 미적용). 초안의 판 기록은 `settlement_runs.params`(이미 jsonb) 안이라 `face_read` 계약·매핑 계약·`VERSION`은 그대로다.
 
 2026-11-30 F2 반영 대기 수정: 기계 버전·매핑 계약은 그대로다. SQL `040_reward_waits_roster.sql`을 더했다(원격 미적용). `face_read` 계약은 그대로다.
+
+2026-11-30 H3 "처리 중…" 결과까지·접수 작업 목록·노드 초: 기계 버전·매핑 계약·`face_read` 계약은 그대로다. 새 SQL 없음(047은 쓰지 않았다). 작업 로그 줄에 `store_seconds`·`skipped` 키가 늘었다.
