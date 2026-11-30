@@ -1,6 +1,6 @@
 # Research R01 — prettier design references, and game profiles for screenshot reading
 
-**Status: open.** Researcher: Grok 4.6 (`./product/bin/grok-implement goals/plans/R01-research-design-and-games.md`). Verifier: the planning session, then min. This is research only: **no code changes.** Another Grok run is changing `schema/`, `product/service/`, `check/`, `product/bin/` and the status docs at the same time — do not touch those.
+**Status: open.** Researcher: Grok 4.6 (`./product/bin/grok-implement goals/archive/plans/R01-research-design-and-games.md`). Verifier: the planning session, then min. This is research only: **no code changes.** Another Grok run is changing `schema/`, `product/service/`, `check/`, `product/bin/` and the status docs at the same time — do not touch those.
 
 ## Write only these files
 

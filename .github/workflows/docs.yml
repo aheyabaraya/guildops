@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   check:
-    if: github.event_name == 'pull_request' || !contains(fromJSON('["refs/heads/main","refs/heads/feat/v2-sheet-fidelity"]'), github.ref)
+    if: github.event_name == 'pull_request' || !contains(fromJSON('["refs/heads/main"]'), github.ref)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -51,7 +51,7 @@ jobs:
           python3 -m unittest check.test_relayout
 
   refresh-integration:
-    if: github.event_name == 'push' && contains(fromJSON('["refs/heads/main","refs/heads/feat/v2-sheet-fidelity"]'), github.ref)
+    if: github.event_name == 'push' && contains(fromJSON('["refs/heads/main"]'), github.ref)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

@@ -14,3 +14,4 @@
 | 서비스 이후 그래프 | `ax-agent-after-service.md` | 세션 묶음 09 |
 | 그래프 초안 | `ax-agent-graph.md` | `ax-agent/graph.yaml` |
 | 노드 컨텍스트 계획 | `ax-agent-model-context.md` | `ax-agent/model-context/` |
+| v0.7·화면·2차·3차 플랜 10–21, UI-01–10·04b·14·15a·15b·16·17, R01·R03·R04, v2 F0–F4e, v3 B1–B6 | `plans/` | 2026-11-30 정리 때 옮김. 코드는 main에 병합됨 |

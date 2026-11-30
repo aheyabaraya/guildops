@@ -4,6 +4,7 @@
 
 ## 있는 것
 
+- 2026-11-30 문서 점검: `NEXT.md`·`STATUS.md`를 지금 상태로 다시 썼고(끝난 일·중복 행 제거), 끝난 플랜 53개를 `goals/archive/plans/`로 옮겼고, CI 통합 브랜치 목록에서 지운 `feat/v2-sheet-fidelity`를 뺐다. 빠진 일(업로드 연결, `ingest_requeue_stale`·`ingest_files_expire` 호출 없음, 사진 정리 크론 없음, 추첨 시드 해시 표시 없음)을 `NEXT.md`에 올렸다.
 - 2026-11-30 정리: #43·#19·#44를 main에 병합, #20 닫음, 병합된 갈래 브랜치와 하위 세션 정리. 다음 손은 `NEXT.md`(작업 서버 배포 → 웹 업로드 연결 → 실제 길드 QA).
 - 2026-11-29 작업 서버 Modal 배포 준비(갈래 A, 브랜치 feat/v3-a-modal-deploy, D90): `ax-agent/jobserver/modal_app.py`(한 컨테이너에 FastAPI와 작업 일꾼, 작업 폴더는 Volume), `product/bin/guildops-modal`, Modal 없이 도는 시험. 배포는 안 했다. 원격 SQL 022–037은 2026-11-29 적용(표 54·함수 87, 로컬과 같음). min의 체크리스트는 `NEXT.md`.
 - 2026-11-29 갈래 A 수식 안 숫자의 증거를 계속 찾기(브랜치 feat/v3-a-rate-evidence): 증거 패턴 목록(버전 있는 데이터), 같은 증명, 다시 올릴 때 이어받기·`rate_drift`, 모델 가리킴(`rate_hypothesis`, 기본 꺼짐). 남은 그룹은 지금 풀지 않음(min), 근거 칸 지정 경로는 뺌. 로드나인 8 중 6 풀림. `CHANGELOG.md` 같은 날 절. B 화면 연결은 남았다.
@@ -22,12 +23,11 @@
 - 2차 브랜치 `feat/v2-sheet-fidelity`(PR #18, #22와 함께 `main`에 병합). 정지점 하나·결정론 순차 흐름. D71–D78 채택. F0 전수 조사 도구(`product/service/sheet_inventory.py`, 하네스 스키마 `sheet_inventory.schema.json`, work_unit `sheet_inventory`)와 세 워크북 결과(개수만, `wiki/findings.md`). F1a 엔진·검사기(틀린 칸 0, 미지원·비교 불가 남음). F1c 구글 정답 벡터 fail 0, 엄격 관문(히트2 통과, 두 워크북은 없는 탭 참조로 막힘). F2a 계산 정의·로컬 저장·부분 재계산(사슬 검사 PASS). 세 워크북 엄격 관문 PASS. F4 살림·조합·버림 분류(모델 제안)와 정지점 확인 화면(로컬). 세 길드 분류 에이전트 검토로 확정(D82). 머리글 가림 허용 목록. F4e 추적 파일의 작업시트 탭 이름에서 개인 이름 접두를 뺐다(`name_contains`, 검사 `test_repo_has_no_known_nickname_tabname`).
 
 - 갈래 C 총무 대화창(`feat/v3-c-operator-chat`): C1 엔진 `product/face/features/operator-chat/engine/`(가림·구조·가짜 그래프·프롬프트 토큰 검사·턴 처리·CSV), C2 라우트(SSE), C3 화면 `/g/[guild]/operator-chat`(375px 확인). 실제 워크북 확인과 A 그래프 연결은 다음 손. 계약은 `goals/streams/C-operator-chat.md`.
-- 2차 브랜치 `feat/v2-sheet-fidelity`(초안 PR #18). 정지점 하나·결정론 순차 흐름. D71–D78 채택. F0 전수 조사 도구(`product/service/sheet_inventory.py`, 하네스 스키마 `sheet_inventory.schema.json`, work_unit `sheet_inventory`)와 세 워크북 결과(개수만, `wiki/findings.md`). F1a 엔진·검사기(틀린 칸 0, 미지원·비교 불가 남음). F1c 구글 정답 벡터 fail 0, 엄격 관문(히트2 통과, 두 워크북은 없는 탭 참조로 막힘). F2a 계산 정의·로컬 저장·부분 재계산(사슬 검사 PASS). 세 워크북 엄격 관문 PASS. F4 살림·조합·버림 분류(모델 제안)와 정지점 확인 화면(로컬). 세 길드 분류 에이전트 검토로 확정(D82). 머리글 가림 허용 목록. F4e 추적 파일의 작업시트 탭 이름에서 개인 이름 접두를 뺐다(`name_contains`, 검사 `test_repo_has_no_known_nickname_tabname`).
-- 2026-11-26 2차 방향 `goals/v2-sheet-fidelity.md`(미실행). D70 임시 사진 보관 채택.
-- UI-15b 입찰 간소화와 확정 시 경매 자동 열기(`goals/plans/ui-15b-bid-simplify-and-hours.md`)는 자동 테스트까지 통과했다. 시각 확인은 미완료다.
-- UI-15a 기타메모 묶음·시트 넣기·전투력 문구 정리(`goals/plans/ui-15a-memo-intake-power-cleanup.md`)는 자동 테스트까지 통과했다. 시각 확인은 미완료다.
-- UI-14 보탐 기록 단계형 입력(`goals/plans/ui-14-raid-wizard.md`)은 자동 테스트까지 통과했다. 시각 확인은 미완료다.
-- UI-04b 내 현황 묶음 배치(`goals/plans/ui-04b-home-groups.md`)는 자동 테스트까지 통과했다. 시각 확인은 미완료다.
+- 2026-11-26 2차 방향 `goals/v2-sheet-fidelity.md`(F0–F4 끝, F5 배포 가능은 열림). D70 임시 사진 보관 채택.
+- UI-15b 입찰 간소화와 확정 시 경매 자동 열기(`goals/archive/plans/ui-15b-bid-simplify-and-hours.md`)는 자동 테스트까지 통과했다. 시각 확인은 미완료다.
+- UI-15a 기타메모 묶음·시트 넣기·전투력 문구 정리(`goals/archive/plans/ui-15a-memo-intake-power-cleanup.md`)는 자동 테스트까지 통과했다. 시각 확인은 미완료다.
+- UI-14 보탐 기록 단계형 입력(`goals/archive/plans/ui-14-raid-wizard.md`)은 자동 테스트까지 통과했다. 시각 확인은 미완료다.
+- UI-04b 내 현황 묶음 배치(`goals/archive/plans/ui-04b-home-groups.md`)는 자동 테스트까지 통과했다. 시각 확인은 미완료다.
 - UI-10 입찰·승인·질문 패널은 합성 fixture 테스트까지 통과했다. 시각 확인은 미완료다.
 
 - UI-09 시트 가져오기와 구성원 원본 보기를 합성 브라우저에서 검증했다.
@@ -70,7 +70,8 @@
 
 ## 없는 것
 
-- v0.7 기능 코드: (해당 없음: 입찰·추첨과 미리보기 배포는 들어왔다). `007`/`008`/`009` 원격 적용
+- 작업 서버 배포(Modal 설정만 있음), 웹 업로드 → `ingest_files` → `ingest_jobs` 경로, 작업 서버 깨우기·멈춘 작업 되살리기·올린 파일 만료 호출
+- 사진 정리 크론(`vercel.json`에 `crons` 없음)
 
 - min이 승인한 canonical 필드 사전, 정책 카탈로그, ERD, SQL 잠금
 - 실제 워크북 셀의 저장소 적재. 로컬 변환은 `var/`만 쓴다. Discord 로그인, OCR, 공식 게임 API
@@ -83,10 +84,4 @@
 
 ## 다음으로 미룬 일
 
-다음 손은 `NEXT.md`다. 파운데이션 0.3.0, v0.7 플랜 13–20 완료. 플랜 21b 면 경화는 이 변경. 원격 `guildops_v07`은 표 37개, `019`까지 적용(2026-11-28 읽기 확인). `022`–`025`·`calc_rules`·`ingest_jobs`·`ingest_issues`는 원격에 없다. `public` 표는 그대로.
-
-2026-11-29 갈래 B 판매 합계 화면: 보상 등록의 판매 합계·점수 칸과 거절 문장, 비율 화면의 뗄 비율 한 줄을 연결했다. 기계 버전·계약 JSON은 그대로다. 실제 브라우저 최종 단계는 확인 대기다.
-
-2026-11-29 갈래 B 2차: 승인할 때 되짚은 수를 lift한 뒤 apply한다(`lib/ratio/approve.js`). 초안 읽기에 작성자 `created_by`를 더한 SQL 037을 추가했다(원격 미적용). 흐름 시험 `derived-flow.live.test.mjs`는 실제 데이터베이스에서 통과, 브라우저 최종 단계 확인. 계약 JSON과 기계 버전은 그대로다.
-
-2026-11-29 갈래 B 4차: 근거 이유·이슈를 한국어 문장으로 보이고, drift 그룹의 판매 합계 기록을 막는다. 근거 칸 지정 화면과 SQL 038은 min 판단으로 뺐다. 계약 JSON과 기계 버전은 그대로다.
+다음 손은 `NEXT.md`다(2026-11-30 다시 씀: 작업 서버 배포 → Supabase 링크 옮기기 → 웹 업로드 연결 → 실제 길드 QA → 대화창 마무리, min이 정할 것, 작은 남은 일). 원격 `guildops_v07`은 `001`–`037` 적용(2026-11-29). 지나간 갈래별 메모는 `CHANGELOG.md`와 `goals/streams/*.md` 세션 노트.

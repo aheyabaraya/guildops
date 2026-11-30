@@ -15,7 +15,7 @@ guildops 2차 작업을 이어받는다. goals/v2-handoff.md를 먼저 읽고 �
 4. `wiki/findings.md`의 2026-11-26 항 두 개("총무 일정·알림·공지 제안", "시트 그대로")
 5. `wiki/decisions.md` D61, D65, D70
 6. `ax-agent/graph.yaml`, `ax-agent/harness/nodes/`, `ax-agent/check_node_output.py`, `ax-agent/calc_graph.py`
-7. 보류·대기 플랜: `goals/plans/ui-16-temp-image-storage.md`(D70 구현), `goals/plans/ui-17-operator-tasks.md`(보류, F3에 흡수)
+7. 보류·대기 플랜: `goals/archive/plans/ui-16-temp-image-storage.md`(D70 구현), `goals/archive/plans/ui-17-operator-tasks.md`(보류, F3에 흡수)
 
 ## 3. min의 핵심 원칙 (절대 잊지 말 것)
 - 시트를 가진 길드가 시트를 넣으면 **그 결과값이 그대로** 나와야 한다. 서비스 계산 = 시트 계산. **검사기 필수.**
