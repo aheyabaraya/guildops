@@ -262,7 +262,7 @@ flowchart LR
 
 ### 작업 서버 호스팅(Modal, 준비만, D90)
 
-Vercel(`product/face`) → `GUILDOPS_JOB_URL`의 Modal 웹 함수 `serve`(`ax-agent/jobserver/modal_app.py`, 한 컨테이너) → FastAPI 라우트(`/records/*`, `/policy/*`, `/recalc`, `/jobs`, `/health`)와 같은 컨테이너의 작업 일꾼 스레드 → 일꾼은 `ingest_jobs`에서 작업을 가져가(`claim`) `ingest_files`에서 통문서를 읽어 그래프를 한 번 돌리고 결과·이슈를 DB에 쓴다. 작업 폴더(길드별 계산 저장소·정책·배치·모델 캐시·검토 저장소)는 Volume `/data`이고 끝난 작업·쓰기 요청마다 commit한다. 컨테이너가 하나인 이유는 길드별 파일을 일꾼과 기록 경로가 같이 쓰기 때문이다. 비밀은 Modal Secret `guildops-ax-agent`(이름만 코드에 있음). 배포는 `product/bin/guildops-modal deploy`(min).
+Vercel(`product/face`) → `GUILDOPS_JOB_URL`의 Modal 웹 함수 `serve`(`ax-agent/jobserver/modal_app.py`, 한 컨테이너) → FastAPI 라우트(`/records/*`, `/policy/*`, `/recalc`, `/jobs`, `/health`)와 같은 컨테이너의 작업 일꾼 스레드 → 일꾼은 `ingest_jobs`에서 작업을 가져가(`claim`) `ingest_files`에서 통문서를 읽어 그래프를 한 번 돌리고 결과·이슈를 DB에 쓴다. 작업 폴더(길드별 계산 저장소·정책·배치·모델 캐시·검토 저장소)는 Volume `/data`이고 끝난 작업·쓰기 요청마다 commit한다. 컨테이너가 하나인 이유는 길드별 파일을 일꾼과 기록 경로가 같이 쓰기 때문이다. 쓰지 않을 때는 컨테이너 0개이고 요청이 오면 켜진다(마지막 요청 600초 뒤 꺼짐). `ingest_jobs` 행만으로는 깨어나지 않으므로, 작업을 쌓는 쪽이 작업 서버를 불러야 한다(웹 업로드 경로는 아직 없음). 비밀은 Modal Secret `guildops-ax-agent`(이름만 코드에 있음). 배포는 `product/bin/guildops-modal deploy`(min).
 
 ## v0.7 목표 흐름
 

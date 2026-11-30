@@ -56,7 +56,7 @@ class ModalConfigTest(unittest.TestCase):
 
     def test_the_deploy_config_is_one_container_with_the_work_folder_on_a_volume(self):
         cfg = modal_app.deploy_config({})
-        self.assertEqual((cfg["max_containers"], cfg["min_containers"]), (1, 1))  # one writer for the per-guild files
+        self.assertEqual((cfg["max_containers"], cfg["min_containers"]), (1, 0))  # one writer for the per-guild files; off when idle
         self.assertEqual((cfg["mount_path"], cfg["volume"], cfg["secret"], cfg["region"]), ("/data", "guildops-ax-agent-work", "guildops-ax-agent", "ap-southeast"))
         self.assertGreaterEqual(cfg["timeout"], 600)
         for key in ("GUILDOPS_PIPELINE_WORK_DIR", "GUILDOPS_PIPELINE_MODEL_CACHE", "GUILDOPS_PIPELINE_REVIEW_STORE", "GUILDOPS_UPLOAD_ROOT"):
@@ -64,7 +64,7 @@ class ModalConfigTest(unittest.TestCase):
         self.assertIn("postgresql-client", cfg["apt"])
         self.assertEqual(modal_app.deploy_config({"GUILDOPS_MODAL_REGION": ""})["region"], None)
         self.assertEqual(modal_app.deploy_config({"GUILDOPS_MODAL_REGION": "us-east"})["region"], "us-east")
-        self.assertEqual(modal_app.deploy_config({"GUILDOPS_MODAL_MIN_CONTAINERS": "0"})["min_containers"], 0)
+        self.assertEqual(modal_app.deploy_config({"GUILDOPS_MODAL_MIN_CONTAINERS": "1"})["min_containers"], 1)
 
     def test_the_module_holds_no_secret_value_and_leaves_the_model_pointer_step_off(self):
         text = (HERE / "modal_app.py").read_text(encoding="utf-8")
@@ -92,7 +92,7 @@ class ModalConfigTest(unittest.TestCase):
         fake.Volume.from_name.assert_called_once_with("guildops-ax-agent-work", create_if_missing=True)
         fake.Image.debian_slim.assert_called_once_with(python_version=modal_app.PYTHON_VERSION)
         options = fake.App.return_value.function.call_args.kwargs
-        self.assertEqual((options["max_containers"], options["min_containers"], options["region"], options["timeout"]), (1, 1, "ap-southeast", modal_app.REQUEST_TIMEOUT_SECONDS))
+        self.assertEqual((options["max_containers"], options["min_containers"], options["region"], options["timeout"]), (1, 0, "ap-southeast", modal_app.REQUEST_TIMEOUT_SECONDS))
         self.assertEqual(list(options["volumes"]), ["/data"])
         self.assertEqual(options["secrets"], [fake.Secret.from_name.return_value])
         fake.asgi_app.assert_called_once_with()

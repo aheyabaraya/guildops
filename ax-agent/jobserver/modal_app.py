@@ -1,4 +1,11 @@
-"""The work server on Modal (D90): one always-on container that serves the FastAPI app and runs the job worker.
+"""The work server on Modal (D90): one container that serves the FastAPI app and runs the job worker.
+
+It scales to zero (min 2026-11-30): the server is only needed when an operator first loads a sheet or an image, so
+no container runs while nobody uses it. Any request wakes it (a cold start), and it stops `SCALEDOWN_SECONDS` after
+the last request. A queued `ingest_jobs` row alone does not wake it: whatever queues a job must also call the server
+(the platform upload path, not built yet, has to do that), and a graph run in the worker thread is not a request, so
+a run longer than the scaledown window can be stopped mid-run; that job stays `running` until
+`guildops_v07.ingest_requeue_stale` puts it back (nothing calls it on a schedule yet). `GUILDOPS_MODAL_MIN_CONTAINERS=1` keeps one container on (paid all day).
 
 Why one container: the per-guild calc stores (SQLite files), the distribution policy and the record layout live in the
 work folder, and both the worker (a sheet upload) and the record routes (`/records/calc`, `/policy/*`) read and write them.
@@ -71,7 +78,7 @@ def deploy_config(env=None) -> dict:
         "mount_path": DATA,
         "timeout": REQUEST_TIMEOUT_SECONDS,
         "scaledown_window": SCALEDOWN_SECONDS,
-        "min_containers": int(env.get("GUILDOPS_MODAL_MIN_CONTAINERS", "1")),
+        "min_containers": int(env.get("GUILDOPS_MODAL_MIN_CONTAINERS", "0")),
         "max_containers": 1,
         "max_inputs": MAX_INPUTS,
         "apt": list(APT),
