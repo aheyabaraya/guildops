@@ -101,12 +101,20 @@ function winnerOf(state, guildId, auctionId) {
   return result ? { auction, characterId: result.characterId } : null;
 }
 
+// The day a split run belongs to: its event's day, else the day of the ledger rows it posted.
+export function dateOfRun(state, run) {
+  const event = run.eventId ? (state.attendance || []).find((row) => row.id === run.eventId) : null;
+  const at = event?.at || (state.ledger || []).find((row) => row.runId === run.id && row.at)?.at || "";
+  return String(at).slice(0, 10);
+}
+
 export function bankFixtureMethods(state, bump) {
   ensureBankState(state);
   const touch = () => (typeof bump === "function" ? bump() : undefined);
   return {
     // B5 export rows for one guild, filtered by role here (members: own character only).
-    // The fixture has no row timestamps for splits and ledger, so their date column is blank.
+    // Split rows carry the date of their event (or, for a legacy run without one, of its ledger rows);
+    // ledger rows carry their own date. Same shape as export_rows on Postgres.
     async exportRows(guildId, userId, kind, period) {
       const role = roleOf(state, guildId, userId);
       if (!role) fail("not_member");
@@ -138,7 +146,7 @@ export function bankFixtureMethods(state, bump) {
             run.lines
               .filter((line) => (line.characterId ? mine(line.characterId) : staff))
               .map((line) => ({
-                date: "",
+                date: dateOfRun(state, run),
                 content: run.contentKind === "siege" ? "공성" : "보탐",
                 boss: run.event || "",
                 method: run.method || "",
@@ -152,7 +160,7 @@ export function bankFixtureMethods(state, bump) {
         return state.ledger
           .filter((row) => row.guildId === guildId && BALANCE_KINDS.has(row.kind) && mine(row.characterId))
           .map((row) => ({
-            date: "",
+            date: String(row.at || "").slice(0, 10),
             kind: row.kind,
             character: nameOf(state, row.characterId),
             amount: Number(row.amount),

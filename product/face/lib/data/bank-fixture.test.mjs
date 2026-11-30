@@ -90,3 +90,33 @@ test("opening balances: proposer cannot approve, one batch per guild", async () 
   batch.createdBy = AP;
   await assert.rejects(store.decideOpeningBalances({ guildId: G, actorId: AP, batchId: batch.id, approve: true }), /approver_must_differ/);
 });
+
+test("member split results and ledger rows each carry a date, never blank", async () => {
+  const store = createFixtureStore();
+  const mine = await store.exportRows(G, MEM, "splits", "all");
+  const posted = mine.filter((row) => row.status === "반영됨");
+  assert.ok(posted.length >= 1, "the seeded posted run is visible to its member");
+  for (const row of posted) assert.match(row.date, /^\d{4}-\d{2}-\d{2}$/, "a posted split without a date");
+  // the legacy run has no event: its day is the day of its ledger rows
+  assert.equal(posted[0].date, "2026-11-20");
+
+  const ledger = await store.exportRows(G, MEM, "ledger", "all");
+  assert.ok(ledger.length >= 1);
+  for (const row of ledger) assert.match(row.date, /^\d{4}-\d{2}-\d{2}$/);
+
+  // a new run takes the day of its event
+  await store.recordAttendance({
+    guildId: G,
+    actorId: OP,
+    boss: "synthetic-date-boss",
+    contentKind: "boss",
+    participants: ["c-alpha", "c-bravo"],
+    saleMinor: 100,
+    splitMethod: "equal_split",
+  });
+  const staff = await store.exportRows(G, OP, "splits", "all");
+  const fresh = staff.filter((row) => row.boss === "synthetic-date-boss");
+  assert.ok(fresh.length >= 2);
+  const today = new Date().toISOString().slice(0, 10);
+  for (const row of fresh) assert.equal(row.date, today);
+});
