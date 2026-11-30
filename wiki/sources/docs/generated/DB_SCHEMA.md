@@ -4,7 +4,7 @@
 
 대상: Supabase 프로젝트 `ax-guildops`의 스키마 `guildops_v07`. `product/db/v07/*.sql`을 번호 순서로 읽은 **최종 상태**다(뒤 파일의 `alter`·`create or replace`가 앞을 덮는다). 저장소 SQL 기준이며 원격 적용 여부는 `STATUS.md`. 로컬 SQLite(`schema/draft`, `var/calc.sqlite`)와 public 표는 여기 없다. 설명은 `wiki/sources/docs/ARCHITECTURE.md`, `wiki/sources/docs/DB_TENANCY_v0.7.md`.
 
-표 54개 · 함수 87개(앱 역할 실행 58개) · 트리거 8개
+표 54개 · 함수 88개(앱 역할 실행 58개) · 트리거 8개
 
 ## 한눈에
 
@@ -1174,6 +1174,7 @@ RLS · 처음 `029`
 | `find_session` | p_token_hash bytea | table | definer | ○ | `019` |
 | `guild_uuid` | p_ref text | uuid | definer | ○ | `015` |
 | `ingest_claim_job` | p_worker text | table | definer |  | `030` |
+| `ingest_enqueue_upload` | p_guild text, p_actor uuid, p_bytes bytea | jsonb | definer |  | `038` |
 | `ingest_files_expire` | — | integer | definer |  | `030` |
 | `ingest_job_file` | p_job uuid | table | definer |  | `030` |
 | `ingest_job_finish` | p_job uuid, p_status text, p_run_id text, p_workbook_sha256 text, p_confirmed_hash text, p_summary jsonb, p_issues jsonb | void | definer |  | `030` |

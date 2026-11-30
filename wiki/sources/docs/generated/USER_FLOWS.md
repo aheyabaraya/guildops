@@ -56,7 +56,7 @@ flowchart TB
   end
   subgraph f6["시트 넣기"]
     direction LR
-    f6s0["<b>총무</b><br/>시트 넣기 → 탭 자리 정하기 → 넣기 확정"]:::operator
+    f6s0["<b>총무</b><br/>시트 넣기 → intake → 넣기 확정"]:::operator
     f6s1["<b>구성원</b><br/>길드관리/원본 보기"]:::member
     f6s0 --> f6s1
   end
@@ -278,24 +278,30 @@ flowchart LR
 ```mermaid
 flowchart LR
   subgraph member["구성원"]
-    s4["4. 원본 보기<br/><small>길드관리 · source</small>"]
+    s6["6. 원본 보기<br/><small>길드관리 · source</small>"]
   end
   subgraph operator["총무"]
     s1["1. 시트 넣기<br/><small>시트 넣기</small>"]
-    s2["2. 탭 자리 정하기<br/><small>POST /g/[guild]/intake place</small>"]
-    s3["3. 넣기(원본 칸은 바꾸지 않음)<br/><small>POST /g/[guild]/intake commit</small>"]
+    s2["2. 올리기 → 작업 대기열·작업 서버 깨우기(작업 서버가 있을 때, 승인자도)<br/><small>POST /g/[guild]/intake</small>"]
+    s3["3. 접수 작업 패널: 상태·단계·이슈<br/><small>시트 넣기</small>"]
+    s4["4. 탭 자리 정하기(작업 서버가 없을 때의 예전 Node 읽기)<br/><small>POST /g/[guild]/intake place</small>"]
+    s5["5. 넣기(원본 칸은 바꾸지 않음)<br/><small>POST /g/[guild]/intake commit</small>"]
   end
   s1 --> s2
   s2 --> s3
-  s3 --> s4
+  s2 -.->|또는| s4
+  s3 --> s5
+  s5 --> s6
 ```
 
 | # | 누가 | 화면·호출 | 하는 일 |
 | --- | --- | --- | --- |
 | 1 | 총무 | 화면 `intake` | 시트 넣기 |
-| 2 | 총무 | `POST /g/[guild]/intake` `action=place` | 탭 자리 정하기 |
-| 3 | 총무 | `POST /g/[guild]/intake` `action=commit` | 넣기(원본 칸은 바꾸지 않음) |
-| 4 | 구성원 | 화면 `guild` / `source` | 원본 보기 |
+| 2 | 총무 | `POST /g/[guild]/intake` | 올리기 → 작업 대기열·작업 서버 깨우기(작업 서버가 있을 때, 승인자도) |
+| 3 | 총무 | 화면 `intake` | 접수 작업 패널: 상태·단계·이슈 |
+| 4 (또는) | 총무 | `POST /g/[guild]/intake` `action=place` | 탭 자리 정하기(작업 서버가 없을 때의 예전 Node 읽기) |
+| 5 | 총무 | `POST /g/[guild]/intake` `action=commit` | 넣기(원본 칸은 바꾸지 않음) |
+| 6 | 구성원 | 화면 `guild` / `source` | 원본 보기 |
 
 ## 초대와 입장
 

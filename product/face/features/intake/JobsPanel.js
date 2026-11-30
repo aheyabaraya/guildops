@@ -3,6 +3,8 @@ import { issueSentence } from "../../lib/record/engine-reasons.js";
 
 // 접수 작업 (B4). Staff only: the page never loads this for members.
 const STATUS_TEXT = {
+  queued: "대기 중",
+  running: "분석 중",
   confirmed: "확정됨",
   needs_review: "검토 대기",
   unchanged: "변경 없음",
@@ -34,6 +36,7 @@ export function JobsPanel({ guild, role, job, rerunEnabled }) {
     );
   }
   const showRerun = canRerun(job) && rerunEnabled;
+  const unfinished = job.status === "queued" || job.status === "running";
   return (
     <section className="card jobs-panel" id="jobs-panel" aria-label="접수 작업">
       <header className="bound-head">
@@ -41,6 +44,7 @@ export function JobsPanel({ guild, role, job, rerunEnabled }) {
         <span className="badge">{STATUS_TEXT[job.status] || "진행 중"}</span>
       </header>
       {job.guide?.headline ? <p className="jobs-guide">{job.guide.headline}</p> : <p className="sub">운영 안내는 아직 없어요.</p>}
+      {unfinished ? null : (
       <ul className="jobs-gates">
         {GATE_TEXT.map(([key, label]) => (
           <li key={key}>
@@ -48,6 +52,9 @@ export function JobsPanel({ guild, role, job, rerunEnabled }) {
           </li>
         ))}
       </ul>
+      )}
+      {job.status === "running" && job.step ? <p className="sub" id="jobs-step">{`지금 단계: ${job.step}`}</p> : null}
+      {job.status === "queued" ? <p className="sub" id="jobs-step">작업 서버가 가져가기를 기다려요. 화면을 새로 고치면 다시 깨워요.</p> : null}
       {job.steps?.length ? <p className="sub">단계: {job.steps.join(" → ")}</p> : null}
       {job.issues?.length ? (
         <ul className="jobs-issues" id="jobs-issues">
@@ -63,7 +70,7 @@ export function JobsPanel({ guild, role, job, rerunEnabled }) {
             </li>
           ))}
         </ul>
-      ) : (
+      ) : unfinished ? null : (
         <p className="sub">오류 줄이 없어요.</p>
       )}
       {showRerun ? (

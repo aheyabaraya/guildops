@@ -23,7 +23,7 @@
 | 스킬 | `source-to-schema-v0.1.0-unapproved` | `ax-agent/skills/source-to-schema/SKILL.md` |
 | 계약 상태 | `unapproved_foundation` | `VERSION`의 `contract_status` |
 
-칸·시트 현재본(기계 버전과 별개 이름): `wiki/sources/docs/DASHBOARD_SPEC.md`, `wiki/sources/docs/SHEET_MERGE.md`. 화면 설계는 `wiki/sources/docs/SCREEN_DESIGN.md`(2026-11-24 채택). 플랜 14가 `product/face/`를 그 화면에 맞췄다. DB 설계는 `wiki/sources/docs/DB_TENANCY_v0.7.md`. 플랜 16a SQL은 `product/db/v07/`이다. 적용은 `./product/bin/guildops-v07-apply`다. 플랜 16 프로필·분배는 `007_profiles_and_splits.sql`과 `008_seed_profiles.sql`이다. 플랜 15a 세션·데이터 층은 `product/face/lib/data/`다. 플랜 15a2 앱 역할은 `product/db/v07/005_app_role.sql`이다. 플랜 15b 사용량 화면은 `/admin/usage`다. 플랜 17 스크린샷 읽기는 `product/face/lib/screenshot/`과 `009_screenshot_writes.sql`이다. 플랜 20b는 `faceRead` 한 번 읽기와 `sin1` 캐시다. 플랜 21b는 면 경화(초대 확인, `__Host-` 쿠키, zip·이미지 상한, CSP, `face_read` v2). 열린 목표는 `goals/v0.7-direction.md`. 파운데이션은 `0.3.0`이다. D13·D47·D46은 철회. 지금 동작 문서: `wiki/sources/docs/FUNCTIONAL_SPEC.md`, `wiki/sources/docs/REQUIREMENTS.md`, `wiki/sources/docs/ARCHITECTURE.md`. v0.4·v0.5·v0.6 본문은 그대로다.
+칸·시트 현재본(기계 버전과 별개 이름): `wiki/sources/docs/DASHBOARD_SPEC.md`, `wiki/sources/docs/SHEET_MERGE.md`. 화면 설계는 `wiki/sources/docs/SCREEN_DESIGN.md`(2026-11-24 채택). 플랜 14가 `product/face/`를 그 화면에 맞췄다. DB 설계는 `wiki/sources/docs/DB_TENANCY_v0.7.md`. 플랜 16a SQL은 `product/db/v07/`이다. 적용은 `./product/bin/guildops-v07-apply`다. 플랜 16 프로필·분배는 `007_profiles_and_splits.sql`과 `008_seed_profiles.sql`이다. 플랜 15a 세션·데이터 층은 `product/face/lib/data/`다. 플랜 15a2 앱 역할은 `product/db/v07/005_app_role.sql`이다. 플랜 15b 사용량 화면은 `/admin/usage`다. 플랜 17 스크린샷 읽기는 `product/face/lib/screenshot/`과 `009_screenshot_writes.sql`이다. 플랜 20b는 `faceRead` 한 번 읽기와 `sin1` 캐시다. 플랜 21b는 면 경화(초대 확인, `__Host-` 쿠키, zip·이미지 상한, CSP, `face_read` v2). 열린 목표는 `goals/v0.7-direction.md`. 플랜 23(웹 업로드 대기열)의 SQL은 `product/db/v07/038_upload_queue.sql`이고 기계 버전은 바꾸지 않았다(`0.3.1` 그대로). 파운데이션은 `0.3.0`이다. D13·D47·D46은 철회. 지금 동작 문서: `wiki/sources/docs/FUNCTIONAL_SPEC.md`, `wiki/sources/docs/REQUIREMENTS.md`, `wiki/sources/docs/ARCHITECTURE.md`. v0.4·v0.5·v0.6 본문은 그대로다.
 
 ## 이력
 
@@ -50,6 +50,7 @@ UI-09 시트 화면의 진행 단계는 기능명세에 기록했다.
 2026-11-28 갈래 A19: 오류 종류표에 `classification_failed`를 더했고(20종), 작업 서버 표에 `fresh_classify`·`rerun_of`를 더했다. 서비스 계획 `keep`에 `false_flags_dropped`가 생겼다. 노드 팩 글은 그대로라 `context_manifest.json`·모델 캐시 열쇠는 바뀌지 않았다. 계약 JSON과 기계 버전은 그대로다.
 2026-11-28 갈래 B QA 후속: POST 리다이렉트를 같은 출처 경로로 바꿨다(`redirectFace`, `invite-flow`). 계약 JSON과 기계 버전은 그대로다. 같은 날 min 결정 반영: 거절 모달, 정정 사유 선택 입력, 스크린샷 명단 정확 일치 연결(R70·R71). 같은 날 갈래 B 계약(026·027)과 B3·B4·B5 LIVE(R77–R80). 계약 JSON과 기계 버전은 그대로다.
 2026-11-28 갈래 A20: 분류 노드 팩 `feature_split.md`가 바뀌었다("자리의 뜻"·"결정 신호"). 렌더된 컨텍스트 해시가 바뀌어 분류 모델 캐시는 새로 쌓이고 `ax-agent/jobserver/context_manifest.json`을 다시 만들었다. 계약 JSON과 기계 버전은 그대로다.
+2026-11-30 작은 화면 마무리: 화면·fixture·시험만 바뀌었다. SQL·계약·기계 버전은 그대로다.
 2026-11-28 갈래 A22: 분류 노드 팩 `feature_split.md`가 서비스 쓰임 기준으로 바뀌었다(렌더 해시·`context_manifest.json`·분류 캐시 열쇠 변경). 새 문서 계약 `distribution-policy.v0.1.unapproved.json`을 추가했고 `VERSION`의 `contract_file`(매핑 제안 계약)과 기계 버전은 그대로다. 오류 종류표 22종.
 2026-11-28 갈래 A23: 분류 노드 팩 `feature_split.md`에 한 문장을 더했다(렌더 해시·`context_manifest.json`·분류 캐시 열쇠 변경). SQL `030_ingest_files_and_worker.sql`을 추가했고(적용 목록·스키마 검사 등록) 분배 정책 계약에 `group`·lift 규칙을 더했다. 오류 종류표 23종. `VERSION`과 매핑 계약은 그대로다.
 
@@ -62,6 +63,8 @@ UI-09 시트 화면의 진행 단계는 기능명세에 기록했다.
 2026-11-29 갈래 B 2차: SQL 037(`distribution_policy_read`에 `created_by`)을 더했다. `VERSION`·계약 JSON·모델 컨텍스트는 그대로다.
 
 2026-11-29 갈래 B 4차: 화면 문장과 기록 엔진 drift 막기만 바뀌었다. SQL 038은 없다. `VERSION`·계약 JSON·모델 컨텍스트는 그대로다.
+
+2026-11-30 작업 서버 비밀 연결(`product/bin/guildops-wire-worker`): 기계 버전·계약은 그대로다. SQL 파일은 더하지 않았다(로그인 역할은 스크립트가 만든다).
 
 2026-11-30 문서 점검(다음 손·상태 다시 쓰기, 끝난 플랜 보관, CI 브랜치 목록): 기계 버전·계약은 그대로다.
 

@@ -2,22 +2,22 @@
 
 # 코드 트리 (생성)
 
-파일 839개 기준(`git ls-files`의 추적·새 파일, 무시 목록과 `var/` 제외). 맨 위 폴더가 곧 묶음이다(`product/` 제품, `ax-agent/` AX 에이전트, `examples/` 예시·합성 자료, `check/`·`.github/` 검사·CI, `wiki/` 문서, `goals/` 플랜). 폴더 설명과 순서는 `wiki/sources/docs/tree-notes.json`. 설명이 없거나 순서에 없는 맨 위 폴더가 생기면 CI가 실패한다. 괄호는 그 아래 파일 수.
+파일 856개 기준(`git ls-files`의 추적·새 파일, 무시 목록과 `var/` 제외). 맨 위 폴더가 곧 묶음이다(`product/` 제품, `ax-agent/` AX 에이전트, `examples/` 예시·합성 자료, `check/`·`.github/` 검사·CI, `wiki/` 문서, `goals/` 플랜). 폴더 설명과 순서는 `wiki/sources/docs/tree-notes.json`. 설명이 없거나 순서에 없는 맨 위 폴더가 생기면 CI가 실패한다. 괄호는 그 아래 파일 수.
 
 ```text
 GuildOps
-├── product/ (397)  제품 — 사람이 쓰는 서비스(화면·Python 서비스·DB·실행 진입점)
-│   ├── bin/ (9)  로컬 실행 진입점(serve, face, v07 적용, Grok 위임, Modal 배포 guildops-modal)
-│   ├── db/ (41)  DB: v0.7 테넌트 SQL과 외부 연결 메모
+├── product/ (411)  제품 — 사람이 쓰는 서비스(화면·Python 서비스·DB·실행 진입점)
+│   ├── bin/ (10)  로컬 실행 진입점(serve, face, v07 적용, Grok 위임, Modal 배포 guildops-modal, 작업 서버 비밀 연결 guildops-wire-worker)
+│   ├── db/ (42)  DB: v0.7 테넌트 SQL과 외부 연결 메모
 │   │   ├── prisma/ (1)  원격 public 표 Prisma 스키마(DualConn 대조용)
 │   │   ├── supabase/ (2)  Supabase CLI 링크 메모(--workdir product/db)
-│   │   └── v07/ (38)  guildops_v07 테넌트 SQL(001부터 순서대로, 원격 적용은 검증자)
-│   ├── face/ (251)  Next 화면(로컬·Vercel 루트). 화면 계약 face_read, 픽스처·포스트그레스 데이터 층
+│   │   └── v07/ (39)  guildops_v07 테넌트 SQL(001부터 순서대로, 원격 적용은 검증자)
+│   ├── face/ (260)  Next 화면(로컬·Vercel 루트). 화면 계약 face_read, 픽스처·포스트그레스 데이터 층
 │   │   ├── app/ (42)  Next 경로: 페이지와 POST 경로
 │   │   ├── components/ (25)  공통 UI 컴포넌트(고정 레이아웃)
 │   │   ├── features/ (50)  영역별 화면(내 현황·길드관리·은행·메모·보상 등록·처리함·입찰·시트)
-│   │   └── lib/ (127)  화면 로직: 데이터 층, 계약, 스크린샷 읽기, 입찰 규칙, 주 경계
-│   └── service/ (95)  Python 서비스(패키지 product.service): 로컬 serve, 시트 전수 조사·검사기·계산 엔진·분류·정지점
+│   │   └── lib/ (136)  화면 로직: 데이터 층, 계약, 스크린샷 읽기, 입찰 규칙, 주 경계
+│   └── service/ (98)  Python 서비스(패키지 product.service): 로컬 serve, 시트 전수 조사·검사기·계산 엔진·분류·정지점
 │       └── formula/ (8)  자체 수식 엔진(D78, 표준 라이브러리)
 ├── ax-agent/ (132)  AX 에이전트 — 시트 분석 제작 그래프, 모델 컨텍스트, MCP, 스킬(갈래 A)
 │   ├── feature-context/ (20)  제품 기능 단위 모델 컨텍스트와 매핑 계약(노드 팩과 합치지 않는다)
@@ -37,7 +37,7 @@ GuildOps
 │   └── skills/ (2)  스킬
 │       ├── ax-workflow/ (1)  ax-workflow 스킬
 │       └── source-to-schema/ (1)  시트 → 스키마 매핑 스킬
-├── examples/ (53)  예시·합성 자료 — 검사기·엔진·어댑터가 읽는 합성 예시(실제 이름·금액 없음)
+├── examples/ (55)  예시·합성 자료 — 검사기·엔진·어댑터가 읽는 합성 예시(실제 이름·금액 없음)
 │   ├── adapters/ (11)  게임별 시트 어댑터(로컬 초안 슬라이스, 패키지 examples.adapters)
 │   │   ├── hit2/ (3)  히트2 시트 모양
 │   │   ├── lordsnine/ (3)  로드나인 시트 모양
@@ -47,9 +47,10 @@ GuildOps
 │   │   ├── oracle/ (10)  구글 시트가 계산한 합성 정답 벡터
 │   │   ├── ratio_cases/ (1)  길드 모양별 비율을 바꿨을 때 결과 칸 정답(합성)
 │   │   └── sessions/ (10)  과거 세션 산출물 묶음
-│   ├── db/ (8)  DB 단위 예시
+│   ├── db/ (10)  DB 단위 예시
 │   │   ├── derived-flow/ (1)  판매 합계 되짚기 흐름 시험용 합성 시드(lordsnine_total_like)
 │   │   ├── draft/ (3)  로컬 SQLite 초안 스키마와 한 달 시나리오
+│   │   ├── parity/ (2)  얼굴 Postgres 대 fixture 화면 비교용 합성 시드와 비교 스크립트
 │   │   └── review/ (4)  public 표 적용 패킷(과거)
 │   └── mapping-proposal/ (4)  매핑 제안 계약 검사의 맞는 예·거절 예
 ├── check/ (20)  검사·CI — 검사기, 생성 문서(docgen·docsite), 폴더 이동 지도(relayout). PR 확인과 CI가 부른다.
@@ -63,9 +64,9 @@ GuildOps
 │       ├── origin/ (2)  기원 대화
 │       ├── references/ (27)  외부 레퍼런스·UI 규격
 │       └── vision/ (3)  목적 원고
-└── goals/ (162)  플랜 — 플랜·인계·보고서. 끝난 것은 archive
+└── goals/ (163)  플랜 — 플랜·인계·보고서. 끝난 것은 archive
     ├── archive/ (83)  끝난 플랜과 목표 원문
-    ├── plans/ (4)  실행 플랜(NN-*, ui-*, v2-*, v3-b*)
+    ├── plans/ (5)  실행 플랜(NN-*, ui-*, v2-*, v3-b*)
     ├── reports/ (2)  점검 보고서
     └── streams/ (67)  세 갈래 인계 문서(D85)
 ```

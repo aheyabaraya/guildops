@@ -19,6 +19,7 @@
 | `016_read_models.sql` | 쓸 때 합계 표 `rm_*`, 트리거, `rebuild_read_models`. 금액은 반영된 원장만 |
 | `017_face_read.sql` | 화면 한 장 `face_read`(invoker), 입찰 `auction_live`. 계약 `product/face/lib/contract/face_read.schema.json` |
 | `018_login_role_default.sql` | `guildops_app_login`이 있으면 기본 역할을 `guildops_app`으로 둔다 |
+| `038_upload_queue.sql` | 웹 업로드 대기열 `ingest_enqueue_upload`(플랜 23): 그 길드 총무·승인자만, 크기·zip 머리·진행 중 작업·보관 수 검사 뒤 `ingest_files`와 `ingest_jobs`에 쓴다. 앱 역할은 `ingest_files`를 읽지 못한다 |
 
 시드는 실제 길드 기록이 아니다. 이미지·프롬프트·토큰 원문 칸은 없다.
 
@@ -63,6 +64,8 @@ drop schema guildops_v07 cascade;
 - `016_read_models.sql`
 - `017_face_read.sql`
 - `018_login_role_default.sql`
+- … `019`–`037`(`product/service/v07_apply.py`의 `APPLY_FILES`)
+- `038_upload_queue.sql`
 
 ## 로컬 Postgres로 먼저 확인
 

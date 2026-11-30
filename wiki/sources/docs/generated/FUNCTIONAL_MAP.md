@@ -64,7 +64,7 @@
 | `/g/[guild]/deliveries` | POST | — | `confirm` → 승인자; `done` → 총무; `undo` → 총무 | 아이템 전달 (F3). done/undo: operator after handing the item over in game. confirm: a different approver. No ledger change. |
 | `/g/[guild]/export` | GET | 구성원, 총무, 승인자 | — | CSV download (B5). Members get their own rows; operators and approvers get the guild. Five thousand rows at most; more sets X-Truncated: 1 and the screen says so. |
 | `/g/[guild]/images/[id]` | GET | 구성원, 총무, 승인자 | — | 임시 사진 보기 (D70). A signed-in member only. The store decides who may see which image, and an expired or hidden image is the same 404 (no hint which one it was). |
-| `/g/[guild]/intake` | GET, POST | 총무 | `commit`; `decide`; `place`; `template` | — |
+| `/g/[guild]/intake` | GET, POST | — | `commit`; `decide`; `place`; `template` | — |
 | `/g/[guild]/invites` | POST | 총무 | — | — |
 | `/g/[guild]/jobs/[id]/rerun` | POST | 총무, 승인자 | — | 다시 분류 (A19). Staff only. The job server answers 202 (queued), 409 (with a detail word), 404. The job server URL and token come from the environment only; they are never rendered. |
 | `/g/[guild]/opening` | POST | — | `approve` → 승인자; `reject` → 승인자 | 시작 잔액 (sheet balances → ledger). approve/reject: an approver who did not propose it. |
@@ -90,7 +90,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (395개 이름)
+## 테스트 목록 (425개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -162,11 +162,12 @@
 
 </details>
 
-<details><summary><code>product/service/test_face_intake.py</code> · 6</summary>
+<details><summary><code>product/service/test_face_intake.py</code> · 7</summary>
 
 - test_operator_intake_screen_has_s8_copy
 - test_upload_keeps_formula_text_and_commit_with_unplaced_fails
 - test_csv_xls_and_oversize_never_reach_parser
+- test_upload_without_session_or_role_is_401
 - test_member_cannot_post_intake
 - test_synthetic_guild_preview_groups_and_never_posts_amount
 - test_unplaced_tabs_keep_commit_disabled
@@ -224,6 +225,20 @@
 - test_correction_with_empty_reason_is_recorded_without_a_reason
 - test_correction_for_a_missing_result_shows_the_reason_in_the_refusal
 - test_withdrawal_reject_without_reason_names_the_gap_and_links_back
+
+</details>
+
+<details><summary><code>product/service/test_face_upload_queue.py</code> · 9</summary>
+
+- test_operator_upload_queues_one_job_and_a_file_and_wakes_once
+- test_approver_upload_queues
+- test_member_upload_is_403_and_stores_nothing
+- test_other_guild_operator_is_403_and_stores_nothing
+- test_no_session_is_401_even_with_a_broken_body
+- test_oversize_and_non_zip_are_refused_and_store_nothing
+- test_second_upload_while_active_is_409
+- test_wake_failure_keeps_the_job_queued
+- test_panel_reads_the_jobs_status_step_and_issues
 
 </details>
 
@@ -319,6 +334,15 @@
 
 </details>
 
+<details><summary><code>product/face/lib/bids/draw-record.test.mjs</code> · 4</summary>
+
+- an open auction never carries its seed or hash into the screen data, live payload or draw record
+- the Postgres read keeps seed and hash back until closed_at is set
+- a tied close publishes the seed and a recomputation that reproduces the recorded winner
+- a draw record whose seed does not match its hash, or does not reproduce the winner, is not vouched for
+
+</details>
+
 <details><summary><code>product/face/lib/bids/rules.test.mjs</code> · 0</summary>
 
 
@@ -345,7 +369,7 @@
 
 </details>
 
-<details><summary><code>product/face/lib/data/bank-fixture.test.mjs</code> · 6</summary>
+<details><summary><code>product/face/lib/data/bank-fixture.test.mjs</code> · 7</summary>
 
 - a member can only request from their own character and within balance
 - open requests reserve the balance
@@ -353,6 +377,7 @@
 - confirmation is by an approver who did not process it
 - rejection needs a reason and leaves the ledger untouched
 - opening balances: proposer cannot approve, one batch per guild
+- member split results and ledger rows each carry a date, never blank
 
 </details>
 
@@ -362,7 +387,7 @@
 
 </details>
 
-<details><summary><code>product/face/lib/data/face-read.test.mjs</code> · 8</summary>
+<details><summary><code>product/face/lib/data/face-read.test.mjs</code> · 10</summary>
 
 - fixture faceRead payloads for every area/tab match the contract
 - member payload has no settlement_lines, draft fields, or non-posted amounts
@@ -372,6 +397,8 @@
 - Server-Timing formatter prints db duration and statement count
 - D84: raids rows, split rows, and pending runs carry content_kind
 - D84: a raids row without content_kind fails the contract
+- fixture money figures are read from the ledger and move when a run is posted
+- a withdrawal lowers the balance chip but not the posted share
 
 </details>
 
@@ -403,11 +430,20 @@
 
 </details>
 
-<details><summary><code>product/face/lib/data/postgres-calc.live.test.mjs</code> · 3</summary>
+<details><summary><code>product/face/lib/data/postgres-calc.live.test.mjs</code> · 4</summary>
 
 - a calc draft from the Postgres path has the present members as lines and nobody else
 - a roster change the engine cannot take is refused; the Postgres draft and its lines stay as they were
 - the Postgres reject follows the rules: approver only, a reason, and a draft only
+- the Postgres reject of a calc draft runs the calc undo: the restore goes out, and a failed undo rolls the reject back
+
+</details>
+
+<details><summary><code>product/face/lib/data/postgres-reject-calc.test.mjs</code> · 3</summary>
+
+- rejecting a calc draft puts its record back through the engine with the stored restore token
+- a draft that was not made by the calc is rejected without touching the engine
+- when the engine cannot put the record back, nothing is rejected: the whole transaction rolls back
 
 </details>
 
@@ -562,11 +598,30 @@
 
 </details>
 
+<details><summary><code>product/face/lib/jobs/db-view.test.mjs</code> · 4</summary>
+
+- rerun only for needs_review with classification_failed or model_failed
+- failed has no rerun
+- queued and running show the step and are unfinished
+- issue lines keep addresses and the catalog sentence, gates come from the summary
+
+</details>
+
 <details><summary><code>product/face/lib/jobs/rerun.test.mjs</code> · 3</summary>
 
 - the button needs review, a job id and the rerun flag from the view
 - 409 detail words become sentences; unknown details get the general sentence
 - 404 asks for a reload; 503 and an unknown status say the job server is not reachable or failed
+
+</details>
+
+<details><summary><code>product/face/lib/jobs/wake.test.mjs</code> · 5</summary>
+
+- off without url or token, and nothing is called
+- sent on 202, with the token header and POST /jobs/wake
+- failed on 401/500 and on connection error
+- pending on timeout (cold start or a drain in progress)
+- every wake answer says the job stays queued, none says it ran
 
 </details>
 

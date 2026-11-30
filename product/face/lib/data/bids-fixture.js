@@ -66,6 +66,7 @@ function ensure(state) {
   ];
   state.lootSeq = state.lootSeq || 2;
   const openSeed = randomBytes(32);
+  const sealedSeed = randomBytes(32);
   state.auctions.push(
     {
       id: "a-open",
@@ -102,8 +103,8 @@ function ensure(state) {
       ruleClasses: [],
       closesAt: new Date(Date.now() + 864e5).toISOString(),
       closedAt: null,
-      seed: randomBytes(32),
-      seedHash: createHash("sha256").update(Buffer.alloc(32, 2)).digest(),
+      seed: sealedSeed,
+      seedHash: createHash("sha256").update(sealedSeed).digest(),
       createdBy: ACTOR.operator,
       lootId: null,
     },
@@ -258,7 +259,8 @@ function packAuction(state, auction, userId) {
     rule: auction.rule,
     ruleClasses: auction.ruleClasses || [],
     bidCount: rows.filter((row) => !row.withdrawn).length,
-    seedHash: asHex(auction.seedHash),
+    // Seed and its hash stay out of every payload until close (D50-D60 public draw).
+    seedHash: closed ? asHex(auction.seedHash) : "",
     seed: closed ? asHex(auction.seed) : null,
     myBid: myBid ? { min: myBid.min, max: myBid.max, characterId: myBid.characterId } : null,
     bids: visible.map((row) => ({

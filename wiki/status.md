@@ -5,6 +5,9 @@
 ## 있는 것
 
 - 2026-11-30 총무 AI 대화창을 떠 있는 창으로(브랜치 `claude/chat-widget-ecba89`): 플랫폼 길드 화면 오른쪽 아래 둥근 런처(총무·승인자만) → 둥근 창, 접기·크게·닫기, 빨간 점, Esc·포커스 가둠, 375px 아래 시트. 전체 화면 `/operator-chat`은 같은 대화 코드를 쓴다. 로컬 `claude -p`로 브라우저 확인. 서버·엔진은 그대로.
+- 2026-11-30 작은 화면 마무리(브랜치 claude/small-ui-b68d73): 끝난 경매 추첨 검증 칸(시드·해시·다시 계산하는 법, 마감 전에는 어디에도 없음), fixture 분배·원장의 날짜 칸, fixture 화면 돈 숫자를 원장에서 읽기(내 은행 333·보유금 533 등), 얼굴 Postgres·fixture 비교 시드(`examples/db/parity/`)와 다섯 화면 같음, 반려 → 계산 되돌리기 시험. `CHANGELOG.md` 같은 날 절. SQL·계약·`VERSION`은 그대로다.
+- 2026-11-30 플랜 23 웹 업로드 → 작업 대기열 → 깨우기(브랜치 claude/upload-queue-63b09c, 병합 전): SQL 038 `ingest_enqueue_upload`(원격 미적용), 작업 서버 `POST /jobs/wake`(멈춘 작업 되돌리기·만료 파일 삭제·요청 안에서 대기열 비우기), 면 업로드 대기열 경로와 DB 접수 작업 패널, 세션 없는 POST 401. 로컬 종단 확인. Modal 동작은 배포 뒤. `CHANGELOG.md` 같은 날 절.
+- 2026-11-30 작업 서버 비밀 연결: `product/bin/guildops-wire-worker`(DB 로그인 역할 `guildops_worker_login`, Modal Secret `guildops-ax-agent` 세 키, Vercel `GUILDOPS_JOB_TOKEN`, 값은 출력하지 않음), 시험 17(로컬 Postgres 4). 원격 실행은 min.
 - 2026-11-30 문서 점검: `NEXT.md`·`STATUS.md`를 지금 상태로 다시 썼고(끝난 일·중복 행 제거), 끝난 플랜 53개를 `goals/archive/plans/`로 옮겼고, CI 통합 브랜치 목록에서 지운 `feat/v2-sheet-fidelity`를 뺐다. 빠진 일(업로드 연결, `ingest_requeue_stale`·`ingest_files_expire` 호출 없음, 사진 정리 크론 없음, 추첨 시드 해시 표시 없음)을 `NEXT.md`에 올렸다. 총무 대화창을 작업 서버에 붙이는 플랜 22(제안, 맥락만·지킴 네 층)를 썼다.
 - 2026-11-30 정리: #43·#19·#44를 main에 병합, #20 닫음, 병합된 갈래 브랜치와 하위 세션 정리. 다음 손은 `NEXT.md`(작업 서버 배포 → 웹 업로드 연결 → 실제 길드 QA).
 - 2026-11-29 작업 서버 Modal 배포 준비(갈래 A, 브랜치 feat/v3-a-modal-deploy, D90): `ax-agent/jobserver/modal_app.py`(한 컨테이너에 FastAPI와 작업 일꾼, 작업 폴더는 Volume), `product/bin/guildops-modal`, Modal 없이 도는 시험. 배포는 안 했다. 원격 SQL 022–037은 2026-11-29 적용(표 54·함수 87, 로컬과 같음). min의 체크리스트는 `NEXT.md`.

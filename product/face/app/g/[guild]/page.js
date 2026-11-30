@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { notFound, unauthorized } from "next/navigation";
+import { after } from "next/server";
 
 import { GuildFace } from "../../../features/shell/view";
 import { RefusalGuard } from "../../../features/shell/RefusalGuard";
@@ -14,8 +15,10 @@ import { loadFrame } from "../../../lib/frame";
 import { loadBoundBlocks } from "../../../lib/binding/live";
 import { cleanBlock } from "../../../lib/binding/blocks.js";
 import { allowDevRoleOverride, readSession } from "../../../lib/data/session.js";
+import { dbJobView } from "../../../lib/jobs/db-view";
 import { loadJobView } from "../../../lib/jobs/live";
 import { syntheticJob } from "../../../lib/jobs/synthetic";
+import { jobServerConfigured, wakeJobServer } from "../../../lib/jobs/wake";
 import { MAIN_AREAS, normalizePeriod, resolveView } from "../../../lib/query";
 
 export const dynamic = "force-dynamic";
@@ -88,13 +91,19 @@ export default async function GuildPage({ params, searchParams }) {
   // B4: the newest intake run, staff only. The job server URL and token are never sent to the page.
   const staffRole = payload.role === "operator" || payload.role === "approver";
   const synthJob = process.env.GUILDOPS_FACE_BACKEND === "fixture" && process.env.GUILDOPS_FACE_SYNTH_JOB === "1";
-  const jobs =
-    staffRole && synthJob
-      ? syntheticJob()
-      : process.env.GUILDOPS_FACE_LIVE === "1" && !process.env.VERCEL && staffRole
-        ? loadJobView({ guild })
-        : null;
-  const rerunEnabled = Boolean(process.env.GUILDOPS_JOB_URL && process.env.GUILDOPS_JOB_TOKEN);
+  let jobs = null;
+  if (staffRole && synthJob) {
+    jobs = syntheticJob();
+  } else if (staffRole && view.area === "intake" && typeof store.latestIngestJob === "function" && viewer?.userId) {
+    // Postgres: the newest queued upload's job row and issues (plan 23, 027 RLS keeps it to this guild's staff).
+    jobs = dbJobView(await store.latestIngestJob({ guildId: guild, userId: viewer.userId }));
+    // A job still queued or running gets one wake after the page is sent: a container stopped mid-run is requeued
+    // and a queued job is drained without anyone uploading again. The page never waits for it.
+    if (jobs?.unfinished && jobServerConfigured()) after(() => wakeJobServer());
+  } else if (process.env.GUILDOPS_FACE_LIVE === "1" && !process.env.VERCEL && staffRole) {
+    jobs = loadJobView({ guild });
+  }
+  const rerunEnabled = jobServerConfigured();
   // Distribution ratios (B ratio): read only on the guild's ratio tab. Members get the approved version.
   let ratio = null;
   let ratioResults = [];
