@@ -5,7 +5,9 @@ the files they are handed. PATH holds only the fakes and the system folders, and
 CLIs and the real Modal/Vercel/Supabase logins cannot be reached from here.
 
 Bad cases that must fail: a value in stdout/stderr (also when a CLI fails and prints its input back), a temp file
-left behind, a wrong project ref, an empty or malformed API key, role SQL that grants table access.
+left behind, a wrong project ref, an empty or malformed API key, role SQL that grants table access; with
+--skip-model-key a key prompt or a key in the Modal secret; with --local-env a local env file that is world-readable,
+loses the other script's key, or sits inside the repo without being ignored by git (refused before anything changes).
 
 The last class needs a throwaway LOCAL Postgres with guildops_v07 001-037 (product/db/v07/README.md):
   GUILDOPS_V07_LOCAL_DSN=postgres://postgres@127.0.0.1:54359/guildops python3 -m unittest product.service.test_wire_worker
@@ -246,6 +248,87 @@ class WireWorkerTest(unittest.TestCase):
             done = self.h.run(KEY + "\n", *args, **env)
             self.assertNotEqual(done.returncode, 0, args)
             self.assertEqual(self.h.calls(), [])
+
+
+class WireWorkerSkipKeyAndLocalEnvTest(unittest.TestCase):
+    """--skip-model-key (a Modal deploy without a model) and --local-env (the local model path's env file)."""
+
+    def setUp(self):
+        self.h = Harness()
+        self.env_file = self.h.home / "secrets" / "remote-run.env"  # outside the repo
+        self.h.env["GUILDOPS_REMOTE_ENV_FILE"] = str(self.env_file)
+
+    def tearDown(self):
+        self.h.close()
+
+    def assert_hidden(self, done, values):
+        WireWorkerTest.assert_hidden(self, done, values)
+
+    def read_env_file(self) -> dict:
+        return dict(line.split("=", 1) for line in self.env_file.read_text().splitlines())
+
+    def test_skip_model_key_asks_for_nothing_and_the_secret_holds_two_keys(self):
+        done = self.h.run("", "--skip-model-key")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertNotIn("input hidden", done.stderr)  # no prompt at all
+        secret = self.h.secret()
+        self.assertEqual(sorted(secret), ["GUILDOPS_JOB_DB_DSN", "GUILDOPS_JOB_TOKEN"])
+        self.assertIn("GUILDOPS_JOB_TOKEN GUILDOPS_JOB_DB_DSN OK", done.stdout)
+        self.assertNotIn("ANTHROPIC_API_KEY", done.stdout)
+        self.assertIn("guildops-modal deploy --no-model", done.stdout)
+        self.assertFalse(self.env_file.exists())  # no --local-env, no file
+        self.assert_hidden(done, [secret["GUILDOPS_JOB_TOKEN"], secret["GUILDOPS_JOB_DB_DSN"]])
+
+    def test_a_later_plain_run_adds_the_key(self):
+        self.assertEqual(self.h.run("", "--skip-model-key").returncode, 0)
+        done = self.h.run()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.h.secret()["ANTHROPIC_API_KEY"], KEY)
+        self.assertEqual(len(self.h.secret()), 3)
+
+    def test_local_env_writes_a_mode_600_file_with_the_same_values_and_never_prints_them(self):
+        done = self.h.run("", "--skip-model-key", "--local-env")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        secret = self.h.secret()
+        self.assertEqual(self.env_file.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(self.env_file.parent.stat().st_mode & 0o777, 0o700)
+        self.assertEqual(self.read_env_file(), {"GUILDOPS_JOB_TOKEN": secret["GUILDOPS_JOB_TOKEN"], "GUILDOPS_JOB_DB_DSN": secret["GUILDOPS_JOB_DB_DSN"]})
+        adds = [c for c in self.h.calls("vercel") if c["args"][:2] == ["env", "add"]]
+        self.assertEqual({c["stdin"] for c in adds}, {secret["GUILDOPS_JOB_TOKEN"]})  # local and hosted share the token
+        self.assertIn("written (mode 600, values not shown)", done.stdout)
+        self.assertEqual([p.name for p in self.env_file.parent.iterdir()], ["remote-run.env"])  # no temp file left
+        self.assert_hidden(done, [secret["GUILDOPS_JOB_TOKEN"], secret["GUILDOPS_JOB_DB_DSN"]])
+
+    def test_local_env_keeps_the_face_url_and_fixes_a_world_readable_file(self):
+        self.env_file.parent.mkdir(parents=True)
+        self.env_file.write_text("GUILDOPS_DATABASE_URL=postgresql://guildops_app_login.x:p@h:6543/postgres\nGUILDOPS_JOB_TOKEN=old\n")
+        self.env_file.chmod(0o644)
+        self.assertEqual(self.h.run("", "--skip-model-key", "--local-env").returncode, 0)
+        self.assertEqual(self.env_file.stat().st_mode & 0o777, 0o600)
+        got = self.read_env_file()
+        self.assertEqual(got["GUILDOPS_DATABASE_URL"], "postgresql://guildops_app_login.x:p@h:6543/postgres")
+        self.assertEqual(got["GUILDOPS_JOB_TOKEN"], self.h.secret()["GUILDOPS_JOB_TOKEN"])
+        self.assertEqual(sorted(got), ["GUILDOPS_DATABASE_URL", "GUILDOPS_JOB_DB_DSN", "GUILDOPS_JOB_TOKEN"])
+
+    def test_an_env_file_inside_the_repo_that_git_does_not_ignore_is_refused_before_anything_changes(self):
+        inside = ROOT / "product" / "remote-run-test.env"
+        self.assertFalse(inside.exists())
+        done = self.h.run("", "--skip-model-key", "--local-env", GUILDOPS_REMOTE_ENV_FILE=str(inside))
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("not ignored by git", done.stderr)
+        self.assertEqual(self.h.calls(), [])
+        self.assertFalse(inside.exists())
+
+    def test_a_symlinked_or_relative_env_file_is_refused_before_anything_changes(self):
+        target = self.h.home / "elsewhere"
+        target.write_text("")
+        self.env_file.parent.mkdir(parents=True)
+        self.env_file.symlink_to(target)
+        for path in (str(self.env_file), "var/secrets/remote-run.env"):
+            done = self.h.run("", "--skip-model-key", "--local-env", GUILDOPS_REMOTE_ENV_FILE=path)
+            self.assertNotEqual(done.returncode, 0, path)
+            self.assertEqual(self.h.calls(), [])
+        self.assertEqual(target.read_text(), "")
 
 
 LOCAL_DSN = os.environ.get("GUILDOPS_V07_LOCAL_DSN", "")

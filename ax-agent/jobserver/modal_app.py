@@ -21,6 +21,12 @@ Nothing secret is in this file. The secret is referenced by name (`SECRET_NAME`)
 `GUILDOPS_JOB_DB_DSN` and `ANTHROPIC_API_KEY`; a person puts the values in. The model pointer step (`rate_hypothesis`)
 stays off: nothing here sets `GUILDOPS_RATE_HYPOTHESIS`.
 
+The model of the graph is chosen at deploy time and baked into the image: `GUILDOPS_MODAL_PIPELINE_MODEL` (`api`, the
+default, or `none`; `product/bin/guildops-modal deploy --no-model` sets `none`). With `none` the container starts
+without `ANTHROPIC_API_KEY` and the graph runs rules only, so a sheet the rules cannot settle ends as `needs_review`
+(the re-run of the classification step answers `model_off`). Modal cannot run `claude -p`; the model path without an
+API key is the local job server (`product/bin/guildops-remote-run`).
+
 This module imports without Modal installed: everything that does not need Modal is a plain function (and is tested),
 and `build(modal)` is the only place that touches the Modal API. Deploy: `product/bin/guildops-modal deploy`.
 """
@@ -53,17 +59,29 @@ MOUNTS = (
 )
 IGNORE = ("**/__pycache__", "**/*.pyc", "**/*.sqlite", "**/.DS_Store")
 APT = ("postgresql-client",)  # the job store talks to the database through psql
+DEPLOY_MODELS = ("api", "none")  # what GUILDOPS_MODAL_PIPELINE_MODEL may say; local (`claude -p`) and cache do not run here
 
 
-def image_env(data: str = DATA) -> dict[str, str]:
-    """Where the work folder lives inside the container (a Volume), never a repo path."""
+def deploy_model(env=None) -> str:
+    """The graph's model for this deploy (`GUILDOPS_MODAL_PIPELINE_MODEL`, default `api`). Anything else is refused."""
+    env = os.environ if env is None else env
+    model = env.get("GUILDOPS_MODAL_PIPELINE_MODEL", "") or "api"
+    if model not in DEPLOY_MODELS:
+        raise ValueError(f"GUILDOPS_MODAL_PIPELINE_MODEL must be one of {', '.join(DEPLOY_MODELS)}")
+    return model
+
+
+def image_env(data: str = DATA, model: str = "api") -> dict[str, str]:
+    """Where the work folder lives inside the container (a Volume), never a repo path, and the graph's model."""
+    if model not in DEPLOY_MODELS:
+        raise ValueError(f"model must be one of {', '.join(DEPLOY_MODELS)}")
     return {
         "PYTHONPATH": f"{APP_ROOT}/ax-agent:{APP_ROOT}",
         "GUILDOPS_PIPELINE_WORK_DIR": f"{data}/pipeline",
         "GUILDOPS_PIPELINE_MODEL_CACHE": f"{data}/model-cache",
         "GUILDOPS_PIPELINE_REVIEW_STORE": f"{data}/reviews",
         "GUILDOPS_UPLOAD_ROOT": f"{data}/uploads",
-        "GUILDOPS_PIPELINE_MODEL": "api",
+        "GUILDOPS_PIPELINE_MODEL": model,
         "GUILDOPS_WORKER_POLL_SECONDS": "10",
     }
 
@@ -72,6 +90,7 @@ def deploy_config(env=None) -> dict:
     """Everything `build` hands to Modal, as plain data (so a test can read it without Modal)."""
     env = os.environ if env is None else env
     region = env.get("GUILDOPS_MODAL_REGION", DEFAULT_REGION)
+    model = deploy_model(env)
     return {
         "app": APP_NAME,
         "python": PYTHON_VERSION,
@@ -86,12 +105,14 @@ def deploy_config(env=None) -> dict:
         "max_inputs": MAX_INPUTS,
         "apt": list(APT),
         "mounts": [list(item) for item in MOUNTS],
-        "env": image_env(),
+        "model": model,
+        "env": image_env(model=model),
     }
 
 
 def startup_problems(env=None) -> list[str]:
-    """What the container refuses to start without. Names only, never values."""
+    """What the container refuses to start without. Names only, never values. A model other than `api` (the image env
+    of a `--no-model` deploy says `none`) needs no ANTHROPIC_API_KEY."""
     env = os.environ if env is None else env
     missing = [key for key in REQUIRED_SECRET_KEYS if not env.get(key)]
     if env.get("GUILDOPS_PIPELINE_MODEL", "api") != "api":

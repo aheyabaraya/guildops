@@ -1,10 +1,12 @@
 #!/bin/sh
 # The ax-agent work server on Modal (D90). Subcommands:
 #   check      offline checks (no Modal, no account, nothing is deployed): the deploy config and the unit tests
-#   checklist  what a person does once before the first deploy
+#   checklist  what a person types, in order, for the hosted path (model off) and the local model path
 #   deploy     modal deploy ax-agent/jobserver/modal_app.py (needs the `modal` CLI and a logged-in account)
+#              deploy --no-model   the graph runs rules only (GUILDOPS_MODAL_PIPELINE_MODEL=none baked into the image):
+#              the Secret needs no ANTHROPIC_API_KEY and model steps end as needs_review
 # This script never reads .env files, tokens or secret values. The Modal Secret `guildops-ax-agent` is made by a person
-# with product/bin/guildops-wire-worker.
+# with product/bin/guildops-wire-worker (--skip-model-key for a --no-model deploy).
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd)
 PY="$ROOT/.venv/bin/python"
@@ -19,27 +21,47 @@ case "$cmd" in
     ;;
   checklist)
     cat <<'EOT'
-Before the first deploy (a person, once):
- 1. Modal account and login on this Mac:  uv tool install modal  &&  modal token new
- 2. Secrets (nothing is printed; the API key is asked with a hidden prompt):  product/bin/guildops-wire-worker
-      makes the database login role guildops_worker_login, the Modal Secret `guildops-ax-agent` (GUILDOPS_JOB_TOKEN,
-      GUILDOPS_JOB_DB_DSN, ANTHROPIC_API_KEY) and the same GUILDOPS_JOB_TOKEN in Vercel. If you know the URL of step 3
-      already, add  --job-url <URL>  and it also sets GUILDOPS_JOB_URL in Vercel. Re-running rotates everything.
- 3. Deploy:  product/bin/guildops-modal deploy      (prints the URL: https://<workspace>--guildops-ax-agent-serve.modal.run)
- 4. Check:  curl <URL>/health   ->  {"ok":true}
- 5. Vercel project guildops (root product/face): if step 2 had no --job-url, set GUILDOPS_JOB_URL=<URL> (not secret:
-    cd product/face && vercel env add GUILDOPS_JOB_URL production), then redeploy.
+Two run paths on the real ax-guildops database. No Anthropic API key is needed for either (min, 2026-11-30).
+Secret values are only made and typed in YOUR terminal; the scripts print key names and OK/failed only.
+
+Once on this Mac:  uv tool install modal  &&  modal token new   (Modal login), and the Supabase link in product/db.
+
+The order to type (from the repo root):
+ 1. product/bin/guildops-wire-db --local-env
+      the web login guildops_app_login (new password) -> Vercel GUILDOPS_DATABASE_URL (preview, production)
+      and the git-ignored mode-600 file var/secrets/remote-run.env
+ 2. product/bin/guildops-wire-worker --skip-model-key --local-env
+      the worker login guildops_worker_login (new password) -> Modal Secret `guildops-ax-agent`
+      (GUILDOPS_JOB_TOKEN, GUILDOPS_JOB_DB_DSN; no key prompt), Vercel GUILDOPS_JOB_TOKEN, and the same file
+ 3. Hosted path, model off (the supervisor runs it):  product/bin/guildops-modal deploy --no-model
+      prints https://<workspace>--guildops-ax-agent-serve.modal.run ; check  curl <URL>/health  ->  {"ok":true}
+      then Vercel GUILDOPS_JOB_URL=<URL> (not secret: cd product/face && vercel env add GUILDOPS_JOB_URL preview)
+      and a preview redeploy. Model steps end as needs_review there (rules only).
+ 4. Model path:  product/bin/guildops-remote-run
+      the local job server (model local = claude -p on this Mac) and the local face on ax-guildops; prints the two
+      local URLs; Ctrl-C stops both. Refuses unless the file of 1-2 is mode 600 and points at the ax-guildops pooler.
+Re-running 1 or 2 rotates that password and token everywhere (database, Modal, Vercel, the local file) together.
+Later, with an API key: product/bin/guildops-wire-worker (asks for the key, hidden) and  product/bin/guildops-modal deploy.
 Region defaults to ap-southeast (GUILDOPS_MODAL_REGION overrides, empty = no pin). If the image build refuses Python 3.14, change
 PYTHON_VERSION in ax-agent/jobserver/modal_app.py. The model pointer step stays off (GUILDOPS_RATE_HYPOTHESIS is not set).
 EOT
     ;;
   deploy)
+    MODEL=api
+    case "${2:-}" in
+      "") ;;
+      --no-model) MODEL=none ;;
+      *) echo "usage: $0 deploy [--no-model]" >&2; exit 2 ;;
+    esac
+    [ $# -le 2 ] || { echo "usage: $0 deploy [--no-model]" >&2; exit 2; }
     command -v modal >/dev/null 2>&1 || { echo "the modal CLI is not installed: run '$0 checklist'" >&2; exit 1; }
     cd "$ROOT"
+    GUILDOPS_MODAL_PIPELINE_MODEL=$MODEL
+    export GUILDOPS_MODAL_PIPELINE_MODEL
     exec modal deploy "$APP"
     ;;
   *)
-    echo "usage: $0 check | checklist | deploy" >&2
+    echo "usage: $0 check | checklist | deploy [--no-model]" >&2
     exit 2
     ;;
 esac

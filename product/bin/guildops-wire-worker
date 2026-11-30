@@ -2,7 +2,12 @@
 # Wire the ax-agent work server (Modal, D90) to ax-guildops without ever printing a secret.
 #
 # A person runs this once in their own terminal, from anywhere in the repo:
-#   product/bin/guildops-wire-worker [--job-url https://<workspace>--guildops-ax-agent-serve.modal.run]
+#   product/bin/guildops-wire-worker [--skip-model-key] [--local-env] [--job-url https://<workspace>--guildops-ax-agent-serve.modal.run]
+#
+# --skip-model-key  no API key prompt; the Modal secret holds only GUILDOPS_JOB_TOKEN and GUILDOPS_JOB_DB_DSN (for
+#                   `guildops-modal deploy --no-model`). A later run without it asks for the key and writes all three.
+# --local-env       also writes GUILDOPS_JOB_TOKEN and GUILDOPS_JOB_DB_DSN to the git-ignored mode-600 file
+#                   var/secrets/remote-run.env (product/bin/guildops-local-env) for product/bin/guildops-remote-run.
 #
 # 1. Refuses unless the linked Supabase project is ax-guildops; reads the pooler host from the link folder.
 # 2. Creates or updates the login role guildops_worker_login with a fresh random password. It is a member of
@@ -33,12 +38,17 @@ SECRET_NAME="guildops-ax-agent"     # ax-agent/jobserver/modal_app.py SECRET_NAM
 fail() { echo "$*" >&2; exit 1; }
 
 JOB_URL=""
+SKIP_KEY=0
+LOCAL_ENV=0
+LOCAL_ENV_TOOL="$ROOT/product/bin/guildops-local-env"
 while [ $# -gt 0 ]; do
   case "$1" in
     --job-url) [ $# -ge 2 ] || fail "--job-url needs a URL"; JOB_URL=$2; shift 2 ;;
     --job-url=*) JOB_URL=${1#--job-url=}; shift ;;
-    -h|--help) sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-    *) fail "usage: $0 [--job-url https://...]" ;;
+    --skip-model-key) SKIP_KEY=1; shift ;;
+    --local-env) LOCAL_ENV=1; shift ;;
+    -h|--help) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) fail "usage: $0 [--skip-model-key] [--local-env] [--job-url https://...]" ;;
   esac
 done
 if [ -n "$JOB_URL" ] && ! [[ $JOB_URL =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._~/-]*)?$ ]]; then
@@ -62,14 +72,21 @@ for TOOL in supabase modal vercel openssl; do
   command -v "$TOOL" >/dev/null 2>&1 || fail "$TOOL is not installed; nothing changed"
 done
 
-# 3a. the API key, hidden; asked before anything changes
+# the local env file must be writable and git-ignored before anything changes
+if [ "$LOCAL_ENV" -eq 1 ]; then
+  "$LOCAL_ENV_TOOL" check || fail "nothing changed"
+fi
+
+# 3a. the API key, hidden; asked before anything changes (not with --skip-model-key)
 KEY=""
-printf 'ANTHROPIC_API_KEY (input hidden): ' >&2
-IFS= read -rs KEY || true
-printf '\n' >&2
-KEY=${KEY#"${KEY%%[![:space:]]*}"}; KEY=${KEY%"${KEY##*[![:space:]]}"}   # a paste may carry spaces
-[ -n "$KEY" ] || fail "ANTHROPIC_API_KEY is empty; nothing changed"
-[[ $KEY =~ ^[A-Za-z0-9_-]+$ ]] || { KEY=""; fail "ANTHROPIC_API_KEY has unexpected characters; nothing changed"; }
+if [ "$SKIP_KEY" -eq 0 ]; then
+  printf 'ANTHROPIC_API_KEY (input hidden): ' >&2
+  IFS= read -rs KEY || true
+  printf '\n' >&2
+  KEY=${KEY#"${KEY%%[![:space:]]*}"}; KEY=${KEY%"${KEY##*[![:space:]]}"}   # a paste may carry spaces
+  [ -n "$KEY" ] || fail "ANTHROPIC_API_KEY is empty; nothing changed (use --skip-model-key for a deploy without a model)"
+  [[ $KEY =~ ^[A-Za-z0-9_-]+$ ]] || { KEY=""; fail "ANTHROPIC_API_KEY has unexpected characters; nothing changed"; }
+fi
 
 PASS=$(openssl rand -hex 24)
 TOKEN=$(openssl rand -hex 32)
@@ -143,13 +160,26 @@ fi
 rm -f "$WORK/role.sql"
 echo "database role $LOGIN_ROLE: OK (new password, not shown)"
 
-# 4. the Modal secret, all three keys at once
-printf '{"GUILDOPS_JOB_TOKEN": "%s", "GUILDOPS_JOB_DB_DSN": "%s", "ANTHROPIC_API_KEY": "%s"}\n' "$TOKEN" "$DSN" "$KEY" > "$WORK/secret.json"
+# the local env file right after the password changed, so the local job server matches the database
+if [ "$LOCAL_ENV" -eq 1 ]; then
+  if ! printf 'GUILDOPS_JOB_TOKEN=%s\nGUILDOPS_JOB_DB_DSN=%s\n' "$TOKEN" "$DSN" | "$LOCAL_ENV_TOOL" write GUILDOPS_JOB_TOKEN GUILDOPS_JOB_DB_DSN; then
+    fail "local env file: failed. The database password already changed: run this script again."
+  fi
+fi
+
+# 4. the Modal secret, all keys at once (two with --skip-model-key)
+if [ "$SKIP_KEY" -eq 1 ]; then
+  SECRET_KEYS="GUILDOPS_JOB_TOKEN GUILDOPS_JOB_DB_DSN"
+  printf '{"GUILDOPS_JOB_TOKEN": "%s", "GUILDOPS_JOB_DB_DSN": "%s"}\n' "$TOKEN" "$DSN" > "$WORK/secret.json"
+else
+  SECRET_KEYS="GUILDOPS_JOB_TOKEN GUILDOPS_JOB_DB_DSN ANTHROPIC_API_KEY"
+  printf '{"GUILDOPS_JOB_TOKEN": "%s", "GUILDOPS_JOB_DB_DSN": "%s", "ANTHROPIC_API_KEY": "%s"}\n' "$TOKEN" "$DSN" "$KEY" > "$WORK/secret.json"
+fi
 if ! quiet modal secret create "$SECRET_NAME" --from-json "$WORK/secret.json" --force; then
   fail "Modal secret $SECRET_NAME: failed. The database password already changed: run this script again."
 fi
 rm -f "$WORK/secret.json"
-echo "Modal secret $SECRET_NAME: GUILDOPS_JOB_TOKEN GUILDOPS_JOB_DB_DSN ANTHROPIC_API_KEY OK"
+echo "Modal secret $SECRET_NAME: $SECRET_KEYS OK"
 
 # 5. Vercel (root product/face): the same token, and the URL when given
 cd "$ROOT/product/face"
@@ -180,4 +210,8 @@ unset PASS TOKEN KEY DSN
 if [ "$STATUS" -ne 0 ]; then
   fail "Vercel failed: Modal already holds the new token; run this script again."
 fi
-echo "Values not shown. Next: product/bin/guildops-modal deploy, then redeploy the Vercel project."
+if [ "$SKIP_KEY" -eq 1 ]; then
+  echo "Values not shown. Next: product/bin/guildops-modal deploy --no-model, then redeploy the Vercel project."
+else
+  echo "Values not shown. Next: product/bin/guildops-modal deploy, then redeploy the Vercel project."
+fi
