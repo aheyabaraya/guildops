@@ -139,16 +139,26 @@ def process_next(store, settings: Settings) -> dict | None:
 
 
 class Worker(threading.Thread):
-    def __init__(self, store, settings: Settings):
+    def __init__(self, store, settings: Settings, after_job=None):
         super().__init__(daemon=True, name="ax-job-worker")
         self.store = store
         self.settings = settings
+        self.after_job = after_job  # called after each finished job (a hosted work folder persists its files there)
         self.stop_event = threading.Event()
 
     def run(self) -> None:
         while not self.stop_event.is_set():
-            if process_next(self.store, self.settings) is None:
+            try:
+                result = process_next(self.store, self.settings)
+            except Exception:  # a store that cannot be reached for a moment (a pooler, a network) must not end the worker
+                result = None
+            if result is None:
                 self.stop_event.wait(self.settings.poll_seconds)
+            elif self.after_job is not None:
+                try:
+                    self.after_job()
+                except Exception:
+                    pass
 
     def stop(self) -> None:
         self.stop_event.set()

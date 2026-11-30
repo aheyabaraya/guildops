@@ -1,0 +1,41 @@
+#!/bin/sh
+# The ax-agent work server on Modal (D90). Subcommands:
+#   check      offline checks (no Modal, no account, nothing is deployed): the deploy config and the unit tests
+#   checklist  what a person does once before the first deploy
+#   deploy     modal deploy ax-agent/jobserver/modal_app.py (needs the `modal` CLI and a logged-in account)
+# This script never reads .env files, tokens or secret values. The Modal Secret `guildops-ax-agent` is made by a person.
+set -eu
+ROOT=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd)
+PY="$ROOT/.venv/bin/python"
+APP="$ROOT/ax-agent/jobserver/modal_app.py"
+cmd=${1:-}
+case "$cmd" in
+  check)
+    [ -x "$PY" ] || { echo "missing .venv: python3.14 -m venv .venv && .venv/bin/pip install -r requirements-agent.txt" >&2; exit 1; }
+    cd "$ROOT/ax-agent"
+    "$PY" -c "import json; from jobserver import modal_app; print(json.dumps(modal_app.deploy_config(), ensure_ascii=False, indent=2))"
+    exec "$PY" -m unittest jobserver.test_modal_app
+    ;;
+  checklist)
+    cat <<'EOT'
+Before the first deploy (a person, once):
+ 1. Modal account and login on this Mac:  pip install modal  &&  modal token new
+ 2. Make the Secret `guildops-ax-agent` with three keys (values typed by you, never in the repo):
+      modal secret create guildops-ax-agent GUILDOPS_JOB_TOKEN=<long random> GUILDOPS_JOB_DB_DSN=<ax-guildops pooler DSN> ANTHROPIC_API_KEY=<key>
+ 3. Deploy:  product/bin/guildops-modal deploy      (prints the URL: https://<workspace>--guildops-ax-agent-serve.modal.run)
+ 4. Check:  curl <URL>/health   ->  {"ok":true}
+ 5. Vercel project guildops (root product/face): set GUILDOPS_JOB_URL=<URL> and GUILDOPS_JOB_TOKEN=<the same token>, then redeploy.
+Region defaults to ap-southeast (GUILDOPS_MODAL_REGION overrides, empty = no pin). If the image build refuses Python 3.14, change
+PYTHON_VERSION in ax-agent/jobserver/modal_app.py. The model pointer step stays off (GUILDOPS_RATE_HYPOTHESIS is not set).
+EOT
+    ;;
+  deploy)
+    command -v modal >/dev/null 2>&1 || { echo "the modal CLI is not installed: run '$0 checklist'" >&2; exit 1; }
+    cd "$ROOT"
+    exec modal deploy "$APP"
+    ;;
+  *)
+    echo "usage: $0 check | checklist | deploy" >&2
+    exit 2
+    ;;
+esac

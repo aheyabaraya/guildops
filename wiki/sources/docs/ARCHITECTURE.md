@@ -260,6 +260,10 @@ flowchart LR
 
 구현 노드의 증거 단계(`ax-agent/pipeline/nodes.py` `_explain_rates`) → 이전 배치(`record_layout.json`)를 읽어 두고 → 그룹마다 수식 안 숫자의 사실을 모은다(한 계열의 수 하나, 점수 합) → 이전에 증명된 근거를 새 시트에서 다시 증명(깨지면 `rate_drift`) → 패턴 목록(`rate-evidence.v1.unapproved.json`)을 차례로(같은 탭 → 형제 탭 → 판매·거래 열 합, 새로 증명되는 게 없을 때까지) → 모델이 켜져 있고 `GUILDOPS_RATE_HYPOTHESIS=1`이면(기본 꺼짐) 남은 그룹에 `rate_hypothesis`(탭·머리글만)로 가리킴을 받아 같은 증명으로 채택 또는 버림 → `derived`와 `rate`를 배치에 쓰고 cut을 정책의 비율로 올린다(`policy.attach_cuts`, `carry_cuts`). 이슈는 기존 `policy_unresolved`(code `rate_unexplained`·`rate_drift`)와 `model_rejected`(code `rate_hypothesis`)다.
 
+### 작업 서버 호스팅(Modal, 준비만, D90)
+
+Vercel(`product/face`) → `GUILDOPS_JOB_URL`의 Modal 웹 함수 `serve`(`ax-agent/jobserver/modal_app.py`, 한 컨테이너) → FastAPI 라우트(`/records/*`, `/policy/*`, `/recalc`, `/jobs`, `/health`)와 같은 컨테이너의 작업 일꾼 스레드 → 일꾼은 `ingest_jobs`에서 작업을 가져가(`claim`) `ingest_files`에서 통문서를 읽어 그래프를 한 번 돌리고 결과·이슈를 DB에 쓴다. 작업 폴더(길드별 계산 저장소·정책·배치·모델 캐시·검토 저장소)는 Volume `/data`이고 끝난 작업·쓰기 요청마다 commit한다. 컨테이너가 하나인 이유는 길드별 파일을 일꾼과 기록 경로가 같이 쓰기 때문이다. 쓰지 않을 때는 컨테이너 0개이고 요청이 오면 켜진다(마지막 요청 600초 뒤 꺼짐). `ingest_jobs` 행만으로는 깨어나지 않으므로, 작업을 쌓는 쪽이 작업 서버를 불러야 한다(웹 업로드 경로는 아직 없음). 비밀은 Modal Secret `guildops-ax-agent`(이름만 코드에 있음). 배포는 `product/bin/guildops-modal deploy`(min).
+
 ## v0.7 목표 흐름
 
 2026-11-24 D50–D65. 위 절들은 지금 코드다. Next 면은 플랜 14 화면(D57), 플랜 15a 세션, 플랜 17 스크린샷 읽기다. 아래 그림의 올리기→확인→참석·전리품·전투력 스냅샷은 지금 코드다. 입찰·추첨과 Vercel 배포는 아직 코드가 아니다. Vercel 프로젝트는 플랜 15에서 만든다(D56).
