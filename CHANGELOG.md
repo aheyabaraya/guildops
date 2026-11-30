@@ -1,5 +1,17 @@
 # GuildOps changelog
 
+## 2026-11-30 — API 키 없이 두 경로: 모델 끈 Modal 배포와 로컬 모델 경로 (`guildops-remote-run`)
+
+- min 지시: Anthropic API 키가 아직 없으니 실제 `ax-guildops`와 Modal에서 지금 돌리고, 모델 호출은 min 맥의 `claude -p`로 한다. Modal은 `claude -p`를 돌리지 못하므로 (가) Vercel 미리보기 → Modal(모델 꺼짐) → Supabase, (나) 로컬 면 + 로컬 작업 서버(모델 `local`) → 같은 Supabase.
+- `ax-agent/jobserver/modal_app.py`: 배포 때 고르는 모델 `GUILDOPS_MODAL_PIPELINE_MODEL`(`api` 기본, `none`)을 `deploy_config`가 이미지 환경 `GUILDOPS_PIPELINE_MODEL`로 굽는다. 다른 값(`local`·`cache` 포함)은 거절. `none`이면 `startup_problems`가 `ANTHROPIC_API_KEY`를 요구하지 않고 그래프는 규칙만 돌아 모델 단계가 `needs_review`로 끝난다(이미 있던 `--model none` 동작, 다시 실행은 `model_off`). `product/bin/guildops-modal deploy --no-model`이 그 값을 넘긴다. `app.py` 라우트·`pgstore.py`는 바꾸지 않았다.
+- `product/bin/guildops-wire-worker --skip-model-key`: 키를 묻지 않고 Modal Secret에 `GUILDOPS_JOB_TOKEN`·`GUILDOPS_JOB_DB_DSN` 두 키만 쓴다. 나중에 옵션 없이 돌리면 키를 묻고 세 키를 쓴다.
+- `--local-env`(`guildops-wire-worker`·`guildops-wire-db`): 만든 값(작업 DSN·토큰, 웹 DB URL)을 `var/secrets/remote-run.env` 한 파일에도 쓴다. 새 도우미 `product/bin/guildops-local-env`: 값은 표준 입력으로만 받고, 같은 폴더의 600 임시 파일에 쓴 뒤 옮기며(폴더 700), 다른 스크립트가 쓴 키는 남긴다. 저장소 안인데 git이 무시하지 않는 경로, 심볼릭 링크, 상대 경로는 아무것도 바꾸기 전에 거절. `var/`는 이미 `.gitignore`에 있다.
+- `product/bin/guildops-remote-run`: min이 자기 터미널에서 돌린다. 파일을 줄 단위로 읽고(source하지 않음, 출력하지 않음) 본인 소유·600·세 키·두 URL이 `ax-guildops` 트랜잭션 풀러(`<역할>.hexctebqzssokukdgirt@*.pooler.supabase.com:6543`, 역할도 맞아야 함)가 아니면 거절. 로컬 작업 서버(`ax-pipeline serve`, 127.0.0.1:8790, 모델 `local`, 작업 DSN·토큰만)와 로컬 면(`guildops-face dev`, 127.0.0.1:3456, Postgres 백엔드, 웹 URL·`GUILDOPS_JOB_URL`·같은 토큰만)을 각자 프로세스 그룹으로 켜고 두 주소만 출력한다. 출력은 `var/remote-run/*.log`(600). Ctrl-C면 둘 다(자식까지) 끄고, 하나가 끝나면 다른 것도 끈다.
+- `guildops-wire-db`: `GUILDOPS_WIRE_WORKDIR`(시험용 링크 폴더)를 wire-worker처럼 받고, supabase 오류는 비밀번호를 `[hidden]`으로 가려 보인다(전에는 그대로 보였다).
+- `guildops-modal checklist`와 `NEXT.md` 1번: min이 칠 순서 `guildops-wire-db --local-env` → `guildops-wire-worker --skip-model-key --local-env` → (감독) `guildops-modal deploy --no-model` → `guildops-remote-run`.
+- 시험: `jobserver.test_modal_app` 12(새 2: `none` 배포가 키 없이 시작, 다른 값 거절, 배포 스크립트가 `--no-model`일 때만 넘김), `test_wire_worker` 23(새 6: 키 입력 없음·Secret 두 키, 나중 실행이 키 추가, 600 파일·같은 값·값 출력 없음, 다른 키 보존·644를 600으로, 저장소 안 무시 안 되는 경로·심볼릭 링크·상대 경로 거절), `test_remote_run` 15(git 무시 확인, wire-db `--local-env`, 실행기: 각자 값만 받음·두 주소·Ctrl-C에 손자 프로세스까지 종료·한쪽 종료 시 다른 쪽 종료, 파일 없음·600 아님·심볼릭 링크·다른 호스트·다른 프로젝트·다른 역할·이상한 줄 거절, 값 출력 없음). 요구사항 R140–R142.
+- 원격 Supabase·Modal·Vercel에는 돌리지 않았다(min과 감독 세션 몫).
+
 ## 2026-11-30 — 작은 화면 마무리: 추첨 검증 칸, 분배 날짜, fixture 원장 숫자, 비교 시드, 반려 되돌리기 시험 (브랜치 claude/small-ui-b68d73)
 
 - 감독 세션 요청(`NEXT.md` 작은 남은 일). 코드는 `product/face`와 시험뿐이다. SQL·계약·`VERSION`은 그대로다(새 마이그레이션 없음: 읽기 모델 `face_read`·`auction_live`가 이미 닫힌 경매에만 시드를 주고, 해시는 얼굴 층에서 닫힌 경매에만 싣는다).

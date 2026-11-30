@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# The local env file of the model path (product/bin/guildops-remote-run), written by the wire scripts' --local-env.
+#
+#   guildops-local-env path            print the file path (no value)
+#   guildops-local-env check           refuse (exit 1) unless the path is safe to write; changes nothing
+#   guildops-local-env write KEY...    read KEY=VALUE lines on stdin, replace those keys in the file, keep the others
+#
+# The file is $ROOT/var/secrets/remote-run.env unless GUILDOPS_REMOTE_ENV_FILE names another absolute path.
+# A path inside the repo must be ignored by git (var/ is). The file is written through a mode-600 temp file in the same
+# folder and moved into place, so it is never world-readable, not even for a moment, and a half-written file never
+# replaces a good one. Values arrive on stdin only (never argv) and are never printed. Only the keys below are allowed.
+set -euo pipefail
+umask 077
+
+ROOT=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd)
+FILE=${GUILDOPS_REMOTE_ENV_FILE:-"$ROOT/var/secrets/remote-run.env"}
+ALLOWED="GUILDOPS_DATABASE_URL GUILDOPS_JOB_TOKEN GUILDOPS_JOB_DB_DSN"
+
+fail() { echo "local env: $*" >&2; exit 1; }
+
+allowed_key() {
+  local k
+  for k in $ALLOWED; do [ "$1" = "$k" ] && return 0; done
+  return 1
+}
+
+check_path() {
+  case "$FILE" in /*) ;; *) fail "GUILDOPS_REMOTE_ENV_FILE must be an absolute path" ;; esac
+  case "$FILE" in *$'\n'*|*..*) fail "bad env file path" ;; esac
+  [ ! -L "$FILE" ] || fail "$FILE is a symlink; refusing"
+  [ ! -e "$FILE" ] || [ -f "$FILE" ] || fail "$FILE is not a regular file"
+  case "$FILE/" in
+    "$ROOT"/*)
+      local rel=${FILE#"$ROOT"/}
+      git -C "$ROOT" check-ignore -q --no-index -- "$rel" 2>/dev/null || fail "$rel is inside the repo and not ignored by git; refusing"
+      ;;
+  esac
+}
+
+cmd=${1:-}
+case "$cmd" in
+  path) echo "$FILE" ;;
+  check) check_path ;;
+  write)
+    shift
+    [ $# -gt 0 ] || fail "write needs key names"
+    for k in "$@"; do allowed_key "$k" || fail "key not allowed: $k"; done
+    check_path
+    DIR=$(dirname "$FILE")
+    mkdir -p "$DIR"
+    chmod 700 "$DIR"
+    TMP=$(mktemp "$DIR/.remote-run.env.XXXXXX")
+    trap 'rm -f "$TMP"' EXIT
+    chmod 600 "$TMP"
+    # keep the other allowed keys already in the file (the other wire script wrote them)
+    if [ -f "$FILE" ]; then
+      while IFS= read -r line || [ -n "$line" ]; do
+        key=${line%%=*}
+        [ "$key" != "$line" ] || continue
+        allowed_key "$key" || continue
+        replaced=0
+        for k in "$@"; do [ "$key" = "$k" ] && replaced=1; done
+        [ "$replaced" -eq 1 ] || printf '%s\n' "$line" >> "$TMP"
+      done < "$FILE"
+    fi
+    got=""
+    while IFS= read -r line || [ -n "$line" ]; do
+      [ -n "$line" ] || continue
+      key=${line%%=*}
+      value=${line#*=}
+      [ "$key" != "$line" ] || fail "stdin line without '='"
+      wanted=0
+      for k in "$@"; do [ "$key" = "$k" ] && wanted=1; done
+      [ "$wanted" -eq 1 ] || fail "unexpected key on stdin: $key"
+      [ -n "$value" ] || fail "empty value for $key"
+      [[ $value =~ ^[A-Za-z0-9._~:/?@=\&%+-]+$ ]] || fail "value for $key has unexpected characters"
+      printf '%s=%s\n' "$key" "$value" >> "$TMP"
+      got="$got $key"
+    done
+    for k in "$@"; do
+      case " $got " in *" $k "*) ;; *) fail "no value for $k on stdin" ;; esac
+    done
+    mv -f "$TMP" "$FILE"
+    trap - EXIT
+    chmod 600 "$FILE"
+    echo "local env file $FILE: $* written (mode 600, values not shown)"
+    ;;
+  *) echo "usage: $0 path | check | write KEY..." >&2; exit 2 ;;
+esac
