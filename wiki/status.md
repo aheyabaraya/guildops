@@ -4,6 +4,7 @@
 
 ## 있는 것
 
+- 2026-11-30 F1 경매 열기 폼 수정(Haiku 시험 막힘): 폼이 닫힌 접기 안에 있어 경매 없는 길드에서 초대 폼만 보였다 → 열린 채로, 초대 폼은 모든 총무 화면에서 접기로. Postgres에서는 폼의 가짜 `event_id`(`e-open`)가 uuid 형변환에 실패해 열기가 403이던 것도 고쳤다(최근 일정 사용, 없으면 읽을 수 있는 거절). 로컬 Postgres로 총무 열기 → 구성원 목록 → 입찰까지 확인. `CHANGELOG.md` 같은 날 절.
 - 2026-11-30 플랜 22 대화창 → ax-agent 작업 서버(D92, 브랜치 `claude/peaceful-feynman-ff05fc`, 병합 전): 작업 서버 `POST /chat/turn`(맥락만, 도구 없음, Haiku, 로컬 `claude -p`·배포 API·키 없으면 꺼짐 문장), 규범 팩 `operator-chat-norms-v1`, 입력·출력 경계, 길드별 턴·토큰 한도, `model_usage_logs`(`operator_chat`, 팩 해시), SQL 039(원격 미적용), 면은 전달만 하고 첨부는 업로드 대기열로(`POST /jobs` 제거), 가린 글로만 저장, 인젝션 합성 세트(가짜 모델 CI, 실제 `claude -p` 16턴 유출 0·상태 변화 0).
 - 2026-11-30 초대 참가 수정: `Origin: null`(no-referrer 화면) + `Sec-Fetch-Site: same-origin` 허용, Postgres 초대 교환의 행 읽기 수정.
 - 2026-11-30 `guildops-remote-run`: 웹을 빌드 뒤 start로 띄운다(`next dev`의 500 회피).

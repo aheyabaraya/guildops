@@ -90,7 +90,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (426개 이름)
+## 테스트 목록 (432개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -112,10 +112,12 @@
 
 </details>
 
-<details><summary><code>product/service/test_face_bids.py</code> · 11</summary>
+<details><summary><code>product/service/test_face_bids.py</code> · 13</summary>
 
 - test_member_sees_bid_form_without_operator_controls
 - test_operator_sees_open_and_close
+- test_operator_auction_form_is_open_and_not_mixed_with_invite_form
+- test_bid_area_wrapper_is_not_a_scroll_box
 - test_non_eligible_bid_is_refused
 - test_ui_bid_sealed_before_close
 - test_fold375_present_in_shipped_css
@@ -378,6 +380,15 @@
 - rejection needs a reason and leaves the ledger untouched
 - opening balances: proposer cannot approve, one batch per guild
 - member split results and ledger rows each carry a date, never blank
+
+</details>
+
+<details><summary><code>product/face/lib/data/bids-postgres.test.mjs</code> · 4</summary>
+
+- manual open with the fixture's made-up event id uses the guild's latest event, not the uuid cast of it
+- manual open with no event id also takes the latest event
+- a real event id is used as given and the events table is not read
+- a guild with no event at all is refused with a sentence the operator can read, and opens nothing
 
 </details>
 

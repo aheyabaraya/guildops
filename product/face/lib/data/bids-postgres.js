@@ -1,3 +1,5 @@
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function asHex(value) {
   if (value == null) return "";
   if (typeof value === "string") return value;
@@ -164,6 +166,19 @@ export function bidsPostgresMethods(asUser) {
     },
     async openAuction({ guildId, eventId, lootId, item, category, qty, startMinor, actorId }) {
       return asUser(actorId, async (tx) => {
+        // The manual form has no event to point at, so it sends none: use the guild's latest one. A made-up id
+        // (the fixture's "e-open") would fail the uuid cast and the operator could never open an auction.
+        let event = UUID.test(String(eventId || "")) ? String(eventId) : "";
+        if (!event) {
+          const latest = await tx`
+            select id from guildops_v07.events
+            where guild_id = guildops_v07.guild_uuid(${guildId})
+            order by happened_at desc
+            limit 1
+          `;
+          event = latest[0]?.id ? String(latest[0].id) : "";
+        }
+        if (!event) throw Object.assign(new Error("event_missing"), { code: "event_missing" });
         if (lootId) {
           const existing = await tx`
             select id from guildops_v07.auctions_public
@@ -175,7 +190,7 @@ export function bidsPostgresMethods(asUser) {
         const rows = await tx`
           select guildops_v07.open_auction(
             guildops_v07.guild_uuid(${guildId}),
-            ${eventId}::uuid,
+            ${event}::uuid,
             ${lootId || null}::bigint,
             ${item || ""},
             ${category || ""},

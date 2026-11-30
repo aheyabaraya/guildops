@@ -4,6 +4,8 @@
   gap: 12px;
   max-width: 100%;
   overflow-x: hidden;
+  /* clip, not hidden: hidden turns overflow-y into auto, which makes this a scroll box that can cut a form short. */
+  overflow-x: clip;
 }
 
 .card {
@@ -31,6 +33,14 @@
   display: flex;
   align-items: center;
   font-weight: 600;
+}
+
+.manual > summary {
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--surface);
+  padding: 4px 12px;
+  margin-bottom: 8px;
 }
 
 .howtoLine {
@@ -246,7 +256,9 @@
   .listedRow {
     flex-wrap: wrap;
   }
-  .wrap,
+  .wrap {
+    overflow-x: clip;
+  }
   .card {
     overflow-x: hidden;
   }
