@@ -1,5 +1,10 @@
 # GuildOps changelog
 
+## 2026-11-30 — `guildops-remote-run`이 웹을 빌드 뒤 start로 띄움 (감독 세션)
+
+- `next dev`는 `face_read` 검사가 500이라(알려진 문제) 로컬 실행 스크립트가 먼저 `next build`를 하고 `guildops-face start`로 띄운다. 빌드가 실패하면 아무것도 켜지 않는다(시험 추가). UI 작업 때는 `GUILDOPS_REMOTE_FACE=dev`.
+- min의 첫 실행에서 main 폴더에 웹 의존성과 `.venv` 작업 서버 패키지가 없던 것을 감독 세션이 설치했다(`npm ci`, `pip install -r requirements-agent.txt`).
+
 ## 2026-11-30 — 작업 서버 첫 Modal 배포(모델 꺼짐)와 두 가지 수정 (감독 세션)
 
 - min이 `guildops-wire-db --local-env`와 `guildops-wire-worker --skip-model-key --local-env`를 자기 터미널에서 돌렸다(둘 다 OK, 값은 출력 안 됨). 원격 SQL 038은 감독 세션이 적용했다(함수 88, RLS 없는 표 0).
