@@ -3,7 +3,8 @@
 #   check      offline checks (no Modal, no account, nothing is deployed): the deploy config and the unit tests
 #   checklist  what a person does once before the first deploy
 #   deploy     modal deploy ax-agent/jobserver/modal_app.py (needs the `modal` CLI and a logged-in account)
-# This script never reads .env files, tokens or secret values. The Modal Secret `guildops-ax-agent` is made by a person.
+# This script never reads .env files, tokens or secret values. The Modal Secret `guildops-ax-agent` is made by a person
+# with product/bin/guildops-wire-worker.
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd)
 PY="$ROOT/.venv/bin/python"
@@ -19,12 +20,15 @@ case "$cmd" in
   checklist)
     cat <<'EOT'
 Before the first deploy (a person, once):
- 1. Modal account and login on this Mac:  pip install modal  &&  modal token new
- 2. Make the Secret `guildops-ax-agent` with three keys (values typed by you, never in the repo):
-      modal secret create guildops-ax-agent GUILDOPS_JOB_TOKEN=<long random> GUILDOPS_JOB_DB_DSN=<ax-guildops pooler DSN> ANTHROPIC_API_KEY=<key>
+ 1. Modal account and login on this Mac:  uv tool install modal  &&  modal token new
+ 2. Secrets (nothing is printed; the API key is asked with a hidden prompt):  product/bin/guildops-wire-worker
+      makes the database login role guildops_worker_login, the Modal Secret `guildops-ax-agent` (GUILDOPS_JOB_TOKEN,
+      GUILDOPS_JOB_DB_DSN, ANTHROPIC_API_KEY) and the same GUILDOPS_JOB_TOKEN in Vercel. If you know the URL of step 3
+      already, add  --job-url <URL>  and it also sets GUILDOPS_JOB_URL in Vercel. Re-running rotates everything.
  3. Deploy:  product/bin/guildops-modal deploy      (prints the URL: https://<workspace>--guildops-ax-agent-serve.modal.run)
  4. Check:  curl <URL>/health   ->  {"ok":true}
- 5. Vercel project guildops (root product/face): set GUILDOPS_JOB_URL=<URL> and GUILDOPS_JOB_TOKEN=<the same token>, then redeploy.
+ 5. Vercel project guildops (root product/face): if step 2 had no --job-url, set GUILDOPS_JOB_URL=<URL> (not secret:
+    cd product/face && vercel env add GUILDOPS_JOB_URL production), then redeploy.
 Region defaults to ap-southeast (GUILDOPS_MODAL_REGION overrides, empty = no pin). If the image build refuses Python 3.14, change
 PYTHON_VERSION in ax-agent/jobserver/modal_app.py. The model pointer step stays off (GUILDOPS_RATE_HYPOTHESIS is not set).
 EOT

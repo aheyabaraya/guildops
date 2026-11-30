@@ -11,7 +11,7 @@ import json
 import secrets
 import sqlite3
 import threading
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 STATUSES = ("queued", "running", "confirmed", "needs_review", "unchanged", "failed")
@@ -99,6 +99,21 @@ class SqliteJobStore:
                 (now_iso(), row["id"]),
             ).rowcount
             return dict(row) if updated == 1 else None
+
+    def requeue_stale(self, minutes: int) -> int:
+        """A running job that has not moved for `minutes` (its process stopped) goes back to the queue."""
+        if minutes < 1:
+            raise ValueError("bad_minutes")
+        cutoff = (datetime.now(timezone.utc) - timedelta(minutes=minutes)).isoformat()
+        with self.lock, self._conn() as conn:
+            return conn.execute(
+                "UPDATE ingest_jobs SET status = 'queued', step = NULL, updated_at = ? WHERE status = 'running' AND updated_at < ?",
+                (now_iso(), cutoff),
+            ).rowcount
+
+    def expire_files(self) -> int:
+        """The local store keeps no uploaded bytes (the workbook is a path in an upload root): nothing to expire."""
+        return 0
 
     def step(self, job_id: str, node: str) -> None:
         with self.lock, self._conn() as conn:

@@ -408,3 +408,94 @@ class JobServerTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WakeTest(unittest.TestCase):
+    """POST /jobs/wake (plan 23): housekeeping, then the queue drains inside the request, one job at a time."""
+
+    setUp = JobServerTest.setUp
+    tearDown = JobServerTest.tearDown
+    put = JobServerTest.put
+
+    def test_wake_needs_token(self):
+        simple_book(self.uploads / "book.xlsx")
+        job_id = self.put("book.xlsx")
+        self.assertEqual(self.client.post("/jobs/wake").status_code, 401)
+        self.assertEqual(self.client.post("/jobs/wake", headers={"X-Job-Token": "wrong"}).status_code, 401)
+        self.assertEqual(self.client.get(f"/jobs/{job_id}", headers=self.headers).json()["status"], "queued")
+
+    def test_wake_drains_queue(self):
+        simple_book(self.uploads / "book.xlsx")
+        first = self.put("book.xlsx", guild="synth-a")
+        second = self.put("book.xlsx", guild="synth-b")
+        answer = self.client.post("/jobs/wake", headers=self.headers)
+        self.assertEqual(answer.status_code, 200, answer.text)
+        self.assertEqual([row["status"] for row in answer.json()["ran"]], ["confirmed", "confirmed"])
+        for job_id in (first, second):
+            self.assertEqual(self.client.get(f"/jobs/{job_id}", headers=self.headers).json()["status"], "confirmed")
+
+    def test_wake_stops_starting_jobs_after_deadline(self):
+        simple_book(self.uploads / "book.xlsx")
+        job_id = self.put("book.xlsx")
+        self.settings.wake_drain_seconds = 0
+        answer = self.client.post("/jobs/wake", headers=self.headers).json()
+        self.assertEqual(answer["ran"], [])
+        self.assertEqual(self.client.get(f"/jobs/{job_id}", headers=self.headers).json()["status"], "queued")
+
+    def test_wake_waits_for_running_worker_job(self):
+        import threading
+        import time
+
+        simple_book(self.uploads / "book.xlsx")
+        job_id = self.put("book.xlsx")
+        app = self.client.app
+        app.state.job_lock.acquire()  # the background worker is mid-job
+        out = {}
+        caller = threading.Thread(target=lambda: out.setdefault("r", self.client.post("/jobs/wake", headers=self.headers)))
+        caller.start()
+        time.sleep(0.5)
+        self.assertTrue(caller.is_alive(), "the wake must wait for the running job, not return and let the host stop")
+        self.assertEqual(self.client.get(f"/jobs/{job_id}", headers=self.headers).json()["status"], "queued")
+        app.state.job_lock.release()
+        caller.join(timeout=120)
+        self.assertEqual([row["status"] for row in out["r"].json()["ran"]], ["confirmed"])
+
+    def test_a_second_wake_while_one_drains_returns_at_once(self):
+        import threading
+        import time
+
+        simple_book(self.uploads / "book.xlsx")
+        job_id = self.put("book.xlsx")
+        app = self.client.app
+        app.state.job_lock.acquire()  # a long job: the first wake waits on it
+        first = {}
+        caller = threading.Thread(target=lambda: first.setdefault("r", self.client.post("/jobs/wake", headers=self.headers)))
+        caller.start()
+        time.sleep(0.5)
+        started = time.monotonic()
+        second = self.client.post("/jobs/wake", headers=self.headers).json()
+        self.assertLess(time.monotonic() - started, 5, "a second wake must not hold a request slot")
+        self.assertEqual((second["draining"], second["ran"]), (True, []))
+        app.state.job_lock.release()
+        caller.join(timeout=120)
+        self.assertEqual([row["status"] for row in first["r"].json()["ran"]], ["confirmed"])
+        self.assertEqual(self.client.get(f"/jobs/{job_id}", headers=self.headers).json()["status"], "confirmed")
+
+    def test_wake_requeues_a_job_stopped_mid_run(self):
+        simple_book(self.uploads / "book.xlsx")
+        job_id = self.put("book.xlsx")
+        self.assertEqual(self.store.claim()["id"], job_id)  # the container stopped here: the job stays running
+        with self.store._conn() as conn:
+            conn.execute("UPDATE ingest_jobs SET updated_at = '2000-01-01T00:00:00+00:00' WHERE id = ?", (job_id,))
+        answer = self.client.post("/jobs/wake", headers=self.headers).json()
+        self.assertEqual(answer["requeued"], 1)
+        self.assertEqual(self.client.get(f"/jobs/{job_id}", headers=self.headers).json()["status"], "confirmed")
+
+    def test_wake_with_unreachable_store_is_503_and_runs_nothing(self):
+        class Down(SqliteJobStore):
+            def requeue_stale(self, minutes):
+                raise OSError("down")
+
+        client = TestClient(create_app(self.settings, Down(self.dir / "down.sqlite")))
+        self.assertEqual(client.post("/jobs/wake", headers=self.headers).status_code, 503)
+

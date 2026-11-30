@@ -1,7 +1,7 @@
 """Job store on Postgres (guildops_v07, files 027 + 030): the work server claims jobs and reads uploads in the DB.
 
 The same methods as `SqliteJobStore` for the worker (`claim`, `step`, `finish`, `get`, `active_for_guild`), plus
-`read_file`. Every call is one of the 030 functions (security definer, execute granted to `guildops_worker`), so
+`read_file`, and the wake housekeeping `requeue_stale` and `expire_files` (plan 23). Every call is one of the 030 functions (security definer, execute granted to `guildops_worker`), so
 the work server needs no table access. Rows hold ids, hashes, counts and codes; never cell values or names.
 
 The runner shells out to `psql` (a dependency-free choice: the pinned requirements stay as they are, G28).
@@ -122,6 +122,17 @@ class PostgresJobStore:
                     raise DbError(code) from exc
             raise
         return str(rows[0])
+
+    def requeue_stale(self, minutes: int) -> int:
+        """`ingest_requeue_stale` (030): running jobs that have not moved for `minutes` go back to the queue (a stopped
+        container left them `running`); a job already tried three times becomes `failed` instead. Returns the requeued count."""
+        rows = self.db.rows("select coalesce(json_agg(guildops_v07.ingest_requeue_stale(:'mins'::int)), '[]')", mins=str(int(minutes)))
+        return int(rows[0]) if rows else 0
+
+    def expire_files(self) -> int:
+        """`ingest_files_expire` (030): uploads past `delete_after` whose job is not queued or running are deleted."""
+        rows = self.db.rows("select coalesce(json_agg(guildops_v07.ingest_files_expire()), '[]')")
+        return int(rows[0]) if rows else 0
 
     def get(self, job_id: str) -> dict | None:
         rows = self.db.rows("select coalesce(json_agg(guildops_v07.ingest_job_read(:'job'::uuid)), '[]')", job=job_id)
