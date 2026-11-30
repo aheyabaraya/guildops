@@ -4,6 +4,7 @@
 
 ## 있는 것
 
+- 2026-11-30 정리: #43·#19·#44를 main에 병합, #20 닫음, 병합된 갈래 브랜치와 하위 세션 정리. 다음 손은 `NEXT.md`(작업 서버 배포 → 웹 업로드 연결 → 실제 길드 QA).
 - 2026-11-29 작업 서버 Modal 배포 준비(갈래 A, 브랜치 feat/v3-a-modal-deploy, D90): `ax-agent/jobserver/modal_app.py`(한 컨테이너에 FastAPI와 작업 일꾼, 작업 폴더는 Volume), `product/bin/guildops-modal`, Modal 없이 도는 시험. 배포는 안 했다. 원격 SQL 022–037은 2026-11-29 적용(표 54·함수 87, 로컬과 같음). min의 체크리스트는 `NEXT.md`.
 - 2026-11-29 갈래 A 수식 안 숫자의 증거를 계속 찾기(브랜치 feat/v3-a-rate-evidence): 증거 패턴 목록(버전 있는 데이터), 같은 증명, 다시 올릴 때 이어받기·`rate_drift`, 모델 가리킴(`rate_hypothesis`, 기본 꺼짐). 남은 그룹은 지금 풀지 않음(min), 근거 칸 지정 경로는 뺌. 로드나인 8 중 6 풀림. `CHANGELOG.md` 같은 날 절. B 화면 연결은 남았다.
 - 2026-11-29 갈래 A 수식 안 숫자를 판매 합계에서 되짚기(브랜치 feat/v3-a-derived-rate): 시트가 스스로 설명하는 그룹만 `derived`, `POST /records/calc`가 `total`을 받아 결과값까지 엔진이 계산, cut은 분배 정책의 비율 하나(`group: cut`). `CHANGELOG.md` 같은 날 절. B 화면 연결은 남았다.
