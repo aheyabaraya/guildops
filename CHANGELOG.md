@@ -1,5 +1,12 @@
 # GuildOps changelog
 
+## 2026-11-30 — 작업 서버 첫 Modal 배포(모델 꺼짐)와 두 가지 수정 (감독 세션)
+
+- min이 `guildops-wire-db --local-env`와 `guildops-wire-worker --skip-model-key --local-env`를 자기 터미널에서 돌렸다(둘 다 OK, 값은 출력 안 됨). 원격 SQL 038은 감독 세션이 적용했다(함수 88, RLS 없는 표 0).
+- `product/bin/guildops-modal deploy --no-model`의 첫 배포에서 드러난 두 문제를 고쳤다. (1) Modal은 전역 함수만 불러온다: `build()` 안의 웹 함수 이름에 `<locals>`가 있어 배포가 거절됐다(`LocalFunctionError`). 함수의 `__qualname__`을 `serve`로 둔다. (2) 컨테이너는 이 파일을 `/root/modal_app.py`로 돌려 `parents[2]`가 `IndexError`였다. `repo_root()`가 배포 때는 저장소, 컨테이너에서는 `/app`을 준다. 시험 두 개를 더했다(수정을 빼면 실패함을 확인).
+- 배포 주소 `https://aheayabaraya--guildops-ax-agent-serve.us-east.modal.run`, `/health` 200(처음 켜짐 약 5초). 주소의 지역 표시는 `us-east`다(설정은 `ap-southeast`, 확인 필요).
+- 계약·`VERSION`·SQL은 그대로다.
+
 ## 2026-11-30 — 총무 AI 대화창을 떠 있는 창으로 (브랜치 claude/chat-widget-ecba89)
 
 - min 지시: 대화창을 플랫폼 화면 오른쪽의 떠 있는 창으로(화면 끝까지 붙이지 않고 모달처럼 열고 접기, Messenger처럼 둥글게, 안쪽은 Claude 앱 느낌), 지금은 API 키가 없으니 로컬 `claude -p`로 대화 확인.

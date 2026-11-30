@@ -134,8 +134,14 @@ class ModalConfigTest(unittest.TestCase):
         self.assertEqual(options["secrets"], [fake.Secret.from_name.return_value])
         fake.asgi_app.assert_called_once_with()
         fake.concurrent.assert_called_once_with(max_inputs=modal_app.MAX_INPUTS)
+        web_fn = fake.asgi_app.return_value.call_args.args[0]
+        self.assertEqual(web_fn.__qualname__, "serve")  # Modal refuses a function whose name has <locals> (first deploy, 2026-11-30)
         modal_app.build(fake2 := mock.MagicMock(), env={"GUILDOPS_MODAL_REGION": ""})
         self.assertNotIn("region", fake2.App.return_value.function.call_args.kwargs)
+
+    def test_the_repo_root_is_the_checkout_on_deploy_and_app_inside_the_container(self):
+        self.assertEqual(modal_app.repo_root(HERE / "modal_app.py"), ROOT)
+        self.assertEqual(modal_app.repo_root(Path("/root/modal_app.py")), Path("/app"))  # first deploy failed with IndexError here
 
     def test_every_mounted_path_exists_in_the_repo(self):
         for source, target in modal_app.MOUNTS:
