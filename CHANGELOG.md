@@ -1,5 +1,15 @@
 # GuildOps changelog
 
+## 2026-11-30 — 웹 업로드 → 작업 대기열 → 깨우기 (플랜 23, 브랜치 claude/upload-queue-63b09c, 병합 전)
+
+- 감독 세션 지시(NEXT 3단계): 웹에서 올린 시트를 작업 서버 대기열에 넣고 작업 서버를 깨운다. Claude가 직접 구현(Grok 없음). 플랜 `goals/plans/23-web-upload-queue.md`.
+- SQL `product/db/v07/038_upload_queue.sql`(원격 미적용): `ingest_enqueue_upload(길드, actor, bytes)` security definer, `guildops_app`만 실행. 세션 사용자 = actor, 그 길드 총무·승인자, 데모 길드 아님, 1바이트–10MiB, zip 머리, 진행 중 작업 없음, 보관 업로드 다섯 개 미만일 때만 `ingest_files`에 저장하고 `ingest_jobs`에 대기 작업 하나. 해시는 SQL이 계산, 길드별 advisory 잠금.
+- 작업 서버: `POST /jobs/wake`(토큰) = `ingest_requeue_stale(10)`·`ingest_files_expire()`(새 저장소 메서드 `requeue_stale`·`expire_files`, `PsqlRunner`는 그대로) 뒤 대기열을 요청 안에서 비운다(`GUILDOPS_WAKE_DRAIN_SECONDS` 기본 780, 마감 뒤 새 작업 시작 안 함). 일꾼 스레드와 잠금 하나(`app.state.job_lock`)를 같이 써서 한 번에 한 작업. 비우는 깨우기는 하나뿐이고 다른 깨우기는 정리만 하고 바로 답한다(`draining: true`). 저장소에 닿지 못하면 503.
+- Modal 0개로 줄이기에 대한 선택: 깨우기 요청 안에서 돌려 요청이 열린 동안 컨테이너가 꺼지지 않게 하고, 그래도 멈춘 작업은 10분 뒤 다음 깨우기가 대기로 되돌린다(세 번째면 `failed`). 다음 깨우기는 다른 업로드, 다시 분류, 대기·진행 중 작업의 접수 화면 열기(`after()`)다. 면의 짧은 연결이 끊길 때 Modal이 입력을 끝내는지는 배포 뒤 확인.
+- 면: 시트 넣기 POST는 세션을 먼저 본다(세션 없음 → 401, 로컬 개발 역할 스위치가 켜진 fixture만 예외). 작업 서버가 설정되고 저장소가 Postgres이면 업로드(총무·승인자)는 zip 한도 검사 뒤 대기열로 가고 202 `{queued, job, wake}`. 깨우기는 2.5초만 기다린다(`sent`·`pending`·`failed`·`off`, 작업은 언제나 대기로 남음). 그 밖에는 예전 Node 읽기가 그대로다(이유는 플랜 D-a). 접수 작업 패널은 DB 작업 줄·이슈를 읽고(대기 중·분석 중·지금 단계), "다시 분류"는 `needs_review` + `classification_failed`·`model_failed`일 때만.
+- 시험: 작업 서버 깨우기 7, Postgres 깨우기·복구 5, SQL 038 9, 면(Next + Postgres + 가짜 작업 서버) 9, fixture 면 401 1, node 12. 로컬 종단: 버리는 Postgres(001–038) + 로컬 `ax-pipeline serve`(worker 역할) + Postgres 면 + `examples/` 비율 사례 생성기의 합성 시트로 브라우저에서 업로드 → 작업 → 분석 결과(`needs_review`, 이슈 2) → 패널, 375px 가로 넘침 없음, 작업 서버를 끈 채 올리면 대기로 남고 다시 켜면 처리됨.
+- 문서: REQUIREMENTS R128–R134, FUNCTIONAL_SPEC·ARCHITECTURE(흐름 그림), `flows.json` 시트 넣기 흐름, 갈래 A 연결 계약에 `/jobs/wake`, `NEXT.md`·`STATUS.md`. 결정 채택 없음(`wiki/decisions.md` 그대로). 계약·`VERSION` 그대로.
+
 ## 2026-11-30 — 문서 점검: 다음 손·상태 다시 쓰기, 끝난 플랜 보관, CI 브랜치 목록 (감독 세션)
 
 - min 지시: 기록·갱신해야 할 문서를 검토하고 빠진 일을 찾아 `NEXT.md` 등을 갱신한다.

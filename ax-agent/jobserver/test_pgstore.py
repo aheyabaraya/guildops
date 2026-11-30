@@ -208,5 +208,76 @@ class PgStoreTest(unittest.TestCase):
         self.assertEqual(out.stdout.strip(), "f|f|t|f")
 
 
+
+class WakeRecoveryTest(unittest.TestCase):
+    """POST /jobs/wake on the database store (plan 23): a container stopped mid-run leaves a job `running`; the next wake
+    requeues it and runs it. Expired uploads are deleted and their job cannot run again."""
+
+    setUp = PgStoreTest.setUp
+    tearDown = PgStoreTest.tearDown
+    upload = PgStoreTest.upload
+    _book = PgStoreTest._book
+    queue = PgStoreTest.queue
+    job = PgStoreTest.job
+
+    def wake(self, model: str = "none"):
+        from fastapi.testclient import TestClient
+
+        from jobserver.app import create_app
+
+        settings = Settings(token="tok", work_dir=self.dir / "work", model_cache_dir=self.dir / "c", review_store=self.dir / "r", model=model)
+        self.client = TestClient(create_app(settings, self.store))
+        answer = self.client.post("/jobs/wake", headers={"X-Job-Token": "tok"})
+        self.assertEqual(answer.status_code, 200, answer.text)
+        return answer.json()
+
+    def stop_mid_run(self, job_id: str, minutes: int) -> None:
+        self.assertEqual(self.store.claim()["id"], job_id)  # claimed, then the container stopped: no finish
+        self.store.step(job_id, "frame")
+        RUN.execute("update guildops_v07.ingest_jobs set updated_at = now() - make_interval(mins => :'m'::int) where id = :'j'::uuid;", j=job_id, m=str(minutes))
+
+    def test_stale_running_job_is_requeued_and_run(self):
+        job_id = self.queue(self.upload())
+        self.stop_mid_run(job_id, 11)
+        answer = self.wake()
+        self.assertEqual(answer["requeued"], 1)
+        self.assertEqual([row["status"] for row in answer["ran"]], ["confirmed"])
+        self.assertEqual(self.job(job_id)["status"], "confirmed")
+
+    def test_third_stale_attempt_fails_visibly(self):
+        job_id = self.queue(self.upload())
+        self.stop_mid_run(job_id, 11)
+        RUN.execute("update guildops_v07.ingest_jobs set attempts = 3 where id = :'j'::uuid;", j=job_id)
+        answer = self.wake()
+        self.assertEqual((answer["requeued"], answer["ran"]), (0, []))
+        self.assertEqual(self.job(job_id)["status"], "failed")
+
+    def test_fresh_running_job_is_left_alone(self):
+        job_id = self.queue(self.upload())
+        self.stop_mid_run(job_id, 1)
+        answer = self.wake()
+        self.assertEqual((answer["requeued"], answer["ran"]), (0, []))
+        self.assertEqual(self.job(job_id)["status"], "running")  # still inside the 10 minute window
+
+    def test_expired_file_removed_and_rerun_refused(self):
+        job_id = self.queue(self.upload())
+        self.store.claim()
+        self.store.finish(job_id, {"status": "needs_review", "run_id": "r", "issues": []})
+        RUN.execute("update guildops_v07.ingest_files set delete_after = now() - interval '1 minute' where guild_id = :'g'::uuid;", g=self.guild_id)
+        answer = self.wake(model="api")
+        self.assertEqual(answer["expired"], 1)
+        self.assertEqual(q("select count(*)::int as n from guildops_v07.ingest_files where guild_id = :'g'::uuid", g=self.guild_id)[0]["n"], 0)
+        refused = self.client.post(f"/jobs/{job_id}/rerun-classify", headers={"X-Job-Token": "tok"}, json={"actor": "operator-1"})
+        self.assertEqual((refused.status_code, refused.json()["detail"]), (409, "file_expired"))
+
+    def test_queued_job_without_file_fails(self):
+        job_id = self.queue(str(uuid.uuid4()))  # its file row is gone
+        answer = self.wake()
+        self.assertEqual([(row["status"], row["fail_code"]) for row in answer["ran"]], [("failed", "file_missing")])
+        row = self.job(job_id)
+        self.assertEqual(row["status"], "failed")
+        self.assertIsNone(row["confirmed_hash"])
+
+
 if __name__ == "__main__":
     unittest.main()

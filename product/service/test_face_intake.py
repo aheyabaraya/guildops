@@ -221,6 +221,11 @@ class FaceIntakeTest(NextFaceTest):
         self.assertEqual(code, 400, big_body)
         self.assertIn("intake_file_rejected", big_body)
 
+    def test_upload_without_session_or_role_is_401(self):
+        # plan 23: the 401 for a broken body with the dev role switch off is in test_face_upload_queue (Postgres face)
+        code, _ = self.post_multipart_status("/g/g-zeus/intake", {}, {"file": ("sheet.xlsx", b"PK\x03\x04", "application/octet-stream")})
+        self.assertEqual(code, 401)
+
     def test_member_cannot_post_intake(self):
         code, body = self.post_status("/g/g-zeus/intake", {"role": "member", "action": "commit"})
         self.assertEqual(code, 403)

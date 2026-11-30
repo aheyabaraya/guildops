@@ -357,11 +357,26 @@
         },
         {
           "actor": "operator",
-          "label": "탭 자리 정하기",
+          "label": "올리기 → 작업 대기열·작업 서버 깨우기(작업 서버가 있을 때, 승인자도)",
+          "call": {
+            "route": "/g/[guild]/intake"
+          }
+        },
+        {
+          "actor": "operator",
+          "label": "접수 작업 패널: 상태·단계·이슈",
+          "screen": {
+            "area": "intake"
+          }
+        },
+        {
+          "actor": "operator",
+          "label": "탭 자리 정하기(작업 서버가 없을 때의 예전 Node 읽기)",
           "call": {
             "route": "/g/[guild]/intake",
             "action": "place"
-          }
+          },
+          "alt": true
         },
         {
           "actor": "operator",

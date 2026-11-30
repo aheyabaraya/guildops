@@ -3,9 +3,13 @@ import { NextResponse } from "next/server";
 import { invalidateGuild } from "../../../../lib/cache";
 import { resolveGuildAccess, resolveWriteAccess } from "../../../../lib/data/access";
 import { sameOrigin } from "../../../../lib/data/csrf";
+import { allowDevRoleOverride, readSession } from "../../../../lib/data/session";
+import { getStore } from "../../../../lib/data/store";
 import { cookieValue, csrfRejected, deniedResponse, unauthorizedResponse } from "../../../../lib/http";
 import { classifyCalcRoles } from "../../../../lib/intake/calc_graph";
-import { MAX_REQUEST_BYTES, parseWorkbook, rejectUpload, workbookHash } from "../../../../lib/intake/parse";
+import { MAX_REQUEST_BYTES, MAX_UPLOAD_BYTES, parseWorkbook, rejectUpload, workbookHash } from "../../../../lib/intake/parse";
+import { jobServerConfigured, wakeJobServer } from "../../../../lib/jobs/wake";
+import { inspectZip } from "../../../../lib/zip";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,6 +36,50 @@ function storeError(err) {
     return fail("intake_not_found", 404);
   }
   return fail(code || "intake_failed", 400);
+}
+
+// 038 refusals -> the intake answer. The bytes never reach the old in-Node parser on this path.
+const QUEUE_REFUSALS = {
+  not_staff: ["intake_forbidden", 403],
+  actor_mismatch: ["intake_forbidden", 403],
+  demo_guild: ["intake_forbidden", 403],
+  unknown_guild: ["intake_not_found", 404],
+  job_active: ["intake_job_active", 409],
+  too_many_files: ["intake_too_many_files", 409],
+  file_empty: ["intake_file_rejected", 400],
+  file_too_large: ["intake_file_rejected", 400],
+  not_xlsx: ["intake_file_rejected", 400],
+};
+
+function queueError(err) {
+  const [code, status] = QUEUE_REFUSALS[err?.code] || ["intake_failed", 400];
+  return fail(code, status);
+}
+
+// Plan 23: with a job server configured and a store that can queue (Postgres), an upload is stored in ingest_files and
+// queued for the job server. Otherwise (fixture backend, a preview before the job server is deployed) the old in-Node
+// parse below runs as the fallback.
+function queueMode(store) {
+  return jobServerConfigured() && typeof store?.queueUpload === "function";
+}
+
+async function queueUpload(access, guild, file) {
+  const buffer = Buffer.from(await file.arrayBuffer());
+  if (buffer.length === 0 || buffer.length > MAX_UPLOAD_BYTES) return fail("intake_file_rejected");
+  try {
+    inspectZip(buffer); // zip bomb and entry limits before anything is stored
+  } catch {
+    return fail("intake_file_rejected");
+  }
+  let queued;
+  try {
+    queued = await access.store.queueUpload({ guildId: guild, actorId: access.session?.userId, bytes: buffer });
+  } catch (err) {
+    return queueError(err);
+  }
+  const wake = await wakeJobServer();
+  await invalidateGuild(guild);
+  return json({ ok: true, queued: true, job: { id: queued.jobId, status: "queued" }, wake }, 202);
 }
 
 function classifyParsed(tabs) {
@@ -102,6 +150,11 @@ export async function GET(request, context) {
 export async function POST(request, context) {
   const { guild } = await context.params;
   if (!sameOrigin(request)) return csrfRejected();
+  // Who is asking comes before the body: without a session (and without the local dev role switch, whose role hint
+  // travels inside the body) the answer is 401, whatever the body is.
+  const store = getStore();
+  const session = await readSession(store, cookieValue(request));
+  if (!session && !allowDevRoleOverride()) return unauthorizedResponse();
   const declared = Number(request.headers.get("content-length") || 0);
   if (declared > MAX_REQUEST_BYTES) return fail("intake_file_rejected");
   let form;
@@ -111,17 +164,20 @@ export async function POST(request, context) {
     return fail("intake_file_rejected");
   }
   const roleHint = String(form.get("role") || "");
+  const action = String(form.get("action") || "");
+  const queued = !action && queueMode(store);
   const access = await resolveWriteAccess({
     guildId: guild,
     roleHint,
     cookieValue: cookieValue(request),
-    roles: ["operator"],
+    // placing and committing tabs stay operator-only; a queued upload may come from the operator or the approver
+    roles: queued ? ["operator", "approver"] : ["operator"],
+    store,
   });
   if (!access.ok) {
     return access.status === 401 ? unauthorizedResponse() : deniedResponse();
   }
   const actorId = access.session?.userId;
-  const action = String(form.get("action") || "");
   try {
     if (action === "place") {
       await access.store.setIntakeArea({
@@ -164,6 +220,7 @@ export async function POST(request, context) {
     if (!file || typeof file === "string") return fail("intake_file_rejected");
     const rejected = rejectUpload({ name: file.name, size: file.size });
     if (rejected) return fail(rejected);
+    if (queued) return await queueUpload(access, guild, file);
     const buffer = Buffer.from(await file.arrayBuffer());
     if (buffer.length > 10 * 1024 * 1024) return fail("intake_file_rejected");
     const parsed = await parseWorkbook(buffer);
