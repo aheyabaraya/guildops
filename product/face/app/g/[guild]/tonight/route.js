@@ -38,12 +38,20 @@ export async function POST(request, context) {
     if (err?.code === "ratio_needs_calc" || String(err?.message || "").includes("ratio_needs_calc")) {
       return redirectFace(request, guild, { role: access.role, area: "raid", period: fields.period, notice: "engine-needed" });
     }
+    // 043: 참여·전투력 비율 without approved weights: nothing was written.
+    if (err?.code === "not_template_weights" || String(err?.message || "").includes("not_template_weights")) {
+      return redirectFace(request, guild, { role: access.role, area: "raid", period: fields.period, notice: "ratio-not-approved" });
+    }
     throw err;
   }
   await invalidateGuild(guild);
   if (recorded?.calcUnresolved?.length) {
     // The sheet calc could not take the record: no draft was made, and the attendance stays.
     return redirectFace(request, guild, { role: access.role, area: "raid", period: fields.period, notice: "calc-unresolved" });
+  }
+  // 043: a present member without combat power: no 참여·전투력 비율 draft (never 0); the reward waits on the record.
+  if (recorded?.ratioUnresolved) {
+    return redirectFace(request, guild, { role: access.role, area: "guild", tab: "raids", period: fields.period, notice: "ratio-missing-power" });
   }
   // 040: no one checked. Equal/power rewards wait for the roster (the first roster save makes the draft);
   // custom and sheet formula need the people first, so nothing was drafted. Neither is "계산됨".

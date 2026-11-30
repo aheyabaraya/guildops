@@ -23,6 +23,7 @@
 | `040_reward_waits_roster.sql` | 참석자 없이 적은 보상의 조건 `events.reward_terms`(엔빵·전투력). `set_roster`가 실행 없는 행사의 조건을 첫 초안으로 돌려주고, `confirm_roster`가 조건만 있는 행사를 거절한다(F2) |
 | `041_ratio_draft_any_guild.sql` | 분배 비율 초안 `propose_ratio_draft`: 승인된 시트 판, 작업 서버 시트 정책, 기본 방식(엔빵·전투력·참여·전투력 비율 합 100) 순으로 시작. `split_template_weights`(승인된 참여·전투력 비율의 몫), `distribution_policy_read`에 `basis`·`split_default`. 원격 미적용 |
 | `042_auction_close_reasons.sql` | 경매 마감 이유: 유효 입찰이 B11로 모두 빠지면 `decided_by 'no_payable'`(`no_bids`는 유효 입찰이 없을 때만), 마감이 뺀 입찰자와 이유(`no_power`·`balance_short`)를 `auction_exclusions`에. `close_auction`은 019 본문에 기록만 더함. 원격 미적용 |
+| `043_ratio_in_reward_drafts.sql` | 승인된 참여·전투력 비율이 보상 초안을 나눈다(G3, 규칙은 제안): `create_ratio_draft`(참여 w1%는 똑같이, 전투력 w2%는 마지막 전투력에 비례, 잔여는 길드, 판 번호를 `params`에 기록, 전투력 없으면 초안 없이 `reward_terms` `ratio_weights`), `split_weighted_pools`, `split_template_weights`를 같은 식으로, `settlement_run_basis`(화면의 방식·판 이름, 구성원은 반영된 줄만). 원격 미적용 |
 | `044_job_runner.sql` | 작업은 보낸 서버에서만(G4): `ingest_jobs.runner`, 네 인자 `ingest_enqueue_upload`(면이 깨울 서버 이름), 두 인자 `ingest_claim_job`·`ingest_requeue_stale`과 세 인자 `ingest_job_rerun`은 자기 이름·이름 없는 작업만. 옛 서명은 이름 없는 작업만 다룬다. `ingest_job_read`에 `runner`. 권한은 그대로. 원격 미적용(적용 순서: 044 → 작업 서버 다시 배포 → 면) |
 | `045_write_once.sql` | 되풀이 막기(G2): `write_guards`(RLS, 앱 권한 없음), `open_auction_once`(60초 안 같은 총무·아이템·종류·개수면 열린 그 경매), `request_withdrawal_once`(60초 안 같은 구성원·캐릭터·금액이면 요청 중인 그 요청), `claim_reward_record`·`release_reward_record`(보상 폼 키, 10분). 앞 함수는 바꾸지 않는다. 원격 미적용 |
 
@@ -75,6 +76,7 @@ drop schema guildops_v07 cascade;
 - `040_reward_waits_roster.sql`
 - `041_ratio_draft_any_guild.sql`
 - `042_auction_close_reasons.sql`
+- `043_ratio_in_reward_drafts.sql` (042는 다른 갈래에 예약)
 - `044_job_runner.sql`
 - `045_write_once.sql` (042–044는 다른 갈래 몫)
 

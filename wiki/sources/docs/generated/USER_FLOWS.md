@@ -78,19 +78,19 @@ flowchart TB
 ```mermaid
 flowchart LR
   subgraph member["구성원"]
-    s10["10. 정산 내역에서 반영된 분배를 본다<br/><small>은행관리 · split</small>"]
+    s10["10. 정산 내역에서 반영된 분배와 근거(엔빵, 참여 60 / 전투력 40, 비율 버전 1)를 본다<br/><small>은행관리 · split</small>"]
   end
   subgraph operator["총무"]
     s1["1. 보상 등록에서 보탐 / 공성을 고르고 사진을 올린다<br/><small>보상 등록</small>"]
     s2["2. 사진 읽기(참여 명단·아이템)<br/><small>POST /g/[guild]/screenshot</small>"]
     s3["3. 정리 결과·내판가 확인 → 명단(작성 중)과 분배 초안<br/><small>POST /g/[guild]/screenshot/confirm</small>"]
-    s4["4. 또는 사진 없이 직접 적기. 참석자를 안 고르면 보상만 남고(엔빵·전투력) 초안은 명단을 저장할 때 생긴다<br/><small>POST /g/[guild]/tonight</small>"]
+    s4["4. 또는 사진 없이 직접 적기. 참석자를 안 고르면 보상만 남고(엔빵·전투력·참여·전투력 비율) 초안은 명단을 저장할 때 생긴다. 승인된 참여·전투력 비율이 있으면 그 방식에서 시작한다(전투력 기록이 없는 참석자가 있으면 초안 없음)<br/><small>POST /g/[guild]/tonight</small>"]
     s5["5. 명단 기록에서 명단을 확인한다<br/><small>길드관리 · raids</small>"]
     s6["6. 명단을 저장·고친다(승인 전 초안 재계산, 기다리던 보상은 이때 초안이 된다)<br/><small>POST /g/[guild]/roster set</small>"]
     s7["7. 명단 확정(잠김). 보상이 있는데 초안이 없으면 거절<br/><small>POST /g/[guild]/roster confirm</small>"]
   end
   subgraph approver["승인자"]
-    s8["8. 반영 대기에서 근거를 본다<br/><small>반영 대기</small>"]
+    s8["8. 반영 대기에서 근거(분배 방식·비율 버전)를 본다<br/><small>반영 대기</small>"]
     s9["9. 은행에 반영(초안 작성자와 다른 사람만)<br/><small>POST /g/[guild]/approve</small>"]
   end
   s1 --> s2
@@ -110,13 +110,13 @@ flowchart LR
 | 1 | 총무 | 화면 `raid` | 보상 등록에서 보탐 | 공성을 고르고 사진을 올린다 |
 | 2 | 총무 | `POST /g/[guild]/screenshot` | 사진 읽기(참여 명단·아이템) |
 | 3 | 총무 | `POST /g/[guild]/screenshot/confirm` | 정리 결과·내판가 확인 → 명단(작성 중)과 분배 초안 |
-| 4 (또는) | 총무 | `POST /g/[guild]/tonight` | 또는 사진 없이 직접 적기. 참석자를 안 고르면 보상만 남고(엔빵·전투력) 초안은 명단을 저장할 때 생긴다 |
+| 4 (또는) | 총무 | `POST /g/[guild]/tonight` | 또는 사진 없이 직접 적기. 참석자를 안 고르면 보상만 남고(엔빵·전투력·참여·전투력 비율) 초안은 명단을 저장할 때 생긴다. 승인된 참여·전투력 비율이 있으면 그 방식에서 시작한다(전투력 기록이 없는 참석자가 있으면 초안 없음) |
 | 5 | 총무 | 화면 `guild` / `raids` | 명단 기록에서 명단을 확인한다 |
 | 6 (선택) | 총무 | `POST /g/[guild]/roster` `action=set` | 명단을 저장·고친다(승인 전 초안 재계산, 기다리던 보상은 이때 초안이 된다) |
 | 7 | 총무 | `POST /g/[guild]/roster` `action=confirm` | 명단 확정(잠김). 보상이 있는데 초안이 없으면 거절 |
-| 8 | 승인자 | 화면 `approve` | 반영 대기에서 근거를 본다 |
+| 8 | 승인자 | 화면 `approve` | 반영 대기에서 근거(분배 방식·비율 버전)를 본다 |
 | 9 | 승인자 | `POST /g/[guild]/approve` | 은행에 반영(초안 작성자와 다른 사람만) |
-| 10 | 구성원 | 화면 `bank` / `split` | 정산 내역에서 반영된 분배를 본다 |
+| 10 | 구성원 | 화면 `bank` / `split` | 정산 내역에서 반영된 분배와 근거(엔빵, 참여 60 / 전투력 40, 비율 버전 1)를 본다 |
 
 ## 명단 기록(보상 없음) → 참여 내역
 

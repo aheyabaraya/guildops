@@ -19,6 +19,7 @@ const NOTICE_BY_CODE = {
   calc_unresolved: "roster-calc-unresolved",
   reward_awaits_roster: "roster-awaits-people",
   missing_power: "roster-missing-power",
+  not_template_weights: "ratio-not-approved",
 };
 
 function codeOf(err) {
@@ -87,6 +88,8 @@ export async function POST(request, context) {
       });
       await invalidateGuild(guild);
       // Say what happened to the draft: made from the waiting reward, recalculated, dropped, or none at all.
+      // 043: a 참여·전투력 비율 draft with a present member lacking combat power is not made (never 0).
+      if (result?.ratioUnresolved) return back("roster-ratio-missing-power");
       if (result?.fromTerms) return back("roster-drafted");
       if (result?.droppedCustom) return back("roster-updated-custom");
       return back(Number(result?.recalculated) > 0 ? "roster-updated" : "roster-updated-nodraft");

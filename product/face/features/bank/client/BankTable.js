@@ -11,6 +11,7 @@ import {
   amountDisplay,
   evidenceDisplay,
   fieldOrMissing,
+  methodDisplay,
   publicBankRows,
 } from "../../../lib/bank-display";
 import { stateLabel } from "../../../lib/display";
@@ -45,7 +46,7 @@ function BankDetail({ row }) {
       </div>
       <div>
         <dt>분배 방식</dt>
-        <dd>{fieldOrMissing(row.method)}</dd>
+        <dd>{methodDisplay(row)}</dd>
       </div>
       <div>
         <dt>근거</dt>

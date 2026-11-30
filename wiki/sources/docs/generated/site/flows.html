@@ -79,19 +79,19 @@
 </pre></section>
 <section class="box" id="reward"><h2>공동 콘텐츠 보상: 보탐·공성 기록 → 분배 반영</h2><p class="muted">근거 D84, D16, D72, D80</p><pre class="mermaid">flowchart LR
   subgraph member[&quot;구성원&quot;]
-    s10[&quot;10. 정산 내역에서 반영된 분배를 본다&lt;br/&gt;&lt;small&gt;은행관리 · split&lt;/small&gt;&quot;]
+    s10[&quot;10. 정산 내역에서 반영된 분배와 근거(엔빵, 참여 60 / 전투력 40, 비율 버전 1)를 본다&lt;br/&gt;&lt;small&gt;은행관리 · split&lt;/small&gt;&quot;]
   end
   subgraph operator[&quot;총무&quot;]
     s1[&quot;1. 보상 등록에서 보탐 / 공성을 고르고 사진을 올린다&lt;br/&gt;&lt;small&gt;보상 등록&lt;/small&gt;&quot;]
     s2[&quot;2. 사진 읽기(참여 명단·아이템)&lt;br/&gt;&lt;small&gt;POST /g/[guild]/screenshot&lt;/small&gt;&quot;]
     s3[&quot;3. 정리 결과·내판가 확인 → 명단(작성 중)과 분배 초안&lt;br/&gt;&lt;small&gt;POST /g/[guild]/screenshot/confirm&lt;/small&gt;&quot;]
-    s4[&quot;4. 또는 사진 없이 직접 적기. 참석자를 안 고르면 보상만 남고(엔빵·전투력) 초안은 명단을 저장할 때 생긴다&lt;br/&gt;&lt;small&gt;POST /g/[guild]/tonight&lt;/small&gt;&quot;]
+    s4[&quot;4. 또는 사진 없이 직접 적기. 참석자를 안 고르면 보상만 남고(엔빵·전투력·참여·전투력 비율) 초안은 명단을 저장할 때 생긴다. 승인된 참여·전투력 비율이 있으면 그 방식에서 시작한다(전투력 기록이 없는 참석자가 있으면 초안 없음)&lt;br/&gt;&lt;small&gt;POST /g/[guild]/tonight&lt;/small&gt;&quot;]
     s5[&quot;5. 명단 기록에서 명단을 확인한다&lt;br/&gt;&lt;small&gt;길드관리 · raids&lt;/small&gt;&quot;]
     s6[&quot;6. 명단을 저장·고친다(승인 전 초안 재계산, 기다리던 보상은 이때 초안이 된다)&lt;br/&gt;&lt;small&gt;POST /g/[guild]/roster set&lt;/small&gt;&quot;]
     s7[&quot;7. 명단 확정(잠김). 보상이 있는데 초안이 없으면 거절&lt;br/&gt;&lt;small&gt;POST /g/[guild]/roster confirm&lt;/small&gt;&quot;]
   end
   subgraph approver[&quot;승인자&quot;]
-    s8[&quot;8. 반영 대기에서 근거를 본다&lt;br/&gt;&lt;small&gt;반영 대기&lt;/small&gt;&quot;]
+    s8[&quot;8. 반영 대기에서 근거(분배 방식·비율 버전)를 본다&lt;br/&gt;&lt;small&gt;반영 대기&lt;/small&gt;&quot;]
     s9[&quot;9. 은행에 반영(초안 작성자와 다른 사람만)&lt;br/&gt;&lt;small&gt;POST /g/[guild]/approve&lt;/small&gt;&quot;]
   end
   s1 --&gt; s2
@@ -104,7 +104,7 @@
   s7 --&gt; s8
   s8 --&gt; s9
   s9 --&gt; s10
-</pre><div class="scroll"><table><thead><tr><th class="num">#</th><th>누가</th><th>화면·호출</th><th>하는 일</th></tr></thead><tbody><tr><td class="num">1</td><td><span class="pill op">총무</span></td><td>화면 <code>raid</code> 보상 등록</td><td>보상 등록에서 보탐 | 공성을 고르고 사진을 올린다</td></tr><tr><td class="num">2</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/screenshot</code></td><td>사진 읽기(참여 명단·아이템)</td></tr><tr><td class="num">3</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/screenshot/confirm</code></td><td>정리 결과·내판가 확인 → 명단(작성 중)과 분배 초안</td></tr><tr><td class="num">4</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/tonight</code></td><td>또는 사진 없이 직접 적기. 참석자를 안 고르면 보상만 남고(엔빵·전투력) 초안은 명단을 저장할 때 생긴다 <span class="pill">또는</span></td></tr><tr><td class="num">5</td><td><span class="pill op">총무</span></td><td>화면 <code>guild</code> 길드관리 / <code>raids</code></td><td>명단 기록에서 명단을 확인한다</td></tr><tr><td class="num">6</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/roster</code> <code>action=set</code></td><td>명단을 저장·고친다(승인 전 초안 재계산, 기다리던 보상은 이때 초안이 된다) <span class="pill">선택</span></td></tr><tr><td class="num">7</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/roster</code> <code>action=confirm</code></td><td>명단 확정(잠김). 보상이 있는데 초안이 없으면 거절</td></tr><tr><td class="num">8</td><td><span class="pill ap">승인자</span></td><td>화면 <code>approve</code> 반영 대기</td><td>반영 대기에서 근거를 본다</td></tr><tr><td class="num">9</td><td><span class="pill ap">승인자</span></td><td><code>POST /g/[guild]/approve</code></td><td>은행에 반영(초안 작성자와 다른 사람만)</td></tr><tr><td class="num">10</td><td><span class="pill">구성원</span></td><td>화면 <code>bank</code> 은행관리 / <code>split</code></td><td>정산 내역에서 반영된 분배를 본다</td></tr></tbody></table></div></section><section class="box" id="roster_only"><h2>명단 기록(보상 없음) → 참여 내역</h2><p class="muted">근거 D84</p><pre class="mermaid">flowchart LR
+</pre><div class="scroll"><table><thead><tr><th class="num">#</th><th>누가</th><th>화면·호출</th><th>하는 일</th></tr></thead><tbody><tr><td class="num">1</td><td><span class="pill op">총무</span></td><td>화면 <code>raid</code> 보상 등록</td><td>보상 등록에서 보탐 | 공성을 고르고 사진을 올린다</td></tr><tr><td class="num">2</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/screenshot</code></td><td>사진 읽기(참여 명단·아이템)</td></tr><tr><td class="num">3</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/screenshot/confirm</code></td><td>정리 결과·내판가 확인 → 명단(작성 중)과 분배 초안</td></tr><tr><td class="num">4</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/tonight</code></td><td>또는 사진 없이 직접 적기. 참석자를 안 고르면 보상만 남고(엔빵·전투력·참여·전투력 비율) 초안은 명단을 저장할 때 생긴다. 승인된 참여·전투력 비율이 있으면 그 방식에서 시작한다(전투력 기록이 없는 참석자가 있으면 초안 없음) <span class="pill">또는</span></td></tr><tr><td class="num">5</td><td><span class="pill op">총무</span></td><td>화면 <code>guild</code> 길드관리 / <code>raids</code></td><td>명단 기록에서 명단을 확인한다</td></tr><tr><td class="num">6</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/roster</code> <code>action=set</code></td><td>명단을 저장·고친다(승인 전 초안 재계산, 기다리던 보상은 이때 초안이 된다) <span class="pill">선택</span></td></tr><tr><td class="num">7</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/roster</code> <code>action=confirm</code></td><td>명단 확정(잠김). 보상이 있는데 초안이 없으면 거절</td></tr><tr><td class="num">8</td><td><span class="pill ap">승인자</span></td><td>화면 <code>approve</code> 반영 대기</td><td>반영 대기에서 근거(분배 방식·비율 버전)를 본다</td></tr><tr><td class="num">9</td><td><span class="pill ap">승인자</span></td><td><code>POST /g/[guild]/approve</code></td><td>은행에 반영(초안 작성자와 다른 사람만)</td></tr><tr><td class="num">10</td><td><span class="pill">구성원</span></td><td>화면 <code>bank</code> 은행관리 / <code>split</code></td><td>정산 내역에서 반영된 분배와 근거(엔빵, 참여 60 / 전투력 40, 비율 버전 1)를 본다</td></tr></tbody></table></div></section><section class="box" id="roster_only"><h2>명단 기록(보상 없음) → 참여 내역</h2><p class="muted">근거 D84</p><pre class="mermaid">flowchart LR
   subgraph member[&quot;구성원&quot;]
     s4[&quot;4. 참여 내역: 이 기간·전체 누적 참여&lt;br/&gt;&lt;small&gt;길드관리 · raids&lt;/small&gt;&quot;]
   end

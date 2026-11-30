@@ -90,7 +90,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (513개 이름)
+## 테스트 목록 (527개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -510,7 +510,16 @@
 <details><summary><code>product/face/lib/data/ratio-draft.live.test.mjs</code> · 2</summary>
 
 - draft -> author refused -> other approver -> the next reward draft uses the approved method
-- approved template weights: split_template_weights gives the participation/power mix (reward hand-off)
+- approved template weights: split_template_weights gives the participation/power shares of the pot (043)
+
+</details>
+
+<details><summary><code>product/face/lib/data/ratio-reward.live.test.mjs</code> · 4</summary>
+
+- approve 60/40 -> weighted draft with ratio version 1 -> approve -> ledger -> member share and label
+- an equal-split reward stays 엔빵 after 60/40 is approved
+- missing combat power: no draft, never 0, the reward waits; power added -> roster save makes it
+- 참여·전투력 비율 without approved weights is refused and writes nothing
 
 </details>
 
@@ -799,6 +808,16 @@
 
 </details>
 
+<details><summary><code>product/face/lib/ratio/reward.test.mjs</code> · 5</summary>
+
+- approved template weights exist only for an approved template sheet_formula version
+- the reward form starts on 참여·전투력 비율 only while weights are approved
+- a run says its method and ratio version, never a raw id
+- weighted split: shares of the pot, remainder apart, missing power refused
+- the 정산 상세 drawer names the method (참여·전투력 비율), not the raw id
+
+</details>
+
 <details><summary><code>product/face/lib/ratio/shares.test.mjs</code> · 4</summary>
 
 - percent input accepts whole numbers 0..100 only
@@ -818,6 +837,16 @@
 - with no store version and a server policy, the default has no version number
 - members never trigger the server read, and the view keeps its own data
 - mapServerRatios keeps formula numbers (pct null), drops rows without a key or with a non-numeric pct
+
+</details>
+
+<details><summary><code>product/face/lib/ratio-reward-flow.test.mjs</code> · 5</summary>
+
+- an approved 60/40 is the reward form's default method and splits the new draft by the weights
+- an equal-split reward stays equal after 60/40 is approved, and says 엔빵
+- missing combat power is never 0: no draft, the reward waits, the answer names who; power added -> draft
+- 참여·전투력 비율 without approved weights is refused before anything is written
+- a ratio draft remade by a roster save takes the version approved now and records it
 
 </details>
 
