@@ -1,13 +1,8 @@
 // 개인 은행 labels. Amounts are shown as stored; nothing is computed here.
-const ENTRY_LABELS = {
-  credit: "분배",
-  adjustment: "정정",
-  withdrawal: "출금",
-  opening: "시작 잔액",
-};
+import { ledgerKindLabel } from "./labels.js";
 
 export function entryKindLabel(kind) {
-  return ENTRY_LABELS[kind] || "기타";
+  return ledgerKindLabel(kind);
 }
 
 export function requestStatusLabel(row) {

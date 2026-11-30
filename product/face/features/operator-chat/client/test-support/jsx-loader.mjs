@@ -18,6 +18,14 @@ export async function resolve(specifier, context, nextResolve) {
       return { url: pathToFileURL(`${path}.js`).href, shortCircuit: true };
     }
   }
+  if (/^next\/[a-z-]+$/.test(specifier)) {
+    // next's CJS entries (next/link, next/navigation) have no "exports" map; Node ESM needs the .js name.
+    try {
+      return await nextResolve(specifier, context);
+    } catch {
+      return nextResolve(`${specifier}.js`, context);
+    }
+  }
   return nextResolve(specifier, context);
 }
 
