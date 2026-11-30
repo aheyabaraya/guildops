@@ -84,6 +84,43 @@ class ModalConfigTest(unittest.TestCase):
             modal_app.make_asgi(env={"GUILDOPS_JOB_TOKEN": "x" * 12})
         self.assertNotIn("x" * 12, str(raised.exception))
 
+    def test_a_no_model_deploy_bakes_none_into_the_image_and_starts_without_the_api_key(self):
+        api = modal_app.deploy_config({})
+        self.assertEqual((api["model"], api["env"]["GUILDOPS_PIPELINE_MODEL"]), ("api", "api"))  # the default still needs the key
+        two_keys = {k: v for k, v in SECRETS.items() if k != "ANTHROPIC_API_KEY"}
+        self.assertEqual(modal_app.startup_problems({**two_keys, **api["env"]}), ["missing_secret:ANTHROPIC_API_KEY"])
+        off = modal_app.deploy_config({"GUILDOPS_MODAL_PIPELINE_MODEL": "none"})
+        self.assertEqual((off["model"], off["env"]["GUILDOPS_PIPELINE_MODEL"]), ("none", "none"))
+        self.assertEqual(modal_app.startup_problems({**two_keys, **off["env"]}), [])  # the secret of --skip-model-key is enough
+        self.assertEqual(modal_app.startup_problems(off["env"]), ["missing_secret:GUILDOPS_JOB_TOKEN", "missing_secret:GUILDOPS_JOB_DB_DSN"])
+        self.assertEqual(modal_app.deploy_config({"GUILDOPS_MODAL_PIPELINE_MODEL": ""})["model"], "api")
+        for bad in ("local", "cache", "API", "none;rm"):  # claude -p cannot run on Modal; nothing else is a deploy model
+            with self.assertRaises(ValueError):
+                modal_app.deploy_config({"GUILDOPS_MODAL_PIPELINE_MODEL": bad})
+        fake = mock.MagicMock()
+        modal_app.build(fake, env={"GUILDOPS_MODAL_PIPELINE_MODEL": "none"})
+        image = fake.Image.debian_slim.return_value.apt_install.return_value.pip_install_from_requirements.return_value
+        self.assertEqual(image.env.call_args.args[0]["GUILDOPS_PIPELINE_MODEL"], "none")
+
+    def test_the_deploy_script_passes_no_model_only_on_request(self):
+        tmp = Path(tempfile.mkdtemp(prefix="ax-modal-cli-"))
+        try:
+            fake = tmp / "modal"
+            fake.write_text(f"#!{sys.executable}\nimport json, os, sys\nprint(json.dumps({{'args': sys.argv[1:], 'model': os.environ.get('GUILDOPS_MODAL_PIPELINE_MODEL')}}))\n")
+            fake.chmod(0o755)
+            env = {"PATH": f"{tmp}:/usr/bin:/bin", "HOME": str(tmp)}
+            script = str(ROOT / "product" / "bin" / "guildops-modal")
+            plain = subprocess.run([script, "deploy"], env=env, capture_output=True, text=True, timeout=30)
+            off = subprocess.run([script, "deploy", "--no-model"], env=env, capture_output=True, text=True, timeout=30)
+            bad = subprocess.run([script, "deploy", "--nope"], env=env, capture_output=True, text=True, timeout=30)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        self.assertEqual(plain.returncode, 0, plain.stderr)
+        self.assertEqual(json.loads(plain.stdout), {"args": ["deploy", str(HERE / "modal_app.py")], "model": "api"})
+        self.assertEqual(off.returncode, 0, off.stderr)
+        self.assertEqual(json.loads(off.stdout), {"args": ["deploy", str(HERE / "modal_app.py")], "model": "none"})
+        self.assertNotEqual(bad.returncode, 0)
+
     def test_build_hands_modal_exactly_the_config_and_decorates_one_web_function(self):
         fake = mock.MagicMock()
         modal_app.build(fake, env={})

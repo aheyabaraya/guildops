@@ -1,21 +1,37 @@
 #!/bin/sh
 # Wire the deployed face to ax-guildops without ever printing a secret (D62).
 #
+#   product/bin/guildops-wire-db [--local-env]
+#
 # 1. Generates a random password.
 # 2. Creates/updates the login role guildops_app_login in the linked ax-guildops
 #    project (member of guildops_app, so RLS applies; no other grants).
 # 3. Builds the Supavisor transaction-pooler URL for that role.
 # 4. Pipes it into `vercel env add GUILDOPS_DATABASE_URL <target>` for each target
 #    (default: preview and production, same password; set GUILDOPS_WIRE_TARGETS to narrow).
+# --local-env also writes GUILDOPS_DATABASE_URL to the git-ignored mode-600 file
+#    var/secrets/remote-run.env (product/bin/guildops-local-env) for product/bin/guildops-remote-run.
 #
 # Run it yourself from the repo root. Nothing secret is echoed; the temporary
-# SQL file is removed on exit. Re-running rotates the password.
+# SQL file is removed on exit. Re-running rotates the password (Vercel and the local file together).
 set -eu
+umask 077
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd)
-REF_FILE="$ROOT/product/db/supabase/.temp/project-ref"
-POOLER_FILE="$ROOT/product/db/supabase/.temp/pooler-url"
+WORKDIR=${GUILDOPS_WIRE_WORKDIR:-"$ROOT/product/db"}   # the supabase --workdir; the link lives in $WORKDIR/supabase/.temp
+REF_FILE="$WORKDIR/supabase/.temp/project-ref"
+POOLER_FILE="$WORKDIR/supabase/.temp/pooler-url"
 ALLOWED_REF="hexctebqzssokukdgirt"
 ROLE="guildops_app_login"
+LOCAL_ENV_TOOL="$ROOT/product/bin/guildops-local-env"
+
+LOCAL_ENV=0
+for ARG in "$@"; do
+  case "$ARG" in
+    --local-env) LOCAL_ENV=1 ;;
+    -h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "usage: $0 [--local-env]" >&2; exit 1 ;;
+  esac
+done
 
 [ -f "$REF_FILE" ] || { echo "supabase is not linked here" >&2; exit 1; }
 REF=$(cat "$REF_FILE")
@@ -25,6 +41,11 @@ REF=$(cat "$REF_FILE")
 # host:port from the CLI's pooler URL (no password inside it); use transaction mode 6543.
 HOST=$(sed -E 's#^[a-z]+://[^@]*@([^:/]+).*#\1#' "$POOLER_FILE")
 [ -n "$HOST" ] || { echo "could not read pooler host" >&2; exit 1; }
+case "$HOST" in *[!A-Za-z0-9.-]*) echo "could not read pooler host" >&2; exit 1 ;; esac
+
+if [ "$LOCAL_ENV" -eq 1 ]; then
+  "$LOCAL_ENV_TOOL" check || { echo "nothing changed" >&2; exit 1; }
+fi
 
 PASS=$(openssl rand -hex 24)
 SQL=$(mktemp "${TMPDIR:-/tmp}/guildops-wire.XXXXXX")
@@ -41,10 +62,21 @@ end \$\$;
 grant guildops_app to $ROLE;
 alter role $ROLE set role guildops_app;
 EOSQL
-supabase db query --linked --agent=yes --workdir "$ROOT/product/db" --file "$SQL" >/dev/null
+# CLI errors are shown with the password replaced by [hidden] (it reaches awk through the environment, not argv).
+if ! ERR=$(supabase db query --linked --agent=yes --workdir "$WORKDIR" --file "$SQL" 2>&1 >/dev/null); then
+  printf '%s\n' "$ERR" | GW_V="$PASS" awk '{ line = $0; v = ENVIRON["GW_V"]; out = "";
+    while ((p = index(line, v)) > 0) { out = out substr(line, 1, p - 1) "[hidden]"; line = substr(line, p + length(v)) }
+    print out line }' | head -n 20 >&2
+  echo "database role $ROLE: failed (nothing else changed)" >&2
+  exit 1
+fi
 rm -f "$SQL"
 
 URL="postgresql://$ROLE.$REF:$PASS@$HOST:6543/postgres"
+if [ "$LOCAL_ENV" -eq 1 ]; then
+  printf 'GUILDOPS_DATABASE_URL=%s\n' "$URL" | "$LOCAL_ENV_TOOL" write GUILDOPS_DATABASE_URL || {
+    echo "local env file: failed. The database password already changed: run this script again." >&2; exit 1; }
+fi
 cd "$ROOT/product/face"
 TARGETS=${GUILDOPS_WIRE_TARGETS:-"preview production"}
 for TARGET in $TARGETS; do
