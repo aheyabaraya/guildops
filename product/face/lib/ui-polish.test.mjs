@@ -39,3 +39,17 @@ test("roster sort buttons are spelled 전투력순 and 참여율순", () => {
   assert.equal(/>\s*투력순\s*</.test(source), false);
   assert.match(source, />\s*참여율순\s*</);
 });
+
+test("the same-origin refusal (403) says what to do next and links back", async () => {
+  const { csrfRejected } = await import("./http.js");
+  const response = csrfRejected();
+  assert.equal(response.status, 403);
+  const html = await response.text();
+  const first = /<p>([^<]*)<\/p>/.exec(html)?.[1] || "";
+  // The refusal modal shows the first <p>, so the next step lives there, not only on the full page.
+  assert.match(first, /같은 화면에서만/);
+  assert.match(first, /새로고침/);
+  assert.match(first, /초대 링크/);
+  assert.match(first, /총무에게 새 링크/);
+  assert.match(html, /<a class="btn" href="\/">/);
+});
