@@ -3,7 +3,7 @@
 // (pending, blocked, original view only); an open item always carries one action, and every action goes through a
 // route that already checks the session: the rerun form (POST /g/<guild>/jobs/<id>/rerun, A19), the upload form of
 // this screen (POST /g/<guild>/intake), or a link to a screen (원본 보기, 분배 비율). Nothing here approves an amount.
-import { faceHref } from "../query.js";
+import { BANK_TABS_ALL, faceHref, guildTabsFor } from "../query.js";
 import { canRerun } from "./rerun.js";
 
 // kind -> [what it means for the operator, the action kind]. Action kinds: rerun (when the contract allows it, else
@@ -37,17 +37,29 @@ export const KIND_TEXT = {
 
 // A screen name of the operator guide ("은행관리 › 분배") -> the face area and tab it lives on.
 const AREA_ID = { 길드관리: "guild", 은행관리: "bank", 기타메모: "memo" };
-const SCREEN_TAB = {
+export const SCREEN_TAB = {
   명단: "roster", "참여 기록": "raids", 기여: "contribution", "원본 보기": "source", "분배 비율": "ratio",
   분배: "split", "분배(공성)": "split", "개인 은행": "personal", "판매·입찰": "sales", 입출금: "ledger", 검산: "checks", 길드창고: "warehouse",
 };
 
+// The tab name a viewer of this job panel (operator or approver) sees on the tab itself. The stored guide may call a
+// tab by an older or shorter name ("참여 기록", "분배"); the link must say what the tab is called (QA 2026-11-30:
+// "참여 기록 열기" opened the "명단 기록" tab).
+function visibleTabName(areaId, tab) {
+  const list = areaId === "guild" ? guildTabsFor("operator") : areaId === "bank" ? BANK_TABS_ALL : [];
+  return list.find(([id]) => id === tab)?.[1] || "";
+}
+
 export function screenTarget(screen) {
-  const [area, rest = ""] = String(screen || "").split(" › ");
+  const [area, ...parts] = String(screen || "").split(" › ");
   const areaId = AREA_ID[area.trim()];
   if (!areaId) return null;
-  const tab = SCREEN_TAB[rest.split(" › ")[0].split(" · ")[0].trim()] || "";
-  return { area: areaId, tab: areaId === "memo" ? "" : tab, label: String(screen) };
+  const rest = parts.join(" › ");
+  const written = rest.split(" › ")[0].split(" · ")[0].trim();
+  const tab = SCREEN_TAB[written] || "";
+  const shown = visibleTabName(areaId, tab);
+  const label = shown && shown !== written ? `${area.trim()} › ${rest.replace(written, shown)}` : String(screen);
+  return { area: areaId, tab: areaId === "memo" ? "" : tab, label };
 }
 
 function placeOf(job, issue) {
@@ -63,14 +75,43 @@ function placeOf(job, issue) {
 const OPEN_APPLY = new Set(["pending", "blocked", "tab_view_only"]);
 const DONE_JOB = new Set(["confirmed", "unchanged"]);
 
+// Three groups by what is true now (QA 2026-11-30 item 5; before, "done" and "info only" were one list):
+//   todo  - something still keeps part of the sheet out of the guild; one action each.
+//   info  - the service already applied the sheet the way the sentence says; nothing is waiting, but the operator may
+//           want to know (or to follow the link).
+//   done  - a step that waited for a person (review of a changed tab, a model retry) and ended with the confirmed job.
+// What happened, in words, per applied kind. "적용됐어요" alone did not say what was applied.
+const APPLIED_TEXT = {
+  missing_tab_ref: "구글 시트 규칙대로 계산해서 적용됐어요",
+  external_value: "올린 날 값으로 고정해서 적용됐어요",
+  policy_unresolved: "시트 계산은 적용됐어요. 비율만 아직 정해지지 않았어요",
+  policy_text_conflict: "입력 칸 값으로 적용됐어요. 설명 글은 그대로 뒀어요",
+  reupload_unchanged: "바뀐 것이 없어서 다시 적용하지 않았어요",
+  service_input_drift: "서비스에서 바꾼 값으로 적용됐어요",
+  suspicious_label: "원본은 그대로 두고 AI에게만 보내지 않았어요",
+};
+const APPLIED_DEFAULT = "서비스에 적용됐어요. 따로 할 일은 없어요";
+
+// A done item must not keep a future-tense sentence ("바뀐 탭만 다시 검토해요") once the review is over.
+const DONE_MEANING = {
+  reupload_changed_tab: "다시 올린 시트에서 지난 확정본과 구조가 달라진 탭이에요. 바뀐 탭을 검토했어요.",
+  unresolved_item: "이 탭이 무엇을 기록하는지 검토에서 정했어요.",
+  classification_failed: "AI 분류가 실패해 규칙 분류로 검토를 마쳤어요.",
+  sibling_slot_mismatch: "같은 모양의 탭들을 검토에서 같은 자리로 정했어요.",
+  review_missing: "검토를 마쳤어요.",
+};
+
+export const GROUP_ORDER = ["todo", "info", "done"];
+
 function itemState(job, issue) {
   const apply = issue?.guild_apply || "pending";
-  if (apply === "applied") return { open: false, text: "적용됐어요" };
+  if (apply === "applied") return { group: "info", open: false, text: APPLIED_TEXT[issue?.kind] || APPLIED_DEFAULT };
   // A pending step (review of a changed tab, a model retry) is over once the job itself is confirmed.
-  if (apply === "pending" && DONE_JOB.has(job?.status)) return { open: false, text: "검토를 마치고 확정에 넣었어요" };
-  if (apply === "tab_view_only") return { open: true, text: "원본 보기로만 둠" };
-  if (apply === "blocked") return { open: true, text: "적용 안 함" };
-  return { open: OPEN_APPLY.has(apply), text: job?.status === "failed" ? "멈춤" : "확인 전" };
+  if (apply === "pending" && DONE_JOB.has(job?.status)) return { group: "done", open: false, text: "검토를 마치고 확정에 넣었어요" };
+  if (apply === "tab_view_only") return { group: "todo", open: true, text: "원본 보기로만 둠" };
+  if (apply === "blocked") return { group: "todo", open: true, text: "적용 안 함" };
+  const open = OPEN_APPLY.has(apply);
+  return { group: open ? "todo" : "info", open, text: job?.status === "failed" ? "멈춤" : "확인 전" };
 }
 
 function promptFor(job, issue) {
@@ -122,8 +163,9 @@ export function jobItems(job, { guild, role, rerunEnabled = false } = {}) {
       key: `${issue.kind}-${issue.tab_index ?? "x"}-${index}`,
       kind: issue.kind,
       severity: issue.severity || "",
-      meaning,
+      meaning: state.group === "done" ? DONE_MEANING[issue.kind] || meaning : meaning,
       where: where.join(" · "),
+      group: state.group,
       open: state.open,
       stateText: state.text,
       prompt,

@@ -15,6 +15,8 @@ import {
   powerDisplay,
   sortRosterRows,
 } from "../../../lib/roster-filter";
+import { formatMeasuredAt } from "../../../lib/display";
+import { powerCaption, powerSourceHint } from "../../../lib/roster-power";
 
 function AttendCell({ row }) {
   const text = attendDisplay(row);
@@ -58,7 +60,10 @@ function RosterDetail({ row }) {
       </div>
       <div>
         <dt>전투력 출처</dt>
-        <dd>{[row.power_source, row.power_gap].filter(Boolean).join(" · ") || "기록 없음"}</dd>
+        <dd>
+          {[row.power_source, row.power_gap].filter(Boolean).join(" · ") || "기록 없음"}
+          {powerSourceHint(row.power_source) ? <small className="roster-power-hint">{powerSourceHint(row.power_source)}</small> : null}
+        </dd>
       </div>
       <div>
         <dt>기간 참여율</dt>
@@ -66,7 +71,7 @@ function RosterDetail({ row }) {
       </div>
       <div>
         <dt>측정 이력</dt>
-        <dd>{row.measured_at || "아직 연결 전"}</dd>
+        <dd>{formatMeasuredAt(row.measured_at) || "아직 연결 전"}</dd>
       </div>
     </dl>
   );
@@ -185,6 +190,7 @@ export function RosterTable({ rows, sort: initialSort }) {
           참여율순
         </button>
       </nav>
+      {powerCaption(rows) ? <p className="sub" id="roster-power-caption">{powerCaption(rows)}</p> : null}
       <DataTable
         id="roster-table"
         columns={columns}

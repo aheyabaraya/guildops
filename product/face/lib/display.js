@@ -26,6 +26,20 @@ export function combatText(combat) {
   return String(combat.value);
 }
 
+// Measured/seen time -> text a person reads. A date ("2026-11-30") stays; a full timestamp
+// ("2026-11-30T09:45:26.666563+00:00") becomes KST "2026-11-30 18:45". Anything else is dropped (""),
+// so a raw ISO string never reaches the screen (QA 2026-11-30, 내 현황 전투력 줄).
+export function formatMeasuredAt(value) {
+  const text = typeof value === "string" ? value.trim() : "";
+  if (!text) return "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
+  if (!/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(text)) return "";
+  const when = new Date(/(?:Z|[+-]\d{2}:?\d{2})$/.test(text) ? text : `${text.replace(" ", "T")}Z`);
+  if (Number.isNaN(when.getTime())) return "";
+  const kst = new Date(when.getTime() + 9 * 60 * 60 * 1000).toISOString();
+  return `${kst.slice(0, 10)} ${kst.slice(11, 16)}`;
+}
+
 export function formatRange(range) {
   if (!range?.start) return "";
   if (range.start === range.end) return range.start;

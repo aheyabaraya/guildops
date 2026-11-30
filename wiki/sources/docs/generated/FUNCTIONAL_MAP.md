@@ -90,7 +90,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (561개 이름)
+## 테스트 목록 (573개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -1006,6 +1006,48 @@
 
 - screenshot drop keeps native multipart post and immediate submit
 - raid and power keep layout titles and native drop forms
+
+</details>
+
+<details><summary><code>product/face/lib/small-ui-1-chat-entry.test.mjs</code> · 2</summary>
+
+- chat entries: both buttons sit in one in-flow row, not fixed over the page
+- chat entries: the panels still open as dialogs (the fixed part is only the open panel)
+
+</details>
+
+<details><summary><code>product/face/lib/small-ui-2-measured-at.test.mjs</code> · 3</summary>
+
+- a raw ISO timestamp never reaches a screen: 내 현황 전투력 줄
+- formatMeasuredAt reads UTC and offsets as KST, and a day boundary moves the date
+- the roster shows the same readable time, in the cell and in the detail
+
+</details>
+
+<details><summary><code>product/face/lib/small-ui-3-power-source-hint.test.mjs</code> · 1</summary>
+
+- 전투력 from the sheet says it is the sheet's 장비 점수, and keeps the source text
+
+</details>
+
+<details><summary><code>product/face/lib/small-ui-4-fold-row.test.mjs</code> · 1</summary>
+
+- phone: 펼치기·접기 stays one word, the description goes under the title
+
+</details>
+
+<details><summary><code>product/face/lib/small-ui-5-intake-groups.test.mjs</code> · 3</summary>
+
+- the 6차 job: reviewed tabs are done, the ratio is info, and nothing is listed as needing action
+- an item that still keeps something out of the guild is listed under 처리할 것, in every state it can have
+- group and open never disagree: only todo is open, and every group is one of the three
+
+</details>
+
+<details><summary><code>product/face/lib/small-ui-6-link-label.test.mjs</code> · 2</summary>
+
+- a link label names the tab it opens, for every screen the guide can name
+- 길드관리 › 참여 기록 opens the 명단 기록 tab and says 명단 기록
 
 </details>
 

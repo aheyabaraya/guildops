@@ -38,6 +38,27 @@ export function powerSourceText(source, ref) {
   return source === "sheet" && ref ? `${label} · ${ref}` : label;
 }
 
+// One short sentence on what the power number is, from the source text a row carries (powerSourceText).
+// "" when the row has no recorded source (nothing is claimed). Item 3 of the 2026-11-30 QA: the column says
+// 전투력 but the sheet value is its 장비 점수.
+export function powerSourceHint(sourceText) {
+  const text = typeof sourceText === "string" ? sourceText : "";
+  if (text.startsWith(POWER_SOURCE_LABEL.sheet)) return "시트의 장비 점수예요";
+  if (text.startsWith(POWER_SOURCE_LABEL.screenshot_read)) return "올린 사진에서 읽은 값이에요";
+  if (text.startsWith(POWER_SOURCE_LABEL.manual)) return "직접 적은 값이에요";
+  return "";
+}
+
+// The table caption: the hints of the sources that appear in these rows, e.g. "전투력 출처: 시트의 장비 점수예요".
+export function powerCaption(rows) {
+  const hints = [];
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const hint = powerSourceHint(row?.power_source);
+    if (hint && !hints.includes(hint)) hints.push(hint);
+  }
+  return hints.length ? `전투력은 ${hints.join(" · ")}` : "";
+}
+
 export function powerGapText(gap) {
   if (!gap || !POWER_GAP_TEXT[gap.reason]) return "";
   const ref = sheetRef(gap.sheet_tab, gap.sheet_cell, "");

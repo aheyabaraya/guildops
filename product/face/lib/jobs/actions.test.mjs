@@ -78,7 +78,7 @@ test("a changed tab opens the screen it went to; without that screen, the origin
   const guide = guideView({ headline: "h", tabs: [{ tab_index: 1, area: "길드관리", screens: ["은행관리 › 분배"] }] });
   const [item] = jobItems(job("confirmed", [issue("reupload_changed_tab", spec)], { guide }), { guild: GUILD, role: "operator" });
   assert.equal(item.action.href, "/g/g-zeus?role=operator&area=bank&tab=split");
-  assert.equal(item.action.label, "은행관리 › 분배 열기");
+  assert.equal(item.action.label, "은행관리 › 정산 내역 열기");
   const [other] = jobItems(job("confirmed", [issue("reupload_changed_tab", spec, { tab_index: 7 })], { guide }), { guild: GUILD });
   assert.equal(other.action.href, "/g/g-zeus?area=guild&tab=source");
   assert.deepEqual(screenTarget("길드관리 › 기여 · 총무 ‘전투력 올리기’"), { area: "guild", tab: "contribution", label: "길드관리 › 기여 · 총무 ‘전투력 올리기’" });

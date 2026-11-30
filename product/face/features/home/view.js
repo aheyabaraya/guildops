@@ -5,7 +5,7 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { MetricCard } from "../../components/ui/MetricCard";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { StatusLabel } from "../../components/ui/StatusLabel";
-import { chipCount, combatText, figureMinor, raidStateLabel } from "../../lib/display";
+import { chipCount, combatText, figureMinor, formatMeasuredAt, raidStateLabel } from "../../lib/display";
 import { splitVisibleRows } from "../../lib/home-groups";
 import { itemStatusLabel, ledgerKindLabel } from "../../lib/labels";
 import { faceHref } from "../../lib/query";
@@ -17,10 +17,11 @@ function chipValue(value, emptyFrame, emptyText) {
   return String(value);
 }
 
-function combatLine(combat) {
+export function combatLine(combat) {
   const text = combatText(combat);
   const hasValue = combat && combat.value !== null && combat.value !== undefined;
-  if (hasValue && combat.measured_at) return `전투력 · ${text} · ${combat.measured_at}`;
+  const when = hasValue ? formatMeasuredAt(combat.measured_at) : "";
+  if (when) return `전투력 · ${text} · ${when} 기준`;
   return `전투력 · ${text}`;
 }
 

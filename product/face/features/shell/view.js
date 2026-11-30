@@ -216,6 +216,21 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
           />
           <ViewBar guild={guild} state={state} rangeText={formatRange(payload.range)} />
         </div>
+        <div className="helper-row" id="helper-row" role="group" aria-label="도움 받기">
+          {/* 대화 진입 둘은 화면 위에 떠 있지 않고 머리 아래 한 줄에 둔다(작은 화면에서 탭·입력칸을 가리지 않는다). */}
+          {guild !== DEMO ? <OperatorChatWidget guild={guild} guildLabel={gameLabel} role={role} roleHint={one(query.role) || ""} /> : null}
+          <ChatLauncher
+            action={`/g/${guild}/chat`}
+            role={role}
+            area={view.area}
+            tab={view.tab}
+            period={view.period}
+            reply={reply}
+            event={one(query.event)}
+            defaultOpen={Boolean(reply)}
+            screenName={AREAS[view.area]?.label || ""}
+          />
+        </div>
         <main>
           {notice ? <p id="notice" className="notice">{notice}</p> : null}
           {emptyFrame ? <p id="empty-frame">시트가 없어도 같은 틀이에요.</p> : null}
@@ -270,19 +285,6 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
           ) : null}
         </main>
       </div>
-      <ChatLauncher
-        action={`/g/${guild}/chat`}
-        role={role}
-        area={view.area}
-        tab={view.tab}
-        period={view.period}
-        reply={reply}
-        event={one(query.event)}
-        defaultOpen={Boolean(reply)}
-        screenName={AREAS[view.area]?.label || ""}
-      />
-      {/* 총무 AI 떠 있는 창: 총무·승인자만(구성원에게는 그리지 않고, 라우트도 거절한다). 데모 길드는 라우트가 거절하므로 그리지 않는다. */}
-      {guild !== DEMO ? <OperatorChatWidget guild={guild} guildLabel={gameLabel} role={role} roleHint={one(query.role) || ""} /> : null}
     </div>
   );
 }

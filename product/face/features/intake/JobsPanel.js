@@ -58,6 +58,28 @@ function ItemAction({ action, guild, role }) {
   );
 }
 
+// One list of items in a group; the group name says what is true (info = applied by the service, done = finished review).
+function ItemGroup({ id, group, title, note, items, guild, role }) {
+  return (
+    <section id={id} aria-label={title} data-group={group}>
+      <h3 className="jobs-sub">{title}</h3>
+      <p className="sub">{note}</p>
+      <ul className="jobs-issues">
+        {items.map((item) => (
+          <li key={item.key} data-kind={item.kind} data-open="0" data-group={group}>
+            <p>{item.meaning}</p>
+            <p className="sub">
+              {item.stateText}
+              {item.where ? ` · ${item.where}` : ""}
+            </p>
+            <ItemAction action={item.action} guild={guild} role={role} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function JobsPanel({ guild, role, job, list = null, missing = false, rerunEnabled }) {
   if (!job) {
     return (
@@ -70,8 +92,9 @@ export function JobsPanel({ guild, role, job, list = null, missing = false, reru
   }
   const unfinished = job.status === "queued" || job.status === "running";
   const items = jobItems(job, { guild, role, rerunEnabled });
-  const open = items.filter((item) => item.open);
-  const done = items.filter((item) => !item.open);
+  const open = items.filter((item) => item.group === "todo");
+  const info = items.filter((item) => item.group === "info");
+  const done = items.filter((item) => item.group === "done");
   const rerunShown = items.some((item) => item.action?.type === "rerun");
   const decisions = decisionsLine(job.decisions);
   return (
@@ -123,22 +146,27 @@ export function JobsPanel({ guild, role, job, list = null, missing = false, reru
       ) : (
         <p className="sub" id="jobs-open-none">처리할 것이 없어요.</p>
       )}
+      {!unfinished && info.length ? (
+        <ItemGroup
+          id="jobs-info"
+          group="info"
+          title={`알아 둘 것 ${info.length}개`}
+          note="서비스가 이미 적용했어요. 꼭 할 일은 아니고, 알아 두면 돼요."
+          items={info}
+          guild={guild}
+          role={role}
+        />
+      ) : null}
       {!unfinished && done.length ? (
-        <section id="jobs-done" aria-label="확인만 할 것">
-          <h3 className="jobs-sub">{`확인만 할 것 ${done.length}개`}</h3>
-          <ul className="jobs-issues">
-            {done.map((item) => (
-              <li key={item.key} data-kind={item.kind} data-open="0">
-                <p>{item.meaning}</p>
-                <p className="sub">
-                  {item.stateText}
-                  {item.where ? ` · ${item.where}` : ""}
-                </p>
-                <ItemAction action={item.action} guild={guild} role={role} />
-              </li>
-            ))}
-          </ul>
-        </section>
+        <ItemGroup
+          id="jobs-done"
+          group="done"
+          title={`끝난 것 ${done.length}개`}
+          note="사람이 볼 차례였던 것이고, 확정에 넣으며 끝났어요."
+          items={done}
+          guild={guild}
+          role={role}
+        />
       ) : null}
       {unfinished ? null : (
         <details className="ui-fold jobs-detail">
