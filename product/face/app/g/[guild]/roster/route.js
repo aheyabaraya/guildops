@@ -17,6 +17,8 @@ const NOTICE_BY_CODE = {
   settlement_not_draft: "roster-locked",
   candidate_already_member: "candidate-member",
   calc_unresolved: "roster-calc-unresolved",
+  reward_awaits_roster: "roster-awaits-people",
+  missing_power: "roster-missing-power",
 };
 
 function codeOf(err) {
@@ -84,7 +86,10 @@ export async function POST(request, context) {
         characterIds: participants,
       });
       await invalidateGuild(guild);
-      return back(result?.droppedCustom ? "roster-updated-custom" : "roster-updated");
+      // Say what happened to the draft: made from the waiting reward, recalculated, dropped, or none at all.
+      if (result?.fromTerms) return back("roster-drafted");
+      if (result?.droppedCustom) return back("roster-updated-custom");
+      return back(Number(result?.recalculated) > 0 ? "roster-updated" : "roster-updated-nodraft");
     }
     if (action === "confirm") {
       if (!fields.event_id) return badRequestResponse("행사를 골라 주세요.");
@@ -107,9 +112,11 @@ export async function POST(request, context) {
     }
     if (!fields.candidate_id) return badRequestResponse("후보를 골라 주세요.");
     const approve = action === "approve_candidate";
-    await store.decideCandidate({ guildId: guild, actorId, candidateId: fields.candidate_id, approve });
+    const decided = await store.decideCandidate({ guildId: guild, actorId, candidateId: fields.candidate_id, approve });
     await invalidateGuild(guild);
-    return back(approve ? "candidate-approved" : "candidate-rejected");
+    if (!approve) return back("candidate-rejected");
+    // The guild roster always gains the member; a record's attendance only when the candidate came from that record.
+    return back(decided?.addedToEvent ? "candidate-approved-event" : "candidate-approved");
   } catch (err) {
     const code = codeOf(err);
     if (NOTICE_BY_CODE[code]) return back(NOTICE_BY_CODE[code]);

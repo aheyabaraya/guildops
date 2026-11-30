@@ -4,6 +4,7 @@
 
 ## 있는 것
 
+- 2026-11-30 F2 반영 대기 수정(브랜치 `claude/fix-approval-queue-798dd2`, 병합 전): 참석자 없이 적은 보상(엔빵·전투력)의 조건을 행사에 남기고 첫 명단 저장 때 초안으로 만든다(SQL 040, 원격 미적용). 초안 없는 확정 거절, `계산됨`·`승인 대기`·명단 안내 문구를 실제 상태대로, 반영 대기에 행사 이름. 로컬 Postgres와 fixture로 초안 → 확정 → 다른 승인자 → 원장 → 구성원 몫까지 확인.
 - 2026-11-30 플랜 22 대화창 → ax-agent 작업 서버(D92, 브랜치 `claude/peaceful-feynman-ff05fc`, 병합 전): 작업 서버 `POST /chat/turn`(맥락만, 도구 없음, Haiku, 로컬 `claude -p`·배포 API·키 없으면 꺼짐 문장), 규범 팩 `operator-chat-norms-v1`, 입력·출력 경계, 길드별 턴·토큰 한도, `model_usage_logs`(`operator_chat`, 팩 해시), SQL 039(원격 미적용), 면은 전달만 하고 첨부는 업로드 대기열로(`POST /jobs` 제거), 가린 글로만 저장, 인젝션 합성 세트(가짜 모델 CI, 실제 `claude -p` 16턴 유출 0·상태 변화 0).
 - 2026-11-30 초대 참가 수정: `Origin: null`(no-referrer 화면) + `Sec-Fetch-Site: same-origin` 허용, Postgres 초대 교환의 행 읽기 수정.
 - 2026-11-30 `guildops-remote-run`: 웹을 빌드 뒤 start로 띄운다(`next dev`의 500 회피).

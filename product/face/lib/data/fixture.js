@@ -21,6 +21,7 @@ import { SYNTH_PHOTO_BASE64 } from "./synthetic-photo.js";
 const SYNTH_PHOTO_ID = "00000000-0000-4000-8000-0000000000a1";
 import { ratioFixtureMethods } from "./ratio-fixture.js";
 import { contentKindError, isRosterOnly, parseContentKind } from "../content-kind.js";
+import { rewardWithoutRoster } from "../reward-terms.js";
 
 export const DEMO = "g-demo";
 export const ADMIN_USER = "u-admin";
@@ -373,8 +374,22 @@ export function createFixtureStore() {
         });
         recordedLoot.push(recorded);
       }
-      if (!ids.length) return { ok: true, eventId, loot: recordedLoot };
-      if (!(groupId && !rosterOnly) && isRosterOnly({ rosterOnly, loot, saleMinor })) {
+      const onlyRoster = !(groupId && !rosterOnly) && isRosterOnly({ rosterOnly, loot, saleMinor });
+      if (!ids.length) {
+        // 040: no one checked. A roster-only record says so; a reward's terms wait on the event (equal/power) and
+        // the first roster save makes the draft; custom/sheet formula make nothing (lib/reward-terms.js).
+        const pending = rewardWithoutRoster({
+          participants: ids,
+          onlyRoster,
+          splitMethod: splitMethod || state.policies[guildId]?.splitMethod,
+          saleMinor,
+        });
+        const event = state.attendance.find((row) => row.id === eventId);
+        if (pending.terms) event.rewardTerms = pending.terms;
+        bump();
+        return { ok: true, eventId, loot: recordedLoot, rosterOnly: onlyRoster, ...pending.result };
+      }
+      if (onlyRoster) {
         bump();
         return { ok: true, eventId, loot: recordedLoot, rosterOnly: true };
       }
@@ -555,6 +570,22 @@ export function createFixtureStore() {
       event.participants = ids;
       state.runs = state.runs.filter((row) => !(row.eventId === eventId && row.status === "draft"));
       let droppedCustom = false;
+      // 040: a reward written before its roster (terms, no run yet) becomes its first draft now.
+      const fromTerms = !runs.length && event.rewardTerms ? event.rewardTerms : null;
+      if (fromTerms) {
+        state.runs.push(
+          draftRun(state, {
+            guildId,
+            eventId,
+            boss: event.boss,
+            kind: event.contentKind,
+            method: fromTerms.method,
+            budget: BigInt(fromTerms.budget_minor || 0),
+            ids,
+            actorId,
+          }),
+        );
+      }
       for (const old of runs) {
         if (old.method === "custom") {
           droppedCustom = true;
@@ -591,11 +622,19 @@ export function createFixtureStore() {
         );
       }
       bump();
-      return { ok: true, recalculated: runs.length - (droppedCustom ? 1 : 0), droppedCustom, recalcCalc: Boolean(calc) };
+      return {
+        ok: true,
+        recalculated: runs.length - (droppedCustom ? 1 : 0) + (fromTerms ? 1 : 0),
+        droppedCustom,
+        recalcCalc: Boolean(calc),
+        fromTerms: Boolean(fromTerms),
+      };
     },
     async confirmRoster({ guildId, actorId, eventId }) {
       const event = state.attendance.find((row) => row.id === eventId && row.guildId === guildId);
       if (!event || event.rosterStatus !== "draft") throw fixtureError("roster_not_draft");
+      // 040: a reward still waiting for its roster (terms, no draft) cannot be locked empty.
+      if (event.rewardTerms && !state.runs.some((row) => row.eventId === eventId)) throw fixtureError("reward_awaits_roster");
       event.rosterStatus = "confirmed";
       event.rosterConfirmedBy = actorId;
       event.rosterConfirmedAt = new Date().toISOString();

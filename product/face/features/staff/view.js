@@ -29,8 +29,14 @@ function raidProfile(game) {
   return loadGameProfile(slug);
 }
 
+// A draft is "계산됨" only when it has at least one person's share. No preview, or a preview with no share line,
+// is not a calculation (QA 2026-11-30: a 0-person reward was labelled 계산됨).
+export function hasDraftShares(preview) {
+  return Boolean(preview?.lines?.some((line) => line.kind === "credit"));
+}
+
 function SplitPreviewBlock({ preview, roster }) {
-  if (!preview) return null;
+  if (!hasDraftShares(preview)) return null;
   const nameOf = (id) => (roster || []).find((row) => String(row.id) === String(id))?.name || "";
   return (
     <EvidencePanel title="계산 결과" source="계산됨 · 승인 전">
@@ -59,6 +65,7 @@ export async function RaidArea({ guild, role, people, extras }) {
   const period = extras?.period || "7d";
   const rows = people || extras?.roster || [];
   const isResult = extras?.notice === "draft-preview";
+  const calculated = hasDraftShares(preview);
   const profile = raidProfile(extras?.game);
   const readDisabled = screenshotBackend() === "off";
   return (
@@ -68,9 +75,15 @@ export async function RaidArea({ guild, role, people, extras }) {
         <>
           <StepIndicator steps={RAID_STEPS} current={3} />
           <SplitPreviewBlock preview={preview} roster={extras?.roster} />
-          <p id="draft-note" className="draft-note">
-            계산됨 · 승인 전. 은행에 넣지 않아요.
-          </p>
+          {calculated ? (
+            <p id="draft-note" className="draft-note">
+              계산됨 · 승인 전. 은행에 넣지 않아요.
+            </p>
+          ) : (
+            <p id="draft-note" className="draft-note" data-state="no-draft">
+              분배 초안이 없어요. 은행에 넣지 않아요.
+            </p>
+          )}
           {Number(extras?.auctionFailed) > 0 ? (
             <p id="auction-open-failed">{`경매를 열지 못한 아이템 ${Number(extras.auctionFailed)}개`}</p>
           ) : null}
@@ -144,7 +157,7 @@ export async function RaidArea({ guild, role, people, extras }) {
             </div>
           </form>
           {isResult ? null : <SplitPreviewBlock preview={preview} />}
-          {isResult ? null : (
+          {isResult || !calculated ? null : (
             <p id="draft-note" className="draft-note">
               계산됨 · 승인 전. 은행에 넣지 않아요.
             </p>
@@ -191,7 +204,7 @@ function runIdOf(run) {
 }
 
 function bossOf(run) {
-  return run?.boss || run?.event || "침공";
+  return run?.boss || run?.event || "이름 없는 기록";
 }
 
 function methodOf(run) {
@@ -253,7 +266,8 @@ function ApproveEvidence({ run }) {
 export function ApproveArea({ guild, extras }) {
   const pending = extras?.pendingRuns || [];
   // Select the newest run whose roster is confirmed; unconfirmed rosters cannot be approved.
-  const approvable = pending.filter((run) => run.rosterStatus !== "draft");
+  // The author's own draft is never offered (SQL approve_settlement refuses it too: approver_must_differ).
+  const approvable = pending.filter((run) => run.rosterStatus !== "draft" && !createdByMeOf(run));
   const current = approvable[approvable.length - 1] || pending[pending.length - 1];
   return (
     <section id="approve-desk" className="card approve-desk">
@@ -282,6 +296,10 @@ export function ApproveArea({ guild, extras }) {
                     <span className="dim" id="approve-roster-draft">
                       명단 확정 전이라 승인할 수 없어요
                     </span>
+                  ) : selected && createdByMeOf(run) ? (
+                    <span className="dim" id="approve-own-draft">
+                      내가 만든 초안이라 승인할 수 없어요
+                    </span>
                   ) : selected ? (
                     <form method="post" action={`/g/${guild}/approve`} className="approve-apply-form">
                       <input type="hidden" name="role" value="approver" />
@@ -290,7 +308,7 @@ export function ApproveArea({ guild, extras }) {
                       <PrimaryButton type="submit">은행에 반영해요</PrimaryButton>
                     </form>
                   ) : null}
-                  {selected && run.rosterStatus !== "draft" ? (
+                  {selected && run.rosterStatus !== "draft" && !createdByMeOf(run) ? (
                     <form method="post" action={`/g/${guild}/reject`} data-refusal-form id="reject-draft-form" className="reject-form">
                       <input type="hidden" name="role" value="approver" />
                       <input type="hidden" name="actor" value={ACTOR.approver} />

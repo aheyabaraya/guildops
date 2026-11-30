@@ -6,6 +6,16 @@ export function stateLabel(state) {
   return "계산됨";
 }
 
+// 내 현황 참여 줄: face_read raids.state is about the reward's settlement, not the roster.
+// posted = in the ledger; calculated = a draft (or approved run) exists and waits for a different approver;
+// pending = no settlement run for that record (roster only, or a reward still waiting for its roster).
+// Before (QA 2026-11-30) "pending" read "승인 대기" though nothing was waiting for an approver.
+export function raidStateLabel(state) {
+  if (state === "posted") return { status: "반영됨", text: "반영됨" };
+  if (state === "calculated") return { status: "승인 대기", text: "계산됨 · 승인 대기" };
+  return { status: "분배 전", text: "분배 전" };
+}
+
 export function figureMinor(value) {
   if (value === null || value === undefined) return "—";
   return String(value);

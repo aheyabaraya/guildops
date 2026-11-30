@@ -34,6 +34,20 @@ export async function POST(request, context) {
     // The sheet calc could not take the record: no draft was made, and the attendance stays.
     return redirectFace(request, guild, { role: access.role, area: "raid", period: fields.period, notice: "calc-unresolved" });
   }
+  // 040: no one checked. Equal/power rewards wait for the roster (the first roster save makes the draft);
+  // custom and sheet formula need the people first, so nothing was drafted. Neither is "계산됨".
+  if (recorded?.awaitsRoster) {
+    return redirectFace(request, guild, {
+      role: access.role,
+      area: "guild",
+      tab: "raids",
+      period: fields.period,
+      notice: "reward-awaits-roster",
+    });
+  }
+  if (recorded?.noDraft) {
+    return redirectFace(request, guild, { role: access.role, area: "raid", period: fields.period, notice: "reward-needs-roster" });
+  }
   if (recorded?.rosterOnly) {
     return redirectFace(request, guild, {
       role: access.role,

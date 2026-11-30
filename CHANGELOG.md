@@ -1,5 +1,12 @@
 # GuildOps changelog
 
+## 2026-11-30 — 참석자 없이 적은 보상이 승인자에게 가지 않던 문제 (F2, 브랜치 claude/fix-approval-queue-798dd2, Haiku 시험에서 발견)
+
+- 원인(버그): `사진 없이 직접 적기`로 참석자를 고르지 않고 보상(내판가·분배 방식)을 적으면 `recordAttendance`가 행사만 만들고 초안을 만들지 않았고 내판가도 버렸다. 나중에 `명단 기록`에서 명단을 저장하면 `set_roster`는 "있던 초안"만 다시 만들었으므로 만들 초안이 없었고, 확정해도 `face_read`의 `staff.pending_runs`(초안·승인된 실행만)에 아무것도 없어 세 승인자 모두 `반영 대기`가 비어 있었다. 화면은 그 사이에 초안이 없는데도 "계산됨 · 승인 전"을 보였다.
+- SQL `040_reward_waits_roster.sql`(원격 미적용): `events.reward_terms`(엔빵·전투력, 내판가, 검사 제약). `set_roster`는 실행이 하나도 없는 행사의 조건을 첫 명단 저장 때 초안으로 돌려주고(`from_terms`), `confirm_roster`는 조건이 있는데 초안이 없는 행사를 거절한다(`reward_awaits_roster`). 비율·시트 공식은 사람이 먼저 있어야 해서 기다리지 않고 "초안을 만들지 않았어요"라고 말한다(`lib/reward-terms.js`, 두 스토어 같은 규칙).
+- 화면 문구: 참석자 없는 보상은 `계산됨` 대신 "참석자가 없어 아직 계산하지 않았어요…", 명단 저장은 초안을 만들었는지·다시 계산했는지·없는지를 따로 말한다. 길드 명단에만 들어간 신규 인원은 "기록의 참석 명단은 그대로예요". 내 현황 참여 줄은 실행이 없으면 `분배 전`(전에는 `승인 대기`), 초안이 있으면 `계산됨 · 승인 대기`. `반영 대기`가 행사 이름·날짜·합계를 받는다(전에는 모든 줄이 "침공"). 작성자 자신의 초안에는 반영 버튼 대신 "내가 만든 초안이라 승인할 수 없어요". fixture `face_read`의 `pending_runs`가 SQL처럼 반려된 초안을 빼고 `state`를 R101대로 준다.
+- 시험: 면 `lib/reward-roster-flow.test.mjs` 7개(fixture), `lib/data/reward-roster.live.test.mjs` 3개(로컬 Postgres), `product.service.test_v07_reward_roster_remote` 3개, 면 서버 `test_face_participation` 3개 추가. 고치기 전 코드로는 실패함을 확인했다. 로컬 버리는 Postgres(001–040)에서 SQL 시험 85개 통과.
+
 ## 2026-11-30 — 플랜 22: 총무 대화창의 모델 호출을 ax-agent 작업 서버로 (브랜치 claude/peaceful-feynman-ff05fc)
 
 - min이 플랜 22 질문의 권장 답을 채택(D92): 맥락만(MCP·도구 없음), 대화 맥락은 허용 어휘 가림 유지, `model_usage_logs.feature` = `operator_chat`, 대화 모델 Haiku, 대화는 가린 글로만 로컬 `var/operator-chat/`와 작업 서버 Modal Volume에(Vercel·DB 아님).
