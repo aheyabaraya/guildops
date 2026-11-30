@@ -110,7 +110,7 @@ class PostgresJobStore:
         status = result.get("status") if result.get("status") in {"confirmed", "needs_review", "unchanged", "failed"} else "failed"
         keys = ("status", "reupload", "strict_pass", "verify_pass", "review_source", "confirmed_hash", "definition_hash",
                 "packet_hash", "issue_summary", "cost", "node_log", "failed_node", "fail_code", "policy",
-                "guide", "decisions", "ran_on")  # guide: the compact operator guide (headline, next steps, issue prompts) for the panel
+                "guide", "decisions", "ran_on", "power")  # guide: the compact operator guide (headline, next steps, issue prompts) for the panel
         summary = {key: result.get(key) for key in keys}
         self.db.execute(
             "select guildops_v07.ingest_job_finish(:'job'::uuid, :'status', :'run', :'sha', :'conf', :'summary'::jsonb, :'issues'::jsonb);",
@@ -118,6 +118,21 @@ class PostgresJobStore:
             conf=result.get("confirmed_hash") or "", summary=json.dumps(summary, ensure_ascii=False),
             issues=json.dumps(result.get("issues") or [], ensure_ascii=False),
         )
+
+    def store_power(self, job_id: str, power: dict) -> dict:
+        """`ingest_job_store_power` (046): a confirmed job's combat power column -> one sheet snapshot per matched
+        character of the job's guild, gaps for the rest. Raises DbError(code) on refusal."""
+        try:
+            rows = self.db.rows(
+                "select coalesce(json_agg(guildops_v07.ingest_job_store_power(:'job'::uuid, :'power'::jsonb)), '[]')",
+                job=job_id, power=json.dumps(power, ensure_ascii=False),
+            )
+        except DbError as exc:
+            for code in ("unknown_job", "job_not_confirmed", "actor_not_staff", "already_stored", "bad_power", "bad_row"):
+                if code in exc.message:
+                    raise DbError(code) from exc
+            raise
+        return rows[0] if rows else {}
 
     def rerun(self, job_id: str, actor: str, runner: str | None = None) -> str:
         """Queue a fresh model classification of a job waiting for review, for `runner` (this server). Raises DbError(code) on refusal."""

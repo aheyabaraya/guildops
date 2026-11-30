@@ -26,6 +26,7 @@
 | `043_ratio_in_reward_drafts.sql` | 승인된 참여·전투력 비율이 보상 초안을 나눈다(G3, 규칙은 제안): `create_ratio_draft`(참여 w1%는 똑같이, 전투력 w2%는 마지막 전투력에 비례, 잔여는 길드, 판 번호를 `params`에 기록, 전투력 없으면 초안 없이 `reward_terms` `ratio_weights`), `split_weighted_pools`, `split_template_weights`를 같은 식으로, `settlement_run_basis`(화면의 방식·판 이름, 구성원은 반영된 줄만). 원격 미적용 |
 | `044_job_runner.sql` | 작업은 보낸 서버에서만(G4): `ingest_jobs.runner`, 네 인자 `ingest_enqueue_upload`(면이 깨울 서버 이름), 두 인자 `ingest_claim_job`·`ingest_requeue_stale`과 세 인자 `ingest_job_rerun`은 자기 이름·이름 없는 작업만. 옛 서명은 이름 없는 작업만 다룬다. `ingest_job_read`에 `runner`. 권한은 그대로. 원격 미적용(적용 순서: 044 → 작업 서버 다시 배포 → 면) |
 | `045_write_once.sql` | 되풀이 막기(G2): `write_guards`(RLS, 앱 권한 없음), `open_auction_once`(60초 안 같은 총무·아이템·종류·개수면 열린 그 경매), `request_withdrawal_once`(60초 안 같은 구성원·캐릭터·금액이면 요청 중인 그 요청), `claim_reward_record`·`release_reward_record`(보상 폼 키, 10분). 앞 함수는 바꾸지 않는다. 원격 미적용 |
+| `046_sheet_combat_power.sql` | 전투력은 시트에서(H1): `combat_power_snapshots`에 출처 칸 `job_id`·`sheet_tab`·`sheet_cell`·`sheet_column`(시트 행은 필수), 열린 칸 `combat_power_sheet_gaps`(빈칸·0·숫자 아님·명단에 없는 이름 등, 0으로 저장하지 않음), 작업 서버 `ingest_job_store_power`(확정된 작업, 올린 사람이 그 길드 총무·승인자, 한 번만, 그 길드 캐릭터 이름만), 명단 읽기 `combat_power_roster`. 원격 미적용(적용 순서: 046 → 작업 서버 다시 배포 → 면) |
 
 시드는 실제 길드 기록이 아니다. 이미지·프롬프트·토큰 원문 칸은 없다.
 
@@ -79,6 +80,7 @@ drop schema guildops_v07 cascade;
 - `043_ratio_in_reward_drafts.sql` (042는 다른 갈래에 예약)
 - `044_job_runner.sql`
 - `045_write_once.sql` (042–044는 다른 갈래 몫)
+- `046_sheet_combat_power.sql`
 
 ## 로컬 Postgres로 먼저 확인
 

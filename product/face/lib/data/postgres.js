@@ -577,6 +577,22 @@ export function createPostgresStore() {
         };
       });
     },
+    // 046: each character's current power and where it came from (sheet tab/cell, screenshot), and what the newest
+    // sheet left open. Names the sheet had that match no character come back to staff only.
+    async rosterPower({ guildId, userId }) {
+      if (!userId) return null;
+      try {
+        return await asUser(userId, async (tx) => {
+          const rows = await tx`select guildops_v07.combat_power_roster(${guildId}, ${userId}::uuid) as r`;
+          const raw = rows[0]?.r;
+          return (typeof raw === "string" ? JSON.parse(raw) : raw) || null;
+        });
+      } catch (err) {
+        // A database without 046 yet: the roster shows the power without its source, as before.
+        if (err?.cause?.code === "42883") return null;
+        throw err;
+      }
+    },
     // 043: which method and ratio version made each run (members: posted runs only).
     async runBases({ guildId, userId, runIds }) {
       const ids = (runIds || []).map(String).filter(Boolean);

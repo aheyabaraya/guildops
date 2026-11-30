@@ -39,6 +39,7 @@ class PipelineState(TypedDict, total=False):
     bundle_first: dict  # first-pass bundle counts after the inventory (D87)
     bundles: dict  # final bundle counts after classification
     plan: dict  # D91 service plan summary: rows before/after, proof
+    power: dict  # H1 combat power column: status, source, tab_index, column, header_cell, counts (no names, no values)
     policy: dict  # distribution policy summary: method, ratios, adjustable, unresolved, text_conflicts
     node_log: list  # {node, ok, seconds, model_calls}
     decisions: dict  # proposal (service_binding.json) -> review changes (review.json) -> confirmed binding counts

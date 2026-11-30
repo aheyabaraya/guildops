@@ -1,0 +1,75 @@
+// 046 (H1): where each roster power came from. The guild sheet's equipment-score column (source sheet: tab, cell and
+// header), a screenshot reading, or a manual row; and, when the newest sheet left a character's cell open (blank, 0,
+// text ...), why. Pure: the page joins `combat_power_roster` (SQL 046 / fixture) onto the face_read roster rows.
+
+export const POWER_SOURCE_LABEL = {
+  sheet: "시트",
+  screenshot_read: "사진",
+  manual: "직접 입력",
+};
+
+export const POWER_GAP_TEXT = {
+  blank: "시트 칸이 비어 있어요",
+  zero: "시트 값이 0이에요",
+  not_number: "시트 값이 숫자가 아니에요",
+  not_whole: "시트 값이 정수가 아니에요",
+  negative: "시트 값이 0보다 작아요",
+  duplicate_row: "시트에 두 번 적혀 있어요",
+  unknown_character: "명단에 없는 이름이에요",
+  ambiguous_character: "같은 이름의 캐릭터가 여럿이에요",
+};
+
+function short(text, max = 60) {
+  const value = typeof text === "string" ? text.trim() : "";
+  return value.length > max ? `${value.slice(0, max)}…` : value;
+}
+
+export function sheetRef(tab, cell, column) {
+  const where = [short(tab), short(cell, 12)].filter(Boolean).join("!");
+  const head = short(column);
+  if (!where) return "";
+  return head ? `${where} (${head})` : where;
+}
+
+// "시트 · 길드원!C2 (장비 점수)", "사진", "" when the power has no recorded source.
+export function powerSourceText(source, ref) {
+  const label = POWER_SOURCE_LABEL[source] || "";
+  if (!label) return "";
+  return source === "sheet" && ref ? `${label} · ${ref}` : label;
+}
+
+export function powerGapText(gap) {
+  if (!gap || !POWER_GAP_TEXT[gap.reason]) return "";
+  const ref = sheetRef(gap.sheet_tab, gap.sheet_cell, "");
+  return ref ? `${POWER_GAP_TEXT[gap.reason]} · ${ref}` : POWER_GAP_TEXT[gap.reason];
+}
+
+// face_read roster rows + combat_power_roster -> the same rows with power_source / power_gap strings.
+export function withRosterPower(rows, power) {
+  const byId = new Map();
+  for (const row of power?.characters || []) {
+    if (row?.character_id) byId.set(String(row.character_id), row);
+  }
+  return (Array.isArray(rows) ? rows : []).map((row) => {
+    const info = byId.get(String(row?.character_id || ""));
+    if (!info) return row;
+    const source = powerSourceText(info.source, sheetRef(info.sheet_tab, info.sheet_cell, info.sheet_column));
+    const gap = powerGapText(info.gap);
+    return {
+      ...row,
+      ...(source ? { power_source: source } : {}),
+      ...(gap ? { power_gap: gap } : {}),
+    };
+  });
+}
+
+// Names the newest sheet had that match no character of this guild (staff only; SQL returns [] to members).
+export function unmatchedPowerRows(power) {
+  return (power?.unmatched || [])
+    .filter((row) => row && typeof row.sheet_name === "string" && row.sheet_name.trim())
+    .slice(0, 50)
+    .map((row) => ({
+      name: short(row.sheet_name),
+      text: powerGapText({ reason: row.reason, sheet_tab: row.sheet_tab, sheet_cell: row.sheet_cell }),
+    }));
+}

@@ -61,6 +61,7 @@ APPLY_FILES = (
     V07_DIR / "043_ratio_in_reward_drafts.sql",
     V07_DIR / "044_job_runner.sql",
     V07_DIR / "045_write_once.sql",
+    V07_DIR / "046_sheet_combat_power.sql",
 )
 
 

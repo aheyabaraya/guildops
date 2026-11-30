@@ -12,6 +12,7 @@ import { enterFaceTiming } from "../../../lib/data/timing";
 import { one } from "../../../lib/fixture";
 import { applySheetDefault } from "../../../lib/ratio/work-server";
 import { runIdsOf, withRunBasis } from "../../../lib/ratio/reward.js";
+import { unmatchedPowerRows, withRosterPower } from "../../../lib/roster-power.js";
 import { loadFrame } from "../../../lib/frame";
 import { loadBoundBlocks } from "../../../lib/binding/live";
 import { cleanBlock } from "../../../lib/binding/blocks.js";
@@ -84,6 +85,16 @@ export default async function GuildPage({ params, searchParams }) {
     if (ids.length) {
       const bases = await store.runBases({ guildId: guild, userId: viewer.userId, runIds: ids });
       shownPayload = { ...payload, data: { ...payload.data, rows: withRunBasis(payload.data.rows, bases) } };
+    }
+  }
+  // 046: 명단 says where each power came from (시트 tab!cell, 사진) and what the newest sheet left open.
+  if (requested.area === "guild" && requested.tab === "roster" && Array.isArray(shownPayload.data?.rows) && viewer?.userId && typeof store.rosterPower === "function") {
+    const power = await store.rosterPower({ guildId: guild, userId: viewer.userId });
+    if (power) {
+      shownPayload = {
+        ...shownPayload,
+        data: { ...shownPayload.data, rows: withRosterPower(shownPayload.data.rows, power), power_unmatched: unmatchedPowerRows(power) },
+      };
     }
   }
   const frame = maybeLoadFrame(guild, query);

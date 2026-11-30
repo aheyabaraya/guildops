@@ -1,5 +1,16 @@
 # GuildOps changelog
 
+## 2026-11-30 — H1: 전투력은 길드 시트의 장비 점수에서 (브랜치 claude/power-from-sheet-a8e954, Haiku 시험 5차 94번)
+
+- 원인: 5차 시험에서 참여·전투력 비율 보상이 "전투력 기록이 없는 참석자" 때문에 막혔고, 전투력은 사진으로만 들어왔다. min: 길드 시트의 장비 점수 열이 곧 전투력이니 시트에서 가져오고, 사진은 다른 입력 경로로 둔다.
+- ax-agent: 새 모듈 `ax-agent/pipeline/power_column.py`와 규칙 `ax-agent/power_column_rules.json`(머리글 낱말, 게임 이름 없음). 머리글 줄에 이름 머리글(닉네임·캐릭터…)과 전투력 머리글(장비 점수·장비점수·전투력·CP…)이 같이 있는 열을 찾고, 수식 사본(조회로 명단을 끌어온 열)보다 사람이 적는 열을, 그래도 여럿이면 명단 탭의 것을 고른다. 규칙이 못 정하면(여럿이거나 모르는 머리글) 모델이 탭 이름과 머리글 줄만 보고 하나를 가리키고(D86, 새 작업 단위 `power_column`, 노드 implement, 출력 `ax-agent/model-output/power_column.schema.json`), 코드가 그 열에 숫자가 있는지 다시 본다. 값은 코드가 칸에서 읽고, 빈칸·0·글·음수·소수는 이유가 붙은 줄로 남는다(0으로 바꾸지 않음). 서비스 계획 `service_plan.json`에 `feature_inputs`(`combat_power`, 탭 순번·열·머리글 칸·개수, 이름·값 없음), 실행 요약과 작업 줄에 `power`(개수만), 이름·값이 든 줄은 로컬 실행 폴더 `combat_power.json`에만.
+- 모델 컨텍스트: 새 작업 단위 팩 `ax-agent/model-context/work_units/power_column.md`, `graph.yaml`의 `work_units`·`work_unit_nodes`에 추가. 기존 네 단위(`feature_split`·`agent_review`·`missing_tab`·`rate_hypothesis`)의 컨텍스트 해시는 그대로라 기존 모델 캐시는 그대로 쓰인다. 새 단위 해시 `54ca6632…`(`ax-agent/jobserver/context_manifest.json` 갱신).
+- 작업 서버: 작업 줄이 `confirmed`가 된 뒤 `store_power`가 그 열의 줄을 SQL 046 `ingest_job_store_power`로 넘긴다(작업 결과는 바꾸지 않음, 거절은 `worker_error` where=power).
+- SQL `046_sheet_combat_power.sql`(원격 미적용): `combat_power_snapshots`에 `job_id`·`sheet_tab`·`sheet_cell`·`sheet_column`(시트 행은 출처 필수, 다른 출처는 시트 참조 금지, `(guild_id, job_id)` 복합 외래키), 열린 칸 표 `combat_power_sheet_gaps`(빈칸·0·숫자 아님·정수 아님·음수·명단에 없는 이름·같은 이름 여럿·두 번 적힘), `ingest_job_store_power`(작업 서버 역할만, 확정된 작업, 올린 사람이 그 길드 총무·승인자, 한 작업 한 번, 이름은 그 작업 길드의 캐릭터에서만), `combat_power_roster`(그 길드 구성원, 명단에 없는 이름은 총무·승인자만). 나중 사진 읽기는 더 새 줄로 이기고 이력은 둘 다 남는다. 043 `create_ratio_draft`는 그대로 마지막 전투력을 읽는다.
+- 면: 길드관리 › 명단의 전투력 칸 아래 출처(「시트 · 길드원!C2 (장비 점수)」, 「사진」)나 열린 이유(「시트 칸이 비어 있어요 · 길드원!C3」), 상세에 「전투력 출처」, 총무·승인자에게는 명단에 없는 이름 목록(`lib/roster-power.js`, 두 스토어 `rosterPower`).
+- 합성 워크북 생성기 `examples/ax-agent/workbooks/zeus_power.py`(길드원·보스참여·분배 탭, `synthetic-zeus-alpha/bravo/charlie/echo`, 장비 점수 1000/3000/6000/2000, `--blank`·`--header`). 바이너리는 커밋하지 않는다.
+- 시험: `ax-agent/pipeline/test_power_column.py`(12), `ax-agent/jobserver/test_power_store.py`(4, 로컬 Postgres), `product/service/test_v07_sheet_power_remote.py`(7, 로컬 Postgres), `product/face/lib/roster-power.test.mjs`(5). 로컬 버리는 Postgres + `serve`(모델 none) + 면에서 업로드 → 확정 → 캐릭터별 전투력 → 60/40 보상 초안 240/320/440(손계산과 같음) → 다른 승인자 반영 → 원장 → 구성원 몫 240을 확인했다.
+
 ## 2026-11-30 — 원격 SQL 042–045 적용, 재배포, Haiku 5차 시험 (감독 세션)
 
 - 원격 `ax-guildops`에 042–045를 파일마다 한 트랜잭션으로 적용했다(표 56·함수 104, RLS 없는 표 0). Modal(모델 꺼짐)과 Vercel 미리보기를 다시 배포했다.

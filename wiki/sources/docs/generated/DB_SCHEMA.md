@@ -4,7 +4,7 @@
 
 대상: Supabase 프로젝트 `ax-guildops`의 스키마 `guildops_v07`. `product/db/v07/*.sql`을 번호 순서로 읽은 **최종 상태**다(뒤 파일의 `alter`·`create or replace`가 앞을 덮는다). 저장소 SQL 기준이며 원격 적용 여부는 `STATUS.md`. 로컬 SQLite(`schema/draft`, `var/calc.sqlite`)와 public 표는 여기 없다. 설명은 `wiki/sources/docs/ARCHITECTURE.md`, `wiki/sources/docs/DB_TENANCY_v0.7.md`.
 
-표 56개 · 함수 100개(앱 역할 실행 67개) · 트리거 8개
+표 57개 · 함수 102개(앱 역할 실행 68개) · 트리거 8개
 
 ## 한눈에
 
@@ -21,7 +21,7 @@ flowchart LR
   d6["<b>시트 넣기·계산</b> · 표 8<br/><small>calc_definitions, calc_formulas, calc_input_log, calc_inputs 외 4</small>"]
   d7["<b>읽기 모델</b> · 표 5<br/><small>rm_character_bank, rm_character_day, rm_character_power, rm_guild_day 외 1</small>"]
   d8["<b>감사·사용량·검토</b> · 표 3<br/><small>audit_events, model_usage_logs, validation_issues</small>"]
-  d9["<b>기타</b> · 표 10<br/><small>auction_exclusions, calc_rules, distribution_policy_versions, ingest_files 외 6</small>"]
+  d9["<b>기타</b> · 표 11<br/><small>auction_exclusions, calc_rules, combat_power_sheet_gaps, distribution_policy_versions 외 7</small>"]
   d0 -->|10| d1
   d0 -->|4| d2
   d0 -->|20| d3
@@ -30,12 +30,12 @@ flowchart LR
   d0 -->|2| d6
   d0 -->|2| d7
   d0 -->|5| d8
-  d0 -->|11| d9
+  d0 -->|12| d9
   d1 -->|2| d2
   d1 -->|6| d3
   d1 -->|2| d4
   d1 -->|3| d7
-  d1 -->|1| d9
+  d1 -->|2| d9
   d2 -->|1| d1
   d2 -->|1| d3
   d2 -->|1| d4
@@ -73,6 +73,9 @@ erDiagram
   guilds ||--o{ characters : "game_id_guild_id"
   guilds ||--o{ characters : "guild_id"
   users ||--o{ characters : "owner_user_id"
+  guilds ||--o{ combat_power_sheet_gaps : "guild_id"
+  characters ||--o{ combat_power_sheet_gaps : "guild_id_character_id"
+  ingest_jobs ||--o{ combat_power_sheet_gaps : "guild_id_job_id"
   users ||--o{ combat_power_snapshots : "confirmed_by"
   guilds ||--o{ combat_power_snapshots : "guild_id"
   characters ||--o{ combat_power_snapshots : "guild_id_character_id"
@@ -311,6 +314,10 @@ RLS · 처음 `001`
 | `measured_at` | timestamptz |  |  |
 | `source` | text |  |  |
 | `confirmed_by` | uuid | users |  |
+| `job_id` | uuid |  | `046` |
+| `sheet_tab` | text |  | `046` |
+| `sheet_cell` | text |  | `046` |
+| `sheet_column` | text |  | `046` |
 
 복합 외래키: (guild_id,character_id) → characters
 
@@ -1012,6 +1019,25 @@ RLS · 처음 `026`
 
 정책: operator_approver_all (all → guildops_app)
 
+### `combat_power_sheet_gaps`
+
+RLS · 처음 `046`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `guild_id` | uuid | guilds |  |
+| `job_id` | uuid |  |  |
+| `character_id` | uuid |  |  |
+| `sheet_name` | text |  |  |
+| `sheet_tab` | text |  |  |
+| `sheet_cell` | text |  |  |
+| `sheet_column` | text |  |  |
+| `reason` | text |  |  |
+| `created_at` | timestamptz |  |  |
+
+복합 외래키: (guild_id,character_id) → characters, (guild_id,job_id) → ingest_jobs
+
 ### `distribution_policy_versions`
 
 RLS · 처음 `029`
@@ -1199,6 +1225,7 @@ RLS · 처음 `045`
 | `cancel_withdrawal` | p_guild text, p_actor uuid, p_id bigint | void | definer | ○ | `025` |
 | `claim_reward_record` | p_guild text, p_actor uuid, p_terms jsonb | boolean | definer | ○ | `045` |
 | `close_auction` | p_auction uuid, p_actor uuid | int | definer | ○ | `042` |
+| `combat_power_roster` | p_guild text, p_actor uuid | jsonb | definer | ○ | `046` |
 | `confirm_item_delivery` | p_guild text, p_actor uuid, p_delivery bigint | void | definer | ○ | `025` |
 | `confirm_roster` | p_guild text, p_actor uuid, p_event uuid | void | definer | ○ | `040` |
 | `confirm_withdrawal` | p_guild text, p_actor uuid, p_id bigint | void | definer | ○ | `025` |
@@ -1224,6 +1251,7 @@ RLS · 처음 `045`
 | `ingest_job_read_for_guild` | p_job uuid, p_guild text | jsonb | definer |  | `039` |
 | `ingest_job_rerun` | p_job uuid, p_requested_by text | uuid | definer |  | `044` |
 | `ingest_job_step` | p_job uuid, p_step text | void | definer |  | `030` |
+| `ingest_job_store_power` | p_job uuid, p_power jsonb | jsonb | definer |  | `046` |
 | `ingest_requeue_stale` | p_minutes integer | integer | definer |  | `044` |
 | `insert_invite` | p_guild_id uuid, p_created_by uuid, p_code_hash bytea, p_role text, p_expires_at timestamptz, p_character_id uuid | void | definer | ○ | `019` |
 | `insert_session` | p_user_id uuid, p_token_hash bytea, p_provider text, p_expires_at timestamptz | table | definer |  | `005` |

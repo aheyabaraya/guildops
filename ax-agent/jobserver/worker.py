@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 import threading
 import time
@@ -10,6 +11,7 @@ from pathlib import Path
 
 from jobserver import joblog
 from pipeline import DEFAULT_MODEL_CACHE, DEFAULT_REVIEW_STORE, DEFAULT_WORK_DIR, ROOT, run_pipeline
+from pipeline import power_column as power_mod
 from pipeline.issues import make_issue, summary as issue_summary
 
 RETRY_MODES = frozenset({"api", "local"})
@@ -168,6 +170,7 @@ def process_next(store, settings: Settings) -> dict | None:
             shutil.rmtree(incoming, ignore_errors=True)  # no workbook copy is left behind
     result["ran_on"] = settings.runner  # the job row says which server ran it (several servers can share one queue)
     store.finish(job_id, result)
+    store_power(store, settings, job, result)
     summary = result.get("issue_summary") or {}
     joblog.log("job_finished", job=str(job_id), runner=settings.runner, status=result.get("status"), fail_code=result.get("fail_code") or None,
                failed_node=result.get("failed_node") or None, model_calls=int((result.get("cost") or {}).get("calls") or 0),
@@ -177,6 +180,24 @@ def process_next(store, settings: Settings) -> dict | None:
     if queues_itself and retry and settings.model in RETRY_MODES and not str(job["actor"]).startswith("retry:") and not job.get("fresh_classify"):
         store.put(guild=job["guild"], game=job["game"], workbook_ref=job["workbook_ref"], actor=f"retry:{job_id}")
     return result
+
+
+def store_power(store, settings: Settings, job: dict, result: dict) -> dict | None:
+    """H1: a confirmed job's combat power column (pipeline/power_column.py) goes to the guild's DB through
+    `ingest_job_store_power` (SQL 046), only after the job row says confirmed. It never changes the job's outcome: a
+    refusal is a `worker_error` line (where=power), and the roster keeps showing those powers as missing."""
+    if result.get("status") != "confirmed" or (result.get("power") or {}).get("status") != "found" or not hasattr(store, "store_power"):
+        return None
+    path = Path(settings.work_dir) / str(job["guild"]) / "runs" / str(result.get("run_id") or "") / power_mod.FILE
+    try:
+        payload = power_mod.store_payload(json.loads(path.read_text(encoding="utf-8")))
+        if payload is None:
+            return None
+        return store.store_power(str(job["id"]), payload)
+    except Exception as exc:  # the job stays confirmed; the missing power stays visible on the roster
+        code = getattr(exc, "message", "") or type(exc).__name__
+        joblog.log("worker_error", job=str(job["id"]), runner=settings.runner, where="power", code=str(code)[:60])
+        return None
 
 
 def drain(store, settings: Settings, lock: threading.Lock, deadline: float, after_job=None) -> list[dict]:
