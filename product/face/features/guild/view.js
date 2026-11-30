@@ -17,6 +17,23 @@ function sourceTabList(tabs) {
   }));
 }
 
+// 046: names in the newest sheet's power column that match no character of this guild. Never stored as a power.
+function UnmatchedPower({ rows }) {
+  return (
+    <div className="roster-power-unmatched" id="roster-power-unmatched">
+      <p className="sub">시트의 전투력 열에 있지만 명단에 없는 이름이에요. 전투력으로 넣지 않았어요.</p>
+      <ul>
+        {rows.map((row, index) => (
+          <li key={`${row.name}-${index}`}>
+            {row.name}
+            {row.text ? ` · ${row.text}` : ""}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function GuildArea({ guild, role, state, data, tab, people, ratio, ratioResults, openEvent }) {
   const sourceTabs = sourceTabList(data.tabs);
   const staff = role === "operator" || role === "approver";
@@ -27,6 +44,7 @@ export function GuildArea({ guild, role, state, data, tab, people, ratio, ratioR
       <div className="card">
         <TabNav guild={guild} state={state} tabs={guildTabsFor(role)} current={tab} />
         {tab === "roster" ? <RosterTable rows={publicRosterRows(data.rows)} sort={state.sort} /> : null}
+        {tab === "roster" && staff && data.power_unmatched?.length ? <UnmatchedPower rows={data.power_unmatched} /> : null}
         {tab === "raids" ? (
           staff ? (
             <StaffRoster guild={guild} role={role} state={state} data={data} people={people} periodLabel={periodLabel} openEvent={openEvent} />

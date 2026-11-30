@@ -31,6 +31,17 @@ function AttendCell({ row }) {
   );
 }
 
+// 046: the power and, under it, where it came from (시트 tab!cell, 사진) or why the newest sheet left it open.
+function PowerCell({ row }) {
+  const note = row.power_gap || row.power_source || "";
+  return (
+    <div className="roster-power">
+      <span>{powerDisplay(row)}</span>
+      {note ? <span className="roster-power-source">{note}</span> : null}
+    </div>
+  );
+}
+
 function RosterDetail({ row }) {
   if (!row) {
     return <p className="sub">줄을 고르면 자세히 봐요.</p>;
@@ -44,6 +55,10 @@ function RosterDetail({ row }) {
       <div>
         <dt>전투력</dt>
         <dd>{powerDisplay(row)}</dd>
+      </div>
+      <div>
+        <dt>전투력 출처</dt>
+        <dd>{[row.power_source, row.power_gap].filter(Boolean).join(" · ") || "기록 없음"}</dd>
       </div>
       <div>
         <dt>기간 참여율</dt>
@@ -122,7 +137,7 @@ export function RosterTable({ rows, sort: initialSort }) {
       key: "power",
       label: "전투력",
       align: "end",
-      render: (row) => powerDisplay(row),
+      render: (row) => <PowerCell row={row} />,
     },
     {
       key: "attend",

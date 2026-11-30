@@ -58,6 +58,7 @@
     "examples/ax-agent/oracle": "구글 시트가 계산한 합성 정답 벡터",
     "examples/ax-agent/ratio_cases": "길드 모양별 비율을 바꿨을 때 결과 칸 정답(합성)",
     "examples/ax-agent/sessions": "과거 세션 산출물 묶음",
+    "examples/ax-agent/workbooks": "합성 워크북 생성기(바이너리는 커밋하지 않음): g-zeus 모양 장비 점수 열 `zeus_power.py`(H1)",
     "examples/db": "DB 단위 예시",
     "examples/db/draft": "로컬 SQLite 초안 스키마와 한 달 시나리오",
     "examples/db/review": "public 표 적용 패킷(과거)",

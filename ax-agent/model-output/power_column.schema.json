@@ -1,0 +1,21 @@
+{
+  "title": "power_column",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["items"],
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "column_header", "reason"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "column_header": {"type": ["string", "null"]},
+          "reason": {"type": "string"}
+        }
+      }
+    }
+  }
+}

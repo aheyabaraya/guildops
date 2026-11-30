@@ -45,8 +45,10 @@ work_units:
   - agent_review
   - missing_tab
   - rate_hypothesis
+  - power_column
 work_unit_nodes:
   feature_split: structure
   agent_review: human_packet
   missing_tab: findings
   rate_hypothesis: implement
+  power_column: implement

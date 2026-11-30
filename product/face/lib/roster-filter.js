@@ -15,6 +15,10 @@ export function publicRosterRows(rows) {
     if (typeof row?.measured_at === "string" && row.measured_at.trim()) {
       out.measured_at = row.measured_at;
     }
+    // 046: where the power came from, and why the newest sheet left it open (strings from lib/roster-power.js)
+    for (const key of ["power_source", "power_gap"]) {
+      if (typeof row?.[key] === "string" && row[key].trim()) out[key] = row[key];
+    }
     return out;
   });
 }
