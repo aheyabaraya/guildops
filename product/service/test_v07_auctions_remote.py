@@ -340,7 +340,10 @@ class V07AuctionsRemoteTest(unittest.TestCase):
             "r.rank as rank, r.cancelled as cancelled, r.cancel_reason as cancel_reason, "
             "(select count(*)::int from guildops_v07.auction_results where auction_id = (select id from ids)) as n, "
             "(select count(*)::int from guildops_v07.audit_events where action = 'auction_result_cancel' "
-            "and guild_id = r.guild_id) as notes "
+            "and guild_id = r.guild_id) as notes, "
+            # 042: who the close left out and why, read as the operator (app role, RLS on).
+            "(select coalesce(json_agg(json_build_object('c', e.character_id::text, 'reason', e.reason) order by e.id), '[]'::json) "
+            "from guildops_v07.auction_exclusions e where e.auction_id = (select id from ids)) as excluded "
             "from guildops_v07.auction_results r "
             "where r.auction_id = (select id from ids) "
             "order by r.rank;\nrollback;"
@@ -370,6 +373,23 @@ class V07AuctionsRemoteTest(unittest.TestCase):
             among = {_cid(item) for item in static[0]["among"]}
             self.assertIn(str(rows[0].get("c")), among)
             self.assertEqual(str(rows[0].get("decided_by")), "draw")
+        got_excluded = rows[0].get("excluded")
+        if isinstance(got_excluded, str):
+            got_excluded = json.loads(got_excluded)
+        self.assertEqual(
+            sorted((str(row["c"]), row["reason"]) for row in got_excluded or []),
+            sorted((str(row["c"]), row["reason"]) for row in js.get("excluded") or []),
+            vector["name"],
+        )
+        if (vector.get("expect") or {}).get("excluded") is not None:
+            self.assertEqual(
+                sorted((_cid(row["c"]), row["reason"]) for row in vector["expect"]["excluded"]),
+                sorted((str(row["c"]), row["reason"]) for row in got_excluded or []),
+                vector["name"],
+            )
+        valid = [b for b in vector.get("bids") or [] if not b.get("withdrawn") and int(b["max"]) >= int(vector["startMinor"])]
+        if valid:
+            self.assertNotIn("no_bids", [str(row.get("decided_by")) for row in rows], vector["name"])
         if kind == "cancel":
             self.assertTrue(got_flag(rows[0].get("cancelled")))
             self.assertEqual(int(rows[0]["n"]), 1)

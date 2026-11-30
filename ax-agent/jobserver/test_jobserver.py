@@ -493,7 +493,7 @@ class WakeTest(unittest.TestCase):
 
     def test_wake_with_unreachable_store_is_503_and_runs_nothing(self):
         class Down(SqliteJobStore):
-            def requeue_stale(self, minutes):
+            def requeue_stale(self, minutes, runner=None):
                 raise OSError("down")
 
         client = TestClient(create_app(self.settings, Down(self.dir / "down.sqlite")))

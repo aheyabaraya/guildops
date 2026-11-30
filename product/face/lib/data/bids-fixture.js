@@ -32,6 +32,7 @@ function ensure(state) {
   state.links = state.links || [];
   state.issues = state.issues || [];
   state.corrections = state.corrections || [];
+  state.auctionExclusions = state.auctionExclusions || [];
   state.resultSeq = state.resultSeq || 1;
   for (const id of Object.keys(state.policies || {})) {
     if (state.policies[id].bidEligibility == null) {
@@ -235,6 +236,13 @@ function guildLoot(state, guildId) {
   return [...byId.values()];
 }
 
+// Character name for the revealed bids and results; the id only when the fixture has no name.
+function nameOf(state, characterId) {
+  if (!characterId) return "";
+  const row = (state.characters || []).find((item) => item.id === characterId);
+  return row?.name || "";
+}
+
 function packAuction(state, auction, userId) {
   const closed = Boolean(auction.closedAt) || auction.status === "closed";
   // Item photo attached to this auction, while it lives (D70). Members see it too.
@@ -245,6 +253,7 @@ function packAuction(state, auction, userId) {
   const visible = closed ? rows : rows.filter((row) => mine.includes(row.characterId));
   const myBid = rows.find((row) => mine.includes(row.characterId) && !row.withdrawn) || null;
   const results = state.auctionResults.filter((row) => row.auctionId === auction.id);
+  const excluded = closed ? state.auctionExclusions.filter((row) => row.auctionId === auction.id) : [];
   const draw = state.draws.find((row) => row.auctionId === auction.id) || null;
   return {
     id: auction.id,
@@ -267,6 +276,7 @@ function packAuction(state, auction, userId) {
     myBid: myBid ? { min: myBid.min, max: myBid.max, characterId: myBid.characterId } : null,
     bids: visible.map((row) => ({
       characterId: row.characterId,
+      name: nameOf(state, row.characterId),
       min: row.min,
       max: row.max,
       withdrawn: row.withdrawn,
@@ -274,11 +284,17 @@ function packAuction(state, auction, userId) {
     results: results.map((row) => ({
       id: row.id,
       characterId: row.characterId,
+      name: nameOf(state, row.characterId),
       price: row.priceMinor,
       rank: row.rank,
       decidedBy: row.decidedBy,
       cancelled: row.cancelled,
       cancelReason: row.cancelReason || "",
+    })),
+    excluded: excluded.map((row) => ({
+      characterId: row.characterId,
+      name: nameOf(state, row.characterId),
+      reason: row.reason,
     })),
     draw: draw
       ? {
@@ -447,6 +463,9 @@ export function bidsFixtureMethods(state) {
           winnerCharacterId: decision.winners[0]?.c,
           drawnAt: new Date().toISOString(),
         });
+      }
+      for (const row of decision.excluded || []) {
+        state.auctionExclusions.push({ guildId: auction.guildId, auctionId: auction.id, characterId: row.c, reason: row.reason });
       }
       for (const detail of decision.issues || []) {
         state.issues.push({ guildId: auction.guildId, code: "queue_rule", detail, status: "open" });

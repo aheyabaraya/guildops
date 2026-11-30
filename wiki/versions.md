@@ -53,6 +53,7 @@ UI-09 시트 화면의 진행 단계는 기능명세에 기록했다.
 2026-11-30 F1 경매 열기 폼: 화면·Postgres 경매 열기·시험만 바뀌었다. SQL·계약·기계 버전은 그대로다.
 2026-11-30 작은 화면 마무리: 화면·fixture·시험만 바뀌었다. SQL·계약·기계 버전은 그대로다.
 2026-11-30 작업 서버 로그 후속: 작업 줄 `summary`에 `ran_on`, 환경 `GUILDOPS_JOB_RUNNER`(Modal 이미지 `modal`). SQL·계약·기계 버전은 그대로다.
+2026-11-30 G4 작업은 보낸 서버에서만: SQL `044_job_runner.sql`(`ingest_jobs.runner`, 새 서명 네 개, 옛 서명은 이름 없는 작업만). 면 환경 `GUILDOPS_JOB_RUNNER`. 계약 JSON과 기계 버전은 그대로다.
 2026-11-30 접수 작업 패널 F4: 실행 요약에 `guide`·`decisions`, `node_log` 줄에 `model_calls`가 생겼고 작업 줄 `summary`가 그 둘을 싣는다(새 SQL 없음). 인벤토리 스키마는 `unread` 설명만 더했다(값·필드 그대로). 노드 팩·계약 JSON·기계 버전은 그대로다.
 2026-11-28 갈래 A22: 분류 노드 팩 `feature_split.md`가 서비스 쓰임 기준으로 바뀌었다(렌더 해시·`context_manifest.json`·분류 캐시 열쇠 변경). 새 문서 계약 `distribution-policy.v0.1.unapproved.json`을 추가했고 `VERSION`의 `contract_file`(매핑 제안 계약)과 기계 버전은 그대로다. 오류 종류표 22종.
 2026-11-28 갈래 A23: 분류 노드 팩 `feature_split.md`에 한 문장을 더했다(렌더 해시·`context_manifest.json`·분류 캐시 열쇠 변경). SQL `030_ingest_files_and_worker.sql`을 추가했고(적용 목록·스키마 검사 등록) 분배 정책 계약에 `group`·lift 규칙을 더했다. 오류 종류표 23종. `VERSION`과 매핑 계약은 그대로다.
@@ -88,6 +89,8 @@ UI-09 시트 화면의 진행 단계는 기능명세에 기록했다.
 2026-11-30 총무 대화창 떠 있는 창: 화면만 바뀌었다. `VERSION`·계약 JSON·모델 컨텍스트는 그대로다.
 
 2026-11-30 플랜 22 대화창 → 작업 서버(D92): 기계 버전·매핑 계약은 그대로다. 새 기능 팩 `ax-agent/feature-context/features/operator-chat/`은 자기 버전 `operator-chat-norms-v1`(`boundary.json`)과 해시를 갖는다(D65 방식, `VERSION`과 별개). SQL `039_operator_chat.sql`을 더했다(원격 미적용).
+
+2026-11-30 G1 경매 마감 이유: SQL `042_auction_close_reasons.sql`을 더했다(원격 미적용). `auction_results.decided_by`에 `no_payable`, 새 표 `auction_exclusions`. 기계 버전·매핑 계약·`face_read` 계약은 그대로다.
 
 2026-11-30 F3 분배 비율 초안: SQL `041_ratio_draft_any_guild.sql`을 더했다(원격 미적용). 분배 정책 계약(v0.1–v0.3)의 `origin: template` 모양을 그대로 쓰므로 계약 파일·`VERSION`·매핑 계약은 그대로다.
 

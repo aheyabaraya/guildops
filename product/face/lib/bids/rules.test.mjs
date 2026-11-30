@@ -34,6 +34,15 @@ for (const vector of VECTORS) {
       matchWinner(got.winners[i], expected[i]);
     }
 
+    if (vector.expect.excluded) {
+      assert.deepEqual(got.excluded, vector.expect.excluded);
+    }
+    // A closed auction that had valid bids is never reported as "no bids".
+    const valid = (vector.bids || []).filter((b) => !b.withdrawn && Number(b.max) >= Number(vector.startMinor));
+    if (valid.length) {
+      assert.equal(got.winners.some((row) => row.decidedBy === "no_bids"), false, "no_bids with valid bids");
+    }
+
     if (vector.name.startsWith("B12")) {
       const again = decideAuction(vector);
       assert.equal(again.winners[0].c, got.winners[0].c);

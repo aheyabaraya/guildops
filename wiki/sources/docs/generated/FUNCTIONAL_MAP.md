@@ -90,7 +90,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (495개 이름)
+## 테스트 목록 (513개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -112,7 +112,7 @@
 
 </details>
 
-<details><summary><code>product/service/test_face_bids.py</code> · 13</summary>
+<details><summary><code>product/service/test_face_bids.py</code> · 15</summary>
 
 - test_member_sees_bid_form_without_operator_controls
 - test_operator_sees_open_and_close
@@ -120,6 +120,8 @@
 - test_bid_area_wrapper_is_not_a_scroll_box
 - test_non_eligible_bid_is_refused
 - test_ui_bid_sealed_before_close
+- test_ui_closed_auction_says_why_and_drops_open_controls
+- test_ui_closed_auction_skill_item_with_power
 - test_fold375_present_in_shipped_css
 - test_ui_bid_card_has_no_explanatory_text
 - test_ui_raid_confirm_auto_opens_auction_for_graded_items
@@ -345,6 +347,15 @@
 
 </details>
 
+<details><summary><code>product/face/lib/bids/closed-card.test.mjs</code> · 4</summary>
+
+- a close recorded before 042 (no_bids next to a valid bid) never says 입찰이 없어
+- no_bids stays when the only bid was withdrawn
+- reasons attach to their bidder once each, names replace ids
+- every valid bidder without power → the general-auction note
+
+</details>
+
 <details><summary><code>product/face/lib/bids/draw-record.test.mjs</code> · 4</summary>
 
 - an open auction never carries its seed or hash into the screen data, live payload or draw record
@@ -389,6 +400,18 @@
 - rejection needs a reason and leaves the ledger untouched
 - opening balances: proposer cannot approve, one batch per guild
 - member split results and ledger rows each carry a date, never blank
+
+</details>
+
+<details><summary><code>product/face/lib/data/bids-close.test.mjs</code> · 7</summary>
+
+- run 4: skill item, no combat power, balance short → 미거래 for balance, never 입찰이 없어
+- one valid bid with enough balance wins at max(own min, start)
+- tie on max → public draw at the tied max, with the draw record
+- priority kind with combat power: highest power wins at the start price
+- priority kind without any combat power falls to the general auction and says so
+- no bids → 미거래 with 입찰이 없어
+- closed auction: extend and bid are refused, close again changes nothing
 
 </details>
 
@@ -441,6 +464,14 @@
 - an image is only shown when it really is a PNG, JPEG or WebP: SVG, GIF and text are refused
 - an attached item photo shows on the auction for members; the picker lists kept read photos to staff only
 - an expired read photo cannot be attached to an auction
+
+</details>
+
+<details><summary><code>product/face/lib/data/ingest-postgres.test.mjs</code> · 3</summary>
+
+- an upload is queued for the configured runner, as the fourth argument
+- without an explicit runner the environment decides (GUILDOPS_JOB_RUNNER, Vercel default modal)
+- a configured runner that is not a runner name queues nothing (no job any server could take)
 
 </details>
 
@@ -668,12 +699,13 @@
 
 </details>
 
-<details><summary><code>product/face/lib/jobs/db-view.test.mjs</code> · 4</summary>
+<details><summary><code>product/face/lib/jobs/db-view.test.mjs</code> · 5</summary>
 
 - rerun only for needs_review with classification_failed or model_failed
 - failed has no rerun
 - queued and running show the step and are unfinished
 - issue lines keep addresses and the catalog sentence, gates come from the summary
+- the panel names the server a job was sent to and the one that ran it (044, #61)
 
 </details>
 
@@ -685,13 +717,14 @@
 
 </details>
 
-<details><summary><code>product/face/lib/jobs/wake.test.mjs</code> · 5</summary>
+<details><summary><code>product/face/lib/jobs/wake.test.mjs</code> · 6</summary>
 
 - off without url or token, and nothing is called
 - sent on 202, with the token header and POST /jobs/wake
 - failed on 401/500 and on connection error
 - pending on timeout (cold start or a drain in progress)
 - every wake answer says the job stays queued, none says it ran
+- the runner a job is queued for: GUILDOPS_JOB_RUNNER, else modal on Vercel and local elsewhere (044)
 
 </details>
 

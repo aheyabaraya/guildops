@@ -1,5 +1,5 @@
 import { PageHeader } from "../../components/ui/PageHeader";
-import { DECIDED_BY_KO } from "../../lib/bids/rules";
+import { closedSummary } from "../../lib/bids/closed-card";
 import { drawVerification } from "../../lib/bids/draw-record";
 import { listedLoot, ruleBadgeLabel } from "../../lib/bids/auto-open";
 import styles from "../../components/BidArea.module.css";
@@ -47,6 +47,42 @@ function DrawRecord({ auction }) {
           )}
         </details>
       ) : null}
+    </div>
+  );
+}
+
+// The result of a closed auction. Every line comes from closedSummary (tested): names instead of ids, why a
+// bidder was left out (no combat power at a 전투력 우선 item, B11 balance), and the reason nobody won.
+function ClosedResult({ auction }) {
+  const summary = closedSummary(auction);
+  return (
+    <div id={`auction-result-${auction.id}`} data-result={summary.outcome}>
+      <h2>입찰 공개</h2>
+      {summary.bids.length ? (
+        summary.bids.map((bid) => (
+          <div key={bid.key} data-bidder={bid.characterId}>
+            <p className="sub">{bid.line}</p>
+            {bid.reasons.map((reason) => (
+              <p key={reason.code} className="sub" data-excluded={reason.code}>
+                {reason.text}
+              </p>
+            ))}
+          </div>
+        ))
+      ) : (
+        <p className="sub">공개된 입찰이 없어요.</p>
+      )}
+      <h2>낙찰</h2>
+      {summary.results.map((row) => (
+        <p key={row.key} className="sub" data-decided-by={row.decidedBy}>
+          {row.line}
+        </p>
+      ))}
+      {summary.notes.map((note) => (
+        <p key={note} className="sub" data-result-note>
+          {note}
+        </p>
+      ))}
     </div>
   );
 }
@@ -177,7 +213,7 @@ export function BidView({ guild, role, state, auctions, loot, characterId, raidI
                   </div>
                 </div>
                 {!closed ? (
-                  <>
+                  <div className={styles.openOnly}>
                     {mine ? <p className="sub">{`내 입찰 ${mine.min}–${mine.max}`}</p> : null}
                     <form
                       data-refusal-form
@@ -226,24 +262,10 @@ export function BidView({ guild, role, state, auctions, loot, characterId, raidI
                         </button>
                       </form>
                     ) : null}
-                  </>
+                  </div>
                 ) : (
                   <div>
-                    <h2>입찰 공개</h2>
-                    {auction.bids.length ? (
-                      auction.bids.map((bid) => (
-                        <p key={bid.characterId} className="sub">{`${bid.characterId} · ${bid.min}–${bid.max}`}</p>
-                      ))
-                    ) : (
-                      <p className="sub">공개된 입찰이 없어요.</p>
-                    )}
-                    <h2>낙찰</h2>
-                    {auction.results.map((row) => (
-                      <p key={`${row.id}-${row.rank}`} className="sub">
-                        {`${row.characterId || "미거래"} · ${row.price ?? "—"} · ${DECIDED_BY_KO[row.decidedBy] || row.decidedBy}`}
-                        {row.cancelled ? " · 취소됨" : ""}
-                      </p>
-                    ))}
+                    <ClosedResult auction={auction} />
                     <DrawRecord auction={auction} />
                   </div>
                 )}
@@ -268,7 +290,7 @@ export function BidView({ guild, role, state, auctions, loot, characterId, raidI
                   </form>
                 ) : null}
                 {operator && !closed ? (
-                  <details className={styles.fold}>
+                  <details className={`${styles.fold} ${styles.openOnly}`} data-open-controls>
                     <summary>마감·연장</summary>
                     <div className={styles.fold375}>
                       <form data-refusal-form

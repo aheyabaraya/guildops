@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { canRerun } from "./rerun.js";
-import { dbJobView } from "./db-view.js";
+import { dbJobView, runnerLine } from "./db-view.js";
 
 const issue = (kind, extra = {}) => ({
   kind, node: "classify", severity: "block", guild_apply: "pending", retry: false, message: "m", code: "c",
@@ -39,4 +39,19 @@ test("issue lines keep addresses and the catalog sentence, gates come from the s
   assert.deepEqual(view.steps, ["frame", "handoff"]);
   assert.equal(view.job_id, "11111111-2222-4333-8444-555555555555");
   assert.equal(dbJobView(null), null);
+});
+
+test("the panel names the server a job was sent to and the one that ran it (044, #61)", () => {
+  const sent = dbJobView({ ...row("queued"), runner: "local" });
+  assert.deepEqual([sent.runner, sent.ran_on], ["local", null]);
+  assert.equal(runnerLine(sent), "작업 서버: 보낸 곳 local · 돌린 곳 아직 없음");
+  const ran = dbJobView({ ...row("confirmed", [], { ran_on: "local" }), runner: "local" });
+  assert.equal(runnerLine(ran), "작업 서버: 보낸 곳 local · 돌린 곳 local");
+  // an older row: no target (any server could take it), and a summary from before #61 does not say where it ran
+  const legacy = dbJobView(row("confirmed"));
+  assert.deepEqual([legacy.runner, legacy.ran_on], [null, null]);
+  assert.equal(runnerLine(legacy), "작업 서버: 보낸 곳 지정 없음(어느 서버든) · 돌린 곳 기록 없음");
+  // the 2026-11-30 case shows up as a mismatch instead of a silent rules-only confirm
+  assert.equal(runnerLine(dbJobView({ ...row("confirmed", [], { ran_on: "modal" }), runner: "local" })), "작업 서버: 보낸 곳 local · 돌린 곳 modal");
+  assert.equal(dbJobView({ ...row("queued"), runner: "x".repeat(40) }).runner.length, 20);
 });

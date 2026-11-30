@@ -46,6 +46,7 @@ const NOTICE_TEXT = {
   intake_failed: "올리지 못했어요.",
   intake_job_active: "이미 진행 중인 접수 작업이 있어요. 끝난 뒤 다시 올려 주세요.",
   intake_too_many_files: "보관 중인 시트가 많아요. 하루 뒤 다시 올려 주세요.",
+  intake_runner_unset: "작업 서버 설정이 맞지 않아 접수하지 않았어요. 운영자에게 알려 주세요.",
 };
 
 const GROUPS = [

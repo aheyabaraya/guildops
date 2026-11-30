@@ -13,9 +13,10 @@
 #
 # Starts, each in its own process group, with only the variables it needs:
 #   job server  product/bin/ax-pipeline serve --host 127.0.0.1 --port 8790   (GUILDOPS_PIPELINE_MODEL=local,
-#               GUILDOPS_JOB_TOKEN, GUILDOPS_JOB_DB_DSN; never the face's URL)
+#               GUILDOPS_JOB_RUNNER=local, GUILDOPS_JOB_TOKEN, GUILDOPS_JOB_DB_DSN; never the face's URL)
 #   face        product/bin/guildops-face dev on 127.0.0.1:3456   (GUILDOPS_FACE_BACKEND=postgres, GUILDOPS_DATABASE_URL,
-#               GUILDOPS_JOB_URL=http://127.0.0.1:8790, the same GUILDOPS_JOB_TOKEN; never the worker DSN)
+#               GUILDOPS_JOB_URL=http://127.0.0.1:8790, GUILDOPS_JOB_RUNNER=local, the same GUILDOPS_JOB_TOKEN; never the
+#               worker DSN). Runner local on both (044): uploads are queued for this job server; Modal never takes them.
 # Their output goes to var/remote-run/{job,face}.log (mode 600), not the terminal. Prints the two local URLs only.
 # Ctrl-C stops both; if one of them exits, the other is stopped too. Ports: GUILDOPS_REMOTE_JOB_PORT, GUILDOPS_FACE_PORT.
 set -euo pipefail
@@ -103,15 +104,17 @@ if [ "$FACE_MODE" = start ]; then
 fi
 set -m
 (
-  GUILDOPS_JOB_TOKEN=$JOB_TOKEN GUILDOPS_JOB_DB_DSN=$JOB_DSN GUILDOPS_PIPELINE_MODEL=local
-  export GUILDOPS_JOB_TOKEN GUILDOPS_JOB_DB_DSN GUILDOPS_PIPELINE_MODEL
+  # runner local (044): this server claims only jobs the local face queued for it (and old rows with no runner);
+  # the deployed Modal server never takes them
+  GUILDOPS_JOB_TOKEN=$JOB_TOKEN GUILDOPS_JOB_DB_DSN=$JOB_DSN GUILDOPS_PIPELINE_MODEL=local GUILDOPS_JOB_RUNNER=local
+  export GUILDOPS_JOB_TOKEN GUILDOPS_JOB_DB_DSN GUILDOPS_PIPELINE_MODEL GUILDOPS_JOB_RUNNER
   exec "$ROOT/product/bin/ax-pipeline" serve --host 127.0.0.1 --port "$JOB_PORT"
 ) </dev/null >>"$LOGS/job.log" 2>&1 &
 JOB_PID=$!
 (
   GUILDOPS_DATABASE_URL=$DB_URL GUILDOPS_JOB_TOKEN=$JOB_TOKEN GUILDOPS_JOB_URL="http://127.0.0.1:$JOB_PORT"
-  GUILDOPS_FACE_BACKEND=postgres GUILDOPS_FACE_PORT=$FACE_PORT
-  export GUILDOPS_DATABASE_URL GUILDOPS_JOB_TOKEN GUILDOPS_JOB_URL GUILDOPS_FACE_BACKEND GUILDOPS_FACE_PORT
+  GUILDOPS_FACE_BACKEND=postgres GUILDOPS_FACE_PORT=$FACE_PORT GUILDOPS_JOB_RUNNER=local  # uploads are queued for the local server
+  export GUILDOPS_DATABASE_URL GUILDOPS_JOB_TOKEN GUILDOPS_JOB_URL GUILDOPS_FACE_BACKEND GUILDOPS_FACE_PORT GUILDOPS_JOB_RUNNER
   exec "$ROOT/product/bin/guildops-face" "$FACE_MODE"
 ) </dev/null >>"$LOGS/face.log" 2>&1 &
 FACE_PID=$!
@@ -134,7 +137,7 @@ stop_all() {
 trap 'stop_all; echo "stopped both" >&2; exit 0' INT TERM HUP
 trap 'stop_all' EXIT
 
-echo "job server: http://127.0.0.1:$JOB_PORT  (model local = claude -p, database ax-guildops)"
+echo "job server: http://127.0.0.1:$JOB_PORT  (model local = claude -p, runner local, database ax-guildops)"
 echo "face:       http://127.0.0.1:$FACE_PORT"
 echo "logs in $LOGS. Ctrl-C stops both."
 

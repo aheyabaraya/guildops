@@ -62,12 +62,12 @@ def rerun_classify(store, settings: Settings, job_id: str, actor: str) -> str:
         if settings.model not in RETRY_MODES:
             raise RerunRefused("model_off")
         try:
-            return store.rerun(job_id, actor)
+            return store.rerun(job_id, actor, runner=settings.runner)  # the new job is for this server (044)
         except Exception as exc:
             code = getattr(exc, "message", "")
             if code == "unknown_job":
                 raise RerunRefused("unknown_job", 404) from exc
-            if code in {"not_waiting_for_review", "job_active", "file_expired", "bad_actor"}:
+            if code in {"not_waiting_for_review", "job_active", "file_expired", "bad_actor", "bad_runner"}:
                 raise RerunRefused(code) from exc
             raise
     job = store.get(job_id)
@@ -117,7 +117,7 @@ def step_logger(store, job_id: str):
 
 
 def process_next(store, settings: Settings) -> dict | None:
-    job = store.claim()
+    job = store.claim(runner=settings.runner)  # only jobs for this server, or with no runner (044)
     if job is None:
         return None
     job_id = job["id"]
