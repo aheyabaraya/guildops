@@ -36,7 +36,14 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
+def repo_root(here: Path) -> Path:
+    """The repo on deploy (`ax-agent/jobserver/modal_app.py` is two folders down). Inside the container Modal runs this
+    file as `/root/modal_app.py`, where there is no such parent; the mounted repo is `/app` there (MOUNTS below)."""
+    parents = here.resolve().parents
+    return parents[2] if len(parents) > 2 and (parents[2] / "VERSION").exists() else Path("/app")
+
+
+REPO = repo_root(Path(__file__))
 APP_NAME = "guildops-ax-agent"
 SECRET_NAME = "guildops-ax-agent"
 REQUIRED_SECRET_KEYS = ("GUILDOPS_JOB_TOKEN", "GUILDOPS_JOB_DB_DSN", "ANTHROPIC_API_KEY")
@@ -160,16 +167,17 @@ def build(modal, env=None, repo: Path = REPO):
     if cfg["region"]:
         options["region"] = cfg["region"]
 
-    @app.function(**options)
-    @modal.concurrent(max_inputs=cfg["max_inputs"])
-    @modal.asgi_app()
     def serve():
         def commit() -> None:
             volume.commit()
 
         return make_asgi(commit)
 
-    return app, serve
+    # Modal imports only functions it sees as module-level (no "<locals>" in the qualified name). The module assigns
+    # the result to the global `serve` below, in the container the same way as on deploy, so the name is the real one.
+    serve.__qualname__ = "serve"
+    web = app.function(**options)(modal.concurrent(max_inputs=cfg["max_inputs"])(modal.asgi_app()(serve)))
+    return app, web
 
 
 try:  # `modal deploy ax-agent/jobserver/modal_app.py` imports this file with Modal installed; the tests do not

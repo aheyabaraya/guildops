@@ -92,6 +92,15 @@ chmod 600 "$LOGS/job.log" "$LOGS/face.log"
 for NAME in $(compgen -e); do
   case "$NAME" in GUILDOPS_*|ANTHROPIC_*) unset "$NAME" ;; esac
 done
+# The face runs as a production build: `next dev` fails the face_read check with a 500 (known, NEXT.md).
+# GUILDOPS_REMOTE_FACE=dev keeps the dev server for UI work.
+FACE_MODE=start
+[ "${GUILDOPS_REMOTE_FACE:-}" = dev ] && FACE_MODE=dev
+if [ "$FACE_MODE" = start ]; then
+  echo "building the face (about a minute; log: var/remote-run/face.log)"
+  (cd "$ROOT/product/face" && NEXT_TELEMETRY_DISABLED=1 ./node_modules/.bin/next build) </dev/null >>"$LOGS/face.log" 2>&1 \
+    || fail "face build failed: see var/remote-run/face.log"
+fi
 set -m
 (
   GUILDOPS_JOB_TOKEN=$JOB_TOKEN GUILDOPS_JOB_DB_DSN=$JOB_DSN GUILDOPS_PIPELINE_MODEL=local
@@ -103,7 +112,7 @@ JOB_PID=$!
   GUILDOPS_DATABASE_URL=$DB_URL GUILDOPS_JOB_TOKEN=$JOB_TOKEN GUILDOPS_JOB_URL="http://127.0.0.1:$JOB_PORT"
   GUILDOPS_FACE_BACKEND=postgres GUILDOPS_FACE_PORT=$FACE_PORT
   export GUILDOPS_DATABASE_URL GUILDOPS_JOB_TOKEN GUILDOPS_JOB_URL GUILDOPS_FACE_BACKEND GUILDOPS_FACE_PORT
-  exec "$ROOT/product/bin/guildops-face" dev
+  exec "$ROOT/product/bin/guildops-face" "$FACE_MODE"
 ) </dev/null >>"$LOGS/face.log" 2>&1 &
 FACE_PID=$!
 set +m
