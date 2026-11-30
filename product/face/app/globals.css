@@ -1219,22 +1219,34 @@ textarea {
   text-decoration: none;
 }
 
+/* 대화 진입 둘(총무 AI·왜 이 숫자예요?)은 화면 위에 떠 있지 않고 머리 아래 한 줄에 둔다.
+   375px에서도 탭·입력칸을 가리지 않는다(2026-11-30 QA 6차). */
+.helper-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0 0;
+}
+
 .chat-launcher {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  z-index: 40;
-  background: var(--text);
-  color: var(--bg);
-  border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line-strong);
   border-radius: 999px;
-  padding: 9px 16px;
+  padding: 0 16px;
   min-height: var(--touch);
   font: inherit;
+  font-size: 14px;
   font-weight: 600;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  white-space: nowrap;
   cursor: pointer;
 }
+.chat-launcher:hover { background: var(--surface2); }
+.chat-launcher:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 .chat-panel,
 #chat-panel {
@@ -2075,8 +2087,7 @@ textarea {
     min-height: var(--touch);
   }
   .chat-launcher {
-    bottom: calc(var(--touch) + 16px + env(safe-area-inset-bottom, 0px));
-    right: calc(16px + env(safe-area-inset-right, 0px));
+    min-height: var(--touch);
   }
   .chat-panel,
   #chat-panel {
@@ -2231,7 +2242,7 @@ textarea {
     min-height: 44px;
   }
   .chat-launcher {
-    bottom: calc(44px + 16px + env(safe-area-inset-bottom, 0px));
+    min-height: 44px;
   }
   .chat-panel,
   #chat-panel {
