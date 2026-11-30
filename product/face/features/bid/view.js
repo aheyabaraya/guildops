@@ -1,5 +1,6 @@
 import { PageHeader } from "../../components/ui/PageHeader";
 import { DECIDED_BY_KO } from "../../lib/bids/rules";
+import { drawVerification } from "../../lib/bids/draw-record";
 import { listedLoot, ruleBadgeLabel } from "../../lib/bids/auto-open";
 import styles from "../../components/BidArea.module.css";
 import { BidLive } from "./client/BidLive";
@@ -14,6 +15,40 @@ function startOf(row) {
   const raw = row?.saleMinor ?? row?.sale_minor ?? "";
   const n = Number(raw);
   return Number.isFinite(n) && n > 0 ? String(n) : "0";
+}
+
+// Public draw record. Rendered only for closed auctions: drawVerification returns null while open,
+// so neither the seed nor its hash is ever in the HTML before the close.
+function DrawRecord({ auction }) {
+  const record = drawVerification(auction);
+  if (!record || (!record.seed && !record.seedHash)) return null;
+  return (
+    <div className={styles.draw} id="draw-block" data-drawn={record.drawn ? "yes" : "no"}>
+      <p>{record.drawn ? "공개 추첨 기록" : "추첨 기록 · 이 경매는 추첨 없이 정해졌어요"}</p>
+      <p>{`경매 번호 ${record.auctionId}`}</p>
+      {record.seedHash ? <p>{`시드 해시 ${record.seedHash}`}</p> : null}
+      {record.seed ? <p>{`시드 ${record.seed}`}</p> : null}
+      {record.hashOk === true ? <p data-hash-check="ok">시드의 SHA-256이 마감 때 기록한 해시와 같아요.</p> : null}
+      {record.hashOk === false ? <p data-hash-check="bad">시드의 SHA-256이 기록한 해시와 달라요. 총무에게 알려 주세요.</p> : null}
+      {record.drawn ? (
+        <details className={styles.fold} id="draw-recompute">
+          <summary>직접 다시 계산해요</summary>
+          {record.recipe.map((line) => (
+            <p key={line} className={styles.howtoLine}>
+              {line}
+            </p>
+          ))}
+          {record.candidates ? (
+            <p data-draw-index={record.index}>
+              {`이 경매: 후보 ${record.candidates.length}명 · 순번 ${record.index} → ${record.picked.join(", ")}`}
+            </p>
+          ) : (
+            <p className="sub">공개 입찰만으로는 후보를 다시 만들 수 없는 추첨이에요(전투력·클래스 우선 규칙 등). 위 세 줄 방법은 같아요.</p>
+          )}
+        </details>
+      ) : null}
+    </div>
+  );
 }
 
 export function BidView({ guild, role, state, auctions, loot, characterId, raidImages = [] }) {
@@ -209,18 +244,7 @@ export function BidView({ guild, role, state, auctions, loot, characterId, raidI
                         {row.cancelled ? " · 취소됨" : ""}
                       </p>
                     ))}
-                    {auction.draw ? (
-                      <div className={styles.draw} id="draw-block">
-                        <p>공개 추첨 기록</p>
-                        <p>{`시드 해시 ${auction.draw.seedCommit || auction.seedHash}`}</p>
-                        <p>{`시드 ${auction.draw.seedReveal || auction.seed}`}</p>
-                      </div>
-                    ) : auction.seedHash ? (
-                      <div className={styles.draw}>
-                        <p>{`시드 해시 ${auction.seedHash}`}</p>
-                        {auction.seed ? <p>{`시드 ${auction.seed}`}</p> : null}
-                      </div>
-                    ) : null}
+                    <DrawRecord auction={auction} />
                   </div>
                 )}
                 {operator && !auction.photoId && raidImages.length ? (

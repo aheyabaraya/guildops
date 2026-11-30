@@ -181,6 +181,20 @@ def _chunk(html: str, element_id: str) -> str:
     return html[open_idx:]
 
 
+def _home_figures(page: str) -> tuple[int, int]:
+    """(balance, share) as shown in the home bank metric. Both are read from the fixture ledger."""
+    metric = _chunk(page, "home-metric-bank")
+    values = re.findall(r'<div class="v">(\d+)</div>', metric)
+    assert len(values) == 2, metric
+    return int(values[0]), int(values[1])
+
+
+def _metric_value(page: str, element_id: str) -> int:
+    values = re.findall(r'<div class="v">(\d+)</div>', _chunk(page, element_id))
+    assert len(values) == 1, (element_id, values)
+    return int(values[0])
+
+
 def _home_metrics(page: str) -> str:
     return "".join(
         _chunk(page, name)
@@ -439,6 +453,11 @@ class NextFaceTest(unittest.TestCase):
         location = caught.exception.headers["Location"]
         self.assertTrue(location.endswith("/"), location)
 
+    def _personal_balance(self, role: str = "member") -> int:
+        """The balance on the personal bank tab: the same ledger rows the home figure is read from."""
+        page = _visible(self.get(f"/g/g-zeus?role={role}&area=bank&tab=personal"))
+        return _metric_value(page, "my-personal-balance")
+
     def test_member_home_has_status_and_no_forms(self):
         member = _visible(self.get("/g/g-zeus?role=member"))
         self._assert_chrome(member)
@@ -449,8 +468,15 @@ class NextFaceTest(unittest.TestCase):
         self.assertIn("내 은행", chips)
         self.assertIn("기간 내 참여", chips)
         self.assertIn("진행 중 입찰", chips)
+        # balance and share are read from the fixture ledger, so the home balance is the personal bank balance.
+        # (The exact seed values, 300 on 2026-11-20 + 33 on 2026-11-23, are pinned on a fresh store in
+        # product/face/lib/data/face-read.test.mjs; this server's state moves as other tests post runs.)
+        balance, share = _home_figures(member)
+        self.assertEqual(balance, self._personal_balance())
+        self.assertGreaterEqual(balance, 333)
+        self.assertGreaterEqual(share, 333)
         self.assertIn("33", chips)
-        self.assertIn("120", chips)
+        self.assertNotIn("120", chips)
         self.assertIn('id="my-raids"', member)
         self.assertIn('id="my-items"', member)
         self.assertIn('id="my-bank"', member)
@@ -666,9 +692,16 @@ class NextFaceTest(unittest.TestCase):
         self.assertEqual(_chunk(d1, "range").strip(), "2026-11-23")
         self.assertEqual(_chunk(d30, "range").strip(), "2026-10-25 – 2026-11-23")
         self.assertEqual(_chunk(d7, "my-chips").count("33"), _chunk(d1, "my-chips").count("33"))
-        self.assertIn("120", _chunk(d7, "my-chips"))
-        self.assertIn("120", _chunk(d1, "my-chips"))
-        self.assertIn("120", _chunk(d30, "my-chips"))
+        # the balance is a snapshot (same in every period); the share is the ledger credit inside the period:
+        # the seeded 300 is dated 2026-11-20, so the one-day window (11-23) holds less than the week and the month.
+        (b7, s7), (b1, s1), (b30, s30) = _home_figures(d7), _home_figures(d1), _home_figures(d30)
+        self.assertEqual(b1, b7)
+        self.assertEqual(b30, b7)
+        self.assertEqual(b7, self._personal_balance())
+        self.assertGreaterEqual(s1, 33)
+        self.assertLess(s1, s7, "the 300 dated 2026-11-20 is outside the one-day window")
+        self.assertEqual(s7, s30)
+        self.assertGreaterEqual(s7 - s1, 300)
         self.assertNotIn("100", _chunk(d1, "my-chips"))
         self.assertNotIn("100", _chunk(d7, "my-chips"))
         raids7 = _chunk(d7, "my-raids")
@@ -1671,13 +1704,13 @@ class NextFaceTest(unittest.TestCase):
         self.assertIn("이 기간 반영 합", chips)
         self.assertIn("기간 내 참여", chips)
         self.assertIn("진행 중 입찰", chips)
-        self.assertIn("120", chips)
-        self.assertIn("33", chips)
+        balance, share = _home_figures(member)
+        self.assertEqual(balance, self._personal_balance())
+        self.assertGreaterEqual(share, 333)
         self.assertIn("2회", chips)
         self.assertIn("1건", chips)
-        self.assertEqual(chips.count("120"), 1)
+        self.assertNotIn("120", chips)
         metrics = _home_metrics(member)
-        self.assertEqual(metrics.count("33"), 1)
         self.assertNotIn("100", chips)
         self.assertNotIn("100", raids)
         self.assertNotIn("100", bank)
@@ -1704,7 +1737,7 @@ class NextFaceTest(unittest.TestCase):
         self._assert_member_safe(member)
         day = _visible(self.get("/g/g-zeus?role=member&period=1d"))
         day_chips = _chunk(day, "my-chips")
-        self.assertIn("120", day_chips)
+        self.assertGreaterEqual(_home_figures(day)[1], 33)
         self.assertIn("33", day_chips)
         self.assertIn("area=bid", day_chips)
         self.assertIn("period=1d", day_chips)
@@ -1789,7 +1822,8 @@ class NextFaceTest(unittest.TestCase):
         self.assertIn('id="my-bank"', member)
         self.assertIn('id="my-raids"', member)
         self.assertIn('id="my-items"', member)
-        self.assertIn("은행 120", member)
+        self.assertRegex(member, r"은행 \d{3,}")
+        self.assertIn(f"은행 {self._personal_balance()}", member)
         self.assertIn("참여 2회", member)
         self.assertIn("입찰 1건", member)
         self.assertIn('data-home-active="bank"', member)
@@ -1927,6 +1961,7 @@ class NextFaceTest(unittest.TestCase):
         self.assertNotIn("묶을까요", roster)
 
     def test_ui_bank_pending_amount_not_in_member_response(self):
+        posted_by_period: dict[str, int] = {}
         paths = (
             "/g/g-zeus?role=member&area=bank",
             "/g/g-zeus?role=member&area=bank&tab=split",
@@ -1947,11 +1982,15 @@ class NextFaceTest(unittest.TestCase):
             self.assertIn('id="bank-table"', page)
             self.assertIn("반영됨", table)
             self.assertIn("33", table)
-            self.assertIn("33", posted)
-            self.assertIn("120", balance)
+            # guild bank = the sum of the members' ledger balances (seed 300 + 200 + 33, plus what other tests post);
+            # the posted sum follows the period window (seed: 33 on 2026-11-23, 500 on 2026-11-20)
+            guild_balance = _metric_value(page, "bank-guild-balance")
+            self.assertGreaterEqual(guild_balance, 533, path)
+            self.assertGreaterEqual(guild_balance, self._personal_balance(), path)
+            period = "1d" if "period=1d" in path else "30d" if "period=30d" in path else "7d"
+            posted_by_period[period] = _metric_value(page, "bank-posted-range")
             self.assertIn("0", remainder)
-            self.assertNotIn("120", posted)
-            self.assertNotIn("33", balance)
+            self.assertNotIn("120", balance)
             self.assertNotIn("100", area)
             self.assertNotIn("100", table)
             self.assertNotIn("100", totals)
@@ -1973,6 +2012,12 @@ class NextFaceTest(unittest.TestCase):
             self.assertLess(head.find("항목"), head.find("금액"))
             self.assertLess(head.find("금액"), head.find("근거"))
             self._assert_member_safe(page)
+        # the posted sum is the ledger credits dated inside the window: wider windows hold at least as much,
+        # and the 300 + 200 dated 2026-11-20 are in the week and the month but not in the one-day window
+        self.assertLessEqual(posted_by_period["1d"], posted_by_period["7d"])
+        self.assertEqual(posted_by_period["7d"], posted_by_period["30d"])
+        self.assertGreaterEqual(posted_by_period["1d"], 33)
+        self.assertGreaterEqual(posted_by_period["7d"] - posted_by_period["1d"], 500)
         week = _chunk(
             _visible(self.get("/g/g-zeus?role=member&area=bank&tab=split")),
             "bank-table",
