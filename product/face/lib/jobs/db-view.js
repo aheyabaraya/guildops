@@ -85,6 +85,9 @@ export function dbJobView(row) {
     step: row.step || null,
     origin: "job",
     rerun_of: row.rerun_of ? String(row.rerun_of) : null,
+    // 044: the server the face sent the job to (null: an older row any server could take) and the one that ran it (#61)
+    runner: text(row.runner, 20) || null,
+    ran_on: text(summary.ran_on, 20) || null,
     gates: {
       confirmed_ok: status === "confirmed",
       strict_pass: Boolean(summary.strict_pass),
@@ -98,4 +101,13 @@ export function dbJobView(row) {
     guide: guideView(summary.guide),
     decisions: decisionsView(summary.decisions),
   };
+}
+
+// Which job server the job was sent to and which one ran it (044, #61). An older row has no target (any server could take
+// it); a job not finished yet has not run anywhere; a row finished before #61 does not say where it ran.
+export function runnerLine(job) {
+  const target = job?.runner ? job.runner : "지정 없음(어느 서버든)";
+  const unfinished = job?.status === "queued" || job?.status === "running";
+  const ran = job?.ran_on ? job.ran_on : unfinished ? "아직 없음" : "기록 없음";
+  return `작업 서버: 보낸 곳 ${target} · 돌린 곳 ${ran}`;
 }

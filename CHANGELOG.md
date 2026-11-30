@@ -1,7 +1,13 @@
 # GuildOps changelog
 
-## 2026-11-30 — G1: 경매 마감이 "입찰이 없어"라고 하지 않는다, 마감된 카드에 마감·연장 없음 (브랜치 claude/fix-auction-close-2726d3, Haiku 시험 4차 1·4번)
+## 2026-11-30 — G4: 작업은 면이 보낸 작업 서버에서만 (브랜치 claude/queue-per-server-4f204c, SQL 044)
 
+- 원인: 배포된 Modal 작업 서버와 `guildops-remote-run`의 로컬 작업 서버가 같은 `ax-guildops` 대기열을 보고, 먼저 가져간 쪽이 돌렸다. 2026-11-30 로컬 모델 경로 시험에서 올린 합성 작업을 깨어 있던 Modal이 가져가 규칙만으로 확정했고 로컬 서버에는 가지 않았다.
+- SQL `044_job_runner.sql`(원격 미적용): `ingest_jobs.runner`(이름 꼴 검사). 네 인자 `ingest_enqueue_upload`(면이 깨울 서버 이름), 두 인자 `ingest_claim_job`·`ingest_requeue_stale`과 세 인자 `ingest_job_rerun`은 자기 이름과 이름 없는 작업만 다룬다. 옛 서명(038·030)은 그대로 있고 이름 없는 작업만 다룬다(다시 배포하지 않은 면·서버). `ingest_job_read`에 `runner`. 권한은 그대로(`guildops_worker` 실행, `guildops_app` 쌓기). 길드당 진행 중 작업 하나는 서버와 상관없다.
+- 작업 서버: `claim`·`requeue_stale`·`rerun`에 `settings.runner`(깨우기 비우기와 일꾼 폴링 모두). 면: `GUILDOPS_JOB_RUNNER`(없으면 Vercel `modal`, 그 밖 `local`)를 쌓을 때 적고, 이름 꼴이 아니면 쌓지 않는다(503 `intake_runner_unset`). 접수 작업 패널에 "작업 서버: 보낸 곳 · 돌린 곳" 한 줄. `guildops-remote-run`은 면·작업 서버 둘 다 `GUILDOPS_JOB_RUNNER=local`.
+- 시험: `test_v07_job_runner_remote` 11(SQL 함수, 다른 서버의 가져가기·되돌리기·실패 처리, 한 인자 함수, 잘못된 이름, 권한), `test_pgstore.RunnerQueueTest` 7(두 서버 앱의 `POST /jobs/wake`·일꾼 폴링·다시 분류), `test_face_upload_queue` 단언 추가(면 업로드의 `runner`, 패널 줄), 면 `wake.test`·`db-view.test`·새 `ingest-postgres.test`. 줄 거르는 조건을 뺀 044로 바꾸면 SQL 6·엔드포인트 6이 실패한다. 실제 `ax-pipeline serve` 두 개(`local`·`modal`, 일꾼 1초 폴링)로 네 작업이 모두 보낸 서버에서만 돌았고, 로컬을 끈 동안 Modal은 로컬 작업을 가져가지 않았다.
+- 적용 순서(감독 세션): 044 → 작업 서버 다시 배포(Modal) → 면. 044 전에 면을 배포하면 네 인자 함수가 없어 업로드가 `queue_failed`로 거절된다(잘못된 서버로 가지는 않는다). 044 뒤 다시 배포 전의 Modal은 이름 없는 작업만 가져간다.
+## 2026-11-30 — G1: 경매 마감이 "입찰이 없어"라고 하지 않는다, 마감된 카드에 마감·연장 없음 (브랜치 claude/fix-auction-close-2726d3, Haiku 시험 4차 1·4번)
 - 4차(합성 길드 `g-zeus`): 스킬류(전투력 우선) 아이템, 시작가 2000, 구성원 1명이 2100–2500 입찰. 마감 화면이 그 입찰을 공개하면서 "낙찰: 미거래 · — · 입찰이 없어 미거래예요"였다.
 - 원인: 규칙대로 돈 것이고 이유만 틀렸다. `close_auction`(019)은 전투력이 없는 입찰자를 우선 단계에서 빼고(§05.3) 일반 경매로 넘겼고, 단독 입찰가 2100(B3)을 그 사람의 반영된 은행 잔액 33과 비교해 건너뛰었고(B11, 채택된 규칙), 남은 사람이 없자 `decided_by 'no_bids'`를 썼다. JS 거울 `decideAuction`도 같은 자리에서 `no_bids`였다. fixture는 장부에 없는 잔액을 무한대로 봐서(SQL은 0) 시험이 이 경로를 한 번도 지나지 않았다.
 - SQL `042_auction_close_reasons.sql`(원격 미적용): 유효한 입찰이 있었는데 B11로 모두 빠지면 `no_payable`("입찰은 있었지만 은행 잔액이 낙찰가보다 적어 미거래예요"). 새 표 `auction_exclusions`에 마감이 뺀 입찰자와 이유(`no_power` 전투력 없음, `balance_short` 잔액 부족)를 남긴다(마감 함수만 씀, 길드 구성원이 읽음). 규칙 자체(B1–B15, 우선 룰)는 바꾸지 않았다. `close_auction` 본문은 019 그대로에 세 군데 기록만 더했다.

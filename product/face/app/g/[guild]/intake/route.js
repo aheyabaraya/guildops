@@ -49,6 +49,8 @@ const QUEUE_REFUSALS = {
   file_empty: ["intake_file_rejected", 400],
   file_too_large: ["intake_file_rejected", 400],
   not_xlsx: ["intake_file_rejected", 400],
+  runner_unset: ["intake_runner_unset", 503], // GUILDOPS_JOB_RUNNER is set but not a runner name (044): nothing queued
+  bad_runner: ["intake_runner_unset", 503],
 };
 
 function queueError(err) {

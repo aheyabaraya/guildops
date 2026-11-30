@@ -1095,6 +1095,7 @@ RLS · 처음 `027`
 | `created_at` | timestamptz |  |  |
 | `updated_at` | timestamptz |  |  |
 | `attempts` | integer |  | `030` |
+| `runner` | text |  | `044` |
 
 정책: operator_approver_all (all → guildops_app)
 
@@ -1195,16 +1196,16 @@ RLS · 처음 `029`
 | `face_read` | p_token_hash bytea, p_guild text, p_area text, p_tab text, p_period text, p_today date | jsonb | invoker | ○ | `029` |
 | `find_session` | p_token_hash bytea | table | definer | ○ | `019` |
 | `guild_uuid` | p_ref text | uuid | definer | ○ | `015` |
-| `ingest_claim_job` | p_worker text | table | definer |  | `030` |
-| `ingest_enqueue_upload` | p_guild text, p_actor uuid, p_bytes bytea | jsonb | definer |  | `038` |
+| `ingest_claim_job` | p_worker text | table | definer |  | `044` |
+| `ingest_enqueue_upload` | p_guild text, p_actor uuid, p_bytes bytea | jsonb | definer |  | `044` |
 | `ingest_files_expire` | — | integer | definer |  | `030` |
 | `ingest_job_file` | p_job uuid | table | definer |  | `030` |
 | `ingest_job_finish` | p_job uuid, p_status text, p_run_id text, p_workbook_sha256 text, p_confirmed_hash text, p_summary jsonb, p_issues jsonb | void | definer |  | `030` |
-| `ingest_job_read` | p_job uuid | jsonb | definer |  | `030` |
+| `ingest_job_read` | p_job uuid | jsonb | definer |  | `044` |
 | `ingest_job_read_for_guild` | p_job uuid, p_guild text | jsonb | definer |  | `039` |
-| `ingest_job_rerun` | p_job uuid, p_requested_by text | uuid | definer |  | `030` |
+| `ingest_job_rerun` | p_job uuid, p_requested_by text | uuid | definer |  | `044` |
 | `ingest_job_step` | p_job uuid, p_step text | void | definer |  | `030` |
-| `ingest_requeue_stale` | p_minutes integer | integer | definer |  | `030` |
+| `ingest_requeue_stale` | p_minutes integer | integer | definer |  | `044` |
 | `insert_invite` | p_guild_id uuid, p_created_by uuid, p_code_hash bytea, p_role text, p_expires_at timestamptz, p_character_id uuid | void | definer | ○ | `019` |
 | `insert_session` | p_user_id uuid, p_token_hash bytea, p_provider text, p_expires_at timestamptz | table | definer |  | `005` |
 | `intake_commit` | p_intake uuid, p_actor uuid | void | invoker | ○ | `011` |

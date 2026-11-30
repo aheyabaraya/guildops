@@ -348,3 +348,133 @@ class WakeRecoveryTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RunnerQueueTest(unittest.TestCase):
+    """Two job servers on one queue (044, G4). On 2026-11-30 a job uploaded for the local model path was taken by the awake
+    Modal server and confirmed with rules only. A job queued for one runner must run only there: neither the other
+    server's wake drain nor its background worker poll claims it, and only its own runner requeues it when it goes stale.
+    A job with no runner (a row from before 044) stays claimable by any server. Two app instances, one per runner, share
+    the same database store."""
+
+    setUp = PgStoreTest.setUp
+    tearDown = PgStoreTest.tearDown
+    upload = PgStoreTest.upload
+    _book = PgStoreTest._book
+    job = PgStoreTest.job
+
+    def queue_for(self, runner: str | None) -> str:
+        file_id = self.upload()
+        RUN.execute("insert into guildops_v07.ingest_jobs (guild_id, game, workbook_ref, actor, status, runner) "
+                    "values (:'g'::uuid, 'zeus', :'ref', 'operator-1', 'queued', nullif(:'runner', ''));",
+                    g=self.guild_id, ref=f"ingest_files:{file_id}", runner=runner or "")
+        return q("select id from guildops_v07.ingest_jobs where guild_id = :'g'::uuid order by created_at desc, id limit 1", g=self.guild_id)[0]["id"]
+
+    def server(self, runner: str, model: str = "none") -> tuple[Settings, object]:
+        from fastapi.testclient import TestClient
+
+        from jobserver.app import create_app
+
+        settings = Settings(token="tok", work_dir=self.dir / f"work-{runner}", model_cache_dir=self.dir / "c", review_store=self.dir / "r",
+                            model=model, runner=runner, poll_seconds=0.05)
+        return settings, TestClient(create_app(settings, self.store))
+
+    def wake(self, client) -> dict:
+        answer = client.post("/jobs/wake", headers={"X-Job-Token": "tok"})
+        self.assertEqual(answer.status_code, 200, answer.text)
+        return answer.json()
+
+    def poll(self, settings: Settings, seconds: float = 0.6) -> list[dict]:
+        """The background worker of a server polls the queue for a while; returns its job log lines."""
+        import io
+        import time
+
+        from jobserver import joblog
+        from jobserver.worker import Worker
+
+        stream = io.StringIO()
+        joblog.set_stream(stream)
+        worker = Worker(self.store, settings)
+        try:
+            worker.start()
+            time.sleep(seconds)
+        finally:
+            worker.stop()
+            worker.join(timeout=30)
+            joblog.set_stream(None)
+        return [json.loads(line) for line in stream.getvalue().splitlines()]
+
+    def runner_of(self, job_id: str) -> str | None:
+        return q("select runner from guildops_v07.ingest_jobs where id = :'j'::uuid", j=job_id)[0]["runner"]
+
+    def assert_crosses_nowhere(self, target: str, other: str) -> None:
+        job_id = self.queue_for(target)
+        other_settings, other_client = self.server(other)
+        self.assertEqual(self.wake(other_client)["ran"], [])  # the other server's wake drain leaves it
+        self.assertEqual([row for row in self.poll(other_settings) if row.get("event") == "job_claimed"], [])  # and its worker poll
+        self.assertEqual(self.job(job_id)["status"], "queued")
+        _, own = self.server(target)
+        self.assertEqual([row["status"] for row in self.wake(own)["ran"]], ["confirmed"])
+        row = self.job(job_id)
+        self.assertEqual((row["status"], row["summary"]["ran_on"]), ("confirmed", target))
+        got = own.get(f"/jobs/{job_id}", headers={"X-Job-Token": "tok"}).json()
+        self.assertEqual(got["runner"], target)  # GET /jobs/{id} says which server the job was for
+
+    def test_a_job_for_local_is_never_claimed_by_modal(self):
+        self.assert_crosses_nowhere("local", "modal")
+
+    def test_a_job_for_modal_is_never_claimed_by_local(self):
+        self.assert_crosses_nowhere("modal", "local")
+
+    def test_a_stale_job_is_requeued_only_by_its_own_runner(self):
+        job_id = self.queue_for("local")
+        self.assertIsNone(self.store.claim(runner="modal"))
+        self.assertEqual(self.store.claim(runner="local")["id"], job_id)  # the local server took it, then stopped mid-run
+        RUN.execute("update guildops_v07.ingest_jobs set updated_at = now() - interval '11 minutes' where id = :'j'::uuid;", j=job_id)
+        _, modal = self.server("modal")
+        answer = self.wake(modal)
+        self.assertEqual((answer["requeued"], answer["ran"]), (0, []))
+        self.assertEqual(self.job(job_id)["status"], "running")  # Modal neither requeues nor runs another server's job
+        _, local = self.server("local")
+        answer = self.wake(local)
+        self.assertEqual((answer["requeued"], [row["status"] for row in answer["ran"]]), (1, ["confirmed"]))
+        self.assertEqual(self.job(job_id)["summary"]["ran_on"], "local")
+
+    def test_a_stale_job_out_of_tries_is_failed_only_by_its_own_runner(self):
+        job_id = self.queue_for("local")
+        self.store.claim(runner="local")
+        RUN.execute("update guildops_v07.ingest_jobs set updated_at = now() - interval '11 minutes', attempts = 3 where id = :'j'::uuid;", j=job_id)
+        self.assertEqual(self.store.requeue_stale(10, runner="modal"), 0)
+        self.assertEqual(self.job(job_id)["status"], "running")
+        self.store.requeue_stale(10, runner="local")
+        self.assertEqual(self.job(job_id)["status"], "failed")
+
+    def test_a_legacy_job_with_no_runner_is_claimable_by_any_server(self):
+        for runner in ("modal", "local"):
+            job_id = self.queue_for(None)
+            _, client = self.server(runner)
+            self.assertEqual([row["status"] for row in self.wake(client)["ran"]], ["confirmed"])
+            self.assertEqual(self.job(job_id)["summary"]["ran_on"], runner)
+            self.assertIsNone(self.runner_of(job_id))
+        stale = self.queue_for(None)  # a legacy job stopped mid-run is requeued by whichever server wakes next
+        self.store.claim(runner="local")
+        RUN.execute("update guildops_v07.ingest_jobs set updated_at = now() - interval '11 minutes' where id = :'j'::uuid;", j=stale)
+        self.assertEqual(self.store.requeue_stale(10, runner="modal"), 1)
+
+    def test_a_rerun_is_queued_for_the_server_that_takes_the_request(self):
+        job_id = self.queue_for("local")
+        self.store.claim(runner="local")
+        self.store.finish(job_id, {"status": "needs_review", "run_id": "r", "issues": []})
+        _, local = self.server("local", model="api")
+        new = local.post(f"/jobs/{job_id}/rerun-classify", headers={"X-Job-Token": "tok"}, json={"actor": "operator-1"})
+        self.assertEqual(new.status_code, 202, new.text)
+        new_id = new.json()["job_id"]
+        self.assertEqual(self.runner_of(new_id), "local")
+        self.assertIsNone(self.store.claim(runner="modal"))  # the awake Modal server does not take the re-run
+        self.assertEqual(self.store.claim(runner="local")["id"], new_id)
+
+    def test_a_store_without_a_runner_takes_only_jobs_without_one(self):
+        # what a job server not yet redeployed does (the 030 one-argument functions): it never takes a targeted job
+        targeted = self.queue_for("local")
+        self.assertIsNone(self.store.claim())
+        self.assertEqual(self.job(targeted)["status"], "queued")

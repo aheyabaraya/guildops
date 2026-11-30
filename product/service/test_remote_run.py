@@ -149,7 +149,7 @@ import json, os, signal, subprocess, sys, time
 name = os.path.basename(sys.argv[0])
 child = subprocess.Popen(["sleep", "300"])  # a grandchild, like next dev's workers
 keys = ("GUILDOPS_DATABASE_URL", "GUILDOPS_JOB_TOKEN", "GUILDOPS_JOB_DB_DSN", "GUILDOPS_JOB_URL", "GUILDOPS_FACE_BACKEND",
-        "GUILDOPS_FACE_PORT", "GUILDOPS_PIPELINE_MODEL", "ANTHROPIC_API_KEY")
+        "GUILDOPS_FACE_PORT", "GUILDOPS_PIPELINE_MODEL", "GUILDOPS_JOB_RUNNER", "ANTHROPIC_API_KEY")
 rec = {{"args": sys.argv[1:], "pid": os.getpid(), "child": child.pid, "env": {{k: os.environ[k] for k in keys if k in os.environ}},
         "pgid": os.getpgid(0)}}
 with open(os.path.join(os.environ["STUB_REC"], name + ".json"), "w") as fh:
@@ -248,10 +248,12 @@ class RemoteRunTest(unittest.TestCase):
         recs = self.wait_recs()
         job, face = recs["ax-pipeline"], recs["guildops-face"]
         self.assertEqual(job["args"], ["serve", "--host", "127.0.0.1", "--port", str(self.job_port)])
-        self.assertEqual(job["env"], {"GUILDOPS_JOB_TOKEN": TOKEN, "GUILDOPS_JOB_DB_DSN": WORKER_DSN, "GUILDOPS_PIPELINE_MODEL": "local"})
+        # runner local on both sides (044): the face queues for this server, this server claims only those (and old rows)
+        self.assertEqual(job["env"], {"GUILDOPS_JOB_TOKEN": TOKEN, "GUILDOPS_JOB_DB_DSN": WORKER_DSN, "GUILDOPS_PIPELINE_MODEL": "local",
+                                      "GUILDOPS_JOB_RUNNER": "local"})
         self.assertEqual(face["args"], ["start"])  # a production build; next dev fails face_read with a 500
         self.assertEqual(face["env"], {"GUILDOPS_DATABASE_URL": APP_URL, "GUILDOPS_JOB_TOKEN": TOKEN, "GUILDOPS_JOB_URL": f"http://127.0.0.1:{self.job_port}",
-                                       "GUILDOPS_FACE_BACKEND": "postgres", "GUILDOPS_FACE_PORT": str(self.face_port)})
+                                       "GUILDOPS_FACE_BACKEND": "postgres", "GUILDOPS_FACE_PORT": str(self.face_port), "GUILDOPS_JOB_RUNNER": "local"})
         self.assertNotEqual(job["pgid"], face["pgid"])  # each in its own group, so a group signal reaches the grandchildren
         proc.send_signal(signal.SIGINT)
         out, err = proc.communicate(timeout=30)
