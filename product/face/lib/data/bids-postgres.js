@@ -4,7 +4,7 @@ function asHex(value) {
   return Buffer.from(value).toString("hex");
 }
 
-function packRow(row, bids, results, draw, bidCount) {
+export function packRow(row, bids, results, draw, bidCount) {
   const closed = Boolean(row.closed_at);
   return {
     id: String(row.id),
@@ -20,7 +20,8 @@ function packRow(row, bids, results, draw, bidCount) {
     rule: row.rule,
     ruleClasses: row.rule_classes || [],
     bidCount,
-    seedHash: asHex(row.seed_hash),
+    // Seed and its hash stay out of every payload until close (D50-D60 public draw).
+    seedHash: closed ? asHex(row.seed_hash) : "",
     seed: closed ? asHex(row.seed) : null,
     myBid: bids.find((item) => !item.withdrawn) || null,
     bids,

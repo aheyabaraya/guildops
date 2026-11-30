@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import { PrimaryButton, SecondaryButton } from "./ui/Button";
@@ -9,6 +10,7 @@ import { PageHeader } from "./ui/PageHeader";
 import { StepIndicator } from "./ui/StepIndicator";
 import styles from "./IntakeScreen.module.css";
 import { jobStatusLabel } from "../features/intake/JobsPanel";
+import { wakeNotice } from "../lib/jobs/wake-notice.js";
 
 const AREA_LABEL = {
   guild: "길드관리",
@@ -42,6 +44,8 @@ const NOTICE_TEXT = {
   intake_not_found: "이 시트를 찾지 못했어요.",
   intake_not_preview: "이미 넣은 시트예요.",
   intake_failed: "올리지 못했어요.",
+  intake_job_active: "이미 진행 중인 접수 작업이 있어요. 끝난 뒤 다시 올려 주세요.",
+  intake_too_many_files: "보관 중인 시트가 많아요. 하루 뒤 다시 올려 주세요.",
 };
 
 const GROUPS = [
@@ -153,6 +157,7 @@ function TabRow({ tab, busy, onPlace }) {
 }
 
 export function IntakeScreen({ guild, role, job }) {
+  const router = useRouter();
   const [preview, setPreview] = useState(null);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -182,6 +187,13 @@ export function IntakeScreen({ guild, role, job }) {
     const { body } = await send(form);
     if (!body?.ok) {
       setNotice(noticeMessage(body, "올리지 못했어요."));
+      return;
+    }
+    if (body.queued) {
+      // Plan 23: the job server reads the sheet; the job panel shows its status from the database.
+      setPreview(null);
+      setNotice(wakeNotice(body.wake));
+      router.refresh();
       return;
     }
     setNotice("");

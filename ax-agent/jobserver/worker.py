@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import shutil
 import threading
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -22,6 +23,8 @@ class Settings:
     review_store: Path = DEFAULT_REVIEW_STORE
     model: str = "api"
     poll_seconds: float = 2.0
+    wake_drain_seconds: float = 780.0  # a wake request runs queued jobs this long (below Modal's 900 s request timeout)
+    stale_minutes: int = 10  # a running job that has not moved this long is requeued by the next wake
 
 
 def resolve_workbook(ref: str, roots: list[Path]) -> Path:
@@ -138,18 +141,47 @@ def process_next(store, settings: Settings) -> dict | None:
     return result
 
 
+def drain(store, settings: Settings, lock: threading.Lock, deadline: float, after_job=None) -> list[dict]:
+    """Run queued jobs one after another inside the caller (a wake request) until the queue is empty or `deadline`
+    (time.monotonic) passes. No job starts after the deadline; a started job runs to its end. `lock` is shared with the
+    background `Worker`, so one container runs one job at a time: when the worker is mid-job, this waits for it (the open
+    request keeps a scale-to-zero host alive meanwhile) and then goes on. Returns one short line per finished job."""
+    done: list[dict] = []
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0 or not lock.acquire(timeout=remaining):
+            break
+        try:
+            if time.monotonic() >= deadline:
+                break
+            result = process_next(store, settings)
+        finally:
+            lock.release()
+        if result is None:
+            break
+        done.append({"status": result.get("status"), "fail_code": result.get("fail_code") or ""})
+        if after_job is not None:
+            try:
+                after_job()
+            except Exception:
+                pass
+    return done
+
+
 class Worker(threading.Thread):
-    def __init__(self, store, settings: Settings, after_job=None):
+    def __init__(self, store, settings: Settings, after_job=None, lock: threading.Lock | None = None):
         super().__init__(daemon=True, name="ax-job-worker")
         self.store = store
         self.settings = settings
         self.after_job = after_job  # called after each finished job (a hosted work folder persists its files there)
+        self.lock = lock or threading.Lock()  # shared with the wake drain (app.state.job_lock): one job at a time
         self.stop_event = threading.Event()
 
     def run(self) -> None:
         while not self.stop_event.is_set():
             try:
-                result = process_next(self.store, self.settings)
+                with self.lock:
+                    result = process_next(self.store, self.settings)
             except Exception:  # a store that cannot be reached for a moment (a pooler, a network) must not end the worker
                 result = None
             if result is None:

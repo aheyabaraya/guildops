@@ -112,3 +112,62 @@ test("the Postgres reject follows the rules: approver only, a reason, and a draf
     await db.end({ timeout: 1 });
   }
 });
+
+test("the Postgres reject of a calc draft runs the calc undo: the restore goes out, and a failed undo rolls the reject back", { skip: SKIP }, async () => {
+  process.env.GUILDOPS_DATABASE_URL = APP_DSN;
+  const { createPostgresStore, getSql } = await import("./postgres.js");
+  closeShared = () => getSql().end?.({ timeout: 1 });
+  const store = createPostgresStore();
+  const APPROVER = "cccccccc-0001-4000-8000-000000000002";
+  const TOKEN = [{ tab: "분배 계산", cell: "F2", kind: "number", num: 0, txt: null }];
+  const db = postgres(LOCAL, { max: 1 });
+  const realFetch = globalThis.fetch;
+  const saved = { url: process.env.GUILDOPS_JOB_URL, token: process.env.GUILDOPS_JOB_TOKEN };
+  const restores = [];
+  let engineUp = false;
+  try {
+    // an event with two present members and a calc draft (the record and restore token stored as its params), made by the operator
+    const [{ id: eventId }] = await db`insert into guildops_v07.events (guild_id, boss, content_kind, happened_at) values (guildops_v07.guild_uuid('g-zeus'), '합성 반려 되돌리기', 'boss', now()) returning id::text as id`;
+    await db`insert into guildops_v07.participations (guild_id, event_id, character_id, status)
+             select guildops_v07.guild_uuid('g-zeus'), ${eventId}::uuid, c.id, 'present'
+             from (select id from guildops_v07.characters where guild_id = guildops_v07.guild_uuid('g-zeus') order by name limit 2) c`;
+    await db`update guildops_v07.events set roster_status = 'confirmed', roster_confirmed_by = ${OPERATOR}::uuid, roster_confirmed_at = now() where id = ${eventId}::uuid`;
+    const runId = await db.begin(async (tx) => {
+      await tx`set local role guildops_app`;
+      await tx`select set_config('app.user_id', ${OPERATOR}, true)`;
+      const lines = await tx`select jsonb_agg(jsonb_build_object('character_id', character_id, 'amount', 120)) as v from guildops_v07.participations where event_id = ${eventId}::uuid`;
+      const made = await tx`select guildops_v07.create_calc_draft(${eventId}::uuid, 240, ${OPERATOR}::uuid, ${tx.json(lines[0].v)}, ${tx.json({ record: { budget: "240" }, restore: TOKEN })}) as id`;
+      return String(made[0].id);
+    });
+    const statusOf = async () => (await db`select status from guildops_v07.settlement_runs where id = ${runId}::uuid`)[0].status;
+
+    process.env.GUILDOPS_JOB_URL = "http://engine.test";
+    process.env.GUILDOPS_JOB_TOKEN = "t";
+    globalThis.fetch = async (url, init = {}) => {
+      if (!String(url).endsWith("/records/restore")) return realFetch(url, init);
+      if (!engineUp) return new Response("{}", { status: 500 });
+      restores.push(JSON.parse(init.body));
+      return new Response(JSON.stringify({ ok: true, restored: 1 }), { status: 200 });
+    };
+
+    // the undo fails: the reject is refused and the draft stays a draft
+    await assert.rejects(() => store.rejectDraft({ guildId: "g-zeus", actorId: APPROVER, runId, reason: "합성 반려" }), { code: "calc_unresolved" });
+    assert.equal(await statusOf(), "draft", "a failed undo leaves the draft as it was");
+    assert.equal(restores.length, 0);
+
+    // the undo works: the token the draft stored goes back to the engine, and the run is rejected
+    engineUp = true;
+    const done = await store.rejectDraft({ guildId: "g-zeus", actorId: APPROVER, runId, reason: "합성 반려" });
+    assert.deepEqual(done, { ok: true, restored: true });
+    assert.equal(restores.length, 1);
+    assert.deepEqual(restores[0].restore, TOKEN);
+    assert.equal(await statusOf(), "rejected");
+  } finally {
+    globalThis.fetch = realFetch;
+    for (const [key, value] of [["GUILDOPS_JOB_URL", saved.url], ["GUILDOPS_JOB_TOKEN", saved.token]]) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    await db.end({ timeout: 1 });
+  }
+});

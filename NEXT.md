@@ -8,7 +8,7 @@
 
 목표: 각 길드의 시트 결과를 GuildOps에서 그대로 재현한다. ax-agent가 시트를 분석하고, 총무가 확인한 결과가 서비스(분배·원장·개인 은행)에 반영되며, 비율 같은 조정은 코드가 아니라 서비스 안에서 한다(D91, v0.7 D50–D60).
 
-로컬에서는 이 흐름이 돈다: 실제 세 워크북 분석 → 서비스 계획 저장 → 분배 정책·lift → 엔진 분배 → 초안 → 다른 승인자 → 원장. 원격 `ax-guildops`에는 `guildops_v07` `001`–`037`이 적용됐다. 작업 서버(Modal)는 코드만 있고 배포하지 않았다. **웹에서 올린 시트가 작업 서버로 가는 연결은 아직 없다**(지금 접수 화면은 웹 안에서 직접 읽는 예전 방식). 열린 PR은 없고 원격 브랜치는 `main`만이다(2026-11-30 정리).
+로컬에서는 이 흐름이 돈다: 실제 세 워크북 분석 → 서비스 계획 저장 → 분배 정책·lift → 엔진 분배 → 초안 → 다른 승인자 → 원장. 원격 `ax-guildops`에는 `guildops_v07` `001`–`037`이 적용됐다. 작업 서버(Modal)는 코드만 있고 배포하지 않았다. 웹에서 올린 시트가 작업 서버 대기열로 가는 연결은 플랜 23 PR에 있다(병합 전, 작업 서버가 없으면 예전 Node 읽기). 2026-11-30 오후부터 병렬 세션(S0 작업 서버 DB 연결, S3 경매·결과 화면, 이 플랜 23)이 각자 PR을 연다. 열린 PR은 GitHub에서 본다.
 
 ## 다음 손
 
@@ -19,14 +19,8 @@
    2. `product/bin/guildops-wire-worker --skip-model-key --local-env` — 작업 로그인 `guildops_worker_login` 새 비밀번호 → Modal Secret `guildops-ax-agent`(`GUILDOPS_JOB_TOKEN`·`GUILDOPS_JOB_DB_DSN` 두 키, 키 입력 없음), Vercel `GUILDOPS_JOB_TOKEN`, 같은 파일.
    3. 감독 세션: `product/bin/guildops-modal deploy --no-model` → `curl <주소>/health`가 `{"ok":true}` → Vercel 미리보기에 `GUILDOPS_JOB_URL`(비밀 아님)을 넣고 다시 배포. 쓰지 않을 때는 꺼져 있고(최소 0개) 요청이 오면 켜진다. 처음 배포에서만 확인되는 것: 이미지 빌드(Python 3.14, 거절하면 `modal_app.py`의 `PYTHON_VERSION`), 지역 이름 `ap-southeast`, `modal.concurrent` 데코레이터 순서.
    4. `product/bin/guildops-remote-run` — 로컬 작업 서버(127.0.0.1:8790, 모델 `local`)와 로컬 면(127.0.0.1:3456, Postgres 백엔드)을 같이 켜고 두 주소만 출력한다. Ctrl-C로 둘 다 끈다. 파일이 없거나 600이 아니거나 `ax-guildops` 풀러가 아니면 거절한다. 로그는 `var/remote-run/`.
-   원격에서 처음 도는 것이라 확인되지 않은 것: `supabase db query --linked`가 `guildops_worker` 부여 권한을 가졌는지, 풀러 6543에서 `sslmode=require` 접속, 로컬 면이 풀러 URL(sslmode 없음)로 붙는지, 로컬 맥에 `psql`이 있는지. 두 wire 스크립트를 다시 돌리면 그 비밀번호와 토큰이 DB·Modal·Vercel·로컬 파일에서 같이 바뀐다. 키가 생기면 `product/bin/guildops-wire-worker`(키 숨김 입력) 뒤 `product/bin/guildops-modal deploy`. 웹에서 올린 시트가 두 경로의 작업 서버로 가는 것은 2번(PR #48) 뒤다.
-2. **웹 업로드 연결(코드, 플랜부터).** `goals/plans/`에 플랜을 쓰고 구현한다. 들어갈 것:
-   - 총무가 웹에서 올린 `.xlsx`를 `ingest_files`에 저장하고 `ingest_jobs`에 작업을 쌓는다(`workbook_ref`는 `ingest_files:<id>`, 030). 총무·승인자만, 같은 출처, 크기 한도.
-   - 작업을 쌓은 뒤 작업 서버를 한 번 불러 깨운다. 대기열 행만으로는 꺼진 컨테이너가 깨어나지 않는다. 부르기가 실패해도 작업은 대기로 남고 다음 깨우기에서 처리된다.
-   - 깨어날 때 `guildops_v07.ingest_requeue_stale`을 불러 10분을 넘겨 중간에 멈춘 작업(컨테이너가 꺼져 `running`으로 남은 것)을 다시 대기로 돌린다. 지금은 아무 데서도 부르지 않는다.
-   - `guildops_v07.ingest_files_expire`를 같은 자리에서 부른다. 지금은 아무 데서도 부르지 않아서 올린 워크북 바이트가 데이터베이스에 남는다.
-   - 접수 작업 패널(B4)이 그 작업의 단계·상태·이슈를 DB에서 읽고, "분류 다시 실행"은 `classification_failed`·`model_failed`일 때만 보인다(계약은 `goals/streams/A-langgraph-ax-agent.md` 연결 계약).
-   - 완료 조건: 출시 진입점으로 업로드 → 작업 → 분석 결과 → 총무 확인 → 분배 초안까지 시험이 돌고, 깨우기 실패·멈춘 작업·만료 파일·다른 길드 접근을 실패시키는 시험이 있다.
+   원격에서 처음 도는 것이라 확인되지 않은 것: `supabase db query --linked`가 `guildops_worker` 부여 권한을 가졌는지, 풀러 6543에서 `sslmode=require` 접속, 로컬 면이 풀러 URL(sslmode 없음)로 붙는지, 로컬 맥에 `psql`이 있는지. 두 wire 스크립트를 다시 돌리면 그 비밀번호와 토큰이 DB·Modal·Vercel·로컬 파일에서 같이 바뀐다. 키가 생기면 `product/bin/guildops-wire-worker`(키 숨김 입력) 뒤 `product/bin/guildops-modal deploy`. 웹에서 올린 시트가 두 경로의 작업 서버로 가려면 원격 SQL 038 적용(2번)이 먼저다.
+2. **웹 업로드 연결: 원격 SQL 038 적용(감독 세션).** 플랜 `goals/plans/23-web-upload-queue.md`, #48로 main에 병합(2026-11-30). 총무·승인자 업로드 → `ingest_enqueue_upload`(038) → `ingest_files`·`ingest_jobs` → `POST /jobs/wake`(멈춘 작업 되돌리기·만료 파일 삭제·요청 안에서 대기열 비우기) → 접수 작업 패널. 로컬 버리는 Postgres·로컬 `serve`·합성 시트로 끝까지 확인했다. 남은 것: 원격 `ax-guildops`에 038 적용(min), Modal에서 깨우기 요청이 열려 있는 동안 컨테이너가 살아 있는지와 면의 짧은 연결이 끊길 때 입력이 끝나는지(배포 뒤 첫 확인, 끝나도 다음 깨우기가 되돌림), 작업 서버가 있을 때 예전 Node 읽기 경로를 지울지(실제 길드 QA 뒤). 업로드 → 분석 결과 → **총무 확인 → 분배 초안**까지의 종단 시험은 아직이다(이번 PR은 분석 결과·패널까지).
 3. **min: 실제 길드 웹 QA.** 미리보기에서 실제 길드 시트를 올리고(업로드 → 분석 → 총무 확인 → 분배), 초대 링크로 길드원을 들인다. `product/bin/guildops-wire-db`는 실행할 때마다 비밀번호를 바꾸므로 그 뒤 다시 배포한다. 이때 같이 본다: 히트2·로드나인 기록 배치로 기록 시험(지금 종단 시험은 제우스형 합성 예시뿐), 구성원 "내 현황"을 Postgres 경로로 실제 화면에서 보기(지금은 SQL 함수와 fixture로만 확인), 보상 기록 엔진 연결과 판매 합계 최종 단계의 375px 실제 확인, 제우스 lift 증명(로컬 약 73초)이 배포된 작업 서버 시간 안에 끝나는지.
 4. **총무 AI 대화창을 ax-agent 작업 서버에 붙이기(플랜 `goals/plans/22-operator-chat-via-ax-agent.md`, 제안·min 결정 뒤 시작).** 로컬은 `claude -p`, 배포(Vercel → Modal)는 작업 서버 안에서 Anthropic API로 부른다(Vercel에는 대화용 모델 키를 두지 않는다). 권장: ax-agent를 MCP로 두지 않고 **맥락만 제공**(서버가 단계별로 정한 읽기 전용 맥락, 모델은 글만 쓰고 동작은 서버가 그린 버튼). 지킴은 네 층: 입력 경계(시트 글은 데이터, 지시처럼 보이는 탭 이름은 가리고 `suspicious_label`), 규범(시스템 프롬프트를 버전 있는 기능 팩 `ax-agent/feature-context/features/operator-chat/`으로), 출력 경계(문맥에 없는 금액·거짓 "확정"·모르는 탭 id·워크북 단어를 막고 정해진 문장으로 바꿈), 작업 흐름(단계별 허용 제안, 확정은 서버 검증, 길드별 횟수·토큰 한도). 같이 고칠 것: 대화창 첨부는 2번 업로드 경로로 보낸다(지금 원격 그래프 경로는 `POST /jobs`를 부르는데 배포된 작업 서버는 501 `jobs_are_queued_by_the_platform`로 거절한다). 완료 조건은 인젝션 합성 세트(지시가 든 탭 이름, 금액 승인·신원 합치기·다른 길드·시스템 프롬프트·주제 밖 요청)에서 상태 변화 없음·짧은 안내·유출 없음. #44로 옮긴 뒤 브라우저 확인을 아직 하지 않았다. 플랫폼 메뉴 연결은 그 뒤.
 
@@ -46,11 +40,10 @@
 
 ## 작은 남은 일
 
-- 끝난 경매의 추첨 시드 해시를 화면에 보이지 않는다(동률 공개 추첨의 검증 근거, 감독 세션 요청). 분배 결과의 날짜 칸, 카드 여백 요청도 확인하지 않았다.
-- 세션 없는 시트 넣기 POST가 401이 아니라 400이다.
-- 구성원 화면 fixture(`lib/data/face-read-fixture.js`)가 원장을 읽지 않아 숫자가 고정이다. 맞추면 기준선 시험 4개 기대값도 바꾼다.
-- 얼굴 Postgres와 fixture 비교의 남은 차이: 봉인·마감 경매와 시작 잔액 요청을 scratch 시드에 넣기(`goals/streams/face-parity-fixture-postgres-2026-11-28.md`).
-- 반려 실사 시험이 계산 되돌리기 경로를 아직 돌리지 않았다(SQL 시험은 토큰 반환까지).
+- `next dev`로 화면을 열면 `face_read` 계약 검증(`lib/data/validate.js`)이 `fileURLToPath(new URL(...))`에서 500이다(웹팩이 URL을 객체로 바꿈). `GUILDOPS_FACE_VALIDATE=0`으로 우회한다. 운영(`next start`)은 검증이 꺼져 있어 영향 없다.
+- 입찰 화면의 규칙 거절 화면, 전투력·클래스 우선 경매, 구성원 세션은 얼굴 Postgres·fixture 비교 시드에 아직 없다(`goals/streams/face-parity-fixture-postgres-2026-11-28.md` 끝 절).
+- 옛 실사 시험 둘(`postgres-calc.live.test.mjs`의 처음 두 개)은 엔진 이전 전의 `record_calc make-demo` 경로를 쓰고 작업 서버 없이는 실패한다. 작업 서버(가짜 fetch)로 바꾸거나 지운다.
+- 구성원 화면 fixture의 정산 내역·홈 줄(`HISTORY`·`SPLITS`·`BANK_LINES`)은 아직 고정 줄이다. 숫자(내 은행·몫·보유금·잔여·기간 확정 분배)만 원장을 읽는다. 이번 세션에 반영한 분배는 숫자를 움직이지만 줄로는 나오지 않는다.
 - 히트2 명단 탭이 새 모델 호출에서 가끔 원본 보기로 간다(2번 중 1번, `wiki/findings.md`).
 - UI-11 반응형·회귀, UI-12 인계(`goals/ui-redesign-master.md`).
 

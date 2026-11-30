@@ -23,7 +23,7 @@ function liveFromPacked(packed) {
     bid_count: Number(packed.bidCount) || 0,
     my_bid: packed.myBid ? { min: packed.myBid.min, max: packed.myBid.max } : null,
     rule: packed.rule || "none",
-    seed_hash: packed.seedHash || null,
+    seed_hash: closed ? packed.seedHash || null : null,
     result: closed && first
       ? {
           character_id: first.characterId || null,
@@ -73,7 +73,16 @@ export async function auctionLiveRead(opts = {}) {
     });
     if (!payload) return { ok: false, status: 404 };
     if (payload.ok === false) return payload;
-    return { ok: true, status: 200, ...payload };
+    const closed = payload.status === "closed";
+    // The read model returns the hash early; the screen payload keeps it (and the seed) until close.
+    const { seed_hash: hashAll, seed: seedAll, ...rest } = payload;
+    return {
+      ok: true,
+      status: 200,
+      ...rest,
+      seed_hash: closed ? hashAll ?? null : null,
+      ...(closed && seedAll ? { seed: seedAll } : {}),
+    };
   }
   return fixtureAuctionLive(store, opts);
 }

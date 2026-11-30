@@ -212,3 +212,45 @@ test("D84: a raids row without content_kind fails the contract", async () => {
   wrong.data.rows[0].content_kind = "invasion";
   await assert.rejects(validateFaceRead(wrong), /face_read_contract_mismatch/);
 });
+
+test("fixture money figures are read from the ledger and move when a run is posted", async () => {
+  const store = createFixtureStore();
+  const read = async (area, tab, period, roleHint) =>
+    (await faceRead({ store, guild: "g-zeus", area, tab, period, roleHint })).payload.data;
+
+  // seeded posted runs: alpha 300 + bravo 200 on 2026-11-20 (7d and 30d, not the one-day window),
+  // and the display row 일 침공: alpha 33 on 2026-11-23 (every window)
+  const home7 = await read("home", null, "7d", "member");
+  assert.equal(home7.chips.bank_minor, 333);
+  assert.equal(home7.chips.share_minor, 333);
+  const home1 = await read("home", null, "1d", "member");
+  assert.equal(home1.chips.bank_minor, 333, "the balance is a snapshot, not a period sum");
+  assert.equal(home1.chips.share_minor, 33, "only the credit dated 2026-11-23 is inside the one-day window");
+  const bank = await read("bank", "split", "7d", "member");
+  assert.equal(bank.totals.guild_bank_minor, 533);
+  assert.equal(bank.totals.remainder_minor, 0);
+  assert.equal(bank.totals.posted_in_range_minor, 533);
+  assert.equal((await read("bank", "split", "1d", "member")).totals.posted_in_range_minor, 33);
+
+  // the other approver posts the seeded draft (bravo 50, charlie 50): the figures follow
+  await store.approveAndPost({ guildId: "g-zeus", actorId: "u-zeus-ap", runId: "run-seed-draft" });
+  const after = await read("bank", "split", "1d", "member");
+  assert.equal(after.totals.guild_bank_minor, 633);
+  assert.equal(after.totals.posted_in_range_minor, 133, "undated rows posted in this session sit on the last day (33 + 100)");
+  const bravo = await read("home", null, "1d", "operator");
+  assert.equal(bravo.chips.bank_minor, 250);
+  assert.equal(bravo.chips.share_minor, 50);
+  const bravo7 = await read("home", null, "7d", "operator");
+  assert.equal(bravo7.chips.share_minor, 250);
+  // alpha is untouched
+  assert.equal((await read("home", null, "7d", "member")).chips.bank_minor, 333);
+});
+
+test("a withdrawal lowers the balance chip but not the posted share", async () => {
+  const store = createFixtureStore();
+  await store.requestWithdrawal({ guildId: "g-zeus", actorId: "u-zeus-mem", characterId: "c-alpha", amountMinor: 50 });
+  await store.processWithdrawal({ guildId: "g-zeus", actorId: "u-zeus-op", id: store.state.withdrawals[0].id });
+  const { payload } = await faceRead({ store, guild: "g-zeus", area: "home", period: "7d", roleHint: "member" });
+  assert.equal(payload.data.chips.bank_minor, 283);
+  assert.equal(payload.data.chips.share_minor, 333);
+});

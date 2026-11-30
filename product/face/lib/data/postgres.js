@@ -5,6 +5,7 @@ import postgres from "postgres";
 import { hash, newToken } from "./session.js";
 import { emptyTotals, periodWindow, usageRowsFromRows, usageTotalsFromRows } from "./usage-query.js";
 import { intakePostgresMethods } from "./intake-postgres.js";
+import { ingestPostgresMethods } from "./ingest-postgres.js";
 import { bidsPostgresMethods } from "./bids-postgres.js";
 import { bankPostgresMethods } from "./bank-postgres.js";
 import { imagesPostgresMethods } from "./images-postgres.js";
@@ -972,6 +973,7 @@ export function createPostgresStore() {
       });
     },
     ...intakePostgresMethods(asUser),
+    ...ingestPostgresMethods(asUser),
     ...bidsPostgresMethods(asUser),
     ...bankPostgresMethods(asUser),
     ...imagesPostgresMethods(asUser),
