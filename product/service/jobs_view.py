@@ -1,7 +1,7 @@
 """Staff view of the newest intake run for one guild (B4, LIVE/local path). Synthetic tests only.
 
 Reads var/ax-pipeline/<guild>/runs/<newest>/run.json. Prints one JSON object: the run's status,
-gates and issue lines. Node names are kept (they are step names); no cell values, no member names.
+gates, issue lines, the operator guide (headline, next steps, issue sentences) and the classification counts. Node names are kept (they are step names); no cell values, no member names.
 Issue lines carry A's catalog sentence, the tab position and the cell addresses, never the values.
 """
 
@@ -18,6 +18,7 @@ PIPELINE_DIR = ROOT / "var" / "ax-pipeline"
 GUILD_RE = re.compile(r"g-[a-z0-9-]{1,40}")
 ISSUE_KEYS = ("kind", "severity", "guild_apply", "retry", "message", "code", "tab_index", "count")
 RERUN_KINDS = ("classification_failed", "model_failed")
+DECISION_KEYS = ("keep", "combine", "discard", "unresolved")
 
 
 def _newest_run(guild_dir: Path) -> Path | None:
@@ -25,9 +26,39 @@ def _newest_run(guild_dir: Path) -> Path | None:
     return runs[-1] if runs else None
 
 
-def _guide(run_dir: Path) -> dict | None:
-    """Stream A's operator guide (D88), when A has written one for this run. Only the headline and
-    the bundle labels are shown; a missing or unreadable file is simply no guide."""
+def _compact(raw: dict) -> dict | None:
+    """Headline, next steps and the paste-ready sentence per issue (the same shape the work server stores in
+    ingest_jobs.summary.guide). No headline is no guide."""
+    headline = str(raw.get("headline") or "")[:200]
+    if not headline:
+        return None
+    issues = []
+    for row in (raw.get("issues") or [])[:50]:
+        if not isinstance(row, dict):
+            continue
+        issues.append({
+            "kind": str(row.get("kind") or "")[:40],
+            "tab_index": row.get("tab_index") if isinstance(row.get("tab_index"), int) else None,
+            "tab_name": str(row.get("tab_name") or "")[:100],
+            "fix_prompt": str(row.get("fix_prompt") or "")[:400],
+        })
+    steps = [str(step)[:200] for step in (raw.get("next_steps") or [])[:10] if str(step or "")]
+    tabs = raw.get("tabs")
+    if not isinstance(tabs, list):  # the full guide file: tabs sit under their bundle
+        tabs = [dict(tab, area=section.get("area")) for section in raw.get("bundles") or [] if isinstance(section, dict)
+                for tab in section.get("tabs") or [] if isinstance(tab, dict)]
+    places = [{"tab_index": tab["tab_index"], "area": str(tab.get("area") or "")[:20],
+               "screens": [str(screen)[:60] for screen in (tab.get("screens") or [])[:5]]}
+              for tab in tabs[:200] if isinstance(tab, dict) and isinstance(tab.get("tab_index"), int)]
+    return {"headline": headline, "next_steps": steps, "issues": issues, "tabs": places}
+
+
+def _guide(run_dir: Path, run: dict) -> dict | None:
+    """The operator guide of this run (D88). A run written after the guide went into the run summary carries it in
+    run.json (`guide`); an older run folder has only operator_guide.json, read the same way. A missing or unreadable
+    file is no guide."""
+    if isinstance(run.get("guide"), dict):
+        return _compact(run["guide"])
     path = run_dir / "operator_guide.json"
     if not path.exists():
         return None
@@ -37,8 +68,17 @@ def _guide(run_dir: Path) -> dict | None:
         return None
     if not isinstance(raw, dict) or raw.get("kind") != "operator_guide":
         return None
-    labels = [str(b.get("label") or "") for b in raw.get("bundles", []) if isinstance(b, dict)][:10]
-    return {"headline": str(raw.get("headline") or "")[:200], "bundles": labels}
+    return _compact(raw)
+
+
+def _decisions(run: dict) -> dict | None:
+    value = run.get("decisions")
+    if not isinstance(value, dict) or not isinstance(value.get("proposed"), dict):
+        return None
+    pick = lambda counts: {k: int(v) for k, v in counts.items() if k in DECISION_KEYS and isinstance(v, int) and v > 0} if isinstance(counts, dict) else None  # noqa: E731
+    changes = value.get("review_changes")
+    return {"proposed": pick(value["proposed"]), "review_changes": changes if isinstance(changes, int) else None,
+            "confirmed": pick(value.get("confirmed"))}
 
 
 def build(guild: str, pipeline_dir: Path = PIPELINE_DIR) -> dict:
@@ -56,11 +96,12 @@ def build(guild: str, pipeline_dir: Path = PIPELINE_DIR) -> dict:
     status = run.get("status")
     origin = run.get("origin") or ""
     job_id = run.get("job_id")
-    guide = _guide(run_dir)
+    guide = _guide(run_dir, run)
     return {
         "run": {
             "run_id": run.get("run_id"),
             "guide": guide,
+            "decisions": _decisions(run),
             "status": status,
             "origin": origin,
             "job_id": job_id,

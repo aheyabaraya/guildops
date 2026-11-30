@@ -1,0 +1,148 @@
+"""Job server log: one JSON line per event (claimed, node start/end with seconds and model calls, finished, wake).
+
+Run: product/bin/ax-pipeline test. Synthetic workbook only.
+Bad cases that must fail: a line that carries a DSN, a token, a key, a path, a tab name or an amount; a job that runs
+without writing claimed / node / finished lines (the 2026-11-30 walkthrough found job.log at 0 bytes).
+"""
+
+from __future__ import annotations
+
+import io
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+for extra in (str(ROOT), str(HERE.parent)):
+    if extra not in sys.path:
+        sys.path.insert(0, extra)
+
+try:
+    from fastapi.testclient import TestClient
+except ModuleNotFoundError:
+    raise unittest.SkipTest("needs .venv with requirements-agent.txt; run product/bin/ax-pipeline test")
+
+from jobserver import joblog  # noqa: E402
+from jobserver.app import create_app  # noqa: E402
+from jobserver.store import SqliteJobStore  # noqa: E402
+from jobserver.worker import Settings, process_next  # noqa: E402
+from pipeline.graph import graph_order  # noqa: E402
+from pipeline.test_graph import simple_book  # noqa: E402
+
+TOKEN = "synthetic-log-token-abc123"
+DSN = "postgres://guildops_worker_login:synthetic-pass@aws-0-region.pooler.example:6543/postgres"
+TAB = "Synth분배로그"
+
+
+class LogCapture(unittest.TestCase):
+    def setUp(self):
+        self.stream = io.StringIO()
+        joblog.set_stream(self.stream)
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+
+    def tearDown(self):
+        joblog.set_stream(None)
+        self.tmp.cleanup()
+
+    def lines(self) -> list[dict]:
+        return [json.loads(text) for text in self.stream.getvalue().splitlines() if text.strip()]
+
+
+class JobLogLineTest(LogCapture):
+    def test_a_dsn_a_token_or_a_key_never_reaches_the_log(self):
+        joblog.log("job_finished", job=DSN, status=TOKEN, fail_code="sk-ant-api03-synthetic", failed_node="user:pw@host")
+        joblog.log("job_finished", job="11111111-2222-4333-8444-555555555555", fail_code="password=synthetic")
+        text = self.stream.getvalue()
+        for secret in (DSN, "postgres", TOKEN, "sk-ant", "synthetic-pass", "pw@host", "password"):
+            self.assertNotIn(secret, text)
+        first, second = self.lines()
+        self.assertEqual(first["dropped"], ["fail_code", "failed_node", "job", "status"])
+        self.assertEqual(second["job"], "11111111-2222-4333-8444-555555555555")
+
+    def test_names_paths_amounts_and_unknown_keys_are_dropped(self):
+        joblog.log("node_end", node=TAB, job="j1", seconds=1.234, model_calls=2, tab="x", amount=125000, workbook="/tmp/book.xlsx")
+        joblog.log("job_claimed", job="/var/uploads/book.xlsx", game="zeus")
+        text = self.stream.getvalue()
+        for leak in (TAB, "125000", "book.xlsx", "/tmp", "/var"):
+            self.assertNotIn(leak, text)
+        first, second = self.lines()
+        self.assertEqual((first["seconds"], first["model_calls"]), (1.23, 2))
+        self.assertEqual(sorted(first["dropped"]), ["amount", "node", "tab", "workbook"])
+        self.assertEqual((second["game"], second["dropped"]), ("zeus", ["job"]))
+
+    def test_the_start_line_names_the_store_kind_and_model_only(self):
+        joblog.log("server_start", model="local", store="db")
+        (row,) = self.lines()
+        self.assertEqual((row["model"], row["store"], "dropped" in row), ("local", "db", False))
+
+    def test_an_unknown_event_writes_nothing_and_a_broken_stream_never_raises(self):
+        joblog.log("free_text", job="j1")
+        self.assertEqual(self.stream.getvalue(), "")
+
+        class Broken:
+            def write(self, _text):
+                raise OSError("closed")
+
+            def flush(self):
+                pass
+
+        joblog.set_stream(Broken())
+        joblog.log("wake", requeued=1)  # no exception
+
+
+class WorkerLogTest(LogCapture):
+    def setUp(self):
+        super().setUp()
+        self.uploads = self.dir / "uploads"
+        self.uploads.mkdir()
+        self.settings = Settings(token=TOKEN, upload_roots=[self.uploads], work_dir=self.dir / "work",
+                                 model_cache_dir=self.dir / "cache", review_store=self.dir / "reviews", model="none")
+        self.store = SqliteJobStore(self.dir / "work" / "jobs.sqlite")
+
+    def test_a_job_writes_claimed_each_node_start_and_end_and_finished(self):
+        simple_book(self.uploads / "book.xlsx", tab=TAB)
+        job_id = self.store.put(guild="synth-guild", game="zeus", workbook_ref="book.xlsx", actor="operator-1")
+        result = process_next(self.store, self.settings)
+        rows = self.lines()
+        events = [row["event"] for row in rows]
+        self.assertEqual(events[0], "job_claimed")
+        self.assertEqual(events[-1], "job_finished")
+        order = graph_order()
+        self.assertEqual([row["node"] for row in rows if row["event"] == "node_start"], order)
+        ends = [row for row in rows if row["event"] == "node_end"]
+        self.assertEqual([row["node"] for row in ends], order)
+        self.assertTrue(all(isinstance(row["seconds"], float) and isinstance(row["model_calls"], int) for row in ends))
+        finished = rows[-1]
+        self.assertEqual((finished["job"], finished["status"]), (job_id, result["status"]))
+        self.assertEqual(finished["model_calls"], int((result.get("cost") or {}).get("calls") or 0))
+        self.assertEqual(sum(row["model_calls"] for row in ends), finished["model_calls"])
+        self.assertTrue(all(row["job"] == job_id for row in rows))
+        text = self.stream.getvalue()
+        for leak in (TAB, str(self.dir), "book.xlsx", TOKEN):
+            self.assertNotIn(leak, text)
+        self.assertFalse(any("dropped" in row for row in rows))  # the worker only sends codes and counts
+
+    def test_a_failed_job_logs_the_failure_code_and_no_start_after_the_stop(self):
+        (self.uploads / "bad.xlsx").write_bytes(b"not a zip")
+        self.store.put(guild="synth-guild", game="zeus", workbook_ref="bad.xlsx", actor="operator-1")
+        process_next(self.store, self.settings)
+        rows = self.lines()
+        finished = rows[-1]
+        self.assertEqual((finished["event"], finished["status"], finished["failed_node"]), ("job_finished", "failed", "frame"))
+        self.assertEqual([row["node"] for row in rows if row["event"] == "node_start"], ["frame"])
+
+    def test_wake_logs_counts_and_never_the_token(self):
+        client = TestClient(create_app(self.settings, self.store))
+        self.assertEqual(client.post("/jobs/wake", headers={"X-Job-Token": TOKEN}).status_code, 200)
+        rows = self.lines()
+        self.assertEqual(rows[0]["event"], "wake")
+        self.assertEqual((rows[0]["requeued"], rows[0]["expired"]), (0, 0))
+        self.assertNotIn(TOKEN, self.stream.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()

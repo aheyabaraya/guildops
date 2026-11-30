@@ -90,7 +90,11 @@ def main(argv: list[str] | None = None) -> int:
         from jobserver.app import create_app
         from jobserver.worker import Worker
 
+        from jobserver import joblog
+
         app = create_app()
+        joblog.log("server_start", model=app.state.settings.model,
+                   store="db" if hasattr(app.state.store, "read_file") else "sqlite")  # never the DSN or the token
         worker = Worker(app.state.store, app.state.settings, lock=app.state.job_lock)
         worker.start()
         try:

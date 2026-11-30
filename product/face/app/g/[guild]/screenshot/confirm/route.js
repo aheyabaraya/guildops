@@ -53,6 +53,20 @@ export async function POST(request, context) {
         : kind === "loot" || kind === "participation"
           ? "screenshot-saved"
           : "screenshot-saved";
+  // 040: a reward read with no one on the roster: same notices as the manual form (tonight).
+  // The legacy one-kind confirms (loot, participation) keep their notice; the terms wait the same way.
+  if (confirmed?.awaitsRoster && kind === "raid") {
+    return redirectFace(request, guild, {
+      role: access.role,
+      area: "guild",
+      tab: "raids",
+      period: fields.period,
+      notice: "reward-awaits-roster",
+    });
+  }
+  if (confirmed?.noDraft && kind === "raid") {
+    return redirectFace(request, guild, { role: access.role, area: "raid", period: fields.period, notice: "reward-needs-roster" });
+  }
   if (confirmed?.rosterOnly && kind !== "combat_power") {
     return redirectFace(request, guild, {
       role: access.role,

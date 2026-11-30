@@ -254,13 +254,12 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
           {extras?.bound ? (
             <BoundSheets blocks={extras.bound.blocks} sourceOnly={extras.bound.sourceOnly} screen={screenKey(view)} />
           ) : null}
-          {role === "operator" && view.area === "intake" ? (
-            <details className="ui-fold invite-fold">
+          {role === "operator" ? (
+            <details className="ui-fold invite-fold" id="invite-fold">
               <summary>초대 링크 만들기</summary>
               <InviteForm guild={guild} role={role} isAdmin={Boolean(extras?.isAdmin)} />
             </details>
           ) : null}
-          {role === "operator" && view.area !== "intake" ? <InviteForm guild={guild} role={role} isAdmin={Boolean(extras?.isAdmin)} /> : null}
         </main>
       </div>
       <ChatLauncher

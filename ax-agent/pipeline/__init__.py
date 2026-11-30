@@ -48,6 +48,8 @@ SUMMARY_KEYS = (
     "bundles",
     "plan",
     "policy",
+    "decisions",
+    "guide",
     "node_log",
 )
 

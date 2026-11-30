@@ -349,6 +349,7 @@ RLS · 처음 `001`
 | `roster_status` | text |  | `024` |
 | `roster_confirmed_by` | uuid | users | `024` |
 | `roster_confirmed_at` | timestamptz |  | `024` |
+| `reward_terms` | jsonb |  | `040` |
 
 정책: app_select (select → guildops_app), demo_select (select → public), member_select (select → public), operator_insert (insert → guildops_app), operator_update (update → guildops_app)
 
@@ -1160,7 +1161,7 @@ RLS · 처음 `029`
 | `cancel_withdrawal` | p_guild text, p_actor uuid, p_id bigint | void | definer | ○ | `025` |
 | `close_auction` | p_auction uuid, p_actor uuid | int | definer | ○ | `019` |
 | `confirm_item_delivery` | p_guild text, p_actor uuid, p_delivery bigint | void | definer | ○ | `025` |
-| `confirm_roster` | p_guild text, p_actor uuid, p_event uuid | void | definer | ○ | `024` |
+| `confirm_roster` | p_guild text, p_actor uuid, p_event uuid | void | definer | ○ | `040` |
 | `confirm_withdrawal` | p_guild text, p_actor uuid, p_id bigint | void | definer | ○ | `025` |
 | `create_calc_draft` | p_event_id uuid, p_budget bigint, p_author uuid, p_lines jsonb, p_calc jsonb | uuid | invoker | ○ | `031` |
 | `create_invite` | p_guild_id uuid, p_created_by uuid, p_code_hash bytea, p_role text, p_expires_at timestamptz, p_character_id uuid | void | definer | ○ | `019` |
@@ -1168,7 +1169,7 @@ RLS · 처음 `029`
 | `current_user_is_admin` | — | boolean | definer | ○ | `006` |
 | `decide_opening_balances` | p_guild text, p_actor uuid, p_batch bigint, p_approve boolean | void | definer | ○ | `025` |
 | `decide_roster_candidate` | p_guild text, p_actor uuid, p_candidate bigint, p_approve boolean | uuid | definer | ○ | `024` |
-| `distribution_policy_read` | p_guild text, p_actor uuid | jsonb | definer | ○ | `040` |
+| `distribution_policy_read` | p_guild text, p_actor uuid | jsonb | definer | ○ | `041` |
 | `export_rows` | p_guild text, p_actor uuid, p_kind text, p_period text | jsonb | definer | ○ | `033` |
 | `extend_auction` | p_auction uuid, p_hours int, p_actor uuid | timestamptz | definer | ○ | `019` |
 | `face_read` | p_token_hash bytea, p_guild text, p_area text, p_tab text, p_period text, p_today date | jsonb | invoker | ○ | `029` |
@@ -1199,7 +1200,7 @@ RLS · 처음 `029`
 | `process_withdrawal` | p_guild text, p_actor uuid, p_id bigint | bigint | definer | ○ | `025` |
 | `propose_distribution_version` | p_guild text, p_actor uuid, p_note text, p_ratios jsonb | bigint | definer | ○ | `035` |
 | `propose_opening_balances` | p_guild text, p_actor uuid, p_source text, p_lines jsonb | bigint | definer | ○ | `025` |
-| `propose_ratio_draft` | p_guild text, p_actor uuid, p_note text, p_method text, p_ratios jsonb, p_sheet jsonb | bigint | definer | ○ | `040` |
+| `propose_ratio_draft` | p_guild text, p_actor uuid, p_note text, p_method text, p_ratios jsonb, p_sheet jsonb | bigint | definer | ○ | `041` |
 | `propose_roster_candidate` | p_guild text, p_actor uuid, p_name text, p_source text, p_event uuid | bigint | definer | ○ | `024` |
 | `purge_expired_temp_images` | — | integer | definer | ○ | `029` |
 | `read_temp_image` | p_image uuid, p_actor uuid | table | definer | ○ | `029` |
@@ -1221,13 +1222,13 @@ RLS · 처음 `029`
 | `rm_touch_character_day` | p_guild uuid, p_character uuid, p_day date, p_attend int, p_share bigint, p_bank bigint | void | definer |  | `016` |
 | `rm_touch_guild_day` | p_guild uuid, p_day date, p_events int, p_posted bigint, p_remainder bigint, p_bank bigint | void | definer |  | `016` |
 | `save_temp_image` | p_guild text, p_actor uuid, p_purpose text, p_mime text, p_bytes bytea | uuid | definer | ○ | `029` |
-| `set_roster` | p_guild text, p_actor uuid, p_event uuid, p_characters uuid[] | jsonb | definer | ○ | `024` |
+| `set_roster` | p_guild text, p_actor uuid, p_event uuid, p_characters uuid[] | jsonb | definer | ○ | `040` |
 | `sheet_tabs_immutable_cells` | — | trigger | invoker |  | `014` |
 | `split_by_power` | p_budget bigint, p_powers bigint[] | table | invoker | ○ | `007` |
 | `split_custom_pct` | p_budget bigint, p_pcts numeric[] | table | invoker | ○ | `007` |
 | `split_equal` | p_budget bigint, p_n int | table | invoker | ○ | `007` |
 | `split_sheet_formula` | p_budget bigint, p_params jsonb, p_rows jsonb | table | invoker | ○ | `007` |
-| `split_template_weights` | p_guild text, p_event_id uuid, p_budget bigint | table | definer | ○ | `040` |
+| `split_template_weights` | p_guild text, p_event_id uuid, p_budget bigint | table | definer | ○ | `041` |
 | `trg_participations_roster_lock` | — | trigger | definer |  | `024` |
 | `trg_rm_combat_power_snapshots` | — | trigger | definer |  | `016` |
 | `trg_rm_events` | — | trigger | definer |  | `016` |

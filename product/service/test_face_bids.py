@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 from datetime import datetime, timezone
+from html.parser import HTMLParser
 from pathlib import Path
 
 from product.service.test_next_face import ROOT, NextFaceTest, _chunk, _visible
@@ -42,6 +43,40 @@ def _auction_ids_for_item(page: str, item: str) -> list[str]:
 
 CSS = ROOT / "product" / "face" / "components" / "BidArea.module.css"
 
+_VOID = {"input", "br", "hr", "img", "meta", "link", "source", "area", "base", "col", "embed", "wbr"}
+
+
+class _Ancestry(HTMLParser):
+    """Records, for every element that has an id or class, the open ancestors at that point."""
+
+    def __init__(self):
+        super().__init__()
+        self.stack: list[tuple[str, dict]] = []
+        self.seen: list[tuple[str, dict, list[tuple[str, dict]]]] = []
+
+    def handle_starttag(self, tag, attrs):
+        attr = dict(attrs)
+        self.seen.append((tag, attr, list(self.stack)))
+        if tag not in _VOID:
+            self.stack.append((tag, attr))
+
+    def handle_endtag(self, tag):
+        for index in range(len(self.stack) - 1, -1, -1):
+            if self.stack[index][0] == tag:
+                del self.stack[index:]
+                break
+
+    def find(self, tag, *, id=None, cls=None):
+        for name, attr, parents in self.seen:
+            if name != tag:
+                continue
+            if id is not None and attr.get("id") != id:
+                continue
+            if cls is not None and cls not in (attr.get("class") or "").split():
+                continue
+            return attr, parents
+        raise AssertionError(f"no <{tag}> id={id} class={cls}")
+
 
 class FaceBidsTest(NextFaceTest):
     def test_member_sees_bid_form_without_operator_controls(self):
@@ -63,6 +98,40 @@ class FaceBidsTest(NextFaceTest):
         self.assertIn("입찰을 열어요", page)
         self.assertIn("마감해요", page)
         self.assertIn('id="bid-form"', page)
+
+    def test_operator_auction_form_is_open_and_not_mixed_with_invite_form(self):
+        # 2026-11-30 walkthrough: in a guild with no auctions the form sat inside a closed <details>, the section
+        # shrank to the summary line, and the invite button was the only control left under it.
+        for path in ("/g/g-zeus?role=operator&area=bid", "/g/g-zeus?role=operator&area=bid&period=30d"):
+            tree = _Ancestry()
+            tree.feed(self.get(path))
+            form_attr, form_parents = tree.find("form", id="auction-open")
+            manual_attr, _ = tree.find("details", id="auction-open-manual")
+            self.assertIn("open", manual_attr, "the open-auction form must not start folded")
+            self.assertIn("auction-open-manual", [a.get("id") for _, a in form_parents])
+            self.assertIn("bid-area", [a.get("id") for _, a in form_parents])
+            self.assertTrue(
+                any(tag == "button" for tag, _, parents in tree.seen if any(a.get("id") == "auction-open" for _, a in parents)),
+                "the open button belongs to the auction form",
+            )
+            invite_attr, invite_parents = tree.find("form", cls="invite-form")
+            ids = [a.get("id") for _, a in invite_parents]
+            self.assertNotIn("bid-area", ids, "the invite form must not live inside the bid area")
+            self.assertNotIn("auction-open", ids)
+            self.assertNotIn("auction-open-manual", ids)
+            fold_attr, _ = tree.find("details", id="invite-fold")
+            self.assertNotIn("open", fold_attr, "the invite form is a folded extra, not a bare button under the bid area")
+            self.assertIn("invite-fold", fold_attr.get("class", ""))
+            self.assertIn("invite-fold", ids, "the invite form sits inside its own fold")
+        member = _Ancestry()
+        member.feed(self.get("/g/g-zeus?role=member&area=bid"))
+        self.assertFalse([1 for tag, attr, _ in member.seen if "invite-form" in (attr.get("class") or "")])
+
+    def test_bid_area_wrapper_is_not_a_scroll_box(self):
+        css = CSS.read_text(encoding="utf-8")
+        wrap = css[css.index(".wrap {"):css.index("}", css.index(".wrap {"))]
+        self.assertIn("overflow-x: clip", wrap)
+        self.assertNotRegex(wrap.split("overflow-x: clip")[-1], r"overflow[^:]*:\s*(hidden|auto)")
 
     def test_non_eligible_bid_is_refused(self):
         code, body = self.post_status(

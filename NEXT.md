@@ -25,6 +25,7 @@
 3. **min: 실제 길드 웹 QA.** 미리보기에서 실제 길드 시트를 올리고(업로드 → 분석 → 총무 확인 → 분배), 초대 링크로 길드원을 들인다. `product/bin/guildops-wire-db`는 실행할 때마다 비밀번호를 바꾸므로 그 뒤 다시 배포한다. 이때 같이 본다: 히트2·로드나인 기록 배치로 기록 시험(지금 종단 시험은 제우스형 합성 예시뿐), 구성원 "내 현황"을 Postgres 경로로 실제 화면에서 보기(지금은 SQL 함수와 fixture로만 확인), 보상 기록 엔진 연결과 판매 합계 최종 단계의 375px 실제 확인, 제우스 lift 증명(로컬 약 73초)이 배포된 작업 서버 시간 안에 끝나는지.
 4. **총무 대화창 → 작업 서버(플랜 22, D92) PR 검토·병합과 원격 SQL 039(min·감독 세션).** 브랜치 `claude/peaceful-feynman-ff05fc`. 면은 모델을 부르지 않고 한 턴을 작업 서버 `POST /chat/turn`으로 넘긴다. 작업 서버가 맥락을 만들고(맥락만, 도구 없음) Haiku를 부르고(로컬 `claude -p`, 배포 API, 키가 없으면 꺼짐 문장) 답을 검사해 SSE로 돌려준다. 첨부는 업로드 대기열로 간다(`POST /jobs` 제거). 남은 것: 원격 `ax-guildops`에 039 적용(`operator_chat`, `context_hash`, `suspicious_label`, 작업 서버용 사용량 함수 — 적용 전에는 Postgres 작업 저장소에서 작업 id가 붙은 대화 턴이 503 `store_unavailable`이 되고, 사용량 줄 쓰기도 실패한다(대화는 막지 않고 서버 로그에 코드만 남는다)), **배포 면의 대화 저장소**(지금 면의 대화 목록·저장은 로컬 파일이라 Vercel에서는 쓸 수 없다. D92대로 작업 서버 Volume을 저장소로 쓰는 API를 더해야 배포에서 돈다), 작업 서버의 탭별 묶음 제안을 화면 카드에 쓰기, 작업 서버가 깨는 동안 "켜는 중" 표시, 병합 뒤 Modal 다시 배포(지금 배포된 작업 서버에는 `/chat/turn`이 없다. 모델 꺼진 배포에서는 대화가 "모델이 아직 꺼져 있어요"로 답한다), 원격 경로(`guildops-remote-run`, 작업 서버 모델 `local`)로 대화창 한 번 확인. 플랫폼 메뉴 연결은 그 뒤.
 5. **F3 분배 비율 초안 PR 검토·병합과 원격 SQL 041(감독 세션).** 브랜치 `claude/fix-ratio-draft-5ee167`. 남은 것(보상 경로, F2 쪽): 승인된 기본 방식이 참여·전투력 비율(`origin template`, `method sheet_formula`)이면 보상 등록(`recordAttendance`)이 엔진·`ratio_needs_calc`로 가지 말고 `guildops_v07.split_template_weights(길드, 이벤트, 금액)`의 몫으로 초안을 만들어야 한다. 그 전까지 화면은 "보상 등록에서 이 비율로 바로 계산하는 연결은 다음 작업"이라고 적는다. 엔빵·전투력 승인은 지금 그대로 다음 보상 초안의 기본 방식이 된다.
+5. **F2 반영 대기 수정 PR 병합과 원격 SQL 040(감독 세션).** 브랜치 `claude/fix-approval-queue-798dd2`. 참석자 없이 적은 엔빵·전투력 보상이 첫 명단 저장 때 초안이 되고, 초안 없는 확정은 거절된다. 040 적용 전에는 Postgres 면에서 참석자 없이 적은 보상만 실패하므로(그때만 `reward_terms` 열을 쓴다) **병합·배포와 040 적용을 같이** 한다. 그 뒤 합성 길드 g-zeus에서 총무 보상(참석자 없이) → 명단 저장·확정 → 다른 승인자 반영 → 구성원 몫을 미리보기에서 한 번 본다. 2026-11-30 시험에서 이미 확정된 0명 `침공` 행사는 내판가가 저장되지 않아 되살리지 않는다(다시 적는다).
 
 ## min이 정할 것
 
@@ -42,6 +43,7 @@
 
 ## 작은 남은 일
 
+- 접수 작업 패널(F4, 병합 전): 원격 경로(`guildops-remote-run`)에서 한 번 더 확인할 것 — `var/remote-run/job.log`에 `job_claimed`·`node_end`·`job_finished` 줄이 생기는지, 패널에 운영 안내와 항목별 할 일이 보이는지. 이 PR 전에 끝난 작업 줄에는 `summary.guide`가 없어 "운영 안내가 저장되지 않았어요"로 보인다(다시 올리면 생긴다). 작업 서버 경로로 들어온 시트는 `sheet_tabs`를 채우지 않아 `길드관리 › 원본 보기`가 비어 있다("열린 시트가 아직 없어요"). 원본 보기로 가는 할 일은 그 화면이 채워져야 쓸모가 있다(예전 Node 읽기 경로를 지울지와 같이 정한다).
 - `next dev`로 화면을 열면 `face_read` 계약 검증(`lib/data/validate.js`)이 `fileURLToPath(new URL(...))`에서 500이다(웹팩이 URL을 객체로 바꿈). `GUILDOPS_FACE_VALIDATE=0`으로 우회한다. 운영(`next start`)은 검증이 꺼져 있어 영향 없다.
 - 입찰 화면의 규칙 거절 화면, 전투력·클래스 우선 경매, 구성원 세션은 얼굴 Postgres·fixture 비교 시드에 아직 없다(`goals/streams/face-parity-fixture-postgres-2026-11-28.md` 끝 절).
 - 옛 실사 시험 둘(`postgres-calc.live.test.mjs`의 처음 두 개)은 엔진 이전 전의 `record_calc make-demo` 경로를 쓰고 작업 서버 없이는 실패한다. 작업 서버(가짜 fetch)로 바꾸거나 지운다.

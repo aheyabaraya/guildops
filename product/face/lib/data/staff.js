@@ -13,6 +13,11 @@ export async function extrasFromStaff(payload, { store, guild, userId = "" } = {
       status: run.state === "calculated" ? "approved" : "draft",
       method: run.method,
       createdBy: run.created_by_me ? "me" : "other",
+      // Which record this is: without these the desk showed every draft as "침공" with no date or total (QA F2).
+      boss: run.boss || "",
+      date: run.date || "",
+      totalMinor: run.total_minor,
+      remainderMinor: run.remainder_minor,
     }));
   }
   // The Postgres store: the staff roster and the latest draft's split (face_read does not carry the lines).

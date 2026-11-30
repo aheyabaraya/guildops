@@ -12,6 +12,7 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
+from jobserver import joblog
 from jobserver.chat import chat_router
 from jobserver.store import SqliteJobStore
 from jobserver.worker import RerunRefused, Settings, drain, rerun_classify
@@ -176,6 +177,7 @@ def create_app(settings: Settings | None = None, store=None, on_change=None, cha
             # another wake is already draining (and keeps the host alive); holding this request too would only use up
             # request slots (Modal max_inputs) that the record routes need
             return {"ok": True, "requeued": requeued, "expired": expired, "ran": [], "draining": True}
+        joblog.log("wake", requeued=int(requeued or 0), expired=int(expired or 0))
         try:
             ran = drain(store, settings, app.state.job_lock, time.monotonic() + settings.wake_drain_seconds, after_job=on_change)
         finally:

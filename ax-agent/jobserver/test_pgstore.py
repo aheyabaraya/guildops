@@ -96,6 +96,43 @@ class PgStoreTest(unittest.TestCase):
         self.assertFalse((self.dir / "work" / "_incoming" / job_id).exists())  # no workbook copy is left behind
         self.assertIsNone(process_next(self.store, self.settings))
 
+    def run_folder(self, row: dict) -> Path:
+        return self.dir / "work" / self.slug / "runs" / row["run_id"]
+
+    def test_the_job_row_carries_the_operator_guide_of_its_run(self):
+        # The 2026-11-30 walkthrough: the run folder had a headline and two next steps, the panel said there was no guide.
+        job_id = self.queue(self.upload())
+        process_next(self.store, self.settings)
+        row = self.job(job_id)
+        written = json.loads((self.run_folder(row) / "operator_guide.json").read_text(encoding="utf-8"))
+        guide = row["summary"]["guide"]
+        self.assertTrue(written["headline"] and written["next_steps"])
+        self.assertEqual((guide["headline"], guide["next_steps"]), (written["headline"], written["next_steps"]))
+        decisions = row["summary"]["decisions"]
+        self.assertEqual(sum(decisions["proposed"].values()), sum(decisions["confirmed"].values()))
+        self.assertTrue(all(isinstance(node["model_calls"], int) for node in row["summary"]["node_log"]))
+
+    def test_a_reupload_with_a_changed_tab_is_confirmed_with_a_guided_issue(self):
+        first = self.queue(self.upload())
+        process_next(self.store, self.settings)
+        self.assertEqual(self.job(first)["status"], "confirmed")
+        from pipeline.test_graph import write_xlsx
+
+        changed = self.dir / "changed.xlsx"
+        write_xlsx(changed, [{"name": "Synth분배", "cells": [
+            {"r": "A1", "t": "str", "v": "분배"}, {"r": "B1", "t": "str", "v": "합계"}, {"r": "C1", "t": "str", "v": "비고"},
+            {"r": "A2", "v": "1"}, {"r": "A3", "v": "2"}, {"r": "B2", "f": "A2+A3", "v": "3"}]}])
+        second = self.queue(self.upload(changed.read_bytes()))
+        process_next(self.store, self.settings)
+        row = self.job(second)
+        issues = RUN.rows("select coalesce(jsonb_agg(t), '[]') from (select kind, guild_apply, tab_index from guildops_v07.ingest_issues "
+                          "where job_id = :'j'::uuid) t", j=second)  # jsonb_agg: one line however many rows
+        self.assertEqual(row["status"], "confirmed")
+        self.assertIn({"kind": "reupload_changed_tab", "guild_apply": "pending", "tab_index": 1}, issues)
+        prompts = [item for item in row["summary"]["guide"]["issues"] if item["kind"] == "reupload_changed_tab"]
+        self.assertEqual(prompts[0]["tab_index"], 1)
+        self.assertIn("Synth분배", prompts[0]["fix_prompt"])
+
     def test_a_tampered_upload_fails_visibly_and_the_job_is_not_confirmed(self):
         job_id = self.queue(self.upload(sha="0" * 64))
         result = process_next(self.store, self.settings)

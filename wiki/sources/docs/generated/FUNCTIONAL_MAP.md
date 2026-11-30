@@ -75,7 +75,7 @@
 | `/g/[guild]/operator-chat` | GET | — | — | — |
 | `/g/[guild]` | GET | — | — | — |
 | `/g/[guild]/raid` | GET | — | — | — |
-| `/g/[guild]/ratio` | POST | 총무, 승인자 | — | 분배 비율 (B ratio). The operator starts a draft from what the guild has (sheet or default method); a different approver approves; a sheet draft records only after the work server applied it. Members never write. The rules are in lib/ratio/handle.js (tested) and the store (SQL 040). Amounts never travel |
+| `/g/[guild]/ratio` | POST | 총무, 승인자 | — | 분배 비율 (B ratio). The operator starts a draft from what the guild has (sheet or default method); a different approver approves; a sheet draft records only after the work server applied it. Members never write. The rules are in lib/ratio/handle.js (tested) and the store (SQL 041). Amounts never travel |
 | `/g/[guild]/reject` | POST | 승인자 | — | Rejects a draft (approver only, not the one who made it). A calc-backed draft also puts its record back. |
 | `/g/[guild]/roster` | POST | — | `approve_candidate` → 총무; `candidate` → 총무, 승인자; `confirm` → 총무; `record` → 총무; `reject_candidate` → 총무; `set` → 총무 | 명단 기록 (D84 ②). - record: operator writes who was present without a reward (event + participation, no draft). - set: operator edits a draft roster; unapproved drafts are recalculated the same way. - confirm: operator locks the roster. Approval of that event's settlement needs this. - candidate: opera |
 | `/g/[guild]/screenshot/confirm` | POST | 총무 | — | The engine-side reasons that mean "no engine here" keep the one-line notice; every other reason gets its own sentence. |
@@ -90,7 +90,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (444개 이름)
+## 테스트 목록 (474개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -112,10 +112,12 @@
 
 </details>
 
-<details><summary><code>product/service/test_face_bids.py</code> · 11</summary>
+<details><summary><code>product/service/test_face_bids.py</code> · 13</summary>
 
 - test_member_sees_bid_form_without_operator_controls
 - test_operator_sees_open_and_close
+- test_operator_auction_form_is_open_and_not_mixed_with_invite_form
+- test_bid_area_wrapper_is_not_a_scroll_box
 - test_non_eligible_bid_is_refused
 - test_ui_bid_sealed_before_close
 - test_fold375_present_in_shipped_css
@@ -184,7 +186,7 @@
 
 </details>
 
-<details><summary><code>product/service/test_face_participation.py</code> · 9</summary>
+<details><summary><code>product/service/test_face_participation.py</code> · 12</summary>
 
 - test_member_sees_own_participation_history
 - test_operator_sees_roster_names_and_form
@@ -195,6 +197,9 @@
 - test_roster_actions_are_operator_only
 - test_new_member_needs_operator_approval
 - test_manual_candidate_and_exact_name_guard
+- test_reward_without_people_waits_then_reaches_another_approver
+- test_custom_percent_without_people_says_no_draft
+- test_manual_candidate_message_matches_roster
 
 </details>
 
@@ -229,7 +234,7 @@
 
 </details>
 
-<details><summary><code>product/service/test_face_upload_queue.py</code> · 9</summary>
+<details><summary><code>product/service/test_face_upload_queue.py</code> · 10</summary>
 
 - test_operator_upload_queues_one_job_and_a_file_and_wakes_once
 - test_approver_upload_queues
@@ -240,6 +245,7 @@
 - test_second_upload_while_active_is_409
 - test_wake_failure_keeps_the_job_queued
 - test_panel_reads_the_jobs_status_step_and_issues
+- test_panel_shows_the_stored_guide_and_an_action_for_every_open_item
 
 </details>
 
@@ -382,6 +388,15 @@
 
 </details>
 
+<details><summary><code>product/face/lib/data/bids-postgres.test.mjs</code> · 4</summary>
+
+- manual open with the fixture's made-up event id uses the guild's latest event, not the uuid cast of it
+- manual open with no event id also takes the latest event
+- a real event id is used as given and the events table is not read
+- a guild with no event at all is refused with a sentence the operator can read, and opens nothing
+
+</details>
+
 <details><summary><code>product/face/lib/data/derived-flow.live.test.mjs</code> · 1</summary>
 
 - derived total: record, approval (lift then apply), ledger, bank, CSV, cut change, reject, bad cases
@@ -474,6 +489,14 @@
 - an approval supersedes the old version and keeps it in history
 - a member cannot approve, and the sheet default reaches staff only
 - the Postgres ratio store names the SQL refusal code that asUser leaves generic
+
+</details>
+
+<details><summary><code>product/face/lib/data/reward-roster.live.test.mjs</code> · 3</summary>
+
+- a reward with no one checked waits for the roster, then reaches a different approver and the ledger
+- custom percent with no one checked keeps no terms and makes no draft
+- reward terms take only the methods that follow from the roster
 
 </details>
 
@@ -605,6 +628,21 @@
 - fixture stores parsed cells and refuses unplaced commit and silent roster
 - zip with a 1GB declared entry is rejected before exceljs load
 - a 6000-row sheet is stored at 5000 rows and marked truncated
+
+</details>
+
+<details><summary><code>product/face/lib/jobs/actions.test.mjs</code> · 10</summary>
+
+- every catalog kind has a plain sentence
+- an open item never comes without an action, for every kind, job status and job server state
+- an unknown kind is open with the upload action, not dropped
+- the walkthrough job: a changed tab in a confirmed job is done, named, and opens the source view
+- a changed tab opens the screen it went to; without that screen, the original view
+- rerun only through the A19 route and only when the contract allows it
+- ratio issues link to the ratio tab; nothing in an action approves an amount
+- an unfinished job has no items
+- the guide stored in the job row reaches the panel; a row without one is no guide
+- decisions read as proposal, then review changes, then the confirmed binding
 
 </details>
 
@@ -781,6 +819,18 @@
 - refusal statuses open the modal; a redirect or an unexpected server error does not
 - the no-JS back link stays on the same-origin path and the message is still first
 - bid rule codes map to a reason the member can act on, unknown codes keep the fallback
+
+</details>
+
+<details><summary><code>product/face/lib/reward-roster-flow.test.mjs</code> · 7</summary>
+
+- a reward with no one checked makes no draft, keeps its terms, and is not 'calculated'
+- confirming a reward's empty roster is refused; nothing is locked
+- roster save -> draft from the terms -> confirm -> other approver's queue -> approve -> ledger
+- a rejected draft leaves 반영 대기 (same rows as SQL face_read)
+- custom percent and sheet formula with no one checked make nothing and say so
+- a manual candidate joins the guild roster only; the record's attendance does not change
+- a candidate read on the record joins its attendance, and the waiting reward becomes a draft
 
 </details>
 

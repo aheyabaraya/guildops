@@ -111,7 +111,10 @@ function rosterStatusOf(store, run) {
 function buildStaff(store, { guildId, role, userId }) {
   if (role !== "operator" && role !== "approver") return null;
   const policy = store.state.policies[guildId] || { splitMethod: "equal_split" };
-  const pending = (store.state.runs || []).filter((row) => row.guildId === guildId && row.status !== "posted");
+  // Same rows as SQL face_read (029): drafts and approved runs only. A rejected draft is not waiting for anyone.
+  const pending = (store.state.runs || []).filter(
+    (row) => row.guildId === guildId && (row.status === "draft" || row.status === "approved"),
+  );
   return {
     split_method_default: policy.splitMethod || "equal_split",
     pending_runs: pending.slice(0, 50).map((row) => ({
@@ -121,7 +124,7 @@ function buildStaff(store, { guildId, role, userId }) {
       content_kind: row.contentKind === "siege" ? "siege" : "boss",
       roster_status: rosterStatusOf(store, row),
       method: row.method || policy.splitMethod || "equal_split",
-      state: row.status === "approved" ? "pending" : "calculated",
+      state: row.status === "approved" ? "calculated" : "pending",
       total_minor: Number(row.budget) || 0,
       remainder_minor: Number(row.remainder) || 0,
       created_by_me: Boolean(userId) && row.createdBy === userId,

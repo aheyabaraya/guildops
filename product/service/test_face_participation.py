@@ -239,7 +239,7 @@ class FaceRosterStateTest(NextFaceTest):
             "/g/g-zeus/roster",
             {"role": "operator", "action": "approve_candidate", "candidate_id": cid, "period": "1d"},
         )
-        self.assertIn("신규 인원을 명단에 넣었어요", body)
+        self.assertIn("신규 인원을 길드 명단과 그 기록의 참석 명단에 넣었어요", body)
         self.assertIn("synthetic-newcomer", self.get("/g/g-zeus?role=operator&area=guild&tab=roster"))
         _, block = _event_block(self._staff_raids(), "합성 신규")
         self.assertIn("synthetic-newcomer", block)
@@ -268,3 +268,109 @@ class FaceRosterStateTest(NextFaceTest):
         )
         self.assertIn("신규 인원 후보를 뺐어요", body)
         self.assertNotIn("synthetic-walkin", self.get("/g/g-zeus?role=operator&area=guild&tab=roster"))
+
+    # QA 2026-11-30 (F2): a reward written with no one checked reaches a different approver after the roster.
+    # Bad cases: a 0-person reward labelled 계산됨, a confirmed reward missing from 반영 대기, a roster message
+    # without a roster change, the author approving.
+    def _desk(self) -> str:
+        return _chunk(self.get("/g/g-zeus?role=approver&area=approve"), "approve-desk")
+
+    def _balance(self) -> int:
+        return self._personal_balance()
+
+    def test_reward_without_people_waits_then_reaches_another_approver(self):
+        name = "합성 대기 보상"
+        before_desk = self._desk().count('class="approve-item')
+        body = self.post(
+            "/g/g-zeus/tonight",
+            {
+                "role": "operator",
+                "content_kind": "boss",
+                "boss_name": name,
+                "sale_minor": "90",
+                "split_method": "equal_split",
+                "period": "1d",
+            },
+        )
+        self.assertIn("참석자가 없어 아직 계산하지 않았어요", body)
+        self.assertNotIn("계산됨 · 승인 전", _visible(body))
+        self.assertEqual(self._desk().count('class="approve-item'), before_desk, "no 0-person draft in 반영 대기")
+        event_id, block = _event_block(self._staff_raids(), name)
+        self.assertTrue(event_id)
+        self.assertIn("0명", block)
+
+        refused = self.post(
+            "/g/g-zeus/roster", {"role": "operator", "action": "confirm", "event_id": event_id, "period": "1d"}
+        )
+        self.assertIn("참석자를 저장해 분배 초안을 만든 뒤에 확정해요", refused)
+        _, block = _event_block(self._staff_raids(), name)
+        self.assertIn('data-roster="draft"', block)
+
+        saved = self.post(
+            "/g/g-zeus/roster",
+            {
+                "role": "operator",
+                "action": "set",
+                "event_id": event_id,
+                "participant": ["c-alpha", "c-bravo", "c-charlie"],
+                "period": "1d",
+            },
+        )
+        self.assertIn("적어 둔 보상으로 분배 초안을 만들었어요", saved)
+        _, block = _event_block(self._staff_raids(), name)
+        self.assertIn("3명", block)
+        desk = self._desk()
+        self.assertIn(name, desk)
+        self.assertEqual(desk.count('class="approve-item'), before_desk + 1)
+
+        self.post("/g/g-zeus/roster", {"role": "operator", "action": "confirm", "event_id": event_id, "period": "1d"})
+        desk = self._desk()
+        item = desk[desk.index(name) - 400 : desk.index(name) + 3000]
+        run_id = re.search(r'name="run_id" value="([^"]+)"', item)
+        self.assertIsNotNone(run_id, "the confirmed draft is approvable in 반영 대기")
+        self.assertIn("다른 사람이 만든 초안", item)
+
+        # The operator (the author's role) cannot approve: the desk is the approver's.
+        same = self.post(
+            "/g/g-zeus/approve", {"role": "operator", "actor": "u-zeus-op", "run_id": run_id.group(1), "period": "1d"}
+        )
+        self.assertIn("초안을 만든 사람은 승인할 수 없어요", same)
+        balance = self._balance()
+        posted = self.post(
+            "/g/g-zeus/approve",
+            {"role": "approver", "actor": "u-zeus-ap", "run_id": run_id.group(1), "period": "1d"},
+        )
+        self.assertIn("은행에 반영했어요", posted)
+        self.assertNotIn(name, self._desk())
+        self.assertEqual(self._balance(), balance + 30, "synthetic-alpha's share of 90 / 3")
+
+    def test_custom_percent_without_people_says_no_draft(self):
+        body = self.post(
+            "/g/g-zeus/tonight",
+            {
+                "role": "operator",
+                "content_kind": "boss",
+                "boss_name": "합성 비율 대기",
+                "sale_minor": "90",
+                "split_method": "custom",
+                "split_pcts": "40,40,20",
+                "period": "1d",
+            },
+        )
+        self.assertIn("참석자가 없어 분배 초안을 만들지 않았어요", body)
+        self.assertNotIn("계산됨 · 승인 전. 은행에 넣지 않아요.</p>", body.split('id="tonight"')[0])
+
+    def test_manual_candidate_message_matches_roster(self):
+        self.post(
+            "/g/g-zeus/roster",
+            {"role": "operator", "action": "candidate", "candidate_name": "synthetic-zeus-echo", "period": "1d"},
+        )
+        cid = re.findall(r'data-candidate="(\d+)"', _chunk(self._staff_raids(), "roster-candidates"))[-1]
+        body = self.post(
+            "/g/g-zeus/roster",
+            {"role": "operator", "action": "approve_candidate", "candidate_id": cid, "period": "1d"},
+        )
+        self.assertIn("신규 인원을 길드 명단에 넣었어요", body)
+        self.assertIn("기록의 참석 명단은 그대로예요", body)
+        self.assertNotIn("신규 인원을 명단에 넣었어요", body)
+
