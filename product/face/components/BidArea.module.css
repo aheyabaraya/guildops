@@ -263,3 +263,9 @@
     overflow-x: hidden;
   }
 }
+
+/* Open-only controls (bid form, 마감·연장). The server never renders them for a closed auction; when the live poll
+   sees the close first (the page has not reloaded yet), BidLive marks the card closed and this hides them. */
+.card[data-bid-state="closed"] .openOnly {
+  display: none;
+}

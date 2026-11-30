@@ -4,7 +4,7 @@
 
 대상: Supabase 프로젝트 `ax-guildops`의 스키마 `guildops_v07`. `product/db/v07/*.sql`을 번호 순서로 읽은 **최종 상태**다(뒤 파일의 `alter`·`create or replace`가 앞을 덮는다). 저장소 SQL 기준이며 원격 적용 여부는 `STATUS.md`. 로컬 SQLite(`schema/draft`, `var/calc.sqlite`)와 public 표는 여기 없다. 설명은 `wiki/sources/docs/ARCHITECTURE.md`, `wiki/sources/docs/DB_TENANCY_v0.7.md`.
 
-표 54개 · 함수 92개(앱 역할 실행 60개) · 트리거 8개
+표 55개 · 함수 92개(앱 역할 실행 60개) · 트리거 8개
 
 ## 한눈에
 
@@ -21,7 +21,7 @@ flowchart LR
   d6["<b>시트 넣기·계산</b> · 표 8<br/><small>calc_definitions, calc_formulas, calc_input_log, calc_inputs 외 4</small>"]
   d7["<b>읽기 모델</b> · 표 5<br/><small>rm_character_bank, rm_character_day, rm_character_power, rm_guild_day 외 1</small>"]
   d8["<b>감사·사용량·검토</b> · 표 3<br/><small>audit_events, model_usage_logs, validation_issues</small>"]
-  d9["<b>기타</b> · 표 8<br/><small>calc_rules, distribution_policy_versions, ingest_files, ingest_issues 외 4</small>"]
+  d9["<b>기타</b> · 표 9<br/><small>auction_exclusions, calc_rules, distribution_policy_versions, ingest_files 외 5</small>"]
   d0 -->|10| d1
   d0 -->|4| d2
   d0 -->|20| d3
@@ -35,11 +35,12 @@ flowchart LR
   d1 -->|6| d3
   d1 -->|2| d4
   d1 -->|3| d7
+  d1 -->|1| d9
   d2 -->|1| d1
   d2 -->|1| d3
   d2 -->|1| d4
   d4 -->|1| d3
-  d4 -->|1| d9
+  d4 -->|2| d9
   d5 -->|1| d1
   d6 -->|1| d9
 ```
@@ -48,6 +49,8 @@ flowchart LR
 
 ```mermaid
 erDiagram
+  auctions ||--o{ auction_exclusions : "guild_id_auction_id"
+  characters ||--o{ auction_exclusions : "guild_id_character_id"
   auctions ||--o{ auction_results : "guild_id_auction_id"
   guilds ||--o{ auctions : "guild_id"
   events ||--o{ auctions : "guild_id_event_id"
@@ -970,6 +973,23 @@ RLS · 처음 `001`
 
 ## 기타
 
+### `auction_exclusions`
+
+RLS · 처음 `042`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `guild_id` | uuid |  |  |
+| `auction_id` | uuid |  |  |
+| `character_id` | uuid |  |  |
+| `reason` | text |  |  |
+| `created_at` | timestamptz |  |  |
+
+복합 외래키: (guild_id,auction_id) → auctions, (guild_id,character_id) → characters
+
+정책: app_select (select → guildops_app)
+
 ### `calc_rules`
 
 RLS · 처음 `026`
@@ -1159,7 +1179,7 @@ RLS · 처음 `029`
 | `binding_screen_read` | p_guild text, p_actor uuid, p_screen text | jsonb | definer | ○ | `028` |
 | `cancel_auction_result` | p_result bigint, p_reason text, p_actor uuid | void | definer | ○ | `019` |
 | `cancel_withdrawal` | p_guild text, p_actor uuid, p_id bigint | void | definer | ○ | `025` |
-| `close_auction` | p_auction uuid, p_actor uuid | int | definer | ○ | `019` |
+| `close_auction` | p_auction uuid, p_actor uuid | int | definer | ○ | `042` |
 | `confirm_item_delivery` | p_guild text, p_actor uuid, p_delivery bigint | void | definer | ○ | `025` |
 | `confirm_roster` | p_guild text, p_actor uuid, p_event uuid | void | definer | ○ | `040` |
 | `confirm_withdrawal` | p_guild text, p_actor uuid, p_id bigint | void | definer | ○ | `025` |

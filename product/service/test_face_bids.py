@@ -195,6 +195,60 @@ class FaceBidsTest(NextFaceTest):
         for amount in ("2500", "2600", "3000", "3100", "3200"):
             self.assertNotIn(amount, op_open)
 
+    def _open_manual(self, item: str, category: str) -> str:
+        self.post(
+            "/g/g-zeus/auctions",
+            {"role": "operator", "action": "open", "item": item, "category": category, "qty": "1", "start_minor": "2000"},
+        )
+        page = _visible(self.get("/g/g-zeus?role=operator&area=bid"))
+        ids = _auction_ids_for_item(page, item)
+        self.assertEqual(len(ids), 1, item)
+        return ids[0]
+
+    def test_ui_closed_auction_says_why_and_drops_open_controls(self):
+        # 2026-11-30 run 4 (synthetic): one member bid 2100–2500 and the card said "입찰이 없어 미거래예요"; the
+        # closed card also kept 마감해요·연장해요. Fixture member c-alpha has no posted ledger, so B11 skips it.
+        bid_id = self._open_manual("synthetic-r4-close-item", "장신구")
+        empty_id = self._open_manual("synthetic-r4-empty-item", "장신구")
+        self.post(
+            "/g/g-zeus/bids",
+            {"role": "member", "action": "place", "auction_id": bid_id, "character_id": "c-alpha", "min_minor": "2100", "max_minor": "2500"},
+        )
+        for auction_id in (bid_id, empty_id):
+            self.post("/g/g-zeus/auctions", {"role": "operator", "action": "close", "auction_id": auction_id})
+        for role in ("operator", "member"):
+            page = _visible(self.get(f"/g/g-zeus?role={role}&area=bid"))
+            card = _chunk(page, f"auction-{bid_id}")
+            self.assertRegex(page, rf'<article[^>]*id="auction-{bid_id}"[^>]*data-bid-state="closed"')
+            self.assertIn("synthetic-alpha · 2100–2500", card)
+            self.assertNotIn("입찰이 없어", card)
+            self.assertIn("은행 잔액이 낙찰가보다 적어", card)
+            self.assertIn('data-decided-by="no_payable"', card)
+            empty = _chunk(page, f"auction-{empty_id}")
+            self.assertIn("입찰이 없어 미거래예요", empty)
+            for chunk in (card, empty):
+                self.assertNotIn("마감해요", chunk)
+                self.assertNotIn("연장해요", chunk)
+                self.assertNotIn("입찰해요", chunk)
+                self.assertNotIn('name="max_minor"', chunk)
+                self.assertNotIn("data-open-controls", chunk)
+            live = json.loads(self.get(f"/g/g-zeus/auctions/{bid_id}/live?role=member"))
+            self.assertTrue(live.get("closed"))
+            self.assertEqual((live.get("result") or {}).get("decided_by"), "no_payable")
+
+    def test_ui_closed_auction_skill_item_with_power(self):
+        # 전투력 우선 with combat power: the fixture gives c-alpha power 100; the winner pays the start price.
+        auction_id = self._open_manual("synthetic-r4-skill-item", "스킬류")
+        self.post(
+            "/g/g-zeus/bids",
+            {"role": "member", "action": "place", "auction_id": auction_id, "character_id": "c-alpha", "min_minor": "2100", "max_minor": "2500"},
+        )
+        self.post("/g/g-zeus/auctions", {"role": "operator", "action": "close", "auction_id": auction_id})
+        card = _chunk(_visible(self.get("/g/g-zeus?role=member&area=bid")), f"auction-{auction_id}")
+        self.assertIn("전투력 우선", card)
+        self.assertIn("synthetic-alpha · 2000 · 전투력 우선으로 낙찰했어요", card)
+        self.assertNotIn("입찰이 없어", card)
+
     def test_fold375_present_in_shipped_css(self):
         css = CSS.read_text(encoding="utf-8")
         self.assertIn("fold375", css)
