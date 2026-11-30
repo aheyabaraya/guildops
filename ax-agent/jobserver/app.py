@@ -5,6 +5,7 @@ from __future__ import annotations
 import hmac
 import json
 import os
+import re
 import threading
 import time
 from pathlib import Path
@@ -82,6 +83,9 @@ def settings_from_env() -> Settings:
     if roots:
         settings.upload_roots = roots
     settings.model = os.environ.get("GUILDOPS_PIPELINE_MODEL", settings.model)
+    runner = os.environ.get("GUILDOPS_JOB_RUNNER", "")
+    if re.fullmatch(r"[a-z0-9_-]{1,20}", runner):
+        settings.runner = runner
     if os.environ.get("GUILDOPS_WORKER_POLL_SECONDS"):
         settings.poll_seconds = max(1.0, float(os.environ["GUILDOPS_WORKER_POLL_SECONDS"]))
     if os.environ.get("GUILDOPS_WAKE_DRAIN_SECONDS"):
@@ -176,12 +180,14 @@ def create_app(settings: Settings | None = None, store=None, on_change=None, cha
         if not app.state.wake_lock.acquire(blocking=False):
             # another wake is already draining (and keeps the host alive); holding this request too would only use up
             # request slots (Modal max_inputs) that the record routes need
+            joblog.log("wake", runner=settings.runner, requeued=int(requeued or 0), expired=int(expired or 0), draining=True)
             return {"ok": True, "requeued": requeued, "expired": expired, "ran": [], "draining": True}
-        joblog.log("wake", requeued=int(requeued or 0), expired=int(expired or 0))
+        joblog.log("wake", runner=settings.runner, requeued=int(requeued or 0), expired=int(expired or 0), draining=False)
         try:
             ran = drain(store, settings, app.state.job_lock, time.monotonic() + settings.wake_drain_seconds, after_job=on_change)
         finally:
             app.state.wake_lock.release()
+        joblog.log("wake_done", runner=settings.runner, ran=len(ran))
         return {"ok": True, "requeued": requeued, "expired": expired, "ran": ran, "draining": False}
 
     @app.get("/jobs/{job_id}", dependencies=[Depends(require_token)])

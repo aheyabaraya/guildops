@@ -11,6 +11,7 @@ import io
 import json
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -28,7 +29,7 @@ except ModuleNotFoundError:
 from jobserver import joblog  # noqa: E402
 from jobserver.app import create_app  # noqa: E402
 from jobserver.store import SqliteJobStore  # noqa: E402
-from jobserver.worker import Settings, process_next  # noqa: E402
+from jobserver.worker import Settings, Worker, process_next  # noqa: E402
 from pipeline.graph import graph_order  # noqa: E402
 from pipeline.test_graph import simple_book  # noqa: E402
 
@@ -134,6 +135,67 @@ class WorkerLogTest(LogCapture):
         finished = rows[-1]
         self.assertEqual((finished["event"], finished["status"], finished["failed_node"]), ("job_finished", "failed", "frame"))
         self.assertEqual([row["node"] for row in rows if row["event"] == "node_start"], ["frame"])
+
+    def assert_full_run(self, rows: list[dict], job_id: str) -> None:
+        mine = [row for row in rows if row.get("job") == job_id]
+        events = [row["event"] for row in mine]
+        self.assertEqual(events[0], "job_claimed", events)
+        self.assertEqual(events[-1], "job_finished", events)
+        order = graph_order()
+        self.assertEqual([row["node"] for row in mine if row["event"] == "node_start"], order)
+        ends = [row for row in mine if row["event"] == "node_end"]
+        self.assertEqual([row["node"] for row in ends], order)
+        self.assertTrue(all(isinstance(row["seconds"], float) and isinstance(row["model_calls"], int) for row in ends))
+        self.assertEqual(sum(row["model_calls"] for row in ends), mine[-1]["model_calls"])
+
+    def test_a_job_drained_by_the_wake_endpoint_writes_every_line(self):
+        simple_book(self.uploads / "book.xlsx", tab=TAB)
+        job_id = self.store.put(guild="synth-guild", game="zeus", workbook_ref="book.xlsx", actor="operator-1")
+        client = TestClient(create_app(self.settings, self.store))
+        answer = client.post("/jobs/wake", headers={"X-Job-Token": TOKEN})
+        self.assertEqual(answer.status_code, 200, answer.text)
+        self.assertEqual([item["status"] for item in answer.json()["ran"]], ["confirmed"])
+        rows = self.lines()
+        self.assertEqual(rows[0]["event"], "wake")
+        self.assert_full_run(rows, job_id)
+        done = rows[-1]
+        self.assertEqual((done["event"], done["ran"], done["runner"]), ("wake_done", 1, "local"))
+        self.assertNotIn(TAB, self.stream.getvalue())
+
+    def test_a_job_polled_by_the_worker_thread_writes_every_line(self):
+        simple_book(self.uploads / "book.xlsx", tab=TAB)
+        job_id = self.store.put(guild="synth-guild", game="zeus", workbook_ref="book.xlsx", actor="operator-1")
+        self.settings.poll_seconds = 0.05
+        worker = Worker(self.store, self.settings)
+        worker.start()
+        try:
+            for _ in range(200):
+                if any(row["event"] == "job_finished" for row in self.lines()):
+                    break
+                time.sleep(0.05)
+        finally:
+            worker.stop()
+            worker.join(timeout=10)
+        self.assert_full_run(self.lines(), job_id)
+
+    def test_a_store_that_fails_in_the_worker_thread_is_logged_not_silent(self):
+        class Broken:
+            def claim(self):
+                raise RuntimeError("synthetic")
+
+        self.settings.poll_seconds = 0.05
+        worker = Worker(Broken(), self.settings)
+        worker.start()
+        try:
+            for _ in range(100):
+                if self.lines():
+                    break
+                time.sleep(0.05)
+        finally:
+            worker.stop()
+            worker.join(timeout=10)
+        row = self.lines()[0]
+        self.assertEqual((row["event"], row["where"], row["code"]), ("worker_error", "poll", "RuntimeError"))
 
     def test_wake_logs_counts_and_never_the_token(self):
         client = TestClient(create_app(self.settings, self.store))

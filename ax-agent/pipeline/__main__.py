@@ -93,7 +93,7 @@ def main(argv: list[str] | None = None) -> int:
         from jobserver import joblog
 
         app = create_app()
-        joblog.log("server_start", model=app.state.settings.model,
+        joblog.log("server_start", model=app.state.settings.model, runner=app.state.settings.runner,
                    store="db" if hasattr(app.state.store, "read_file") else "sqlite")  # never the DSN or the token
         worker = Worker(app.state.store, app.state.settings, lock=app.state.job_lock)
         worker.start()
