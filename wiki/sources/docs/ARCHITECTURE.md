@@ -299,3 +299,22 @@ flowchart LR
 ## 갈래 B 연결의 시트 계산 흐름 (로컬, 플래그 뒤)
 
 보상 기록 → `fixture.recordAttendance`(플래그가 켜진 때) → `lib/record/sheet_calc.js`가 `python3 -m product.service.record_calc apply`를 부른다 → 계산 정의의 입력 칸(예산, 구성원별 표시)을 쓰고 엔진이 다시 계산 → 이름별 몫을 읽는다 → 몫이 정수가 아니거나 이름이 명단에 없으면 입력 칸을 되돌리고 미정 → 맞으면 초안(`sheet_formula`, 잔여 = 예산 − 몫). 작업 서버 호출은 없다.
+
+## 총무 AI 대화창 흐름 (갈래 C)
+
+```mermaid
+flowchart LR
+  OP[총무 대화창] -->|글 + .xlsx| T[handleTurn]
+  T --> P[parseWorkbook → 구조<br/>불투명 id · 가린 라벨 · 개수]
+  P --> G{GUILDOPS_GRAPH_URL}
+  G -->|있음| A[갈래 A 작업 서버<br/>POST /jobs · NDJSON 이벤트]
+  G -->|없음| FG[가짜 그래프<br/>같은 이벤트 모양]
+  A --> S[단계 · 제안 · 불일치]
+  FG --> S
+  S --> Q[미정 카드 → 총무 답]
+  Q --> V[서버 검증 확정<br/>ax-agent(chat)]
+  V --> CSV[분류표 · 검사 요약 CSV]
+  T -->|자유 질문| M[프롬프트 검사 → 모델 스트리밍]
+```
+
+대화·첨부는 로컬 `var/operator-chat/`에만 있다. 모델에는 가린 구조와 가린 대화만 간다. Next 라우트는 `features/operator-chat/server/routes.js`를 다시 내보내고 턴은 SSE로 흘린다. 화면은 `state` 이벤트로 카드를 다시 그린다. 그래프는 A 작업 서버 전까지 가짜다.

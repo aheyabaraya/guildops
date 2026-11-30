@@ -98,12 +98,12 @@ async function drain(iterable) {
   }
 }
 
-function rowCells(row) {
+function rowCells(row, maxCols = MAX_COLS) {
   const cells = [];
   let truncated = false;
   if (typeof row.eachCell === "function") {
     row.eachCell({ includeEmpty: false }, (cell, colNumber) => {
-      if (colNumber > MAX_COLS) {
+      if (colNumber > maxCols) {
         truncated = true;
         return;
       }
@@ -114,8 +114,8 @@ function rowCells(row) {
   }
   const values = Array.isArray(row.values) ? row.values : [];
   const last = values.length - 1;
-  if (last > MAX_COLS) truncated = true;
-  const end = Math.min(Math.max(last, 0), MAX_COLS);
+  if (last > maxCols) truncated = true;
+  const end = Math.min(Math.max(last, 0), maxCols);
   for (let c = 1; c <= end; c += 1) {
     cells.push(asCell({ value: values[c] }));
   }
@@ -127,8 +127,12 @@ export function tabHash(name, rows) {
   return createHash("sha256").update(canonical).digest();
 }
 
-export async function parseWorkbook(buffer) {
-  inspectZip(buffer);
+// options (defaults are the intake limits): zipLimits for inspectZip, maxSheets, maxRows, maxCols.
+export async function parseWorkbook(buffer, options = {}) {
+  const maxSheets = options.maxSheets ?? MAX_SHEETS;
+  const maxRows = options.maxRows ?? MAX_ROWS;
+  const maxCols = options.maxCols ?? MAX_COLS;
+  inspectZip(buffer, options.zipLimits || {});
   const ordered = reorderXlsxForStream(buffer);
   const ExcelJS = loadExcelJS();
   const reader = new ExcelJS.stream.xlsx.WorkbookReader(bufferToStream(ordered), {
@@ -142,7 +146,7 @@ export async function parseWorkbook(buffer) {
   let sheetCount = 0;
   for await (const worksheetReader of reader) {
     sheetCount += 1;
-    if (sheetCount > MAX_SHEETS) {
+    if (sheetCount > maxSheets) {
       await drain(worksheetReader);
       continue;
     }
@@ -152,11 +156,11 @@ export async function parseWorkbook(buffer) {
     let rowCount = 0;
     for await (const row of worksheetReader) {
       rowCount += 1;
-      if (rowCount > MAX_ROWS) {
+      if (rowCount > maxRows) {
         truncated = true;
         continue;
       }
-      const parsed = rowCells(row);
+      const parsed = rowCells(row, maxCols);
       if (parsed.truncated) truncated = true;
       rows.push(parsed.cells);
     }

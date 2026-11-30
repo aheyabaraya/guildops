@@ -68,6 +68,11 @@
 | `/g/[guild]/invites` | POST | 총무 | — | — |
 | `/g/[guild]/jobs/[id]/rerun` | POST | 총무, 승인자 | — | 다시 분류 (A19). Staff only. The job server answers 202 (queued), 409 (with a detail word), 404. The job server URL and token come from the environment only; they are never rendered. |
 | `/g/[guild]/opening` | POST | — | `approve` → 승인자; `reject` → 승인자 | 시작 잔액 (sheet balances → ledger). approve/reject: an approver who did not propose it. |
+| `/g/[guild]/operator-chat/api/[id]/csv` | GET | — | — | — |
+| `/g/[guild]/operator-chat/api/[id]` | DELETE, GET | — | — | — |
+| `/g/[guild]/operator-chat/api/[id]/turn` | POST | — | — | — |
+| `/g/[guild]/operator-chat/api` | GET, POST | — | — | — |
+| `/g/[guild]/operator-chat` | GET | — | — | — |
 | `/g/[guild]` | GET | — | — | — |
 | `/g/[guild]/raid` | GET | — | — | — |
 | `/g/[guild]/ratio` | POST | 총무, 승인자 | `approve`; `propose` | 분배 비율 (B ratio). The operator proposes adjustments; a different approver approves; the approval records only after the work server applied the ratios (POST /policy/apply). Members never write. |

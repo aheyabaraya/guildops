@@ -34,6 +34,10 @@
 
 파운데이션 0.3.0. v0.7 플랜 13–20은 2026-11-24 끝났다. Vercel 프로젝트 `guildops`(root `product/face`, 지역 `sin1`). 운영 공개 주소는 2026-11-24 min 지시로 내렸고 미리보기만 있다(Vercel 로그인 필요). 공개 서비스 URL은 없다. 원격 `ax-guildops` 확인(2026-11-28, 감독 세션 읽기 쿼리): `guildops_v07` 표 37개, `019_hardening.sql`까지 적용됨. `022`–`025`와 `calc_rules`·`ingest_jobs`·`ingest_issues`는 원격에 없다. `020`·`021`은 UI-16·UI-17 플랜이 번호만 잡아 둔 것이고 파일이 없다. `026`–`029`는 B3–B6에서 만들 번호다. 원격 적용은 min이 말할 때. `public` 표는 그대로.
 
+**갈래 C(총무 AI 대화창, `feat/v3-c-operator-chat`).** C1 엔진, C2 라우트(SSE 스트리밍·멈춤·재시도·첨부 제한·동시 턴 거절), C3 화면 `/g/[guild]/operator-chat`(375px 확인) 끝. 대화창 읽기 한도를 늘려 실제 세 워크북 모두 잘림 없이 읽고 가림 검사 유출 0(`wiki/findings.md`). 대화 모델은 Haiku(`claude-haiku-5-5`)로 준비만 했다. 플랫폼 `시트 넣기`(B)는 아직 옛 한도다(B가 `WORKBOOK_LIMITS`를 쓰면 된다). 다음 손은 min이 로컬 화면에서 실제 시트로 확인(모델 대화 포함), A 작업 서버가 생기면 `GUILDOPS_GRAPH_URL`로 바꿔 끝까지. 플랫폼 메뉴 연결·원격 저장은 나중. 연결 계약과 저장 정책 제안은 `goals/streams/C-operator-chat.md`.
+
+파운데이션 0.3.0. v0.7 플랜 13–20은 2026-11-24 끝났다. Vercel 프로젝트 `guildops`(root `face`, 지역 `sin1`). 운영 공개 주소는 2026-11-24 min 지시로 내렸고 미리보기만 있다(Vercel 로그인 필요). 공개 서비스 URL은 없다. `guildops_v07` 001–018 적용(2026-11-24). `public` 표는 그대로.
+
 1. **min:** Anthropic API 크레딧이 들어오면 Vercel의 `GUILDOPS_SCREENSHOT_BACKEND`(=off)를 지우고 미리보기를 다시 올려, 배포본 스샷 읽기(API 경로)를 한 번 실제로 돌린다. 그 전까지는 로컬 `claude -p`.
 2. **min:** 게임 프로필 세 개(`unverified`)를 실제 게임과 대조한다.
 3. **min:** 미리보기에서 실제 길드 시트를 시트 넣기로 올리고 초대 링크로 길드원을 들인다. `./product/bin/guildops-wire-db`는 실행할 때마다 비밀번호를 바꾸므로 그 뒤 다시 배포한다.

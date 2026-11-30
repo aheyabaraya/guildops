@@ -122,10 +122,10 @@
 | R114 | 수식 안 숫자의 증거 패턴은 버전 있는 데이터 파일(`rate-evidence.v1.unapproved.json`)의 목록이고 모든 패턴이 같은 증명(합계·cut·점수 합으로 다시 만든 수가 시트의 수와 정확히 같음)으로 끝난다. 패턴을 더하는 것은 맞는 검증기가 있으면 데이터 변경이다. 첫 패턴은 이전의 같은 탭 합계·분배 칸이다. | `ax-agent/feature-context/contracts/rate-evidence.v1.unapproved.json`, `ax-agent/pipeline/rate_evidence.py` |
 | R115 | 우연 방지: 다른 탭을 보는 패턴은 이 길드가 이미 증명한 cut만 쓰고, 수의 마지막 자리 한 칸이 수의 0.5% 이하일 때만 쓰며, 맞는 (합계, cut)이 하나일 때만 채택한다(둘 이상이면 `rate_ambiguous`). 한 수식 계열이 90% 이상이고 나머지 줄 값이 비어 있으면 그 계열로 본다. 검색에는 시간 제한이 있고 닿으면 `rate_search_limit`로 말한다. | `ax-agent/pipeline/rate_evidence.py`, `ax-agent/pipeline/test_rate_evidence.py` |
 | R116 | 다시 올리면(새 업로드·새 주 탭) 같은 단계가 자동으로 다시 돈다. 이전에 증명된 근거는 새 시트에서 다시 증명해 이어받고(`carried`), 사람이 바꾼 cut은 유지한다. 관계가 깨지면 수는 고정값으로 두고 `rate_drift` 이슈(`policy_unresolved`)로 내며 다른 근거로 조용히 덮지 않는다. 못 푼 그룹은 `rate_unexplained` 이슈로 운영 안내서에 보인다. | `ax-agent/pipeline/nodes.py`, `ax-agent/pipeline/record_layout.py` |
-| R119 | Modal 호스팅 설정은 한 컨테이너(`max_containers=1`), 작업 폴더·모델 캐시·검토 저장소가 모두 Volume `/data` 아래, Secret은 이름만 참조(`guildops-ax-agent`), 코드에 비밀 값 없음, 지역은 환경으로 바꿀 수 있고 기본은 싱가포르 근처(`ap-southeast`)다. 쓰지 않을 때는 컨테이너 0개가 기본이다(`GUILDOPS_MODAL_MIN_CONTAINERS`로 바꿈). 모델 가설 환경 변수는 설정하지 않는다. | `ax-agent/jobserver/modal_app.py`, `ax-agent/jobserver/test_modal_app.py` |
-| R120 | 컨테이너는 Secret 키(`GUILDOPS_JOB_TOKEN`, `GUILDOPS_JOB_DB_DSN`, `ANTHROPIC_API_KEY`)가 없으면 시작하지 않고 오류에 키 이름만 쓴다(모델이 `api`가 아니면 API 키는 요구하지 않는다). | `ax-agent/jobserver/modal_app.py` |
-| R121 | 성공한 쓰기 요청과 끝난 작업 뒤에 작업 폴더를 저장하는 훅(`on_change`, `after_job`)이 불리고, 읽기·`/health`·거절된 요청은 부르지 않는다. 훅이 실패해도 응답은 깨지지 않고 저장소 오류에 일꾼이 죽지 않는다. | `ax-agent/jobserver/app.py`, `ax-agent/jobserver/worker.py` |
-| R122 | 이미지에 올리는 파일 목록(`MOUNTS`)만 복사한 폴더에서 서버가 떠서 합성 통문서 작업 하나를 그래프로 돌린다. 목록에서 필요한 파일을 빼면 시험이 실패한다. | `ax-agent/jobserver/test_modal_app.py` |
+| R124 | Modal 호스팅 설정은 한 컨테이너(`max_containers=1`), 작업 폴더·모델 캐시·검토 저장소가 모두 Volume `/data` 아래, Secret은 이름만 참조(`guildops-ax-agent`), 코드에 비밀 값 없음, 지역은 환경으로 바꿀 수 있고 기본은 싱가포르 근처(`ap-southeast`)다. 쓰지 않을 때는 컨테이너 0개가 기본이다(`GUILDOPS_MODAL_MIN_CONTAINERS`로 바꿈). 모델 가설 환경 변수는 설정하지 않는다. | `ax-agent/jobserver/modal_app.py`, `ax-agent/jobserver/test_modal_app.py` |
+| R125 | 컨테이너는 Secret 키(`GUILDOPS_JOB_TOKEN`, `GUILDOPS_JOB_DB_DSN`, `ANTHROPIC_API_KEY`)가 없으면 시작하지 않고 오류에 키 이름만 쓴다(모델이 `api`가 아니면 API 키는 요구하지 않는다). | `ax-agent/jobserver/modal_app.py` |
+| R126 | 성공한 쓰기 요청과 끝난 작업 뒤에 작업 폴더를 저장하는 훅(`on_change`, `after_job`)이 불리고, 읽기·`/health`·거절된 요청은 부르지 않는다. 훅이 실패해도 응답은 깨지지 않고 저장소 오류에 일꾼이 죽지 않는다. | `ax-agent/jobserver/app.py`, `ax-agent/jobserver/worker.py` |
+| R127 | 이미지에 올리는 파일 목록(`MOUNTS`)만 복사한 폴더에서 서버가 떠서 합성 통문서 작업 하나를 그래프로 돌린다. 목록에서 필요한 파일을 빼면 시험이 실패한다. | `ax-agent/jobserver/test_modal_app.py` |
 | R117 | 모델 가리킴(작업 단위 `rate_hypothesis`)은 탭 이름·머리글만 받고 숫자를 받지 않으며(프롬프트 검문), 탭·열 머리글만 가리킨다. 같은 증명이 받쳐 줄 때만 채택하고(`source: model_hypothesis`) 아니면 버리고 센다(`model_rejected`, code `rate_hypothesis`). 받지 않은 탭·머리글을 가리키면 무시한다. 기본 꺼짐이다: 모델이 켜져 있어도 `GUILDOPS_RATE_HYPOTHESIS=1`이 없으면 부르지 않고, 모델이 없으면 돌지 않는다. | `ax-agent/pipeline/rate_hypothesis.py`, `ax-agent/model-context/work_units/rate_hypothesis.md` |
 | R118 | 보상 등록 화면은 `accepts_total`인 그룹(수식 안 숫자를 판매 합계에서 되짚는 그룹)에만 「판매 합계」 칸과 사람별 점수 칸을 보인다. 고정 그룹에는 합계 칸을 보이지 않고, 합계를 보내도 서버가 거절한다(`rate_unexplained`). 합계가 없거나 0이거나 점수 합이 0이면 이유를 한국어 문장으로 화면에 보이고 페이지는 그대로 둔다. 몫은 화면이 계산하지 않고 작업 서버 응답만 쓴다. 테스트: `engine-record.test.mjs`, `engine-reasons.test.mjs`, `sheet-calc.test.mjs`(`derived no-total total_missing`). |
 | R119 | 판매 합계로 적힌 기록의 흐름(초안 → 다른 승인자 승인 → 원장 → 개인 은행 → CSV)은 엔진 답과 같고, 반려는 `POST /records/restore`로 되돌려 원장을 바꾸지 않는다. 잔여는 길드 잔여다. 비율 화면은 뗄 비율을 한 줄로 보이고(정책 값), `derived_by` 배수는 읽기 전용「판매 합계에서 계산됨」으로 보인다. 프론트는 몫·비율을 다시 계산하지 않고 새 비율 저장소·API 경로를 두지 않는다. 375px 반응형을 지킨다. |
@@ -203,3 +203,19 @@
 계약 버전과 `VERSION`이 다르면 검사 스위트는 실패한다. 이 요구 목록을 고친다고 그 기계 버전이 올라가는 것은 아니다. R40과 R48과 R49와 R50과 R51과 R52는 지금 진입점이다. R58–R62도 지금 진입점이다. `007`/`008`/`009` 원격 적용은 검증자가 한다. R42와 R46과 R47도 지금 진입점이다.
 
 개발·엔지니어링 변경이 있으면 이 파일과 `wiki/sources/docs/FUNCTIONAL_SPEC.md`, `wiki/sources/docs/ARCHITECTURE.md`를 같은 PR에서 고친다. 규칙 문장은 `AGENTS.md`에 있다.
+
+## 총무 AI 대화창 (갈래 C)
+
+진입점은 `/g/[guild]/operator-chat/api/[id]/turn`(처리 `features/operator-chat/server/routes.js` → `engine/conversation.js`의 `handleTurn`)이다. 테스트는 `cd face && node --test features/`.
+
+- 총무·승인자만 쓴다. 구성원은 403(화면 404), 세션 없음 401, 다른 출처 쓰기 403.
+- 대화창 한도를 넘는 압축(시트 하나 96MB·합계 192MB·압축률 100배 초과)은 `attachment_zip_limit`(413)으로 거절한다. 공용 시트 넣기 기본 한도는 바뀌지 않는다.
+- 크기 초과(413), 형식 거절·빈 턴(400), 없는 대화(404)는 스트림을 열기 전에 답한다. 같은 대화에 턴이 진행 중이면 `turn_busy`.
+- 요청을 끊으면 모델 호출도 멈춘다.
+
+- 모델로 가는 시트 글은 허용 어휘 가림 라벨·불투명 id·개수뿐이다. 워크북 단어가 남거나 허용 목록 밖 라벨이 있으면 보내지 않는다(`prompt_leak_refused`, `prompt_label_not_allowlisted`). 총무가 친 글의 워크북 단어와 세 자리 이상 숫자는 가린다.
+- 가림은 Python `redact_label`과 같다(`check/gen_operator_chat_vectors.py --check`).
+- 스트리밍 답은 조각으로 오고, 멈추면 받은 만큼 `stopped`로 남고, 실패한 답은 다시 시도하면 새 답으로 바뀐다. 멈춘 분석은 다시 시도하면 처음부터 돈다.
+- 미정이 있거나, 분석이 안 끝났거나, 돈 탭을 버렸으면 확정을 거절한다. 돈 탭 버림 답과 목록 밖 선택은 거절한다.
+- 대화는 길드 범위다. 다른 길드에서 열면 404다.
+- 대화는 금액을 계산·승인하지 않고, 신원을 합치지 않고, 권한을 바꾸지 않는다.
