@@ -249,7 +249,7 @@ class RemoteRunTest(unittest.TestCase):
         job, face = recs["ax-pipeline"], recs["guildops-face"]
         self.assertEqual(job["args"], ["serve", "--host", "127.0.0.1", "--port", str(self.job_port)])
         self.assertEqual(job["env"], {"GUILDOPS_JOB_TOKEN": TOKEN, "GUILDOPS_JOB_DB_DSN": WORKER_DSN, "GUILDOPS_PIPELINE_MODEL": "local"})
-        self.assertEqual(face["args"], ["dev"])
+        self.assertEqual(face["args"], ["start"])  # a production build; next dev fails face_read with a 500
         self.assertEqual(face["env"], {"GUILDOPS_DATABASE_URL": APP_URL, "GUILDOPS_JOB_TOKEN": TOKEN, "GUILDOPS_JOB_URL": f"http://127.0.0.1:{self.job_port}",
                                        "GUILDOPS_FACE_BACKEND": "postgres", "GUILDOPS_FACE_PORT": str(self.face_port)})
         self.assertNotEqual(job["pgid"], face["pgid"])  # each in its own group, so a group signal reaches the grandchildren
@@ -264,6 +264,15 @@ class RemoteRunTest(unittest.TestCase):
             self.assertTrue(gone(pid), pid)
         for log in ("job.log", "face.log"):
             self.assertEqual((self.root / "var" / "remote-run" / log).stat().st_mode & 0o777, 0o600)
+
+    def test_a_failed_face_build_starts_nothing(self):
+        self.write_env()
+        (self.root / "product" / "face" / "node_modules" / ".bin" / "next").write_text("#!/bin/sh\nexit 3\n")
+        proc = self.start()
+        out, err = proc.communicate(timeout=30)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("face build failed", err)
+        self.assertEqual(list(self.rec.iterdir()), [])  # neither the job server nor the face was started
 
     def test_when_one_exits_the_other_is_stopped(self):
         self.write_env()
