@@ -274,6 +274,40 @@ class UploadQueueFaceTest(unittest.TestCase):
         page = self.request("/g/g-zeus?area=intake", user="zeus_member")[1]
         self.assertNotIn('id="jobs-panel"', page)
 
+    def test_panel_shows_the_stored_guide_and_an_action_for_every_open_item(self):
+        # The 2026-11-30 walkthrough: a confirmed job with a changed tab showed "운영 안내는 아직 없어요" and no button.
+        job_id = json.loads(self.upload("zeus_operator")[1])["job"]["id"]
+        guide = {"status": "confirmed", "headline": "합성 확정 안내", "next_steps": ["합성 다음 하나", "합성 다음 둘"],
+                 "issues": [{"kind": "reupload_changed_tab", "tab_index": 1, "tab_name": "합성분배", "label": "참고",
+                             "fix_prompt": "‘합성분배’ 탭의 구조가 지난번과 달라졌어요. 무엇이 바뀌었는지 보여 주세요."}]}
+        summary = {"strict_pass": True, "verify_pass": True, "guide": guide,
+                   "decisions": {"proposed": {"keep": 2}, "review_changes": 2, "confirmed": {"combine": 2}}}
+        changed = [{"kind": "reupload_changed_tab", "node": "human_packet", "severity": "info", "guild_apply": "pending", "retry": False,
+                    "message": "m", "code": "", "tab_index": 1, "cells": [], "count": 1}]
+        sql("select * from guildops_v07.ingest_claim_job('test-worker'); "
+            f"select guildops_v07.ingest_job_finish('{job_id}'::uuid, 'confirmed', 'run-1', '', 'h', "
+            f"'{json.dumps(summary, ensure_ascii=False)}'::jsonb, '{json.dumps(changed)}'::jsonb);")
+        page = self.request("/g/g-zeus?area=intake", user="zeus_operator")[1]
+        self.assertIn("합성 확정 안내", page)
+        self.assertIn("합성 다음 하나", page)
+        self.assertIn("합성 다음 둘", page)
+        self.assertNotIn("운영 안내는 아직 없어요", page)
+        self.assertIn('data-kind="reupload_changed_tab" data-open="0"', page)
+        self.assertIn("검토를 마치고 확정에 넣었어요", page)
+        self.assertIn("‘합성분배’ 탭", page)
+        self.assertIn("area=guild&amp;tab=source", page)
+        self.assertIn("자동 제안: 그대로 2 → 검토에서 바꾼 항목 2개 → 확정본: 기능에 묶음 2", page)
+        # needs review, unresolved tab, no stored guide: the item is open and has an action; the panel says the guide is missing
+        open_rows = [{"kind": "unresolved_item", "node": "human_packet", "severity": "block", "guild_apply": "pending", "retry": False,
+                      "message": "m", "code": "", "tab_index": 2, "cells": [], "count": 1}]
+        sql(f"update guildops_v07.ingest_jobs set status = 'running' where id = '{job_id}'::uuid; "
+            f"select guildops_v07.ingest_job_finish('{job_id}'::uuid, 'needs_review', 'run-2', '', '', '{{}}'::jsonb, '{json.dumps(open_rows)}'::jsonb);")
+        page = self.request("/g/g-zeus?area=intake", user="zeus_operator")[1]
+        self.assertIn('data-kind="unresolved_item" data-open="1"', page)
+        self.assertIn("처리할 것 1개", page)
+        self.assertIn("원본 보기에서 탭 열기", page)
+        self.assertIn("운영 안내가 저장되지 않았어요", page)
+
 
 if __name__ == "__main__":
     unittest.main()

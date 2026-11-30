@@ -8,6 +8,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from jobserver import joblog
 from pipeline import DEFAULT_MODEL_CACHE, DEFAULT_REVIEW_STORE, DEFAULT_WORK_DIR, ROOT, run_pipeline
 from pipeline.issues import make_issue, summary as issue_summary
 
@@ -88,11 +89,39 @@ def failed_result(code: str) -> dict:
     return {"status": "failed", "failed_node": "frame", "fail_code": code, "issues": [row], "issue_summary": issue_summary([row])}
 
 
+def _graph_order() -> list[str]:
+    try:
+        from pipeline.graph import graph_order
+
+        return graph_order()
+    except Exception:
+        return []
+
+
+def step_logger(store, job_id: str):
+    """`on_step` for `run_pipeline`: the store's step row, plus `node_end` (seconds, model calls of that node) and
+    `node_start` of the next node in graph order. Codes and counts only."""
+    order = _graph_order()
+
+    def on_step(node: str, summary: dict) -> None:
+        rows = [row for row in (summary or {}).get("node_log") or [] if isinstance(row, dict) and row.get("node") == node]
+        row = rows[-1] if rows else {}
+        joblog.log("node_end", job=job_id, node=node, ok=bool(row.get("ok", True)), seconds=row.get("seconds"),
+                   model_calls=row.get("model_calls") if isinstance(row.get("model_calls"), int) else 0)
+        if (summary or {}).get("status") != "failed" and node in order and order.index(node) + 1 < len(order):
+            joblog.log("node_start", job=job_id, node=order[order.index(node) + 1])
+        store.step(job_id, node)
+
+    return on_step, (order[0] if order else "")
+
+
 def process_next(store, settings: Settings) -> dict | None:
     job = store.claim()
     if job is None:
         return None
     job_id = job["id"]
+    joblog.log("job_claimed", job=str(job_id), game=job.get("game"), model=settings.model,
+               fresh=bool(job.get("fresh_classify")), rerun_of=str(job.get("rerun_of") or "") or None)
     incoming: Path | None = None
     try:
         if str(job["workbook_ref"]).startswith("ingest_files:") and hasattr(store, "read_file"):
@@ -111,6 +140,9 @@ def process_next(store, settings: Settings) -> dict | None:
         result = failed_result((getattr(exc, "message", "") or type(exc).__name__.lower())[:40] or "read_failed")
     else:
         try:
+            on_step, first = step_logger(store, str(job_id))
+            if first:
+                joblog.log("node_start", job=str(job_id), node=first)
             result = run_pipeline(
                 {
                     "guild": job["guild"],
@@ -125,7 +157,7 @@ def process_next(store, settings: Settings) -> dict | None:
                     "model_cache_dir": str(settings.model_cache_dir),
                     "review_store": str(settings.review_store),
                 },
-                on_step=lambda node, _summary: store.step(job_id, node),
+                on_step=on_step,
             )
         except Exception as exc:  # an unexpected crash is a visible failed job, never a silent pass
             row = make_issue("unknown", "worker", code=type(exc).__name__)
@@ -134,6 +166,10 @@ def process_next(store, settings: Settings) -> dict | None:
         if incoming is not None:
             shutil.rmtree(incoming, ignore_errors=True)  # no workbook copy is left behind
     store.finish(job_id, result)
+    summary = result.get("issue_summary") or {}
+    joblog.log("job_finished", job=str(job_id), status=result.get("status"), fail_code=result.get("fail_code") or None,
+               failed_node=result.get("failed_node") or None, model_calls=int((result.get("cost") or {}).get("calls") or 0),
+               issues=int(summary.get("total") or 0), block=int(summary.get("block") or 0))
     retry = any(row.get("retry") for row in result.get("issues") or [])
     queues_itself = not hasattr(store, "read_file")  # a DB-backed store: the platform decides about another attempt
     if queues_itself and retry and settings.model in RETRY_MODES and not str(job["actor"]).startswith("retry:") and not job.get("fresh_classify"):

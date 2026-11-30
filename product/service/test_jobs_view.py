@@ -78,13 +78,32 @@ class JobsViewTest(unittest.TestCase):
         self.assertIsNone(jv.build("g-test", self.root)["run"]["guide"])
         folder = self.root / "g-test" / "runs" / "20261127T000000Z-a"
         (folder / "operator_guide.json").write_text(
-            json.dumps({"kind": "operator_guide", "headline": "합성 안내", "bundles": [{"label": "합성 묶음"}]}, ensure_ascii=False),
+            json.dumps({"kind": "operator_guide", "headline": "합성 안내", "bundles": [{"label": "합성 묶음"}],
+                        "next_steps": ["합성 다음 1", "합성 다음 2"],
+                        "issues": [{"kind": "reupload_changed_tab", "tab_index": 1, "tab_name": "합성탭", "fix_prompt": "합성 문장"}]},
+                       ensure_ascii=False),
             encoding="utf-8",
         )
         guide = jv.build("g-test", self.root)["run"]["guide"]
-        self.assertEqual(guide, {"headline": "합성 안내", "bundles": ["합성 묶음"]})
+        # an older run folder (no guide in run.json): the file's headline AND its next steps reach the panel
+        self.assertEqual(guide["headline"], "합성 안내")
+        self.assertEqual(guide["next_steps"], ["합성 다음 1", "합성 다음 2"])
+        self.assertEqual(guide["issues"][0], {"kind": "reupload_changed_tab", "tab_index": 1, "tab_name": "합성탭", "fix_prompt": "합성 문장"})
         (folder / "operator_guide.json").write_text("{not json", encoding="utf-8")
         self.assertIsNone(jv.build("g-test", self.root)["run"]["guide"])
+
+    def test_the_guide_in_run_json_is_shown_with_its_next_steps(self):
+        guide = {"status": "confirmed", "headline": "합성 확정 안내", "next_steps": ["합성 다음"], "issues": []}
+        _run(self.root, "20261130T000000Z-g", {**BASE, "guide": guide})
+        shown = jv.build("g-test", self.root)["run"]["guide"]
+        self.assertEqual((shown["headline"], shown["next_steps"]), ("합성 확정 안내", ["합성 다음"]))
+
+    def test_decisions_are_counts_only(self):
+        decisions = {"proposed": {"keep": 2, "value": "must-not-leak"}, "review_changes": 2, "review_decisions": {"combine": 2},
+                     "confirmed": {"combine": 2}}
+        _run(self.root, "20261130T000000Z-d", {**BASE, "decisions": decisions})
+        shown = jv.build("g-test", self.root)["run"]["decisions"]
+        self.assertEqual(shown, {"proposed": {"keep": 2}, "review_changes": 2, "confirmed": {"combine": 2}})
 
     def test_cli_rejects_a_bad_guild(self):
         buf = io.StringIO()

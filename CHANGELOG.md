@@ -1,5 +1,16 @@
 # GuildOps changelog
 
+## 2026-11-30 — 접수 작업 패널: 항목마다 뜻과 할 일, 운영 안내, 작업 서버 로그 (F4, 브랜치 claude/fix-intake-actions-89b46e)
+
+Haiku 시험(2026-11-30 3차, 합성 길드 `g-zeus`)에서 확정된 시트의 패널이 "확인 전 · 탭 순번 1 · 1건"만 보이고 누를 곳이 없었고, run 폴더에 운영 안내가 있는데도 "운영 안내는 아직 없어요"였고, `job.log`가 0바이트였다.
+
+- 원인(안내): Postgres 경로의 `lib/jobs/db-view.js`가 `guide: null`을 고정으로 넣었고, 작업 서버는 운영 안내를 작업 줄에 쓰지 않았다. 로컬 경로(`jobs_view`)는 머리글만 읽고 다음 할 일은 버렸다. 이제 `handoff`(멈춘 실행은 `failure_files`)가 운영 안내의 요약(상태·머리글·다음 할 일·이슈별 대화창 문장·탭이 간 화면)을 실행 요약 `guide`로 내고, 두 작업 저장소(SQLite·Postgres)가 `summary.guide`로 쓰고, 면은 두 경로 모두 같은 모양으로 읽는다. 옛 실행 폴더는 `operator_guide.json`을 읽는다. 새 SQL은 없다(`summary`는 이미 jsonb).
+- 패널: 이슈 줄마다 쉬운 뜻, 상태(확정된 작업의 "확인 전"은 "검토를 마치고 확정에 넣었어요"), 탭 이름, 할 일 하나. 할 일은 기존 경로만 쓴다: 다시 분류(A19 라우트, 계약 조건일 때만), 이 화면의 업로드 폼, 탭이 간 화면·원본 보기·분배 비율 링크. 남은 항목에는 할 일이 반드시 있다(모르는 종류는 다시 올리기). 대화창에 붙여 넣을 문장은 복사만 한다. 금액은 여기서 승인하지 않는다. 검사·단계는 접힌 칸으로.
+- 불일치 셋: (1) `service_binding.json`(keep)은 `structure`의 검토 전 제안이고, `review.json`(combine)은 에이전트 검토가 바꾼 것이며, 확정 바인딩이 둘을 합친 결과다. 버그가 아니라 읽는 순서 문제라 실행 요약에 `decisions`(제안 → 검토 변경 수 → 확정본 개수)를 더하고 패널 "검사와 단계"에 한 줄로 보인다. (2) 인벤토리의 "안 읽은 탭"은 게임 프레임 팩에 이름이 없는 탭 수(이름으로 자리를 못 정함)이고 뒤 노드는 그 탭을 읽고 분류한다. 스키마에 설명을 달았다(값은 그대로). (3) 모델 호출 노드: `node_log` 줄마다 `model_calls`(그 노드에서 늘어난 `cost.calls`)를 적는다.
+- 작업 서버 로그 `ax-agent/jobserver/joblog.py`: stderr에 JSON 한 줄씩 `server_start`·`wake`·`job_claimed`·`node_start`·`node_end`(초·모델 호출 수)·`job_finished`(상태·실패 코드·모델 호출·이슈 수). 허용 키만, 문자열은 짧은 코드만 통과하고 DSN·토큰·키·경로·탭 이름·금액 모양은 버리고 `dropped`에 키 이름만 남긴다.
+- 시험: `ax-agent/pipeline/test_run_outputs.py` 6, `ax-agent/jobserver/test_joblog.py` 7, `test_pgstore.py` +2(작업 줄의 안내 = 실행 폴더 안내, 다시 올린 바뀐 탭), 면 `lib/jobs/actions.test.mjs` 10, `test_jobs_view` +2, `test_face_upload_queue` +1(Next 서버로 안내·할 일 렌더).
+- 종단 확인: 버리는 로컬 Postgres(001–039) + 로컬 `ax-pipeline serve`(작업 역할, 모델 `none`) + 로컬 면(Postgres, `next start`)에서 합성 시트 업로드 → 대기 → 깨우기 → 확정 → 바뀐 탭으로 다시 올림 → 확정 + `reupload_changed_tab` → 패널에 안내와 링크, 더 큰 합성 시트 → `needs_review` 10항목 모두 할 일 있음. 1440px·375px(가로 넘침 0). 마지막 한 번은 모델 `local`(`claude -p`).
+
 ## 2026-11-30 — 플랜 22: 총무 대화창의 모델 호출을 ax-agent 작업 서버로 (브랜치 claude/peaceful-feynman-ff05fc)
 
 - min이 플랜 22 질문의 권장 답을 채택(D92): 맥락만(MCP·도구 없음), 대화 맥락은 허용 어휘 가림 유지, `model_usage_logs.feature` = `operator_chat`, 대화 모델 Haiku, 대화는 가린 글로만 로컬 `var/operator-chat/`와 작업 서버 Modal Volume에(Vercel·DB 아님).

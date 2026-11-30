@@ -16,6 +16,52 @@ function asObject(value) {
   return typeof value === "object" ? value : {};
 }
 
+const text = (value, max) => (typeof value === "string" ? value.slice(0, max) : "");
+
+// The compact operator guide the work server stores in ingest_jobs.summary.guide (from the run's operator_guide.json):
+// headline, next steps and one paste-ready sentence per issue. A row written before the guide was stored, or one with
+// no headline, is no guide (the panel then says so), never an invented one.
+export function guideView(raw) {
+  const guide = asObject(raw);
+  const headline = text(guide.headline, 200);
+  if (!headline) return null;
+  return {
+    headline,
+    next_steps: (Array.isArray(guide.next_steps) ? guide.next_steps : []).map((step) => text(step, 200)).filter(Boolean).slice(0, 10),
+    issues: (Array.isArray(guide.issues) ? guide.issues : []).slice(0, 50).map((row) => ({
+      kind: text(row?.kind, 40),
+      tab_index: Number.isInteger(row?.tab_index) ? row.tab_index : null,
+      tab_name: text(row?.tab_name, 100),
+      fix_prompt: text(row?.fix_prompt, 400),
+    })),
+    tabs: (Array.isArray(guide.tabs) ? guide.tabs : []).slice(0, 200).filter((tab) => Number.isInteger(tab?.tab_index)).map((tab) => ({
+      tab_index: tab.tab_index,
+      area: text(tab.area, 20),
+      screens: (Array.isArray(tab.screens) ? tab.screens : []).map((screen) => text(screen, 60)).filter(Boolean).slice(0, 5),
+    })),
+  };
+}
+
+const COUNT_KEYS = ["keep", "combine", "discard", "unresolved"];
+
+function counts(value) {
+  if (!value || typeof value !== "object") return null;
+  const out = {};
+  for (const key of COUNT_KEYS) if (Number.isInteger(value[key]) && value[key] > 0) out[key] = value[key];
+  return out;
+}
+
+// proposal (service_binding.json, before review) -> review changes -> confirmed binding. Counts only.
+export function decisionsView(raw) {
+  const value = asObject(raw);
+  if (!value.proposed) return null;
+  return {
+    proposed: counts(value.proposed),
+    review_changes: Number.isInteger(value.review_changes) ? value.review_changes : null,
+    confirmed: counts(value.confirmed),
+  };
+}
+
 export function dbJobView(row) {
   if (!row || !row.id) return null;
   const summary = asObject(row.summary);
@@ -49,6 +95,7 @@ export function dbJobView(row) {
     issue_total: Number(asObject(summary.issue_summary).total) || issues.length,
     can_rerun: status === "needs_review" && [...kinds].some((kind) => RERUN_KINDS.has(kind)),
     unfinished: status === "queued" || status === "running",
-    guide: null,
+    guide: guideView(summary.guide),
+    decisions: decisionsView(summary.decisions),
   };
 }

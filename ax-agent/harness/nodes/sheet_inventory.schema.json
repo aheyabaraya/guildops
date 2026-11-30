@@ -55,7 +55,8 @@
             "type": "object"
           },
           "unread_tabs": {
-            "type": "integer"
+            "type": "integer",
+            "description": "Tabs with cells whose name the game's frame pack does not place (placement null). Counted before classification: later nodes still read and classify these tabs, so 1 on a 1-tab sheet means 'not placed by name', not 'skipped'."
           },
           "totals": {
             "type": "object",
@@ -255,7 +256,8 @@
                   }
                 },
                 "unread": {
-                  "type": "boolean"
+                  "type": "boolean",
+                  "description": "True when the tab has cells and its name is not in the frame pack (no placement by name). The tab is still read by evidence/findings and classified by structure."
                 }
               }
             }

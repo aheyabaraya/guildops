@@ -1,0 +1,101 @@
+"""Structured job log: one JSON line per event on stderr (`var/remote-run/job.log` locally, the Modal log when hosted).
+
+Events: `job_claimed`, `node_start`, `node_end` (seconds, model_calls), `job_finished` (status, fail_code, model calls,
+issue count), `wake`. Allowlisted keys only, and every string value must be a short code (letters, digits, `_ . : -`).
+A value that is not a code, or that looks like a connection string, a secret or a path, is dropped and the line says
+`"dropped": [key]`. So no DSN, token, workbook text, tab or member name, or amount ever reaches the log.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+import threading
+from datetime import datetime, timezone
+
+EVENTS = frozenset({"job_claimed", "node_start", "node_end", "job_finished", "wake", "server_start"})
+# key -> kind: "code" (short identifier), "int", "num" (seconds), "bool"
+FIELDS = {
+    "job": "code",
+    "game": "code",
+    "node": "code",
+    "status": "code",
+    "fail_code": "code",
+    "failed_node": "code",
+    "model": "code",
+    "store": "code",
+    "rerun_of": "code",
+    "fresh": "bool",
+    "ok": "bool",
+    "seconds": "num",
+    "model_calls": "int",
+    "issues": "int",
+    "block": "int",
+    "requeued": "int",
+    "expired": "int",
+    "ran": "int",
+}
+CODE_RE = re.compile(r"^[A-Za-z0-9_.:-]{0,80}$")
+# Codes that still look like a secret or an address are dropped too (a DSN has "://" which the pattern already refuses;
+# these catch `key=...`-free shapes such as a bare token or `user:password@host`).
+SUSPECT_RE = re.compile(r"(@|password|passwd|secret|token|bearer|sk-ant|postgres|apikey|api_key)", re.IGNORECASE)
+_lock = threading.Lock()
+_stream = None  # tests swap the stream
+
+
+def set_stream(stream) -> None:
+    global _stream
+    _stream = stream
+
+
+def _clean(kind: str, value):
+    if value is None:
+        return None, True
+    if kind == "bool":
+        return (bool(value), True) if isinstance(value, bool) else (None, False)
+    if kind == "int":
+        return (int(value), True) if isinstance(value, int) and not isinstance(value, bool) else (None, False)
+    if kind == "num":
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            return round(float(value), 2), True
+        return None, False
+    text = str(value) if isinstance(value, str) else None
+    if text is None or not CODE_RE.match(text) or SUSPECT_RE.search(text):
+        return None, False
+    return text, True
+
+
+def line(event: str, **fields) -> str | None:
+    """The JSON text of one log line (no newline), or None for an unknown event."""
+    if event not in EVENTS:
+        return None
+    out: dict = {"ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")[:-4] + "Z", "event": event}
+    dropped = []
+    for key, value in fields.items():
+        kind = FIELDS.get(key)
+        if kind is None:
+            dropped.append(key if CODE_RE.match(key) else "?")
+            continue
+        clean, ok = _clean(kind, value)
+        if not ok:
+            dropped.append(key)
+        elif clean is not None:
+            out[key] = clean
+    if dropped:
+        out["dropped"] = sorted(set(dropped))
+    return json.dumps(out, ensure_ascii=True, sort_keys=False)
+
+
+def log(event: str, **fields) -> None:
+    """Write one line. Logging never raises into the job."""
+    try:
+        text = line(event, **fields)
+        if text is None:
+            return
+        stream = _stream or sys.stderr
+        with _lock:
+            stream.write(text + "\n")
+            stream.flush()
+    except Exception:
+        pass

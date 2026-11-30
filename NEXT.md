@@ -41,6 +41,7 @@
 
 ## 작은 남은 일
 
+- 접수 작업 패널(F4, 병합 전): 원격 경로(`guildops-remote-run`)에서 한 번 더 확인할 것 — `var/remote-run/job.log`에 `job_claimed`·`node_end`·`job_finished` 줄이 생기는지, 패널에 운영 안내와 항목별 할 일이 보이는지. 이 PR 전에 끝난 작업 줄에는 `summary.guide`가 없어 "운영 안내가 저장되지 않았어요"로 보인다(다시 올리면 생긴다). 작업 서버 경로로 들어온 시트는 `sheet_tabs`를 채우지 않아 `길드관리 › 원본 보기`가 비어 있다("열린 시트가 아직 없어요"). 원본 보기로 가는 할 일은 그 화면이 채워져야 쓸모가 있다(예전 Node 읽기 경로를 지울지와 같이 정한다).
 - `next dev`로 화면을 열면 `face_read` 계약 검증(`lib/data/validate.js`)이 `fileURLToPath(new URL(...))`에서 500이다(웹팩이 URL을 객체로 바꿈). `GUILDOPS_FACE_VALIDATE=0`으로 우회한다. 운영(`next start`)은 검증이 꺼져 있어 영향 없다.
 - 입찰 화면의 규칙 거절 화면, 전투력·클래스 우선 경매, 구성원 세션은 얼굴 Postgres·fixture 비교 시드에 아직 없다(`goals/streams/face-parity-fixture-postgres-2026-11-28.md` 끝 절).
 - 옛 실사 시험 둘(`postgres-calc.live.test.mjs`의 처음 두 개)은 엔진 이전 전의 `record_calc make-demo` 경로를 쓰고 작업 서버 없이는 실패한다. 작업 서버(가짜 fetch)로 바꾸거나 지운다.

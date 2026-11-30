@@ -4,6 +4,7 @@
 
 ## 있는 것
 
+- 2026-11-30 접수 작업 패널 F4(브랜치 `claude/fix-intake-actions-89b46e`, 병합 전): 이슈 항목마다 뜻·상태·할 일(다시 분류·다시 올리기·탭이 간 화면·원본 보기·분배 비율, 기존 경로만), 운영 안내(머리글·다음 할 일)를 작업 줄 `summary.guide`로 Postgres·로컬 모두 표시, `decisions`(제안 → 검토 → 확정본 개수), 노드별 `model_calls`, 작업 서버 JSON 로그(`joblog.py`, 코드·개수만). 새 SQL 없음. `CHANGELOG.md` 같은 날 절.
 - 2026-11-30 플랜 22 대화창 → ax-agent 작업 서버(D92, 브랜치 `claude/peaceful-feynman-ff05fc`, 병합 전): 작업 서버 `POST /chat/turn`(맥락만, 도구 없음, Haiku, 로컬 `claude -p`·배포 API·키 없으면 꺼짐 문장), 규범 팩 `operator-chat-norms-v1`, 입력·출력 경계, 길드별 턴·토큰 한도, `model_usage_logs`(`operator_chat`, 팩 해시), SQL 039(원격 미적용), 면은 전달만 하고 첨부는 업로드 대기열로(`POST /jobs` 제거), 가린 글로만 저장, 인젝션 합성 세트(가짜 모델 CI, 실제 `claude -p` 16턴 유출 0·상태 변화 0).
 - 2026-11-30 초대 참가 수정: `Origin: null`(no-referrer 화면) + `Sec-Fetch-Site: same-origin` 허용, Postgres 초대 교환의 행 읽기 수정.
 - 2026-11-30 `guildops-remote-run`: 웹을 빌드 뒤 start로 띄운다(`next dev`의 500 회피).

@@ -2,7 +2,9 @@
 
 The same methods as `SqliteJobStore` for the worker (`claim`, `step`, `finish`, `get`, `active_for_guild`), plus
 `read_file`, and the wake housekeeping `requeue_stale` and `expire_files` (plan 23). Every call is one of the 030 functions (security definer, execute granted to `guildops_worker`), so
-the work server needs no table access. Rows hold ids, hashes, counts and codes; never cell values or names.
+the work server needs no table access. Rows hold ids, hashes, counts and codes; never cell values or member names. The
+summary also carries the compact operator guide (headline, next steps, issue prompts that name the guild's own tabs),
+the same tenant data as the run folder's operator_guide.json.
 
 The runner shells out to `psql` (a dependency-free choice: the pinned requirements stay as they are, G28).
 Parameters travel as psql variables and are quoted by psql (`:'name'`), never spliced into the SQL text. A
@@ -103,7 +105,8 @@ class PostgresJobStore:
     def finish(self, job_id: str, result: dict) -> None:
         status = result.get("status") if result.get("status") in {"confirmed", "needs_review", "unchanged", "failed"} else "failed"
         keys = ("status", "reupload", "strict_pass", "verify_pass", "review_source", "confirmed_hash", "definition_hash",
-                "packet_hash", "issue_summary", "cost", "node_log", "failed_node", "fail_code", "policy")
+                "packet_hash", "issue_summary", "cost", "node_log", "failed_node", "fail_code", "policy",
+                "guide", "decisions")  # guide: the compact operator guide (headline, next steps, issue prompts) for the panel
         summary = {key: result.get(key) for key in keys}
         self.db.execute(
             "select guildops_v07.ingest_job_finish(:'job'::uuid, :'status', :'run', :'sha', :'conf', :'summary'::jsonb, :'issues'::jsonb);",
