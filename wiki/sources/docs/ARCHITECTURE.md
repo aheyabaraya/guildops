@@ -317,4 +317,4 @@ flowchart LR
   T -->|자유 질문| M[프롬프트 검사 → 모델 스트리밍]
 ```
 
-대화·첨부는 로컬 `var/operator-chat/`에만 있다. 모델에는 가린 구조와 가린 대화만 간다. Next 라우트는 `features/operator-chat/server/routes.js`를 다시 내보내고 턴은 SSE로 흘린다. 화면은 `state` 이벤트로 카드를 다시 그린다. 그래프는 A 작업 서버 전까지 가짜다.
+대화·첨부는 로컬 `var/operator-chat/`에만 있다. 모델에는 가린 구조와 가린 대화만 간다. Next 라우트는 `features/operator-chat/server/routes.js`를 다시 내보내고 턴은 SSE로 흘린다. 화면은 `state` 이벤트로 카드를 다시 그린다. 그래프는 A 작업 서버 전까지 가짜다. 화면 쪽은 `useOperatorChat`(상태·서버 호출) 하나를 전체 화면과 플랫폼 셸의 떠 있는 창이 같이 쓰고, 창의 열림·접힘·빨간 점·포커스는 `widget-state.js`의 순수 함수다.

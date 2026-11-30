@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { ChatLauncher } from "../../components/ChatLauncher";
+import { OperatorChatWidget } from "../operator-chat/client/OperatorChatWidget";
 import { DEMO } from "../../lib/data/fixture";
 import { liveAreaData } from "../../lib/data/live-payload";
 import { liveModel } from "../../lib/model";
@@ -273,6 +274,8 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
         defaultOpen={Boolean(reply)}
         screenName={AREAS[view.area]?.label || ""}
       />
+      {/* 총무 AI 떠 있는 창: 총무·승인자만(구성원에게는 그리지 않고, 라우트도 거절한다). 데모 길드는 라우트가 거절하므로 그리지 않는다. */}
+      {guild !== DEMO ? <OperatorChatWidget guild={guild} guildLabel={gameLabel} role={role} roleHint={one(query.role) || ""} /> : null}
     </div>
   );
 }

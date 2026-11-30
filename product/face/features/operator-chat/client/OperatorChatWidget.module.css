@@ -1,0 +1,218 @@
+/* 총무 AI 떠 있는 대화창. 토큰은 app/globals.css. 둥근 런처와 둥근 창(Messenger), 안쪽은 Claude 앱 느낌. */
+.root {
+  /* The "왜 이 숫자예요?" pill sits at the bottom right; the round launcher stacks above it. */
+  --go-gap: 16px;
+  --go-launcher: 56px;
+  --go-launcher-bottom: calc(16px + var(--touch) + 12px);
+  --go-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --go-panel-shadow: 0 18px 48px rgba(20, 24, 32, 0.18), 0 2px 8px rgba(20, 24, 32, 0.08);
+}
+@media (prefers-color-scheme: dark) {
+  .root { --go-panel-shadow: 0 18px 48px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35); }
+}
+
+/* ---- launcher ---- */
+.launcher {
+  position: fixed;
+  right: calc(var(--go-gap) + env(safe-area-inset-right, 0px));
+  bottom: var(--go-launcher-bottom);
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  width: var(--go-launcher);
+  height: var(--go-launcher);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--cta);
+  color: var(--cta-ink);
+  box-shadow: 0 8px 24px rgba(20, 24, 32, 0.22), 0 1px 3px rgba(20, 24, 32, 0.12);
+  cursor: pointer;
+  transition: transform 200ms var(--go-ease), opacity 160ms ease, background var(--move);
+}
+.launcher:hover { background: var(--cta-hover); transform: scale(1.05); }
+.launcher:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.launcher[data-hidden] { opacity: 0; transform: scale(0.6); pointer-events: none; }
+.dot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--warn);
+  box-shadow: 0 0 0 2.5px var(--bg);
+  animation: pop 240ms var(--go-ease);
+}
+@keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
+
+/* The "왜 이 숫자예요?" pill would peek past the rounded corner; step it aside while the panel is up. */
+:global(body):has(.root[data-view="open"], .root[data-view="expanded"]) :global(.chat-launcher) {
+  visibility: hidden;
+}
+
+/* ---- panel ---- */
+.panel {
+  position: fixed;
+  right: calc(var(--go-gap) + env(safe-area-inset-right, 0px));
+  bottom: var(--go-gap); /* covers the "왜 이 숫자예요?" pill while open */
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  width: min(400px, calc(100vw - 2 * var(--go-gap)));
+  height: min(640px, calc(100dvh - 2 * var(--go-gap)));
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--go-panel-shadow);
+  font-size: 14px;
+  line-height: 1.55;
+  transform-origin: bottom right;
+  /* hidden state: shrinks toward the launcher */
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(16px) scale(0.94);
+  transition:
+    opacity 180ms ease,
+    transform 240ms var(--go-ease),
+    visibility 0s linear 240ms;
+}
+.panel[data-view="open"],
+.panel[data-view="expanded"] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+  transition:
+    opacity 180ms ease,
+    transform 240ms var(--go-ease),
+    visibility 0s;
+}
+.panel[data-view="expanded"] {
+  right: auto;
+  bottom: auto;
+  left: 50%;
+  top: 50%;
+  width: min(880px, calc(100vw - 64px));
+  height: min(820px, calc(100dvh - 64px));
+  transform: translate(-50%, -50%);
+  transform-origin: center;
+}
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 59;
+  background: rgba(20, 24, 32, 0.32);
+  animation: fade 180ms ease;
+}
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+.head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 56px;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-2);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.titles {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--space-1);
+}
+.title,
+.sub {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.title { font-size: 14px; font-weight: 600; }
+.sub { color: var(--muted); font-size: 12px; }
+.headBtn {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background var(--move), color var(--move);
+}
+.headBtn:hover { background: var(--surface2); color: var(--text); }
+.headBtn:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+.listView {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  overflow-y: auto;
+}
+.pageLink {
+  margin-top: auto;
+  padding: var(--space-2);
+  color: var(--accent-ink);
+  font-size: 13px;
+  text-align: center;
+}
+.csvBar { flex: none; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); }
+
+/* ---- narrow (D63 375px): bottom sheet, launcher above the pill and bottom nav ---- */
+@media (max-width: 760px) {
+  .root { --go-launcher-bottom: calc(var(--touch) + 16px + env(safe-area-inset-bottom, 0px) + var(--touch) + 12px); --go-launcher: 52px; }
+  .panel,
+  .panel[data-view="expanded"] {
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: var(--go-kb, 0px);
+    width: 100%;
+    max-width: 100vw;
+    height: calc(var(--go-vvh, 100dvh) - 12px);
+    border-width: 1px 0 0;
+    border-radius: 22px 22px 0 0;
+    transform-origin: bottom center;
+  }
+  .panel { transform: translateY(32px); }
+  .panel[data-view="open"],
+  .panel[data-view="expanded"] { transform: none; }
+  .panel > :last-child { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .scrim { display: none; }
+  .headBtn[data-desktop-only] { display: none; }
+  .headBtn { width: 44px; height: 44px; }
+  .head::before {
+    content: "";
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    width: 36px;
+    height: 4px;
+    margin-left: -18px;
+    border-radius: 2px;
+    background: var(--line);
+  }
+  .head { position: relative; padding-top: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .launcher,
+  .panel,
+  .panel[data-view="open"],
+  .panel[data-view="expanded"] { transition: none; }
+  .dot,
+  .scrim { animation: none; }
+  .launcher:hover { transform: none; }
+}
