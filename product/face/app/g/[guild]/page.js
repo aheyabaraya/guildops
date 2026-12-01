@@ -105,6 +105,16 @@ export default async function GuildPage({ params, searchParams }) {
       shownPayload = { ...shownPayload, data: { ...(shownPayload.data || {}), sheet_candidates: sheetCandidates } };
     }
   }
+  // QA 2026-12-01 #5: 명단 and 내 현황 say when the newest confirmed sheet had no power column (050; staff fallback).
+  let sheetPower = null;
+  const powerScreen = requested.area === "home" || (requested.area === "guild" && requested.tab === "roster");
+  if (powerScreen && viewer?.userId && typeof store.sheetPowerStatus === "function") {
+    try {
+      sheetPower = await store.sheetPowerStatus({ guildId: guild, userId: viewer.userId });
+    } catch {
+      sheetPower = null; // the screen still draws; it just does not say why the powers are empty
+    }
+  }
   const frame = maybeLoadFrame(guild, query);
   // B3: confirmed sheet results for this guild, LIVE on this Mac only (never on Vercel).
   // Postgres store: the database answers (028). Local fixture: the LIVE packet folder, on this Mac only.
@@ -161,7 +171,7 @@ export default async function GuildPage({ params, searchParams }) {
         payload={shownPayload}
         query={{ ...query, role: payload.role }}
         view={view}
-        extras={{ ...extras, bound, jobs, jobList, jobMissing, rerunEnabled, ratio, ratioResults }}
+        extras={{ ...extras, bound, jobs, jobList, jobMissing, rerunEnabled, ratio, ratioResults, sheetPower }}
         frame={frame}
         signedIn={signedIn}
       />

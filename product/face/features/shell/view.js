@@ -142,7 +142,7 @@ function EmptyGuild() {
 
 function WorkBody({ guild, role, game, view, state, data, frame, extras, emptyFrame, people, noticeCode, auctionFailed, recordEvent }) {
   if (view.area === "guild") {
-    return <GuildArea guild={guild} role={role} state={state} data={data} tab={view.tab} people={people} ratio={extras?.ratio} ratioResults={extras?.ratioResults} openEvent={recordEvent} bound={extras?.bound} />;
+    return <GuildArea guild={guild} role={role} state={state} data={data} tab={view.tab} people={people} ratio={extras?.ratio} ratioResults={extras?.ratioResults} openEvent={recordEvent} bound={extras?.bound} sheetPower={extras?.sheetPower} />;
   }
   if (view.area === "bank") {
     return <BankArea guild={guild} role={role} game={game} state={state} data={data} tab={view.tab} frame={frame} />;
@@ -162,7 +162,7 @@ function WorkBody({ guild, role, game, view, state, data, frame, extras, emptyFr
     );
   }
   if (view.area === "bid") return <BidArea guild={guild} role={role} state={state} />;
-  return <HomeArea guild={guild} state={state} data={data} emptyFrame={emptyFrame} />;
+  return <HomeArea guild={guild} role={role} state={state} data={data} emptyFrame={emptyFrame} sheetPower={extras?.sheetPower} />;
 }
 
 // Which CSV a screen offers (B5). Staff and members both get the link; the server limits the rows.

@@ -1,4 +1,6 @@
+import { PowerColumnNote } from "../../components/PowerColumnNote";
 import { SourceTabs } from "../../components/SourceTabs";
+import { powerColumnNote } from "../../lib/roster-power.js";
 import { DataTable } from "../../components/ui/DataTable";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { publicRosterRows } from "../../lib/roster-filter";
@@ -47,7 +49,7 @@ function bindingTabList(guild, state, bound, staff) {
   }));
 }
 
-export function GuildArea({ guild, role, state, data, tab, people, ratio, ratioResults, openEvent, bound }) {
+export function GuildArea({ guild, role, state, data, tab, people, ratio, ratioResults, openEvent, bound, sheetPower }) {
   const sourceTabs = sourceTabList(data.tabs);
   const staff = role === "operator" || role === "approver";
   const periodLabel = PERIODS[state?.period]?.label || "7일";
@@ -56,6 +58,9 @@ export function GuildArea({ guild, role, state, data, tab, people, ratio, ratioR
       <PageHeader title="길드관리" description="정렬은 보기만 바꿔요. 금액은 바뀌지 않아요." />
       <div className="card">
         <TabNav guild={guild} state={state} tabs={guildTabsFor(role)} current={tab} />
+        {tab === "roster" ? (
+          <PowerColumnNote note={powerColumnNote(sheetPower, role)} href={faceHref(guild, { ...state, area: "power", tab: "", sort: "" })} />
+        ) : null}
         {tab === "roster" ? <RosterTable rows={publicRosterRows(data.rows)} sort={state.sort} /> : null}
         {tab === "roster" && staff ? (
           <Candidates guild={guild} role={role} state={state} candidates={data.sheet_candidates} back="roster" sheet />

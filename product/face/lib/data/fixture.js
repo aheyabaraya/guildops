@@ -359,6 +359,17 @@ export function createFixtureStore() {
         .filter((row) => row.guildId === guildId && (!characterId || row.characterId === characterId))
         .map((row) => ({ ...row }));
     },
+    // 050 shape: the newest confirmed sheet's power-column status. The fixture has no upload job; a test (or a local
+    // screenshot run with GUILDOPS_FACE_SYNTH_POWER=none, fixture backend only) sets it.
+    async sheetPowerStatus({ guildId, userId }) {
+      if (!userId || !state.memberships.some((row) => row.guildId === guildId && row.userId === userId)) return null;
+      const forced = process.env.GUILDOPS_FACE_SYNTH_POWER;
+      const status = state.sheetPower?.[guildId] ?? (["none", "ambiguous", "found"].includes(forced) ? forced : null);
+      return status ? { status, confirmed_at: null } : null;
+    },
+    setSheetPowerStatus(guildId, status) {
+      state.sheetPower = { ...(state.sheetPower || {}), [guildId]: status };
+    },
     // 046 shape: the newest snapshot per character (fixture seeds without one keep the value and no source).
     async rosterPower({ guildId }) {
       const characters = state.characters

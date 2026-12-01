@@ -590,6 +590,30 @@ export function createPostgresStore() {
         };
       });
     },
+    // 050: the newest confirmed sheet's power-column status word (found | none | ambiguous), for any member. Without
+    // 050 the staff read the job row themselves (027 RLS: staff only), and a member gets null.
+    async sheetPowerStatus({ guildId, userId }) {
+      if (!userId) return null;
+      try {
+        return await asUser(userId, async (tx) => {
+          const rows = await tx`select guildops_v07.sheet_power_status(${guildId}, ${userId}::uuid) as r`;
+          const raw = rows[0]?.r;
+          return (typeof raw === "string" ? JSON.parse(raw) : raw) || null;
+        });
+      } catch (err) {
+        if (err?.cause?.code !== "42883") throw err;
+      }
+      return asUser(userId, async (tx) => {
+        const rows = await tx`
+          select summary -> 'power' ->> 'status' as status, updated_at as confirmed_at
+          from guildops_v07.ingest_jobs
+          where guild_id = guildops_v07.guild_uuid(${guildId}) and status = 'confirmed'
+          order by created_at desc, id desc
+          limit 1
+        `;
+        return rows[0] ? { status: rows[0].status || null, confirmed_at: rows[0].confirmed_at } : null;
+      });
+    },
     // 046: each character's current power and where it came from (sheet tab/cell, screenshot), and what the newest
     // sheet left open. Names the sheet had that match no character come back to staff only.
     async rosterPower({ guildId, userId }) {
