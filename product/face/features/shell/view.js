@@ -181,7 +181,9 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
 
   const live = Boolean(frame && frame.ok);
   // A guild with confirmed sheet results (B3) has a real page even without the LIVE frame.
-  const hasBound = Boolean(extras?.bound?.blocks?.length) || Boolean(extras?.ratio);
+  // D94: tables kept from a member (only their own rows reach them) still mean a sheet is confirmed.
+  const hasBound =
+    Boolean(extras?.bound?.blocks?.length) || Boolean(extras?.bound?.memberScope?.hiddenScreens?.length) || Boolean(extras?.ratio);
   // A brand-new guild has no sheet yet. Staff still get the page, so the first sheet can go in (QA 2026-12-01);
   // a member has nothing to see until a sheet is confirmed.
   const gate = guildGate({ guild, role, live, hasBound });
@@ -285,7 +287,12 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
             </p>
           ) : null}
           {extras?.bound ? (
-            <BoundSheets blocks={extras.bound.blocks} sourceOnly={extras.bound.sourceOnly} screen={screenKey(view)} />
+            <BoundSheets
+              blocks={extras.bound.blocks}
+              sourceOnly={extras.bound.sourceOnly}
+              memberScope={extras.bound.memberScope || null}
+              screen={screenKey(view)}
+            />
           ) : null}
           {role === "operator" ? (
             <details className="ui-fold invite-fold" id="invite-fold">

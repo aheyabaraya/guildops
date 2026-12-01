@@ -71,7 +71,7 @@ class BindingViewTest(unittest.TestCase):
             ("명단", 2, 2, "number", 5, None, "match"),
         ]
         for role in ("member", "operator"):
-            out = self._build(items, results, role=role)
+            out = self._build(items, results, role=role, name="synthetic-alpha" if role == "member" else "")
             self.assertEqual([b["screen"] for b in out["blocks"]], ["guild/roster"], role)
             self.assertEqual(out["blocks"][0]["header"], ["h1", "h2"])
             self.assertEqual(out["blocks"][0]["rows"], [["synthetic-alpha", 5]])
@@ -85,9 +85,12 @@ class BindingViewTest(unittest.TestCase):
         ]
         results = [("T", 1, 1, "text", None, "in", "match"), ("T", 1, 2, "number", 7, None, "match"),
                    ("T", 1, 3, "number", 8, None, "match"), ("T", 1, 4, "text", None, "s", "match")]
-        member_ids = {b["id"] for b in self._build(items, results, role="member")["blocks"]}
+        member = self._build(items, results, role="member", name="synthetic-alpha")
+        member_ids = {b["id"] for b in member["blocks"]}
         staff_ids = {b["id"] for b in self._build(items, results, role="operator")["blocks"]}
-        self.assertEqual(member_ids, {"c-res"})
+        # D94: the result part has no name column, so it is kept from members too (counted, never sent).
+        self.assertEqual(member_ids, set())
+        self.assertEqual(member["member_scope"], {"character": True, "hidden_screens": ["guild/raids"]})
         self.assertEqual(staff_ids, {"c-input", "c-res", "c-calc", "staff"})
 
     def test_discard_and_unresolved_are_not_drawn(self):
@@ -124,6 +127,40 @@ class BindingViewTest(unittest.TestCase):
         staff = self._build(items, results, role="operator")
         self.assertEqual(len(staff["blocks"][0]["rows"]), 3)
         self.assertEqual(self._build(items, results, role="member", name="")["blocks"], [])
+
+    def test_member_gets_own_rows_header_and_guild_total_only(self):
+        items = [_item(id="split", slot="bank.settlements", tab="분배", cells="A1:B4")]
+        results = [
+            ("분배", 1, 1, "text", None, "이름", "match"), ("분배", 1, 2, "text", None, "몫", "match"),
+            ("분배", 2, 1, "text", None, "synthetic-alpha", "match"), ("분배", 2, 2, "number", 5, None, "match"),
+            ("분배", 3, 1, "text", None, "synthetic-bravo", "match"), ("분배", 3, 2, "number", 9, None, "match"),
+            ("분배", 4, 1, "text", None, "합계", "match"), ("분배", 4, 2, "number", 14, None, "match"),
+        ]
+        _make_guild(self.root, items, results, [])
+        known = ["synthetic-alpha", "synthetic-bravo"]
+        out = bv.build(GUILD, "member", "synthetic-alpha", pipeline_dir=self.root, known_names=known)
+        self.assertEqual(out["blocks"][0]["header"], ["이름", "몫"])
+        self.assertEqual(out["blocks"][0]["rows"], [["synthetic-alpha", 5], ["합계", 14]])
+        self.assertNotIn("synthetic-bravo", json.dumps(out, ensure_ascii=False))
+        staff = bv.build(GUILD, "approver", "", pipeline_dir=self.root, known_names=known)
+        self.assertEqual(len(staff["blocks"][0]["rows"]), 3)
+        self.assertIsNone(staff["member_scope"])
+
+    def test_provisional_table_and_member_without_character_get_nothing(self):
+        items = [_item(id="draft", slot="bank.settlements", tab="분배", cells="A2:B3")]
+        results = [
+            ("분배", 1, 1, "text", None, "잠정 계산", "match"),
+            ("분배", 2, 1, "text", None, "synthetic-alpha", "match"), ("분배", 2, 2, "number", 5, None, "match"),
+            ("분배", 3, 1, "text", None, "synthetic-bravo", "match"), ("분배", 3, 2, "number", 9, None, "match"),
+        ]
+        member = self._build(items, results, role="member", name="synthetic-alpha")
+        self.assertEqual(member["blocks"], [])
+        self.assertEqual(member["member_scope"]["hidden_screens"], ["bank/split"])
+        self.assertEqual(len(self._build(items, results, role="operator")["blocks"][0]["rows"]), 2)
+        plain = [_item(id="plain", slot="bank.settlements", tab="분배", cells="A2:B3")]
+        lone = self._build(plain, results[1:], role="member", name="")
+        self.assertEqual(lone["blocks"], [])
+        self.assertEqual(lone["member_scope"], {"character": False, "hidden_screens": ["bank/split"]})
 
     def test_a_missing_cell_in_a_checkbox_column_reads_as_false(self):
         items = [_item(id="cb", slot="guild.roster", tab="체크", cells="A1:B2")]

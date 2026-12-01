@@ -64,6 +64,7 @@ APPLY_FILES = (
     V07_DIR / "046_sheet_combat_power.sql",
     V07_DIR / "047_guild_uuid_case.sql",
     V07_DIR / "048_sheet_binding_store.sql",
+    V07_DIR / "051_member_own_sheet_rows.sql",
 )
 
 

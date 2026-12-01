@@ -90,7 +90,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (600개 이름)
+## 테스트 목록 (606개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -380,6 +380,17 @@
 - cleanBlock never passes a decision other than keep or combine, and drops odd fields
 - loadBoundBlocks refuses a bad guild or role without running python
 - every face guild maps to a packet folder; an unmapped guild draws nothing
+
+</details>
+
+<details><summary><code>product/face/lib/binding/member-scope.test.mjs</code> · 6</summary>
+
+- a member with a character reads that only their own rows are shown
+- a member whose tables here were kept back reads why, with no table drawn
+- a member without a character gets only the note, on every screen that had a table
+- staff see every row and no member note
+- a malformed scope reads as no character; staff (null) gets no note
+- the page gate counts kept-back tables as a confirmed sheet, and the database read passes member_scope
 
 </details>
 

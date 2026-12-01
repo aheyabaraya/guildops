@@ -21,6 +21,8 @@ LIVE = os.environ.get("GUILDOPS_V07_LIVE") == "1"
 MEMBER = "cccccccc-0001-4000-8000-000000000003"
 OPERATOR = "cccccccc-0001-4000-8000-000000000001"
 MEMBER_NAME = "synthetic-zeus-alpha"
+# 003 seed characters of g-zeus: the SQL path reads them from the database, the local path is told.
+KNOWN = ["synthetic-zeus-alpha", "synthetic-zeus-bravo", "synthetic-zeus-charlie"]
 DIGEST = "c" * 64
 FOLDER = "g-parity"
 FACE = "g-zeus"
@@ -35,6 +37,7 @@ def _make_folder(root: Path) -> None:
         {"id": "combine-input", "type": "input_range", "decision": "combine", "tab": "T", "cells": "A2:A3", "slot": None, "feature": "attendance", "part": "input"},
         {"id": "combine-result", "type": "input_range", "decision": "combine", "tab": "T", "cells": "B2:B3", "slot": None, "feature": "attendance", "part": "result"},
         {"id": "pb", "type": "input_range", "decision": "keep", "tab": "P", "cells": "A1:B3", "slot": "bank.personal", "feature": None, "part": None},
+        {"id": "provisional", "type": "input_range", "decision": "keep", "tab": "S", "cells": "A2:B3", "slot": "bank.settlements", "feature": None, "part": None},
         {"id": "discard", "type": "input_range", "decision": "discard", "tab": "T", "cells": "A1:A1", "slot": "guild.roster", "feature": None, "part": None},
         {"id": "unplaced", "type": "input_range", "decision": "keep", "tab": "T", "cells": "A1:A1", "slot": "not.a.slot", "feature": None, "part": None},
     ]
@@ -58,6 +61,9 @@ def _make_folder(root: Path) -> None:
             ("P", 1, 1, "text", None, MEMBER_NAME, "match"), ("P", 1, 2, "number", 10, None, "match"),
             ("P", 2, 1, "text", None, "synthetic-zeus-bravo", "match"), ("P", 2, 2, "number", 20, None, "match"),
             ("P", 3, 1, "text", None, MEMBER_NAME + "2", "match"), ("P", 3, 2, "number", 30, None, "match"),
+            ("S", 1, 1, "text", None, "잠정 계산", "match"),
+            ("S", 2, 1, "text", None, MEMBER_NAME, "match"), ("S", 2, 2, "number", 1, None, "match"),
+            ("S", 3, 1, "text", None, "synthetic-zeus-bravo", "match"), ("S", 3, 2, "number", 2, None, "match"),
         ],
     )
     db.executemany("insert into calc_inputs values (?,?,?,?,?,?)", [("T", 2, 3, "bool", 1, None)])
@@ -72,7 +78,7 @@ def _shape(blocks: list[dict]) -> list:
     )
 
 
-def _sql_blocks(user: str, screen: str | None) -> list[dict]:
+def _sql_read(user: str, screen: str | None) -> dict:
     screen_sql = "null" if screen is None else f"'{screen}'"
     sql = (
         "begin;\nreset role;\nset local role guildops_app;\n"
@@ -84,7 +90,11 @@ def _sql_blocks(user: str, screen: str | None) -> list[dict]:
     data = rows[-1]["r"] if rows else {}
     if isinstance(data, str):
         data = json.loads(data)
-    return (data or {}).get("blocks", [])
+    return data or {}
+
+
+def _sql_blocks(user: str, screen: str | None) -> list[dict]:
+    return _sql_read(user, screen).get("blocks", [])
 
 
 @unittest.skipUnless(LIVE and bool(os.environ.get("GUILDOPS_V07_LOCAL_DSN")), "GUILDOPS_V07_LIVE=1 and the local DSN")
@@ -99,16 +109,20 @@ class BindingParityTest(unittest.TestCase):
         self._tmp.cleanup()
 
     def test_loader_counts_match_the_folder(self):
-        self.assertEqual(self.counts["items"], 4)
+        self.assertEqual(self.counts["items"], 5)
         self.assertEqual(self.counts["unplaced"], 1)
 
     def test_member_blocks_are_the_same_on_both_paths(self):
-        local = bv.build(FOLDER, "member", MEMBER_NAME, pipeline_dir=self.root)["blocks"]
-        remote = _sql_blocks(MEMBER, None)
-        self.assertEqual(_shape(local), _shape(remote))
+        local = bv.build(FOLDER, "member", MEMBER_NAME, pipeline_dir=self.root, known_names=KNOWN)
+        remote = _sql_read(MEMBER, None)
+        self.assertEqual(_shape(local["blocks"]), _shape(remote["blocks"]))
+        self.assertEqual(local["member_scope"]["character"], remote["member_scope"]["character"])
+        self.assertEqual(sorted(local["member_scope"]["hidden_screens"]), sorted(remote["member_scope"]["hidden_screens"]))
+        self.assertNotIn("provisional", {b["id"] for b in remote["blocks"]})
+        self.assertNotIn("synthetic-zeus-bravo", json.dumps(remote["blocks"], ensure_ascii=False))
 
     def test_staff_blocks_are_the_same_on_both_paths(self):
-        local = bv.build(FOLDER, "operator", "", pipeline_dir=self.root)["blocks"]
+        local = bv.build(FOLDER, "operator", "", pipeline_dir=self.root, known_names=KNOWN)["blocks"]
         remote = _sql_blocks(OPERATOR, None)
         self.assertEqual(_shape(local), _shape(remote))
 

@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 
-import { cleanBlock } from "./blocks.js";
+import { cleanBlock, cleanMemberScope } from "./blocks.js";
 
 // LIVE (local only, GUILDOPS_FACE_LIVE=1, not on Vercel): reads stream A's confirmed results
 // through product.service.binding_view. The guild id must look like g-<slug>; role is one of three.
@@ -32,6 +32,7 @@ export function loadBoundBlocks({ guild, role, characterName = "" }) {
       blocks: (out.blocks || []).map(cleanBlock),
       sourceOnly: out.source_only_tabs || [],
       unplaced: Number(out.unplaced) || 0,
+      memberScope: cleanMemberScope(out.member_scope),
     };
   } catch {
     return { blocks: [], sourceOnly: [], unplaced: 0 };

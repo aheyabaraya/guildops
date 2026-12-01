@@ -13,7 +13,11 @@ Rules (D81, D82, D91):
 - keep items go to their slot's screen; combine items go to their feature's screen by part.
 - members see only result parts and keep items; input, calc and reference parts are staff only.
 - tabs whose cells are not all in match/spill_of/display_only are source-only: no table, listed by name.
-- personal bank rows reach a member only when a cell equals the member's character name exactly.
+- a member gets only their own rows (D94, SQL 051, the same rules as binding_screen_read): provisional tables
+  (잠정, 가계산, 임시 계산 in the tab name, the table or the three rows above it) and tables with no name column are
+  kept from them; the name column is the column with the most rows equal to a known name of the guild; the member
+  gets the header, the rows whose name column equals their character's name, and the guild-total rows. A member
+  with no character gets no table. Kept tables are counted by screen in member_scope.hidden_screens.
 - nothing is matched by similar names; unplaced slots and features are counted, not drawn.
 Standard library only. Synthetic data in tests; real data stays under var/.
 """
@@ -135,26 +139,71 @@ def _cells_by_tab(calc: sqlite3.Connection) -> tuple[dict, dict, set]:
     return values, statuses, checkbox_cols
 
 
-def _grid(tab: str, tab_values: dict, checkbox_cols: set, r1: int, c1: int, r2: int, c2: int) -> tuple[list[list], bool]:
+def _line(tab: str, tab_values: dict, checkbox_cols: set, r: int, c1: int, c2: int) -> list:
+    line = []
+    for c in range(c1, c2 + 1):
+        cell = tab_values.get((r, c))
+        if cell:
+            line.append(_value(cell))
+        else:
+            line.append("FALSE" if (tab, c) in checkbox_cols else "")
+    return line
+
+
+def _grid(tab: str, tab_values: dict, checkbox_cols: set, r1: int, c1: int, r2: int, c2: int) -> tuple[list[list], list[int], bool]:
     rows: list[list] = []
+    numbers: list[int] = []
     truncated = (r2 - r1 + 1) > MAX_ROWS or (c2 - c1 + 1) > MAX_COLS
     for r in range(r1, min(r2, r1 + MAX_ROWS - 1) + 1):
-        line = []
-        for c in range(c1, min(c2, c1 + MAX_COLS - 1) + 1):
-            cell = tab_values.get((r, c))
-            if cell:
-                line.append(_value(cell))
-            else:
-                line.append("FALSE" if (tab, c) in checkbox_cols else "")
+        line = _line(tab, tab_values, checkbox_cols, r, c1, min(c2, c1 + MAX_COLS - 1))
         if any(x != "" for x in line):
             rows.append(line)
-    return rows, truncated
+            numbers.append(r)
+    return rows, numbers, truncated
 
 
-def _member_row_filter(rows: list[list], name: str) -> list[list]:
-    if not name:
-        return []
-    return [row for row in rows if any(isinstance(cell, str) and cell == name for cell in row)]
+PROVISIONAL_RE = re.compile(r"(잠정|가계산|임시 ?계산)")
+TOTAL_RE = re.compile(r"^(합계|총합|총계|총액|합|계|total|sum)$", re.IGNORECASE)
+
+
+def _texts(tab_values: dict, r1: int, c1: int, r2: int, c2: int) -> list[tuple[int, int, str]]:
+    """Text cells of one rectangle (a result's text wins over an input's, as in SQL binding_text_cells)."""
+    out = []
+    for (r, c), (kind, _num, txt) in tab_values.items():
+        if kind == "text" and r1 <= r <= r2 and c1 <= c <= c2:
+            out.append((r, c, txt or ""))
+    return out
+
+
+def _member_rows(
+    tab: str, tab_values: dict, checkbox_cols: set, rng: tuple[int, int, int, int],
+    header: list, header_row: int | None, name: str, known: set,
+) -> tuple[list, list[list], bool] | None:
+    """A member's view of one table (D94). None when the table is kept from them."""
+    r1, c1, r2, c2 = rng
+    last_c = min(c2, c1 + MAX_COLS - 1)
+    if not name or PROVISIONAL_RE.search(tab):
+        return None
+    if any(PROVISIONAL_RE.search(txt) for _r, _c, txt in _texts(tab_values, max(1, r1 - 3), c1, r2, c2)):
+        return None
+    if header_row is not None and any(isinstance(cell, str) and cell in known for cell in header):
+        header, header_row = [], None
+    cells = [(r, c, txt) for r, c, txt in _texts(tab_values, r1, c1, r2, last_c) if r != header_row]
+    counts: dict[int, set] = {}
+    for r, c, txt in cells:
+        if txt in known:
+            counts.setdefault(c, set()).add(r)
+    if not counts:
+        return None
+    name_col = sorted(counts, key=lambda col: (-len(counts[col]), col))[0]
+    own = {r for r, c, txt in cells if c == name_col and txt == name}
+    if not own:
+        return None
+    named_rows = {r for r, _c, txt in cells if txt in known}
+    totals = {r for r, _c, txt in cells if TOTAL_RE.match(txt.strip(" ")) and r not in named_rows}
+    picked = sorted(own | totals)
+    rows = [_line(tab, tab_values, checkbox_cols, r, c1, last_c) for r in picked[:MAX_ROWS]]
+    return header, rows, (c2 - c1 + 1) > MAX_COLS or len(picked) > MAX_ROWS
 
 
 def build(
@@ -163,21 +212,29 @@ def build(
     character_name: str = "",
     pipeline_dir: Path = PIPELINE_DIR,
     screen_map: dict | None = None,
+    known_names: list[str] | None = None,
 ) -> dict:
+    """known_names: the guild's character names and pending sheet candidates (SQL reads them from the database).
+    Without it only the member's own name is known."""
     if role not in ROLES:
         raise ValueError("bad_role")
     smap = screen_map or load_screen_map()
+    staff = role in ("operator", "approver")
+    name = str(character_name or "")
+    known = {str(n) for n in (known_names or [])} | ({name} if name else set())
+    known.discard("")
+    hidden: list[str] = []
+    scope = None if staff else {"character": bool(name), "hidden_screens": hidden}
     guild_dir = pipeline_dir / guild
     confirmed = _current_confirmed(guild_dir / "packets" / guild)
     calc_path = guild_dir / "calc.sqlite"
     if confirmed is None or not calc_path.exists():
-        return {"binding": None, "blocks": [], "source_only_tabs": [], "unplaced": 0, "screens": []}
+        return {"binding": None, "blocks": [], "source_only_tabs": [], "unplaced": 0, "screens": [], "member_scope": scope}
     calc = sqlite3.connect(f"file:{calc_path}?mode=ro", uri=True)
     try:
         values, statuses, checkbox_cols = _cells_by_tab(calc)
     finally:
         calc.close()
-    staff = role in ("operator", "approver")
     source_only = sorted(tab for tab, codes in statuses.items() if not codes <= DISPLAY_STATUSES)
     source_set = set(source_only)
     slot_screen, feature_screen = smap["slots"], smap["features"]
@@ -211,10 +268,11 @@ def build(
         rng = parse_range(item.get("cells")) if item.get("type") != "tab" else (1, 1, 10**6, 10**6)
         if rng is None:
             continue
-        rows, truncated = _grid(tab, values.get(tab, {}), checkbox_cols, *rng)
-        if item.get("feature") == "personal_bank" or item.get("slot") == "bank.personal":
-            if not staff:
-                rows = _member_row_filter(rows, character_name)
+        tab_values = values.get(tab, {})
+        if item.get("type") == "tab":
+            used = list(tab_values)
+            rng = (1, 1, max((r for r, _c in used), default=0), max((c for _r, c in used), default=0))
+        rows, numbers, truncated = _grid(tab, tab_values, checkbox_cols, *rng)
         if not rows:
             continue
         # The first row is a header only when it is all text and at least one row follows it.
@@ -222,6 +280,15 @@ def build(
             isinstance(cell, str) and cell not in ("TRUE", "FALSE") for cell in rows[0] if cell != ""
         )
         header, body = (rows[0], rows[1:]) if is_header else ([], rows)
+        if not staff:
+            mine = _member_rows(
+                tab, tab_values, checkbox_cols, rng, header, numbers[0] if is_header else None, name, known
+            )
+            if mine is None:
+                if screen not in hidden:
+                    hidden.append(screen)
+                continue
+            header, body, truncated = mine
         blocks.append(
             {
                 "id": item.get("id"),
@@ -244,6 +311,7 @@ def build(
         "source_only_tabs": source_only,
         "unplaced": unplaced,
         "screens": screens,
+        "member_scope": scope,
     }
 
 
@@ -252,11 +320,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--guild", required=True)
     parser.add_argument("--role", default="member", choices=ROLES)
     parser.add_argument("--character-name", default="")
+    parser.add_argument("--known-name", action="append", default=[], help="a known name of the guild (repeatable)")
     args = parser.parse_args(argv)
     if not re.fullmatch(r"g-[a-z0-9-]{1,40}", args.guild):
         print(json.dumps({"error": "bad_guild"}))
         return 2
-    print(json.dumps(build(args.guild, args.role, args.character_name), ensure_ascii=False))
+    print(json.dumps(build(args.guild, args.role, args.character_name, known_names=args.known_name), ensure_ascii=False))
     return 0
 
 
