@@ -1,5 +1,13 @@
 # GuildOps changelog
 
+## 2026-12-01 — 실제 시트 시험에서 나온 작은 면 4건 (브랜치 fix/real-sheet-small-fixes, 면만·SQL 없음)
+
+- 항목마다 한 커밋. 금액·규칙·SQL·계약·`VERSION`은 그대로다.
+- ① 이미 쓴 초대로 들어오기를 누르면 500이었다(`invite_used`가 `v07_query_failed`로 던져짐). 저장소가 초대 거절 넷을 답으로 돌려주고 면은 "이미 쓴 초대예요"(409)·기간 지남(410)·찾지 못함(404)·잠시 뒤(429) 화면과 돌아가는 링크를 낸다. 시험 `lib/invite-used.test.mjs`.
+- ② 승인자의 시트 넣기 링크가 내 현황으로 떨어졌다. `AREAS.intake`에 승인자를 넣었다(탭 자리 정하기·확정은 그대로 총무만). 시험 `lib/intake-area-approver.test.mjs`.
+- ③ 접수 작업 줄 "오류 줄 N개"와 본문 "처리할 것이 없어요"가 어긋났다. 줄을 "기록 N줄: 처리할 것 · 알아 둘 것 · 끝난 것"으로 바꾸고 본문과 같은 목록에서 센다(`features/intake/JobLine.js`). 시험 `lib/jobs/panel-counts.test.mjs`.
+- ④ 도는 작업의 "돌린 곳"이 끝날 때까지 비었고 3분짜리 단계가 멈춘 듯 보였다. "돌리는 곳 <보낸 서버>"와 "evidence · 2분째"를 보인다(`updated_at`에서 읽음). 로컬 합성 작업 `GUILDOPS_FACE_SYNTH_JOB=3`. 시험 `lib/jobs/db-view.test.mjs`·`running-panel.test.mjs`.
+
 ## 2026-12-01 — 새 길드의 총무가 첫 시트를 넣을 수 있게 (감독 세션, 실제 시트 시험 준비 중 발견)
 
 - 시트를 아직 넣지 않은 새 길드는 총무에게도 "이 길드 칸은 아직 이 면에 없어요"만 보여, 첫 시트를 넣을 길이 없었다. 판정을 `product/face/lib/fresh-guild.js`(`guildGate`)로 옮기고, 총무·승인자에게는 빈 틀과 "아직 넣은 시트가 없어요. 시트 넣기에서 시작해요." 링크를 보인다. 구성원은 그대로 빈 안내다. 시험 `lib/fresh-guild-staff.test.mjs`는 옛 면에서 실패한다. 코드만, SQL·계약·`VERSION`은 그대로다.
