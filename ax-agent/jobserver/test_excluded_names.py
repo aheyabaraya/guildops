@@ -112,6 +112,23 @@ class ExcludedNamesTest(unittest.TestCase):
                                           " and action like 'candidate_%' order by id", g=self.guild)]
         self.assertEqual(actions, ["candidate_reject", "candidate_restore", "candidate_reject"])
 
+    def test_an_excluded_name_leaves_the_power_columns_unmatched_list(self):
+        """2026-12-01 walkthrough #6 (SQL 055): an excluded name stayed in 명단's "시트의 전투력 열에 있지만 명단에 없는
+        이름". It leaves that list while excluded and comes back with 다시 후보로."""
+        self.run_job()
+
+        def unmatched(user=None):
+            return {r["sheet_name"] for r in as_user(user or self.op, "guildops_v07.combat_power_roster(:'s', :'u'::uuid)", s=self.slug)["unmatched"]}
+
+        before = unmatched()
+        self.assertIn(CHARLIE, before)
+        cand = self.exclude(CHARLIE)
+        self.assertNotIn(CHARLIE, unmatched())
+        self.assertNotIn(CHARLIE, unmatched(self.users["approver"]))
+        self.assertEqual(unmatched(), before - {CHARLIE}, "the other names stay")
+        self.restore(cand)
+        self.assertIn(CHARLIE, unmatched())
+
     # -- who may ------------------------------------------------------------------------------------------------------
 
     def test_a_member_or_an_approver_cannot_restore_or_read_the_list(self):

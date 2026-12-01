@@ -93,3 +93,15 @@ test("fixture store: an excluded sheet name is listed once and 다시 후보로 
   await assert.rejects(store.restoreCandidate({ guildId: "g-zeus", candidateId: 1 }), /candidate_already_pending/);
   assert.equal(store.state.characters.length, before);
 });
+
+// 2026-12-01 walkthrough #6: an excluded name still appeared under "시트의 전투력 열에 있지만 명단에 없는 이름".
+test("an excluded name is left out of the power column's unmatched list on 명단", async () => {
+  const { withoutExcludedNames } = await import("./roster-power.js");
+  const rows = [{ name: "synthetic-week-foxtrot", text: "명단에 없는 이름이에요" }, { name: "synthetic-week-golf", text: "" }];
+  const shown = withoutExcludedNames(rows, [{ candidate_id: 7, name: "synthetic-week-foxtrot" }]);
+  assert.deepEqual(shown.map((row) => row.name), ["synthetic-week-golf"]);
+  assert.equal(withoutExcludedNames(rows, null).length, 2, "an approver (no list) gets 055's answer as it is");
+  const view = readFileSync(new URL("../features/guild/view.js", import.meta.url), "utf8");
+  assert.match(view, /withoutExcludedNames\(data\.power_unmatched, data\.excluded_sheet_names\)/);
+  assert.doesNotMatch(view, /<UnmatchedPower rows=\{data\.power_unmatched\}/);
+});

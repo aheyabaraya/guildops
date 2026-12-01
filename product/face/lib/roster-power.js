@@ -95,6 +95,13 @@ export function unmatchedPowerRows(power) {
     }));
 }
 
+// 2026-12-01 walkthrough #6 (D97): a name the operator excluded stays out of the unmatched list too. SQL 055 leaves it
+// out for staff; this keeps the operator's screen right where 055 is not applied yet (the operator has the list).
+export function withoutExcludedNames(rows, excluded) {
+  const names = new Set((Array.isArray(excluded) ? excluded : []).map((row) => short(row?.name)).filter(Boolean));
+  return (Array.isArray(rows) ? rows : []).filter((row) => !names.has(row?.name));
+}
+
 // QA 2026-12-01 #5: the newest confirmed sheet had no power column (job summary power.status none / ambiguous), and
 // 명단 and 내 현황 said nothing about why every power was empty. One sentence; the operator gets the photo upload link
 // (전투력 올리기 is the operator's), everyone else a note. Nothing when the column was found or nothing is known.

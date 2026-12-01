@@ -1,6 +1,6 @@
 import { PowerColumnNote } from "../../components/PowerColumnNote";
 import { SourceTabs } from "../../components/SourceTabs";
-import { powerColumnNote, withSheetPowerStatus } from "../../lib/roster-power.js";
+import { powerColumnNote, withSheetPowerStatus, withoutExcludedNames } from "../../lib/roster-power.js";
 import { DataTable } from "../../components/ui/DataTable";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { publicRosterRows } from "../../lib/roster-filter";
@@ -54,6 +54,7 @@ function bindingTabList(guild, state, bound, staff) {
 export function GuildArea({ guild, role, state, data, tab, people, ratio, ratioResults, openEvent, bound, sheetPower }) {
   const sourceTabs = sourceTabList(data.tabs);
   const staff = role === "operator" || role === "approver";
+  const unmatched = withoutExcludedNames(data.power_unmatched, data.excluded_sheet_names);
   const periodLabel = PERIODS[state?.period]?.label || "7일";
   return (
     <section>
@@ -67,7 +68,7 @@ export function GuildArea({ guild, role, state, data, tab, people, ratio, ratioR
         {tab === "roster" && staff ? (
           <Candidates guild={guild} role={role} state={state} candidates={data.sheet_candidates} excluded={data.excluded_sheet_names} back="roster" sheet />
         ) : null}
-        {tab === "roster" && staff && data.power_unmatched?.length ? <UnmatchedPower rows={data.power_unmatched} /> : null}
+        {tab === "roster" && staff && unmatched.length ? <UnmatchedPower rows={unmatched} /> : null}
         {tab === "raids" ? (
           staff ? (
             <StaffRoster guild={guild} role={role} state={state} data={data} people={people} periodLabel={periodLabel} openEvent={openEvent} />
