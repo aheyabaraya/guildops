@@ -89,6 +89,9 @@ export function dbJobView(row, { now = Date.now() } = {}) {
     step_seconds: status === "running" ? secondsSince(row.updated_at, now) : null,
     // the same moment as a time, so the page's clock can keep counting after the server drew it
     step_started_at: status === "running" && secondsSince(row.updated_at, now) != null ? new Date(Number(now) - secondsSince(row.updated_at, now) * 1000).toISOString() : null,
+    // Seconds since the job was queued (created_at), while it is queued: the panel counts them so a waiting job moves.
+    queued_seconds: status === "queued" ? secondsSince(row.created_at, now) : null,
+    queued_started_at: status === "queued" && secondsSince(row.created_at, now) != null ? new Date(Number(now) - secondsSince(row.created_at, now) * 1000).toISOString() : null,
     origin: "job",
     rerun_of: row.rerun_of ? String(row.rerun_of) : null,
     // 044: the server the face sent the job to (null: an older row any server could take) and the one that ran it (#61)
@@ -109,6 +112,22 @@ export function dbJobView(row, { now = Date.now() } = {}) {
   };
 }
 
+// The light read the panel polls while a job is queued or running (2026-12-01 hosted walkthrough: the panel stayed on
+// "대기 중" until a manual reload). Only the state and two counters; no summary, no issues, nothing from the workbook.
+// Seconds are counted on the server so the browser's clock never matters.
+export function jobStatusView(row, { now = Date.now() } = {}) {
+  if (!row || !row.id) return null;
+  const status = String(row.status || "");
+  return {
+    job_id: String(row.id),
+    status,
+    step: text(row.step, 60) || null,
+    unfinished: status === "queued" || status === "running",
+    step_seconds: status === "running" ? secondsSince(row.updated_at, now) : null,
+    queued_seconds: status === "queued" ? secondsSince(row.created_at, now) : null,
+  };
+}
+
 function secondsSince(value, now) {
   const date = value instanceof Date ? value : new Date(String(value || ""));
   if (Number.isNaN(date.getTime()) || !value) return null;
@@ -116,7 +135,7 @@ function secondsSince(value, now) {
 }
 
 // "12초째" under a minute, then "2분 5초째" (2026-12-01 walkthrough #5: "방금 시작" never moved to seconds, so a running
-// step gave no sign it was moving). The panel's clock (features/intake/StepClock.js) ticks this every second.
+// step gave no sign it was moving). The panel's clock (features/intake/JobLive.js) ticks this every second.
 export function elapsedText(seconds) {
   if (!Number.isFinite(seconds) || seconds < 0) return "";
   const whole = Math.floor(seconds);
