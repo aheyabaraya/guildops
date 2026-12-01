@@ -274,6 +274,19 @@ rollback;
 
 @unittest.skipUnless(LIVE, "GUILDOPS_V07_LIVE=1")
 class V07GuildSlugRemoteTest(unittest.TestCase):
+    def test_a_slug_never_reaches_the_uuid_cast_even_on_an_index_plan(self):
+        # 2026-12-01: after a data wipe the planner used the id index and cast 'g-…' to uuid (047 fixes it).
+        rows = _rows(_run("""
+            begin;
+            set local enable_seqscan = off;
+            select coalesce(guildops_v07.guild_uuid('g-no-such-guild')::text, 'null') as missing,
+                   coalesce(guildops_v07.guild_uuid('00000000-0000-4000-8000-000000000000')::text, 'null') as no_uuid;
+            rollback;
+        """))
+        row = next(r for r in rows if "missing" in r)
+        self.assertEqual(row["missing"], "null")
+        self.assertEqual(row["no_uuid"], "null")
+
     def test_slug_resolves_and_rls_still_applies(self):
         rows = _rows(_run(SLUG_SQL))
         row = next(r for r in rows if "demo" in r)
