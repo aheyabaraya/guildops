@@ -274,7 +274,11 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  U[총무·승인자 .xlsx] --> R["POST /g/[guild]/intake<br/>세션 먼저(없으면 401)"]
+  U[총무·승인자 .xlsx] --> C["시트 넣기 패널: 1 MiB 조각 (052)<br/>POST /g/[guild]/intake/upload<br/>begin → chunk × n → finish"]
+  C -->|409 intake_chunks_off| R["POST /g/[guild]/intake<br/>세션 먼저(없으면 401)"]
+  C --> S["ingest_upload_begin · ingest_upload_chunk<br/>ingest_uploads · ingest_upload_chunks<br/>(조각마다 짧은 문장, 1시간 만료)"]
+  S --> T["finish: ingest_upload_tail → zip 한도<br/>ingest_upload_finish: 수·크기·sha256"]
+  T --> Q
   R -->|작업 서버 설정 + Postgres| Q["ingest_enqueue_upload (038, 044)<br/>ingest_files + ingest_jobs queued<br/>runner = 깨울 서버"]
   R -->|그 밖| O[예전 Node 읽기<br/>sheet_intakes · 자리 · 넣기]
   Q --> W["POST /jobs/wake (토큰, 2.5초)"]
@@ -284,6 +288,8 @@ flowchart LR
   J --> P[접수 작업 패널 B4<br/>최근 작업 목록 · 상태 · 운영 안내 · 항목별 할 일]
   P -->|대기·진행 중이면 after| W
 ```
+
+시트 넣기 패널은 조각 경로(052)를 먼저 쓴다. 조각 하나가 요청 하나·문장 하나라 풀러를 몇 분씩 붙잡는 문장이 없고, 요청 본문은 Vercel 한도(약 4.5 MB) 안이다. finish가 DB 안에서 조각을 이어 붙여 `ingest_enqueue_upload`에 넘기므로 그 뒤(파일·작업 줄, 작업 서버 읽기)는 같다.
 
 작업 서버 둘(Modal `modal`, 로컬 `guildops-remote-run`의 `local`)이 같은 대기열을 본다(044, G4). 면은 `GUILDOPS_JOB_RUNNER`(없으면 Vercel `modal`·그 밖 `local`)를 작업 줄 `runner`에 적고, 작업 서버는 `ingest_claim_job(일꾼, runner)`·`ingest_requeue_stale(분, runner)`로 자기 이름과 이름 없는 작업만 가져가고 되돌린다(깨우기 비우기·일꾼 폴링 모두). 이름 없는 작업은 044 전의 줄이고 어느 서버든 가져간다. 한 인자 함수(다시 배포하지 않은 서버)는 이름 없는 작업만 본다. 적용 순서는 044 → 작업 서버 다시 배포 → 면이다.
 

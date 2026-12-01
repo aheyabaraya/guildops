@@ -365,10 +365,18 @@
         },
         {
           "actor": "operator",
-          "label": "올리기 → 작업 대기열(깨울 작업 서버 이름을 적음)·작업 서버 깨우기(작업 서버가 있을 때, 승인자도)",
+          "label": "올리기: 1 MiB 조각으로 보내며 진행 줄(052, begin → chunk × n → finish에서 크기·sha256·zip 한도 확인) → 작업 대기열(깨울 작업 서버 이름을 적음)·작업 서버 깨우기(작업 서버가 있을 때, 승인자도)",
+          "call": {
+            "route": "/g/[guild]/intake/upload"
+          }
+        },
+        {
+          "actor": "operator",
+          "label": "한 요청 올리기(조각 경로가 없을 때: fixture·작업 서버 없음·Web Crypto 없음)",
           "call": {
             "route": "/g/[guild]/intake"
-          }
+          },
+          "alt": true
         },
         {
           "actor": "operator",

@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { PassThrough } from "node:stream";
 
-import { inspectZip, reorderXlsxForStream } from "../zip.js";
+import { assertZipLimits, inspectZip, readZipCentralDirectory, reorderXlsxForStream } from "../zip.js";
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 export const MAX_REQUEST_BYTES = MAX_UPLOAD_BYTES + 512 * 1024;
@@ -21,6 +21,19 @@ export const QUEUE_ZIP_LIMITS = Object.freeze({
 // The check a queued upload gets before its bytes are stored. Throws like inspectZip.
 export function inspectQueuedWorkbook(buffer) {
   inspectZip(buffer, QUEUE_ZIP_LIMITS);
+}
+
+// The same check for a chunked upload (052): the face only sees the last pieces, so the zip's end record and central
+// directory must sit inside them. No whole-file fallback: a zip whose directory cannot be read from its end is refused.
+export function inspectQueuedZipTail(tail, tailOffset) {
+  const entries = readZipCentralDirectory(tail, Number(tailOffset) || 0);
+  if (!entries || entries.length === 0) {
+    const err = new Error("intake_file_rejected");
+    err.code = "intake_file_rejected";
+    err.reason = "zip_unreadable";
+    throw err;
+  }
+  assertZipLimits(entries, QUEUE_ZIP_LIMITS);
 }
 export const MAX_SHEETS = 100;
 export const MAX_ROWS = 5000;

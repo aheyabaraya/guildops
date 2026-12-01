@@ -65,6 +65,7 @@
 | `/g/[guild]/export` | GET | 구성원, 총무, 승인자 | — | CSV download (B5). Members get their own rows; operators and approvers get the guild. Five thousand rows at most; more sets X-Truncated: 1 and the screen says so. |
 | `/g/[guild]/images/[id]` | GET | 구성원, 총무, 승인자 | — | 임시 사진 보기 (D70). A signed-in member only. The store decides who may see which image, and an expired or hidden image is the same 404 (no hint which one it was). |
 | `/g/[guild]/intake` | GET, POST | — | `commit`; `decide`; `place`; `template` | — |
+| `/g/[guild]/intake/upload` | POST | 총무, 승인자 | — | Chunked workbook upload for 시트 넣기 (052): begin, one 1 MiB piece per request, finish; the same 202 answer as the one-request upload. Operators and approvers only, and only the person who began an upload fills and finishes it. POST ?step=begin   JSON {name, size, sha256}        -> {upload: {id, chunkB |
 | `/g/[guild]/invites` | POST | 총무 | — | — |
 | `/g/[guild]/jobs/[id]/rerun` | POST | 총무, 승인자 | — | 다시 분류 (A19). Staff only. The job server answers 202 (queued), 409 (with a detail word), 404. The job server URL and token come from the environment only; they are never rendered. |
 | `/g/[guild]/opening` | POST | — | `approve` → 승인자; `reject` → 승인자 | 시작 잔액 (sheet balances → ledger). approve/reject: an approver who did not propose it. |
@@ -90,7 +91,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (617개 이름)
+## 테스트 목록 (627개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -236,7 +237,7 @@
 
 </details>
 
-<details><summary><code>product/service/test_face_upload_queue.py</code> · 12</summary>
+<details><summary><code>product/service/test_face_upload_queue.py</code> · 15</summary>
 
 - test_operator_upload_queues_one_job_and_a_file_and_wakes_once
 - test_approver_upload_queues
@@ -250,6 +251,9 @@
 - test_panel_shows_the_stored_guide_and_an_action_for_every_open_item
 - test_job_list_is_this_guilds_newest_first_and_opens_an_older_job
 - test_the_lock_fetch_gets_the_result_path_and_notice_and_a_plain_form_the_303
+- test_chunked_8_mb_upload_is_queued_and_stored_byte_for_byte
+- test_chunked_two_guilds_at_once_are_both_queued
+- test_chunked_upload_refuses_a_member_no_session_a_missing_piece_and_an_oversize_piece
 
 </details>
 
@@ -490,6 +494,17 @@
 
 </details>
 
+<details><summary><code>product/face/lib/data/ingest-upload.live.test.mjs</code> · 6</summary>
+
+- an 8 MB synthetic workbook goes in as 1 MiB pieces and is stored byte for byte, queued for the runner
+- two guilds uploading at the same moment are both queued
+- a missing piece or a corrupt piece is refused at finish and nothing is queued
+- a member is refused at begin; another staff member cannot fill or finish someone's upload
+- a zip bomb in the last pieces is refused at finish and the staged upload is dropped
+- an expired staged upload is refused and cleared by the job server's housekeeping
+
+</details>
+
 <details><summary><code>product/face/lib/data/live-payload.test.mjs</code> · 1</summary>
 
 - live memo notes carry date and source without amount
@@ -714,7 +729,7 @@
 
 </details>
 
-<details><summary><code>product/face/lib/intake/parse.test.mjs</code> · 7</summary>
+<details><summary><code>product/face/lib/intake/parse.test.mjs</code> · 8</summary>
 
 - csv xls and oversized uploads are rejected before parse
 - parseWorkbook keeps cached values and formula text
@@ -723,6 +738,7 @@
 - a 6000-row sheet is stored at 5000 rows and marked truncated
 - a queued workbook with one 57MB sheet passes; the in-Node limits still refuse it
 - the queue path still refuses a 1GB declared entry and a 100x+ ratio
+- a chunked upload's zip check reads the central directory from the last pieces only (052)
 
 </details>
 

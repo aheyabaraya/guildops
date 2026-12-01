@@ -1,5 +1,13 @@
 # GuildOps changelog
 
+## 2026-12-01 — 052: 시트 넣기는 1 MiB 조각으로 (브랜치 claude/big-upload-9bd486, 실제 시트 시험 NEXT 3)
+
+- 7.8 MB 워크북이 원격 풀러로 저장되기까지 수 분(bytea 인자 하나를 hex로 보내는 16 MB 문장이 500초 넘게 `wait Client`), 두 길드 동시 업로드 실패, Vercel 요청 본문 한도(약 4.5 MB). 측정은 `wiki/findings.md` 2026-12-01.
+- SQL 052: `ingest_uploads`·`ingest_upload_chunks`(앱 역할 표 권한 없음, RLS), `ingest_upload_begin`→`ingest_upload_chunk`(base64, 조각마다 문장 하나)→`ingest_upload_tail`(zip 중앙 디렉터리)→`ingest_upload_finish`(수·크기·sha256 확인 뒤 044 `ingest_enqueue_upload`로 넘김: 같은 행, 같은 검사), `ingest_upload_abort`, `ingest_files_expire`가 만료 조각도 지움. 작업 서버 `ingest_job_file`·`read_file`은 그대로다.
+- 면: `POST /g/[guild]/intake/upload?step=begin|chunk|finish`, 시트 넣기 패널은 진행 줄(「보내는 중 a / b MB」)과 조각 다시 보내기, 조각 경로가 없으면 예전 한 요청 업로드. 거절 코드 표는 `lib/intake/queue-refusals.js` 하나로.
+- 합성 8 MB 측정: 1 MB/s 묶음에서 21.0초 → 15.4초, 가장 긴 문장 21.0초 → 2.0초, 줄 위 바이트 16.0 → 10.7 MB. 원격 풀러에서 재 보는 `product/bin/guildops-upload-timing`(읽기만, 합성 바이트).
+- 시험: `lib/data/ingest-upload.live.test.mjs`(8 MB 바이트 그대로·두 길드 동시·빠진/틀린 조각·구성원·다른 운영진·zip 폭탄·만료), `features/intake/chunked-upload.test.mjs`, `ax-agent/jobserver/test_upload_chunks.py`(조각 업로드를 작업 서버가 claim·read_file·그래프 확정), `product/service/test_face_upload_queue.py` 조각 세 건. R198–R201. 원격 미적용, 기계 버전·계약은 그대로다.
+
 ## 2026-12-01 — 실제 시트 시험 마무리 (감독 세션)
 
 - 세션 노트 `goals/streams/QA-2026-12-01.md`: 원격 데이터를 지운 뒤 새 길드에 제우스·히트2 실제 워크북을 처음부터 넣은 시험, 찾은 것과 고친 PR(#75–#82), 원격 047–051 적용, Modal(모델 켬)·Vercel 다시 배포.
