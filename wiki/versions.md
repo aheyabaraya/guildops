@@ -28,6 +28,8 @@
 
 ## 이력
 
+2026-12-01 실제 시트 시험 마무리(문서만): 기계 버전·계약은 그대로다.
+
 2026-12-01 051(구성원은 확정 시트 표에서 자기 줄만, D96): 기계 버전·매핑 계약은 그대로다. `binding_screen_read` 응답에 `member_scope`가 늘었다.
 2026-12-01 확정 업로드 뒤 화면(SQL 050: 비율 총무 적용 D95·전투력 열 상태, 대화창 `sheet_job_id`): 기계 버전·매핑 계약은 그대로다. 대화창 모델 팩(`operator-chat-norms-v1`)도 그대로다.
 2026-12-01 D94 전투력 열(SQL 049 이슈 종류 `power_unresolved`, 작업 단위 `power_column`은 structure 노드로, 수식 길·규칙 2판 `power_column_rules.json` schema_version 2·명단 후보 거르기): 기계 버전·매핑 계약은 그대로다. 작업 단위 `power_column` 컨텍스트 해시가 바뀌었다(`ax-agent/jobserver/context_manifest.json`).
