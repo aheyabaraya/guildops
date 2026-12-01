@@ -186,8 +186,9 @@ export const NOTICES = {
   "bid-withdrawn": "입찰을 철회했어요.",
   "withdraw-repeat": "방금 같은 출금 요청을 받았어요. 새로 만들지 않았어요.",
   "reward-repeat": "방금 같은 보상을 적었어요. 다시 만들지 않았어요.",
-  "ratio-drafted": "분배 비율 초안을 만들었어요. 다른 승인자가 승인하면 적용돼요.",
-  "ratio-approved": "분배 비율을 승인했어요.",
+  "ratio-drafted": "분배 비율 초안을 저장했어요. 「적용해요」를 누르면 계산에 적용돼요.",
+  "ratio-approved": "분배 비율을 적용했어요.",
+  "ratio-applied": "분배 비율을 적용했어요.",
   "screenshot-saved": "확인한 줄만 남겼어요. 사진은 저장하지 않아요.",
   "power-saved": "전투력 스냅샷을 남겼어요. 이전 값은 그대로 있어요.",
 };

@@ -1,8 +1,11 @@
+import { PowerColumnNote } from "../../components/PowerColumnNote";
 import { SourceTabs } from "../../components/SourceTabs";
+import { powerColumnNote } from "../../lib/roster-power.js";
 import { DataTable } from "../../components/ui/DataTable";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { publicRosterRows } from "../../lib/roster-filter";
-import { PERIODS, guildTabsFor } from "../../lib/query";
+import { bindingSourceTabs, screenLabel } from "../../lib/binding/blocks.js";
+import { PERIODS, faceHref, guildTabsFor } from "../../lib/query";
 import { Candidates, MemberParticipation, StaffRoster } from "./participation";
 import { TabNav } from "../shell/TabNav";
 import { RosterTable } from "./client/RosterSort";
@@ -34,7 +37,19 @@ function UnmatchedPower({ rows }) {
   );
 }
 
-export function GuildArea({ guild, role, state, data, tab, people, ratio, ratioResults, openEvent }) {
+// The confirmed binding's tabs for 원본 보기, each with the screens that draw it (links; this screen is "아래 표").
+function bindingTabList(guild, state, bound, staff) {
+  return bindingSourceTabs(bound, { staff }).map((row) => ({
+    tab: row.tab,
+    kind: row.kind,
+    places: row.screens.map((screen) => {
+      const [area, tab = ""] = screen.split("/");
+      return { label: screenLabel(screen), here: screen === "guild/source", href: faceHref(guild, { ...state, area, tab, sort: "" }) };
+    }),
+  }));
+}
+
+export function GuildArea({ guild, role, state, data, tab, people, ratio, ratioResults, openEvent, bound, sheetPower }) {
   const sourceTabs = sourceTabList(data.tabs);
   const staff = role === "operator" || role === "approver";
   const periodLabel = PERIODS[state?.period]?.label || "7일";
@@ -43,6 +58,9 @@ export function GuildArea({ guild, role, state, data, tab, people, ratio, ratioR
       <PageHeader title="길드관리" description="정렬은 보기만 바꿔요. 금액은 바뀌지 않아요." />
       <div className="card">
         <TabNav guild={guild} state={state} tabs={guildTabsFor(role)} current={tab} />
+        {tab === "roster" ? (
+          <PowerColumnNote note={powerColumnNote(sheetPower, role)} href={faceHref(guild, { ...state, area: "power", tab: "", sort: "" })} />
+        ) : null}
         {tab === "roster" ? <RosterTable rows={publicRosterRows(data.rows)} sort={state.sort} /> : null}
         {tab === "roster" && staff ? (
           <Candidates guild={guild} role={role} state={state} candidates={data.sheet_candidates} back="roster" sheet />
@@ -74,7 +92,7 @@ export function GuildArea({ guild, role, state, data, tab, people, ratio, ratioR
             }))}
           />
         ) : null}
-        {tab === "source" ? <SourceTabs guild={guild} tabs={sourceTabs} /> : null}
+        {tab === "source" ? <SourceTabs guild={guild} tabs={sourceTabs} bindingTabs={bindingTabList(guild, state, bound, staff)} /> : null}
       </div>
       {tab === "ratio" ? <RatioPanel guild={guild} role={role} ratio={ratio} ratioResults={ratioResults} /> : null}
     </section>

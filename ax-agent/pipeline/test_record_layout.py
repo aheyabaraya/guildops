@@ -316,8 +316,8 @@ class RecordLayoutTest(unittest.TestCase):
         record = {"group": "g1", "value:합성품목1": 40}
         base = self.got(service.apply(root, case.guild, "operator-test", record, ratio_cases.ITEMS))
         keys = [r["key"] for r in json.loads(policy_mod.current_path(root, case.guild).read_text(encoding="utf-8"))["ratios"] if r["group"] == "factors"]
-        with self.assertRaises(policy_mod.PolicyError):  # the requester cannot approve their own lift
-            policy_mod.apply_lift(root, case.guild, keys, "operator-test", "operator-test")
+        alone = policy_mod.apply_lift(root, case.guild, keys, "operator-test", "operator-test", dry_run=True)  # D95: the operator alone
+        self.assertTrue(alone["proof"]["pass"])
         self.assertEqual(self.got(service.apply(root, case.guild, "operator-test", record, ratio_cases.ITEMS)), base)
         policy_mod.apply_lift(root, case.guild, keys, "operator-test", "approver-test")
         lifted = policy_mod.lifted_of(json.loads(policy_mod.current_path(root, case.guild).read_text(encoding="utf-8")))

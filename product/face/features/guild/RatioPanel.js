@@ -1,6 +1,8 @@
-import { DataTable, Field, PrimaryButton, Section, StatusLabel } from "../../components/ui";
+import { DataTable, Field, Section, StatusLabel } from "../../components/ui";
 import { METHOD_LABEL, ORIGIN_LABEL, REMAINDER_NOTE, SCOPE_NOTE, memberView } from "../../lib/ratio/shares.js";
 import { draftStart, methodLabel } from "../../lib/ratio/draft.js";
+import { draftAppliedOnServer } from "../../lib/ratio/approve-flow.js";
+import { RatioApply } from "./client/RatioApply";
 import { RatioPreview } from "./client/RatioPreview";
 
 // 분배 비율 (B ratio, 총무 길드관리 탭). The rows are A's ratios (key, label, pct, adjustable).
@@ -14,7 +16,7 @@ function nameOf(row) {
 }
 
 const ORIGIN_TEXT = { ...ORIGIN_LABEL, template: "기본 방식" };
-const STATUS_LABEL = { draft: "검토 중", approved: "승인됨", superseded: "이전 판" };
+const STATUS_LABEL = { draft: "적용 전", approved: "적용됨", superseded: "이전 판" };
 // A version after the first sheet version is an adjustment, even though its origin stays 시트.
 function basisOf(row) {
   if (row.adjusted) return "조정됨";
@@ -53,6 +55,8 @@ export function RatioPanel({ guild, role, ratio, ratioResults }) {
   const isAdjusted = Boolean(approved && sheet && sheet.version != null && approved.version > sheet.version);
   const start = staff && role === "operator" && !draft ? draftStart(ratio) : null;
   const shownCount = (ratioResults || []).filter((row) => row.status === "반영됨").length;
+  // QA 2026-12-01 #4: the work server already has this draft's ratios (the record is on its way): not 적용 전.
+  const appliedOnServer = staff && draft ? draftAppliedOnServer(ratio) : false;
   return (
     <div className="ratio-panel" id="ratio-panel">
       {/* One summary card: what is applied now, and the one action this role can take. The detail tables fold below. */}
@@ -71,7 +75,7 @@ export function RatioPanel({ guild, role, ratio, ratioResults }) {
             ) : null}
             <p className="sub">
               {label(seen.method, seen.origin)} · {ORIGIN_TEXT[seen.origin] || seen.origin}
-              {seen.approved_at ? ` · ${String(seen.approved_at).slice(0, 10)} 승인` : ""}
+              {seen.approved_at ? ` · ${String(seen.approved_at).slice(0, 10)} 적용` : ""}
             </p>
             {seen.origin === "template" && seen.method === "sheet_formula" ? (
               // 043: the reward path splits 참여·전투력 비율 drafts by these weights (create_ratio_draft). Say exactly where it applies.
@@ -93,32 +97,27 @@ export function RatioPanel({ guild, role, ratio, ratioResults }) {
             ) : null}
           </>
         ) : (
-          <p className="sub">아직 승인된 분배 비율이 없어요. 보상 초안은 기본 방식(엔빵)으로 계산해요.</p>
+          <p className="sub">아직 적용된 분배 비율이 없어요. 보상 초안은 기본 방식(엔빵)으로 계산해요.</p>
         )}
         {staff && draft ? (
+          // D95: no second approver for ratios. A draft waits only when a press could not finish (the work server failed
+          // or the answer was lost); the operator applies it again here.
           <div className="ratio-action-row" id="ratio-approve-row">
             <p className="sub">
-              버전 {draft.version} 초안 · {label(draft.method, draft.origin)} <StatusLabel status="승인 대기" />
+              버전 {draft.version} · {label(draft.method, draft.origin)}{" "}
+              {appliedOnServer ? <StatusLabel status="확인 중">작업 서버 적용됨 · 기록 확인 중</StatusLabel> : <StatusLabel status="적용 전" />}
             </p>
-            {role === "approver" ? (
-              draft.created_by_me ? (
-                <p className="sub">초안을 만든 사람은 승인할 수 없어요. 다른 승인자가 승인해요.</p>
-              ) : (
-                <form data-refusal-form method="post" action={`/g/${guild}/ratio`}>
-                  <input type="hidden" name="role" value={role} />
-                  <input type="hidden" name="action" value="approve" />
-                  <PrimaryButton type="submit">승인해요</PrimaryButton>
-                </form>
-              )
+            {role === "operator" ? (
+              <RatioApply guild={guild} role={role} draftId={String(draft.id)} approvedVersion={approved?.version ?? null} appliedOnServer={appliedOnServer} />
             ) : (
-              <p className="sub">초안을 만든 사람은 승인할 수 없어요. 다른 승인자가 승인하면 계산에 적용돼요.</p>
+              <p className="sub">분배 비율은 총무가 적용해요.</p>
             )}
           </div>
         ) : null}
         {start?.canDraft ? (
           <div className="ratio-action-row">
-            <p className="sub">비율을 바꾸려면 초안을 만들어요. 다른 승인자가 승인해야 적용돼요.</p>
-            <a className="ui-button ui-button-secondary" href="#ratio-new">비율 초안 만들기</a>
+            <p className="sub">비율을 바꾸려면 고친 뒤 「적용해요」를 눌러요. 누르면 바로 계산에 적용돼요.</p>
+            <a className="ui-button ui-button-secondary" href="#ratio-new">비율 고치기</a>
           </div>
         ) : null}
         {!staff ? <p className="sub">{REMAINDER_NOTE}</p> : null}
@@ -136,22 +135,31 @@ export function RatioPanel({ guild, role, ratio, ratioResults }) {
               { key: "content", label: "콘텐츠" },
               { key: "method", label: "방식", render: (row) => METHOD_LABEL[row.method] || row.method },
               { key: "amount", label: "내 몫", align: "end" },
-              { key: "basis", label: "근거", render: () => (approved ? `승인 판 ${approved.version} · ${basisOf({ origin: approved.origin, adjusted: isAdjusted })}` : "—") },
+              { key: "basis", label: "근거", render: () => (approved ? `적용 판 ${approved.version} · ${basisOf({ origin: approved.origin, adjusted: isAdjusted })}` : "—") },
             ]}
             rows={(ratioResults || []).filter((row) => row.status === "반영됨")}
             empty="반영된 분배 결과가 아직 없어요."
           />
-          <p className="sub">내 몫은 승인된 비율과 정산 규칙으로 계산된 값이에요.</p>
+          <p className="sub">내 몫은 적용된 비율과 정산 규칙으로 계산된 값이에요.</p>
         </details>
       ) : null}
 
       {start ? (
-        <Section title="비율 초안 만들기" id="ratio-new">
+        <Section title="비율 고치고 적용하기" id="ratio-new">
           <p className="sub" id="ratio-new-basis">{start.reason}</p>
           {start.canDraft ? (
-            <form data-refusal-form method="post" action={`/g/${guild}/ratio`} className="ratio-form" id="ratio-new-form">
-              <input type="hidden" name="role" value={role} />
-              <input type="hidden" name="action" value="propose" />
+            <RatioApply
+              guild={guild}
+              role={role}
+              approvedVersion={approved?.version ?? null}
+              formId="ratio-new-form"
+              className="ratio-form"
+              note={
+                start.basis === "template"
+                  ? "적용하면 다음 보상 초안의 기본 방식이 돼요."
+                  : "비율끼리 합은 100%여야 해요. 적용하면 작업 서버가 시트를 다시 계산한 뒤 계산에 쓰여요(큰 시트는 1–2분)."
+              }
+            >
               {start.basis === "template" ? (
                 <fieldset className="ratio-methods" id="ratio-methods">
                   <legend>분배 방식</legend>
@@ -194,15 +202,7 @@ export function RatioPanel({ guild, role, ratio, ratioResults }) {
               <Field label="메모(선택)">
                 <input type="text" name="note" maxLength={200} />
               </Field>
-              <div className="ratio-action-row">
-                <p className="sub">
-                  {start.basis === "template"
-                    ? "승인되면 다음 보상 초안의 기본 방식이 돼요. 승인은 초안을 만든 사람이 아닌 승인자가 해요."
-                    : "비율끼리 합은 100%여야 해요. 다른 승인자가 승인하고 작업 서버에 반영된 뒤 계산에 적용돼요."}
-                </p>
-                <PrimaryButton type="submit">초안을 만들어요</PrimaryButton>
-              </div>
-            </form>
+            </RatioApply>
           ) : null}
         </Section>
       ) : null}
@@ -263,7 +263,7 @@ export function RatioPanel({ guild, role, ratio, ratioResults }) {
       {staff ? (
         <details className="ratio-fold" id="ratio-draft" open={Boolean(draft) || undefined}>
           <summary>
-            검토 중인 초안 <span className="ratio-fold-meta">{draft ? `버전 ${draft.version} · 승인 대기` : "없음"}</span>
+            적용 전 초안 <span className="ratio-fold-meta">{draft ? `버전 ${draft.version} · 적용 전` : "없음"}</span>
           </summary>
           {draft ? (
             <>
@@ -281,7 +281,7 @@ export function RatioPanel({ guild, role, ratio, ratioResults }) {
                   rows={draft.ratios.map((row) => ({ label: nameOf(row), pct: row.pct }))}
                 />
               ) : (
-                <p className="sub">이 방식은 조정할 비율이 없어요. 승인되면 보상 초안의 기본 방식만 바뀌어요.</p>
+                <p className="sub">이 방식은 조정할 비율이 없어요. 적용하면 보상 초안의 기본 방식만 바뀌어요.</p>
               )}
             </>
           ) : (
@@ -310,7 +310,7 @@ export function RatioPanel({ guild, role, ratio, ratioResults }) {
               { key: "version", label: "버전", align: "end" },
               { key: "method", label: "방식", render: (row) => label(row.method, row.origin) },
               { key: "basis", label: "근거", render: (row) => basisOf(row) },
-              { key: "approver", label: "승인", render: (row) => (row.approved_by ? `${row.approved_by} 승인` : "—") },
+              { key: "approver", label: "적용", render: (row) => (row.approved_by ? `${row.approved_by} 적용` : "—") },
               { key: "status", label: "상태", render: (row) => STATUS_LABEL[row.status] || row.status },
             ]}
             rows={ratio?.history || []}

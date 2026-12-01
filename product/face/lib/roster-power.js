@@ -94,3 +94,15 @@ export function unmatchedPowerRows(power) {
       text: powerGapText({ reason: row.reason, sheet_tab: row.sheet_tab, sheet_cell: row.sheet_cell }),
     }));
 }
+
+// QA 2026-12-01 #5: the newest confirmed sheet had no power column (job summary power.status none / ambiguous), and
+// 명단 and 내 현황 said nothing about why every power was empty. One sentence; the operator gets the photo upload link
+// (전투력 올리기 is the operator's), everyone else a note. Nothing when the column was found or nothing is known.
+export const POWER_COLUMN_MISSING_TEXT = "시트에서 전투력(장비점수·스펙 등) 열을 찾지 못했어요.";
+
+export function powerColumnNote(sheetPower, role) {
+  const status = typeof sheetPower?.status === "string" ? sheetPower.status : "";
+  if (!status || status === "found") return null;
+  if (role === "operator") return { text: POWER_COLUMN_MISSING_TEXT, action: "전투력 사진 올리기", link: true };
+  return { text: `${POWER_COLUMN_MISSING_TEXT} 총무가 전투력 사진으로 넣으면 여기에 보여요.`, action: "", link: false };
+}

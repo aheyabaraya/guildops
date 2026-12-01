@@ -343,7 +343,7 @@ flowchart LR
   S --> Q[미정 카드 → 총무 답]
   Q --> V[서버 검증 확정<br/>ax-agent(chat)]
   V --> CSV[분류표 · 검사 요약 CSV]
-  T -->|자유 질문| M[가린 턴 · 구조 맥락 · 단어 해시]
+  T -->|자유 질문| M[가린 턴 · 구조 맥락 · 단어 해시<br/>첨부 없으면 최근 확정 작업 id]
   M -->|POST /chat/turn 토큰| J[작업 서버 chat.py<br/>맥락 다시 만듦 · 규범 팩]
   J --> B{모델}
   B -->|로컬| CL[claude -p 도구 없음]
@@ -354,4 +354,4 @@ flowchart LR
   CK --> M
 ```
 
-모델 호출은 작업 서버 안에서만 한다(D92). 면은 가린 턴·구조 맥락·워크북 단어 해시를 넘기고, 작업 서버가 작업의 상태·이슈·`bundles.json`으로 맥락을 다시 만들어 규범 팩(`ax-agent/feature-context/features/operator-chat/`)과 함께 부른 뒤 답 전체를 검사하고 SSE로 돌려준다. 모델은 도구가 없고 글만 쓴다. 대화는 가린 글로 면의 `var/operator-chat/`와 작업 서버의 대화 폴더(로컬 `var/operator-chat/server`, Modal Volume)에만 있다. 사용량은 작업 서버가 `model_usage_logs`(`operator_chat`)에 쓴다. Next 라우트는 `features/operator-chat/server/routes.js`를 다시 내보내고 턴은 SSE로 흘린다. 화면은 `state` 이벤트로 카드를 다시 그린다. 첨부 분석은 작업 서버가 있으면 업로드 대기열로, 없으면 가짜 그래프다. 화면 쪽은 `useOperatorChat`(상태·서버 호출) 하나를 전체 화면과 플랫폼 셸의 떠 있는 창이 같이 쓰고, 창의 열림·접힘·빨간 점·포커스는 `widget-state.js`의 순수 함수다.
+모델 호출은 작업 서버 안에서만 한다(D92). 첨부한 시트가 없는 대화는 그 길드의 최근 확정 작업 id(`sheet_job_id`)를 같이 보내고, 작업 서버가 길드로 다시 읽어 확정 여부·가린 탭 id·개수만 맥락에 넣는다(2026-12-01). 면은 가린 턴·구조 맥락·워크북 단어 해시를 넘기고, 작업 서버가 작업의 상태·이슈·`bundles.json`으로 맥락을 다시 만들어 규범 팩(`ax-agent/feature-context/features/operator-chat/`)과 함께 부른 뒤 답 전체를 검사하고 SSE로 돌려준다. 모델은 도구가 없고 글만 쓴다. 대화는 가린 글로 면의 `var/operator-chat/`와 작업 서버의 대화 폴더(로컬 `var/operator-chat/server`, Modal Volume)에만 있다. 사용량은 작업 서버가 `model_usage_logs`(`operator_chat`)에 쓴다. Next 라우트는 `features/operator-chat/server/routes.js`를 다시 내보내고 턴은 SSE로 흘린다. 화면은 `state` 이벤트로 카드를 다시 그린다. 첨부 분석은 작업 서버가 있으면 업로드 대기열로, 없으면 가짜 그래프다. 화면 쪽은 `useOperatorChat`(상태·서버 호출) 하나를 전체 화면과 플랫폼 셸의 떠 있는 창이 같이 쓰고, 창의 열림·접힘·빨간 점·포커스는 `widget-state.js`의 순수 함수다.

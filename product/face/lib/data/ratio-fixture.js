@@ -90,6 +90,7 @@ export function ratioFixtureMethods(state, bump) {
         status: "draft",
         note: String(note || "").slice(0, 200),
         createdBy: actorId,
+        createdAt: new Date().toISOString(),
         approvedBy: null,
         approvedAt: null,
       };
@@ -200,12 +201,37 @@ export function ratioFixtureMethods(state, bump) {
         status: "draft",
         note: String(note || "").slice(0, 200),
         createdBy: actorId,
+        createdAt: new Date().toISOString(),
         approvedBy: null,
         approvedAt: null,
       };
       state.ratioVersions.push(draft);
       bump();
       return { id: draft.id, version };
+    },
+    // 050 apply_ratio_draft (D95): the operator applies a ratio draft alone, their own draft included. Money is not here.
+    async applyRatioDraft({ guildId, actorId, policyId }) {
+      if (roleOf(guildId, actorId) !== "operator") fail("not_operator");
+      const draft = state.ratioVersions.find((row) => row.id === Number(policyId) && row.guildId === guildId);
+      if (!draft || draft.status !== "draft") fail("not_a_draft");
+      for (const row of state.ratioVersions) {
+        if (row.guildId === guildId && row.status === "approved") row.status = "superseded";
+      }
+      draft.status = "approved";
+      draft.approvedBy = actorId;
+      draft.approvedAt = new Date().toISOString();
+      state.policies = state.policies || {};
+      const params = { ...(draft.params || {}) };
+      for (const row of draft.ratios) {
+        if (row.role === "power" && row.value != null) params.w_power = row.value;
+        if (row.role === "participation" && row.value != null) params.w_participation = row.value;
+      }
+      draft.params = params;
+      state.policies[guildId] = { ...(state.policies[guildId] || {}), splitMethod: draft.method, params };
+      state.audit = state.audit || [];
+      state.audit.push({ guildId, actorId, action: "ratio_applied", detail: `v${draft.version}` });
+      bump();
+      return { version: draft.version };
     },
     async approveDistributionVersion({ guildId, actorId, policyId }) {
       if (roleOf(guildId, actorId) !== "approver") fail("not_approver");

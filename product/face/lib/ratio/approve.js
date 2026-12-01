@@ -1,7 +1,8 @@
-// Approving a ratio draft on the work server (stream A's contract). The approver's yes does three things in order:
-// 1) if a derived ratio's number is not lifted yet, POST /policy/lift with the proposer as `actor` and the approver as
-//    `approved_by` (the lift needs two different people); 2) POST /policy/apply with the draft's ratios; 3) only then
-//    the caller records the approval in the store. Any refusal stops before the next call, so a failed lift never
+// Applying a ratio draft on the work server (stream A's contract). D95 (min, 2026-12-01): the operator applies ratios
+// alone; there is no second approver for ratios (money still has one). The operator's 적용해요 does three things in
+// order: 1) if a derived ratio's number is not lifted yet, POST /policy/lift with the operator as `actor` and as
+// `approved_by`; 2) POST /policy/apply with the draft's ratios; 3) only then the caller records the version in the
+// store (050 apply_ratio_draft). Any refusal stops before the next call, so a failed lift never
 //    reaches /policy/apply and the store records nothing. The server decides every rule; nothing is computed here.
 const TIMEOUT_MS = 10_000;
 // Lift and apply recalculate the guild's calc store; a real workbook (~25k cells) takes far longer than 5s, and a
@@ -11,13 +12,12 @@ export const WRITE_TIMEOUT_MS = 120_000;
 export const APPROVE_MESSAGES = {
   off: "작업 서버가 꺼져 있어 반영할 수 없어요.",
   unavailable: "작업 서버에 연결하지 못했어요. 지금은 반영할 수 없어요.",
-  same_person: "초안을 만든 사람은 승인할 수 없어요. 다른 승인자가 승인해요.",
-  proposer_unknown: "초안을 만든 사람을 알 수 없어 lift를 요청할 수 없어요. 초안을 다시 만들어 주세요.",
-  approver_must_differ: "초안을 만든 사람과 승인자가 같아 lift를 승인할 수 없어요.",
+  actor_unknown: "적용하는 사람을 알 수 없어요. 다시 로그인해 주세요.",
+  approver_must_differ: "작업 서버가 아직 두 사람 확인을 요구해 수식 안 숫자를 올리지 못했어요. 작업 서버를 다시 배포한 뒤 적용해 주세요.",
   not_liftable: "이 수는 이 길드의 lift 대상이 아니에요. 화면을 새로 고쳐 주세요.",
   bad_targets: "lift할 수를 다시 골라 주세요.",
-  proof_diff: "lift 전후 계산이 맞지 않아 승인을 멈췄어요. 시트를 확인해 주세요.",
-  lift_failed: "lift를 승인하지 못해 비율을 반영하지 않았어요.",
+  proof_diff: "lift 전후 계산이 맞지 않아 적용을 멈췄어요. 시트를 확인해 주세요.",
+  lift_failed: "수식 안 숫자를 올리지 못해 비율을 적용하지 않았어요.",
   pct_not_100: "작업 서버가 합계를 100%로 받지 않았어요.",
   bad_percent: "퍼센트는 0부터 100까지의 정수로 적어 주세요.",
   not_adjustable: "이 비율은 조정할 수 없어요. 시트의 공식 안 숫자예요.",
@@ -78,14 +78,24 @@ export function liftKeysOf(policy) {
     .map((row) => row.key);
 }
 
-// Returns {ok: true, lifted: [keys]} or {ok: false, status, message, stage}.
-export async function approveDraftOnServer({ guild, proposerId, approverId, ratios, env = process.env, fetchImpl = fetch }) {
+// The ratios this approval sends are already the work server's current values (an earlier press applied them and its
+// answer was lost, QA 2026-12-01 #4): applying them again would recalculate the whole sheet for nothing.
+export function ratiosAlreadyApplied(policy, ratios) {
+  const list = Array.isArray(ratios) ? ratios : [];
+  if (!list.length) return false;
+  const current = new Map((Array.isArray(policy?.ratios) ? policy.ratios : []).map((row) => [row?.key, row]));
+  return list.every((row) => {
+    const now = current.get(row?.key);
+    return now && typeof now.pct === "number" && typeof row.pct === "number" && Math.abs(now.pct - row.pct) < 1e-9;
+  });
+}
+
+// Returns {ok: true, lifted: [keys], already?: true} or {ok: false, status, message, stage}.
+export async function applyDraftOnServer({ guild, actorId, ratios, env = process.env, fetchImpl = fetch }) {
   const base = serverBase(env);
   const token = String(env.GUILDOPS_JOB_TOKEN || "");
   if (!base || !token) return { ok: false, status: 503, stage: "off", message: APPROVE_MESSAGES.off };
-  if (proposerId && approverId && proposerId === approverId) {
-    return { ok: false, status: 400, stage: "check", message: APPROVE_MESSAGES.same_person };
-  }
+  if (!actorId) return { ok: false, status: 400, stage: "check", message: APPROVE_MESSAGES.actor_unknown };
   const guildPath = encodeURIComponent(guild);
   const read = await call(fetchImpl, `${base}/policy/${guildPath}`, token, "GET");
   if (!read.ok) {
@@ -93,11 +103,11 @@ export async function approveDraftOnServer({ guild, proposerId, approverId, rati
     return { ok: false, status: 503, stage: "read", message: APPROVE_MESSAGES.unavailable };
   }
   const keys = liftKeysOf(read.json);
+  if (!keys.length && ratiosAlreadyApplied(read.json, ratios)) return { ok: true, lifted: [], already: true };
   const lifted = [];
   if (keys.length) {
-    if (!proposerId) return { ok: false, status: 400, stage: "lift", message: APPROVE_MESSAGES.proposer_unknown };
     const lift = await call(fetchImpl, `${base}/policy/lift`, token, "POST", {
-      guild, keys, actor: proposerId, approved_by: approverId,
+      guild, keys, actor: actorId, approved_by: actorId,
     }, WRITE_TIMEOUT_MS);
     if (!lift.ok) {
       const status = lift.status === 404 || lift.status === 409 || lift.status === 400 ? lift.status : 503;
@@ -105,7 +115,7 @@ export async function approveDraftOnServer({ guild, proposerId, approverId, rati
     }
     lifted.push(...keys);
   }
-  const applied = await call(fetchImpl, `${base}/policy/apply`, token, "POST", { guild, ratios, actor: approverId }, WRITE_TIMEOUT_MS);
+  const applied = await call(fetchImpl, `${base}/policy/apply`, token, "POST", { guild, ratios, actor: actorId }, WRITE_TIMEOUT_MS);
   if (!applied.ok) {
     const status = applied.status === 400 || applied.status === 404 ? applied.status : 503;
     return { ok: false, status, stage: "apply", message: sentence("apply", applied.detail) };

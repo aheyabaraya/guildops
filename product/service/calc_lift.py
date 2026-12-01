@@ -79,9 +79,12 @@ def cmd_lift(
     approved_by: str,
     dry_run: bool = False,
 ) -> dict:
-    """targets: [{"family": "f2", "position": 1}]. Returns {lifted:[{family, position, tab, cell, value}], proof, ...}."""
-    if not approved_by or approved_by == actor:
-        raise CalcRuntimeError("approver_must_differ")
+    """targets: [{"family": "f2", "position": 1}]. Returns {lifted:[{family, position, tab, cell, value}], proof, ...}.
+
+    D95 (min, 2026-12-01): ratios, lifts included, are applied by the operator alone, so `approved_by` may be the
+    `actor`. Both are still required and recorded (`lifted_by`); the proof below still has to pass."""
+    if not actor or not approved_by:
+        raise CalcRuntimeError("actor_missing")
     if not targets or len(targets) > MAX_TARGETS:
         raise CalcRuntimeError("bad_targets")
     conn = connect(db_path)

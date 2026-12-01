@@ -65,6 +65,7 @@ APPLY_FILES = (
     V07_DIR / "047_guild_uuid_case.sql",
     V07_DIR / "048_sheet_binding_store.sql",
     V07_DIR / "049_power_unresolved_issue.sql",
+    V07_DIR / "050_after_confirm_reads.sql",  # 049 is another stream's
 )
 
 

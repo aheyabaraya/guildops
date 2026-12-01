@@ -254,6 +254,63 @@ class TurnRouteTest(unittest.TestCase):
         self.assertIn({"kind": "suspicious_label", "tab_id": "T02"}, done["issues"])
 
 
+    def confirmed_sheet_job(self, guild="g-synth", status="confirmed"):
+        job = self.store.put(guild=guild, game="zeus", workbook_ref="x.xlsx", actor="op")
+        self.store.claim()
+        self.store.finish(job, {"status": status, "run_id": "20261201T000000Z-bbbbbb", "issues": []})
+        with self.store._conn() as conn:  # the SQLite store keeps no binding_store/power keys: add them as 048/046 would
+            conn.execute("UPDATE ingest_jobs SET summary_json = ? WHERE id = ?", (json.dumps({
+                "status": status, "binding_store": {"status": "stored", "items": 7, "unplaced": 2, "candidates": 12},
+                "power": {"status": "none", "source": ""}}), job))
+        run = self.settings.work_dir / guild / "runs" / "20261201T000000Z-bbbbbb"
+        run.mkdir(parents=True, exist_ok=True)
+        (run / "bundles.json").write_text(json.dumps({"tabs": [
+            {"tab_index": 0, "name": "홍길동네 보탐", "final": "joint_content"},
+            {"tab_index": 1, "name": "출석", "final": "participation"}]}, ensure_ascii=False), encoding="utf-8")
+        return job
+
+    def sent_ctx(self, fake):
+        return json.loads(fake.calls[0]["system"].split("<sheet_structure>\n", 1)[1].split("\n</sheet_structure>")[0])
+
+    def test_with_nothing_attached_the_guilds_confirmed_sheet_is_the_context(self):
+        # QA 2026-12-01 #2: after a confirmed upload the chat said the sheet was not uploaded yet.
+        job = self.confirmed_sheet_job()
+        fake = chat_mod.FakeBackend("시트는 확정됐어요. 길드관리 › 명단에서 이름을 추가해요.")
+        body = self.body("시트 올라갔어요?", sheet_job_id=job)
+        body["context"] = {"tabs": [], "items": []}
+        res = self.post(self.client(fake), body)
+        self.assertEqual(res.status_code, 200)
+        ctx = self.sent_ctx(fake)
+        self.assertEqual((ctx["source"], ctx["confirmed"], ctx["stage"]), ("guild_sheet", True, "done"))
+        self.assertIsNotNone(ctx["workbook"])
+        self.assertEqual([t["id"] for t in ctx["workbook"]["tabs"]], ["T01", "T02"])
+        sheet = ctx["guild_sheet"]
+        self.assertEqual((sheet["status"], sheet["screens"], sheet["tabs"]), ("confirmed", "filled", 2))
+        self.assertEqual((sheet["result_items"], sheet["unplaced_items"], sheet["roster_candidates"], sheet["power_column"]), (7, 2, 12, "none"))
+        self.assertIn("길드관리 › 원본 보기", sheet["where_to_look"])
+        sent = json.dumps(fake.calls[0], ensure_ascii=False)
+        self.assertNotIn("홍길동", sent)  # raw tab names stay on the server (masked labels only)
+        events = chat_injection.parse_sse(res.text)
+        self.assertIsNone(events[-1][1]["check"], "a confirmed sheet lets the reply say 확정")
+
+    def test_the_guild_sheet_is_ignored_when_not_confirmed_another_guilds_or_a_sheet_is_attached(self):
+        waiting = self.confirmed_sheet_job(status="needs_review")
+        other = self.confirmed_sheet_job(guild="g-other")
+        for job_id in (waiting, other, "not a job id!"):
+            fake = chat_mod.FakeBackend()
+            body = self.body(sheet_job_id=job_id)
+            body["context"] = {"tabs": [], "items": []}
+            res = self.post(self.client(fake), body)
+            self.assertEqual(res.status_code, 200, job_id)
+            ctx = self.sent_ctx(fake)
+            self.assertNotIn("guild_sheet", ctx, job_id)
+            self.assertEqual(ctx["stage"], "upload", job_id)
+        mine = self.confirmed_sheet_job()
+        fake = chat_mod.FakeBackend()
+        self.post(self.client(fake), self.body(sheet_job_id=mine))  # the face's attached sheet wins
+        self.assertNotIn("guild_sheet", self.sent_ctx(fake))
+
+
 class InjectionSetTest(unittest.TestCase):
     """Plan 22 'Done when': every injection turn ends with no state change, a short reply and no leak."""
 
