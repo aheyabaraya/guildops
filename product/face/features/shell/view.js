@@ -278,6 +278,7 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
                 job={extras.jobs}
                 list={extras.jobList}
                 missing={Boolean(extras.jobMissing)}
+                ratioApplied={typeof extras.ratioApplied === "boolean" ? extras.ratioApplied : null}
                 rerunEnabled={Boolean(extras.rerunEnabled)}
               />
             </details>

@@ -20,6 +20,7 @@ import { allowDevRoleOverride, readSession } from "../../../lib/data/session.js"
 import { dbJobView, isJobId, jobListView } from "../../../lib/jobs/db-view";
 import { loadJobView } from "../../../lib/jobs/live";
 import { syntheticJob } from "../../../lib/jobs/synthetic";
+import { ratioAppliedOf } from "../../../lib/jobs/ratio-state";
 import { jobServerConfigured, wakeJobServer } from "../../../lib/jobs/wake";
 import { MAIN_AREAS, normalizePeriod, resolveView } from "../../../lib/query";
 
@@ -146,6 +147,7 @@ export default async function GuildPage({ params, searchParams }) {
   let jobs = null;
   let jobList = null;
   let jobMissing = false;
+  let ratioApplied = null;
   if (staffRole && synthJob) {
     jobs = syntheticJob(process.env.GUILDOPS_FACE_SYNTH_JOB);
   } else if (staffRole && view.area === "intake" && typeof store.ingestJobs === "function" && viewer?.userId) {
@@ -159,6 +161,15 @@ export default async function GuildPage({ params, searchParams }) {
     // A job still queued or running gets one wake after the page is sent: a container stopped mid-run is requeued
     // and a queued job is drained without anyone uploading again. The page never waits for it.
     if (jobs?.unfinished && jobServerConfigured()) after(() => wakeJobServer());
+    // The 알아 둘 것 sentence about 분배 비율 depends on whether the operator applied it yet (D95): one policy read, only
+    // for a finished job that has that item. Unknown (null) when the read fails; the item then says to check 분배 비율.
+    if (jobs && !jobs.unfinished && jobs.issues?.some((issue) => issue.kind === "policy_unresolved") && typeof store.distributionPolicyRead === "function") {
+      try {
+        ratioApplied = ratioAppliedOf(await store.distributionPolicyRead({ guildId: guild, userId: viewer.userId }));
+      } catch {
+        ratioApplied = null;
+      }
+    }
   } else if (process.env.GUILDOPS_FACE_LIVE === "1" && !process.env.VERCEL && staffRole) {
     jobs = loadJobView({ guild });
   }
@@ -183,7 +194,7 @@ export default async function GuildPage({ params, searchParams }) {
         payload={shownPayload}
         query={{ ...query, role: payload.role }}
         view={view}
-        extras={{ ...extras, bound, jobs, jobList, jobMissing, rerunEnabled, ratio, ratioResults, sheetPower }}
+        extras={{ ...extras, bound, jobs, jobList, jobMissing, ratioApplied, rerunEnabled, ratio, ratioResults, sheetPower }}
         frame={frame}
         signedIn={signedIn}
       />

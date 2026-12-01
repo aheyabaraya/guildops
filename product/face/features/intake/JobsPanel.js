@@ -81,7 +81,7 @@ function ItemGroup({ id, group, title, note, items, guild, role }) {
   );
 }
 
-export function JobsPanel({ guild, role, job, list = null, missing = false, rerunEnabled }) {
+export function JobsPanel({ guild, role, job, list = null, missing = false, rerunEnabled, ratioApplied = null }) {
   if (!job) {
     return (
       <section className="card jobs-panel" id="jobs-panel" aria-label="접수 작업">
@@ -92,7 +92,7 @@ export function JobsPanel({ guild, role, job, list = null, missing = false, reru
     );
   }
   const unfinished = job.status === "queued" || job.status === "running";
-  const items = jobItems(job, { guild, role, rerunEnabled });
+  const items = jobItems(job, { guild, role, rerunEnabled, ratioApplied });
   const { todo: open, info, done } = splitItems(items);
   const rerunShown = items.some((item) => item.action?.type === "rerun");
   const decisions = decisionsLine(job.decisions);
@@ -159,7 +159,7 @@ export function JobsPanel({ guild, role, job, list = null, missing = false, reru
           id="jobs-info"
           group="info"
           title={`알아 둘 것 ${info.length}개`}
-          note="서비스가 이미 적용했어요. 꼭 할 일은 아니고, 알아 두면 돼요."
+          note={`시트를 저장하며 서비스가 처리한 것이에요. 꼭 할 일은 아니고, 알아 두면 돼요.${info.some((item) => item.ratioPending) ? " 분배 비율은 총무가 적용해야 반영돼요." : ""}`}
           items={info}
           guild={guild}
           role={role}
