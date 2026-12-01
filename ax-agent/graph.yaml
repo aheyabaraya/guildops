@@ -51,4 +51,4 @@ work_unit_nodes:
   agent_review: human_packet
   missing_tab: findings
   rate_hypothesis: implement
-  power_column: implement
+  power_column: structure

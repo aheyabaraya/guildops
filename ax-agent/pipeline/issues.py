@@ -10,7 +10,8 @@ from __future__ import annotations
 import re
 
 # guild_apply:
-#   blocked        nothing from this workbook is confirmed until the issue is closed
+#   blocked        nothing from this workbook is confirmed until the issue is closed (severity block), or, with
+#                  severity warn, the named part alone (power_unresolved: combat power) stays out until then
 #   tab_view_only  the tab is kept as an original view, not applied (D75)
 #   applied        the guild data is applied; the issue is a record or a notice
 #   pending        the run waits for a later step (agent review, retry)
@@ -80,6 +81,12 @@ CATALOG: dict[str, dict] = {
         "guild_apply": "applied",
         "retry": False,
         "message": "시트의 설명 글과 입력 칸의 분배 비율이 다릅니다. 입력 칸을 따르고 글은 기록으로 남깁니다.",
+    },
+    "power_unresolved": {
+        "severity": "warn",
+        "guild_apply": "blocked",
+        "retry": False,
+        "message": "시트에서 구성원 전투력 열(장비점수·스펙 같은 강함 척도)을 찾지 못했습니다. 나머지는 적용하고, 전투력은 총무가 열을 알려 주거나 사진으로 넣기 전까지 비워 둡니다.",
     },
     "sibling_slot_mismatch": {
         "severity": "block",

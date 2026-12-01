@@ -1,17 +1,23 @@
-"""The members' combat power column of a confirmed sheet (H1, 2026-11-30; work unit `power_column`, node implement).
+"""The members' combat power column of a confirmed sheet (H1, 2026-11-30; D94, 2026-12-01; work unit `power_column`, node structure since D94).
 
-A guild workbook keeps each member's equipment score (장비 점수, 장비점수, 전투력, CP ...) on the member tab, and that
-number is the member's combat power. This finds the column and reads it, so the service gets the power from the sheet
-(a screenshot stays a second way in).
+Any in-game strength measure is 전투력 (D94, min 2026-12-01): 장비점수, 스펙, 아이템 레벨, 템렙, 투력, CP, gear score ...
+A guild sheet always has one. This finds the column and reads it, so the service gets the power from the sheet (a
+screenshot stays a second way in).
 
-How the column is decided, game-free:
-1. Rules (`ax-agent/power_column_rules.json`): a header row (first rows of a tab) with a name header (닉네임, 캐릭터 ...)
-   and a power header in the same row. A column the sheet itself computes (mostly formula cells, e.g. a lookup that
-   copies the roster) loses to one people type in. When one column is left, or one on a roster tab, it is the column.
-2. Otherwise, with a model on, the model gets only tab names and the header row of each tab that has a name column
+How the column is decided, game-free, first route that gives one column wins:
+1. Formula: a distribution formula weights a per-member term by an input cell whose label says 전투력 (e.g.
+   `G = $E$4*J/SUM(J) + $H$4*C/SUM(C)` with E4 labelled `전투력 비중`). The term's per-row reference is followed back
+   through derived columns (`J = 2^((B-100000)/$K$4)`) to the column people type in (B). That table's rows are the
+   members and its text column with distinct values is the name column. `source: formula`.
+2. Rules (`ax-agent/power_column_rules.json`): a header row (first rows of a tab) with a power header and a name column
+   (a name header, else the text column with distinct values below). Ranking and summary headers (TOP, 순위, 현황, 미확인,
+   비중, 클래스별 ...) are not a power. A table whose names repeat (a ranking of a few guild names) is not a member table.
+   A column the sheet itself computes loses to one people type in. When one column is left, or one on a roster tab, it
+   is the column. `source: rule`.
+3. Otherwise, with a model on, the model gets only tab names and the header row of each tab that has a name column
    (D86: no cell value, no data row) and may point at one header. Code checks the pointer (a header it was given, in a
-   column that has numbers for the named rows); a pointer that fails is dropped and counted.
-3. Otherwise nothing is stored and the summary says `ambiguous` (or `none` when no tab has such a column).
+   column that has numbers for the named rows); a pointer that fails is dropped and counted. `source: model`.
+4. Otherwise nothing is stored and the summary says `ambiguous` (or `none` when no tab has such a column).
 
 Values are read by this code from the cells, never by a model. A blank, 0, text, negative or fractional cell is kept
 as a row with a reason, never turned into 0. The rows (names, values) go only to the local run folder
@@ -26,12 +32,13 @@ import json
 import re
 from pathlib import Path
 
+from product.service.formula.parser import BinOp, Call, Ref, UnaryOp, collect_refs
 from product.service.formula.values import a1
 
 ROOT = Path(__file__).resolve().parents[2]
 RULES_PATH = ROOT / "ax-agent" / "power_column_rules.json"
 SCHEMA_PATH = ROOT / "ax-agent" / "model-output" / "power_column.schema.json"
-NODE = "implement"
+NODE = "structure"  # D94: the first analysis answers it
 APPLICATION = "guildops-service"
 WORK_UNIT = "power_column"
 KIND = "combat_power_input"
@@ -67,13 +74,28 @@ def is_name_label(text, rules: dict) -> bool:
     return bool(value) and (value in labels or any(value.startswith(x) for x in labels if len(x) >= 2))
 
 
-def is_power_label(text, rules: dict) -> bool:
+def has_power_word(text, rules: dict) -> bool:
+    """The text names an in-game strength measure (D94), whatever else it says (`전투력 비중` has one)."""
     value = norm(text)
-    if not value or any(norm(x) in value for x in rules["power_excludes"]):
+    if not value:
         return False
     if any(norm(x) in value for x in rules["power_labels"]):
         return True
     return any(token in rules["power_tokens"] for token in _tokens(text))
+
+
+def is_power_label(text, rules: dict) -> bool:
+    """A header of one member's power: a power word and no ranking, summary or weight word."""
+    value = norm(text)
+    if not value or any(norm(x) in value for x in rules["power_excludes"]):
+        return False
+    return has_power_word(text, rules)
+
+
+def is_weight_label(text, rules: dict) -> bool:
+    """The label of a distribution weight input that weights by power (`전투력 비중`, `전투력 가중치`)."""
+    value = norm(text)
+    return has_power_word(text, rules) and any(norm(x) in value for x in rules["weight_labels"])
 
 
 def _label(cell) -> str | None:
@@ -158,15 +180,85 @@ def _number(cell) -> tuple[int | None, str | None]:
     return int(value), None
 
 
-def candidates(prepared: list[dict], rules: dict) -> list[dict]:
+def _text(cell) -> str:
+    """A name-like text in a cell (typed or computed): a string that is not a number."""
+    value = (cell or {}).get("cache")
+    if not isinstance(value, str):
+        return ""
+    text = " ".join(value.split())
+    if not text or text == "BLANK" or NUMERIC_TEXT.match(text):
+        return ""
+    return text
+
+
+def infer_name_col(tab: dict, rows: list[int], skip: set[int], rules: dict, header: int | None = None) -> int | None:
+    """The name column of a table whose name header is not a known label: the column with text (not numbers) in most
+    of the given rows and the most distinct values; a known name header wins a tie, then the nearer column."""
+    best, best_key = None, None
+    for col in range(1, int(tab.get("max_col") or 0) + 1):
+        if col in skip:
+            continue
+        texts = [t for r in rows if (t := _text(_cell(tab, col, r)))]
+        if not texts or len(texts) * 2 < len(rows):
+            continue
+        distinct = len(set(texts)) / len(texts)
+        if distinct < float(rules["min_distinct_ratio"]):
+            continue
+        labelled = bool(header) and is_name_label(_label(_cell(tab, col, header)), rules)
+        key = (labelled, round(distinct, 3), len(texts), -col)
+        if best_key is None or key > best_key:
+            best, best_key = col, key
+    return best
+
+
+def repeats_names(rows: list[tuple[int, str]], rules: dict) -> bool:
+    """A table whose 'names' repeat (a ranking of a few guild names, a per-boss log) is not one row per member."""
+    if len(rows) < int(rules["distinct_check_rows"]):
+        return False
+    return len({norm(n) for _r, n in rows}) < float(rules["min_distinct_ratio"]) * len(rows)
+
+
+def _power_header(tab: dict, rules: dict) -> tuple[int, int, dict[int, str]] | None:
+    """(row, name column, {col: label}) of the first top row with a power header and a name column (a name header in
+    the row, else the text column with distinct values below it)."""
+    for row in range(1, int(rules["header_rows"]) + 1):
+        labels = {}
+        for col in range(1, int(tab.get("max_col") or 0) + 1):
+            text = _label(_cell(tab, col, row))
+            if text:
+                labels[col] = text
+        powers = {col for col, text in labels.items() if is_power_label(text, rules)}
+        if not powers:
+            continue
+        names = sorted(col for col, text in labels.items() if is_name_label(text, rules) and col not in powers)
+        name_col = names[0] if names else None
+        if name_col is None:
+            # No name header: only a row of labels (no typed number, so not a data row whose name happens to hold a
+            # power word) over a power column that has numbers, with a distinct text column beside it.
+            if any(isinstance(value, (int, float)) and not isinstance(value, bool) for (_c, r), value in tab["inputs"].items() if r == row):
+                continue
+            below = list(range(row + 1, min(int(tab.get("max_row") or row), row + int(rules["max_rows"])) + 1))
+            if not any((share := _numeric_share(tab, col, below))[0] and share[0] * 2 >= share[1] for col in powers):
+                continue
+            name_col = infer_name_col(tab, below, powers, rules, header=row)
+        if name_col is not None:
+            return row, name_col, labels
+    return None
+
+
+def candidates(prepared: list[dict], rules: dict, rejected: dict | None = None) -> list[dict]:
     out = []
     for index, tab in enumerate(prepared, start=1):
-        found = header_row(tab, rules)
+        found = _power_header(tab, rules)
         if not found:
             continue
         row, name_col, labels = found
         rows = _name_rows(tab, row, name_col, rules)
         if not rows:
+            continue
+        if repeats_names(rows, rules):
+            if rejected is not None:
+                rejected["repeated_names"] = rejected.get("repeated_names", 0) + 1
             continue
         for col, text in sorted(labels.items()):
             if col == name_col or not is_power_label(text, rules):
@@ -175,6 +267,225 @@ def candidates(prepared: list[dict], rules: dict) -> list[dict]:
             formula = sum(1 for r, _n in rows if (c := _cell(tab, col, r)) and c.get("has_formula"))
             out.append({"tab_index": index, "header_row": row, "name_col": name_col, "col": col, "literal": literal, "formula": formula})
     return out
+
+
+# Route 1: the distribution formula (D94). Positions only; the per-row reference is followed by code.
+
+
+def _single(ref) -> bool:
+    return isinstance(ref, Ref) and ref.c1 == ref.c2 and ref.r1 == ref.r2 and not ref.whole_col and not ref.whole_row
+
+
+def _terms(node) -> list:
+    """The top-level added (or subtracted) parts of a formula; a wrapper call (ROUNDDOWN, IFERROR ...) is opened."""
+    if isinstance(node, BinOp) and node.op in ("+", "-"):
+        return _terms(node.left) + _terms(node.right)
+    if isinstance(node, UnaryOp):
+        return _terms(node.expr)
+    if isinstance(node, Call) and node.name.upper() in ("ROUNDDOWN", "ROUND", "ROUNDUP", "TRUNC", "INT", "IFERROR") and node.args:
+        return _terms(node.args[0])
+    return [node]
+
+
+def _row_refs(node, sheet: str, row: int) -> list[tuple[str, int, int]]:
+    """Single-cell references that move with the row (not `$`-fixed rows): the formula's per-member inputs."""
+    out = []
+    for ref in collect_refs(node):
+        if _single(ref) and not ref.abs_r1:
+            out.append((ref.sheet or sheet, ref.c1, ref.r1 - row))
+    return sorted(set(out))
+
+
+def _fixed_refs(node, sheet: str, row: int) -> list[tuple[str, int, int]]:
+    """Single-cell references that stay put when the formula is filled down: settings such as a weight."""
+    out = []
+    for ref in collect_refs(node):
+        if _single(ref) and (ref.abs_r1 or ref.r1 != row):
+            out.append((ref.sheet or sheet, ref.c1, ref.r1))
+    return sorted(set(out))
+
+
+def _numeric_share(tab: dict, col: int, rows: list[int]) -> tuple[int, int]:
+    """(numbers, filled) over the given rows of one column."""
+    numbers = filled = 0
+    for r in rows:
+        value, reason = _number(_cell(tab, col, r))
+        if reason == "blank":
+            continue
+        filled += 1
+        numbers += value is not None or reason in ("zero", "negative", "not_whole")
+    return numbers, filled
+
+
+def _trace(by_name: dict, sheet: str, col: int, drow: int, rows: list[int], depth: int) -> tuple[str, int, int] | None:
+    """Follow a per-row column back to the column people type in: through a derived column whose formula reads exactly
+    one other per-row numeric column. A column whose per-row inputs are not numbers (a lookup by name) is the end."""
+    tab = by_name.get(sheet)
+    if tab is None:
+        return None
+    at = [r + drow for r in rows]
+    numbers, filled = _numeric_share(tab, col, at)
+    if filled and numbers * 2 < filled:
+        return None  # a text column, not a measure
+    anchor = next((tab["work"].get(a1(col, r)) for r in at if a1(col, r) in tab["work"]), None)
+    if anchor is None or anchor.get("ast") is None or depth <= 0:
+        return sheet, col, drow
+    base = anchor["item"]["row"]
+    nexts = []
+    for ref_sheet, ref_col, ref_drow in _row_refs(anchor["ast"], sheet, base):
+        if (ref_sheet, ref_col) == (sheet, col):
+            continue
+        ref_tab = by_name.get(ref_sheet)
+        if ref_tab is None:
+            continue
+        n, f = _numeric_share(ref_tab, ref_col, [r + drow + ref_drow for r in rows])
+        if n and n * 2 >= f:
+            nexts.append((ref_sheet, ref_col, drow + ref_drow))
+    if len(nexts) != 1:
+        return sheet, col, drow
+    return _trace(by_name, *nexts[0], rows, depth - 1) or (sheet, col, drow)
+
+
+def _is_number_cell(tab: dict, col: int, row: int) -> bool:
+    """A setting cell holding a number, typed (0.6) or computed (`=1-H4`)."""
+    value = (_cell(tab, col, row) or {}).get("cache")
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def formula_candidates(prepared: list[dict], rules: dict) -> list[dict]:
+    """Per distribution column: the weight input labelled 전투력, the per-row term it weights, and the typed column
+    that term comes from. -> [{tab_index, col, rows, formula_cell, weight_cell, support}] (support = the other
+    weighted per-row columns, e.g. participation)."""
+    from pipeline.policy import _label_map, label_near
+
+    by_name = {tab["name"]: tab for tab in prepared}
+    positions = {tab["name"]: index for index, tab in enumerate(prepared, start=1)}
+    label_maps: dict[str, dict] = {}
+
+    def label_of(sheet: str, col: int, row: int) -> str:
+        if sheet not in label_maps:
+            label_maps[sheet] = _label_map(by_name[sheet])
+        return label_near(label_maps[sheet], col, row)
+
+    groups: dict[tuple, dict] = {}
+    for tab in prepared:
+        sheet = tab["name"]
+        for _addr, info in tab["work"].items():
+            ast = info.get("ast")
+            if ast is None:
+                continue
+            item = info["item"]
+            row = item["row"]
+            for term in _terms(ast):
+                weights = [w for w in _fixed_refs(term, sheet, row) if w[0] in by_name and _is_number_cell(by_name[w[0]], w[1], w[2])]
+                per_row = _row_refs(term, sheet, row)
+                if not weights or not per_row:
+                    continue
+                power_weights = [w for w in weights if is_weight_label(label_of(*w), rules)]
+                key = (sheet, item["col"], power_weights[0] if power_weights else None)
+                group = groups.setdefault(key, {"rows": set(), "power_terms": {}, "other_terms": set(), "anchor": None})
+                group["rows"].add(row)
+                if group["anchor"] is None or row < group["anchor"][1]:
+                    group["anchor"] = (item["col"], row)
+                if power_weights:
+                    for ref in per_row:
+                        group["power_terms"].setdefault(ref, set()).add(row)
+                else:
+                    group["other_terms"].update(per_row)
+    # Join the power part and the other parts of the same distribution column (each part saw its own weight).
+    by_column: dict[tuple, dict] = {}
+    for (sheet, col, weight), group in groups.items():
+        slot = by_column.setdefault((sheet, col), {"rows": set(), "power_terms": {}, "other_terms": set(), "weight": None, "anchor": None})
+        slot["rows"] |= group["rows"]
+        slot["other_terms"] |= group["other_terms"]
+        if slot["anchor"] is None or group["anchor"][1] < slot["anchor"][1]:
+            slot["anchor"] = group["anchor"]
+        if weight is not None:
+            slot["weight"] = slot["weight"] or weight
+            for ref, rows in group["power_terms"].items():
+                slot["power_terms"].setdefault(ref, set()).update(rows)
+    out = []
+    depth = int(rules["formula_max_depth"])
+    for (sheet, col), slot in sorted(by_column.items(), key=lambda kv: (positions[kv[0][0]], kv[0][1])):
+        if slot["weight"] is None or not slot["power_terms"]:
+            continue
+        rows = sorted(slot["rows"])
+        raws = set()
+        for ref_sheet, ref_col, ref_drow in slot["power_terms"]:
+            found = _trace(by_name, ref_sheet, ref_col, ref_drow, rows, depth)
+            if found:
+                raws.add(found)
+        if len(raws) != 1:
+            continue  # nothing typed behind the power term, or two different columns: not decided here
+        raw_sheet, raw_col, raw_drow = raws.pop()
+        support = set()
+        for ref_sheet, ref_col, ref_drow in slot["other_terms"] - set(slot["power_terms"]):
+            if ref_sheet == raw_sheet and ref_drow == raw_drow and ref_col != raw_col:
+                found = _trace(by_name, ref_sheet, ref_col, ref_drow, rows, depth)
+                if found and found[0] == raw_sheet and found[2] == raw_drow:
+                    support.add(found[1])
+        out.append({
+            "tab_index": positions[raw_sheet],
+            "col": raw_col,
+            "rows": [r + raw_drow for r in rows],
+            "formula_tab_index": positions[sheet],
+            "formula_cell": a1(*slot["anchor"]),
+            "weight_tab_index": positions[slot["weight"][0]],
+            "weight_cell": a1(slot["weight"][1], slot["weight"][2]),
+            "support": sorted(support - {raw_col}),
+        })
+    return out
+
+
+def _formula_pick(prepared: list[dict], cand: dict, rules: dict) -> dict | None:
+    """The table behind a formula candidate: its header row (the label above the first row) and its name column."""
+    tab = prepared[cand["tab_index"] - 1]
+    first = cand["rows"][0]
+    header = None
+    for r in range(first - 1, max(0, first - 4), -1):
+        if _label(_cell(tab, cand["col"], r)):
+            header = r
+            break
+    skip = {cand["col"], *cand["support"]}
+    wanted = set(cand["rows"])
+    computed = {info["item"]["col"] for info in tab["work"].values() if info["item"]["row"] in wanted}
+    skip |= {col for col in computed if _numeric_share(tab, col, cand["rows"])[0]}  # computed numbers are never names
+    name_col = infer_name_col(tab, cand["rows"], skip, rules, header=header)
+    if name_col is None:
+        return None
+    stops = {norm(x) for x in rules["stop_names"]}
+    rows = [r for r in cand["rows"] if (t := _text(_cell(tab, name_col, r))) and norm(t) not in stops]
+    if not rows:
+        return None
+    return {
+        "tab_index": cand["tab_index"],
+        "header_row": header or first - 1,
+        "name_col": name_col,
+        "col": cand["col"],
+        "rows": rows,
+        "support": cand["support"],
+        "formula": {k: cand[k] for k in ("formula_tab_index", "formula_cell", "weight_tab_index", "weight_cell")},
+    }
+
+
+def choose_by_formula(prepared: list[dict], rules: dict) -> tuple[dict | None, int]:
+    """-> (pick or None, how many distribution tables point at a power column). With several (one tab per week), the
+    one with the most typed power values; a tie goes to the first in workbook order."""
+    picks, seen = [], set()
+    for cand in formula_candidates(prepared, rules):
+        pick = _formula_pick(prepared, cand, rules)
+        if pick and (pick["tab_index"], pick["col"]) not in seen:  # two weighted formulas over one column are one table
+            seen.add((pick["tab_index"], pick["col"]))
+            picks.append(pick)
+    if not picks:
+        return None, 0
+
+    def values(pick: dict) -> int:
+        tab = prepared[pick["tab_index"] - 1]
+        return sum(1 for r in pick["rows"] if _number(_cell(tab, pick["col"], r))[0] is not None)
+
+    best = max(picks, key=lambda p: (values(p), len(p["rows"]), -p["tab_index"]))
+    return (best if values(best) else None), len(picks)
 
 
 def roster_tabs(binding: dict, prepared: list[dict], rules: dict) -> set[int]:
@@ -294,39 +605,64 @@ def ask_model(state, prepared: list[dict], rules: dict, only: set[int] | None, c
     return None, meter.merge_into(cost), codes
 
 
+def _letters(col: int) -> str:
+    return "".join(ch for ch in a1(col, 1) if ch.isalpha())
+
+
 def read_column(prepared: list[dict], pick: dict, rules: dict) -> dict:
     tab = prepared[pick["tab_index"] - 1]
     rows = []
-    for r, name in _name_rows(tab, pick["header_row"], pick["name_col"], rules):
+    if pick.get("rows"):
+        named = [(r, _text(_cell(tab, pick["name_col"], r))) for r in pick["rows"]]
+    else:
+        named = _name_rows(tab, pick["header_row"], pick["name_col"], rules)
+    for r, name in named:
         value, reason = _number(_cell(tab, pick["col"], r))
-        rows.append({"name": name, "cell": a1(pick["col"], r), "value": value, "reason": reason})
+        row = {"name": name, "cell": a1(pick["col"], r), "value": value, "reason": reason}
+        if pick.get("support"):
+            # the other weighted per-row inputs of the same table (participation): whether the row takes part at all
+            row["support"] = any(_number(_cell(tab, col, r))[1] in (None, "zero") for col in pick["support"])
+        rows.append(row)
     header = _label(_cell(tab, pick["col"], pick["header_row"])) or ""
-    column = "".join(ch for ch in a1(pick["col"], 1) if ch.isalpha())
-    return {
+    doc = {
         "tab_index": pick["tab_index"],
         "tab": tab["name"],
         "header": header,
         "header_cell": a1(pick["col"], pick["header_row"]),
-        "column": column,
-        "name_column": "".join(ch for ch in a1(pick["name_col"], 1) if ch.isalpha()),
+        "column": _letters(pick["col"]),
+        "name_column": _letters(pick["name_col"]),
         "rows": rows,
     }
+    if pick.get("support"):
+        doc["support_columns"] = [_letters(col) for col in pick["support"]]
+    if pick.get("formula"):
+        doc["formula"] = dict(pick["formula"])
+    return doc
 
 
 def propose(state, binding: dict, prepared: list[dict], cost: dict, rules: dict | None = None) -> tuple[dict, dict, list[tuple[str, str, int]]]:
     """-> (document with rows, cost, issue codes). The document's `status` is found | none | ambiguous."""
     rules = rules or load_rules()
-    found = candidates(prepared, rules)
-    roster = roster_tabs(binding, prepared, rules)
-    pick, how = choose_by_rules(found, roster)
     codes: list[tuple[str, str, int]] = []
+    rejected: dict[str, int] = {}
+    pick, tables = choose_by_formula(prepared, rules)
+    how = "formula" if pick else "none"
+    found: list[dict] = []
     if pick is None:
-        # The model only sees tabs where a person would look: the rule candidates' tabs, else roster tabs.
-        only = {c["tab_index"] for c in found} if found else roster
-        if only:
-            pick, cost, codes = ask_model(state, prepared, rules, only, cost)
-            how = "model" if pick else how
+        found = candidates(prepared, rules, rejected)
+        roster = roster_tabs(binding, prepared, rules)
+        pick, how = choose_by_rules(found, roster)
+    if pick is None:
+        # The model sees tabs where a person would look: the rule candidates' tabs, else roster tabs, else every tab
+        # with a name header (a guild sheet always has a power column, D94).
+        only = ({c["tab_index"] for c in found} if found else roster) or None
+        pick, cost, codes = ask_model(state, prepared, rules, only, cost)
+        how = "model" if pick else how
     doc = {"kind": KIND, "schema_version": VERSION, "feature": FEATURE, "status": "found" if pick else how, "source": how if pick else ""}
+    if tables > 1:
+        doc["formula_tables"] = tables
+    if rejected:
+        doc["rejected"] = rejected
     if pick:
         doc.update(read_column(prepared, pick, rules))
     return doc, cost, codes
@@ -345,6 +681,13 @@ def summary(doc: dict) -> dict:
             "values": sum(1 for r in rows if r["value"] is not None),
             "gaps": sum(1 for r in rows if r["value"] is None),
         })
+        if doc.get("formula"):
+            out["formula_cell"] = doc["formula"]["formula_cell"]
+            out["weight_cell"] = doc["formula"]["weight_cell"]
+        if doc.get("formula_tables"):
+            out["formula_tables"] = doc["formula_tables"]
+    if doc.get("rejected"):
+        out["rejected"] = dict(doc["rejected"])
     return out
 
 

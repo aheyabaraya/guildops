@@ -39,7 +39,7 @@
     },
     {
       "path": "ax-agent/model-context/work_units/power_column.md",
-      "sha256": "ff9407e129e2156e558fe4d0735463867ae13c8fa0d35c93803b4f334307c2d7"
+      "sha256": "6d4121c92af96a59d058d5db7e8937c4dd690928f95d768a2fa26cf167ee644e"
     },
     {
       "path": "ax-agent/model-context/work_units/rate_hypothesis.md",
@@ -78,7 +78,7 @@
     },
     {
       "path": "ax-agent/graph.yaml",
-      "sha256": "2826919f4d013872324d67fb1c62c3c581a47b16c9778dcfdc4a760afb58a72b"
+      "sha256": "ce716e2da6ea7df7f27308bcd59f1eefd9e0ce4c863782cf63c67c93dbfd34e3"
     },
     {
       "path": "ax-agent/pipeline/prompt_guard.py",
@@ -187,7 +187,7 @@
       "work_unit": "missing_tab"
     },
     {
-      "context_hash": "54ca663218582d881753d691eb252dc1b3be995ea162a11a07a14af2c32259e5",
+      "context_hash": "e6fe6bffe21154d8540c3362cc9dc08e132d8e1e8a51382fe3804884e8cc86e7",
       "files": [
         {
           "bytes": 1642,
@@ -200,14 +200,14 @@
           "sha256": "a54137adabd5647bfdcd04d5cd1dcf28be731a1a50909caef6d7f43cc3873483"
         },
         {
-          "bytes": 4185,
-          "path": "ax-agent/model-context/nodes/implement.md",
-          "sha256": "73833f27fdeb345229ba531c8cd177f99066b6f80d6b71af577ebfdac5c3906b"
+          "bytes": 4785,
+          "path": "ax-agent/model-context/nodes/structure.md",
+          "sha256": "3959e1eb6d5cff8776ce288936d7efccf2a3865099f44c309e72adc441aa74aa"
         },
         {
-          "bytes": 3140,
+          "bytes": 3909,
           "path": "ax-agent/model-context/work_units/power_column.md",
-          "sha256": "ff9407e129e2156e558fe4d0735463867ae13c8fa0d35c93803b4f334307c2d7"
+          "sha256": "6d4121c92af96a59d058d5db7e8937c4dd690928f95d768a2fa26cf167ee644e"
         },
         {
           "bytes": 502,
@@ -215,7 +215,7 @@
           "sha256": "080eb3122be781edc02d1f5274f51ba20877e20114328cb1980b4148352537e4"
         }
       ],
-      "node": "implement",
+      "node": "structure",
       "output_schema": "ax-agent/model-output/power_column.schema.json",
       "work_unit": "power_column"
     },
