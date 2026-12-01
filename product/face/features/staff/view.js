@@ -334,7 +334,8 @@ export function ApproveArea({ guild, extras }) {
   const current = approvable[approvable.length - 1] || pending[pending.length - 1];
   return (
     <section id="approve-desk" className="card approve-desk">
-      <PageHeader title="반영 대기" description="초안을 만든 사람은 승인할 수 없어요" />
+      {/* 2026-12-01 walkthrough #7: the rule line showed with no draft waiting. It now sits with a list it explains. */}
+      <PageHeader title="반영 대기" description={pending.length ? "초안을 만든 사람은 승인할 수 없어요" : undefined} />
       {pending.length ? (
         <ul id="approve-list" className="approve-list">
           {pending.map((run) => {

@@ -19,7 +19,10 @@ export const KIND_TEXT = {
   unresolved_item: ["이 탭이 무엇을 기록하는지 아직 정하지 못했어요. 정해지기 전에는 적용하지 않아요.", "source"],
   model_failed: ["AI 분류 호출이 실패해 규칙 분류로 대신 뒀어요.", "rerun"],
   classification_failed: ["AI 분류가 모든 묶음에서 실패해 규칙 분류만 남았어요. 확정하지 않았어요.", "rerun"],
-  policy_unresolved: ["분배 비율의 이름을 정하지 못했어요. 시트 계산은 그대로이고, 비율은 분배 비율 화면에서 정해요.", "ratio"],
+  policy_unresolved: [
+    "시트의 분배 계산은 시트 그대로 적용했어요. 남은 것: 시트의 비율 칸이 무엇(참여·전투력 등)의 비율인지 아직 이름을 붙이지 못했어요. 분배 비율 화면에서 확인해요.",
+    "ratio",
+  ],
   power_unresolved: ["시트에서 전투력 열을 정하지 못했어요. 나머지는 적용했고 전투력만 비워 뒀어요.", "upload"],
   policy_text_conflict: ["시트 설명 글과 입력 칸의 분배 비율이 달라요. 입력 칸 값을 따랐어요.", "ratio"],
   sibling_slot_mismatch: ["같은 모양의 탭들이 서로 다른 자리로 나뉘었어요. 같은 자리로 정해지기 전에는 확정하지 않아요.", "source"],
@@ -86,7 +89,7 @@ const DONE_JOB = new Set(["confirmed", "unchanged"]);
 const APPLIED_TEXT = {
   missing_tab_ref: "구글 시트 규칙대로 계산해서 적용됐어요",
   external_value: "올린 날 값으로 고정해서 적용됐어요",
-  policy_unresolved: "시트 계산은 적용됐어요. 비율만 아직 정해지지 않았어요",
+  policy_unresolved: "분배 금액은 시트 계산대로 적용됐어요. 비율 칸의 이름만 남았어요",
   policy_text_conflict: "입력 칸 값으로 적용됐어요. 설명 글은 그대로 뒀어요",
   reupload_unchanged: "바뀐 것이 없어서 다시 적용하지 않았어요",
   service_input_drift: "서비스에서 바꾼 값으로 적용됐어요",
