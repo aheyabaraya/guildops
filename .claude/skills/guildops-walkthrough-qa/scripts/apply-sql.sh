@@ -22,4 +22,4 @@ select json_build_object(
  'functions',(select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='guildops_v07'),
  'tables_without_rls',(select count(*) from pg_tables where schemaname='guildops_v07' and not rowsecurity)) r;
 EOF
-"$ROOT/product/bin/guildops-supabase" db query --linked --agent=yes --read-only --workdir "$ROOT/product/db" --file "$TMP" 2>/dev/null | tr -d '\n ' | grep -oE '"r":\{[^}]*\}'
+"$ROOT/product/bin/guildops-supabase" db query --linked --agent=yes --yes --workdir "$ROOT/product/db" --file "$TMP" 2>/dev/null | tr -d '\n ' | grep -oE '"r":\{[^}]*\}'

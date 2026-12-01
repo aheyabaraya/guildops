@@ -1,32 +1,25 @@
 #!/bin/sh
-# Run the Supabase CLI for GuildOps only (min, 2026-12-01: the token is not shared with other projects on this Mac).
+# Run the Supabase CLI for GuildOps only, with GuildOps' own access token (min, 2026-12-01: the token is not shared with
+# other projects on this Mac, so there is no global `supabase login`).
 #
-#   product/bin/guildops-supabase login        browser (OAuth) login stored under the GuildOps profile only
-#   product/bin/guildops-supabase db query --linked --workdir product/db --file x.sql --yes
+#   product/bin/guildops-supabase db query --linked --agent=yes --workdir product/db --file x.sql --yes
 #
-# Every call runs with the GuildOps profile (product/db/guildops-supabase-profile.yaml): the CLI keeps the login token
-# per profile, so the default profile used by other projects never sees it. If var/secrets/supabase.env exists (a token
-# typed with product/bin/guildops-wire-supabase), its token is passed to this one process instead. Nothing is printed.
-# The linked project must be ax-guildops. Hosted changes still need --yes from the caller (CLI 3.x).
+# The token lives only in var/secrets/supabase.env (git-ignored, mode 600, typed by min with
+# product/bin/guildops-wire-supabase) and reaches the CLI through the environment of this one process. Nothing is printed.
+# The linked project must be ax-guildops. CLI 3.x asks for --yes on any hosted query, reads included.
+# (A browser `supabase login` is stored in the macOS keychain for every project, whatever --profile says: not used here.)
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd)
-PROFILE="$ROOT/product/db/guildops-supabase-profile.yaml"
 FILE="$ROOT/var/secrets/supabase.env"
 REF_FILE="$ROOT/product/db/supabase/.temp/project-ref"
 ALLOWED_REF="hexctebqzssokukdgirt"
+[ -f "$FILE" ] || { echo "no GuildOps Supabase token: run product/bin/guildops-wire-supabase" >&2; exit 1; }
+if MODE=$(stat -f '%Lp' "$FILE" 2>/dev/null); then OWNER=$(stat -f '%u' "$FILE"); else MODE=$(stat -c '%a' "$FILE"); OWNER=$(stat -c '%u' "$FILE"); fi
+[ "$MODE" = "600" ] && [ "$OWNER" = "$(id -u)" ] || { echo "var/secrets/supabase.env must be yours and mode 600" >&2; exit 1; }
 if [ -f "$REF_FILE" ]; then
   [ "$(cat "$REF_FILE")" = "$ALLOWED_REF" ] || { echo "linked project is not ax-guildops" >&2; exit 1; }
 fi
+TOKEN=$(sed -n 's/^SUPABASE_ACCESS_TOKEN=//p' "$FILE" | head -n 1)
+[ -n "$TOKEN" ] || { echo "var/secrets/supabase.env has no SUPABASE_ACCESS_TOKEN" >&2; exit 1; }
 cd "$ROOT"
-if [ "${1:-}" = "login" ]; then
-  shift
-  exec supabase login --profile "$PROFILE" --name guildops-cli "$@"
-fi
-if [ -f "$FILE" ]; then
-  if MODE=$(stat -f '%Lp' "$FILE" 2>/dev/null); then OWNER=$(stat -f '%u' "$FILE"); else MODE=$(stat -c '%a' "$FILE"); OWNER=$(stat -c '%u' "$FILE"); fi
-  [ "$MODE" = "600" ] && [ "$OWNER" = "$(id -u)" ] || { echo "var/secrets/supabase.env must be yours and mode 600" >&2; exit 1; }
-  TOKEN=$(sed -n 's/^SUPABASE_ACCESS_TOKEN=//p' "$FILE" | head -n 1)
-  [ -n "$TOKEN" ] || { echo "var/secrets/supabase.env has no SUPABASE_ACCESS_TOKEN" >&2; exit 1; }
-  SUPABASE_ACCESS_TOKEN=$TOKEN exec supabase --profile "$PROFILE" "$@"
-fi
-exec supabase --profile "$PROFILE" "$@"
+SUPABASE_ACCESS_TOKEN=$TOKEN exec supabase "$@"

@@ -2,7 +2,7 @@
 
 ## 2026-12-01 — GuildOps 전용 Supabase CLI 토큰 (감독 세션, min 지시)
 
-- Supabase CLI 3.4가 원격 변경에 `--yes`와 접근 토큰을 요구한다. min: 이 토큰은 GuildOps에서만 쓰고 따로 관리한다(이 맥의 다른 프로젝트와 같이 쓰는 전역 `supabase login`이 아님). `product/bin/guildops-supabase`는 모든 호출을 GuildOps 프로필(`product/db/guildops-supabase-profile.yaml`, 주소만)로 돌린다. CLI가 로그인 토큰을 프로필마다 따로 두므로, `product/bin/guildops-supabase login`(브라우저 로그인)은 다른 프로젝트의 기본 프로필에서 쓰이지 않는다. 토큰을 직접 넣고 싶으면 `product/bin/guildops-wire-supabase`(숨김 입력 → `var/secrets/supabase.env`, 600)가 대신한다. 연결된 프로젝트가 `ax-guildops`가 아니면 거절한다. QA 스킬의 `apply-sql.sh`는 이 래퍼로 쓰고(`--yes`), 개수 확인은 `--read-only`. 코드·계약·`VERSION`은 그대로다.
+- Supabase CLI 3.4가 원격 변경에 `--yes`와 접근 토큰을 요구한다. min: 이 토큰은 GuildOps에서만 쓰고 따로 관리한다(이 맥의 다른 프로젝트와 같이 쓰는 전역 `supabase login`이 아님). `product/bin/guildops-wire-supabase`(숨김 입력 → `var/secrets/supabase.env`, 600)로 토큰을 한 번 넣고, `product/bin/guildops-supabase`가 그 토큰을 이 프로세스 환경으로만 넘긴다(연결된 프로젝트가 `ax-guildops`가 아니면 거절). 브라우저 `supabase login`은 `--profile`과 상관없이 맥 키체인에 전역으로 저장돼(시험해 봄) 쓰지 않는다. CLI 3.x는 원격 질의마다 `--yes`가 필요하다(`--read-only`는 이 계정에서 403). QA 스킬의 `apply-sql.sh`는 이 래퍼로 쓰고(`--yes`), 개수 확인은 `--read-only`. 코드·계약·`VERSION`은 그대로다.
 
 ## 2026-12-01 — 바뀐 화면 걷기에서 찾은 8건 (브랜치 claude/qa-changed-screens-fixes, SQL 055)
 
