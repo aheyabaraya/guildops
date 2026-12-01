@@ -90,7 +90,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (573개 이름)
+## 테스트 목록 (577개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -628,6 +628,15 @@
 - num columns keep whole numbers, negatives stay numeric and unquoted, anything else is blank
 - the file name is ASCII and carries the guild, kind and UTC date
 - only the four export kinds exist and each has a Korean header
+
+</details>
+
+<details><summary><code>product/face/lib/fresh-guild-staff.test.mjs</code> · 4</summary>
+
+- an operator or approver of a guild with no sheet gets the page
+- a member of a guild with no sheet still gets the empty notice
+- a guild with confirmed sheet results or a LIVE frame is ready for everyone
+- the shell uses the gate and points a fresh guild's staff to 시트 넣기
 
 </details>
 

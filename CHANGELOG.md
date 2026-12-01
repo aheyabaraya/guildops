@@ -1,5 +1,9 @@
 # GuildOps changelog
 
+## 2026-12-01 — 새 길드의 총무가 첫 시트를 넣을 수 있게 (감독 세션, 실제 시트 시험 준비 중 발견)
+
+- 시트를 아직 넣지 않은 새 길드는 총무에게도 "이 길드 칸은 아직 이 면에 없어요"만 보여, 첫 시트를 넣을 길이 없었다. 판정을 `product/face/lib/fresh-guild.js`(`guildGate`)로 옮기고, 총무·승인자에게는 빈 틀과 "아직 넣은 시트가 없어요. 시트 넣기에서 시작해요." 링크를 보인다. 구성원은 그대로 빈 안내다. 시험 `lib/fresh-guild-staff.test.mjs`는 옛 면에서 실패한다. 코드만, SQL·계약·`VERSION`은 그대로다.
+
 ## 2026-12-01 — 047: 슬러그 해석이 새 길드에서 500 (감독 세션, 실제 시트 시험 준비 중 발견)
 
 - 원격 데이터를 지우고 새 길드(`g-zeus-qa`)를 만들자 길드 화면이 500이었다. `guild_uuid`(015)가 `slug = ref or (uuid 모양 and id = ref::uuid)`였는데 Postgres는 이 순서를 보장하지 않아, id 색인 계획에서 슬러그를 uuid로 바꾸려다 실패했다. 047은 형변환을 `case` 안에 넣어 uuid 모양일 때만 돈다(색인은 그대로 쓴다). 시험 `test_a_slug_never_reaches_the_uuid_cast_even_on_an_index_plan`(`enable_seqscan = off`로 색인 계획을 강제)은 옛 함수에서 실패한다.
