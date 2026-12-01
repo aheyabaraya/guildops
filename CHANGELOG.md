@@ -1,5 +1,9 @@
 # GuildOps changelog
 
+## 2026-12-01 — QA 스킬 apply-sql.sh 실패 판정 (감독 세션)
+
+- CLI가 실패해도 `pipefail` 때문에 "applied"로 넘어가던 것을 고쳤다: CLI 종료 코드와 출력(`"_tag":"Error"`)을 둘 다 본다. 원격 055 적용 때 발견. 도구만.
+
 ## 2026-12-01 — 속도: 큰 워크북 분석과 시트 넣기 (브랜치 claude/speed-4c92d4, 새 SQL 없음)
 
 - 실제 시트 시험의 두 느림(분석 7–13분 중 `evidence` 179초·`findings` 285초는 모델 호출 없음, 12 KB 업로드 16–20초)을 합성 워크북으로 재현해 원인을 찾고 고쳤다. 측정은 `wiki/findings.md` 2026-12-01 「속도」.
