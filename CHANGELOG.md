@@ -1,5 +1,9 @@
 # GuildOps changelog
 
+## 2026-12-01 — GuildOps 전용 Supabase CLI 토큰 (감독 세션, min 지시)
+
+- Supabase CLI 3.4가 원격 변경에 `--yes`와 접근 토큰을 요구한다. min: 이 토큰은 GuildOps에서만 쓰고 따로 관리한다(이 맥의 다른 프로젝트와 같이 쓰는 전역 `supabase login`이 아님). `product/bin/guildops-wire-supabase`(숨김 입력 → `var/secrets/supabase.env`, 600)와 `product/bin/guildops-supabase`(그 파일의 토큰을 이 프로세스 환경으로만 넘기고, 연결된 프로젝트가 `ax-guildops`인지 확인)를 더했다. QA 스킬의 `apply-sql.sh`는 이 래퍼로 쓰고(`--yes`), 개수 확인은 `--read-only`. 코드·계약·`VERSION`은 그대로다.
+
 ## 2026-12-01 — 바뀐 화면 걷기에서 찾은 8건 (브랜치 claude/qa-changed-screens-fixes, SQL 055)
 
 - 합성 길드 g-syn-zeus·g-syn-hit2로 #75–#86 화면만 걸은 시험(PASS 8 / FAIL 5)에서 나온 것. 항목마다 커밋 하나.

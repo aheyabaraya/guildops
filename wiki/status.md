@@ -4,6 +4,7 @@
 
 ## 있는 것
 
+- 2026-12-01 GuildOps 전용 Supabase CLI 토큰: `product/bin/guildops-wire-supabase`, `product/bin/guildops-supabase` (전역 로그인 대신).
 - 2026-12-01 바뀐 화면 걷기 8건(브랜치 `claude/qa-changed-screens-fixes`, 병합 전, SQL 055 원격 미적용): 총무 AI D95 안내·화면 지도, 구성원 원본 보기 D96 안내, 전투력 칸 상태 한 문장, 명단 375px, 진행 중 경과 초, 제외한 이름은 전투력 열 목록에서도 빠짐, 문구 둘, 쓴 초대 시험 기대 409. 알려진 공백: 바인딩 저장에 이름 글자 칸이 없어 구성원은 자기 줄도 못 받음.
 - 2026-12-01 작업 서버가 DB 연결이 잠깐 끊겨도 죽지 않음(브랜치 `claude/jobserver-db-retry-7974ce`, 병합 전, SQL 없음): 연결 실패는 세 번 다시 시도, SQL 오류는 다시 시도 안 함, 단계 기록 실패는 작업을 죽이지 않음, 이슈 코드 `db_connect`·`db_sql:<코드>`.
 - 2026-12-01 053 제외한 시트 이름은 다음 업로드에서도 빠짐(브랜치 `claude/excluded-names-stay-out-c54b59`, 병합 전, 원격 미적용, D97): `skipped_excluded`, 명단의 「제외한 이름 N」과 「다시 후보로」(총무만, 감사 줄).

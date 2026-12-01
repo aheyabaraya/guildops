@@ -10,6 +10,7 @@ The supervisor (this session) never clicks through the app itself. It prepares t
 ## Hard rules
 
 - Synthetic only. Use the guild `g-zeus` (slug) and synthetic workbooks (`examples/ax-agent/workbooks/zeus_power.py`). Other guilds in `ax-guildops` may hold real data: never open, capture or summarize them. Never use real workbooks, `var/` real data, names or amounts.
+- Supabase CLI: GuildOps keeps its own access token in `var/secrets/supabase.env` (min types it with `product/bin/guildops-wire-supabase`); run the CLI only through `product/bin/guildops-supabase` (hosted changes need `--yes`, reads `--read-only`), never a global `supabase login`.
 - Secrets: never open `var/secrets/`, `.env*`, `product/db/supabase/.temp`, `~/.modal.toml`. Secret values are only typed by min in their own terminal (`guildops-wire-db --local-env`, `guildops-wire-worker [--skip-model-key] --local-env`). Invite URLs live only in `var/qa/haiku-invites.txt` (600); never paste them into chat, notes or reports.
 - Merge, remote SQL and deploy only when min has said so in this session. The tester never changes code.
 - Deploy path (Vercel → Modal) is a separate run; this skill tests the model path locally unless asked.
