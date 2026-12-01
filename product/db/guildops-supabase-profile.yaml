@@ -1,0 +1,7 @@
+# Supabase CLI profile for GuildOps only (min, 2026-12-01). The CLI keeps the login token per profile, so a browser
+# login made with this profile (product/bin/guildops-supabase login) is not used by other projects' default profile.
+# Not a secret: endpoints only.
+name: guildops
+api_url: https://api.supabase.com
+dashboard_url: https://supabase.com/dashboard
+project_host: supabase.co
