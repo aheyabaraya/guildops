@@ -65,6 +65,9 @@ class TurnIn(BaseModel):
     guild: str = Field(min_length=1, max_length=64)
     conversation_id: str = Field(min_length=36, max_length=36)
     job_id: str | None = Field(default=None, max_length=64)
+    # 2026-12-01: the guild's newest confirmed job (the face looks it up) when no sheet is attached to this conversation.
+    # The server reads it again by guild; it only says "the sheet is in" (status, masked tab ids, counts), never cells.
+    sheet_job_id: str | None = Field(default=None, max_length=64)
     messages: list[ChatMessage] = Field(min_length=1, max_length=40)
     context: dict | None = None
     # sha256 of the workbook words the face found in the attached sheet (never the words): reply and prompt leak scans
@@ -342,6 +345,18 @@ def read_job(store, guild: str, job_id: str) -> dict | None:
     return job if job and job.get("guild") == guild else None
 
 
+def read_sheet_job(store, guild: str, job_id: str) -> dict | None:
+    """The guild's confirmed sheet for a conversation with nothing attached. Not this guild's, not confirmed, a bad id or
+    a store that does not answer: None, and the turn goes on with the face's context (it is background, not the subject)."""
+    if not JOB_RE.match(job_id):
+        return None
+    try:
+        job = read_job(store, guild, job_id)
+    except Exception:
+        return None
+    return job if job and job.get("status") == "confirmed" else None
+
+
 def sse(event: str, data: dict) -> bytes:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n".encode("utf-8")
 
@@ -388,11 +403,17 @@ def chat_router(settings, store, require_token, *, backend=None, pack=None, limi
         face_ctx, face_suspicious = guard.context_from_face(body.context, pack)
         secrets: list[str] = []
         suspicious = face_suspicious
-        if job is not None:
-            run_id = str(job.get("run_id") or "")
+        sheet_job = None
+        if job is None and body.sheet_job_id and not face_ctx.get("workbook"):
+            sheet_job = await asyncio.to_thread(read_sheet_job, store, body.guild, body.sheet_job_id)
+        if job is not None or sheet_job is not None:
+            source = job if job is not None else sheet_job
+            run_id = str(source.get("run_id") or "")
             run_dir = Path(settings.work_dir) / body.guild / "runs" / run_id if RUN_RE.match(run_id) else None
-            ctx, job_suspicious, secrets = guard.context_from_job(job, run_dir, pack, face_ctx)
+            ctx, job_suspicious, secrets = guard.context_from_job(source, run_dir, pack, face_ctx)
             suspicious = guard._dedupe(face_suspicious + job_suspicious)
+            if sheet_job is not None:
+                ctx = guard.guild_sheet_context(ctx, sheet_job)
         else:
             ctx = face_ctx
         stage = guard.stage_of(job, ctx)

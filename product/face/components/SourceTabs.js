@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { sourceListMode } from "../lib/binding/blocks.js";
 import styles from "./IntakeScreen.module.css";
 
 const AREA_LABEL = {
@@ -56,7 +57,9 @@ function publicSourceGrid(tab) {
   };
 }
 
-export function SourceTabs({ guild, tabs: initialTabs = [] }) {
+// bindingTabs: the confirmed binding's tabs (lib/binding/blocks.js bindingSourceTabs) with where each is drawn,
+// [{tab, kind, places: [{label, href, here}]}]. Shown only when the guild has no intake tabs (011).
+export function SourceTabs({ guild, tabs: initialTabs = [], bindingTabs = [] }) {
   const [tabs, setTabs] = useState(() => publicSourceTabs(initialTabs));
   const [current, setCurrent] = useState(null);
 
@@ -80,9 +83,31 @@ export function SourceTabs({ guild, tabs: initialTabs = [] }) {
     if (body?.ok) setCurrent(publicSourceGrid(body.tab));
   }
 
+  const mode = sourceListMode(tabs, bindingTabs);
   return (
     <div id="source-sheets" className={styles.wrap}>
-      {tabs.length ? (
+      {mode === "binding" ? (
+        <>
+          <p className="sub" id="source-binding-note">확정한 시트의 탭이에요. 표는 이 탭을 쓰는 화면에 그려져요.</p>
+          <ul className={styles.tabList} id="source-binding-tabs">
+            {bindingTabs.map((row) => (
+              <li key={row.tab} className={styles.tabRow} data-kind={row.kind}>
+                <strong>{row.tab}</strong>
+                {row.kind === "source_only" ? <span className={styles.chip}>원본 보기만</span> : null}
+                {(row.places || []).map((place) =>
+                  place.here ? (
+                    <span key={place.label} className={styles.chip}>아래 표</span>
+                  ) : (
+                    <a key={place.label} className={styles.chip} href={place.href}>
+                      {place.label}
+                    </a>
+                  ),
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : mode === "intake" ? (
         <ul className={styles.tabList}>
           {tabs.map((tab) => (
             <li key={tab.id} className={styles.tabRow}>

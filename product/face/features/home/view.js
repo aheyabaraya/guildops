@@ -3,12 +3,14 @@ import Link from "next/link";
 import { AskRow } from "../../components/AskRow";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { MetricCard } from "../../components/ui/MetricCard";
+import { PowerColumnNote } from "../../components/PowerColumnNote";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { StatusLabel } from "../../components/ui/StatusLabel";
 import { chipCount, combatText, figureMinor, formatMeasuredAt, raidStateLabel } from "../../lib/display";
 import { splitVisibleRows } from "../../lib/home-groups";
 import { itemStatusLabel, ledgerKindLabel } from "../../lib/labels";
 import { faceHref } from "../../lib/query";
+import { powerColumnNote } from "../../lib/roster-power.js";
 import { HomeGroupTabs } from "./client/HomeGroupTabs";
 
 function chipValue(value, emptyFrame, emptyText) {
@@ -48,7 +50,7 @@ function HomeRows({ id, rows, empty, renderRow }) {
   );
 }
 
-export function HomeArea({ guild, state, data, emptyFrame }) {
+export function HomeArea({ guild, role, state, data, emptyFrame, sheetPower }) {
   const bidHref = guild && state ? faceHref(guild, { ...state, area: "bid", tab: "", sort: "" }) : "";
   const bank = chipValue(data.chips.bank_minor, emptyFrame, "아직 없어요");
   const share = chipValue(data.chips.share_minor, emptyFrame, "아직 없어요");
@@ -63,6 +65,10 @@ export function HomeArea({ guild, state, data, emptyFrame }) {
     <section className="home-dashboard">
       <PageHeader title="내 현황" description="반영된 금액만 숫자로 보여 줘요. 계산 중인 건 따로 표시해요." />
       <p id="combat" className="combat">{combatLine(data.combat)}</p>
+      <PowerColumnNote
+        note={powerColumnNote(sheetPower, role)}
+        href={guild && state ? faceHref(guild, { ...state, area: "power", tab: "", sort: "" }) : ""}
+      />
       <HomeGroupTabs tabs={tabs}>
         <article
           className="card home-group home-activity-bank"

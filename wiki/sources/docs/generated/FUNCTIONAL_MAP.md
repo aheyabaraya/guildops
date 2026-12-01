@@ -75,7 +75,7 @@
 | `/g/[guild]/operator-chat` | GET | — | — | — |
 | `/g/[guild]` | GET | — | — | — |
 | `/g/[guild]/raid` | GET | — | — | — |
-| `/g/[guild]/ratio` | POST | 총무, 승인자 | — | 분배 비율 (B ratio). The operator starts a draft from what the guild has (sheet or default method); a different approver approves; a sheet draft records only after the work server applied it. Members never write. The rules are in lib/ratio/handle.js (tested) and the store (SQL 041). Amounts never travel |
+| `/g/[guild]/ratio` | GET, POST | 총무, 승인자 | — | 분배 비율 (B ratio). The operator reviews the ratios and applies them in one press (D95: no second approver for ratios); a sheet draft records only after the work server applied it. Approvers and members never write here. The rules are in lib/ratio/handle.js (tested) and the store (SQL 041). Amounts nev |
 | `/g/[guild]/reject` | POST | 승인자 | — | Rejects a draft (approver only, not the one who made it). A calc-backed draft also puts its record back. |
 | `/g/[guild]/roster` | POST | — | `approve_candidate` → 총무; `approve_sheet_all` → 총무; `candidate` → 총무, 승인자; `confirm` → 총무; `record` → 총무; `reject_candidate` → 총무; `set` → 총무 | 명단 기록 (D84 ②). - record: operator writes who was present without a reward (event + participation, no draft). - set: operator edits a draft roster; unapproved drafts are recalculated the same way. - confirm: operator locks the roster. Approval of that event's settlement needs this. - candidate: opera |
 | `/g/[guild]/screenshot/confirm` | POST | 총무 | — | The engine-side reasons that mean "no engine here" keep the one-line notice; every other reason gets its own sentence. |
@@ -90,7 +90,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (606개 이름)
+## 테스트 목록 (617개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -373,13 +373,14 @@
 
 </details>
 
-<details><summary><code>product/face/lib/binding/blocks.test.mjs</code> · 5</summary>
+<details><summary><code>product/face/lib/binding/blocks.test.mjs</code> · 6</summary>
 
 - screenKey is area or area/tab, home when nothing is set
 - blocksForScreen keeps only the blocks of that screen
 - cleanBlock never passes a decision other than keep or combine, and drops odd fields
 - loadBoundBlocks refuses a bad guild or role without running python
 - every face guild maps to a packet folder; an unmapped guild draws nothing
+- 원본 보기 lists the confirmed binding's tabs when there are no intake tabs (QA 2026-12-01 #1)
 
 </details>
 
@@ -440,7 +441,7 @@
 
 <details><summary><code>product/face/lib/data/derived-flow.live.test.mjs</code> · 1</summary>
 
-- derived total: record, approval (lift then apply), ledger, bank, CSV, cut change, reject, bad cases
+- derived total: record, operator apply (lift then apply), ledger, bank, CSV, cut change, reject, bad cases
 
 </details>
 
@@ -836,6 +837,13 @@
 
 </details>
 
+<details><summary><code>product/face/lib/power-column-note.test.mjs</code> · 2</summary>
+
+- QA 2026-12-01 #5: no power column in the confirmed sheet -> one sentence; operator gets the photo link
+- the fixture store answers members of the guild only
+
+</details>
+
 <details><summary><code>product/face/lib/raid-wizard.test.mjs</code> · 6</summary>
 
 - mergeReads uses the toggle kind and accumulates the same kind
@@ -847,15 +855,27 @@
 
 </details>
 
-<details><summary><code>product/face/lib/ratio/approve.test.mjs</code> · 10</summary>
+<details><summary><code>product/face/lib/ratio/approve-flow.test.mjs</code> · 8</summary>
 
-- the lift is asked of the server with the proposer as actor and the approver as approved_by, before apply
+- the press says what is happening, with the seconds
+- an answer is shown without a reload: applied, refused with the reason, or lost
+- the default timer works with this-sensitive timers (the browser's 'Illegal invocation')
+- the state read decides, not the page the browser loaded
+- the tab remembers a sent approval for a while; no storage is fine
+- a draft whose ratios the work server already has reads as applied on the server
+- pressing again after a lost answer records the version without recalculating the sheet
+- QA 2026-12-01 #4: after the server applied, the state read says so; after the operator's record the draft is gone
+
+</details>
+
+<details><summary><code>product/face/lib/ratio/approve.test.mjs</code> · 9</summary>
+
+- D95: the operator alone asks the lift (actor and approved_by) and the apply, in that order
 - a derived number already lifted is not lifted again; apply still runs
 - a policy with no derived ratio asks for no lift at all
-- bad case: the same person cannot approve, and no server call is made
+- bad case: without a known operator nothing is asked of the server
 - bad case: when the lift is refused, apply is never called
 - bad case: a key that belongs to another guild is refused by the lift, and apply is never called
-- bad case: without a known proposer the lift is not requested and apply is not called
 - a failed apply after a good lift is reported at the apply stage, with the lift already on the server
 - the server off, unreachable, or without a policy file refuses before any change
 - lift and apply wait up to two minutes; the read stays short
@@ -874,14 +894,15 @@
 
 </details>
 
-<details><summary><code>product/face/lib/ratio/handle.test.mjs</code> · 7</summary>
+<details><summary><code>product/face/lib/ratio/handle.test.mjs</code> · 8</summary>
 
 - bad case: a guild without sheet ratios can start a draft (template), and only the operator can
 - bad case: weights that do not sum to 100 are refused, and nothing is stored
-- bad case: the author cannot approve their own draft; a different approver must
-- draft -> a different approver approves -> the next reward draft starts from the approved method
-- an approved template weights version keeps its weights as params for the next draft
-- a sheet draft is applied on the work server before the approval is recorded; a refusal records nothing
+- D95: the operator applies ratios alone (own draft); approvers and members cannot apply
+- D95 leaves money alone: after the operator applies a ratio alone, a settlement still needs another approver
+- operator applies -> the next reward draft starts from the applied method
+- an applied template weights version keeps its weights as params for the next draft
+- a sheet draft is applied on the work server before the version is recorded; a refusal records nothing
 - a first sheet draft starts from the work server's sheet values, read on the server
 
 </details>

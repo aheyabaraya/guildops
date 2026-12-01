@@ -9,7 +9,7 @@ function jsonOf(value) {
 export const RATIO_CODES = [
   "not_operator", "not_approver", "draft_exists", "ratios_missing", "duplicate_key", "bad_percent", "not_adjustable",
   "derived_rate", "pct_not_100", "method_unknown", "method_fixed_by_sheet", "bad_sheet", "no_policy", "not_a_draft",
-  "approver_must_differ", "not_staff", "not_template_weights",
+  "approver_must_differ", "not_staff", "not_template_weights", "unknown_guild",
 ];
 export function ratioCodeOf(err) {
   if (err?.code && RATIO_CODES.includes(err.code)) return err.code;
@@ -49,6 +49,13 @@ export function ratioPostgresMethods(rawAsUser) {
     async approveDistributionVersion({ guildId, actorId, policyId }) {
       return asUser(actorId, async (tx) => {
         const rows = await tx`select guildops_v07.approve_distribution_version(${guildId}, ${actorId}::uuid, ${Number(policyId)}::bigint) as version`;
+        return { version: Number(rows[0]?.version) };
+      });
+    },
+    // 050 apply_ratio_draft (D95): the operator applies alone; audit line ratio_applied.
+    async applyRatioDraft({ guildId, actorId, policyId }) {
+      return asUser(actorId, async (tx) => {
+        const rows = await tx`select guildops_v07.apply_ratio_draft(${guildId}, ${actorId}::uuid, ${Number(policyId)}::bigint) as version`;
         return { version: Number(rows[0]?.version) };
       });
     },

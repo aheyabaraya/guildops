@@ -21,6 +21,7 @@ function engineOn() {
 import { SYNTH_PHOTO_BASE64 } from "./synthetic-photo.js";
 const SYNTH_PHOTO_ID = "00000000-0000-4000-8000-0000000000a1";
 import { ratioFixtureMethods } from "./ratio-fixture.js";
+import { syntheticBinding } from "../binding/synthetic.js";
 import { contentKindError, isRosterOnly, parseContentKind } from "../content-kind.js";
 import { rewardWithoutRoster } from "../reward-terms.js";
 import { RATIO_METHOD, approvedWeights } from "../ratio/reward.js";
@@ -358,6 +359,17 @@ export function createFixtureStore() {
       return state.powerSnapshots
         .filter((row) => row.guildId === guildId && (!characterId || row.characterId === characterId))
         .map((row) => ({ ...row }));
+    },
+    // 050 shape: the newest confirmed sheet's power-column status. The fixture has no upload job; a test (or a local
+    // screenshot run with GUILDOPS_FACE_SYNTH_POWER=none, fixture backend only) sets it.
+    async sheetPowerStatus({ guildId, userId }) {
+      if (!userId || !state.memberships.some((row) => row.guildId === guildId && row.userId === userId)) return null;
+      const forced = process.env.GUILDOPS_FACE_SYNTH_POWER;
+      const status = state.sheetPower?.[guildId] ?? (["none", "ambiguous", "found"].includes(forced) ? forced : null);
+      return status ? { status, confirmed_at: null } : null;
+    },
+    setSheetPowerStatus(guildId, status) {
+      state.sheetPower = { ...(state.sheetPower || {}), [guildId]: status };
     },
     // 046 shape: the newest snapshot per character (fixture seeds without one keep the value and no source).
     async rosterPower({ guildId }) {
@@ -1036,6 +1048,13 @@ export function createFixtureStore() {
     ...onceFixtureMethods(state),
   };
   // Dev and capture only: one synthetic read photo the operator can attach to an open auction (a-open).
+  // Screens after a confirmed upload (QA 2026-12-01): a synthetic binding for 원본 보기 and the result tables.
+  if (process.env.GUILDOPS_FACE_SYNTH_BINDING === "1") {
+    store.bindingScreens = async ({ guildId, userId }) => {
+      const role = state.memberships.find((row) => row.guildId === guildId && row.userId === userId)?.role;
+      return role ? syntheticBinding(role) : null;
+    };
+  }
   if (process.env.GUILDOPS_FACE_SYNTH_PHOTO === "1") {
     const now = Date.now();
     state.tempImages.push({

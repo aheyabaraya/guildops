@@ -306,6 +306,41 @@ def context_from_job(job: dict, run_dir: Path | None, pack: Pack, face_ctx: dict
     return ctx, suspicious, secret_words(raw_names)
 
 
+# Where a confirmed sheet shows up (fixed screen names, not sheet text): the model points the operator there.
+GUILD_SHEET_SCREENS = (
+    "길드관리 › 명단 (시트에서 읽은 이름 모두 추가)",
+    "길드관리 › 원본 보기",
+    "은행관리 › 정산 내역",
+    "시트 넣기 › 접수 작업 자세히 보기",
+)
+POWER_STATUSES = ("found", "none", "ambiguous")
+
+
+def guild_sheet_context(ctx: dict, job: dict) -> dict:
+    """A conversation with nothing attached, in a guild whose newest sheet is confirmed (2026-12-01 QA: the chat said
+    "아직 시트가 업로드되지 않아" after a confirmed upload). The job context (masked tab ids, issue rows) plus the job
+    summary's counts: whether the screens were filled, result items, unplaced items, roster candidates, whether a power
+    column was found. No names, no cells, no amounts (D86/D92 unchanged)."""
+    summary = job.get("summary") if isinstance(job.get("summary"), dict) else {}
+    stored = summary.get("binding_store") if isinstance(summary.get("binding_store"), dict) else {}
+    power = summary.get("power") if isinstance(summary.get("power"), dict) else {}
+    store_status = stored.get("status") if stored.get("status") in {"stored", "failed"} else "unknown"
+    out = dict(ctx)
+    out["source"] = "guild_sheet"
+    out["confirmed"] = True
+    out["guild_sheet"] = {
+        "status": "confirmed",
+        "tabs": len((out.get("workbook") or {}).get("tabs") or []),
+        "screens": {"stored": "filled", "failed": "not_filled"}.get(store_status, "unknown"),
+        "result_items": _int(stored.get("items"), 1000),
+        "unplaced_items": _int(stored.get("unplaced"), 1000),
+        "roster_candidates": _int(stored.get("candidates"), 1000),
+        "power_column": power.get("status") if power.get("status") in POWER_STATUSES else "unknown",
+        "where_to_look": list(GUILD_SHEET_SCREENS),
+    }
+    return out
+
+
 def system_prompt(pack: Pack, ctx: dict) -> str:
     return f"{pack.norms}\n\n<sheet_structure>\n{json.dumps(ctx, ensure_ascii=False, sort_keys=True)}\n</sheet_structure>"
 

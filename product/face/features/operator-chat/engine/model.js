@@ -100,13 +100,13 @@ export function jobServerModel({ env = process.env, fetchImpl = globalThis.fetch
   return {
     backend: "job_server",
     model: "job-server",
-    async *stream({ guild, convId, jobId = null, messages, context, secretHashes = [], signal }) {
+    async *stream({ guild, convId, jobId = null, sheetJobId = null, messages, context, secretHashes = [], signal }) {
       let res;
       try {
         res = await fetchImpl(`${base}/chat/turn`, {
           method: "POST",
           headers: { "content-type": "application/json", "x-job-token": token },
-          body: JSON.stringify({ guild, conversation_id: convId, job_id: jobId || null, messages, context, secret_hashes: secretHashes }),
+          body: JSON.stringify({ guild, conversation_id: convId, job_id: jobId || null, sheet_job_id: sheetJobId || null, messages, context, secret_hashes: secretHashes }),
           cache: "no-store",
           signal,
         });
