@@ -28,6 +28,7 @@
 
 ## 이력
 
+2026-12-01 작업 서버 DB 다시 시도: 기계 버전·매핑 계약·SQL은 그대로다. 작업 로그에 키 `cause`(값 없는 오류 첫 줄)가 늘었고, DB 오류로 실패한 작업의 이슈 코드가 `DbError` 대신 `db_connect`·`db_lost`·`db_sql:<코드>`다.
 2026-12-01 053(제외한 시트 이름은 다음 업로드에서도 빠짐, D97): 기계 버전·매핑 계약은 그대로다. `ingest_job_store_binding` 응답·작업 요약 `binding_store`에 `skipped_excluded`가 늘었다.
 2026-12-01 052(시트 넣기 조각 업로드): 기계 버전·매핑 계약은 그대로다. 면 경로 `/g/[guild]/intake/upload`와 SQL 함수 다섯 개가 늘었고, 작업 서버의 파일 읽기 계약(`ingest_job_file`)은 그대로다.
 
