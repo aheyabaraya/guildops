@@ -4,12 +4,17 @@
 // via resolveWriteAccess); writes also need a same-origin request. A message turn is forwarded to the ax-agent job server
 // (engine/model.js, plan 22): no model is called from here. A chat attachment goes through the web upload path
 // (ingest_enqueue_upload + POST /jobs/wake) when a job server and a store that can queue are configured.
+// Conversations (D92, 2026-12-01): kept by the job server when one is configured (engine/remote-store.js, masked documents
+// per guild and session user); the local file store only on a machine with a disk and no job server; on Vercel without a
+// job server nothing is written and the chat says so. Every read and write names the session user (chatOwner): another
+// user's conversation reads as not found.
 import { resolveWriteAccess } from "../../../lib/data/access.js";
 import { getStore } from "../../../lib/data/store.js";
 import { cookieValue, requireSameOrigin } from "../../../lib/http.js";
 import { MAX_ATTACHMENT_BYTES, MESSAGES, TurnRejected, handleTurn, precheckTurn, publicView } from "../engine/conversation.js";
 import { checksCsv, classificationCsv } from "../engine/csv.js";
 import { createModel } from "../engine/model.js";
+import { ChatStoreError, createJobServerStore, createOffStore } from "../engine/remote-store.js";
 import { createFileStore } from "../engine/store.js";
 
 export const CHAT_ROLES = ["operator", "approver"];
@@ -35,13 +40,33 @@ export function resetTurnLimitsForTests() {
   turnWindows.clear();
 }
 
+// job_server: GUILDOPS_JOB_URL + GUILDOPS_JOB_TOKEN; off: on Vercel (read-only disk) without them; file: local dev only.
+export function chatStoreKind(env = process.env) {
+  if (env.GUILDOPS_JOB_URL && env.GUILDOPS_JOB_TOKEN) return "job_server";
+  if (env.VERCEL) return "off";
+  return "file";
+}
+
+export function createChatStore(env = process.env, { fetchImpl } = {}) {
+  const kind = chatStoreKind(env);
+  if (kind === "job_server") return createJobServerStore({ env, fetchImpl: fetchImpl || globalThis.fetch });
+  if (kind === "off") return createOffStore();
+  return createFileStore();
+}
+
 let chatStore = null;
 export function getChatStore() {
-  if (!chatStore) chatStore = createFileStore();
+  if (!chatStore) chatStore = createChatStore();
   return chatStore;
 }
+// A store object, or null to pick again from the environment on the next call.
 export function setChatStoreForTests(store) {
   chatStore = store;
+}
+
+// Whose conversations: the session user; with the dev role hint and no session (local only), the role.
+export function chatOwner(access) {
+  return access?.session?.userId ? String(access.session.userId) : `role:${access?.role || "operator"}`;
 }
 
 function json(body, status = 200) {
@@ -55,6 +80,12 @@ function fail(code, status) {
   return json({ error: code, message: MESSAGES[code] || code }, status);
 }
 
+// A store that cannot answer is a clear Korean message with its status, never a raw 500.
+function storeFailure(err) {
+  if (err instanceof ChatStoreError) return fail(err.code, err.status || 503);
+  return fail("chat_store_unreachable", 503);
+}
+
 export async function chatAccess(request, guild, { write = false } = {}) {
   if (write && !requireSameOrigin(request)) return { error: fail("csrf_rejected", 403) };
   const url = new URL(request.url);
@@ -65,13 +96,17 @@ export async function chatAccess(request, guild, { write = false } = {}) {
     roles: CHAT_ROLES,
   });
   if (!access.ok) return { error: access.status === 401 ? fail("unauthorized", 401) : fail("forbidden", 403) };
-  return { access, actor: access.session?.userId || access.role };
+  return { access, actor: access.session?.userId || access.role, owner: chatOwner(access) };
 }
 
 export async function listConversations(request, { guild }) {
   const gate = await chatAccess(request, guild);
   if (gate.error) return gate.error;
-  return json({ conversations: await getChatStore().list(guild) });
+  try {
+    return json({ conversations: await getChatStore().list(guild, gate.owner) });
+  } catch (err) {
+    return storeFailure(err);
+  }
 }
 
 export async function createConversation(request, { guild }) {
@@ -84,8 +119,12 @@ export async function createConversation(request, { guild }) {
     body = {};
   }
   const kind = body.kind === "new_game" ? "new_game" : "sheet";
-  const conv = await getChatStore().create(guild, { kind });
-  return json({ conversation: publicView(conv) }, 201);
+  try {
+    const conv = await getChatStore().create(guild, { kind, owner: gate.owner });
+    return json({ conversation: publicView(conv) }, 201);
+  } catch (err) {
+    return storeFailure(err);
+  }
 }
 
 export async function readConversation(request, { guild, id }) {
@@ -93,8 +132,9 @@ export async function readConversation(request, { guild, id }) {
   if (gate.error) return gate.error;
   let conv = null;
   try {
-    conv = await getChatStore().get(guild, id);
-  } catch {
+    conv = await getChatStore().get(guild, id, gate.owner);
+  } catch (err) {
+    if (err instanceof ChatStoreError) return storeFailure(err);
     conv = null;
   }
   if (!conv) return fail("conversation_not_found", 404);
@@ -106,8 +146,9 @@ export async function deleteConversation(request, { guild, id }) {
   if (gate.error) return gate.error;
   let removed = false;
   try {
-    removed = await getChatStore().remove(guild, id);
-  } catch {
+    removed = await getChatStore().remove(guild, id, gate.owner);
+  } catch (err) {
+    if (err instanceof ChatStoreError) return storeFailure(err);
     removed = false;
   }
   return removed ? json({ ok: true }) : fail("conversation_not_found", 404);
@@ -118,8 +159,9 @@ export async function downloadCsv(request, { guild, id }) {
   if (gate.error) return gate.error;
   let conv = null;
   try {
-    conv = await getChatStore().get(guild, id);
-  } catch {
+    conv = await getChatStore().get(guild, id, gate.owner);
+  } catch (err) {
+    if (err instanceof ChatStoreError) return storeFailure(err);
     conv = null;
   }
   if (!conv) return fail("conversation_not_found", 404);
@@ -166,8 +208,9 @@ export async function postTurn(request, { guild, id }, deps = {}) {
   const store = deps.store || getChatStore();
   let exists = null;
   try {
-    exists = await store.get(guild, id);
-  } catch {
+    exists = await store.get(guild, id, gate.owner);
+  } catch (err) {
+    if (err instanceof ChatStoreError) return storeFailure(err);
     exists = null;
   }
   if (!exists) return fail("conversation_not_found", 404);
@@ -191,6 +234,7 @@ export async function postTurn(request, { guild, id }, deps = {}) {
           store,
           guild,
           convId: id,
+          owner: gate.owner,
           input,
           actor: gate.actor,
           actorId: gate.access.session?.userId || null,
@@ -201,7 +245,7 @@ export async function postTurn(request, { guild, id }, deps = {}) {
           signal: abort.signal,
         });
       } catch (err) {
-        const code = err instanceof TurnRejected ? err.code : "turn_failed";
+        const code = err instanceof TurnRejected || err instanceof ChatStoreError ? err.code : "turn_failed";
         emit("error", { code, message: MESSAGES[code] || "처리하지 못했어요. 다시 시도해 주세요." });
       } finally {
         emit("end", {});

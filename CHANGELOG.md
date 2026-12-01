@@ -1,7 +1,15 @@
 # GuildOps changelog
 
-## 2026-12-01 — 시트 넣기·접수 작업 패널 호스팅 시험 3건 (브랜치 claude/intake-auto-refresh-8957e8, 새 SQL 없음)
+## 2026-12-01 — 배포 면 총무 AI: 대화 저장소를 작업 서버로 (브랜치 claude/hosted-chat-store-8d2ac0, SQL 없음)
 
+- #94 뒤 프리뷰에서 목록(GET)은 200인데 대화 만들기·보내기(POST)가 모두 500이었다: `ENOENT mkdir '/var/task/product/var'`. 면이 대화를 로컬 `var/operator-chat/`에 썼고 Vercel 함수는 디스크에 쓸 수 없다. D92가 정한 저장소(작업 서버의 Volume)가 만들어져 있지 않았다.
+- 작업 서버 `ax-agent/jobserver/chat_store.py`: 작업 토큰 뒤의 `/chat/conversations`(목록·만들기), `/chat/conversations/{id}`(읽기·저장·지우기), `/{id}/words`(워크북 단어 sha256·길이). 길드와 세션 사용자(`owner`)마다 폴더가 따로라 다른 길드·사용자의 대화는 404, 요청과 다른 길드·사용자를 적은 문서는 422, 가리지 않은 문서(`raw_headers`, 이름≠라벨, 로컬 경로)는 422 `unmasked_doc`. 자리는 작업 서버의 대화 폴더(`store/`, Modal은 `/data/operator-chat/server/store`). Volume 커밋을 POST뿐 아니라 PUT·DELETE 뒤에도 한다.
+- 면: `chatStoreKind` — 작업 서버가 있으면 `engine/remote-store.js`, Vercel인데 없으면 아무것도 쓰지 않고 503 `chat_store_off`, 둘 다 아니면 로컬 파일 저장소. 작업 서버로 가는 문서는 다시 가린다(탭 이름 = 가린 라벨, 총무 머리글·파일 이름·경로 없음). 워크북 단어는 해시만 두고 다음 턴의 총무 글은 그 해시로 가린다(`engine/secrets.js`). 대화는 세션 사용자마다 따로(로컬 파일 저장소도). 저장소가 답하지 않으면 한국어 503.
+- 사용량: `operator_chat` 줄이 `input_tokens: 2`였다(프롬프트 캐시가 나머지를 캐시 읽기·쓰기로 셈). 이제 `input_tokens`는 프롬프트 전체, 캐시 두 부분은 제 칸, 비용도 캐시 포함(`claude -p`는 `total_cost_usd`, 없으면 `modelUsage` 합; API는 가격표, 날짜 붙은 모델 id는 요청한 id로). 하루 토큰 한도와 `done.usage`도 같은 합.
+- 보내기 실패는 쓴 글과 파일을 입력창에 되돌리고 까닭을 한국어로 말한다(`client/send.js`). 플랫폼 오류 페이지도 날것으로 보이지 않는다.
+- 시험(옛 코드에서 실패): `features/operator-chat/server/hosted-store.test.mjs`(모의 Vercel에서 디스크 쓰기 0, 저장은 작업 서버로, 다른 사용자·길드 404, 가린 문서만), `client/send.test.mjs`, `ax-agent/jobserver/test_chat_store.py`, `test_chat.py` `UsageTokensTest`(두 모양의 가짜 사용량). R229–R232. 계약·`VERSION`·SQL은 그대로다. 배포(Modal·Vercel 다시 배포)는 감독 세션.
+- 알려진 것: 배포 화면에서 다시 연 대화는 탭 이름을 가린 라벨로 보인다(원래 이름은 작업 서버로 가지 않는다). 사용자 칸이 없던 예전 로컬 대화는 목록에 나오지 않는다. 배포 화면은 첨부 파일을 보관하지 않아, 대기열에 넣기 전에 멈춘 분석을 '다시'로 이을 수 없다(다시 올리라는 문장).
+## 2026-12-01 — 시트 넣기·접수 작업 패널 호스팅 시험 3건 (브랜치 claude/intake-auto-refresh-8957e8, 새 SQL 없음)
 - 합성 길드의 배포 프리뷰 시험에서 나온 것. 항목마다 커밋 하나. 배포·SQL 없음.
 - 대기 중 작업이 새로 고침 전까지 "대기 중"이던 것: 패널이 상태 한 줄을 3초부터 15초까지 늦춰 가며 읽고(숨은 탭 멈춤, 끝나면 멈춤) 상태가 바뀔 때만 페이지를 다시 불러온다. 대기도 초를 센다. 읽기 길 `GET /g/<길드>/jobs/<작업>/status`는 총무·승인자만, 요약·이슈 없이 상태·단계·초만. 이전 `StepClock`의 10초마다 전체 다시 읽기(그때마다 작업 서버를 깨움)는 이 읽기로 바뀌었다.
 - 「알아 둘 것」 분배 비율 항목: "서비스가 이미 적용했어요… 시트 계산대로 적용됐어요"는 비율을 적용하기 전에는 사실이 아니었다. 이제 시트의 계산이 저장됐다는 것과 비율은 총무가 적용하기 전이라는 것(링크 포함), 적용 뒤에는 적용했다는 것을 말한다(D95).

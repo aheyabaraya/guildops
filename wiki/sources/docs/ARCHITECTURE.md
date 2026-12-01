@@ -364,6 +364,11 @@ flowchart LR
   CL --> CK[출력 검사 → SSE]
   API --> CK
   CK --> M
+  T --> ST{대화 저장소 chatStoreKind}
+  ST -->|작업 서버 있음| RS[remote-store.js 다시 가린 문서<br/>/chat/conversations 길드·사용자별<br/>단어는 해시만]
+  ST -->|Vercel · 작업 서버 없음| NO[쓰지 않음 · 503 chat_store_off]
+  ST -->|로컬| FS[var/operator-chat 파일]
+  RS --> VOL[작업 서버 chat_store.py<br/>Modal Volume /data/operator-chat/server/store]
 ```
 
-모델 호출은 작업 서버 안에서만 한다(D92). 첨부한 시트가 없는 대화는 그 길드의 최근 확정 작업 id(`sheet_job_id`)를 같이 보내고, 작업 서버가 길드로 다시 읽어 확정 여부·가린 탭 id·개수만 맥락에 넣는다(2026-12-01). 면은 가린 턴·구조 맥락·워크북 단어 해시를 넘기고, 작업 서버가 작업의 상태·이슈·`bundles.json`으로 맥락을 다시 만들어 규범 팩(`ax-agent/feature-context/features/operator-chat/`)과 함께 부른 뒤 답 전체를 검사하고 SSE로 돌려준다. 모델은 도구가 없고 글만 쓴다. 대화는 가린 글로 면의 `var/operator-chat/`와 작업 서버의 대화 폴더(로컬 `var/operator-chat/server`, Modal Volume)에만 있다. 사용량은 작업 서버가 `model_usage_logs`(`operator_chat`)에 쓴다. Next 라우트는 `features/operator-chat/server/routes.js`를 다시 내보내고 턴은 SSE로 흘린다. 화면은 `state` 이벤트로 카드를 다시 그린다. 첨부 분석은 작업 서버가 있으면 업로드 대기열로, 없으면 가짜 그래프다. 화면 쪽은 `useOperatorChat`(상태·서버 호출) 하나를 전체 화면과 플랫폼 셸의 떠 있는 창이 같이 쓰고, 창의 열림·접힘·빨간 점·포커스는 `widget-state.js`의 순수 함수다.
+모델 호출은 작업 서버 안에서만 한다(D92). 첨부한 시트가 없는 대화는 그 길드의 최근 확정 작업 id(`sheet_job_id`)를 같이 보내고, 작업 서버가 길드로 다시 읽어 확정 여부·가린 탭 id·개수만 맥락에 넣는다(2026-12-01). 면은 가린 턴·구조 맥락·워크북 단어 해시를 넘기고, 작업 서버가 작업의 상태·이슈·`bundles.json`으로 맥락을 다시 만들어 규범 팩(`ax-agent/feature-context/features/operator-chat/`)과 함께 부른 뒤 답 전체를 검사하고 SSE로 돌려준다. 모델은 도구가 없고 글만 쓴다. 대화 문서는 작업 서버가 있으면 작업 서버 저장소(`chat_store.py`, 길드·세션 사용자별 폴더, 로컬 `var/operator-chat/server/store`, Modal Volume `/data/operator-chat/server/store`; PUT·DELETE 뒤에도 Volume을 커밋)에, 작업 서버가 없는 로컬에서만 면의 `var/operator-chat/`에 있다. Vercel 함수는 디스크에 쓰지 않는다(2026-12-01 `ENOENT mkdir /var/task/product/var` 500). 작업 서버로 가는 문서는 면이 다시 가린다(원래 탭 이름·머리글·파일 이름·경로 없음, 워크북 단어는 해시만). 사용량은 작업 서버가 `model_usage_logs`(`operator_chat`)에 쓴다. Next 라우트는 `features/operator-chat/server/routes.js`를 다시 내보내고 턴은 SSE로 흘린다. 화면은 `state` 이벤트로 카드를 다시 그린다. 첨부 분석은 작업 서버가 있으면 업로드 대기열로, 없으면 가짜 그래프다. 화면 쪽은 `useOperatorChat`(상태·서버 호출) 하나를 전체 화면과 플랫폼 셸의 떠 있는 창이 같이 쓰고, 창의 열림·접힘·빨간 점·포커스는 `widget-state.js`의 순수 함수다.

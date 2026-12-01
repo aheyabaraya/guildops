@@ -4,6 +4,7 @@
 // 확정·금액·권한은 서버가 판정한다. 여기는 요청을 보내고 받은 상태를 그릴 뿐이다.
 import { useCallback, useRef, useState } from "react";
 
+import { CREATE_FAILED, failureMessage, runSubmit } from "./send";
 import { MAX_CLIENT_BYTES, parseSseChunk } from "./sse";
 import { isAnswerEvent } from "./widget-state";
 
@@ -69,9 +70,15 @@ export function useOperatorChat({ guild, roleHint, initialConversations, onAnswe
 
   const createConversation = useCallback(
     async (kind = "sheet") => {
-      const res = await fetch(api(""), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind }) });
+      let res;
+      try {
+        res = await fetch(api(""), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind }) });
+      } catch {
+        setNotice(CREATE_FAILED);
+        return null;
+      }
       if (!res.ok) {
-        setNotice("대화를 만들지 못했어요.");
+        setNotice(await failureMessage(res, CREATE_FAILED));
         return null;
       }
       const created = (await res.json()).conversation;
@@ -99,8 +106,9 @@ export function useOperatorChat({ guild, roleHint, initialConversations, onAnswe
     }
   }, []);
 
+  // report (optional): report.echoed becomes true once the server sent back the user's own message (it is stored).
   const sendTurn = useCallback(
-    async (fields, convId) => {
+    async (fields, convId, report = null) => {
       const id = convId || conv?.id;
       if (!id) return false;
       const form = new FormData();
@@ -112,13 +120,7 @@ export function useOperatorChat({ guild, roleHint, initialConversations, onAnswe
       try {
         const res = await fetch(api(`/${id}/turn`), { method: "POST", body: form, signal: controller.signal });
         if (!res.ok || !res.body) {
-          let message = "보내지 못했어요.";
-          try {
-            message = (await res.json()).message || message;
-          } catch {
-            /* keep default */
-          }
-          setNotice(message);
+          setNotice(await failureMessage(res));
           return false;
         }
         const reader = res.body.getReader();
@@ -130,7 +132,10 @@ export function useOperatorChat({ guild, roleHint, initialConversations, onAnswe
           buffer += decoder.decode(value, { stream: true });
           const { events, rest } = parseSseChunk(buffer);
           buffer = rest;
-          for (const ev of events) applyEvent(ev.type, ev.data);
+          for (const ev of events) {
+            if (report && ev.type === "message" && ev.data?.role === "user") report.echoed = true;
+            applyEvent(ev.type, ev.data);
+          }
         }
         return true;
       } catch (err) {
@@ -158,18 +163,10 @@ export function useOperatorChat({ guild, roleHint, initialConversations, onAnswe
     if (fileRef.current) fileRef.current.value = "";
   }, []);
 
+  // A send that the server did not take keeps the typed text and file in the box (send.js).
   const submit = useCallback(async () => {
     if (busy) return;
-    const trimmed = text.trim();
-    if (!trimmed && !file) return;
-    let target = conv;
-    if (!target) target = await createConversation("sheet");
-    if (!target) return;
-    const fields = { action: "message", text: trimmed };
-    if (file) fields.file = file;
-    setText("");
-    clearFile();
-    await sendTurn(fields, target.id);
+    await runSubmit({ text, file, conv, createConversation, sendTurn, setText, clearFile, restoreFile: setFile, setNotice });
   }, [busy, clearFile, conv, createConversation, file, sendTurn, text]);
 
   const pickFile = useCallback((event) => {
