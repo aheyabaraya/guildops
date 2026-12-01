@@ -30,6 +30,7 @@ import { InviteForm } from "./InviteForm";
 import { PeriodNav } from "./PeriodNav";
 import { BoundSheets } from "./BoundSheets";
 import { JobsPanel } from "../intake/JobsPanel";
+import { FreshBanner } from "./FreshBanner";
 import { memberSourceBlocks, screenKey } from "../../lib/binding/blocks.js";
 import { guildGate } from "../../lib/fresh-guild.js";
 
@@ -245,9 +246,7 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
           {notice ? <p id="notice" className="notice">{notice}</p> : null}
           {emptyFrame ? <p id="empty-frame">시트가 없어도 같은 틀이에요.</p> : null}
           {fresh && view.area !== "intake" ? (
-            <p id="fresh-guild" className="notice">
-              아직 넣은 시트가 없어요. <a href={faceHref(guild, { ...state, area: "intake", tab: "", sort: "" })}>시트 넣기</a>에서 시작해요.
-            </p>
+            <FreshBanner href={faceHref(guild, { ...state, area: "intake", tab: "", sort: "" })} />
           ) : null}
           {gaps.map((item) => (
             <p key={item} className="gap-line">
