@@ -1,12 +1,25 @@
 import { invalidateGuild } from "../../../../lib/cache";
-import { badRequestResponse, deniedResponse, gateWrite, redirectFace, refusalResponse } from "../../../../lib/http";
+import { badRequestResponse, cookieValue, deniedResponse, gateWrite, redirectFace, refusalResponse, unauthorizedResponse } from "../../../../lib/http";
 import { backendName } from "../../../../lib/data/session.js";
-import { handleRatioPost } from "../../../../lib/ratio/handle.js";
+import { handleRatioPost, ratioState } from "../../../../lib/ratio/handle.js";
+import { resolveGuildAccess } from "../../../../lib/data/access";
 
 // 분배 비율 (B ratio). The operator starts a draft from what the guild has (sheet or default method); a different
 // approver approves; a sheet draft records only after the work server applied it. Members never write.
 // The rules are in lib/ratio/handle.js (tested) and the store (SQL 041). Amounts never travel in this request.
 const BACK = (guild) => `/g/${guild}?area=guild&tab=ratio`;
+
+// GET ?view=state: the approve button reads the draft state again (QA 2026-12-01 #4). Staff only, no amounts.
+export async function GET(request, context) {
+  const { guild } = await context.params;
+  const url = new URL(request.url);
+  const access = await resolveGuildAccess({ guildId: guild, roleHint: url.searchParams.get("role") || "", cookieValue: cookieValue(request) });
+  if (!access.ok) return access.status === 401 ? unauthorizedResponse() : deniedResponse();
+  if (access.role !== "operator" && access.role !== "approver") return deniedResponse();
+  const userId = access.session?.userId || "";
+  const state = userId ? await ratioState({ store: access.store, guild, userId }) : { ok: true, draft: null, approved_version: null };
+  return new Response(JSON.stringify(state), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+}
 
 export async function POST(request, context) {
   const { guild } = await context.params;

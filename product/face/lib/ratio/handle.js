@@ -3,6 +3,7 @@
 // approve: a different approver approves. A sheet draft is applied on the work server first (POST /policy/lift and
 // /policy/apply); a template draft has nothing on the work server and records the approval directly.
 // Nothing here computes an amount. The preview amount never reaches this handler (it stays in the browser form).
+import { draftAppliedOnServer } from "./approve-flow.js";
 import { approveDraftOnServer } from "./approve.js";
 import { draftStart, readDraftFields } from "./draft.js";
 import { applySheetDefault } from "./work-server.js";
@@ -93,4 +94,22 @@ export async function handleRatioPost({ store, guild, role, actorId, form, backe
     return { ok: true };
   }
   return bad("알 수 없는 작업이에요.");
+}
+
+// GET /g/[guild]/ratio?view=state (QA 2026-12-01 #4): what the approve button reads again after a lost answer or a
+// reload mid-way. Staff only (the route checks the role). No amounts and no ratios: the waiting draft's id and version,
+// whether the work server already has its ratios, and the approved version.
+export async function ratioState({ store, guild, userId, env = process.env, fetchImpl = fetch }) {
+  const read = await store.distributionPolicyRead({ guildId: guild, userId });
+  const draft = read?.draft || null;
+  let applied = false;
+  if (draft && (draft.origin || "sheet") === "sheet") {
+    const ratio = await applySheetDefault(read, guild, { staff: true, env, fetchImpl });
+    applied = draftAppliedOnServer(ratio);
+  }
+  return {
+    ok: true,
+    draft: draft ? { id: String(draft.id), version: draft.version, applied_on_server: applied } : null,
+    approved_version: read?.approved?.version ?? null,
+  };
 }

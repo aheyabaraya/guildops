@@ -78,7 +78,19 @@ export function liftKeysOf(policy) {
     .map((row) => row.key);
 }
 
-// Returns {ok: true, lifted: [keys]} or {ok: false, status, message, stage}.
+// The ratios this approval sends are already the work server's current values (an earlier press applied them and its
+// answer was lost, QA 2026-12-01 #4): applying them again would recalculate the whole sheet for nothing.
+export function ratiosAlreadyApplied(policy, ratios) {
+  const list = Array.isArray(ratios) ? ratios : [];
+  if (!list.length) return false;
+  const current = new Map((Array.isArray(policy?.ratios) ? policy.ratios : []).map((row) => [row?.key, row]));
+  return list.every((row) => {
+    const now = current.get(row?.key);
+    return now && typeof now.pct === "number" && typeof row.pct === "number" && Math.abs(now.pct - row.pct) < 1e-9;
+  });
+}
+
+// Returns {ok: true, lifted: [keys], already?: true} or {ok: false, status, message, stage}.
 export async function approveDraftOnServer({ guild, proposerId, approverId, ratios, env = process.env, fetchImpl = fetch }) {
   const base = serverBase(env);
   const token = String(env.GUILDOPS_JOB_TOKEN || "");
@@ -93,6 +105,7 @@ export async function approveDraftOnServer({ guild, proposerId, approverId, rati
     return { ok: false, status: 503, stage: "read", message: APPROVE_MESSAGES.unavailable };
   }
   const keys = liftKeysOf(read.json);
+  if (!keys.length && ratiosAlreadyApplied(read.json, ratios)) return { ok: true, lifted: [], already: true };
   const lifted = [];
   if (keys.length) {
     if (!proposerId) return { ok: false, status: 400, stage: "lift", message: APPROVE_MESSAGES.proposer_unknown };

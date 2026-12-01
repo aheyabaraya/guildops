@@ -1,6 +1,8 @@
 import { DataTable, Field, PrimaryButton, Section, StatusLabel } from "../../components/ui";
 import { METHOD_LABEL, ORIGIN_LABEL, REMAINDER_NOTE, SCOPE_NOTE, memberView } from "../../lib/ratio/shares.js";
 import { draftStart, methodLabel } from "../../lib/ratio/draft.js";
+import { draftAppliedOnServer } from "../../lib/ratio/approve-flow.js";
+import { RatioApprove } from "./client/RatioApprove";
 import { RatioPreview } from "./client/RatioPreview";
 
 // 분배 비율 (B ratio, 총무 길드관리 탭). The rows are A's ratios (key, label, pct, adjustable).
@@ -53,6 +55,8 @@ export function RatioPanel({ guild, role, ratio, ratioResults }) {
   const isAdjusted = Boolean(approved && sheet && sheet.version != null && approved.version > sheet.version);
   const start = staff && role === "operator" && !draft ? draftStart(ratio) : null;
   const shownCount = (ratioResults || []).filter((row) => row.status === "반영됨").length;
+  // QA 2026-12-01 #4: the work server already has this draft's ratios (an approval is being recorded): not 승인 대기.
+  const appliedOnServer = staff && draft ? draftAppliedOnServer(ratio) : false;
   return (
     <div className="ratio-panel" id="ratio-panel">
       {/* One summary card: what is applied now, and the one action this role can take. The detail tables fold below. */}
@@ -98,17 +102,14 @@ export function RatioPanel({ guild, role, ratio, ratioResults }) {
         {staff && draft ? (
           <div className="ratio-action-row" id="ratio-approve-row">
             <p className="sub">
-              버전 {draft.version} 초안 · {label(draft.method, draft.origin)} <StatusLabel status="승인 대기" />
+              버전 {draft.version} 초안 · {label(draft.method, draft.origin)}{" "}
+              {appliedOnServer ? <StatusLabel status="확인 중">작업 서버 적용됨 · 기록 확인 중</StatusLabel> : <StatusLabel status="승인 대기" />}
             </p>
             {role === "approver" ? (
               draft.created_by_me ? (
                 <p className="sub">초안을 만든 사람은 승인할 수 없어요. 다른 승인자가 승인해요.</p>
               ) : (
-                <form data-refusal-form method="post" action={`/g/${guild}/ratio`}>
-                  <input type="hidden" name="role" value={role} />
-                  <input type="hidden" name="action" value="approve" />
-                  <PrimaryButton type="submit">승인해요</PrimaryButton>
-                </form>
+                <RatioApprove guild={guild} role={role} draftId={String(draft.id)} appliedOnServer={appliedOnServer} />
               )
             ) : (
               <p className="sub">초안을 만든 사람은 승인할 수 없어요. 다른 승인자가 승인하면 계산에 적용돼요.</p>
