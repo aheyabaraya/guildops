@@ -9,7 +9,7 @@ import { Field } from "./ui/Field";
 import { PageHeader } from "./ui/PageHeader";
 import { StepIndicator } from "./ui/StepIndicator";
 import styles from "./IntakeScreen.module.css";
-import { jobStatusLabel } from "../features/intake/JobsPanel";
+import { JobLine } from "../features/intake/JobLine";
 import { rosterProposalLabel } from "../lib/labels.js";
 import { wakeNotice } from "../lib/jobs/wake-notice.js";
 
@@ -275,12 +275,7 @@ export function IntakeScreen({ guild, role, job }) {
       data-intake-status={preview?.status || "empty"}
     >
       <PageHeader title="시트 넣기" description="파일을 올리면 탭을 읽어요." />
-      {job ? (
-        <p id="intake-job-line" className="intake-job-line">
-          <span className="badge">{`접수 작업 · ${jobStatusLabel(job)}`}</span>
-          {job.issues?.length ? ` 오류 줄 ${job.issues.length}개` : ""}
-        </p>
-      ) : null}
+      <JobLine job={job} />
       <StepIndicator steps={STEPS} current={step} />
       <form className={styles.fileRow} onSubmit={onUpload}>
         <Field label="xlsx 파일">

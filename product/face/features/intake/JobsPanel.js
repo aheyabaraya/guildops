@@ -1,5 +1,5 @@
 import { canRerun } from "../../lib/jobs/rerun.js";
-import { decisionsLine, jobItems } from "../../lib/jobs/actions.js";
+import { decisionsLine, jobItems, splitItems } from "../../lib/jobs/actions.js";
 import { jobStatusText, runnerLine } from "../../lib/jobs/db-view.js";
 import { CopyPrompt } from "./CopyPrompt.js";
 
@@ -92,9 +92,7 @@ export function JobsPanel({ guild, role, job, list = null, missing = false, reru
   }
   const unfinished = job.status === "queued" || job.status === "running";
   const items = jobItems(job, { guild, role, rerunEnabled });
-  const open = items.filter((item) => item.group === "todo");
-  const info = items.filter((item) => item.group === "info");
-  const done = items.filter((item) => item.group === "done");
+  const { todo: open, info, done } = splitItems(items);
   const rerunShown = items.some((item) => item.action?.type === "rerun");
   const decisions = decisionsLine(job.decisions);
   return (
