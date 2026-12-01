@@ -1,5 +1,9 @@
 # GuildOps changelog
 
+## 2026-12-01 — 배포 면 총무 AI 500 (감독 세션, 프리뷰 시험)
+
+- 프리뷰에서 총무 AI가 모두 500이었다: `operator-chat/engine/boundary.js`가 `createRequire`로 읽는 `boundary.json`(과 `redact.js`의 `vectors.json`)을 Next 파일 추적이 보지 못해 Vercel 함수에 들어가지 않았다(`MODULE_NOT_FOUND`). `next.config.mjs` `outputFileTracingIncludes`에 두 파일을 넣고, `createRequire`로 읽는 JSON이 모두 그 목록에 있는지 보는 시험(`lib/runtime-json-traced.test.mjs`, 옛 설정에서 실패)을 더했다. 빌드의 해당 경로 추적 파일에 두 JSON이 들어간 것을 확인했다.
+
 ## 2026-12-01 — Modal 이미지에 화면 지도 파일 (감독 세션, 프리뷰 시험)
 
 - 배포 경로 시험에서 Modal 작업 서버의 화면 저장(048)이 `FileNotFoundError`로 실패했다(작업은 확정, 화면·명단 후보는 빔). 저장이 읽는 `product/face/lib/binding/screen-map.json`이 이미지에 없었다. `modal_app.MOUNTS`에 더하고, 작업 서버가 폴더 밖에서 읽는 파일이 모두 올라가는지 보는 시험을 더했다(옛 목록에서 실패). 로컬 작업 서버는 저장소 전체가 있어 안 보였다.

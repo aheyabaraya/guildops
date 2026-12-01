@@ -15,6 +15,9 @@ const nextConfig = {
     "/**": [
       "../../ax-agent/feature-context/features/screenshot-read/**/*",
       "../../ax-agent/intake_rules.json",
+      // read at runtime with createRequire, which the tracer cannot see (2026-12-01: operator chat 500 on the preview)
+      "./features/operator-chat/engine/boundary.json",
+      "./features/operator-chat/engine/vectors.json",
     ],
   },
   poweredByHeader: false,
