@@ -8,6 +8,20 @@ import { inspectZip, reorderXlsxForStream } from "../zip.js";
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 export const MAX_REQUEST_BYTES = MAX_UPLOAD_BYTES + 512 * 1024;
+// A queued upload is read by the job server (sheet_inventory: 200MB per entry, 500MB total), not in Node, so the
+// web guard only stops zip bombs. Real guild workbooks have one sheet near 57MB unzipped (QA 2026-12-01: the Zeus
+// workbook was refused at 시트 넣기). Same limits as the chat's whole-workbook read (2026-11-27 min).
+export const QUEUE_ZIP_LIMITS = Object.freeze({
+  maxEntries: 300,
+  maxEntryUncompressed: 96 * 1024 * 1024,
+  maxTotalUncompressed: 192 * 1024 * 1024,
+  maxRatio: 100,
+});
+
+// The check a queued upload gets before its bytes are stored. Throws like inspectZip.
+export function inspectQueuedWorkbook(buffer) {
+  inspectZip(buffer, QUEUE_ZIP_LIMITS);
+}
 export const MAX_SHEETS = 100;
 export const MAX_ROWS = 5000;
 export const MAX_COLS = 200;

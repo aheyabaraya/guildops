@@ -100,3 +100,19 @@ test("a 6000-row sheet is stored at 5000 rows and marked truncated", async () =>
   assert.equal(tabs[0].rows.length, MAX_ROWS);
   assert.equal(tabs[0].truncated, true);
 });
+
+// QA 2026-12-01: a real guild workbook has one sheet ~57MB unzipped (6.8MB zipped). The queue path takes it;
+// the in-Node fallback keeps its smaller limits, and a bomb is still refused on both.
+test("a queued workbook with one 57MB sheet passes; the in-Node limits still refuse it", async () => {
+  const { inspectQueuedWorkbook } = await import("./parse.js");
+  const big = craftZipWithDeclaredSize({ name: "xl/worksheets/sheet22.xml", data: Buffer.alloc(700 * 1024), uncompressedSize: 57 * 1024 * 1024 });
+  assert.doesNotThrow(() => inspectQueuedWorkbook(big));
+  assert.throws(() => inspectZip(big), (err) => err.reason === "entry_too_large");
+});
+
+test("the queue path still refuses a 1GB declared entry and a 100x+ ratio", async () => {
+  const { inspectQueuedWorkbook } = await import("./parse.js");
+  assert.throws(() => inspectQueuedWorkbook(craftZipWithDeclaredSize({ uncompressedSize: 1073741824 })), (err) => err.reason === "entry_too_large");
+  const ratio = craftZipWithDeclaredSize({ data: Buffer.alloc(100 * 1024), uncompressedSize: 20 * 1024 * 1024 });
+  assert.throws(() => inspectQueuedWorkbook(ratio), (err) => err.reason === "zip_ratio");
+});
