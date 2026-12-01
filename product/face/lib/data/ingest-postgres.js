@@ -283,6 +283,19 @@ export function ingestPostgresMethods(asUser, runBatch = null) {
         return { list: [...list], job: { ...job, issues: [...issues] }, missing };
       });
     },
+    // The panel's poll while a job is queued or running: one row, three columns, no summary and no issues. Same guild
+    // filter and 027 RLS as ingestJobs. null when the id is not this guild's job.
+    async ingestJobStatus({ guildId, userId, jobId }) {
+      if (!isJobId(jobId)) return null;
+      return asUser(userId, async (tx) => {
+        const rows = await tx`
+          select id, status, step, created_at, updated_at
+          from guildops_v07.ingest_jobs
+          where guild_id = guildops_v07.guild_uuid(${guildId}) and id = ${String(jobId).toLowerCase()}::uuid
+        `;
+        return rows[0] || null;
+      });
+    },
     async latestIngestJob({ guildId, userId }) {
       return (await methods.ingestJobs({ guildId, userId, limit: 1 })).job;
     },

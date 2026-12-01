@@ -66,3 +66,20 @@ test("a configured runner that is not a runner name queues nothing (no job any s
     else process.env.GUILDOPS_JOB_RUNNER = saved;
   }
 });
+
+test("the panel's status poll is one row of this guild's job, and an id that is not a uuid never reaches SQL", async () => {
+  const calls = [];
+  const tx = async (strings, ...values) => {
+    calls.push({ sql: strings.join("?"), values });
+    return [{ id: values[1], status: "queued", step: null, created_at: "2026-12-01T12:51:31Z", updated_at: "2026-12-01T12:51:31Z" }];
+  };
+  const methods = ingestPostgresMethods(async (_user, fn) => fn(tx));
+  const id = "11111111-2222-4333-8444-555555555555";
+  const row = await methods.ingestJobStatus({ guildId: "g-synth", userId: "u-1", jobId: id.toUpperCase() });
+  assert.equal(row.status, "queued");
+  assert.match(calls[0].sql, /guild_uuid\(\?\) and id = \?::uuid/);
+  assert.doesNotMatch(calls[0].sql, /summary|ingest_issues/);
+  assert.deepEqual(calls[0].values, ["g-synth", id]);
+  assert.equal(await methods.ingestJobStatus({ guildId: "g-synth", userId: "u-1", jobId: "1; drop table x" }), null);
+  assert.equal(calls.length, 1);
+});
