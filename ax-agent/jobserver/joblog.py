@@ -20,7 +20,8 @@ import sys
 import threading
 from datetime import datetime, timezone
 
-EVENTS = frozenset({"job_claimed", "node_start", "node_end", "job_finished", "wake", "wake_done", "server_start", "worker_error", "binding_stored"})
+EVENTS = frozenset({"job_claimed", "node_start", "node_end", "job_finished", "wake", "wake_done", "server_start", "worker_error", "binding_stored",
+                    "model_calls_logged"})
 # key -> kind: "code" (short identifier), "text" (a sanitized error line), "int", "num" (seconds), "bool"
 FIELDS = {
     "job": "code",
@@ -51,6 +52,9 @@ FIELDS = {
     "items": "int",
     "unplaced": "int",
     "candidates": "int",
+    "labels": "int",
+    "logged": "int",
+    "refused": "int",
 }
 CODE_RE = re.compile(r"^[A-Za-z0-9_.:-]{0,80}$")
 TEXT_RE = re.compile(r"^[A-Za-z0-9_ .:'|-]{0,160}$")  # a sanitized error line: words, no quotes, slashes or @

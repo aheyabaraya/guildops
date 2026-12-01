@@ -109,10 +109,11 @@ class V07BindingRemoteTest(unittest.TestCase):
         self.assertEqual(roster["rows"], [[OWN, 5], ["합계", 14]])
         self.assertNotIn(OTHER, json.dumps(out, ensure_ascii=False))
         self.assertNotIn("combine-input", blocks)  # input part: staff only
-        self.assertNotIn("combine-result", blocks)  # numbers only, no name column: staff only
+        # 056: the result column B2:B3 has no names of its own; the names beside it (column A) give the member's row
+        self.assertEqual(blocks["combine-result"]["rows"], [[5]])
         self.assertNotIn("source-only", blocks)
         self.assertEqual(out["member_scope"]["character"], True)
-        self.assertIn("guild/raids", out["member_scope"]["hidden_screens"])
+        self.assertNotIn("guild/raids", out["member_scope"]["hidden_screens"])  # 056: the result column is no longer kept
 
     def test_member_finds_own_row_past_the_first_sixty_rows(self):
         long_list = _blocks(_read(MEMBER))["long-list"]

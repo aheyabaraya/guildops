@@ -90,6 +90,8 @@ drop schema guildops_v07 cascade;
 - `052_upload_chunks.sql` (시트 넣기를 1 MiB 조각으로: `ingest_upload_begin`→`ingest_upload_chunk`×n→`ingest_upload_tail`→`ingest_upload_finish`. 조각은 `ingest_uploads`·`ingest_upload_chunks`에 잠깐 두고, 끝에서 크기·sha256을 맞춘 뒤 044 `ingest_enqueue_upload`로 넘겨 같은 `ingest_files`·`ingest_jobs` 행을 쓴다. 작업 서버 `ingest_job_file` 그대로. 미완료 조각은 1시간 뒤 `ingest_files_expire`가 지운다. 적용 순서: 052 → 면 배포)
 - `053_excluded_sheet_names.sql` (D97: 총무가 제외한 시트 이름은 다음 업로드에서 다시 후보가 되지 않음, `skipped_excluded`. 제외한 이름 보기·다시 후보로는 총무만. 052는 다른 갈래 몫)
 - `054_power_side_by_side.sql` (나란히 놓인 공명방처럼 한 머리글 줄에 `이름 | 스펙` 묶음이 여럿인 전투력 표: `ingest_job_store_power`가 `columns`의 열을 모두 받는다. 052·053은 다른 갈래 몫)
+- `056_binding_labels_own_rows.sql` (D96 보완, 2026-12-01: 확정 시트가 보여 주는 줄의 글자 칸(이름·머리글·합계·잠정 메모)을 `binding_labels`에 둔다. 작업 서버 `ingest_job_store_binding`이 같은 정의의 계산 행과 함께 갈아 끼운다(옛 업로드 이름이 남지 않음). `binding_cell_value`·`binding_text_cells`가 결과→입력→글자 순으로 읽고, `binding_screen_read`의 구성원 필터는 이름을 앞뒤 공백만 떼고 정확히 비교하며, 표 안에 이름 열이 없으면 같은 줄의 다른 열에서 찾는다. 운영진 규칙은 그대로)
+- `057_pipeline_model_usage.sql` (D64, 2026-12-01: 시트 분석의 모델 호출을 호출마다 `model_usage_logs`에 남긴다. 새 열 `job_id`·`node`·`call_index`, 작업 서버 전용 `ingest_job_record_model_calls`(feature `mapping`, 작업의 길드). 같은 작업을 다시 써도 두 번 남지 않는다. 프롬프트·셀 값·이름은 없다)
 
 ## 로컬 Postgres로 먼저 확인
 

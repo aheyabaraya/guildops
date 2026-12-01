@@ -1,7 +1,12 @@
 # GuildOps changelog
 
-## 2026-12-01 — 배포 면 총무 AI: 대화 저장소를 작업 서버로 (브랜치 claude/hosted-chat-store-8d2ac0, SQL 없음)
+## 2026-12-01 — 구성원 자기 줄과 시트 분석 모델 호출 기록 (브랜치 claude/member-row-usage-log-d9ca44, SQL 056·057)
 
+- 호스팅 프리뷰 걷기(2026-12-01)의 두 데이터 경로 공백을 닫았다. 원격 적용은 감독 세션이 병합 뒤 한다.
+- 056(D96 보완): 바인딩 저장이 계산 칸(숫자)만 두어서 표의 이름·머리글·합계·잠정 메모가 DB에 없었다. 캐릭터가 있는 구성원도 원본 보기에서 자기 줄을 받지 못했다(051이 이름 열을 못 찾음). 그래프 implement가 확정 결과가 보여 주는 줄의 글자 칸을 `sheet_labels.json`(런·길드 폴더)에 쓰고, 작업 서버가 계산 행과 함께 `binding_labels`에 넣는다(같은 정의는 지우고 다시, 옛 업로드 이름이 남지 않음). `binding_screen_read`는 이름을 앞뒤 공백만 떼고 정확히 비교하고, 표 안에 이름 열이 없으면(분배 결과 열) 같은 줄의 다른 열에서 찾는다. 총무·승인자 규칙은 그대로이고 표에 이름이 보인다. 로컬 `binding_view.py`·`binding_load.py`도 같은 규칙(`test_binding_parity`).
+- 057(D64): 시트 분석의 모델 호출이 `summary.cost`에만 있었다. 작업 서버가 실행마다 호출을 모아(`pipeline/call_log.py`, 러너의 `UsageMeter.add`) 작업 행 뒤에 호출마다 `model_usage_logs` 한 줄을 쓴다(`ingest_job_record_model_calls`, feature `mapping`, 노드·`job_id`·`call_index`). 실패한 `claude -p` 호출도 코드로 남는다. 쓰기 실패는 작업 결과를 바꾸지 않는다.
+- 시험: `ax-agent/jobserver/test_binding_store.py`(expectedFailure였던 구성원 자기 줄 시험을 살림, power_shapes 주간 표의 `synthetic-week-echo`, 공백·비슷한 이름, 같은 정의 다시 저장), `ax-agent/jobserver/test_model_usage_log.py`, `product/service/test_binding_parity.py`. R236–R237. 계약·`VERSION`은 그대로다.
+## 2026-12-01 — 배포 면 총무 AI: 대화 저장소를 작업 서버로 (브랜치 claude/hosted-chat-store-8d2ac0, SQL 없음)
 - #94 뒤 프리뷰에서 목록(GET)은 200인데 대화 만들기·보내기(POST)가 모두 500이었다: `ENOENT mkdir '/var/task/product/var'`. 면이 대화를 로컬 `var/operator-chat/`에 썼고 Vercel 함수는 디스크에 쓸 수 없다. D92가 정한 저장소(작업 서버의 Volume)가 만들어져 있지 않았다.
 - 작업 서버 `ax-agent/jobserver/chat_store.py`: 작업 토큰 뒤의 `/chat/conversations`(목록·만들기), `/chat/conversations/{id}`(읽기·저장·지우기), `/{id}/words`(워크북 단어 sha256·길이). 길드와 세션 사용자(`owner`)마다 폴더가 따로라 다른 길드·사용자의 대화는 404, 요청과 다른 길드·사용자를 적은 문서는 422, 가리지 않은 문서(`raw_headers`, 이름≠라벨, 로컬 경로)는 422 `unmasked_doc`. 자리는 작업 서버의 대화 폴더(`store/`, Modal은 `/data/operator-chat/server/store`). Volume 커밋을 POST뿐 아니라 PUT·DELETE 뒤에도 한다.
 - 면: `chatStoreKind` — 작업 서버가 있으면 `engine/remote-store.js`, Vercel인데 없으면 아무것도 쓰지 않고 503 `chat_store_off`, 둘 다 아니면 로컬 파일 저장소. 작업 서버로 가는 문서는 다시 가린다(탭 이름 = 가린 라벨, 총무 머리글·파일 이름·경로 없음). 워크북 단어는 해시만 두고 다음 턴의 총무 글은 그 해시로 가린다(`engine/secrets.js`). 대화는 세션 사용자마다 따로(로컬 파일 저장소도). 저장소가 답하지 않으면 한국어 503.
