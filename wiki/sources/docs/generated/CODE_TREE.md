@@ -2,7 +2,7 @@
 
 # 코드 트리 (생성)
 
-파일 985개 기준(`git ls-files`의 추적·새 파일, 무시 목록과 `var/` 제외). 맨 위 폴더가 곧 묶음이다(`product/` 제품, `ax-agent/` AX 에이전트, `examples/` 예시·합성 자료, `check/`·`.github/` 검사·CI, `wiki/` 문서, `goals/` 플랜). 폴더 설명과 순서는 `wiki/sources/docs/tree-notes.json`. 설명이 없거나 순서에 없는 맨 위 폴더가 생기면 CI가 실패한다. 괄호는 그 아래 파일 수.
+파일 986개 기준(`git ls-files`의 추적·새 파일, 무시 목록과 `var/` 제외). 맨 위 폴더가 곧 묶음이다(`product/` 제품, `ax-agent/` AX 에이전트, `examples/` 예시·합성 자료, `check/`·`.github/` 검사·CI, `wiki/` 문서, `goals/` 플랜). 폴더 설명과 순서는 `wiki/sources/docs/tree-notes.json`. 설명이 없거나 순서에 없는 맨 위 폴더가 생기면 CI가 실패한다. 괄호는 그 아래 파일 수.
 
 ```text
 GuildOps
@@ -19,13 +19,13 @@ GuildOps
 │   │   └── lib/ (193)  화면 로직: 데이터 층, 계약, 스크린샷 읽기, 입찰 규칙, 주 경계
 │   └── service/ (105)  Python 서비스(패키지 product.service): 로컬 serve, 시트 전수 조사·검사기·계산 엔진·분류·정지점
 │       └── formula/ (8)  자체 수식 엔진(D78, 표준 라이브러리)
-├── ax-agent/ (154)  AX 에이전트 — 시트 분석 제작 그래프, 모델 컨텍스트, MCP, 스킬(갈래 A)
+├── ax-agent/ (155)  AX 에이전트 — 시트 분석 제작 그래프, 모델 컨텍스트, MCP, 스킬(갈래 A)
 │   ├── feature-context/ (23)  제품 기능 단위 모델 컨텍스트와 매핑 계약(노드 팩과 합치지 않는다)
 │   │   ├── contracts/ (8)  매핑 제안 계약 JSON(VERSION과 같아야 함)
 │   │   └── features/ (14)  기능별 모델 팩(스크린샷 읽기, 질문 답 등)
 │   ├── harness/ (13)  노드별 산출물 스키마(하네스)
 │   │   └── nodes/ (13)  노드 하나에 스키마 하나
-│   ├── jobserver/ (22)  작업 서버(FastAPI /jobs·/recalc·/records·/policy, 일꾼, 로컬 SQLite 또는 Postgres 대기열, Modal 호스팅 설정 modal_app.py — 배포는 min)
+│   ├── jobserver/ (23)  작업 서버(FastAPI /jobs·/recalc·/records·/policy, 일꾼, 로컬 SQLite 또는 Postgres 대기열, Modal 호스팅 설정 modal_app.py — 배포는 min)
 │   ├── mcp/ (1)  시트 MCP 설정
 │   ├── model-context/ (23)  그래프 노드·작업 단위 모델 컨텍스트 팩
 │   │   ├── applications/ (2)  적용 대상(guildops-service) 팩

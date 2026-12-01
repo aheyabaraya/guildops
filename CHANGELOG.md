@@ -7,6 +7,11 @@
 - 구성원 원본 보기: 빈 줄 대신 D96 안내, 내 줄이 있는 탭과 내 줄. 로컬 Postgres에서 확인한 공백: 바인딩 저장에 이름 글자 칸이 없어 051이 모든 표를 구성원에게서 거둔다(`test_binding_store` expectedFailure, `wiki/findings.md`).
 - 전투력 칸 상태 한 문장(`powerColumnText`, `withSheetPowerStatus`), 명단 375px 고정 열 줄바꿈, 진행 중 경과 초·분(`StepClock`, 10초마다 다시 읽음), 제외한 이름은 전투력 열 목록에서도 빠짐(SQL `055_excluded_names_power_list.sql`, 원격 미적용), 문구 둘.
 - 시험: 항목마다 나쁜 경우를 실패시키는 시험(R210–R217). `product/service`의 면 서버 시험이 쓴 초대에 403을 기대하던 것을 409·"이미 쓴 초대예요"로 고침(동작은 그대로).
+## 2026-12-01 — 작업 서버가 DB 연결이 잠깐 끊겨도 죽지 않음 (브랜치 claude/jobserver-db-retry-7974ce)
+- 실제 시트 시험(로컬 작업 서버 → 트랜잭션 풀러 6543)에서 같은 파일이 어떤 때는 확정, 어떤 때는 `worker_exception`·`unknown:dberror`로 끝났다(evidence 뒤 단계 기록, frame의 파일 읽기 `psql: error: connection to server at …`). DB 연결은 60개 중 12개였다. 원인: `psql`을 호출마다 새로 띄우고(작업 하나에 수백 번), 한 번의 연결 실패가 화면용 단계 기록에서도 작업을 끝냈으며, 이슈에는 예외 이름만 남았다.
+- `PsqlRunner`: 연결을 열지 못한 실패는 모든 호출을, 문장을 보낸 뒤 끊긴 실패는 두 번 해도 같은 호출만 0.5·1.5·4초 뒤 다시 시도한다. SQL 오류는 다시 시도하지 않는다. `claim`·`rerun`은 연결 전 실패만 다시 시도한다. `finish`의 다시 시도는 작업 줄이 같은 결과면 끝난 것으로 본다. 연결 대기는 10초(`PGCONNECT_TIMEOUT`, 이미 있으면 그 값).
+- 작업 일꾼: 단계 기록 실패는 `worker_error`(where `step`)만 남기고 작업은 계속 돈다. 실패한 작업의 이슈 코드는 `db_connect`·`db_lost`·`db_sql:<코드>`이고, 작업 로그에 값 없는 첫 줄 `cause`가 남는다(DSN·호스트·주소·사용자 없음).
+- 시험: `ax-agent/jobserver/test_db_retry.py` 12개(PATH의 가짜 `psql`이 연결 오류를 N번 낸 뒤 성공하거나 SQL 오류를 냄). SQL·면·그래프·금액·계약·`VERSION`은 그대로다.
 
 ## 2026-12-01 — 053: 제외한 시트 이름은 다음 업로드에서도 빠진다 (브랜치 claude/excluded-names-stay-out-c54b59, D97)
 
