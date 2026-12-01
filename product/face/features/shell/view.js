@@ -181,7 +181,7 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
 
   const live = Boolean(frame && frame.ok);
   // A guild with confirmed sheet results (B3) has a real page even without the LIVE frame.
-  // D94: tables kept from a member (only their own rows reach them) still mean a sheet is confirmed.
+  // D96: tables kept from a member (only their own rows reach them) still mean a sheet is confirmed.
   const hasBound =
     Boolean(extras?.bound?.blocks?.length) || Boolean(extras?.bound?.memberScope?.hiddenScreens?.length) || Boolean(extras?.ratio);
   // A brand-new guild has no sheet yet. Staff still get the page, so the first sheet can go in (QA 2026-12-01);

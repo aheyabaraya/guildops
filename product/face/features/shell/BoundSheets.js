@@ -1,7 +1,7 @@
 import { blocksForScreen, memberNote } from "../../lib/binding/blocks.js";
 
 // Sheet results drawn under the fixed area content (B3). Same markup for every guild; only data differs.
-// memberScope (D94, SQL 051): null for staff; for a member, the database already sent only their own rows, and the
+// memberScope (D96, SQL 051): null for staff; for a member, the database already sent only their own rows, and the
 // note says so (or that no character is linked yet).
 export function BoundSheets({ blocks, screen, sourceOnly = [], memberScope = null }) {
   const mine = blocksForScreen(blocks, screen);

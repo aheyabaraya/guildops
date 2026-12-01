@@ -1,7 +1,7 @@
 """Postgres path for B3 and B5 (028) run for real. Synthetic seed (003) and synthetic cells only.
 
 Scenarios roll back. Checks: the staff sees every row, inputs included; a member sees only their own
-character's rows (D94, SQL 051): the header and the guild-total rows stay, tables with no name column and
+character's rows (D96, SQL 051): the header and the guild-total rows stay, tables with no name column and
 provisional tables are kept from them, a member with no character gets no table; a header row is kept apart;
 source-only tabs give no table; export rows are own-only for members.
 """

@@ -1,4 +1,4 @@
-// D94 (SQL 051, min 2026-12-01): a member gets only their own character's rows of the confirmed sheet tables. The
+// D96 (SQL 051, min 2026-12-01): a member gets only their own character's rows of the confirmed sheet tables. The
 // database already filters; the face draws what came and says so. A member with no character linked gets only a short
 // note, and the page still opens (the sheet is confirmed). Staff see no note. Synthetic names only.
 import assert from "node:assert/strict";

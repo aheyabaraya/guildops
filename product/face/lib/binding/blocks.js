@@ -24,7 +24,7 @@ export function cleanBlock(block) {
   };
 }
 
-// D94 (SQL 051): a member gets only their own rows; tables kept from them are counted by screen, never sent.
+// D96 (SQL 051): a member gets only their own rows; tables kept from them are counted by screen, never sent.
 // Null for staff. Anything malformed reads as "no character", the side that shows nothing.
 export function cleanMemberScope(scope) {
   if (!scope || typeof scope !== "object") return null;

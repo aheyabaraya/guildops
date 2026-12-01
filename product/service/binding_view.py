@@ -13,7 +13,7 @@ Rules (D81, D82, D91):
 - keep items go to their slot's screen; combine items go to their feature's screen by part.
 - members see only result parts and keep items; input, calc and reference parts are staff only.
 - tabs whose cells are not all in match/spill_of/display_only are source-only: no table, listed by name.
-- a member gets only their own rows (D94, SQL 051, the same rules as binding_screen_read): provisional tables
+- a member gets only their own rows (D96, SQL 051, the same rules as binding_screen_read): provisional tables
   (잠정, 가계산, 임시 계산 in the tab name, the table or the three rows above it) and tables with no name column are
   kept from them; the name column is the column with the most rows equal to a known name of the guild; the member
   gets the header, the rows whose name column equals their character's name, and the guild-total rows. A member
@@ -179,7 +179,7 @@ def _member_rows(
     tab: str, tab_values: dict, checkbox_cols: set, rng: tuple[int, int, int, int],
     header: list, header_row: int | None, name: str, known: set,
 ) -> tuple[list, list[list], bool] | None:
-    """A member's view of one table (D94). None when the table is kept from them."""
+    """A member's view of one table (D96). None when the table is kept from them."""
     r1, c1, r2, c2 = rng
     last_c = min(c2, c1 + MAX_COLS - 1)
     if not name or PROVISIONAL_RE.search(tab):

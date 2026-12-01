@@ -1,4 +1,4 @@
--- 051: a member sees only their own character's rows of the confirmed sheet tables (2026-12-01, D94).
+-- 051: a member sees only their own character's rows of the confirmed sheet tables (2026-12-01, D96).
 -- for guildops_v07 on project ax-guildops only. Idempotent. Not applied remotely in this change (the supervisor applies
 -- it after merge). Forbidden target: aheyabaraya_prod. Do not alter public or any schema other than guildops_v07.
 --
@@ -6,7 +6,7 @@
 -- result parts): every member's name and numbers, provisional ("잠정 계산") settlement lists included. Only the
 -- personal bank had a row filter.
 --
--- Rule (D94, min 2026-12-01 "처리하자"). Operators and approvers keep every row. For a member, per table:
+-- Rule (D96, min 2026-12-01 "처리하자"). Operators and approvers keep every row. For a member, per table:
 --   - provisional table -> staff only: the tab name, or a text cell of the table or of the three rows above it (same
 --     columns), contains 잠정, 가계산 or 임시 계산.
 --   - the table's name column is the column (of the drawn columns) with the most rows whose text equals a known name

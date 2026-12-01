@@ -88,7 +88,7 @@ class BindingViewTest(unittest.TestCase):
         member = self._build(items, results, role="member", name="synthetic-alpha")
         member_ids = {b["id"] for b in member["blocks"]}
         staff_ids = {b["id"] for b in self._build(items, results, role="operator")["blocks"]}
-        # D94: the result part has no name column, so it is kept from members too (counted, never sent).
+        # D96: the result part has no name column, so it is kept from members too (counted, never sent).
         self.assertEqual(member_ids, set())
         self.assertEqual(member["member_scope"], {"character": True, "hidden_screens": ["guild/raids"]})
         self.assertEqual(staff_ids, {"c-input", "c-res", "c-calc", "staff"})
