@@ -3,7 +3,10 @@
 //    `approved_by` (the lift needs two different people); 2) POST /policy/apply with the draft's ratios; 3) only then
 //    the caller records the approval in the store. Any refusal stops before the next call, so a failed lift never
 //    reaches /policy/apply and the store records nothing. The server decides every rule; nothing is computed here.
-const TIMEOUT_MS = 5000;
+const TIMEOUT_MS = 10_000;
+// Lift and apply recalculate the guild's calc store; a real workbook (~25k cells) takes far longer than 5s, and a
+// timeout here showed the approver 503 while the server went on (QA 2026-12-01). They get two minutes.
+export const WRITE_TIMEOUT_MS = 120_000;
 
 export const APPROVE_MESSAGES = {
   off: "작업 서버가 꺼져 있어 반영할 수 없어요.",
@@ -29,7 +32,7 @@ function serverBase(env) {
   return String(env.GUILDOPS_JOB_URL || "").replace(/\/+$/, "");
 }
 
-async function call(fetchImpl, url, token, method, body) {
+async function call(fetchImpl, url, token, method, body, timeoutMs = TIMEOUT_MS) {
   let res;
   try {
     res = await fetchImpl(url, {
@@ -37,11 +40,13 @@ async function call(fetchImpl, url, token, method, body) {
       headers: body === undefined ? { "x-job-token": token } : { "content-type": "application/json", "x-job-token": token },
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
-  } catch {
+  } catch (err) {
+    console.error(`[ratio] ${method} ${new URL(url).pathname.split("/").slice(0, 3).join("/")} failed: ${err?.name || "error"}`);
     return { ok: false, status: 503, detail: "unavailable" };
   }
+  if (res.status !== 200) console.error(`[ratio] ${method} ${new URL(url).pathname.split("/").slice(0, 3).join("/")} -> ${res.status}`);
   if (res.status === 200) {
     let json = null;
     try {
@@ -93,14 +98,14 @@ export async function approveDraftOnServer({ guild, proposerId, approverId, rati
     if (!proposerId) return { ok: false, status: 400, stage: "lift", message: APPROVE_MESSAGES.proposer_unknown };
     const lift = await call(fetchImpl, `${base}/policy/lift`, token, "POST", {
       guild, keys, actor: proposerId, approved_by: approverId,
-    });
+    }, WRITE_TIMEOUT_MS);
     if (!lift.ok) {
       const status = lift.status === 404 || lift.status === 409 || lift.status === 400 ? lift.status : 503;
       return { ok: false, status, stage: "lift", message: sentence("lift", lift.detail) };
     }
     lifted.push(...keys);
   }
-  const applied = await call(fetchImpl, `${base}/policy/apply`, token, "POST", { guild, ratios, actor: approverId });
+  const applied = await call(fetchImpl, `${base}/policy/apply`, token, "POST", { guild, ratios, actor: approverId }, WRITE_TIMEOUT_MS);
   if (!applied.ok) {
     const status = applied.status === 400 || applied.status === 404 ? applied.status : 503;
     return { ok: false, status, stage: "apply", message: sentence("apply", applied.detail) };
