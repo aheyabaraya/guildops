@@ -1,0 +1,9 @@
+#!/bin/sh
+# Time the ax-agent evidence and findings nodes on the synthetic big-book shape (speed work, 2026-12-01): a 25-tab book
+# with a 2000 x 1216 formatted-but-empty range and ~29k formulas, written under var/speed/. Synthetic only.
+#   product/bin/guildops-analysis-timing [--scale 1.0] [--root <older checkout>] [--nodes evidence,findings] [--graph]
+set -eu
+ROOT=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd)
+PY="$ROOT/.venv/bin/python"
+[ -x "$PY" ] || PY=python3
+exec "$PY" "$ROOT/examples/ax-agent/workbooks/analysis_timing.py" "$@"

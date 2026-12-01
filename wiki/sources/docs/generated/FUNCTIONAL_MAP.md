@@ -65,7 +65,7 @@
 | `/g/[guild]/export` | GET | 구성원, 총무, 승인자 | — | CSV download (B5). Members get their own rows; operators and approvers get the guild. Five thousand rows at most; more sets X-Truncated: 1 and the screen says so. |
 | `/g/[guild]/images/[id]` | GET | 구성원, 총무, 승인자 | — | 임시 사진 보기 (D70). A signed-in member only. The store decides who may see which image, and an expired or hidden image is the same 404 (no hint which one it was). |
 | `/g/[guild]/intake` | GET, POST | — | `commit`; `decide`; `place`; `template` | — |
-| `/g/[guild]/intake/upload` | POST | 총무, 승인자 | — | Chunked workbook upload for 시트 넣기 (052): begin, one 1 MiB piece per request, finish; the same 202 answer as the one-request upload. Operators and approvers only, and only the person who began an upload fills and finishes it. POST ?step=begin   JSON {name, size, sha256}        -> {upload: {id, chunkB |
+| `/g/[guild]/intake/upload` | POST | — | — | Chunked workbook upload for 시트 넣기 (052): begin, one 1 MiB piece per request, finish; the same 202 answer as the one-request upload. Operators and approvers only, and only the person who began an upload fills and finishes it. POST ?step=begin   JSON {name, size, sha256}        -> {upload: {id, chunkB |
 | `/g/[guild]/invites` | POST | 총무 | — | — |
 | `/g/[guild]/jobs/[id]/rerun` | POST | 총무, 승인자 | — | 다시 분류 (A19). Staff only. The job server answers 202 (queued), 409 (with a detail word), 404. The job server URL and token come from the environment only; they are never rendered. |
 | `/g/[guild]/opening` | POST | — | `approve` → 승인자; `reject` → 승인자 | 시작 잔액 (sheet balances → ledger). approve/reject: an approver who did not propose it. |
@@ -91,7 +91,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (634개 이름)
+## 테스트 목록 (652개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -410,6 +410,14 @@
 
 </details>
 
+<details><summary><code>product/face/lib/data/as-user.test.mjs</code> · 3</summary>
+
+- role, then the user id as a literal, both started before the body's statement
+- a user id that is not a uuid goes as a parameter, never into the text
+- a failed setup is the error the caller sees
+
+</details>
+
 <details><summary><code>product/face/lib/data/bank-fixture.test.mjs</code> · 7</summary>
 
 - a member can only request from their own character and within balance
@@ -626,10 +634,37 @@
 
 </details>
 
+<details><summary><code>product/face/lib/data/sql-literal.test.mjs</code> · 2</summary>
+
+- good values become quoted literals with nothing else in them
+- a quote, a backslash, a semicolon or anything outside the set is refused, never escaped
+
+</details>
+
 <details><summary><code>product/face/lib/data/staff.test.mjs</code> · 2</summary>
 
 - face_read state maps to the approve view: pending is a draft, calculated is approved
 - the Postgres store supplies the staff roster and the latest split; members get neither
+
+</details>
+
+<details><summary><code>product/face/lib/data/upload-batch.live.test.mjs</code> · 5</summary>
+
+- a one-piece file is queued in one batch for the session's operator, stored byte for byte
+- pieces go in with the session's hash and are stored byte for byte; an approver cannot fill the operator's upload
+- no session, a revoked session, a member, a demo guild and another guild's staff are refused; nothing is kept
+- a zip bomb in the tail is refused at finish, the staged upload is dropped, nothing is queued
+- store reads through asUser still see the session's rows after the setup is pipelined
+
+</details>
+
+<details><summary><code>product/face/lib/data/upload-batch.test.mjs</code> · 5</summary>
+
+- a piece is one batch: role, the session's user, then the step with the staff check as the actor
+- a guild name or upload id outside the literal sets never reaches SQL
+- the function's actor refusal becomes no_session or not_member from one more read; other refusals stay
+- finish reads the tail, then queues; a refused zip drops the upload and never finishes
+- a one-piece file is one batch through the 044 queue function, base64 decoded in SQL
 
 </details>
 
@@ -825,6 +860,14 @@
 <details><summary><code>product/face/lib/jobs/running-panel.test.mjs</code> · 1</summary>
 
 - the 접수 작업 panel of a running job names the runner and the step's elapsed time
+
+</details>
+
+<details><summary><code>product/face/lib/jobs/wake-soon.test.mjs</code> · 3</summary>
+
+- a server that drains (answers late) gives pending at once, and the wake goes on after the answer
+- a server that answers within the budget gives sent; no job server gives off
+- a defer that cannot run here (outside a request) still answers
 
 </details>
 

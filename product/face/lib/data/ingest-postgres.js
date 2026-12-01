@@ -3,6 +3,7 @@
 // Every upload names the runner of the job server this face wakes (044): only that server claims it.
 import { isJobId } from "../jobs/db-view.js";
 import { isRunner, jobRunner } from "../jobs/wake.js";
+import { lit } from "./sql-literal.js";
 
 const JOB_LIST_LIMIT = 10;
 
@@ -50,11 +51,117 @@ function parseJson(raw) {
   return typeof raw === "string" ? JSON.parse(raw) : raw;
 }
 
-export function ingestPostgresMethods(asUser) {
+// Upload steps for a session cookie in one statement batch each (speed, 2026-12-01): role, the session's user
+// (find_session: not revoked, not expired), and the step, sent as one simple query (one implicit transaction, one
+// round trip). The actor passed to the 052/044 function is the session's user only when that user is an operator or
+// approver of the URL's guild and the guild is not a demo; otherwise NULL, the function refuses (actor_mismatch) and
+// nothing is kept. A refusal of that kind is then told apart (no session -> no_session, not staff -> not_member) by
+// one more read. Values enter the text only through lib/data/sql-literal.js.
+const SESSION_REFUSALS = ["actor_mismatch", "not_staff", "demo_guild", "unknown_guild"];
+
+function sessionUser(tokenHash) {
+  return `select set_config('app.user_id', coalesce((select s.user_id::text from guildops_v07.find_session(${lit.bytes(tokenHash)}) s limit 1), ''), true) as uid`;
+}
+
+function staffActor(guildId) {
+  return `(select m.user_id from guildops_v07.memberships m join guildops_v07.guilds g on g.id = m.guild_id
+    where m.user_id = nullif(current_setting('app.user_id', true), '')::uuid
+      and m.guild_id = guildops_v07.guild_uuid(${lit.guildRef(guildId)})
+      and m.role in ('operator', 'approver') and not coalesce(g.is_demo, false)
+    limit 1)`;
+}
+
+// runBatch(text) -> postgres.js results, one per statement (simple protocol); null when the store has none (tests).
+export function ingestPostgresMethods(asUser, runBatch = null) {
+  async function batch(tokenHash, guildId, body) {
+    if (!runBatch) throw refuse("session_path_off");
+    const results = await runBatch(`set local role guildops_app;\n${sessionUser(tokenHash)};\n${body}`);
+    return results[results.length - 1] || [];
+  }
+  // A refusal that a missing session or role explains becomes that answer; any other stays the step's own.
+  async function explain(err, tokenHash, guildId) {
+    const text = `${err?.message || ""} ${err?.cause?.message || ""}`;
+    if (!SESSION_REFUSALS.some((code) => text.includes(code))) return queueError(err);
+    let results;
+    try {
+      results = await runBatch(
+        `set local role guildops_app;\n${sessionUser(tokenHash)};\n` +
+          `select m.role, coalesce(g.is_demo, false) as is_demo from guildops_v07.memberships m
+            join guildops_v07.guilds g on g.id = m.guild_id
+            where m.user_id = nullif(current_setting('app.user_id', true), '')::uuid and m.guild_id = guildops_v07.guild_uuid(${lit.guildRef(guildId)})
+            limit 1`,
+      );
+    } catch {
+      return queueError(err);
+    }
+    if (!results[1]?.[0]?.uid) return refuse("no_session");
+    const member = results[2]?.[0];
+    if (!member || member.is_demo || !["operator", "approver"].includes(member.role)) return refuse("not_member");
+    return queueError(err);
+  }
+  async function step(tokenHash, guildId, body) {
+    try {
+      return await batch(tokenHash, guildId, body);
+    } catch (err) {
+      if (err?.code === "bad_literal" || err?.code === "session_path_off") throw err;
+      throw await explain(err, tokenHash, guildId);
+    }
+  }
   const methods = {
-    // Chunked upload (052, real-sheet test 2026-12-01): begin -> one short statement per 1 MiB piece -> finish. Each
-    // piece is base64 text (4/3 of the bytes; a Buffer parameter goes as hex, 2x) and its own transaction, so no
-    // statement holds the pooler for minutes and every request body stays under the Vercel limit.
+    sessionUploads: Boolean(runBatch),
+    async beginUploadAs({ tokenHash, guildId, size, sha256 }) {
+      if (!/^[0-9a-f]{64}$/.test(String(sha256 || ""))) throw refuse("bad_sha256");
+      const rows = await step(
+        tokenHash,
+        guildId,
+        `select guildops_v07.ingest_upload_begin(${lit.guildRef(guildId)}, ${staffActor(guildId)}, ${lit.int(Number(size))}, ${lit.sha256(sha256)}) as r`,
+      );
+      const out = parseJson(rows[0]?.r);
+      return { uploadId: String(out.upload_id), chunkBytes: Number(out.chunk_bytes), chunkCount: Number(out.chunk_count), size: Number(out.size) };
+    },
+    async putUploadChunkAs({ tokenHash, guildId, uploadId, seq, bytes }) {
+      if (!UUID_RE.test(String(uploadId || ""))) throw refuse("upload_unknown");
+      if (!Number.isInteger(seq) || seq < 0) throw refuse("bad_chunk");
+      const b64 = Buffer.from(bytes).toString("base64");
+      const rows = await step(
+        tokenHash,
+        guildId,
+        `select guildops_v07.ingest_upload_chunk(${lit.uuid(uploadId)}, ${staffActor(guildId)}, ${lit.int(seq)}, ${lit.base64(b64)}) as r`,
+      );
+      const out = parseJson(rows[0]?.r);
+      return { seq: Number(out.seq), received: Number(out.received), size: Number(out.size) };
+    },
+    // Two batches: the zip tail is checked in Node before the finish queues anything; a refused zip drops the upload.
+    async finishUploadAs({ tokenHash, guildId, uploadId, inspectTail, runner = jobRunner() }) {
+      if (!isRunner(runner)) throw refuse("runner_unset");
+      if (!UUID_RE.test(String(uploadId || ""))) throw refuse("upload_unknown");
+      const tails = await step(tokenHash, guildId, `select tail, tail_offset from guildops_v07.ingest_upload_tail(${lit.uuid(uploadId)}, ${staffActor(guildId)})`);
+      try {
+        inspectTail(Buffer.from(tails[0]?.tail || []), Number(tails[0]?.tail_offset || 0));
+      } catch {
+        await step(tokenHash, guildId, `select guildops_v07.ingest_upload_abort(${lit.uuid(uploadId)}, ${staffActor(guildId)})`).catch(() => {});
+        throw refuse("zip_rejected");
+      }
+      const rows = await step(
+        tokenHash,
+        guildId,
+        `select guildops_v07.ingest_upload_finish(${lit.uuid(uploadId)}, ${staffActor(guildId)}, ${lit.runner(runner)}) as r`,
+      );
+      const out = parseJson(rows[0]?.r);
+      return { jobId: String(out.job_id), fileId: String(out.file_id), runner: out.runner ?? null };
+    },
+    // A file of at most one piece (1 MiB) in one batch: the 044 queue function directly (base64 text, decoded in SQL).
+    async queueUploadAs({ tokenHash, guildId, bytes, runner = jobRunner() }) {
+      if (!isRunner(runner)) throw refuse("runner_unset");
+      const b64 = Buffer.from(bytes).toString("base64");
+      const rows = await step(
+        tokenHash,
+        guildId,
+        `select guildops_v07.ingest_enqueue_upload(${lit.guildRef(guildId)}, ${staffActor(guildId)}, decode(${lit.base64(b64)}, 'base64'), ${lit.runner(runner)}) as r`,
+      );
+      const out = parseJson(rows[0]?.r);
+      return { jobId: String(out.job_id), fileId: String(out.file_id), runner: out.runner ?? null };
+    },
     async beginUpload({ guildId, actorId, size, sha256 }) {
       try {
         return await asUser(actorId, async (tx) => {

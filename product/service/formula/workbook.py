@@ -145,27 +145,59 @@ def parse_set_value(raw: str):
         return text
 
 
-def compact_coords(coords: list[tuple[int, int]]) -> list[str]:
-    unused = set(coords)
-    if not unused:
+def compact_coords(coords, runs: dict[int, list[tuple[int, int]]] | None = None) -> list[str]:
+    """Rectangles covering the cells, in row-major order: from the first uncovered cell, extend right while the
+    cells are there, then down while the whole span is there. coords are (col, row); runs are row -> sorted
+    disjoint (first col, last col) spans (bare cells, sheet_fidelity._read_sheet). The same greedy cover as the
+    cell-by-cell loop it replaces (2026-12-01; test_speed checks both on random sets), on spans, so a 2000 x 1216
+    blank range is one rectangle instead of 2.4M set lookups."""
+    from bisect import bisect_right
+
+    by_row: dict[int, list[list[int]]] = {}
+    for col, row in coords:
+        by_row.setdefault(row, []).append([col, col])
+    for row, spans in (runs or {}).items():
+        by_row.setdefault(row, []).extend([a, b] for a, b in spans)
+    if not by_row:
         return []
+    for row, spans in by_row.items():
+        spans.sort()
+        merged: list[list[int]] = []
+        for a, b in spans:
+            if merged and a <= merged[-1][1] + 1:
+                merged[-1][1] = max(merged[-1][1], b)
+            else:
+                merged.append([a, b])
+        by_row[row] = merged
+
+    def holding(row: int, a: int, b: int) -> int:
+        """Index of the span of `row` that holds a..b, or -1."""
+        spans = by_row.get(row)
+        if not spans:
+            return -1
+        i = bisect_right(spans, [a, float("inf")]) - 1
+        if i >= 0 and spans[i][0] <= a and b <= spans[i][1]:
+            return i
+        return -1
+
     ranges = []
-    for col, row in sorted(unused, key=lambda item: (item[1], item[0])):
-        if (col, row) not in unused:
-            continue
-        max_col = col
-        while (max_col + 1, row) in unused:
-            max_col += 1
-        max_row = row
-        while all((c, max_row + 1) in unused for c in range(col, max_col + 1)):
-            max_row += 1
-        for r in range(row, max_row + 1):
-            for c in range(col, max_col + 1):
-                unused.remove((c, r))
-        if col == max_col and row == max_row:
-            ranges.append(a1(col, row))
-        else:
-            ranges.append(f"{a1(col, row)}:{a1(max_col, max_row)}")
+    for row in sorted(by_row):
+        while by_row.get(row):
+            a, b = by_row[row].pop(0)
+            max_row = row
+            while holding(max_row + 1, a, b) >= 0:
+                max_row += 1
+            for r in range(row + 1, max_row + 1):
+                spans = by_row[r]
+                i = holding(r, a, b)
+                lo, hi = spans[i]
+                pieces = ([[lo, a - 1]] if lo < a else []) + ([[b + 1, hi]] if b < hi else [])
+                spans[i : i + 1] = pieces
+            if a == b and row == max_row:
+                ranges.append(a1(a, row))
+            else:
+                ranges.append(f"{a1(a, row)}:{a1(b, max_row)}")
+        by_row.pop(row, None)
     return ranges
 
 
@@ -707,6 +739,7 @@ def build_calc_definition(
             if blocked_deps:
                 blocked["depends_on_blocked"] = blocked.get("depends_on_blocked", 0) + len(blocked_deps)
         input_coords = [(col, row) for (col, row) in tab["inputs"]]
+        blank_runs = tab.get("blank_runs")
         fam_ids = []
         for family in families:
             if family["tab"] == sheet:
@@ -722,7 +755,7 @@ def build_calc_definition(
             "placement": placement,
             "adoptable": bool(adoptable.get(sheet)),
             "blocked_reasons": {key: int(value) for key, value in sorted(blocked.items()) if value},
-            "input_ranges": compact_coords(input_coords),
+            "input_ranges": compact_coords(input_coords, blank_runs),
             "families": fam_ids,
         }
         if missing_refs:

@@ -1,5 +1,14 @@
 # GuildOps changelog
 
+## 2026-12-01 — 속도: 큰 워크북 분석과 시트 넣기 (브랜치 claude/speed-4c92d4, 새 SQL 없음)
+
+- 실제 시트 시험의 두 느림(분석 7–13분 중 `evidence` 179초·`findings` 285초는 모델 호출 없음, 12 KB 업로드 16–20초)을 합성 워크북으로 재현해 원인을 찾고 고쳤다. 측정은 `wiki/findings.md` 2026-12-01 「속도」.
+- 분석: (1) 서식만 있는 빈 칸(`<c r=".." s=".."/>`, 실제 책의 2000 × 1216 범위 240만 칸)을 XML을 파싱하기 전에 정규식 한 번으로 빼고 좌표만 줄 구간으로 둔다(`sheet_inventory.split_bare_cells`). 탭 크기·계산 정의의 입력 범위는 그대로 센다. 배열 수식 범위에 걸리거나 주소가 겹치는 탭은 예전 방식으로 다시 읽는다. (2) `compact_coords`를 줄 구간 위의 같은 탐욕 덮기로. (3) 엔진의 참조 자르기는 정렬된 수식 행에서 이분 탐색(열마다 전체 훑기였음), 의존 정렬의 목록 포함 검사는 집합으로(둘 다 수식 수의 제곱). (4) `findings`는 `evidence`가 읽은 워크북을 다시 읽지 않는다(이어 돈 실행은 다시 읽고 같은 보고서). (5) structure·human_packet의 입력 블록(`triage.input_blocks_for_tab`), 블록 머리글, 계획의 범위 칸, 바인딩 검사(`check_node_output`)가 입력 범위를 칸으로 펼치지 않고 사각형 경계·줄 구간으로 본다.
+- 결과는 그대로다: 합성 21권에서 그래프 전체(모델 없음)의 상태·확정 해시(확정 3권)·정의 해시·이슈·바인딩 항목이 같고, 같은 21권(큰 책 모양 세 크기, 합성 레이아웃 사례, 전투력 책, 예시 실행 책, 빈 칸 경계 사례 셋)에서 인벤토리·충실도 보고서·계산 정의 해시·계산 값·상태·입력·묶음이 바뀌기 전과 같다(`examples/ax-agent/workbooks/speed_golden.py`). 기존 시험 결과도 같다.
+- 업로드: (1) 조각 업로드의 단계마다 문장 묶음 하나(단순 프로토콜, 왕복 한 번): 역할, 쿠키 세션의 사용자, 총무·승인자 확인을 행위자 식으로 넣은 052 함수. 면이 세션을 두 번·길드·멤버십을 따로 읽던 다섯 트랜잭션이 없어졌다. 값은 `lib/data/sql-literal.js`의 엄격한 글자 집합을 통과한 것만 글로 들어간다. (2) 1 MiB 이하 파일은 `step=whole` 요청 하나(044 함수 그대로). (3) 깨우기는 0.3초만 기다린다(작업 서버가 요청 안에서 대기열을 비워 늘 2.5초를 다 썼음). (4) 모든 `asUser` 트랜잭션의 설정 두 문장을 인자 없이 본문 첫 문장과 같이 보낸다(한 문장 본문 7 → 4 왕복).
+- 측정(이 맥, 합성): 큰 책 모양에서 같은 도구로 앞뒤 evidence 44.1 → 7.0초, findings 214.4 → 3.3초, 최대 메모리 1.35 → 0.82 GB(기계가 더 바빴던 첫 측정은 59.0 → 5.2초·331.1 → 2.0초). 그래프 전체(모델 없음) 226.8 → 8.4초: structure 10.7 → 0.6초, human_packet 8.3 → 0.1초. 업로드(로컬 Postgres 17 + 60 ms 왕복 프록시, 실제 `next dev` 라우트): 12 KB 9.4초·107 왕복 → 0.38초·1 왕복(한 요청), 3 MiB 14.2초·177 왕복 → 0.94초·6 왕복, 단계마다 35 → 1 왕복(finish 2). 다시 재는 도구 `product/bin/guildops-analysis-timing`, `product/bin/guildops-upload-bench`.
+- 시험: `product/service/test_speed.py`(옛 코드에서 실패: 4배 행에 16.6배 시간, 빈 칸이 셀 항목), `ax-agent/pipeline/test_speed.py`, 면 `lib/data/upload-batch.test.mjs`·`upload-batch.live.test.mjs`·`sql-literal.test.mjs`, `lib/jobs/wake-soon.test.mjs`, `features/intake/one-request.test.mjs`. R210–R216. 계약·`VERSION`은 그대로다.
+
 ## 2026-12-01 — 053: 제외한 시트 이름은 다음 업로드에서도 빠진다 (브랜치 claude/excluded-names-stay-out-c54b59, D97)
 
 - 048은 이미 캐릭터이거나 이미 후보인 시트 이름만 건너뛰어, 총무가 「제외」한 이름이 다음 확정 업로드에서 새 후보로 다시 올라왔다(`wiki/findings.md` 2026-12-01 제안). min이 "반영해 두자"로 채택해 D97로 올렸다.

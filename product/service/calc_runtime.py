@@ -59,12 +59,17 @@ def _load_json(row) -> dict:
     return json.loads(row["definition_json"])
 
 
-def build_definition(game: str, xlsx: Path) -> dict:
-    """Reads the workbook once, computes it, and builds the calc definition. Nothing is stored."""
-    try:
-        raw, prepared = load_prepared(xlsx)
-    except FidelityError as exc:
-        raise CalcRuntimeError(str(exc)) from exc
+def build_definition(game: str, xlsx: Path, loaded: tuple[dict, list[dict]] | None = None) -> dict:
+    """Reads the workbook once, computes it, and builds the calc definition. Nothing is stored.
+    loaded = (raw, prepared) from an earlier load_prepared of the same file, not changed since (the graph's
+    evidence node reads it; reading 57 MB of sheet XML again cost minutes on a real book, 2026-12-01)."""
+    if loaded is not None:
+        raw, prepared = loaded
+    else:
+        try:
+            raw, prepared = load_prepared(xlsx)
+        except FidelityError as exc:
+            raise CalcRuntimeError(str(exc)) from exc
     dialect = raw.get("dialect") or "excel"
     computed = compute_workbook(prepared, dialect)
     try:

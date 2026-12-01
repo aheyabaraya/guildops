@@ -499,6 +499,56 @@ def _expand_range_cells(spec: str) -> set[tuple[int, int]] | None:
     return {(_col_num(letters), int(digits))}
 
 
+def _range_rect(spec: str) -> tuple[int, int, int, int] | None:
+    """(c1, r1, c2, r2) of the cells _expand_range_cells(spec) gives, without listing them (None: no rectangle)."""
+    if not isinstance(spec, str) or not spec or spec == "*":
+        return None
+    raw = spec.replace("$", "")
+    if ":" in raw:
+        left, right = raw.split(":", 1)
+        parsed = []
+        for part in (left, right):
+            letters = "".join(ch for ch in part if ch.isalpha())
+            digits = "".join(ch for ch in part if ch.isdigit())
+            parsed.append((_col_num(letters) if letters else None, int(digits) if digits else None))
+        (c1, r1), (c2, r2) = parsed
+        if None in (c1, r1, c2, r2):
+            return None
+        return min(c1, c2), min(r1, r2), max(c1, c2), max(r1, r2)
+    cells = _expand_range_cells(spec)
+    if not cells:
+        return None
+    (col, row), = cells
+    return col, row, col, row
+
+
+def _row_spans(rects: list[tuple[int, int, int, int]]) -> dict[int, list[list[int]]]:
+    """row -> sorted, merged column spans covered by the rectangles."""
+    rows: dict[int, list[list[int]]] = {}
+    for c1, r1, c2, r2 in rects:
+        for row in range(r1, r2 + 1):
+            rows.setdefault(row, []).append([c1, c2])
+    for row, spans in rows.items():
+        spans.sort()
+        merged: list[list[int]] = []
+        for a, b in spans:
+            if merged and a <= merged[-1][1] + 1:
+                merged[-1][1] = max(merged[-1][1], b)
+            else:
+                merged.append([a, b])
+        rows[row] = merged
+    return rows
+
+
+def _spans_cover(needed: dict[int, list[list[int]]], covered: dict[int, list[list[int]]]) -> bool:
+    for row, spans in needed.items():
+        have = covered.get(row) or []
+        for a, b in spans:
+            if not any(x <= a and b <= y for x, y in have):
+                return False
+    return True
+
+
 def _binding_core_ids(definition: dict) -> set[str]:
     ids = set()
     for tab in definition.get("tabs") or []:
@@ -590,12 +640,9 @@ def _check_service_binding(doc: dict, reasons: list[str], definition: dict | Non
                 inputs_by_tab.setdefault(item.get("tab") or "", []).append(item)
         for tab in definition.get("tabs") or []:
             name = tab.get("name") or ""
-            needed: set[tuple[int, int]] = set()
-            for rng in tab.get("input_ranges") or []:
-                part = _expand_range_cells(rng)
-                if part:
-                    needed |= part
-            if not needed:
+            # rectangles as row spans, not cell sets: an input range can be a 2000 x 1216 blank block (2026-12-01)
+            needed_rects = [rect for rect in (_range_rect(rng) for rng in tab.get("input_ranges") or []) if rect]
+            if not needed_rects:
                 continue
             got_items = inputs_by_tab.get(name) or []
             if any(
@@ -603,14 +650,14 @@ def _check_service_binding(doc: dict, reasons: list[str], definition: dict | Non
                 for entry in got_items
             ):
                 continue
-            covered: set[tuple[int, int]] = set()
+            covered_rects = []
             for entry in got_items:
-                part = _expand_range_cells(entry.get("cells") or "")
-                if part is None:
-                    covered = set(needed)
+                rect = _range_rect(entry.get("cells") or "")
+                if rect is None:
+                    covered_rects = None
                     break
-                covered |= part
-            if not needed <= covered:
+                covered_rects.append(rect)
+            if covered_rects is not None and not _spans_cover(_row_spans(needed_rects), _row_spans(covered_rects)):
                 reasons.append("missing_item")
         digest = definition.get("definition_hash")
         if digest and digest != doc.get("definition_hash"):

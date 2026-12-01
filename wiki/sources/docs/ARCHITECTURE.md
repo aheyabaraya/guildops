@@ -266,6 +266,8 @@ flowchart LR
 
 워크북 → `ax-agent/pipeline`(LangGraph `StateGraph`, 상태는 경로·해시·오류 줄·비용만) → 노드마다 기존 부품 호출과 산출물 검사 → `var/ax-pipeline/<길드>/calc.sqlite`(계산 정의·결과), `packets/`(정지점 패킷·확정 바인딩·검토 기록), `runs/<run_id>/`(노드 산출물, `ingest_issues.json`, `run.json`). 모델 노드는 `findings`(없는 탭 후보, `missing_tab`), `structure`(분류 제안)와 `human_packet`(에이전트 검토)뿐이다. 둘 다 입력·패킷 해시로 결과를 고정 저장하고 같은 해시면 다시 쓴다. 엔진 전체 계산은 `findings`에서 한 번 하고 `options`가 같이 쓴다. `implement`는 서비스 계획 저장 뒤 확정된 분배 수식에서 길드 분배 정책(`distribution_policy.json`: 입력 칸 가중치, 출처 칸, 시트와 차이 0 증명)을 제안으로 쓰고, 총무의 비율 조정은 작업 서버 `POST /policy/apply`가 그 입력 칸을 서비스 입력으로 바꾸는 것이다. 작업 서버의 저장소는 로컬 SQLite 또는 `GUILDOPS_JOB_DB_DSN`의 Postgres(SQL 030 함수만 호출, 업로드 파일은 `ingest_files`에서 읽어 임시 폴더에서 돌리고 지운다)다. 수식 안 분배 숫자의 승인된 lift는 `calc_lift`가 같은 탭 입력 칸으로 옮기며 새 줄 전체 재계산 차이 0일 때만 적는다. 분류 모델이 모든 묶음에서 실패하면 `structure`가 `classification_failed`를 남기고 `handoff`가 확정하지 않는다(`needs_review`). 사람의 분류 재실행은 작업 서버 `POST /jobs/{id}/rerun-classify`(새 작업, 캐시 안 읽음)다. 계산 표 적재(D91): `options`는 정의만 → `implement`가 확정 바인딩으로 서비스 계획(쓰는 수식 묶음·읽는 입력·결과, 외부 값 고정, 없는 탭 고침)을 만들고 저장할 줄만으로 다시 계산해 증명한 뒤 `calc_rules`·`calc_formulas`(예외)·`calc_inputs`·`calc_results`에 넣는다 → `judge_result`가 저장된 것만 다시 계산해 사슬 검사. 작업 서버·MCP는 `run_pipeline` 함수 하나를 부른다. 확정되면 `confirmed.json`(워크북 해시, 확정 해시, 탭 구조 서명)을 남기고, 다음 업로드는 이것과 비교해 다시 적재·검토할 범위를 정한다. 작업 서버(권장안: 싱가포르 Python 서버 하나, min 확정 전): Next → `POST /jobs` → 대기열(`ingest_jobs`) → 처리기가 `run_pipeline` → 상태·오류 줄 쓰기 → Next는 읽기만. 지금은 로컬 SQLite 대기열이고 원격 표는 제안 SQL이다. 노드 안 흐름: evidence가 1차 묶음을 정하고(어댑터 배치·탭 이름·위쪽 줄), structure가 묶음마다 모델 호출을 병렬 스레드로 돌린 뒤 합친다. handoff가 안내서를 쓰고, 그 요약(머리글·다음 할 일·이슈 문장·탭이 간 화면)을 실행 요약 `guide`로, 제안 → 검토 → 확정본 개수를 `decisions`로 낸다. 작업 저장소는 둘을 작업 줄 `summary`에 쓰고 면의 접수 작업 패널이 읽는다. `timed`는 노드마다 늘어난 `cost.calls`를 `node_log`의 `model_calls`로 적고, 작업 일꾼(`step_logger`)은 노드마다 `node_start` 뒤 벽시계 시간을 재서 `node_end.seconds`로, 단계 기록 쓰기(`store.step`) 시간을 `store_seconds`로 쓰고, 그 쓰기가 끝난 뒤 다음 `node_start`를 쓴다(`jobserver/joblog.py`, stderr JSON 한 줄, 코드·개수만, H3). 임시 실행 위치는 Modal(D90).
 
+읽기 한 번(2026-12-01): `evidence`가 `load_prepared`로 읽은 워크북(빈 서식 칸은 줄 구간 좌표로만, `sheet_fidelity._read_sheet`)을 실행 메모에 두고 `findings`의 `build_definition(loaded=)`가 그대로 쓴다. 같은 sha256이 아니거나 메모가 없으면 다시 읽는다.
+
 새 기록의 판매 합계 → `POST /records/calc`(`total`, `value:<이름>`) → `product/service/record_layout.py`가 그룹의 `derived`와 정책의 cut `r<n>`·lift된 입력 칸을 읽는다 → 수 = 자른(`total × (1 − cut) ÷ 점수 합`)을 그 입력 칸에 쓰고 기록에 없는 줄은 0 → 엔진이 영향받은 칸만 다시 계산 → 사람별 몫·합계·잔여(`derived` 포함)를 돌려준다. 거절하면 쓴 칸을 모두 되돌린다. `derived`는 구현 노드가 시트의 합계·분배 칸으로 증명했을 때만 붙고(`ax-agent/pipeline/record_layout.py`), cut은 같은 노드가 분배 정책에 올리며(`policy.attach_cuts`) 이후 `/policy/apply`로만 바뀐다. 새 저장소·계산기는 없다.
 
 구현 노드의 증거 단계(`ax-agent/pipeline/nodes.py` `_explain_rates`) → 이전 배치(`record_layout.json`)를 읽어 두고 → 그룹마다 수식 안 숫자의 사실을 모은다(한 계열의 수 하나, 점수 합) → 이전에 증명된 근거를 새 시트에서 다시 증명(깨지면 `rate_drift`) → 패턴 목록(`rate-evidence.v1.unapproved.json`)을 차례로(같은 탭 → 형제 탭 → 판매·거래 열 합, 새로 증명되는 게 없을 때까지) → 모델이 켜져 있고 `GUILDOPS_RATE_HYPOTHESIS=1`이면(기본 꺼짐) 남은 그룹에 `rate_hypothesis`(탭·머리글만)로 가리킴을 받아 같은 증명으로 채택 또는 버림 → `derived`와 `rate`를 배치에 쓰고 cut을 정책의 비율로 올린다(`policy.attach_cuts`, `carry_cuts`). 이슈는 기존 `policy_unresolved`(code `rate_unexplained`·`rate_drift`)와 `model_rejected`(code `rate_hypothesis`)다.
@@ -274,14 +276,14 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  U[총무·승인자 .xlsx] --> C["시트 넣기 패널: 1 MiB 조각 (052)<br/>POST /g/[guild]/intake/upload<br/>begin → chunk × n → finish"]
+  U[총무·승인자 .xlsx] --> C["시트 넣기 패널: 1 MiB 조각 (052)<br/>POST /g/[guild]/intake/upload<br/>1 MiB 이하 whole 한 번, 그 밖 begin → chunk × n → finish<br/>단계마다 문장 묶음 하나(세션·역할 확인 안에)"]
   C -->|409 intake_chunks_off| R["POST /g/[guild]/intake<br/>세션 먼저(없으면 401)"]
   C --> S["ingest_upload_begin · ingest_upload_chunk<br/>ingest_uploads · ingest_upload_chunks<br/>(조각마다 짧은 문장, 1시간 만료)"]
   S --> T["finish: ingest_upload_tail → zip 한도<br/>ingest_upload_finish: 수·크기·sha256"]
   T --> Q
   R -->|작업 서버 설정 + Postgres| Q["ingest_enqueue_upload (038, 044)<br/>ingest_files + ingest_jobs queued<br/>runner = 깨울 서버"]
   R -->|그 밖| O[예전 Node 읽기<br/>sheet_intakes · 자리 · 넣기]
-  Q --> W["POST /jobs/wake (토큰, 2.5초)"]
+  Q --> W["POST /jobs/wake (토큰, 답은 0.3초까지, 요청은 after로 2.5초)"]
   W --> H["ingest_requeue_stale(10, runner)<br/>ingest_files_expire()"]
   H --> D[요청 안에서 대기열 비우기<br/>780초까지 · 잠금 하나<br/>자기 runner·이름 없는 작업만]
   D --> J[(ingest_jobs · ingest_issues)]
@@ -290,6 +292,8 @@ flowchart LR
 ```
 
 시트 넣기 패널은 조각 경로(052)를 먼저 쓴다. 조각 하나가 요청 하나·문장 하나라 풀러를 몇 분씩 붙잡는 문장이 없고, 요청 본문은 Vercel 한도(약 4.5 MB) 안이다. finish가 DB 안에서 조각을 이어 붙여 `ingest_enqueue_upload`에 넘기므로 그 뒤(파일·작업 줄, 작업 서버 읽기)는 같다.
+
+왕복(2026-12-01): postgres.js는 `prepare: false`(트랜잭션 풀러)에서 인자 있는 문장마다 Parse+Describe, 기다림, Bind+Execute로 왕복 둘을 쓰고 뒤 문장이 따라가지 못한다. 그래서 업로드 단계는 인자 없는 문장 묶음 하나(`set local role` → 세션 사용자 → 행위자 식을 넣은 052·044 함수)로 왕복 한 번이고, 값은 `lib/data/sql-literal.js`의 글자 집합만 지난다. `asUser`의 설정 두 문장도 인자 없이 본문 첫 문장과 함께 나간다.
 
 작업 서버 둘(Modal `modal`, 로컬 `guildops-remote-run`의 `local`)이 같은 대기열을 본다(044, G4). 면은 `GUILDOPS_JOB_RUNNER`(없으면 Vercel `modal`·그 밖 `local`)를 작업 줄 `runner`에 적고, 작업 서버는 `ingest_claim_job(일꾼, runner)`·`ingest_requeue_stale(분, runner)`로 자기 이름과 이름 없는 작업만 가져가고 되돌린다(깨우기 비우기·일꾼 폴링 모두). 이름 없는 작업은 044 전의 줄이고 어느 서버든 가져간다. 한 인자 함수(다시 배포하지 않은 서버)는 이름 없는 작업만 본다. 적용 순서는 044 → 작업 서버 다시 배포 → 면이다.
 

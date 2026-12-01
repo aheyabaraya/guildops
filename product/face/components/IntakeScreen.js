@@ -10,7 +10,7 @@ import { PageHeader } from "./ui/PageHeader";
 import { StepIndicator } from "./ui/StepIndicator";
 import styles from "./IntakeScreen.module.css";
 import { JobLine } from "../features/intake/JobLine";
-import { progressLabel, uploadInChunks } from "../features/intake/chunked-upload";
+import { ONE_REQUEST_MAX, progressLabel, uploadInChunks } from "../features/intake/chunked-upload";
 import { rosterProposalLabel } from "../lib/labels.js";
 import { wakeNotice } from "../lib/jobs/wake-notice.js";
 
@@ -195,7 +195,7 @@ export function IntakeScreen({ guild, role, job }) {
     setBusy(true);
     setNotice("");
     try {
-      return await uploadInChunks({ file, guild, role: role || roleQuery(), onProgress: setProgress });
+      return await uploadInChunks({ file, guild, role: role || roleQuery(), onProgress: setProgress, oneRequestMax: ONE_REQUEST_MAX });
     } catch {
       return { status: 0, body: { ok: false, code: "intake_upload_network" } };
     } finally {

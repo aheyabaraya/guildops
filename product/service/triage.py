@@ -10,7 +10,7 @@ from pathlib import Path
 
 from product.service.calc_definition import CalcDefinitionError, _roles_and_placement
 from product.service.formula.workbook import build_calc_definition, compact_coords, load_prepared
-from product.service.sheet_fidelity import FidelityError, compute_workbook, expand_ref
+from product.service.sheet_fidelity import FidelityError, compute_workbook, ref_bounds
 from product.service.sheet_inventory import GAMES
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -383,17 +383,30 @@ def _family_consumed(family: dict, families: list[dict]) -> bool:
 
 
 def input_blocks_for_tab(tab: dict, merges: list[str] | None = None) -> tuple[list[str], bool]:
-    ranges = list(tab.get("input_ranges") or [])
-    cells: set[tuple[int, int]] = set()
-    for rng in ranges:
-        cells.update(expand_ref(rng))
+    """The input ranges, widened by merged ranges that touch them, as compact blocks. Worked on row spans, not
+    cells (a formatted blank range is millions of cells, speed 2026-12-01); compact_coords depends only on the set."""
+    runs: dict[int, list[tuple[int, int]]] = {}
+
+    def add(bounds) -> None:
+        c1, r1, c2, r2 = bounds
+        for row in range(r1, r2 + 1):
+            runs.setdefault(row, []).append((c1, c2))
+
+    def touches(bounds) -> bool:
+        c1, r1, c2, r2 = bounds
+        return any(a <= c2 and c1 <= b for row in range(r1, r2 + 1) for a, b in runs.get(row) or ())
+
+    for rng in tab.get("input_ranges") or []:
+        bounds = ref_bounds(rng)
+        if bounds:
+            add(bounds)
     for merge in merges or []:
-        rect = expand_ref(merge)
-        if rect and any(coord in cells for coord in rect):
-            cells.update(rect)
-    if not cells:
+        bounds = ref_bounds(merge)
+        if bounds and touches(bounds):
+            add(bounds)
+    if not runs:
         return [], False
-    blocks = compact_coords(sorted(cells))
+    blocks = compact_coords([], runs)
     if len(blocks) > MAX_TABLE_BLOCKS:
         return ["*"], True
     return blocks, False

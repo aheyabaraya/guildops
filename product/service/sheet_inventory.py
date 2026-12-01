@@ -41,6 +41,76 @@ TAB_COUNT_KEYS = (
 
 _AX: dict = {}
 
+# A formatted but empty cell: only attributes (a style), no type, no value, no formula. A real book (2026-12-01) had a
+# 2000 x 1216 formatted range, 2.4M of these in 57 MB of XML; parsing them into elements took most of the analysis
+# time and gigabytes of memory. They are cut out of the XML before parsing (one regex pass). The inventory counts
+# nothing for them; the fidelity reader keeps only their coordinates as row runs (sheet_fidelity._read_sheet).
+# Cells written another way (`<c ...></c>`, attributes in another order) are still parsed and treated the same.
+BARE_CELL_RE = re.compile(rb'<c r="([A-Z]{1,3})([1-9][0-9]{0,6})"(?:\s+(?!t=)[A-Za-z_][\w.:-]*="[^"]*")*\s*/>')
+
+
+def strip_bare_cells(data: bytes) -> bytes:
+    return BARE_CELL_RE.sub(b"", data)
+
+
+def col_number(letters: bytes | str) -> int:
+    n = 0
+    for ch in letters.encode("ascii") if isinstance(letters, str) else letters:
+        n = n * 26 + ch - 64
+    return n
+
+
+def add_run(runs: dict[int, list[list[int]]], col: int, row: int) -> None:
+    """One cell into row -> [[first col, last col], ...] (document order; normalize_runs sorts and merges)."""
+    rows = runs.get(row)
+    if rows is None:
+        runs[row] = [[col, col]]
+        return
+    last = rows[-1]
+    if last[1] == col - 1:
+        last[1] = col
+    else:
+        rows.append([col, col])
+
+
+def normalize_runs(runs: dict[int, list[list[int]]]) -> dict[int, list[tuple[int, int]]]:
+    """Sorted, merged, disjoint (first col, last col) runs per row; a repeated cell counts once."""
+    out: dict[int, list[tuple[int, int]]] = {}
+    for row in sorted(runs):
+        merged: list[list[int]] = []
+        for a, b in sorted(runs[row]):
+            if merged and a <= merged[-1][1] + 1:
+                merged[-1][1] = max(merged[-1][1], b)
+            else:
+                merged.append([a, b])
+        out[row] = [(a, b) for a, b in merged]
+    return out
+
+
+def split_bare_cells(data: bytes) -> tuple[bytes, dict[int, list[list[int]]]]:
+    """(XML without bare cells, their coordinates as un-normalized row runs)."""
+    runs: dict[int, list[list[int]]] = {}
+    cols: dict[bytes, int] = {}
+    rows: dict[bytes, int] = {}
+    found = False
+    last_row_b = None
+    current: list[int] = [0, 0]
+    for col_b, row_b in BARE_CELL_RE.findall(data):
+        found = True
+        col = cols.get(col_b)
+        if col is None:
+            col = cols[col_b] = col_number(col_b)
+        if row_b == last_row_b and current[1] == col - 1:  # the usual case: the next cell of the same row
+            current[1] = col
+            continue
+        row = rows.get(row_b)
+        if row is None:
+            row = rows[row_b] = int(row_b)
+        add_run(runs, col, row)
+        current = runs[row][-1]
+        last_row_b = row_b
+    return (strip_bare_cells(data) if found else data), runs
+
 
 class InventoryError(Exception):
     """Sized or format failure for one workbook index."""
@@ -319,7 +389,7 @@ def _inventory_sheet(book: zipfile.ZipFile, names: set[str], part: str) -> dict:
     }
     if not part or part not in names:
         return empty
-    root = _parse_xml(book.read(part))
+    root = _parse_xml(strip_bare_cells(book.read(part)))
     sheet_data = None
     for node in _iter_named(root, "sheetData"):
         sheet_data = node
