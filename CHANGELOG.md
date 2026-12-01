@@ -1,5 +1,12 @@
 # GuildOps changelog
 
+## 2026-12-01 — 구성원 자기 줄과 시트 분석 모델 호출 기록 (브랜치 claude/member-row-usage-log-d9ca44, SQL 056·057)
+
+- 호스팅 프리뷰 걷기(2026-12-01)의 두 데이터 경로 공백을 닫았다. 원격 적용은 감독 세션이 병합 뒤 한다.
+- 056(D96 보완): 바인딩 저장이 계산 칸(숫자)만 두어서 표의 이름·머리글·합계·잠정 메모가 DB에 없었다. 캐릭터가 있는 구성원도 원본 보기에서 자기 줄을 받지 못했다(051이 이름 열을 못 찾음). 그래프 implement가 확정 결과가 보여 주는 줄의 글자 칸을 `sheet_labels.json`(런·길드 폴더)에 쓰고, 작업 서버가 계산 행과 함께 `binding_labels`에 넣는다(같은 정의는 지우고 다시, 옛 업로드 이름이 남지 않음). `binding_screen_read`는 이름을 앞뒤 공백만 떼고 정확히 비교하고, 표 안에 이름 열이 없으면(분배 결과 열) 같은 줄의 다른 열에서 찾는다. 총무·승인자 규칙은 그대로이고 표에 이름이 보인다. 로컬 `binding_view.py`·`binding_load.py`도 같은 규칙(`test_binding_parity`).
+- 057(D64): 시트 분석의 모델 호출이 `summary.cost`에만 있었다. 작업 서버가 실행마다 호출을 모아(`pipeline/call_log.py`, 러너의 `UsageMeter.add`) 작업 행 뒤에 호출마다 `model_usage_logs` 한 줄을 쓴다(`ingest_job_record_model_calls`, feature `mapping`, 노드·`job_id`·`call_index`). 실패한 `claude -p` 호출도 코드로 남는다. 쓰기 실패는 작업 결과를 바꾸지 않는다.
+- 시험: `ax-agent/jobserver/test_binding_store.py`(expectedFailure였던 구성원 자기 줄 시험을 살림, power_shapes 주간 표의 `synthetic-week-echo`, 공백·비슷한 이름, 같은 정의 다시 저장), `ax-agent/jobserver/test_model_usage_log.py`, `product/service/test_binding_parity.py`. R229–R230. 계약·`VERSION`은 그대로다.
+
 ## 2026-12-01 — 배포 면 총무 AI 500, 두 번째 (감독 세션, 프리뷰 시험)
 
 - #93(추적 목록에 JSON 추가) 뒤에도 프리뷰에서 같은 `Cannot find module './boundary.json'`. 실행 중 `require`로 읽는 JSON은 추적 목록에 넣어도 함수에서 그 경로에 없었다. `boundary.js`·`redact.js`를 정적 JSON import(`with { type: "json" }`)로 바꿔 번들러가 코드에 넣게 했고(빌드 청크에서 확인), 추적 목록 줄은 뺐다. 시험은 출하 코드에 실행 중 JSON require가 다시 생기면 실패한다.

@@ -44,6 +44,7 @@ try:
 except ModuleNotFoundError:
     raise unittest.SkipTest("needs .venv with requirements-agent.txt; run product/bin/ax-pipeline test")
 
+import power_shapes  # noqa: E402
 import zeus_power  # noqa: E402
 
 from jobserver import joblog  # noqa: E402
@@ -183,22 +184,162 @@ class BindingStoreTest(unittest.TestCase):
         self.assertEqual(summary["roster"]["source"], "power_column")  # no roster slot in this book: the power column's names
         self.assertEqual(q("select status from guildops_v07.ingest_jobs where id = :'j'::uuid", j=job)[0]["status"], "confirmed")
 
-    @unittest.expectedFailure
     def test_a_member_who_owns_a_character_gets_their_own_rows(self):
-        """Known gap (2026-12-01 walkthrough #2): the binding store keeps no text cells (calc_inputs/calc_results hold
-        numbers only), so 051 finds no name column in any table and keeps every table from every member
-        (member_scope.hidden_screens lists them all). The face now says so instead of "열린 시트가 아직 없어요". Remove
-        expectedFailure when the store keeps the name column of bound tables."""
-        self.run_job()
+        """Hosted walkthrough 2026-12-01: the store kept no text cells (calc_inputs/calc_results hold the formulas'
+        numbers), so 051 found no name column and kept every table from every member. 056 stores the text of the shown
+        rows (binding_labels): the member gets their own rows, also of a result column whose names sit beside it."""
+        job, _result = self.run_job()
+        summary = q("select summary from guildops_v07.ingest_jobs where id = :'j'::uuid", j=job)[0]["summary"]["binding_store"]
+        self.assertGreater(summary["labels"], 0)
+        self.assertEqual(summary["skipped_label"], 0)
         RUN.execute("update guildops_v07.characters set owner_user_id = :'u'::uuid where guild_id = :'g'::uuid and name = :'n';",
                     u=self.users["member"], g=self.guild, n=ALPHA)
         member = self.screens(self.users["member"])
         self.assertTrue(member["blocks"], member.get("member_scope"))
-        self.assertTrue(all(b["part"] in (None, "result") for b in member["blocks"]))  # members see results only
+        self.assertTrue(all(b["decision"] == "keep" or b["part"] == "result" for b in member["blocks"]))  # results only
         shown = json.dumps(member["blocks"], ensure_ascii=False)
         self.assertIn(ALPHA, shown)
         for other in (BRAVO, CHARLIE, ECHO):
             self.assertNotIn(other, shown)
+        # the distribution result columns (분배 B2:B5, C2:C5) hold numbers only: one row each, alpha's (row 2)
+        results = {b["cells"]: b["rows"] for b in member["blocks"] if b["part"] == "result"}
+        self.assertEqual(set(results), {"B2:B5", "C2:C5"})
+        staff = {b["id"]: b for b in self.screens(self.op)["blocks"]}
+        for block in member["blocks"]:
+            if block["part"] == "result":
+                self.assertEqual(block["rows"], [staff[block["id"]]["rows"][0]])  # alpha is the first member row
+        # staff tables now carry the names (056 labels); staff still see every row
+        self.assertIn(CHARLIE, json.dumps(list(staff.values()), ensure_ascii=False))
+
+    def test_a_member_without_a_character_still_gets_only_the_note(self):
+        self.run_job()
+        member = self.screens(self.users["member"])
+        self.assertEqual(member["blocks"], [])
+        self.assertEqual(member["member_scope"]["character"], False)
+
+    # -- 056: a Zeus-shaped week sheet (power_shapes.zeus_weekly), stored as the worker stores it -----------------------
+
+    def store_week(self, members, definition_hash: str = "") -> tuple[str, dict]:
+        """The weekly distribution tab of power_shapes, bound as a settlement table (A10:J18, keep) with its share column
+        (G11:G18, combine result) and a participation input (I11:I18, combine input), stored through
+        ingest_job_store_binding with the labels sheet_labels.collect reads from the book."""
+        from pipeline import sheet_labels
+        from product.service import binding_load
+        from product.service.formula.workbook import load_prepared
+        from product.service.test_sheet_inventory import write_xlsx
+
+        path = self.dir / "week.xlsx"
+        write_xlsx(path, power_shapes.zeus_weekly(members))
+        _raw, prepared = load_prepared(path)
+        tab = next(t for t in prepared if t["name"] == power_shapes.WEEKLY_TAB)
+        definition_hash = definition_hash or hashlib.sha256(json.dumps(members, ensure_ascii=False).encode()).hexdigest()
+        items = [
+            {"id": "keep-week", "type": "input_range", "decision": "keep", "tab": tab["name"], "cells": "A10:J18", "slot": "bank.settlements"},
+            {"id": "fam-share", "type": "family", "decision": "combine", "tab": tab["name"], "cells": "G11:G18", "feature": "distribution", "part": "result"},
+            {"id": "in-part", "type": "input_range", "decision": "combine", "tab": tab["name"], "cells": "I11:I18", "feature": "distribution", "part": "input"},
+        ]
+        binding = {"definition_hash": definition_hash, "items": items}
+        results, inputs = [], []
+        for cell in tab["cells"].values():
+            if cell.get("cache_kind") != "number":
+                continue
+            row = [tab["name"], int(cell["row"]), int(cell["col"]), "number", float(cell["cache"]), None]
+            (results if cell.get("has_formula") else inputs).append(row + ["match"] if cell.get("has_formula") else row)
+        stored = {(t, r, c) for t, r, c, *_ in results + inputs}
+        payload = {
+            "binding_hash": definition_hash, "definition_hash": definition_hash, "item_count": len(items), "unplaced": 0,
+            "results": results, "inputs": inputs,
+            "items": [{**i, "r1": r1, "c1": c1, "r2": r2, "c2": c2, "screen": "bank/split", "slot": i.get("slot"),
+                       "feature": i.get("feature"), "part": i.get("part")}
+                      for i in items for r1, c1, r2, c2 in [binding_load.bv.parse_range(i["cells"])]],
+            "labels": binding_load.label_rows(sheet_labels.collect(binding, prepared), definition_hash, stored),
+            "roster": None,
+        }
+        job = self.queue()
+        RUN.execute("update guildops_v07.ingest_jobs set status = 'confirmed', confirmed_hash = :'h' where id = :'j'::uuid;",
+                    h=definition_hash, j=job)
+        return job, self.store.store_binding(job, payload)
+
+    def own(self, user: str, name: str) -> None:
+        RUN.execute("update guildops_v07.characters set owner_user_id = :'u'::uuid where guild_id = :'g'::uuid and name = :'n';",
+                    u=user, g=self.guild, n=name)
+
+    def test_a_week_sheet_member_gets_exactly_their_row_and_never_another(self):
+        members = power_shapes.ZEUS_MEMBERS
+        names = [m[0] for m in members]
+        echo, alpha = "synthetic-week-echo", "synthetic-week-alpha"
+        for name in names:
+            RUN.execute("insert into guildops_v07.characters (game_id, guild_id, name) values (:'game'::uuid, :'g'::uuid, :'n');",
+                        game=ZEUS_GAME, g=self.guild, n=name)
+        other = str(uuid.uuid4())
+        RUN.execute("insert into guildops_v07.users (id, display_name) values (:'u'::uuid, 'synthetic-member-2');"
+                    " insert into guildops_v07.memberships (user_id, guild_id, role) values (:'u'::uuid, :'g'::uuid, 'member');",
+                    u=other, g=self.guild)
+        self.users["member2"] = other
+        _job, out = self.store_week(members)
+        self.assertGreater(out["labels"], 0)
+        self.own(self.users["member"], echo)
+        self.own(other, alpha)
+        staff = {b["id"]: b for b in self.screens(self.op)["blocks"]}
+        week_rows = staff["keep-week"]["rows"]
+        echo_row = next(r for r in week_rows if r[0] == echo)  # 056: the staff table shows the names
+        mine = {b["id"]: b for b in self.screens(self.users["member"])["blocks"]}
+        self.assertEqual(set(mine), {"keep-week", "fam-share"})  # the participation input stays staff only
+        self.assertEqual(mine["keep-week"]["rows"], [echo_row])
+        self.assertEqual(mine["keep-week"]["header"], staff["keep-week"]["header"])
+        share_row = names.index(echo)
+        self.assertEqual(mine["fam-share"]["rows"], [staff["fam-share"]["rows"][share_row]])  # beside its name (056)
+        shown = json.dumps(list(mine.values()), ensure_ascii=False)
+        for name in names:
+            if name != echo:
+                self.assertNotIn(name, shown)
+        theirs = {b["id"]: b for b in self.screens(other)["blocks"]}
+        self.assertEqual([r[0] for r in theirs["keep-week"]["rows"]], [alpha])
+        self.assertNotIn(echo, json.dumps(list(theirs.values()), ensure_ascii=False))
+
+    def test_names_match_after_trimming_and_never_by_similarity(self):
+        members = tuple((f"  {n}  " if n == "synthetic-week-echo" else n, p, c) for n, p, c in power_shapes.ZEUS_MEMBERS)
+        for name in ("synthetic-week-alpha", "synthetic-week-echo", "synthetic-week-ech"):
+            RUN.execute("insert into guildops_v07.characters (game_id, guild_id, name) values (:'game'::uuid, :'g'::uuid, :'n');",
+                        game=ZEUS_GAME, g=self.guild, n=name)
+        self.store_week(members)
+        self.own(self.users["member"], "synthetic-week-echo")
+        mine = {b["id"]: b for b in self.screens(self.users["member"])["blocks"]}
+        self.assertEqual([r[0].strip() for r in mine["keep-week"]["rows"]], ["synthetic-week-echo"])  # the padded cell
+        RUN.execute("update guildops_v07.characters set owner_user_id = null where guild_id = :'g'::uuid;", g=self.guild)
+        self.own(self.users["member"], "synthetic-week-ech")  # a prefix of a sheet name is not that name
+        near = self.screens(self.users["member"])
+        self.assertEqual(near["blocks"], [])
+        self.assertIn("bank/split", near["member_scope"]["hidden_screens"])
+
+    def test_a_second_upload_replaces_the_names_of_the_same_rows(self):
+        """Another upload of the same structure with other members on the same rows: the old names never stay (else a
+        member could see the numbers of whoever now sits on their old row)."""
+        names = [m[0] for m in power_shapes.ZEUS_MEMBERS]
+        for name in names + ["synthetic-week-golf"]:
+            RUN.execute("insert into guildops_v07.characters (game_id, guild_id, name) values (:'game'::uuid, :'g'::uuid, :'n');",
+                        game=ZEUS_GAME, g=self.guild, n=name)
+        first, _ = self.store_week(power_shapes.ZEUS_MEMBERS)
+        swapped = tuple(("synthetic-week-golf" if n == "synthetic-week-echo" else n, p, c) for n, p, c in power_shapes.ZEUS_MEMBERS)
+        RUN.execute("update guildops_v07.ingest_jobs set status = 'failed' where id = :'j'::uuid;", j=first)
+        # the same definition on purpose (same formulas, other names): the store replaces the rows of that definition
+        original = hashlib.sha256(json.dumps(power_shapes.ZEUS_MEMBERS, ensure_ascii=False).encode()).hexdigest()
+        _job, out = self.store_week(swapped, definition_hash=original)
+        self.assertGreater(out["labels"], 0)
+        self.assertEqual(q("select count(*) n from guildops_v07.calc_definitions where guild_id = :'g'::uuid and definition_hash = :'h'",
+                           g=self.guild, h=original)[0]["n"], 1)
+        self.own(self.users["member"], "synthetic-week-echo")
+        mine = self.screens(self.users["member"])
+        self.assertEqual(mine["blocks"], [])  # echo is no longer in the sheet: nothing, not golf's row
+        self.assertNotIn("synthetic-week-golf", json.dumps(mine, ensure_ascii=False))
+
+    def test_a_malformed_label_is_skipped_and_counted(self):
+        job, result = self.run_job()
+        payload = binding_payload(self.settings, {"id": job, "guild": self.slug}, result)
+        good = len(payload["labels"])
+        payload["labels"] = payload["labels"] + [["T", 0, 1, "x"], ["T", 1, 1, ""], ["T", 1, 1, "x" * 201], "bad"]
+        out = self.store.store_binding(job, payload)
+        self.assertEqual((out["labels"], out["skipped_label"]), (good, 4))
 
     def test_the_same_binding_stored_twice_replaces_its_rows(self):
         job, result = self.run_job()

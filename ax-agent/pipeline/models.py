@@ -14,11 +14,13 @@ send, the prompt payload passes the allowlist guard (pipeline/prompt_guard.py).
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import tempfile
 import time
 from pathlib import Path
 
+from pipeline import call_log
 from pipeline.prompt_guard import guard_prompt
 
 from product.service.triage_model import (
@@ -109,6 +111,7 @@ class UsageMeter:
         self.cost_usd = 0.0
 
     def add(self, row: dict) -> None:
+        call_log.add(row)  # D64 (057): the worker writes each call of a job's run to model_usage_logs
         self.calls += 1
         if not row.get("ok"):
             self.errors += 1
@@ -324,8 +327,11 @@ def guarded_local_runner(meter: UsageMeter, sink=None, *, schema: dict | None = 
         started = time.monotonic()
         try:
             out = base(prompt)
-        except ModelTriageError:
-            meter.add({"ok": False})
+        except ModelTriageError as exc:
+            # a failed `claude -p` is still a call: counted, and logged with its short code (never stderr text)
+            detail = exc.detail if re.fullmatch(r"[a-z0-9_]{1,40}", exc.detail or "") else ""
+            meter.add({"ok": False, "backend": "claude_cli", "model": model, "latency_ms": _ms(started),
+                       "error_kind": detail or exc.code})
             raise
         try:
             meta = json.loads(out)

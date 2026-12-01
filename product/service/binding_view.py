@@ -3,7 +3,9 @@
 Reads what stream A wrote for a guild, never a workbook:
 - var/ax-pipeline/<guild>/packets/<guild>/CURRENT -> confirmed-<hash>.json (kind service_binding:
   items with decision keep|combine|discard, slot/feature/part, cell geometry as A1 text);
-- var/ax-pipeline/<guild>/calc.sqlite (calc_results, calc_inputs, calc_formulas).
+- var/ax-pipeline/<guild>/calc.sqlite (calc_results, calc_inputs, calc_formulas);
+- var/ax-pipeline/<guild>/sheet_labels.json (056: the text of the rows the binding shows, names and labels; a stored
+  result or input wins over it, as in SQL binding_cell_value).
 
 Output is one JSON object: {binding, blocks, source_only_tabs, unplaced, screens}.
 Each block is one table on one screen (screen keys come from product/face/lib/binding/screen-map.json).
@@ -15,10 +17,12 @@ Rules (D81, D82, D91):
 - tabs whose cells are not all in match/spill_of/display_only are source-only: no table, listed by name.
 - a member gets only their own rows (D96, SQL 051, the same rules as binding_screen_read): provisional tables
   (잠정, 가계산, 임시 계산 in the tab name, the table or the three rows above it) and tables with no name column are
-  kept from them; the name column is the column with the most rows equal to a known name of the guild; the member
-  gets the header, the rows whose name column equals their character's name, and the guild-total rows. A member
-  with no character gets no table. Kept tables are counted by screen in member_scope.hidden_screens.
-- nothing is matched by similar names; unplaced slots and features are counted, not drawn.
+  kept from them; the name column is the column with the most rows equal to a known name of the guild, among the
+  table's own columns first and else (056) among the other columns of the same rows of the tab; the member gets the
+  header, the rows whose name column equals their character's name, and the guild-total rows. A member with no
+  character gets no table. Kept tables are counted by screen in member_scope.hidden_screens.
+- names compare exactly after trimming (056); nothing is matched by similar names; unplaced slots and features are
+  counted, not drawn.
 Standard library only. Synthetic data in tests; real data stays under var/.
 """
 
@@ -120,10 +124,25 @@ def _value(row: sqlite3.Row | tuple) -> str | float | int:
     return ""
 
 
-def _cells_by_tab(calc: sqlite3.Connection) -> tuple[dict, dict, set]:
-    """tab -> {(row, col): (kind, num, txt)} from results, then inputs; tab -> status set; and the
-    (tab, col) pairs that hold checkboxes. A7's store drops FALSE checkbox cells, so a missing cell in
-    a checkbox column reads as FALSE, not as blank."""
+def load_labels(guild_dir: Path, definition_hash: str = "") -> dict | None:
+    """The newest confirmed run's sheet_labels.json in a guild folder (ax-agent/pipeline/sheet_labels.py); None when
+    there is none or it belongs to another definition."""
+    path = Path(guild_dir) / "sheet_labels.json"
+    if not path.is_file():
+        return None
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    if definition_hash and str(doc.get("definition_hash") or "") != definition_hash:
+        return None
+    return doc
+
+
+def _cells_by_tab(calc: sqlite3.Connection, labels: list | None = None) -> tuple[dict, dict, set]:
+    """tab -> {(row, col): (kind, num, txt)} from inputs, then results over them, then (056) the labels where neither
+    has the cell; tab -> status set; and the (tab, col) pairs that hold checkboxes. A7's store drops FALSE checkbox
+    cells, so a missing cell in a checkbox column reads as FALSE, not as blank."""
     values: dict[str, dict] = {}
     statuses: dict[str, set] = {}
     checkbox_cols: set = set()
@@ -136,6 +155,9 @@ def _cells_by_tab(calc: sqlite3.Connection) -> tuple[dict, dict, set]:
                 checkbox_cols.add((tab, col))
             if rest and rest[0]:
                 statuses.setdefault(tab, set()).add(rest[0])
+    for row in labels or []:
+        if isinstance(row, list) and len(row) == 4 and isinstance(row[3], str) and row[3].strip():
+            values.setdefault(str(row[0]), {}).setdefault((int(row[1]), int(row[2])), ("text", None, row[3][:200]))
     return values, statuses, checkbox_cols
 
 
@@ -186,20 +208,29 @@ def _member_rows(
         return None
     if any(PROVISIONAL_RE.search(txt) for _r, _c, txt in _texts(tab_values, max(1, r1 - 3), c1, r2, c2)):
         return None
-    if header_row is not None and any(isinstance(cell, str) and cell in known for cell in header):
+    if header_row is not None and any(isinstance(cell, str) and cell.strip() in known for cell in header):
         header, header_row = [], None
-    cells = [(r, c, txt) for r, c, txt in _texts(tab_values, r1, c1, r2, last_c) if r != header_row]
-    counts: dict[int, set] = {}
-    for r, c, txt in cells:
-        if txt in known:
-            counts.setdefault(c, set()).add(r)
-    if not counts:
+
+    def name_column(cells: list[tuple[int, int, str]]) -> int | None:
+        counts: dict[int, set] = {}
+        for r, c, txt in cells:
+            if txt.strip() in known:
+                counts.setdefault(c, set()).add(r)
+        return sorted(counts, key=lambda col: (-len(counts[col]), col))[0] if counts else None
+
+    name_col = name_column([(r, c, t) for r, c, t in _texts(tab_values, r1, c1, r2, last_c) if r != header_row])
+    if name_col is None:  # 056: a result column's names sit beside it, in the same rows of the tab
+        name_col = name_column([(r, c, t) for r, c, t in _texts(tab_values, r1, 1, r2, 16384) if r != header_row])
+    if name_col is None:
         return None
-    name_col = sorted(counts, key=lambda col: (-len(counts[col]), col))[0]
-    own = {r for r, c, txt in cells if c == name_col and txt == name}
+    cells = [
+        (r, c, txt) for r, c, txt in _texts(tab_values, r1, min(c1, name_col), r2, max(last_c, name_col))
+        if r != header_row and (c1 <= c <= last_c or c == name_col)
+    ]
+    own = {r for r, c, txt in cells if c == name_col and txt.strip() == name}
     if not own:
         return None
-    named_rows = {r for r, _c, txt in cells if txt in known}
+    named_rows = {r for r, _c, txt in cells if txt.strip() in known}
     totals = {r for r, _c, txt in cells if TOTAL_RE.match(txt.strip(" ")) and r not in named_rows}
     picked = sorted(own | totals)
     rows = [_line(tab, tab_values, checkbox_cols, r, c1, last_c) for r in picked[:MAX_ROWS]]
@@ -220,8 +251,8 @@ def build(
         raise ValueError("bad_role")
     smap = screen_map or load_screen_map()
     staff = role in ("operator", "approver")
-    name = str(character_name or "")
-    known = {str(n) for n in (known_names or [])} | ({name} if name else set())
+    name = str(character_name or "").strip()
+    known = {str(n).strip() for n in (known_names or [])} | ({name} if name else set())
     known.discard("")
     hidden: list[str] = []
     scope = None if staff else {"character": bool(name), "hidden_screens": hidden}
@@ -230,9 +261,10 @@ def build(
     calc_path = guild_dir / "calc.sqlite"
     if confirmed is None or not calc_path.exists():
         return {"binding": None, "blocks": [], "source_only_tabs": [], "unplaced": 0, "screens": [], "member_scope": scope}
+    labels = load_labels(guild_dir, str(confirmed.get("definition_hash") or ""))
     calc = sqlite3.connect(f"file:{calc_path}?mode=ro", uri=True)
     try:
-        values, statuses, checkbox_cols = _cells_by_tab(calc)
+        values, statuses, checkbox_cols = _cells_by_tab(calc, (labels or {}).get("cells"))
     finally:
         calc.close()
     source_only = sorted(tab for tab, codes in statuses.items() if not codes <= DISPLAY_STATUSES)

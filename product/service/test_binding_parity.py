@@ -38,6 +38,9 @@ def _make_folder(root: Path) -> None:
         {"id": "combine-result", "type": "input_range", "decision": "combine", "tab": "T", "cells": "B2:B3", "slot": None, "feature": "attendance", "part": "result"},
         {"id": "pb", "type": "input_range", "decision": "keep", "tab": "P", "cells": "A1:B3", "slot": "bank.personal", "feature": None, "part": None},
         {"id": "provisional", "type": "input_range", "decision": "keep", "tab": "S", "cells": "A2:B3", "slot": "bank.settlements", "feature": None, "part": None},
+        # 056: names only in the run's sheet_labels.json; a share column whose names sit beside it, and a 잠정 note
+        {"id": "label-share", "type": "family", "decision": "combine", "tab": "L", "cells": "B1:B4", "slot": None, "feature": "distribution", "part": "result"},
+        {"id": "label-provisional", "type": "input_range", "decision": "keep", "tab": "Q", "cells": "A2:B3", "slot": "bank.settlements", "feature": None, "part": None},
         {"id": "discard", "type": "input_range", "decision": "discard", "tab": "T", "cells": "A1:A1", "slot": "guild.roster", "feature": None, "part": None},
         {"id": "unplaced", "type": "input_range", "decision": "keep", "tab": "T", "cells": "A1:A1", "slot": "not.a.slot", "feature": None, "part": None},
     ]
@@ -64,11 +67,22 @@ def _make_folder(root: Path) -> None:
             ("S", 1, 1, "text", None, "잠정 계산", "match"),
             ("S", 2, 1, "text", None, MEMBER_NAME, "match"), ("S", 2, 2, "number", 1, None, "match"),
             ("S", 3, 1, "text", None, "synthetic-zeus-bravo", "match"), ("S", 3, 2, "number", 2, None, "match"),
+            ("L", 2, 2, "number", 7, None, "match"), ("L", 3, 2, "number", 8, None, "match"), ("L", 4, 2, "number", 15, None, "match"),
+            ("Q", 2, 2, "number", 1, None, "match"), ("Q", 3, 2, "number", 2, None, "match"),
         ],
     )
     db.executemany("insert into calc_inputs values (?,?,?,?,?,?)", [("T", 2, 3, "bool", 1, None)])
     db.commit()
     db.close()
+    labels = [
+        ["L", 1, 1, "닉네임"], ["L", 1, 2, "몫"], ["L", 2, 1, f"  {MEMBER_NAME} "], ["L", 3, 1, "synthetic-zeus-bravo"],
+        ["L", 4, 1, "합계"],
+        ["Q", 1, 1, "잠정 분배"], ["Q", 2, 1, MEMBER_NAME], ["Q", 3, 1, "synthetic-zeus-bravo"],
+        ["T", 2, 1, "a label under a stored result loses"],
+    ]
+    (root / FOLDER / "sheet_labels.json").write_text(
+        json.dumps({"kind": "sheet_labels", "definition_hash": "d" * 64, "cells": labels}, ensure_ascii=False), encoding="utf-8"
+    )
 
 
 def _shape(blocks: list[dict]) -> list:
@@ -109,8 +123,17 @@ class BindingParityTest(unittest.TestCase):
         self._tmp.cleanup()
 
     def test_loader_counts_match_the_folder(self):
-        self.assertEqual(self.counts["items"], 5)
+        self.assertEqual(self.counts["items"], 7)
         self.assertEqual(self.counts["unplaced"], 1)
+        self.assertEqual(self.counts["labels"], 8)  # the label under T!A2's stored result is left out
+
+    def test_a_member_finds_their_row_by_a_label_name_beside_a_result_column(self):
+        """056: the name is only a label (no calc cell), padded with spaces, in the column beside the share column."""
+        for blocks in (bv.build(FOLDER, "member", MEMBER_NAME, pipeline_dir=self.root, known_names=KNOWN)["blocks"],
+                       _sql_read(MEMBER, None)["blocks"]):
+            by_id = {b["id"]: b for b in blocks}
+            self.assertEqual((by_id["label-share"]["header"], by_id["label-share"]["rows"]), (["몫"], [[7], [15]]))  # own + 합계
+            self.assertNotIn("label-provisional", by_id)  # the 잠정 note is a label too
 
     def test_member_blocks_are_the_same_on_both_paths(self):
         local = bv.build(FOLDER, "member", MEMBER_NAME, pipeline_dir=self.root, known_names=KNOWN)

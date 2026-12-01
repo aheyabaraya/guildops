@@ -298,6 +298,22 @@ class PostgresJobStore:
             raise
         return rows[0] if rows else {}
 
+    def record_model_calls(self, job_id: str, calls: list[dict]) -> dict:
+        """`ingest_job_record_model_calls` (057): one model_usage_logs row per model call of the job's run (D64), the
+        job's guild. Rows hold counts and codes only. Raises DbError(code) on refusal."""
+        try:
+            rows = self.db.rows_with_json(
+                "select coalesce(json_agg(guildops_v07.ingest_job_record_model_calls(:'job'::uuid, :json)), '[]')",
+                calls, job=job_id,
+                idempotent=True,  # (job_id, call_index) is unique: a second write logs nothing twice
+            )
+        except DbError as exc:
+            for code in ("unknown_job", "job_not_finished", "bad_calls"):
+                if code in exc.message:
+                    raise DbError(code) from exc
+            raise
+        return rows[0] if rows else {}
+
     def binding_failed(self, job_id: str, code: str) -> None:
         """`ingest_job_binding_failed` (048): the job row's summary says the store failed (the job stays confirmed)."""
         code = re.sub(r"[^a-z_]", "_", str(code or "").lower())[:40].strip("_") or "store_failed"

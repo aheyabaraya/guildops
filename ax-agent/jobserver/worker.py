@@ -12,8 +12,10 @@ from pathlib import Path
 from jobserver import joblog
 from jobserver.pgstore import cause_of
 from pipeline import DEFAULT_MODEL_CACHE, DEFAULT_REVIEW_STORE, DEFAULT_WORK_DIR, ROOT, run_pipeline
+from pipeline import call_log
 from pipeline import power_column as power_mod
 from pipeline import roster_names as roster_mod
+from pipeline import sheet_labels as labels_mod
 from pipeline.issues import make_issue, summary as issue_summary
 
 RETRY_MODES = frozenset({"api", "local"})
@@ -156,6 +158,7 @@ def process_next(store, settings: Settings) -> dict | None:
     joblog.log("job_claimed", job=str(job_id), runner=settings.runner, game=job.get("game"), model=settings.model,
                fresh=bool(job.get("fresh_classify")), rerun_of=str(job.get("rerun_of") or "") or None)
     incoming: Path | None = None
+    calls: list[dict] = []  # D64 (057): this run's model calls, written to model_usage_logs after the job row
     try:
         if str(job["workbook_ref"]).startswith("ingest_files:") and hasattr(store, "read_file"):
             data = store.read_file(job_id)  # the upload lives in the DB (030); the folder is a scratch copy for this run
@@ -178,22 +181,23 @@ def process_next(store, settings: Settings) -> dict | None:
             on_step, first, start = step_logger(store, str(job_id))
             if first:
                 start(first)
-            result = run_pipeline(
-                {
-                    "guild": job["guild"],
-                    "game": job["game"],
-                    "workbook_ref": str(path),
-                    "actor": job["actor"],
-                    "model": settings.model,
-                    "fresh_classify": bool(job.get("fresh_classify")),
-                    "job_id": job_id,
-                    "rerun_of": job.get("rerun_of") or "",
-                    "work_dir": str(settings.work_dir),
-                    "model_cache_dir": str(settings.model_cache_dir),
-                    "review_store": str(settings.review_store),
-                },
-                on_step=on_step,
-            )
+            with call_log.collect() as calls:
+                result = run_pipeline(
+                    {
+                        "guild": job["guild"],
+                        "game": job["game"],
+                        "workbook_ref": str(path),
+                        "actor": job["actor"],
+                        "model": settings.model,
+                        "fresh_classify": bool(job.get("fresh_classify")),
+                        "job_id": job_id,
+                        "rerun_of": job.get("rerun_of") or "",
+                        "work_dir": str(settings.work_dir),
+                        "model_cache_dir": str(settings.model_cache_dir),
+                        "review_store": str(settings.review_store),
+                    },
+                    on_step=on_step,
+                )
         except Exception as exc:  # an unexpected crash is a visible failed job, never a silent pass
             code, cause = cause_of(exc)  # db_connect / db_lost / db_sql:<code> for the database, else the class name
             joblog.log("worker_error", job=str(job_id), runner=settings.runner, where="job", code=code[:60], cause=cause or None)
@@ -206,6 +210,7 @@ def process_next(store, settings: Settings) -> dict | None:
     store.finish(job_id, result)
     store_power(store, settings, job, result)
     store_binding(store, settings, job, result)
+    record_model_calls(store, settings, job, calls)
     summary = result.get("issue_summary") or {}
     joblog.log("job_finished", job=str(job_id), runner=settings.runner, status=result.get("status"), fail_code=result.get("fail_code") or None,
                failed_node=result.get("failed_node") or None, model_calls=int((result.get("cost") or {}).get("calls") or 0),
@@ -236,9 +241,10 @@ def store_power(store, settings: Settings, job: dict, result: dict) -> dict | No
 
 
 def binding_payload(settings: Settings, job: dict, result: dict) -> dict:
-    """This run's confirmed binding (`confirmed-<the job's confirmed hash>.json`, calc.sqlite) as SQL 048 takes it: the
-    same rows as the local loader (product/service/binding_load.py build_payload), plus the sheet's member names
-    (roster_names.json of this run) as roster candidates.
+    """This run's confirmed binding (`confirmed-<the job's confirmed hash>.json`, calc.sqlite) as SQL 048/056 takes it:
+    the same rows as the local loader (product/service/binding_load.py build_payload) with the text of the shown rows
+    (sheet_labels.json of this run, 056), plus the sheet's member names (roster_names.json of this run) as roster
+    candidates.
 
     The file is chosen by the job's own confirmed hash, never by CURRENT: CURRENT names the proposal packet, and when
     the review changed an item the confirmed packet has another hash (a real sheet does; the synthetic book did not,
@@ -254,8 +260,12 @@ def binding_payload(settings: Settings, job: dict, result: dict) -> dict:
     if not path.is_file():
         raise ValueError("binding_missing")  # never store another run's binding
     confirmed = json.loads(path.read_text(encoding="utf-8"))
-    payload = binding_load.build_payload(confirmed, guild_dir / "calc.sqlite", binding_hash=digest, screen_map=binding_view.load_screen_map())
-    roster_path = guild_dir / "runs" / str(result.get("run_id") or "") / roster_mod.FILE
+    run_dir = guild_dir / "runs" / str(result.get("run_id") or "")
+    labels_path = run_dir / labels_mod.FILE  # 056: this run's text of the shown rows (names), never another run's
+    labels = json.loads(labels_path.read_text(encoding="utf-8")) if labels_path.is_file() else None
+    payload = binding_load.build_payload(confirmed, guild_dir / "calc.sqlite", binding_hash=digest,
+                                         screen_map=binding_view.load_screen_map(), labels=labels)
+    roster_path = run_dir / roster_mod.FILE
     payload["roster"] = roster_mod.store_payload(json.loads(roster_path.read_text(encoding="utf-8"))) if roster_path.is_file() else None
     return payload
 
@@ -271,7 +281,8 @@ def store_binding(store, settings: Settings, job: dict, result: dict) -> dict | 
     try:
         out = store.store_binding(str(job["id"]), binding_payload(settings, job, result))
         joblog.log("binding_stored", job=str(job["id"]), runner=settings.runner, items=int(out.get("items") or 0),
-                   unplaced=int(out.get("unplaced") or 0), candidates=int(out.get("candidates") or 0))
+                   unplaced=int(out.get("unplaced") or 0), candidates=int(out.get("candidates") or 0),
+                   labels=int(out.get("labels") or 0))
         return out
     except Exception as exc:  # the job stays confirmed; the panel says the screens were not filled
         code = getattr(exc, "message", "") or (str(exc) if isinstance(exc, ValueError) else "") or type(exc).__name__
@@ -280,6 +291,23 @@ def store_binding(store, settings: Settings, job: dict, result: dict) -> dict | 
             store.binding_failed(str(job["id"]), code)
         except Exception:
             pass
+        return None
+
+
+def record_model_calls(store, settings: Settings, job: dict, calls: list[dict]) -> dict | None:
+    """D64 (SQL 057): one model_usage_logs row per model call this job's run made (pipeline/call_log.py), feature
+    mapping, the job's guild. After the job row, for every outcome. Counts and codes only. It never changes the job's
+    outcome: a failure is a `worker_error` line (where=usage)."""
+    if not calls or not hasattr(store, "record_model_calls"):
+        return None
+    try:
+        out = store.record_model_calls(str(job["id"]), calls[: call_log.MAX_CALLS])
+        joblog.log("model_calls_logged", job=str(job["id"]), runner=settings.runner, logged=int(out.get("logged") or 0),
+                   refused=int(out.get("skipped") or 0) + max(len(calls) - call_log.MAX_CALLS, 0))
+        return out
+    except Exception as exc:  # the job keeps its outcome; summary.cost still has the totals
+        code = getattr(exc, "message", "") or type(exc).__name__
+        joblog.log("worker_error", job=str(job["id"]), runner=settings.runner, where="usage", code=str(code)[:60])
         return None
 
 

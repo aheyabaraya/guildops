@@ -6,8 +6,8 @@ The rows are built by `build_payload`, which the work server also uses for a con
 Reads what stream A wrote (the confirmed binding that came from the packet CURRENT names, binding_view.current_confirmed_hash:
 confirmed-<CURRENT>.json, or after a review that changed items the confirmed-<hash>.json its review log names; and
 calc.sqlite) and writes:
-calc_definitions, calc_results, calc_inputs (values as stored), service_bindings and
-service_binding_items (decision keep|combine, slot, feature, part, screen, A1 geometry).
+calc_definitions, calc_results, calc_inputs (values as stored), binding_labels (056: the text of the shown rows,
+from the guild folder's sheet_labels.json), service_bindings and service_binding_items (decision keep|combine, slot, feature, part, screen, A1 geometry).
 Discard and unresolved items are not written. Items with no screen are counted as unplaced.
 
 The target is always a localhost database (GUILDOPS_V07_LOCAL_DSN). Nothing here reaches a remote
@@ -46,12 +46,16 @@ def _values_rows(rows: list[str]) -> str:
     return ",\n".join(rows)
 
 
-def build_payload(confirmed: dict, calc_path: Path, binding_hash: str = "", screen_map: dict | None = None) -> dict:
+def build_payload(
+    confirmed: dict, calc_path: Path, binding_hash: str = "", screen_map: dict | None = None, labels: dict | None = None
+) -> dict:
     """The rows of one confirmed binding, shared by the local loader (build_sql) and the work server
-    (SQL 048 `ingest_job_store_binding`): calc results and inputs as the run stored them, and the keep|combine items
-    with their screen. Discard and unresolved items are dropped; an item with no screen is counted as unplaced.
+    (SQL 048/056 `ingest_job_store_binding`): calc results and inputs as the run stored them, the keep|combine items
+    with their screen, and the text cells of the rows they show (labels: the run's sheet_labels.json, SQL 056
+    binding_labels). Discard and unresolved items are dropped; an item with no screen is counted as unplaced.
 
-    binding_hash: the confirmed packet's hash (the job's confirmed hash); empty -> the definition hash (the local loader)."""
+    binding_hash: the confirmed packet's hash (the job's confirmed hash); empty -> the definition hash (the local loader).
+    labels: only when its definition hash is this binding's; a cell the calc store already has is left out."""
     smap = screen_map or bv.load_screen_map()
     definition_hash = str(confirmed.get("definition_hash") or "")
     if not re.fullmatch(r"[0-9a-f]{64}", definition_hash):
@@ -104,11 +108,29 @@ def build_payload(confirmed: dict, calc_path: Path, binding_hash: str = "", scre
         "results": [[t, int(r), int(c), k, n, s, st or ""] for t, r, c, k, n, s, st in results],
         "inputs": [[t, int(r), int(c), k, n, s] for t, r, c, k, n, s in inputs],
         "items": items,
+        "labels": label_rows(labels, definition_hash, {(t, int(r), int(c)) for t, r, c, *_ in [*results, *inputs]}),
     }
 
 
+def label_rows(labels: dict | None, definition_hash: str, stored: set) -> list[list]:
+    """[[tab, row, col, text]] of a sheet_labels.json doc (ax-agent/pipeline/sheet_labels.py) for this definition,
+    without the cells the calc store already holds (a result or an input wins, as in SQL binding_cell_value)."""
+    if not labels or str(labels.get("definition_hash") or "") != definition_hash:
+        return []
+    out = []
+    for row in labels.get("cells") or []:
+        if not isinstance(row, list) or len(row) != 4:
+            continue
+        tab, r, c, text = row
+        if not isinstance(text, str) or not text.strip() or (tab, int(r), int(c)) in stored:
+            continue
+        out.append([str(tab), int(r), int(c), text[:200]])
+    return out
+
+
 def payload_counts(payload: dict) -> dict:
-    return {"calc_results": len(payload["results"]), "calc_inputs": len(payload["inputs"]), "items": len(payload["items"]), "unplaced": payload["unplaced"]}
+    return {"calc_results": len(payload["results"]), "calc_inputs": len(payload["inputs"]), "items": len(payload["items"]),
+            "unplaced": payload["unplaced"], "labels": len(payload.get("labels") or [])}
 
 
 def _opt(value) -> str:
@@ -126,7 +148,7 @@ def build_sql(guild_folder: str, face_slug: str, pipeline_dir: Path, screen_map:
     calc_path = folder / "calc.sqlite"
     if confirmed is None or not calc_path.exists():
         raise ValueError("no_confirmed_binding")
-    payload = build_payload(confirmed, calc_path, screen_map=screen_map)
+    payload = build_payload(confirmed, calc_path, screen_map=screen_map, labels=bv.load_labels(folder))
     binding_hash = payload["binding_hash"]
     lines = [
         "begin;",
@@ -144,6 +166,7 @@ def build_sql(guild_folder: str, face_slug: str, pipeline_dir: Path, screen_map:
         "    returning id into v_def;",
         "  delete from guildops_v07.calc_results where definition_id = v_def;",
         "  delete from guildops_v07.calc_inputs where definition_id = v_def;",
+        "  delete from guildops_v07.binding_labels where definition_id = v_def;",  # 056: never another upload's names
     ]
     results, inputs = payload["results"], payload["inputs"]
     for start in range(0, len(results), CHUNK):
@@ -156,6 +179,10 @@ def build_sql(guild_folder: str, face_slug: str, pipeline_dir: Path, screen_map:
             [f"(v_guild, v_def, {_q(t)}, {r}, {c}, {_q(k)}, {_num(n)}, {_opt(s)})" for t, r, c, k, n, s in inputs[start : start + CHUNK]]
         )
         lines.append(f"  insert into guildops_v07.calc_inputs (guild_id, definition_id, tab, row, col, kind, num, txt) values\n{values};")
+    labels = payload["labels"]
+    for start in range(0, len(labels), CHUNK):
+        values = _values_rows([f"(v_guild, v_def, {_q(t)}, {r}, {c}, {_q(x)})" for t, r, c, x in labels[start : start + CHUNK]])
+        lines.append(f"  insert into guildops_v07.binding_labels (guild_id, definition_id, tab, row, col, txt) values\n{values};")
     lines.append(
         "  insert into guildops_v07.service_bindings (guild_id, binding_hash, definition_hash, item_count, unplaced, confirmed_by)"
         f" values (v_guild, {_q(binding_hash)}, {_q(payload['definition_hash'])}, {payload['item_count']}, {payload['unplaced']}, 'loader')"

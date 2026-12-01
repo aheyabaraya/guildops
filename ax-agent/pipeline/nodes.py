@@ -16,12 +16,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from pipeline import bundles as bundle_mod
+from pipeline import call_log
 from pipeline import history
 from pipeline import issues as issue_mod
 from pipeline import policy as policy_mod
 from pipeline import power_column as power_mod
 from pipeline import rate_hypothesis as rate_hypothesis_mod
 from pipeline import roster_names as roster_mod
+from pipeline import sheet_labels as labels_mod
 from pipeline import record_layout as layout_mod
 from pipeline.state import PipelineState
 
@@ -684,6 +686,7 @@ def _store_plan(state: PipelineState, binding: dict, artifacts: dict, new_issues
     power, power_cost = _power_column(state, binding, artifacts, new_issues)
     plan["feature_inputs"] = [power_mod.plan_entry(power)]  # H1: combat power is read from this column of the sheet
     roster = _roster_names(state, binding, power, artifacts)
+    _sheet_labels(state, binding, artifacts)
     out = _run_dir(state) / "service_plan.json"
     artifacts["service_plan"] = {"path": str(out), "sha256": _write_json(out, plan)}
     _memo(state)["plan"] = plan
@@ -739,6 +742,17 @@ def _roster_names(state: PipelineState, binding: dict, power: dict, artifacts: d
     if doc["names"]:
         path = _run_dir(state) / roster_mod.FILE
         artifacts["roster_names"] = {"path": str(path), "sha256": _write_json(path, doc)}
+    return doc
+
+
+def _sheet_labels(state: PipelineState, binding: dict, artifacts: dict) -> dict:
+    """The text cells of the rows the confirmed binding shows (names, headers, totals, provisional notes; SQL 056), so
+    the screens show a table's names and a member finds their own row (D96). Only to the run folder and the guild
+    folder (the newest, for the local loader and view); the worker stores them for a confirmed job."""
+    doc = labels_mod.collect(binding, _prepared(state))
+    path = _run_dir(state) / labels_mod.FILE
+    artifacts["sheet_labels"] = {"path": str(path), "sha256": _write_json(path, doc)}
+    _write_json(_guild_dir(state) / labels_mod.FILE, doc)
     return doc
 
 
@@ -1087,6 +1101,7 @@ def timed(name: str, fn):
 
     def run(state: PipelineState) -> dict:
         started = time.monotonic()
+        call_log.set_node(name)  # D64 (057): the model calls of this node carry its name
         log = list(state.get("node_log") or [])
         if state.get("reupload") == "unchanged" and name in SKIP_WHEN_UNCHANGED:
             log.append({"node": name, "ok": True, "seconds": 0.0, "skipped": True, "model_calls": 0})

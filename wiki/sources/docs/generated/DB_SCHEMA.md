@@ -4,7 +4,7 @@
 
 대상: Supabase 프로젝트 `ax-guildops`의 스키마 `guildops_v07`. `product/db/v07/*.sql`을 번호 순서로 읽은 **최종 상태**다(뒤 파일의 `alter`·`create or replace`가 앞을 덮는다). 저장소 SQL 기준이며 원격 적용 여부는 `STATUS.md`. 로컬 SQLite(`schema/draft`, `var/calc.sqlite`)와 public 표는 여기 없다. 설명은 `wiki/sources/docs/ARCHITECTURE.md`, `wiki/sources/docs/DB_TENANCY_v0.7.md`.
 
-표 59개 · 함수 119개(앱 역할 실행 73개) · 트리거 8개
+표 60개 · 함수 120개(앱 역할 실행 73개) · 트리거 8개
 
 ## 한눈에
 
@@ -21,7 +21,7 @@ flowchart LR
   d6["<b>시트 넣기·계산</b> · 표 8<br/><small>calc_definitions, calc_formulas, calc_input_log, calc_inputs 외 4</small>"]
   d7["<b>읽기 모델</b> · 표 5<br/><small>rm_character_bank, rm_character_day, rm_character_power, rm_guild_day 외 1</small>"]
   d8["<b>감사·사용량·검토</b> · 표 3<br/><small>audit_events, model_usage_logs, validation_issues</small>"]
-  d9["<b>기타</b> · 표 13<br/><small>auction_exclusions, calc_rules, combat_power_sheet_gaps, distribution_policy_versions 외 9</small>"]
+  d9["<b>기타</b> · 표 14<br/><small>auction_exclusions, binding_labels, calc_rules, combat_power_sheet_gaps 외 10</small>"]
   d0 -->|10| d1
   d0 -->|4| d2
   d0 -->|20| d3
@@ -42,7 +42,7 @@ flowchart LR
   d4 -->|1| d3
   d4 -->|2| d9
   d5 -->|1| d1
-  d6 -->|1| d9
+  d6 -->|2| d9
 ```
 
 ## 관계
@@ -59,6 +59,7 @@ erDiagram
   guilds ||--o{ bids : "guild_id"
   auctions ||--o{ bids : "guild_id_auction_id"
   characters ||--o{ bids : "guild_id_character_id"
+  calc_definitions ||--o{ binding_labels : "guild_id_definition_id"
   guilds ||--o{ calc_definitions : "guild_id"
   calc_definitions ||--o{ calc_formulas : "guild_id_definition_id"
   calc_definitions ||--o{ calc_input_log : "guild_id_definition_id"
@@ -968,6 +969,9 @@ RLS · 처음 `001`
 | `ok` | boolean |  |  |
 | `error_kind` | text |  |  |
 | `context_hash` | text |  | `039` |
+| `job_id` | uuid |  | `057` |
+| `node` | text |  | `057` |
+| `call_index` | integer |  | `057` |
 
 정책: admin_select (select → guildops_app), app_insert (insert → guildops_app), member_select (select → public)
 
@@ -1003,6 +1007,24 @@ RLS · 처음 `042`
 복합 외래키: (guild_id,auction_id) → auctions, (guild_id,character_id) → characters
 
 정책: app_select (select → guildops_app)
+
+### `binding_labels`
+
+RLS · 처음 `056`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `guild_id` | uuid |  |  |
+| `definition_id` | uuid |  |  |
+| `tab` | text |  |  |
+| `row` | integer |  |  |
+| `col` | integer |  |  |
+| `txt` | text |  |  |
+
+복합 외래키: (guild_id,definition_id) → calc_definitions
+
+정책: no_direct_rows (all → public)
 
 ### `calc_rules`
 
@@ -1257,10 +1279,10 @@ RLS · 처음 `045`
 | `auction_photo_ids` | p_guild text, p_actor uuid | table | definer | ○ | `029` |
 | `bank_personal_read` | p_guild text, p_actor uuid | jsonb | definer | ○ | `025` |
 | `bank_role` | p_guild uuid, p_user uuid | text | definer |  | `025` |
-| `binding_cell_value` | p_def uuid, p_guild uuid, p_tab text, p_row int, p_col int | jsonb | invoker | ○ | `028` |
+| `binding_cell_value` | p_def uuid, p_guild uuid, p_tab text, p_row int, p_col int | jsonb | invoker | ○ | `056` |
 | `binding_provisional_text` | p_text text | boolean | invoker |  | `051` |
-| `binding_screen_read` | p_guild text, p_actor uuid, p_screen text | jsonb | definer | ○ | `051` |
-| `binding_text_cells` | p_def uuid, p_guild uuid, p_tab text, p_r1 int, p_c1 int, p_r2 int, p_c2 int | table | invoker |  | `051` |
+| `binding_screen_read` | p_guild text, p_actor uuid, p_screen text | jsonb | definer | ○ | `056` |
+| `binding_text_cells` | p_def uuid, p_guild uuid, p_tab text, p_r1 int, p_c1 int, p_r2 int, p_c2 int | table | invoker |  | `056` |
 | `binding_total_label` | p_text text | boolean | invoker |  | `051` |
 | `cancel_auction_result` | p_result bigint, p_reason text, p_actor uuid | void | definer | ○ | `019` |
 | `cancel_withdrawal` | p_guild text, p_actor uuid, p_id bigint | void | definer | ○ | `025` |
@@ -1292,9 +1314,10 @@ RLS · 처음 `045`
 | `ingest_job_finish` | p_job uuid, p_status text, p_run_id text, p_workbook_sha256 text, p_confirmed_hash text, p_summary jsonb, p_issues jsonb | void | definer |  | `030` |
 | `ingest_job_read` | p_job uuid | jsonb | definer |  | `044` |
 | `ingest_job_read_for_guild` | p_job uuid, p_guild text | jsonb | definer |  | `039` |
+| `ingest_job_record_model_calls` | p_job uuid, p_calls jsonb | jsonb | definer |  | `057` |
 | `ingest_job_rerun` | p_job uuid, p_requested_by text | uuid | definer |  | `044` |
 | `ingest_job_step` | p_job uuid, p_step text | void | definer |  | `030` |
-| `ingest_job_store_binding` | p_job uuid, p_payload jsonb | jsonb | definer |  | `053` |
+| `ingest_job_store_binding` | p_job uuid, p_payload jsonb | jsonb | definer |  | `056` |
 | `ingest_job_store_power` | p_job uuid, p_power jsonb | jsonb | definer |  | `054` |
 | `ingest_requeue_stale` | p_minutes integer | integer | definer |  | `044` |
 | `ingest_upload_abort` | p_upload uuid, p_actor uuid | void | definer |  | `052` |

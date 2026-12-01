@@ -111,7 +111,7 @@ class BindingViewTest(unittest.TestCase):
         self.assertEqual(out["blocks"], [])
         self.assertEqual(out["source_only_tabs"], ["원본만"])
 
-    def test_member_personal_bank_shows_only_exact_name_rows(self):
+    def test_member_personal_bank_shows_only_exact_name_rows_after_trimming(self):
         items = [_item(id="pb", slot="bank.personal", tab="개인", cells="A1:B3")]
         results = [
             ("개인", 1, 1, "text", None, "synthetic-alpha", "match"),
@@ -123,7 +123,7 @@ class BindingViewTest(unittest.TestCase):
         ]
         out = self._build(items, results, role="member", name="synthetic-alpha")
         rows = out["blocks"][0]["rows"] if out["blocks"] else []
-        self.assertEqual(rows, [["synthetic-alpha", 10]])
+        self.assertEqual(rows, [["synthetic-alpha", 10], ["synthetic-alpha ", 20]])  # 056: trimmed, never alpha2
         staff = self._build(items, results, role="operator")
         self.assertEqual(len(staff["blocks"][0]["rows"]), 3)
         self.assertEqual(self._build(items, results, role="member", name="")["blocks"], [])
