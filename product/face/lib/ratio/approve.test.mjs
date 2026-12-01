@@ -152,4 +152,9 @@ test("lift and apply wait up to two minutes; the read stays short", async () => 
   assert.equal(out.ok, true);
   assert.equal(WRITE_TIMEOUT_MS >= 60_000, true);
   assert.deepEqual(seen.map(([u]) => u), ["policy/g-t", "policy/lift", "policy/apply"]);
+  // lift and apply pass the long limit; the read keeps the short default
+  const src = (await import("node:fs")).readFileSync(new URL("./approve.js", import.meta.url), "utf8");
+  assert.match(src, /policy\/lift`[\s\S]{0,200}WRITE_TIMEOUT_MS\)/);
+  assert.match(src, /policy\/apply`[\s\S]{0,200}WRITE_TIMEOUT_MS\)/);
+  assert.doesNotMatch(src, /policy\/\$\{guildPath\}`, token, "GET", undefined, WRITE_TIMEOUT_MS/);
 });

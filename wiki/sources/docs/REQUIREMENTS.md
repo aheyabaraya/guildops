@@ -211,6 +211,7 @@
 | R170 | (H3) 작업 로그 `node_end.seconds`는 그 노드의 `node_start` 줄부터 그래프가 결과를 돌려준 때까지의 벽시계 시간(소수 셋째 자리)이고, 단계 기록 쓰기(`store.step`, 원격은 psql 왕복)는 `store_seconds`로 따로 적고 다음 노드의 `node_start` 전에 끝난다. 다시 올린 같은 시트로 건너뛴 노드는 `skipped: true`다. 그래서 두 줄 사이 간격은 `seconds + store_seconds`와 같다. | `ax-agent/jobserver/worker.py`(`step_logger`), `ax-agent/jobserver/joblog.py`, `ax-agent/jobserver/test_joblog.py`(`NodeTimingTest`) |
 | R171 | 시트를 아직 넣지 않은 길드(LIVE 틀·확정 시트 결과 없음, 내장 길드 아님)는 총무·승인자에게 빈 틀과 `시트 넣기` 링크(`#fresh-guild`)를 보이고, 구성원에게는 “이 길드 칸은 아직 이 면에 없어요”를 보인다. | `product/face/lib/fresh-guild.js`(`guildGate`), `product/face/features/shell/view.js`, `product/face/lib/fresh-guild-staff.test.mjs` |
 | R172 | 작업 서버로 보내는 시트 넣기(대기열 경로)는 저장 전에 zip 중앙 디렉터리를 한 항목 96MB·합 192MB·항목 300·압축비 100으로 검사한다(`QUEUE_ZIP_LIMITS`, 대화창과 같은 값). Node 안에서 읽는 대체 경로는 R59 한도다. | `product/face/lib/intake/parse.js`(`inspectQueuedWorkbook`), `product/face/app/g/[guild]/intake/route.js`, `product/face/lib/intake/parse.test.mjs` |
+| R173 | 비율 승인은 작업 서버의 `/policy/{guild}`를 10초, `/policy/lift`·`/policy/apply`를 2분까지 기다린다(`WRITE_TIMEOUT_MS`). 실패한 단계는 경로와 상태만 서버 로그에 남는다. 시트 넣기 대기열의 알 수 없는 실패는 Postgres 코드와 문장만 로그에 남긴다. | `product/face/lib/ratio/approve.js`, `product/face/lib/ratio/approve.test.mjs`, `product/face/lib/data/ingest-postgres.js` |
 
 ### 화면 스타일
 
