@@ -98,11 +98,35 @@ export function unmatchedPowerRows(power) {
 // QA 2026-12-01 #5: the newest confirmed sheet had no power column (job summary power.status none / ambiguous), and
 // 명단 and 내 현황 said nothing about why every power was empty. One sentence; the operator gets the photo upload link
 // (전투력 올리기 is the operator's), everyone else a note. Nothing when the column was found or nothing is known.
+// 2026-12-01 walkthrough #3: a column that is there but empty (status `empty`, the Hit2 shape) said "열을 찾지 못했어요"
+// on 명단 while the intake item said the column is empty. One sentence per status, shared by 명단, 내 현황 and the
+// intake item (lib/jobs/actions.js), so the screens say the same thing.
 export const POWER_COLUMN_MISSING_TEXT = "시트에서 전투력(장비점수·스펙 등) 열을 찾지 못했어요.";
+export const POWER_COLUMN_TEXT = {
+  none: POWER_COLUMN_MISSING_TEXT,
+  ambiguous: "시트에 전투력처럼 보이는 열이 여러 개라 하나로 정하지 못했어요.",
+  empty: "시트의 전투력 칸은 찾았지만 비어 있어요.",
+};
+
+export function powerColumnText(status) {
+  return POWER_COLUMN_TEXT[status] || "";
+}
 
 export function powerColumnNote(sheetPower, role) {
   const status = typeof sheetPower?.status === "string" ? sheetPower.status : "";
   if (!status || status === "found") return null;
-  if (role === "operator") return { text: POWER_COLUMN_MISSING_TEXT, action: "전투력 사진 올리기", link: true };
-  return { text: `${POWER_COLUMN_MISSING_TEXT} 총무가 전투력 사진으로 넣으면 여기에 보여요.`, action: "", link: false };
+  const text = powerColumnText(status) || POWER_COLUMN_MISSING_TEXT;
+  if (role === "operator") return { text, action: "전투력 사진 올리기", link: true };
+  return { text: `${text} 총무가 전투력 사진으로 넣으면 여기에 보여요.`, action: "", link: false };
+}
+
+// The empty column (status `empty`) stores no power and no per-character gap (046 stores only a found column), so the
+// rows said only "아직 연결 전". A row with no power, no source and no gap of its own gets the blank-cell reason, the
+// same words the Zeus shape shows per row ("시트 칸이 비어 있어요").
+export function withSheetPowerStatus(rows, sheetPower) {
+  const list = Array.isArray(rows) ? rows : [];
+  if (sheetPower?.status !== "empty") return list;
+  return list.map((row) =>
+    row && row.power == null && !row.power_gap && !row.power_source ? { ...row, power_gap: POWER_GAP_TEXT.blank } : row,
+  );
 }

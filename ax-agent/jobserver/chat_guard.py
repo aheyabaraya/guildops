@@ -318,7 +318,7 @@ GUILD_SHEET_SCREENS = {
     "길드관리 › 원본 보기": "시트 탭 원문",
     "시트 넣기 › 접수 작업 자세히 보기": "접수 단계와 처리할 것",
 }
-POWER_STATUSES = ("found", "none", "ambiguous")
+POWER_STATUSES = ("found", "empty", "none", "ambiguous")
 
 
 def guild_sheet_context(ctx: dict, job: dict) -> dict:

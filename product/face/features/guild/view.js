@@ -1,6 +1,6 @@
 import { PowerColumnNote } from "../../components/PowerColumnNote";
 import { SourceTabs } from "../../components/SourceTabs";
-import { powerColumnNote } from "../../lib/roster-power.js";
+import { powerColumnNote, withSheetPowerStatus } from "../../lib/roster-power.js";
 import { DataTable } from "../../components/ui/DataTable";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { publicRosterRows } from "../../lib/roster-filter";
@@ -63,7 +63,7 @@ export function GuildArea({ guild, role, state, data, tab, people, ratio, ratioR
         {tab === "roster" ? (
           <PowerColumnNote note={powerColumnNote(sheetPower, role)} href={faceHref(guild, { ...state, area: "power", tab: "", sort: "" })} />
         ) : null}
-        {tab === "roster" ? <RosterTable rows={publicRosterRows(data.rows)} sort={state.sort} /> : null}
+        {tab === "roster" ? <RosterTable rows={withSheetPowerStatus(publicRosterRows(data.rows), sheetPower)} sort={state.sort} /> : null}
         {tab === "roster" && staff ? (
           <Candidates guild={guild} role={role} state={state} candidates={data.sheet_candidates} excluded={data.excluded_sheet_names} back="roster" sheet />
         ) : null}
