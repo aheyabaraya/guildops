@@ -57,3 +57,12 @@ test("staff keep the binding list and the empty line when nothing is confirmed",
   const empty = text(renderToStaticMarkup(h(SourceTabs, { guild: "g-syn", tabs: [], bindingTabs: [], memberScope: null })));
   assert.match(empty, /열린 시트가 아직 없어요/);
 });
+
+test("the synthetic fixture binding gives a member the 051 shape (own rows and member_scope)", async () => {
+  const { syntheticBinding } = await import("./synthetic.js");
+  const own = syntheticBinding("member", "own");
+  assert.equal(own.member_scope.character, true);
+  assert.deepEqual(own.blocks[0].rows.map((r) => r[0]), ["synthetic-alpha", "합계"]);
+  assert.equal(syntheticBinding("member", "none").member_scope.character, false);
+  assert.equal(syntheticBinding("operator").member_scope, undefined);
+});

@@ -39,15 +39,17 @@ function UnmatchedPower({ rows }) {
 
 // The confirmed binding's tabs for 원본 보기, each with the screens that draw it (links; this screen is "아래 표").
 // A member's own rows are drawn below on this screen too (D96, QA 2026-12-01 #2), so every tab is "아래 표" for them.
+// Only with a member scope (the database read, 051): the local packet path has none and draws per screen as before.
 function bindingTabList(guild, state, bound, staff) {
+  const own = !staff && Boolean(bound?.memberScope);
   return bindingSourceTabs(bound, { staff }).map((row) => {
     const places = row.screens
-      .filter((screen) => staff || screen !== "guild/source")
+      .filter((screen) => !own || screen !== "guild/source")
       .map((screen) => {
         const [area, tab = ""] = screen.split("/");
         return { label: screenLabel(screen), here: screen === "guild/source", href: faceHref(guild, { ...state, area, tab, sort: "" }) };
       });
-    return { tab: row.tab, kind: row.kind, places: staff ? places : [{ label: "아래 표", here: true }, ...places] };
+    return { tab: row.tab, kind: row.kind, places: own ? [{ label: "아래 표", here: true }, ...places] : places };
   });
 }
 
