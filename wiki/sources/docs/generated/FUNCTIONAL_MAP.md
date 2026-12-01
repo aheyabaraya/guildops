@@ -68,6 +68,7 @@
 | `/g/[guild]/intake/upload` | POST | — | — | Chunked workbook upload for 시트 넣기 (052): begin, one 1 MiB piece per request, finish; the same 202 answer as the one-request upload. Operators and approvers only, and only the person who began an upload fills and finishes it. POST ?step=begin   JSON {name, size, sha256}        -> {upload: {id, chunkB |
 | `/g/[guild]/invites` | POST | 총무 | — | — |
 | `/g/[guild]/jobs/[id]/rerun` | POST | 총무, 승인자 | — | 다시 분류 (A19). Staff only. The job server answers 202 (queued), 409 (with a detail word), 404. The job server URL and token come from the environment only; they are never rendered. |
+| `/g/[guild]/jobs/[id]/status` | GET | 총무, 승인자 | — | The 접수 작업 panel's light read while a job is queued or running. Staff only. It never wakes the job server (the page does that once when it opens) and carries no summary, issue or workbook text: state, step and two counters. |
 | `/g/[guild]/opening` | POST | — | `approve` → 승인자; `reject` → 승인자 | 시작 잔액 (sheet balances → ledger). approve/reject: an approver who did not propose it. |
 | `/g/[guild]/operator-chat/api/[id]/csv` | GET | — | — | — |
 | `/g/[guild]/operator-chat/api/[id]` | DELETE, GET | — | — | — |
@@ -91,7 +92,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (664개 이름)
+## 테스트 목록 (684개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -509,11 +510,12 @@
 
 </details>
 
-<details><summary><code>product/face/lib/data/ingest-postgres.test.mjs</code> · 3</summary>
+<details><summary><code>product/face/lib/data/ingest-postgres.test.mjs</code> · 4</summary>
 
 - an upload is queued for the configured runner, as the fourth argument
 - without an explicit runner the environment decides (GUILDOPS_JOB_RUNNER, Vercel default modal)
 - a configured runner that is not a runner name queues nothing (no job any server could take)
+- the panel's status poll is one row of this guild's job, and an id that is not a uuid never reaches SQL
 
 </details>
 
@@ -726,6 +728,13 @@
 
 </details>
 
+<details><summary><code>product/face/lib/fresh-banner.test.mjs</code> · 2</summary>
+
+- the whole banner line is one link to 시트 넣기, not just the two words
+- the banner keeps its id, and the link is a plain anchor (keyboard reachable, no tabindex trap)
+
+</details>
+
 <details><summary><code>product/face/lib/fresh-guild-staff.test.mjs</code> · 4</summary>
 
 - an operator or approver of a guild with no sheet gets the page
@@ -852,11 +861,38 @@
 
 </details>
 
+<details><summary><code>product/face/lib/jobs/live-poll.test.mjs</code> · 12</summary>
+
+- a queued page that reads 'running' must reload its data; the same status must not
+- the wait backs off while nothing changes, caps, and starts over on a change
+- the panel line shows the wait or the step with seconds, not a frozen sentence
+- the poll address is this guild's job status read
+- a queued job that the server took reloads the page by itself (no manual reload)
+- while nothing changes the polls get slower; a failed read does not reload and keeps polling
+- a hidden tab reads nothing; showing it reads at once; stop() ends it
+- a finished job stops the loop after the reload
+- the status read carries state, step and counters only (no summary, no issues)
+- the status answer is staff-only data of this guild's job: bad id, no reader, other guild's id
+- a queued job's panel counts the wait and says it updates by itself
+- a finished job's panel has no live line
+
+</details>
+
 <details><summary><code>product/face/lib/jobs/panel-counts.test.mjs</code> · 3</summary>
 
 - the header no longer calls every recorded line an error: it says 기록 N줄 and splits them like the body
 - header counts equal the body's group counts for every mix of states
 - a job still running or with no lines says nothing about lines
+
+</details>
+
+<details><summary><code>product/face/lib/jobs/ratio-note.test.mjs</code> · 5</summary>
+
+- before the operator applies the ratio, the item says it is not applied and links to 분배 비율
+- after the operator applied the ratio, the item says so and no longer says it is waiting
+- when the state is not known the item claims neither
+- the header count line is the same whatever the ratio state
+- ratioAppliedOf: the sheet's own version is not 'applied'; a later approved version is
 
 </details>
 

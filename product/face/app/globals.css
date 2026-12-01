@@ -1040,6 +1040,18 @@ th {
   padding: 8px 12px;
 }
 
+/* the whole banner line is the link (fresh guild: 시트 넣기); the padding stays inside the click area */
+.notice-link {
+  display: block;
+  margin: -8px -12px;
+  padding: 8px 12px;
+  border-radius: var(--r-ctl);
+  color: inherit;
+  text-decoration: none;
+}
+.notice-link:hover { text-decoration: underline; }
+.notice-link-word { font-weight: 600; text-decoration: underline; }
+
 .gap-line { margin: 0 0 8px; color: var(--muted); }
 
 .combat { margin: 0 0 12px; color: var(--muted); }

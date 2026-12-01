@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { notFound, unauthorized } from "next/navigation";
 
 import { OperatorChat } from "../../../../features/operator-chat/client/OperatorChat";
-import { CHAT_ROLES, getChatStore } from "../../../../features/operator-chat/server/routes";
+import { CHAT_ROLES, chatOwner, getChatStore } from "../../../../features/operator-chat/server/routes";
 import { resolveWriteAccess } from "../../../../lib/data/access";
 import { allowDevRoleOverride, sessionCookieName } from "../../../../lib/data/session";
 import { one } from "../../../../lib/fixture";
@@ -23,7 +23,12 @@ export default async function OperatorChatPage({ params, searchParams }) {
     if (access.status === 401) unauthorized();
     notFound();
   }
-  const conversations = await getChatStore().list(guild);
+  let conversations = [];
+  try {
+    conversations = await getChatStore().list(guild, chatOwner(access));
+  } catch {
+    conversations = []; // the list is a convenience; the client reloads it and shows the store's own message
+  }
   return (
     <OperatorChat
       guild={guild}
