@@ -387,6 +387,14 @@
         },
         {
           "actor": "operator",
+          "label": "작업이 확정되면 작업 서버가 확정 결과를 화면 칸에 넣고 시트의 이름을 명단 후보로 올린다(048). 명단에서 모두 추가·추가·제외(총무만, AI는 사람을 만들지 않음 D93). 추가된 사람에게 시트 전투력이 붙는다",
+          "call": {
+            "route": "/g/[guild]/roster",
+            "action": "approve_sheet_all"
+          }
+        },
+        {
+          "actor": "operator",
           "label": "탭 자리 정하기(작업 서버가 없을 때의 예전 Node 읽기)",
           "call": {
             "route": "/g/[guild]/intake",

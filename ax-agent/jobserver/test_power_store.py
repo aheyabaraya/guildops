@@ -37,6 +37,7 @@ except ModuleNotFoundError:
 import zeus_power  # noqa: E402
 
 from jobserver import joblog  # noqa: E402
+from jobserver.pg_cleanup import remove_job_rows  # noqa: E402
 from jobserver.pgstore import PostgresJobStore, PsqlRunner  # noqa: E402
 from jobserver.worker import Settings, process_next, store_power  # noqa: E402
 
@@ -69,11 +70,9 @@ class PowerStoreTest(unittest.TestCase):
 
     def tearDown(self):
         for job in self.jobs:
+            remove_job_rows(RUN, job)  # 048: the worker also stores the binding and sheet candidates
             RUN.execute(
-                "delete from guildops_v07.combat_power_snapshots where job_id = :'j'::uuid;"
-                " delete from guildops_v07.combat_power_sheet_gaps where job_id = :'j'::uuid;"
-                " delete from guildops_v07.audit_events where action = 'sheet_power' and target = :'j';"
-                " delete from guildops_v07.ingest_issues where job_id = :'j'::uuid;"
+                "delete from guildops_v07.ingest_issues where job_id = :'j'::uuid;"
                 " delete from guildops_v07.ingest_files where id = (select nullif(substring(workbook_ref from 14), '')::uuid"
                 "   from guildops_v07.ingest_jobs where id = :'j'::uuid);"
                 " delete from guildops_v07.ingest_jobs where id = :'j'::uuid;",

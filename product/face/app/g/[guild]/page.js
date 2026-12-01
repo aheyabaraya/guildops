@@ -97,6 +97,14 @@ export default async function GuildPage({ params, searchParams }) {
       };
     }
   }
+  // 048: names read from a confirmed sheet wait on 명단 until the operator adds them (staff only; D93).
+  if (requested.area === "guild" && requested.tab === "roster" && viewer?.userId && typeof store.sheetCandidates === "function") {
+    const staffViewer = payload.role === "operator" || payload.role === "approver";
+    const sheetCandidates = staffViewer ? await store.sheetCandidates({ guildId: guild, userId: viewer.userId }) : null;
+    if (Array.isArray(sheetCandidates)) {
+      shownPayload = { ...shownPayload, data: { ...(shownPayload.data || {}), sheet_candidates: sheetCandidates } };
+    }
+  }
   const frame = maybeLoadFrame(guild, query);
   // B3: confirmed sheet results for this guild, LIVE on this Mac only (never on Vercel).
   // Postgres store: the database answers (028). Local fixture: the LIVE packet folder, on this Mac only.

@@ -242,7 +242,11 @@ class NodeTimingTest(LogCapture):
         original = pipeline_nodes.NODE_FUNCS["evidence"]
         nap = self.NODE_SLEEP
 
+        seen = {}
+        store = self.store
+
         def slow_evidence(state):
+            seen["step"] = store.get(job_id)["step"]  # what the panel shows while this node runs
             time.sleep(nap)
             return original(state)
 
@@ -256,10 +260,11 @@ class NodeTimingTest(LogCapture):
         self.assertGreaterEqual(slow["seconds"], self.NODE_SLEEP, slow)
         for node, row in ends.items():
             self.assertGreaterEqual(row["store_seconds"], self.STEP_SLEEP - 0.01, (node, row))
-            # the line gap is the node's own time plus its step write, nothing from the previous node's write
+            # the line gap is the node's own time only: its step write came before its start line
             gap = _at(row) - _at(starts[node])
-            self.assertAlmostEqual(gap, row["seconds"] + row["store_seconds"], delta=0.15, msg=(node, gap, row))
-            # the step write is never inside the next node: its start line comes after the write
+            self.assertAlmostEqual(gap, row["seconds"], delta=0.15, msg=(node, gap, row))
+        # 2026-12-01: the step names the node that is running (before: the node that had just ended)
+        self.assertEqual(seen["step"], "evidence")
         self.assertFalse(any("dropped" in row for row in rows))
 
     def test_a_skipped_node_says_so_instead_of_a_bare_zero(self):

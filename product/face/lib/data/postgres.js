@@ -796,6 +796,43 @@ export function createPostgresStore() {
         return { ok: true, id: Number(rows[0].id) };
       });
     },
+    // 048: names read from a confirmed sheet wait here until the operator adds them (D93: the AI never creates a
+    // character). Staff only (the 024 RLS policy); a member gets nothing. Pending sheet candidates, oldest first.
+    async sheetCandidates({ guildId, userId }) {
+      if (!userId) return null;
+      try {
+        return await asUser(userId, async (tx) => {
+          const rows = await tx`
+            select rc.id, rc.name, rc.sheet_tab, rc.sheet_cell
+            from guildops_v07.roster_candidates rc
+            where rc.guild_id = guildops_v07.guild_uuid(${guildId})
+              and rc.status = 'pending' and rc.source = 'sheet'
+            order by rc.id
+            limit 500
+          `;
+          return rows.map((row) => ({
+            candidate_id: Number(row.id),
+            name: row.name,
+            source: "sheet",
+            sheet_tab: row.sheet_tab || "",
+            sheet_cell: row.sheet_cell || "",
+          }));
+        });
+      } catch (err) {
+        // A database without 048 yet (no sheet_tab column): no sheet candidates, as before.
+        if (err?.cause?.code === "42703") return null;
+        throw err;
+      }
+    },
+    // 048 모두 추가: every pending sheet candidate becomes a character (operator only, audited), with its sheet power.
+    async approveSheetCandidates({ guildId, actorId }) {
+      return asUser(actorId, async (tx) => {
+        const rows = await tx`select guildops_v07.approve_sheet_candidates(${guildId}, ${actorId}::uuid) as r`;
+        const raw = rows[0]?.r;
+        const out = (typeof raw === "string" ? JSON.parse(raw) : raw) || {};
+        return { ok: true, approved: Number(out.approved) || 0, skippedMember: Number(out.skipped_member) || 0, powerAttached: Number(out.power_attached) || 0 };
+      });
+    },
     async decideCandidate({ guildId, actorId, candidateId, approve }) {
       return asUser(actorId, async (tx) => {
         const rows = await tx`

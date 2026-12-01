@@ -1,6 +1,11 @@
 """Load one guild's confirmed sheet results into the local Postgres (B3, 028). Local only.
 
-Reads what stream A wrote (packets CURRENT -> confirmed-<hash>.json, calc.sqlite) and writes:
+The rows are built by `build_payload`, which the work server also uses for a confirmed job (SQL 048
+`ingest_job_store_binding`, ax-agent/jobserver/worker.py `store_binding`), so both paths write the same rows.
+
+Reads what stream A wrote (the confirmed binding that came from the packet CURRENT names, binding_view.current_confirmed_hash:
+confirmed-<CURRENT>.json, or after a review that changed items the confirmed-<hash>.json its review log names; and
+calc.sqlite) and writes:
 calc_definitions, calc_results, calc_inputs (values as stored), service_bindings and
 service_binding_items (decision keep|combine, slot, feature, part, screen, A1 geometry).
 Discard and unresolved items are not written. Items with no screen are counted as unplaced.
@@ -41,17 +46,21 @@ def _values_rows(rows: list[str]) -> str:
     return ",\n".join(rows)
 
 
-def build_sql(guild_folder: str, face_slug: str, pipeline_dir: Path, screen_map: dict | None = None) -> tuple[str, dict]:
-    """The whole load as one transaction. Returns (sql, counts)."""
+def build_payload(confirmed: dict, calc_path: Path, binding_hash: str = "", screen_map: dict | None = None) -> dict:
+    """The rows of one confirmed binding, shared by the local loader (build_sql) and the work server
+    (SQL 048 `ingest_job_store_binding`): calc results and inputs as the run stored them, and the keep|combine items
+    with their screen. Discard and unresolved items are dropped; an item with no screen is counted as unplaced.
+
+    binding_hash: the confirmed packet's hash (the job's confirmed hash); empty -> the definition hash (the local loader)."""
     smap = screen_map or bv.load_screen_map()
-    folder = pipeline_dir / guild_folder
-    confirmed = bv._current_confirmed(folder / "packets" / guild_folder)
-    calc_path = folder / "calc.sqlite"
-    if confirmed is None or not calc_path.exists():
-        raise ValueError("no_confirmed_binding")
-    binding_hash = str(confirmed.get("definition_hash") or "")
+    definition_hash = str(confirmed.get("definition_hash") or "")
+    if not re.fullmatch(r"[0-9a-f]{64}", definition_hash):
+        raise ValueError("bad_hash")
+    binding_hash = binding_hash or definition_hash
     if not re.fullmatch(r"[0-9a-f]{64}", binding_hash):
         raise ValueError("bad_hash")
+    if not Path(calc_path).exists():
+        raise ValueError("no_confirmed_binding")
     calc = sqlite3.connect(f"file:{calc_path}?mode=ro", uri=True)
     try:
         results = calc.execute("select tab, row, col, kind, num, txt, status from calc_results").fetchall()
@@ -60,7 +69,7 @@ def build_sql(guild_folder: str, face_slug: str, pipeline_dir: Path, screen_map:
         calc.close()
 
     slot_screen, feature_screen = smap["slots"], smap["features"]
-    items_rows: list[str] = []
+    items: list[dict] = []
     unplaced = 0
     for item in confirmed.get("items", []):
         decision = item.get("decision")
@@ -75,24 +84,50 @@ def build_sql(guild_folder: str, face_slug: str, pipeline_dir: Path, screen_map:
             continue
         geo = bv.parse_range(item.get("cells")) if item.get("type") != "tab" else None
         r1, c1, r2, c2 = geo if geo else (None, None, None, None)
-        items_rows.append(
-            "(v_guild, v_bind, {item}, {type}, {tab}, {cells}, {r1}, {c1}, {r2}, {c2}, {dec}, {slot}, {feat}, {part}, {screen})".format(
-                item=_q(item.get("id") or ""),
-                type=_q(item.get("type") if item.get("type") in ("tab", "input_range", "family", "reference_table") else "input_range"),
-                tab=_q(item.get("tab") or ""),
-                cells=_q(item.get("cells") or ""),
-                r1=r1 if r1 is not None else "null",
-                c1=c1 if c1 is not None else "null",
-                r2=r2 if r2 is not None else "null",
-                c2=c2 if c2 is not None else "null",
-                dec=_q(decision),
-                slot=_q(item["slot"]) if item.get("slot") else "null",
-                feat=_q(item["feature"]) if item.get("feature") else "null",
-                part=_q(item["part"]) if item.get("part") else "null",
-                screen=_q(screen),
-            )
-        )
+        items.append({
+            "id": item.get("id") or "",
+            "type": item.get("type") if item.get("type") in ("tab", "input_range", "family", "reference_table") else "input_range",
+            "tab": item.get("tab") or "",
+            "cells": item.get("cells") or "",
+            "r1": r1, "c1": c1, "r2": r2, "c2": c2,
+            "decision": decision,
+            "slot": item.get("slot") or None,
+            "feature": item.get("feature") or None,
+            "part": item.get("part") or None,
+            "screen": screen,
+        })
+    return {
+        "binding_hash": binding_hash,
+        "definition_hash": definition_hash,
+        "item_count": len(confirmed.get("items", [])),
+        "unplaced": unplaced,
+        "results": [[t, int(r), int(c), k, n, s, st or ""] for t, r, c, k, n, s, st in results],
+        "inputs": [[t, int(r), int(c), k, n, s] for t, r, c, k, n, s in inputs],
+        "items": items,
+    }
 
+
+def payload_counts(payload: dict) -> dict:
+    return {"calc_results": len(payload["results"]), "calc_inputs": len(payload["inputs"]), "items": len(payload["items"]), "unplaced": payload["unplaced"]}
+
+
+def _opt(value) -> str:
+    return "null" if value is None else _q(value)
+
+
+def _int(value) -> str:
+    return "null" if value is None else str(int(value))
+
+
+def build_sql(guild_folder: str, face_slug: str, pipeline_dir: Path, screen_map: dict | None = None) -> tuple[str, dict]:
+    """The whole local load as one transaction, from build_payload. Returns (sql, counts)."""
+    folder = pipeline_dir / guild_folder
+    confirmed = bv._current_confirmed(folder / "packets" / guild_folder)
+    calc_path = folder / "calc.sqlite"
+    if confirmed is None or not calc_path.exists():
+        raise ValueError("no_confirmed_binding")
+    payload = build_payload(confirmed, calc_path, screen_map=screen_map)
+    binding_hash = payload["binding_hash"]
     lines = [
         "begin;",
         "do $$",
@@ -104,39 +139,45 @@ def build_sql(guild_folder: str, face_slug: str, pipeline_dir: Path, screen_map:
         "  if v_guild is null then raise exception 'guild_missing'; end if;",
         f"  delete from guildops_v07.service_bindings where guild_id = v_guild and binding_hash = {_q(binding_hash)};",
         "  insert into guildops_v07.calc_definitions (guild_id, definition_hash, definition_json, confirmed_by, confirmed_at)",
-        f"    values (v_guild, {_q(binding_hash)}, '{{}}', 'loader', now())",
+        f"    values (v_guild, {_q(payload['definition_hash'])}, '{{}}', 'loader', now())",
         "    on conflict (guild_id, definition_hash) do update set confirmed_at = excluded.confirmed_at",
         "    returning id into v_def;",
         "  delete from guildops_v07.calc_results where definition_id = v_def;",
         "  delete from guildops_v07.calc_inputs where definition_id = v_def;",
     ]
+    results, inputs = payload["results"], payload["inputs"]
     for start in range(0, len(results), CHUNK):
-        chunk = results[start : start + CHUNK]
         values = _values_rows(
-            [f"(v_guild, v_def, {_q(t)}, {int(r)}, {int(c)}, {_q(k)}, {_num(n)}, {'null' if s is None else _q(s)}, {_q(st or '')})" for t, r, c, k, n, s, st in chunk]
+            [f"(v_guild, v_def, {_q(t)}, {r}, {c}, {_q(k)}, {_num(n)}, {_opt(s)}, {_q(st)})" for t, r, c, k, n, s, st in results[start : start + CHUNK]]
         )
         lines.append(f"  insert into guildops_v07.calc_results (guild_id, definition_id, tab, row, col, kind, num, txt, status) values\n{values};")
     for start in range(0, len(inputs), CHUNK):
-        chunk = inputs[start : start + CHUNK]
         values = _values_rows(
-            [f"(v_guild, v_def, {_q(t)}, {int(r)}, {int(c)}, {_q(k)}, {_num(n)}, {'null' if s is None else _q(s)})" for t, r, c, k, n, s in chunk]
+            [f"(v_guild, v_def, {_q(t)}, {r}, {c}, {_q(k)}, {_num(n)}, {_opt(s)})" for t, r, c, k, n, s in inputs[start : start + CHUNK]]
         )
         lines.append(f"  insert into guildops_v07.calc_inputs (guild_id, definition_id, tab, row, col, kind, num, txt) values\n{values};")
     lines.append(
         "  insert into guildops_v07.service_bindings (guild_id, binding_hash, definition_hash, item_count, unplaced, confirmed_by)"
-        f" values (v_guild, {_q(binding_hash)}, {_q(binding_hash)}, {len(confirmed.get('items', []))}, {unplaced}, 'loader')"
+        f" values (v_guild, {_q(binding_hash)}, {_q(payload['definition_hash'])}, {payload['item_count']}, {payload['unplaced']}, 'loader')"
         " returning id into v_bind;"
     )
-    for start in range(0, len(items_rows), CHUNK):
-        values = _values_rows(items_rows[start : start + CHUNK])
+    items = payload["items"]
+    for start in range(0, len(items), CHUNK):
+        values = _values_rows([
+            "(v_guild, v_bind, {id}, {type}, {tab}, {cells}, {r1}, {c1}, {r2}, {c2}, {dec}, {slot}, {feat}, {part}, {screen})".format(
+                id=_q(i["id"]), type=_q(i["type"]), tab=_q(i["tab"]), cells=_q(i["cells"]),
+                r1=_int(i["r1"]), c1=_int(i["c1"]), r2=_int(i["r2"]), c2=_int(i["c2"]),
+                dec=_q(i["decision"]), slot=_opt(i["slot"]), feat=_opt(i["feature"]), part=_opt(i["part"]), screen=_q(i["screen"]),
+            )
+            for i in items[start : start + CHUNK]
+        ])
         lines.append(
             "  insert into guildops_v07.service_binding_items (guild_id, binding_id, item_id, item_type, tab, cells, r1, c1, r2, c2, decision, slot, feature, part, screen) values\n"
-            + values.replace("(v_guild, v_bind, ", "(v_guild, v_bind, ")
+            + values
             + ";"
         )
     lines += ["end $$;", "select 'ok' as probe;", "commit;"]
-    counts = {"calc_results": len(results), "calc_inputs": len(inputs), "items": len(items_rows), "unplaced": unplaced}
-    return "\n".join(lines) + "\n", counts
+    return "\n".join(lines) + "\n", payload_counts(payload)
 
 
 def load(guild_folder: str, face_slug: str, pipeline_dir: Path = bv.PIPELINE_DIR) -> dict:

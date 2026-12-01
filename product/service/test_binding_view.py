@@ -170,5 +170,41 @@ class BindingViewTest(unittest.TestCase):
         self.assertEqual([f for f in triage.FEATURES if f not in smap["features"]], [])
 
 
+class CurrentConfirmedTest(unittest.TestCase):
+    """2026-12-01: CURRENT names the proposal packet. A review that changed an item confirms a packet with another hash,
+    and its review log names CURRENT as the source. The old reader looked only for confirmed-<CURRENT>.json and then
+    took the alphabetically last confirmed file, which here is an older binding."""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self._tmp.name)
+        self.source, self.new, self.old = "1" * 64, "2" * 64, "f" * 64  # "f..." sorts last on purpose
+        (self.dir / "CURRENT").write_text(self.source + "\n", encoding="utf-8")
+        (self.dir / f"{self.source}.json").write_text("{}", encoding="utf-8")
+        for digest, note in ((self.new, "new"), (self.old, "old")):
+            body = {"kind": "service_binding", "definition_hash": "b" * 64, "items": [], "note": note}
+            (self.dir / f"confirmed-{digest}.json").write_text(json.dumps(body), encoding="utf-8")
+        (self.dir / f"review-{self.old}.json").write_text(
+            json.dumps({"packet_hash": self.old, "source_packet_hash": "9" * 64, "confirmed_at": "2026-11-30T00:00:00Z"}), encoding="utf-8")
+        (self.dir / f"review-{self.new}.json").write_text(
+            json.dumps({"packet_hash": self.new, "source_packet_hash": self.source, "confirmed_at": "2026-12-01T00:00:00Z"}), encoding="utf-8")
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def test_the_review_log_leads_from_current_to_its_confirmed_binding(self):
+        self.assertEqual(bv._current_confirmed(self.dir)["note"], "new")
+        self.assertEqual(bv.current_confirmed_hash(self.dir), self.new)
+
+    def test_an_unchanged_review_keeps_the_same_hash(self):
+        (self.dir / "CURRENT").write_text(self.old, encoding="utf-8")
+        self.assertEqual(bv._current_confirmed(self.dir)["note"], "old")
+
+    def test_no_confirmed_binding_for_current_is_none_not_an_older_one(self):
+        (self.dir / f"review-{self.new}.json").unlink()
+        self.assertIsNone(bv._current_confirmed(self.dir))
+        self.assertEqual(bv.current_confirmed_hash(self.dir), "")
+
+
 if __name__ == "__main__":
     sys.exit(unittest.main())
