@@ -15,7 +15,7 @@ import { runIdsOf, withRunBasis } from "../../../lib/ratio/reward.js";
 import { unmatchedPowerRows, withRosterPower } from "../../../lib/roster-power.js";
 import { loadFrame } from "../../../lib/frame";
 import { loadBoundBlocks } from "../../../lib/binding/live";
-import { cleanBlock } from "../../../lib/binding/blocks.js";
+import { cleanBlock, cleanMemberScope } from "../../../lib/binding/blocks.js";
 import { allowDevRoleOverride, readSession } from "../../../lib/data/session.js";
 import { dbJobView, isJobId, jobListView } from "../../../lib/jobs/db-view";
 import { loadJobView } from "../../../lib/jobs/live";
@@ -123,7 +123,12 @@ export default async function GuildPage({ params, searchParams }) {
     // The viewer: the session, or (fixture backend only) the dev role's synthetic user.
     const out = viewer?.userId ? await store.bindingScreens({ guildId: guild, userId: viewer.userId }) : null;
     if (out && Array.isArray(out.blocks)) {
-      bound = { blocks: out.blocks.map(cleanBlock), sourceOnly: out.source_only_tabs || [], unplaced: Number(out.unplaced) || 0 };
+      bound = {
+        blocks: out.blocks.map(cleanBlock),
+        sourceOnly: out.source_only_tabs || [],
+        unplaced: Number(out.unplaced) || 0,
+        memberScope: cleanMemberScope(out.member_scope),
+      };
     }
   } else if (process.env.GUILDOPS_FACE_LIVE === "1" && !process.env.VERCEL) {
     bound = loadBoundBlocks({ guild, role: payload.role, characterName: payload.me?.name || "" });

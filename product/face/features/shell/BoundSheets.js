@@ -1,11 +1,15 @@
-import { blocksForScreen } from "../../lib/binding/blocks.js";
+import { blocksForScreen, memberNote } from "../../lib/binding/blocks.js";
 
 // Sheet results drawn under the fixed area content (B3). Same markup for every guild; only data differs.
-export function BoundSheets({ blocks, screen, sourceOnly = [] }) {
+// memberScope (D96, SQL 051): null for staff; for a member, the database already sent only their own rows, and the
+// note says so (or that no character is linked yet).
+export function BoundSheets({ blocks, screen, sourceOnly = [], memberScope = null }) {
   const mine = blocksForScreen(blocks, screen);
-  if (!mine.length && !sourceOnly.length) return null;
+  const note = memberNote(memberScope, screen, mine.length);
+  if (!mine.length && !sourceOnly.length && !note) return null;
   return (
     <section className="bound-sheets" id="bound-sheets" aria-label="시트 결과">
+      {note ? <p className="sub bound-member-note">{note}</p> : null}
       {mine.map((block, index) => (
         <article className="card bound-sheet" key={`${block.id}-${index}`} data-slot={block.id}>
           <header className="bound-head">

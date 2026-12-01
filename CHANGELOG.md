@@ -1,7 +1,12 @@
 # GuildOps changelog
 
-## 2026-12-01 — 확정 업로드 뒤 화면 다섯 건 (브랜치 claude/screens-after-confirm, 실제 시트 시험, SQL 050)
+## 2026-12-01 — 051: 구성원은 확정 시트 표에서 자기 줄만 (브랜치 claude/member-own-rows-4d2e40, 실제 시트 시험에서 발견, D96)
 
+- 확정된 업로드 뒤 구성원이 은행관리·원본에서 확정 시트 표 전체(모든 길드원의 이름·숫자, 잠정 계산 정산 목록까지)를 받았다. 028 `binding_screen_read`는 개인 은행만 줄을 걸렀다.
+- SQL 051이 `binding_screen_read`를 고친다(보안 정의자, 데이터베이스에서 거름): 구성원은 표마다 이름 열(길드 캐릭터·대기 중 시트 후보 이름과 같은 칸이 가장 많은 열)이 내 캐릭터 이름과 정확히 같은 줄, 머리글, 이름 없는 합계 줄만 받는다. 이름 열이 없는 표와 잠정 계산 표(`잠정`·`가계산`·`임시 계산`)는 운영진만 본다. 캐릭터가 없는 구성원은 표를 받지 않는다. 가린 표는 화면 키로만 센다(`member_scope`). 범위 전체에서 자기 줄을 찾는다(운영진 화면의 앞 60줄과 무관). 총무·승인자는 그대로다.
+- 로컬 경로 `binding_view.py`도 같은 규칙(`known_names`, CLI `--known-name`), 두 경로 대조 시험이 같다. 면 `BoundSheets`가 구성원에게 짧은 안내를 보이고, 가린 표만 있는 구성원도 빈 길드 화면이 아니다.
+- 시험: `test_v07_binding_remote`(자기 줄·머리글·합계, 60줄 넘어 자기 줄, 이름 머리글, 잠정 표, 캐릭터 없음, 운영진 전부), `test_binding_parity`, `test_binding_view`, 면 `lib/binding/member-scope.test.mjs`. 로컬 Postgres 001–048 + 051. 금액·계약·`VERSION`은 그대로다. 원격 미적용(병합 뒤 감독 세션).
+## 2026-12-01 — 확정 업로드 뒤 화면 다섯 건 (브랜치 claude/screens-after-confirm, 실제 시트 시험, SQL 050)
 - 항목마다 한 커밋. 금액·계약·`VERSION`은 그대로다. SQL `050_after_confirm_reads.sql`(비율 총무 적용 `apply_ratio_draft`와 029b 판 표 검사 삭제, 전투력 열 상태 읽기, 원격 미적용). 049는 다른 갈래 몫. 작업 서버 lift의 두 사람 검사(`product/service/calc_lift.py`)도 지웠다(감독 세션 허락으로 그 검사를 시험하던 `ax-agent/pipeline/test_policy.py`·`test_record_layout.py`의 두 줄씩만 고침). 작업 서버 다시 배포가 필요하다.
 - ① 원본 보기가 아래에 시트 표를 그리면서 위에는 "열린 시트가 아직 없어요"였다. 옛 시트 넣기 탭이 없으면 확정된 바인딩의 탭을 그 탭이 그려지는 화면 링크와 함께 보인다(R182).
 - ② 확정 업로드 뒤에도 총무 대화창이 "아직 시트가 업로드되지 않아"라고 답했다. 첨부가 없으면 그 길드의 최근 확정 작업을 맥락으로 준다(`sheet_job_id`, 작업 서버가 다시 읽음, 이름·칸·금액 없음, R183). 작업 서버 다시 배포가 필요하다(옛 서버는 그 칸을 무시).
@@ -16,7 +21,6 @@
 - `roster_names.py`: 이름 후보는 전투력 열을 고른 구성원 표에서 먼저. 숫자 없는 줄·세 줄 이상 되풀이 이름·묶음 낱말 이름은 올리지 않고 센다. 그 표가 없을 때만 명단 자리.
 - min 추가 강조(같은 날): 전투력 열은 첫 분석이 찾는다. `structure` 노드가 `_find_power`로 답하고(모델 작업 단위 `power_column`도 structure로 옮김), implement·명단 후보는 그 답을 쓴다. 못 찾으면 이슈 `power_unresolved`(warn, `blocked`)가 접수 패널 「처리할 것」에 오른다. SQL `049_power_unresolved_issue.sql`이 `ingest_issues.kind`에 이 종류를 더한다. 면은 `product/face/lib/jobs/actions.js` `KIND_TEXT`에 이 종류의 문장 한 줄(행동: 시트를 고쳐 다시 올림)만 더했다(감독 세션 허락).
 - 합성 워크북 `examples/ax-agent/workbooks/power_shapes.py`(제우스형·히트2형), 시험 R182–R187. 모델 팩 `power_column.md`·스샷 읽기 팩에 D94 문장, 컨텍스트 매니페스트 다시 씀. 계약·`VERSION`은 그대로다.
-
 ## 2026-12-01 — 비율 승인 대기 시간과 접수 실패 기록 (감독 세션, 실제 시트 2차 시험)
 
 - 실제 제우스 워크북에서 승인자의 "승인해요"가 503이었다. 작업 서버의 `/policy/apply`가 계산 저장소(약 2만 5천 칸)를 다시 계산하는 데 약 75초가 걸리는데, 면은 5초에 끊고 503을 보였다(서버는 끝까지 적용). `lib/ratio/approve.js`: 읽기 10초, lift·apply 2분(`WRITE_TIMEOUT_MS`). 실패하면 어느 단계가 몇 번 상태였는지만 서버 로그에 남긴다(값 없음).
