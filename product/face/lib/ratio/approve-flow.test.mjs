@@ -53,6 +53,31 @@ test("an answer is shown without a reload: applied, refused with the reason, or 
   assert.deepEqual(lost, { kind: "lost", timeout: true });
 });
 
+test("the default timer works with this-sensitive timers (the browser's 'Illegal invocation')", async () => {
+  const realSet = globalThis.setTimeout;
+  const realClear = globalThis.clearTimeout;
+  // Like the browser: setTimeout/clearTimeout throw when called as a method of another object.
+  globalThis.setTimeout = function strictSet(fn, ms) {
+    if (this !== undefined && this !== globalThis) throw new TypeError("Illegal invocation");
+    return realSet(fn, ms);
+  };
+  globalThis.clearTimeout = function strictClear(id) {
+    if (this !== undefined && this !== globalThis) throw new TypeError("Illegal invocation");
+    return realClear(id);
+  };
+  try {
+    const out = await sendApprove({
+      fetch: async () => new Response("{}", { status: 200, headers: { [LOCATION_HEADER]: "/g/g1?notice=ratio-approved" } }),
+      url: "/g/g1/ratio",
+      body: null,
+    });
+    assert.equal(out.kind, "done");
+  } finally {
+    globalThis.setTimeout = realSet;
+    globalThis.clearTimeout = realClear;
+  }
+});
+
 test("the state read decides, not the page the browser loaded", () => {
   assert.equal(stateOutcome({ ok: true, draft: null, approved_version: 2 }, "5"), "applied");
   assert.equal(stateOutcome({ ok: true, draft: { id: "6", version: 3 } }, "5"), "applied");

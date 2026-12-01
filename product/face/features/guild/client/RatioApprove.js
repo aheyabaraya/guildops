@@ -97,7 +97,12 @@ export function RatioApprove({ guild, role, draftId, appliedOnServer = false }) 
     setStartedAt(Date.now());
     setPhase("applying");
     setMessage("");
-    const out = await sendApprove({ fetch: (...args) => window.fetch(...args), url: action, body });
+    let out;
+    try {
+      out = await sendApprove({ fetch: (...args) => window.fetch(...args), url: action, body });
+    } catch {
+      out = { kind: "lost", timeout: false }; // whatever broke here, the server state decides
+    }
     if (out.kind === "done") return arrive(out.notice, out.location);
     if (out.kind === "refused") {
       forgetSent(storage());
@@ -113,7 +118,7 @@ export function RatioApprove({ guild, role, draftId, appliedOnServer = false }) 
 
   const waiting = phase === "applying" || phase === "checking";
   const seconds = startedAt && now ? Math.max(0, Math.floor((now - startedAt) / 1000)) : 0;
-  const status = phase === "applying" ? elapsedText(now - startedAt) : waiting && startedAt ? `${message} · ${seconds}초` : message;
+  const status = phase === "applying" ? elapsedText(now - startedAt) : waiting && startedAt ? `${message.replace(/\.$/, "")} · ${seconds}초` : message;
   const label = phase === "open" && serverApplied.current ? "승인 기록 마치기" : "승인해요";
   return (
     <form method="post" action={action} onSubmit={onSubmit} id="ratio-approve-form" aria-busy={waiting ? "true" : undefined}>

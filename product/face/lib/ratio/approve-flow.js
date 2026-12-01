@@ -39,7 +39,10 @@ export function stateOutcome(state, draftId) {
 
 // One approve press. deps: fetch, url, body (FormData), timer {set, clear}. Returns
 // {kind: "done", location, notice} | {kind: "refused", message} | {kind: "lost", timeout: bool}.
-export async function sendApprove({ fetch, url, body, timer = { set: setTimeout, clear: clearTimeout }, timeoutMs = SUBMIT_TIMEOUT_MS }) {
+// The browser's setTimeout/clearTimeout must be called unbound ("Illegal invocation" as methods of another object).
+const DEFAULT_TIMER = { set: (fn, ms) => setTimeout(fn, ms), clear: (id) => clearTimeout(id) };
+
+export async function sendApprove({ fetch, url, body, timer = DEFAULT_TIMER, timeoutMs = SUBMIT_TIMEOUT_MS }) {
   const controller = typeof AbortController === "function" ? new AbortController() : null;
   const cutoff = controller ? timer.set(() => controller.abort(), timeoutMs) : null;
   let res;
