@@ -91,7 +91,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (663개 이름)
+## 테스트 목록 (664개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -1140,9 +1140,10 @@
 
 </details>
 
-<details><summary><code>product/face/lib/runtime-json-traced.test.mjs</code> · 1</summary>
+<details><summary><code>product/face/lib/runtime-json-traced.test.mjs</code> · 2</summary>
 
-- every JSON loaded with createRequire in shipped face code is in outputFileTracingIncludes
+- shipped face code never requires a JSON file at runtime
+- the operator chat's boundary and vectors load (static JSON imports)
 
 </details>
 

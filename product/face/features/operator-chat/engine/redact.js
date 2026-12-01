@@ -1,9 +1,9 @@
 // JS port of product/service/triage_headers.redact_label (D81). Parity is enforced by
 // vectors.json, generated from Python by check/gen_operator_chat_vectors.py.
-import { createRequire } from "node:module";
+// Static JSON import: the bundler builds it into the function (a runtime require was missing on Vercel, 2026-12-01).
+import VECTORS_JSON from "./vectors.json" with { type: "json" };
 
-const require = createRequire(import.meta.url);
-const VECTORS = require("./vectors.json");
+const VECTORS = VECTORS_JSON;
 
 export const REDACT = "[가림]";
 export const NUMBER_MARK = "[숫자]";

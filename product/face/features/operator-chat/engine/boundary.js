@@ -2,10 +2,10 @@
 // D92). The face bundle cannot read outside product/face on Vercel, so the file is copied next to this module and a test
 // (operator-chat.test.mjs) fails when the two differ. The job server holds the norms and runs the output checks; the face
 // uses these lists to mask instruction-like labels before anything leaves, and to map suggestions to cards.
-import { createRequire } from "node:module";
+// Static JSON import: the bundler builds it into the function (a runtime require was missing on Vercel, 2026-12-01).
+import BOUNDARY_JSON from "./boundary.json" with { type: "json" };
 
-const require = createRequire(import.meta.url);
-export const BOUNDARY = require("./boundary.json");
+export const BOUNDARY = BOUNDARY_JSON;
 
 const SUSPICIOUS = BOUNDARY.suspicious_patterns.map((p) => new RegExp(p, "i"));
 
