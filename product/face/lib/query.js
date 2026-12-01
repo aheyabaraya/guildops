@@ -31,7 +31,8 @@ export const AREAS = {
   memo: { label: "기타메모", short: "메모", roles: ["member", "operator", "approver"] },
   raid: { label: "보상 등록", roles: ["operator"] },
   tasks: { label: "처리함", roles: ["operator"] },
-  intake: { label: "시트 넣기", roles: ["operator"] },
+  // An approver may queue an upload too (the intake route allows both); placing and committing tabs stay operator-only.
+  intake: { label: "시트 넣기", roles: ["operator", "approver"] },
   rules: { label: "길드 규칙", roles: ["operator"] },
   power: { label: "전투력 올리기", roles: ["operator"] },
   bid: { label: "입찰", roles: ["member", "operator", "approver"] },
