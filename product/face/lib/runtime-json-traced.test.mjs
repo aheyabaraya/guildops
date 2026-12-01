@@ -1,6 +1,7 @@
-// 2026-12-01 preview: the operator chat answered 500 on Vercel with "Cannot find module './boundary.json'". JSON read at
-// runtime through createRequire is invisible to Next's file tracer, so each such file must be listed in
-// next.config.mjs outputFileTracingIncludes, or the deployed function ships without it.
+// 2026-12-01 preview: the operator chat answered 500 on Vercel with "Cannot find module './boundary.json'". A JSON file
+// read at runtime (createRequire / require) was not in the deployed function, even when listed for file tracing.
+// Shipped face code imports its JSON statically (`import x from "./x.json" with { type: "json" }`) so the bundler builds
+// it in; this test fails when a runtime JSON require comes back.
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -20,16 +21,17 @@ function shippedJs(dir, out = []) {
   return out;
 }
 
-test("every JSON loaded with createRequire in shipped face code is in outputFileTracingIncludes", () => {
-  const config = readFileSync(join(FACE, "next.config.mjs"), "utf8");
-  const missing = [];
+test("shipped face code never requires a JSON file at runtime", () => {
+  const offenders = [];
   for (const file of shippedJs(FACE)) {
     const src = readFileSync(file, "utf8");
-    if (!src.includes("createRequire")) continue;
-    for (const m of src.matchAll(/require\(\s*["'](\.{1,2}\/[^"']+\.json)["']\s*\)/g)) {
-      const target = "./" + relative(FACE, join(file, "..", m[1])).split("\\").join("/");
-      if (!config.includes(`"${target}"`)) missing.push(target);
-    }
+    if (/require\(\s*["'][^"']+\.json["']\s*\)/.test(src)) offenders.push(relative(FACE, file));
   }
-  assert.deepEqual(missing, []);
+  assert.deepEqual(offenders, []);
+});
+
+test("the operator chat's boundary and vectors load (static JSON imports)", async () => {
+  const { BOUNDARY } = await import("../features/operator-chat/engine/boundary.js");
+  assert.ok(Array.isArray(BOUNDARY.suspicious_patterns) && BOUNDARY.suspicious_patterns.length > 0);
+  await import("../features/operator-chat/engine/redact.js");
 });

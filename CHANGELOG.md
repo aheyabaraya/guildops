@@ -1,5 +1,9 @@
 # GuildOps changelog
 
+## 2026-12-01 — 배포 면 총무 AI 500, 두 번째 (감독 세션, 프리뷰 시험)
+
+- #93(추적 목록에 JSON 추가) 뒤에도 프리뷰에서 같은 `Cannot find module './boundary.json'`. 실행 중 `require`로 읽는 JSON은 추적 목록에 넣어도 함수에서 그 경로에 없었다. `boundary.js`·`redact.js`를 정적 JSON import(`with { type: "json" }`)로 바꿔 번들러가 코드에 넣게 했고(빌드 청크에서 확인), 추적 목록 줄은 뺐다. 시험은 출하 코드에 실행 중 JSON require가 다시 생기면 실패한다.
+
 ## 2026-12-01 — 배포 면 총무 AI 500 (감독 세션, 프리뷰 시험)
 
 - 프리뷰에서 총무 AI가 모두 500이었다: `operator-chat/engine/boundary.js`가 `createRequire`로 읽는 `boundary.json`(과 `redact.js`의 `vectors.json`)을 Next 파일 추적이 보지 못해 Vercel 함수에 들어가지 않았다(`MODULE_NOT_FOUND`). `next.config.mjs` `outputFileTracingIncludes`에 두 파일을 넣고, `createRequire`로 읽는 JSON이 모두 그 목록에 있는지 보는 시험(`lib/runtime-json-traced.test.mjs`, 옛 설정에서 실패)을 더했다. 빌드의 해당 경로 추적 파일에 두 JSON이 들어간 것을 확인했다.
