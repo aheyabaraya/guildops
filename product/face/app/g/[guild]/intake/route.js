@@ -7,9 +7,8 @@ import { allowDevRoleOverride, readSession } from "../../../../lib/data/session"
 import { getStore } from "../../../../lib/data/store";
 import { cookieValue, csrfRejected, deniedResponse, unauthorizedResponse } from "../../../../lib/http";
 import { classifyCalcRoles } from "../../../../lib/intake/calc_graph";
-import { MAX_REQUEST_BYTES, MAX_UPLOAD_BYTES, parseWorkbook, rejectUpload, workbookHash } from "../../../../lib/intake/parse";
+import { MAX_REQUEST_BYTES, MAX_UPLOAD_BYTES, inspectQueuedWorkbook, parseWorkbook, rejectUpload, workbookHash } from "../../../../lib/intake/parse";
 import { jobServerConfigured, wakeJobServer } from "../../../../lib/jobs/wake";
-import { inspectZip } from "../../../../lib/zip";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -69,7 +68,7 @@ async function queueUpload(access, guild, file) {
   const buffer = Buffer.from(await file.arrayBuffer());
   if (buffer.length === 0 || buffer.length > MAX_UPLOAD_BYTES) return fail("intake_file_rejected");
   try {
-    inspectZip(buffer); // zip bomb and entry limits before anything is stored
+    inspectQueuedWorkbook(buffer); // zip bomb and entry limits before anything is stored (the job server reads it)
   } catch {
     return fail("intake_file_rejected");
   }

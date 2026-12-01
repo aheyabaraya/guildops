@@ -90,7 +90,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (573개 이름)
+## 테스트 목록 (579개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -631,6 +631,15 @@
 
 </details>
 
+<details><summary><code>product/face/lib/fresh-guild-staff.test.mjs</code> · 4</summary>
+
+- an operator or approver of a guild with no sheet gets the page
+- a member of a guild with no sheet still gets the empty notice
+- a guild with confirmed sheet results or a LIVE frame is ready for everyone
+- the shell uses the gate and points a fresh guild's staff to 시트 넣기
+
+</details>
+
 <details><summary><code>product/face/lib/games/week.test.mjs</code> · 6</summary>
 
 - no reset value falls back to Monday 00:00 KST and is unverified
@@ -687,13 +696,15 @@
 
 </details>
 
-<details><summary><code>product/face/lib/intake/parse.test.mjs</code> · 5</summary>
+<details><summary><code>product/face/lib/intake/parse.test.mjs</code> · 7</summary>
 
 - csv xls and oversized uploads are rejected before parse
 - parseWorkbook keeps cached values and formula text
 - fixture stores parsed cells and refuses unplaced commit and silent roster
 - zip with a 1GB declared entry is rejected before exceljs load
 - a 6000-row sheet is stored at 5000 rows and marked truncated
+- a queued workbook with one 57MB sheet passes; the in-Node limits still refuse it
+- the queue path still refuses a 1GB declared entry and a 100x+ ratio
 
 </details>
 

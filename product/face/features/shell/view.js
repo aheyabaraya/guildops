@@ -31,6 +31,7 @@ import { PeriodNav } from "./PeriodNav";
 import { BoundSheets } from "./BoundSheets";
 import { JobsPanel } from "../intake/JobsPanel";
 import { screenKey } from "../../lib/binding/blocks.js";
+import { guildGate } from "../../lib/fresh-guild.js";
 
 export { InviteForm };
 
@@ -181,11 +182,15 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
   const live = Boolean(frame && frame.ok);
   // A guild with confirmed sheet results (B3) has a real page even without the LIVE frame.
   const hasBound = Boolean(extras?.bound?.blocks?.length) || Boolean(extras?.ratio);
-  if (!live && !hasBound && guild !== ZEUS && guild !== DEMO) return <EmptyGuild />;
+  // A brand-new guild has no sheet yet. Staff still get the page, so the first sheet can go in (QA 2026-12-01);
+  // a member has nothing to see until a sheet is confirmed.
+  const gate = guildGate({ guild, role, live, hasBound });
+  if (gate === "empty") return <EmptyGuild />;
+  const fresh = gate === "fresh";
 
   const state = linkState(role, view, query);
   let data = payload.data;
-  let emptyFrame = false;
+  let emptyFrame = fresh;
   let gaps = [];
   let gameLabel = payload.guild?.name || "길드";
   let character = payload.me?.name || "아직 연결 전";
@@ -234,6 +239,11 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
         <main>
           {notice ? <p id="notice" className="notice">{notice}</p> : null}
           {emptyFrame ? <p id="empty-frame">시트가 없어도 같은 틀이에요.</p> : null}
+          {fresh && view.area !== "intake" ? (
+            <p id="fresh-guild" className="notice">
+              아직 넣은 시트가 없어요. <a href={faceHref(guild, { ...state, area: "intake", tab: "", sort: "" })}>시트 넣기</a>에서 시작해요.
+            </p>
+          ) : null}
           {gaps.map((item) => (
             <p key={item} className="gap-line">
               {item}
