@@ -3,7 +3,8 @@
 Events: `server_start` (model, store kind, runner), `wake` (requeued, expired, or `draining` when another wake already
 runs the queue), `wake_done` (how many jobs this wake ran), `job_claimed`, `node_start`, `node_end` (seconds = wall time of the
 node from its start line, store_seconds = the step write after it, skipped, model_calls),
-`job_finished` (status, fail_code, model calls, issue count), `worker_error` (where: poll | wake, the exception class).
+`job_finished` (status, fail_code, model calls, issue count), `binding_stored` (048: items, unplaced, candidates),
+`worker_error` (where: poll | wake | power | binding, the exception class or refusal code).
 Every job a server runs, from a wake or from the polling worker, writes claimed -> node lines -> finished, tagged with the
 server's `runner` (local | modal), so a job that left no lines here ran on another server sharing the queue.
 Allowlisted keys only, and every string value must be a short code (letters, digits, `_ . : -`). A value that is not a code, or that looks like a connection string, a secret or a path, is dropped and the line says
@@ -18,7 +19,7 @@ import sys
 import threading
 from datetime import datetime, timezone
 
-EVENTS = frozenset({"job_claimed", "node_start", "node_end", "job_finished", "wake", "wake_done", "server_start", "worker_error"})
+EVENTS = frozenset({"job_claimed", "node_start", "node_end", "job_finished", "wake", "wake_done", "server_start", "worker_error", "binding_stored"})
 # key -> kind: "code" (short identifier), "int", "num" (seconds), "bool"
 FIELDS = {
     "job": "code",
@@ -45,6 +46,9 @@ FIELDS = {
     "requeued": "int",
     "expired": "int",
     "ran": "int",
+    "items": "int",
+    "unplaced": "int",
+    "candidates": "int",
 }
 CODE_RE = re.compile(r"^[A-Za-z0-9_.:-]{0,80}$")
 # Codes that still look like a secret or an address are dropped too (a DSN has "://" which the pattern already refuses;

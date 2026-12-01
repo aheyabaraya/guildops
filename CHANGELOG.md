@@ -1,5 +1,12 @@
 # GuildOps changelog
 
+## 2026-12-01 — 048: 확정된 업로드가 화면과 명단을 채운다 (브랜치 claude/confirmed-sheet-to-screens-8c3be1, 실제 시트 시험에서 발견, D93)
+
+- 새 길드 둘에 실제 시트를 올리자 작업은 `confirmed`인데 모든 화면이 비고 길드에 캐릭터가 0이었다. 확정 결과를 DB에 넣는 것은 수동 로컬 로더뿐이었다. 이제 작업 서버가 확정 직후 `ingest_job_store_binding`(SQL 048)으로 계산 줄·항목·화면을 쓴다(로컬·Modal 같음, 같은 해시는 교체, 약 25k 줄 한 번, 문서는 stdin). 줄은 로컬 로더와 같은 `binding_load.build_payload`가 만든다. 실패해도 작업은 확정으로 남고 로그(`where: binding`)와 작업 요약 `binding_store`가 말한다.
+- 시트 이름은 명단 후보(출처 `sheet`)로만 올라간다(D93, min 승인: AI는 캐릭터를 만들지 않는다). implement가 확정 결과의 명단 자리(없으면 전투력 열)에서 이름을 읽어 `roster_names.json`에 두고(`pipeline/roster_names.py`), 이미 캐릭터·이미 후보인 이름은 건너뛴다. 총무는 명단 탭에서 「모두 추가」(`approve_sheet_candidates`) 또는 줄마다 추가·제외를 한다. 추가된 캐릭터에 그 시트의 전투력이 붙는다(046이 모르는 이름의 값을 열린 칸에 남기도록 048이 `ingest_job_store_power`를 고쳤다, `attach_sheet_power`).
+- 접수 작업 패널의 단계가 지금 도는 노드를 보인다(전에는 끝난 노드). 작업 로그 `store_seconds`는 그 노드 시작 때 쓴 시간이다.
+- 시험: `jobserver/test_binding_store.py`(로컬 Postgres 9개: 새 길드 화면이 채워짐, 확정 아님·모르는 작업·다른 해시 거절, 실패해도 확정, 이름은 후보만, 모두 추가와 전투력, 빈칸은 0이 아님, 승인자·구성원은 모두 추가 못 함, 큰 문서), `pipeline/test_roster_names.py` 5개, 면 `lib/sheet-candidates.test.mjs` 5개와 `lib/data/sheet-binding.live.test.mjs`(로컬 Postgres). `test_joblog`는 새 단계 시점으로 고쳤다. SQL 048은 원격에 적용하지 않았다. 계약·`VERSION`은 그대로다.
+
 ## 2026-12-01 — 새 길드의 총무가 첫 시트를 넣을 수 있게 (감독 세션, 실제 시트 시험 준비 중 발견)
 
 - 시트를 아직 넣지 않은 새 길드는 총무에게도 "이 길드 칸은 아직 이 면에 없어요"만 보여, 첫 시트를 넣을 길이 없었다. 판정을 `product/face/lib/fresh-guild.js`(`guildGate`)로 옮기고, 총무·승인자에게는 빈 틀과 "아직 넣은 시트가 없어요. 시트 넣기에서 시작해요." 링크를 보인다. 구성원은 그대로 빈 안내다. 시험 `lib/fresh-guild-staff.test.mjs`는 옛 면에서 실패한다. 코드만, SQL·계약·`VERSION`은 그대로다.

@@ -160,6 +160,8 @@ export const NOTICES = {
   "candidate-approved": "신규 인원을 길드 명단에 넣었어요. 기록의 참석 명단은 그대로예요. 참석했다면 그 기록에서 체크하고 저장해요.",
   "candidate-approved-event": "신규 인원을 길드 명단과 그 기록의 참석 명단에 넣었어요.",
   "candidate-rejected": "신규 인원 후보를 뺐어요.",
+  "candidates-approved-all": "시트에서 읽은 이름을 모두 명단에 넣었어요. 시트의 전투력도 같이 붙였어요.",
+  "candidates-none": "명단에 넣을 시트 이름이 없어요.",
   same: "초안을 만든 사람은 승인할 수 없어요. 상태는 초안이에요.",
   held: "초안은 그대로예요. 원장에는 넣지 않아요. 게시는 은행 반영이 아니에요.",
   "sheet-closed": "이 면은 시트를 열지 않아요. 변환은 로컬 적재가 해요.",

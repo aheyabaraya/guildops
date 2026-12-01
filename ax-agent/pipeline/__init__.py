@@ -49,6 +49,7 @@ SUMMARY_KEYS = (
     "plan",
     "policy",
     "power",
+    "roster",
     "decisions",
     "guide",
     "node_log",

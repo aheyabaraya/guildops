@@ -1,0 +1,292 @@
+"""2026-12-01: a confirmed web upload fills a FRESH guild's screens and roster candidates (work server -> SQL 048).
+
+A real-sheet walkthrough on two fresh guilds showed every screen empty after confirm: nothing loaded the confirmed
+binding into the database, and the guild had no character. Now the worker stores the run's binding right after the
+job row says confirmed (`ingest_job_store_binding`), the sheet's member names become roster candidates (source
+'sheet'), and only the operator's approval creates a character, with the sheet's combat power attached (D93).
+
+Runs the real graph (model none) on the synthetic g-zeus book (examples/ax-agent/workbooks/zeus_power.py) through the
+Postgres job store against a throwaway LOCAL Postgres with 001-048 (product/db/v07/README.md):
+  GUILDOPS_V07_LOCAL_DSN=postgres://postgres@127.0.0.1:54373/guildops product/bin/ax-pipeline test
+Bad cases that must fail: a confirmed job leaving the screens empty, a job that is not confirmed (or unknown, or a
+different binding) being stored, a sheet name becoming a character without approval, an existing character or a
+pending name proposed again, a member or approver approving in bulk, a blank power cell stored as 0, and a store
+failure changing the job's outcome. Synthetic data only; the throwaway guild and its rows are removed.
+"""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import io
+import json
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+import uuid
+from contextlib import redirect_stderr
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+for extra in (str(ROOT), str(HERE.parent), str(ROOT / "examples" / "ax-agent" / "workbooks")):
+    if extra not in sys.path:
+        sys.path.insert(0, extra)
+
+DSN = os.environ.get("GUILDOPS_V07_LOCAL_DSN", "")
+if not DSN or shutil.which("psql") is None:
+    raise unittest.SkipTest("needs GUILDOPS_V07_LOCAL_DSN (local Postgres with 001-048) and psql")
+try:
+    import langgraph  # noqa: F401
+except ModuleNotFoundError:
+    raise unittest.SkipTest("needs .venv with requirements-agent.txt; run product/bin/ax-pipeline test")
+
+import zeus_power  # noqa: E402
+
+from jobserver import joblog  # noqa: E402
+from jobserver.pg_cleanup import remove_job_rows  # noqa: E402
+from jobserver.pgstore import DbError, PostgresJobStore, PsqlRunner  # noqa: E402
+from jobserver.worker import Settings, binding_payload, process_next, store_binding  # noqa: E402
+
+RUN = PsqlRunner(DSN, local_only=True)
+ZEUS_GAME = "aaaaaaaa-0001-4000-8000-000000000001"
+ALPHA, BRAVO, CHARLIE, ECHO = (m[0] for m in zeus_power.MEMBERS)
+
+
+def q(sql: str, **params):
+    return RUN.rows(f"select coalesce(jsonb_agg(t), '[]') from ({sql}) t", **params)
+
+
+def has_048() -> bool:
+    return bool(q("select 1 from pg_proc where proname = 'ingest_job_store_binding'"))
+
+
+def as_user(user: str, select: str, **params):
+    """One call as the face makes it: role guildops_app, app.user_id = the session user. Returns the value."""
+    rows = RUN.rows(
+        "begin; set local role guildops_app; select set_config('app.user_id', :'u', true);"
+        f" select coalesce(jsonb_agg(t.v), '[]') from (select {select} as v) t; commit;",
+        u=user, **params,
+    )
+    return rows[0] if rows else None
+
+
+@unittest.skipUnless(DSN and has_048(), "needs SQL 048 on the local Postgres")
+class BindingStoreTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        self.jobs: list[str] = []
+        self.slug = f"g-fresh-{uuid.uuid4().hex[:8]}"
+        RUN.execute("insert into guildops_v07.guilds (game_id, name, is_demo, slug) values (:'game'::uuid, :'s', false, :'s');",
+                    game=ZEUS_GAME, s=self.slug)
+        self.guild = q("select id from guildops_v07.guilds where slug = :'s'", s=self.slug)[0]["id"]
+        self.users = {}
+        for role in ("operator", "approver", "member"):
+            uid = str(uuid.uuid4())
+            RUN.execute("insert into guildops_v07.users (id, display_name) values (:'u'::uuid, :'n');"
+                        " insert into guildops_v07.memberships (user_id, guild_id, role) values (:'u'::uuid, :'g'::uuid, :'r');",
+                        u=uid, n=f"synthetic-{role}", g=self.guild, r=role)
+            self.users[role] = uid
+        self.op = self.users["operator"]
+        # The guild already has one character (alpha) and one pending candidate (bravo, typed in by hand).
+        RUN.execute("insert into guildops_v07.characters (game_id, guild_id, name) values (:'game'::uuid, :'g'::uuid, :'n');",
+                    game=ZEUS_GAME, g=self.guild, n=ALPHA)
+        RUN.execute("insert into guildops_v07.roster_candidates (guild_id, name, source, proposed_by) values (:'g'::uuid, :'n', 'manual', :'u'::uuid);",
+                    g=self.guild, n=BRAVO, u=self.op)
+        self.store = PostgresJobStore(RUN, "test-worker")
+        self.settings = Settings(token="t", work_dir=self.dir / "work", model_cache_dir=self.dir / "c", review_store=self.dir / "r", model="none")
+
+    def tearDown(self):
+        for job in self.jobs:
+            remove_job_rows(RUN, job)
+        RUN.execute(
+            "delete from guildops_v07.combat_power_snapshots where guild_id = :'g'::uuid;"
+            " delete from guildops_v07.combat_power_sheet_gaps where guild_id = :'g'::uuid;"
+            " delete from guildops_v07.roster_candidates where guild_id = :'g'::uuid;"
+            " delete from guildops_v07.characters where guild_id = :'g'::uuid;"
+            " delete from guildops_v07.service_bindings where guild_id = :'g'::uuid;"
+            " delete from guildops_v07.calc_results where guild_id = :'g'::uuid;"
+            " delete from guildops_v07.calc_inputs where guild_id = :'g'::uuid;"
+            " delete from guildops_v07.calc_definitions where guild_id = :'g'::uuid;"
+            " delete from guildops_v07.audit_events where guild_id = :'g'::uuid;"
+            " delete from guildops_v07.ingest_issues where guild_id = :'g'::uuid;"
+            " delete from guildops_v07.ingest_jobs where guild_id = :'g'::uuid;"
+            " delete from guildops_v07.ingest_files where guild_id = :'g'::uuid;"
+            " delete from guildops_v07.memberships where guild_id = :'g'::uuid;"
+            " delete from guildops_v07.users where id = any (string_to_array(:'us', ',')::uuid[]);"
+            " delete from guildops_v07.rm_guild_version where guild_id = :'g'::uuid;"
+            " delete from guildops_v07.rm_guild_day where guild_id = :'g'::uuid;"
+            " delete from guildops_v07.guilds where id = :'g'::uuid;",
+            g=self.guild, us=",".join(self.users.values()),
+        )
+        self.tmp.cleanup()
+
+    def queue(self, **book) -> str:
+        data = zeus_power.write(self.dir / f"zeus-{len(self.jobs)}.xlsx", **book).read_bytes()
+        RUN.execute(
+            "insert into guildops_v07.ingest_files (guild_id, sha256, size_bytes, bytes, uploaded_by)"
+            " values (:'g'::uuid, :'sha', :'n'::int, decode(:'b', 'base64'), :'a');",
+            g=self.guild, sha=hashlib.sha256(data).hexdigest(), n=str(len(data)), b=base64.b64encode(data).decode(), a=self.op,
+        )
+        file_id = q("select id from guildops_v07.ingest_files where guild_id = :'g'::uuid order by uploaded_at desc limit 1", g=self.guild)[0]["id"]
+        RUN.execute(
+            "insert into guildops_v07.ingest_jobs (guild_id, game, workbook_ref, actor, status) values (:'g'::uuid, 'zeus', :'ref', :'a', 'queued');",
+            g=self.guild, ref=f"ingest_files:{file_id}", a=self.op,
+        )
+        job = q("select id from guildops_v07.ingest_jobs where workbook_ref = :'ref'", ref=f"ingest_files:{file_id}")[0]["id"]
+        self.jobs.append(job)
+        return job
+
+    def run_job(self, **book) -> tuple[str, dict]:
+        job = self.queue(**book)
+        with redirect_stderr(io.StringIO()):
+            result = process_next(self.store, self.settings)
+        self.assertEqual(result["status"], "confirmed", result.get("issue_summary"))
+        return job, result
+
+    def candidates(self) -> dict:
+        rows = q("select name, source, status, proposed_by, job_id, sheet_tab, sheet_cell, character_id from guildops_v07.roster_candidates"
+                 " where guild_id = :'g'::uuid", g=self.guild)
+        return {r["name"]: r for r in rows}
+
+    def characters(self) -> set:
+        return {r["name"] for r in q("select name from guildops_v07.characters where guild_id = :'g'::uuid", g=self.guild)}
+
+    def screens(self, user: str) -> dict:
+        return as_user(user, "guildops_v07.binding_screen_read(:'s', :'u'::uuid)", s=self.slug)
+
+    # -- the store ------------------------------------------------------------------------------------------------
+
+    def test_a_confirmed_upload_fills_the_fresh_guilds_screens(self):
+        self.assertEqual(self.screens(self.op)["blocks"], [])  # the bug: nothing behind the screens
+        job, result = self.run_job()
+        payload = binding_payload(self.settings, {"id": job, "guild": self.slug}, result)
+        bound = self.screens(self.op)
+        self.assertTrue(bound["blocks"], "a confirmed job must give the operator sheet blocks")
+        self.assertEqual(bound["binding"]["items"], payload["item_count"])
+        self.assertIn("bank/split", {b["screen"] for b in bound["blocks"]})  # the distribution result
+        member = self.screens(self.users["member"])
+        self.assertTrue(member["blocks"])
+        self.assertTrue(all(b["part"] in (None, "result") for b in member["blocks"]))  # members see results only
+        counts = q("select (select count(*) from guildops_v07.calc_results where guild_id = :'g'::uuid) r,"
+                   " (select count(*) from guildops_v07.calc_inputs where guild_id = :'g'::uuid) i,"
+                   " (select count(*) from guildops_v07.service_binding_items where guild_id = :'g'::uuid) it", g=self.guild)[0]
+        self.assertEqual((counts["r"], counts["i"], counts["it"]), (len(payload["results"]), len(payload["inputs"]), len(payload["items"])))
+        summary = q("select summary from guildops_v07.ingest_jobs where id = :'j'::uuid", j=job)[0]["summary"]
+        self.assertEqual(summary["binding_store"]["status"], "stored")
+        self.assertEqual(summary["roster"]["source"], "power_column")  # no roster slot in this book: the power column's names
+        self.assertEqual(q("select status from guildops_v07.ingest_jobs where id = :'j'::uuid", j=job)[0]["status"], "confirmed")
+
+    def test_the_same_binding_stored_twice_replaces_its_rows(self):
+        job, result = self.run_job()
+        before = q("select count(*) n from guildops_v07.service_binding_items where guild_id = :'g'::uuid", g=self.guild)[0]["n"]
+        again = store_binding(self.store, self.settings, {"id": job, "guild": self.slug}, result)
+        self.assertEqual(again["candidates"], 0)
+        self.assertEqual(again["skipped_pending"], 3)  # bravo (by hand), charlie and echo (the first store) are pending
+        self.assertEqual(q("select count(*) n from guildops_v07.service_bindings where guild_id = :'g'::uuid", g=self.guild)[0]["n"], 1)
+        self.assertEqual(q("select count(*) n from guildops_v07.service_binding_items where guild_id = :'g'::uuid", g=self.guild)[0]["n"], before)
+
+    def test_a_job_that_is_not_confirmed_or_not_this_binding_is_refused(self):
+        job, result = self.run_job()
+        payload = binding_payload(self.settings, {"id": job, "guild": self.slug}, result)
+        with self.assertRaises(DbError) as unknown:
+            self.store.store_binding(str(uuid.uuid4()), payload)
+        self.assertEqual(unknown.exception.message, "unknown_job")
+        with self.assertRaises(DbError) as other:
+            self.store.store_binding(job, {**payload, "binding_hash": "f" * 64})
+        self.assertEqual(other.exception.message, "hash_mismatch")
+        RUN.execute("update guildops_v07.ingest_jobs set status = 'needs_review' where id = :'j'::uuid;", j=job)
+        with self.assertRaises(DbError) as waiting:
+            self.store.store_binding(job, payload)
+        self.assertEqual(waiting.exception.message, "job_not_confirmed")
+
+    def test_a_failed_store_leaves_the_job_confirmed_and_says_so(self):
+        job, result = self.run_job()
+        RUN.execute("delete from guildops_v07.service_bindings where guild_id = :'g'::uuid;", g=self.guild)
+        stream = io.StringIO()
+        joblog.set_stream(stream)
+        try:
+            out = store_binding(self.store, self.settings, {"id": job, "guild": self.slug}, {**result, "confirmed_hash": "e" * 64})
+        finally:
+            joblog.set_stream(None)
+        self.assertIsNone(out)
+        self.assertIn('"where": "binding"', stream.getvalue())
+        self.assertIn("binding_not_current", stream.getvalue())
+        row = q("select status, summary from guildops_v07.ingest_jobs where id = :'j'::uuid", j=job)[0]
+        self.assertEqual(row["status"], "confirmed")
+        self.assertEqual(row["summary"]["binding_store"], {"status": "failed", "code": "binding_not_current"})
+
+    # -- sheet names -> candidates -> characters ---------------------------------------------------------------------
+
+    def test_sheet_names_become_candidates_and_never_characters(self):
+        job, _result = self.run_job()
+        got = self.candidates()
+        self.assertEqual(self.characters(), {ALPHA})  # the AI never creates a character (D93)
+        self.assertNotIn(ALPHA, {n for n, r in got.items() if r["source"] == "sheet"})  # already a character: skipped
+        self.assertEqual(got[BRAVO]["source"], "manual")  # already pending: not proposed again
+        for name in (CHARLIE, ECHO):
+            row = got[name]
+            self.assertEqual((row["source"], row["status"], row["proposed_by"], row["job_id"], row["sheet_tab"]),
+                             ("sheet", "pending", self.op, job, "길드원"))
+            self.assertRegex(row["sheet_cell"], r"^A[2-9]$")  # the name's own cell, not the power cell
+        summary = q("select summary from guildops_v07.ingest_jobs where id = :'j'::uuid", j=job)[0]["summary"]["binding_store"]
+        self.assertEqual((summary["candidates"], summary["skipped_member"], summary["skipped_pending"]), (2, 1, 1))
+
+    def test_the_operator_adds_all_sheet_names_and_their_power_comes_along(self):
+        job, _result = self.run_job()
+        out = as_user(self.op, "guildops_v07.approve_sheet_candidates(:'s', :'u'::uuid)", s=self.slug)
+        self.assertEqual(out, {"approved": 2, "skipped_member": 0, "power_attached": 2})
+        self.assertEqual(self.characters(), {ALPHA, CHARLIE, ECHO})  # bravo was typed in by hand: not a sheet name
+        got = self.candidates()
+        self.assertEqual((got[CHARLIE]["status"], got[ECHO]["status"], got[BRAVO]["status"]), ("approved", "approved", "pending"))
+        power = as_user(self.op, "guildops_v07.combat_power_roster(:'s', :'u'::uuid)", s=self.slug)
+        by_name = {}
+        for row in q("select id, name from guildops_v07.characters where guild_id = :'g'::uuid", g=self.guild):
+            by_name[row["name"]] = next(c for c in power["characters"] if c["character_id"] == row["id"])
+        self.assertEqual({n: by_name[n]["value"] for n in (ALPHA, CHARLIE, ECHO)}, {ALPHA: 1000, CHARLIE: 6000, ECHO: 2000})
+        self.assertEqual((by_name[ECHO]["source"], by_name[ECHO]["job_id"]), ("sheet", job))
+        # the names that matched nothing are now characters; bravo, still a candidate, is still open
+        self.assertEqual([row["sheet_name"] for row in power["unmatched"]], [BRAVO])
+        audit = q("select detail from guildops_v07.audit_events where guild_id = :'g'::uuid and action = 'candidate_approve_all'", g=self.guild)
+        self.assertEqual(audit, [{"detail": "approved 2 skipped 0 power 2"}])
+
+    def test_one_approval_also_attaches_the_power_and_a_blank_cell_stays_open(self):
+        self.run_job(blank=(ECHO,))
+        ids = {r["name"]: r["id"] for r in q("select id, name from guildops_v07.roster_candidates where guild_id = :'g'::uuid", g=self.guild)}
+        char = as_user(self.op, "guildops_v07.decide_roster_candidate(:'s', :'u'::uuid, :'c'::bigint, true)", s=self.slug, c=str(ids[ECHO]))
+        snaps = q("select value from guildops_v07.combat_power_snapshots where character_id = :'c'::uuid", c=char)
+        self.assertEqual(snaps, [])  # never 0
+        gaps = q("select reason from guildops_v07.combat_power_sheet_gaps where character_id = :'c'::uuid", c=char)
+        self.assertEqual(gaps, [{"reason": "blank"}])
+        char2 = as_user(self.op, "guildops_v07.decide_roster_candidate(:'s', :'u'::uuid, :'c'::bigint, true)", s=self.slug, c=str(ids[CHARLIE]))
+        self.assertEqual(q("select value from guildops_v07.combat_power_snapshots where character_id = :'c'::uuid", c=char2), [{"value": 6000}])
+
+    def test_a_member_or_an_approver_cannot_add_all(self):
+        self.run_job()
+        for role in ("member", "approver"):
+            with self.assertRaises(DbError) as refused:
+                as_user(self.users[role], "guildops_v07.approve_sheet_candidates(:'s', :'u'::uuid)", s=self.slug)
+            self.assertIn("not_operator", refused.exception.message)
+        with self.assertRaises(DbError) as mismatch:  # the session user must be the actor
+            RUN.rows("begin; set local role guildops_app; select set_config('app.user_id', :'m', true);"
+                     " select guildops_v07.approve_sheet_candidates(:'s', :'u'::uuid); commit;",
+                     m=self.users["member"], s=self.slug, u=self.op)
+        self.assertIn("actor_mismatch", mismatch.exception.message)
+        self.assertEqual(self.characters(), {ALPHA})
+        self.assertEqual({r["status"] for n, r in self.candidates().items() if r["source"] == "sheet"}, {"pending"})
+
+    def test_a_large_binding_goes_through_in_one_call(self):
+        job, result = self.run_job()
+        payload = binding_payload(self.settings, {"id": job, "guild": self.slug}, result)
+        tab = "합성큰탭"
+        payload["inputs"] = payload["inputs"] + [[tab, r, c, "number", float(r * c), None] for r in range(1, 2501) for c in range(1, 11)]
+        self.assertGreater(len(json.dumps(payload)), 128 * 1024)  # over Linux's one-argument limit
+        out = self.store.store_binding(job, payload)
+        self.assertEqual(out["inputs"], len(payload["inputs"]))
+
+
+if __name__ == "__main__":
+    unittest.main()

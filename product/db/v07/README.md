@@ -83,6 +83,7 @@ drop schema guildops_v07 cascade;
 - `045_write_once.sql` (042–044는 다른 갈래 몫)
 - `046_sheet_combat_power.sql`
 - `047_guild_uuid_case.sql`
+- `048_sheet_binding_store.sql` (확정된 업로드 → 화면 칸·명단 후보, 작업 서버가 확정 직후 저장)
 
 ## 로컬 Postgres로 먼저 확인
 

@@ -8,7 +8,11 @@ import { badRequestResponse, deniedResponse, gateWrite, redirectFace } from "../
 // - confirm: operator locks the roster. Approval of that event's settlement needs this.
 // - candidate: operator or approver proposes a new member (no character yet).
 // - approve_candidate / reject_candidate: only the operator decides; approval creates the character.
-const OPERATOR_ACTIONS = new Set(["record", "set", "confirm", "approve_candidate", "reject_candidate"]);
+// - approve_sheet_all (048 모두 추가): the operator adds every pending name read from a confirmed sheet at once.
+//   The AI only proposed them (D93); this press is what creates the characters, and their sheet power comes along.
+const OPERATOR_ACTIONS = new Set(["record", "set", "confirm", "approve_candidate", "reject_candidate", "approve_sheet_all"]);
+// Where a decision returns: 명단 (sheet candidates) or 명단 기록 (the default).
+const BACK_TABS = new Set(["roster", "raids"]);
 const STAFF_ACTIONS = new Set(["candidate"]);
 
 const NOTICE_BY_CODE = {
@@ -47,7 +51,7 @@ export async function POST(request, context) {
     redirectFace(request, guild, {
       role: access.role,
       area: "guild",
-      tab: "raids",
+      tab: BACK_TABS.has(fields.tab) ? fields.tab : "raids",
       period: fields.period,
       notice,
     });
@@ -112,6 +116,12 @@ export async function POST(request, context) {
       });
       await invalidateGuild(guild);
       return back("candidate-added");
+    }
+    if (action === "approve_sheet_all") {
+      const out = await store.approveSheetCandidates({ guildId: guild, actorId });
+      await invalidateGuild(guild);
+      if (!out?.approved) return back(out?.skippedMember ? "candidate-member" : "candidates-none");
+      return back("candidates-approved-all");
     }
     if (!fields.candidate_id) return badRequestResponse("후보를 골라 주세요.");
     const approve = action === "approve_candidate";
