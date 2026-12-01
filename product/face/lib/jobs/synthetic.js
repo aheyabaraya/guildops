@@ -1,9 +1,11 @@
 // Synthetic intake job for the fixture screens and the screenshots (B ratio PR). Only shown when
 // GUILDOPS_FACE_BACKEND=fixture and GUILDOPS_FACE_SYNTH_JOB=1, for staff. Never real data.
+// GUILDOPS_FACE_SYNTH_JOB=3 is a job that is running its third minute of one step (the running display).
 // GUILDOPS_FACE_SYNTH_JOB=2 is the confirmed re-upload of the 2026-11-30 walkthrough (three reviewed tabs, one applied
 // ratio notice), used for the before/after screens of the six small UI items.
 export function syntheticJob(mode = "1") {
   if (String(mode) === "2") return confirmedJob();
+  if (String(mode) === "3") return runningJob();
   return {
     run_id: "synth-run-0001",
     status: "needs_review",
@@ -39,6 +41,27 @@ export function syntheticJob(mode = "1") {
     issue_total: 2,
     can_rerun: true,
     guide: { headline: "합성 안내 문장입니다. 실제 시트가 아닙니다.", bundles: [] },
+  };
+}
+
+function runningJob() {
+  return {
+    run_id: null,
+    status: "running",
+    origin: "job",
+    job_id: "synth-job-0003",
+    at: "12-01 10:00",
+    runner: "local",
+    ran_on: null,
+    step: "evidence",
+    step_seconds: 120,
+    unfinished: true,
+    rerun_of: null,
+    gates: {},
+    steps: [],
+    issues: [],
+    can_rerun: false,
+    guide: null,
   };
 }
 

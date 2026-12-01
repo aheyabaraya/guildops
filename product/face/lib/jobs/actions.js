@@ -174,6 +174,29 @@ export function jobItems(job, { guild, role, rerunEnabled = false } = {}) {
   });
 }
 
+// The three groups of one job's items, from the same list (jobItems) the panel body is drawn from.
+export function splitItems(items) {
+  const list = Array.isArray(items) ? items : [];
+  return {
+    todo: list.filter((item) => item.group === "todo"),
+    info: list.filter((item) => item.group === "info"),
+    done: list.filter((item) => item.group === "done"),
+  };
+}
+
+// The header's count. It says what the N lines are (the job's recorded lines) and splits them the way the body
+// does (QA 2026-12-01: the header said "오류 줄 4개" while the body said "처리할 것이 없어요"). "" while a job is
+// unfinished (no lines yet) or has none.
+export function itemCountsLine(job) {
+  const items = jobItems(job, {});
+  if (!items.length) return "";
+  const { todo, info, done } = splitItems(items);
+  const parts = [`처리할 것 ${todo.length}개`];
+  if (info.length) parts.push(`알아 둘 것 ${info.length}개`);
+  if (done.length) parts.push(`끝난 것 ${done.length}개`);
+  return `기록 ${items.length}줄: ${parts.join(" · ")}`;
+}
+
 // proposal -> review -> confirmed counts as one sentence (service_binding.json is the proposal before review).
 const DECISION_WORD = { keep: "그대로", combine: "기능에 묶음", discard: "버림", unresolved: "미정" };
 

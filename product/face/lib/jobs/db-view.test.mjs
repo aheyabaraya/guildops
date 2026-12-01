@@ -81,3 +81,35 @@ test("the job list keeps order, marks the open job, and says when and where each
   assert.equal(list[1].runner, null);
   assert.deepEqual(jobListView(null, null), []);
 });
+
+// QA 2026-12-01 item 4: a running job showed an empty "돌린 곳" until the end and no sign a 3-minute step was moving.
+test("a running job shows the server it runs on and how long the current step has run", async () => {
+  const { stepText, ranOnText, elapsedText } = await import("./db-view.js");
+  const now = Date.parse("2026-12-01T10:05:00Z");
+  const running = dbJobView({ ...row("running"), step: "evidence", runner: "local", updated_at: new Date("2026-12-01T10:03:00Z") }, { now });
+  assert.equal(running.step_seconds, 120);
+  assert.equal(stepText(running), "evidence · 2분째");
+  assert.equal(runnerLine(running), "작업 서버: 보낸 곳 local · 돌리는 곳 local");
+  assert.doesNotMatch(runnerLine(running), /아직 없음|기록 없음/);
+  // under a minute, a job just claimed (no step yet), no usable time, and a clock a little behind the database
+  assert.equal(stepText(dbJobView({ ...row("running"), step: "frame", updated_at: new Date("2026-12-01T10:04:40Z") }, { now })), "frame · 방금 시작");
+  assert.equal(stepText(dbJobView({ ...row("running"), step: null, updated_at: new Date("2026-12-01T10:04:30Z") }, { now })), "시작하는 중 · 방금 시작");
+  assert.equal(stepText(dbJobView({ ...row("running"), step: "frame", updated_at: null }, { now })), "frame");
+  assert.equal(dbJobView({ ...row("running"), step: "frame", updated_at: new Date("2026-12-01T10:06:00Z") }, { now }).step_seconds, 0);
+  // a runner of null (any server could take it) says it is being checked; finished and queued jobs are unchanged
+  assert.equal(ranOnText({ status: "running", runner: null }), "돌리는 곳 확인 중");
+  assert.equal(ranOnText({ status: "queued", runner: "local" }), "돌린 곳 아직 없음");
+  assert.equal(ranOnText({ status: "confirmed", runner: "local", ran_on: "modal" }), "돌린 곳 modal");
+  assert.equal(stepText(dbJobView(row("confirmed"))), "");
+  assert.equal(elapsedText(179), "2분째");
+});
+
+test("the job list shows 돌리는 곳 for a running job, not 돌린 곳 -", async () => {
+  const { jobListView } = await import("./db-view.js");
+  const [first, second] = jobListView([
+    { id: "11111111-1111-4111-8111-111111111111", status: "running", runner: "local", ran_on: null, created_at: new Date("2026-11-30T07:11:00Z") },
+    { id: "22222222-1111-4111-8111-111111111111", status: "confirmed", runner: "local", ran_on: null, created_at: new Date("2026-11-30T07:10:00Z") },
+  ], null);
+  assert.equal(first.ran_on_text, "돌리는 곳 local");
+  assert.equal(second.ran_on_text, "돌린 곳 -");
+});

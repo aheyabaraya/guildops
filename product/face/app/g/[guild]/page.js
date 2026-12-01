@@ -120,7 +120,7 @@ export default async function GuildPage({ params, searchParams }) {
   }
   // B4: the newest intake run, staff only. The job server URL and token are never sent to the page.
   const staffRole = payload.role === "operator" || payload.role === "approver";
-  const synthJob = process.env.GUILDOPS_FACE_BACKEND === "fixture" && ["1", "2"].includes(process.env.GUILDOPS_FACE_SYNTH_JOB);
+  const synthJob = process.env.GUILDOPS_FACE_BACKEND === "fixture" && ["1", "2", "3"].includes(process.env.GUILDOPS_FACE_SYNTH_JOB);
   let jobs = null;
   let jobList = null;
   let jobMissing = false;

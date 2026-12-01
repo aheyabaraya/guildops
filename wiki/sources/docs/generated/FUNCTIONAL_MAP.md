@@ -14,7 +14,7 @@
 | `memo` | 기타메모 | ○ | ○ | ○ |
 | `raid` | 보상 등록 |  | ○ |  |
 | `tasks` | 처리함 |  | ○ |  |
-| `intake` | 시트 넣기 |  | ○ |  |
+| `intake` | 시트 넣기 |  | ○ | ○ |
 | `rules` | 길드 규칙 |  | ○ |  |
 | `power` | 전투력 올리기 |  | ○ |  |
 | `bid` | 입찰 | ○ | ○ | ○ |
@@ -90,7 +90,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (585개 이름)
+## 테스트 목록 (599개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -714,6 +714,24 @@
 
 </details>
 
+<details><summary><code>product/face/lib/intake-area-approver.test.mjs</code> · 4</summary>
+
+- an approver who opens ?area=intake gets the intake screen, not 내 현황
+- the operator still gets it and a member is still sent home
+- every 시트 넣기 link the shell shows resolves to the screen it names, for each role
+- the nav and the resolver agree: an area listed for a role resolves to itself
+
+</details>
+
+<details><summary><code>product/face/lib/invite-used.test.mjs</code> · 4</summary>
+
+- an unrelated database failure still throws (only the invite refusals become answers)
+- pressing join on a used invite shows 이미 쓴 초대예요 with a way back, status 409, never 500
+- fixture store: a second redeem of the same invite is the same page (409), and the first one still works
+- pressing twice: the second press has no invite cookie any more and still gets a page with a way back
+
+</details>
+
 <details><summary><code>product/face/lib/jobs/actions.test.mjs</code> · 10</summary>
 
 - every catalog kind has a plain sentence
@@ -729,7 +747,7 @@
 
 </details>
 
-<details><summary><code>product/face/lib/jobs/db-view.test.mjs</code> · 7</summary>
+<details><summary><code>product/face/lib/jobs/db-view.test.mjs</code> · 9</summary>
 
 - rerun only for needs_review with classification_failed or model_failed
 - failed has no rerun
@@ -738,6 +756,16 @@
 - the panel names the server a job was sent to and the one that ran it (044, #61)
 - only a uuid picks a job; anything else means the newest
 - the job list keeps order, marks the open job, and says when and where each ran
+- a running job shows the server it runs on and how long the current step has run
+- the job list shows 돌리는 곳 for a running job, not 돌린 곳 -
+
+</details>
+
+<details><summary><code>product/face/lib/jobs/panel-counts.test.mjs</code> · 3</summary>
+
+- the header no longer calls every recorded line an error: it says 기록 N줄 and splits them like the body
+- header counts equal the body's group counts for every mix of states
+- a job still running or with no lines says nothing about lines
 
 </details>
 
@@ -746,6 +774,12 @@
 - the button needs review, a job id and the rerun flag from the view
 - 409 detail words become sentences; unknown details get the general sentence
 - 404 asks for a reload; 503 and an unknown status say the job server is not reachable or failed
+
+</details>
+
+<details><summary><code>product/face/lib/jobs/running-panel.test.mjs</code> · 1</summary>
+
+- the 접수 작업 panel of a running job names the runner and the step's elapsed time
 
 </details>
 

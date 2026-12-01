@@ -62,7 +62,7 @@ export function decisionsView(raw) {
   };
 }
 
-export function dbJobView(row) {
+export function dbJobView(row, { now = Date.now() } = {}) {
   if (!row || !row.id) return null;
   const summary = asObject(row.summary);
   const issues = (Array.isArray(row.issues) ? row.issues : []).map((issue) => {
@@ -84,6 +84,9 @@ export function dbJobView(row) {
     run_id: row.run_id || null,
     status,
     step: row.step || null,
+    // The worker writes `step` at each node start and the same statement sets updated_at, so while a job runs
+    // updated_at is when the current step began. Seconds, or null when the row has no usable time.
+    step_seconds: status === "running" ? secondsSince(row.updated_at, now) : null,
     origin: "job",
     rerun_of: row.rerun_of ? String(row.rerun_of) : null,
     // 044: the server the face sent the job to (null: an older row any server could take) and the one that ran it (#61)
@@ -104,13 +107,41 @@ export function dbJobView(row) {
   };
 }
 
+function secondsSince(value, now) {
+  const date = value instanceof Date ? value : new Date(String(value || ""));
+  if (Number.isNaN(date.getTime()) || !value) return null;
+  return Math.max(0, Math.floor((Number(now) - date.getTime()) / 1000));
+}
+
+// "방금 시작" under a minute, then "2분째" (whole minutes, so a 3-minute node shows it is still moving).
+export function elapsedText(seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) return "";
+  const minutes = Math.floor(seconds / 60);
+  return minutes < 1 ? "방금 시작" : `${minutes}분째`;
+}
+
+// The running job's current step with how long it has been on it: "evidence · 2분째". A step not yet written (the job was just
+// claimed) says so instead of staying silent.
+export function stepText(job) {
+  if (job?.status !== "running") return "";
+  const elapsed = elapsedText(job.step_seconds);
+  return [job.step || "시작하는 중", elapsed].filter(Boolean).join(" · ");
+}
+
+// Where the job ran, in words. A job still running runs on the server it was sent to (044: a targeted job is taken only by
+// that server), so it says so while it runs instead of leaving the place empty until the end (QA 2026-12-01).
+export function ranOnText(job, empty = "기록 없음") {
+  if (job?.ran_on) return `돌린 곳 ${job.ran_on}`;
+  if (job?.status === "running") return `돌리는 곳 ${job.runner || "확인 중"}`;
+  if (job?.status === "queued") return "돌린 곳 아직 없음";
+  return `돌린 곳 ${empty}`;
+}
+
 // Which job server the job was sent to and which one ran it (044, #61). An older row has no target (any server could take
-// it); a job not finished yet has not run anywhere; a row finished before #61 does not say where it ran.
+// it); a row finished before #61 does not say where it ran.
 export function runnerLine(job) {
   const target = job?.runner ? job.runner : "지정 없음(어느 서버든)";
-  const unfinished = job?.status === "queued" || job?.status === "running";
-  const ran = job?.ran_on ? job.ran_on : unfinished ? "아직 없음" : "기록 없음";
-  return `작업 서버: 보낸 곳 ${target} · 돌린 곳 ${ran}`;
+  return `작업 서버: 보낸 곳 ${target} · ${ranOnText(job)}`;
 }
 
 // H3: a job id in the address (?job=) must look like a uuid before it reaches SQL; anything else means "the newest".
@@ -165,6 +196,7 @@ export function jobListView(rows, selectedId) {
         at: jobTimeText(row.created_at),
         runner: text(row.runner, 20) || null,
         ran_on: text(row.ran_on, 20) || null,
+        ran_on_text: ranOnText({ status, runner: text(row.runner, 20) || null, ran_on: text(row.ran_on, 20) || null }, "-"),
         rerun: Boolean(row.rerun_of),
         selected: String(row.id) === String(selectedId || ""),
       };
