@@ -450,7 +450,9 @@ def _find_power(state: PipelineState, binding: dict, prepared: list[dict], cost:
     for kind, code, count in codes:
         new_issues.append(issue_mod.make_issue(kind, "structure", code=code, count=count))
     if doc["status"] != "found":
-        new_issues.append(issue_mod.make_issue("power_unresolved", "structure", code=doc["status"]))
+        # `empty`: the sheet has the column (its tab and header cells go on the row) but its cells are empty
+        tab_index, cells, _words = power_mod.issue_place(doc)
+        new_issues.append(issue_mod.make_issue("power_unresolved", "structure", code=doc["status"], tab_index=tab_index, cells=cells))
     _memo(state)["power_doc"] = doc
     return doc, cost
 
@@ -1042,9 +1044,11 @@ def _write_guide(state: PipelineState, status: str, rows: list[dict]) -> tuple[d
         else:
             guide = guide_mod.build_guide(guild=state["guild"], status=status, bundles_doc=None, items=[], issues=[], retries={}, tab_names={})
     else:
+        power_doc = memo.get("power_doc") or {}
         guide = guide_mod.build_guide(
             guild=state["guild"], status=status, bundles_doc=bundles_doc, items=_guide_items(state),
             issues=rows, retries=state.get("retries") or {}, tab_names=tab_names,
+            words={"power_unresolved": power_mod.issue_place(power_doc)[2]},
         )
     bad = guide_mod.guide_reasons(guide)
     if bad:

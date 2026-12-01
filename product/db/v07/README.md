@@ -87,7 +87,9 @@ drop schema guildops_v07 cascade;
 - `048_sheet_binding_store.sql` (확정된 업로드 → 화면 칸·명단 후보, 작업 서버가 확정 직후 저장)
 - `050_after_confirm_reads.sql` (049는 다른 갈래 몫. 비율 총무 적용, 전투력 열 상태)
 - `051_member_own_sheet_rows.sql` (D96: 구성원은 확정 시트 표에서 자기 캐릭터 줄만, 잠정·이름 열 없는 표는 운영진만. 049·050은 다른 갈래 몫)
+- `052_upload_chunks.sql` (시트 넣기를 1 MiB 조각으로: `ingest_upload_begin`→`ingest_upload_chunk`×n→`ingest_upload_tail`→`ingest_upload_finish`. 조각은 `ingest_uploads`·`ingest_upload_chunks`에 잠깐 두고, 끝에서 크기·sha256을 맞춘 뒤 044 `ingest_enqueue_upload`로 넘겨 같은 `ingest_files`·`ingest_jobs` 행을 쓴다. 작업 서버 `ingest_job_file` 그대로. 미완료 조각은 1시간 뒤 `ingest_files_expire`가 지운다. 적용 순서: 052 → 면 배포)
 - `053_excluded_sheet_names.sql` (D97: 총무가 제외한 시트 이름은 다음 업로드에서 다시 후보가 되지 않음, `skipped_excluded`. 제외한 이름 보기·다시 후보로는 총무만. 052는 다른 갈래 몫)
+- `054_power_side_by_side.sql` (나란히 놓인 공명방처럼 한 머리글 줄에 `이름 | 스펙` 묶음이 여럿인 전투력 표: `ingest_job_store_power`가 `columns`의 열을 모두 받는다. 052·053은 다른 갈래 몫)
 
 ## 로컬 Postgres로 먼저 확인
 

@@ -22,6 +22,7 @@ import tempfile
 import threading
 import time
 import unittest
+import zipfile
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -46,6 +47,7 @@ USERS = {
 }
 TOKEN = "synthetic-job-token"
 MAX_UPLOAD = 10 * 1024 * 1024
+MIB = 1024 * 1024
 
 
 def sql(text: str) -> str:
@@ -132,7 +134,8 @@ class UploadQueueFaceTest(unittest.TestCase):
         sql(f"delete from guildops_v07.ingest_issues where guild_id in {guilds};"
             f"delete from guildops_v07.ingest_jobs where guild_id in {guilds} and rerun_of is not null;"
             f"delete from guildops_v07.ingest_jobs where guild_id in {guilds};"
-            f"delete from guildops_v07.ingest_files where guild_id in {guilds}; select 1;")
+            f"delete from guildops_v07.ingest_files where guild_id in {guilds};"
+            f"delete from guildops_v07.ingest_uploads where guild_id in {guilds}; select 1;")
 
     def setUp(self):
         self.clean()
@@ -411,6 +414,80 @@ class UploadQueueFaceTest(unittest.TestCase):
         code, headers, _ = post({})
         self.assertEqual(code, 303)
         self.assertIn("notice=insufficient-balance", headers.get("location", ""))
+
+    # --- 052: the panel's chunked upload (real-sheet test 2026-12-01) ------------------------------------------------
+    def synthetic_book(self, size: int) -> bytes:
+        path = Path(self.tmp.name) / f"synthetic-{size}.xlsx"
+        with zipfile.ZipFile(path, "w", zipfile.ZIP_STORED) as book:
+            book.writestr("[Content_Types].xml", "<Types/>")
+            for i in range(0, size, 2 * MIB):
+                book.writestr(f"xl/media/synthetic{i}.bin", secrets.token_bytes(min(2 * MIB, size - i)))
+        return path.read_bytes()
+
+    def step(self, user, guild: str, step: str, body: bytes, extra: str = "", kind: str = "application/json"):
+        return self.request(f"/g/{guild}/intake/upload?step={step}{extra}", user=user, data=body, headers={"Content-Type": kind})
+
+    def chunked(self, user, data: bytes, guild: str = "g-zeus", skip: int = -1):
+        meta = json.dumps({"name": "synthetic-guild.xlsx", "size": len(data), "sha256": hashlib.sha256(data).hexdigest()}).encode()
+        code, body = self.step(user, guild, "begin", meta)
+        if code != 200:
+            return code, body
+        upload = json.loads(body)["upload"]
+        size = upload["chunkBytes"]
+        for seq in range(upload["chunkCount"]):
+            if seq == skip:
+                continue
+            code, body = self.step(user, guild, "chunk", data[seq * size:(seq + 1) * size], f"&upload={upload['id']}&seq={seq}", "application/octet-stream")
+            if code != 200:
+                return code, body
+        return self.step(user, guild, "finish", json.dumps({"upload": upload["id"]}).encode())
+
+    def test_chunked_8_mb_upload_is_queued_and_stored_byte_for_byte(self):
+        data = self.synthetic_book(8 * MIB)
+        started = time.monotonic()
+        code, body = self.chunked("zeus_operator", data)
+        seconds = time.monotonic() - started
+        self.assertEqual(code, 202, body)
+        answer = json.loads(body)
+        self.assertEqual((answer["queued"], answer["job"]["status"], answer["wake"]), (True, "queued", "sent"))
+        self.assertEqual(self.counts(), (1, 1))
+        stored = sql("select f.sha256 || '|' || f.size_bytes || '|' || coalesce(j.runner, '-') from guildops_v07.ingest_jobs j "
+                     "join guildops_v07.ingest_files f on j.workbook_ref = 'ingest_files:' || f.id::text "
+                     f"where j.id = '{answer['job']['id']}'::uuid;")
+        self.assertEqual(stored, f"{hashlib.sha256(data).hexdigest()}|{len(data)}|local")
+        self.assertEqual(sql("select count(*) from guildops_v07.ingest_uploads;"), "0", "the staged pieces are gone")
+        self.assertEqual(self.wake_calls(), 1)
+        self.assertLess(seconds, 30, "an 8 MB upload through the local face takes seconds, not minutes")
+
+    def test_chunked_two_guilds_at_once_are_both_queued(self):
+        books = {"g-zeus": ("zeus_operator", self.synthetic_book(3 * MIB)), "g-lords": ("lords_operator", self.synthetic_book(3 * MIB))}
+        out: dict = {}
+        threads = [threading.Thread(target=lambda g=g, u=u, d=d: out.__setitem__(g, self.chunked(u, d, guild=g))) for g, (u, d) in books.items()]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=120)
+        for guild in books:
+            self.assertEqual(out[guild][0], 202, out[guild][1])
+            self.assertEqual(self.counts(guild), (1, 1))
+
+    def test_chunked_upload_refuses_a_member_no_session_a_missing_piece_and_an_oversize_piece(self):
+        data = self.synthetic_book(2 * MIB + 100)
+        self.assertEqual(self.chunked("zeus_member", data)[0], 403)
+        self.assertEqual(self.chunked("lords_operator", data)[0], 403)
+        self.assertEqual(self.chunked(None, data)[0], 401)
+        code, body = self.chunked("zeus_operator", data, skip=1)
+        self.assertEqual(code, 409, body)
+        self.assertIn("intake_upload_incomplete", body)
+        meta = json.dumps({"name": "synthetic-guild.xlsx", "size": len(data), "sha256": hashlib.sha256(data).hexdigest()}).encode()
+        upload = json.loads(self.step("zeus_operator", "g-zeus", "begin", meta)[1])["upload"]["id"]
+        code, body = self.step("zeus_operator", "g-zeus", "chunk", b"x" * (MIB + 1), f"&upload={upload}&seq=0", "application/octet-stream")
+        self.assertEqual(code, 400, body)
+        meta = json.dumps({"name": "synthetic-guild.csv", "size": 10, "sha256": "0" * 64}).encode()
+        self.assertEqual(self.step("zeus_operator", "g-zeus", "begin", meta)[0], 400)
+        self.assertEqual(self.counts(), (0, 0))
+        self.assertEqual(self.wake_calls(), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

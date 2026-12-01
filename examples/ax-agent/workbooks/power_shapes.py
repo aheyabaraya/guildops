@@ -9,9 +9,16 @@ output (an .xlsx stays local).
   `G = $E$4*J/SUM(J) + $H$4*C/SUM(C)`, `J = 2^((B-100000)/$K$4)`, `I = ROUNDDOWN($B$4*$H$4*C/SUM(C),0)`, where E4 is
   labelled `전투력 비중` and H4 `참여 비중`. The raw power is column B (J is derived from it), C is participation.
 - `hit2_spec`: no distribution formula (SUM families only); the only power-like header is `스펙(공명방)`.
+- `hit2_parties` (2026-12-01, the real Hit2 layout as a supervisor's structure-only description gave it): a 38 x 15 tab
+  whose header row 5 holds four side-by-side parties (공명방), each a name column and a `스펙(공명방)` column (D, G, K, N),
+  the 스펙 cells empty; a decoy records tab (a boss log with repeating names and numbers, no power word) and a sales tab
+  with a SUM. `hit2_parties_filled` is the same with every 스펙 cell typed. `--name-header` changes the parties' name
+  header (a word no rule knows makes the name column an inferred one).
 
     python3 examples/ax-agent/workbooks/power_shapes.py zeus --out var/qa/synthetic-zeus-weekly.xlsx
     python3 examples/ax-agent/workbooks/power_shapes.py hit2 --out var/qa/synthetic-hit2-spec.xlsx
+    python3 examples/ax-agent/workbooks/power_shapes.py hit2-parties --out var/qa/synthetic-hit2-parties.xlsx
+    python3 examples/ax-agent/workbooks/power_shapes.py hit2-parties-filled --out var/qa/synthetic-hit2-parties-filled.xlsx
 """
 
 from __future__ import annotations
@@ -138,7 +145,64 @@ def hit2_spec(members=HIT2_MEMBERS, header: str = HIT2_HEADER) -> list[dict]:
     return [{"name": "합성 판매", "cells": sales}, {"name": HIT2_TAB, "cells": spec}]
 
 
-SHAPES = {"zeus": zeus_weekly, "hit2": hit2_spec}
+PARTY_TAB = "합성 공명방 편성"
+PARTY_HEADER_ROW = 5
+PARTY_FIRST = 6
+PARTY_LAST_ROW = 38
+PARTY_NAME_HEADER = "캐릭터명"
+# (name column, 스펙 column) per party, left to right: C/D, F/G, J/K, M/N (a 번호 column before party 1 and 3, a gap
+# column E/H/L, a 비고 column O), 15 columns in all.
+PARTY_COLUMNS = (("C", "D"), ("F", "G"), ("J", "K"), ("M", "N"))
+PARTY_SIZES = (8, 8, 7, 6)  # the parties are not all full
+RECORDS_TAB = "합성 보스 기록"
+
+
+def party_members() -> list[list[tuple[str, int]]]:
+    """Synthetic members per party: (name, 스펙)."""
+    out = []
+    for party, size in enumerate(PARTY_SIZES, start=1):
+        out.append([(f"synthetic-party{party}-{chr(ord('a') + i)}", 300 + 37 * party + 11 * i) for i in range(size)])
+    return out
+
+
+def hit2_parties(filled: bool = False, name_header: str = PARTY_NAME_HEADER, header: str = HIT2_HEADER) -> list[dict]:
+    parties = party_members()
+    tab = [_s("A1", "합성 공명방 편성표"), _s("O1", "합성 메모")]
+    for party, (name_col, spec_col) in enumerate(PARTY_COLUMNS, start=1):
+        tab += [_s(f"{name_col}3", f"{party}공명방"), _s(f"{name_col}{PARTY_HEADER_ROW}", name_header),
+                _s(f"{spec_col}{PARTY_HEADER_ROW}", header)]
+    tab += [_s(f"B{PARTY_HEADER_ROW}", "번호"), _s(f"I{PARTY_HEADER_ROW}", "번호"), _s(f"O{PARTY_HEADER_ROW}", "비고")]
+    for party, ((name_col, spec_col), members) in enumerate(zip(PARTY_COLUMNS, parties), start=1):
+        for offset, (name, spec) in enumerate(members):
+            r = PARTY_FIRST + offset
+            tab.append(_s(f"{name_col}{r}", name))
+            if filled:
+                tab.append(_n(f"{spec_col}{r}", spec))
+            if party in (1, 3):
+                tab.append(_n(f"{'B' if party == 1 else 'I'}{r}", offset + 1))
+    tab.append(_s(f"O{PARTY_LAST_ROW}", "합성 끝"))  # the tab runs to row 38 like the real one
+    # The decoy: a boss log. A name-labelled column whose names repeat (one row per member per boss), numbers beside it,
+    # no power word anywhere.
+    records = [_s("A1", "날짜"), _s("B1", "보스"), _s("C1", "닉네임"), _s("D1", "참여점수")]
+    everyone = [name for members in parties for name, _spec in members]
+    for offset in range(24):
+        r = 2 + offset
+        records += [_s(f"A{r}", f"합성-{1 + offset // 8}일"), _s(f"B{r}", f"합성보스{1 + offset % 3}"),
+                    _s(f"C{r}", everyone[offset % 6]), _n(f"D{r}", 1 + offset % 4)]
+    sales = [_s("A1", "품목"), _s("B1", "판매가")]
+    prices = (100, 250, 175)
+    for offset, price in enumerate(prices):
+        sales += [_s(f"A{2 + offset}", f"합성품목{offset + 1}"), _n(f"B{2 + offset}", price)]
+    sales += [_s(f"A{2 + len(prices)}", "합계"), _f(f"B{2 + len(prices)}", f"SUM(B2:B{1 + len(prices)})", sum(prices))]
+    return [{"name": RECORDS_TAB, "cells": records}, {"name": "합성 판매", "cells": sales}, {"name": PARTY_TAB, "cells": tab}]
+
+
+SHAPES = {
+    "zeus": zeus_weekly,
+    "hit2": hit2_spec,
+    "hit2-parties": hit2_parties,
+    "hit2-parties-filled": lambda: hit2_parties(filled=True),
+}
 
 
 def write(path: Path, shape: str) -> Path:

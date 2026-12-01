@@ -1,0 +1,42 @@
+#!/bin/sh
+# Time how a workbook's bytes travel to Postgres, the old way (one bytea parameter, sent as hex) and the 052 way
+# (1 MiB base64 pieces), against the database in GUILDOPS_DATABASE_URL — e.g. the ax-guildops pooler, to decide whether
+# 052 is enough or uploads should move to signed storage URLs (real-sheet test 2026-12-01, NEXT item 3).
+# Read only: every statement is `select octet_length(...)` on random synthetic bytes. Nothing is stored, no table is read,
+# no workbook is opened. The DSN is never printed. Usage:
+#   GUILDOPS_DATABASE_URL=... product/bin/guildops-upload-timing [megabytes, default 8]
+set -eu
+ROOT=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd)
+if [ -z "${GUILDOPS_DATABASE_URL:-}" ]; then
+  echo "GUILDOPS_DATABASE_URL is not set" >&2
+  exit 2
+fi
+cd "$ROOT/product/face"
+exec node --input-type=module - "${1:-8}" <<'EOF'
+import { randomBytes } from "node:crypto";
+import postgres from "postgres";
+
+const mb = Math.max(1, Math.min(10, Number(process.argv[2]) || 8));
+const bytes = randomBytes(mb * 1024 * 1024);
+const sql = postgres(process.env.GUILDOPS_DATABASE_URL, { max: 1, prepare: false, onnotice: () => {} });
+const time = async (fn) => { const t = performance.now(); await fn(); return Math.round(performance.now() - t); };
+try {
+  await sql`select 1`;
+  const whole = await time(() => sql`select octet_length(${bytes}::bytea) as n`);
+  const pieces = [];
+  for (let off = 0; off < bytes.length; off += 1024 * 1024) {
+    const b64 = bytes.subarray(off, off + 1024 * 1024).toString("base64");
+    pieces.push(await time(() => sql`select octet_length(decode(${b64}, 'base64')) as n`));
+  }
+  const total = pieces.reduce((a, b) => a + b, 0);
+  console.log(JSON.stringify({
+    megabytes: mb,
+    oneStatementHexMs: whole,
+    piecesBase64TotalMs: total,
+    slowestPieceMs: Math.max(...pieces),
+    secondsPerMbPieces: Number((total / 1000 / mb).toFixed(2)),
+  }));
+} finally {
+  await sql.end({ timeout: 1 });
+}
+EOF

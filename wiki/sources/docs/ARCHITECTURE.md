@@ -258,7 +258,7 @@ flowchart LR
 
 승인된 참여·전투력 비율(G3, 043): 비율 화면 승인(041 `approve_distribution_version`) → `distribution_policy_versions` 승인 판(origin template) → 면 `extrasFromStaff`가 `distribution_policy_read`로 판을 읽어 보상 등록의 방식 목록·기본값을 정함 → `tonight`/`screenshot/confirm` → `recordAttendance`(`ratio_weights`) → `create_ratio_draft`(판 확인, 참석자 전투력, `split_weighted_pools`, `settlement_runs.params`에 판 기록, 전투력 없으면 `reward_terms`만) → 명단 저장 `setRosterTx`가 같은 함수로 다시 만듦 → 반영 대기·정산 내역은 `settlement_run_basis`로 판 이름을 붙임 → 다른 승인자 `approve_settlement`·`post_settlement` → 원장.
 
-시트 전투력(H1, 046): 면 업로드 → `ingest_enqueue_upload` → 작업 서버 `process_next` → 그래프 structure `_find_power`(D94: 첫 분석이 답함, 못 찾으면 이슈 `power_unresolved` → `ingest_issues`(049) → 접수 패널 「처리할 것」) → implement `_store_plan`이 그 답을 씀. 답은 `power_column.propose`(D94: 분배 수식의 `전투력 비중` 항 → 원래 열 `choose_by_formula` → 규칙 `power_column_rules.json` → 못 정하면 모델 작업 단위 `power_column`, 머리글만) → 서비스 계획 `feature_inputs`·실행 요약 `power`(개수만)·로컬 `combat_power.json`(이름·값) → `ingest_job_finish`(작업 줄 `confirmed`) → `worker.store_power` → `ingest_job_store_power`(작업 서버 역할, 작업 길드의 캐릭터 이름만) → `combat_power_snapshots`(source `sheet`, 탭·칸·머리글·작업 id) 또는 `combat_power_sheet_gaps` → 트리거로 `rm_character_power` → `face_read` 명단 `power`, `combat_power_roster`(출처·열린 칸) → 면 `withRosterPower`. 보상 쪽은 그대로: `create_ratio_draft`(043)가 마지막 `combat_power_snapshots`를 읽는다.
+시트 전투력(H1, 046): 면 업로드 → `ingest_enqueue_upload` → 작업 서버 `process_next` → 그래프 structure `_find_power`(D94: 첫 분석이 답함, 못 찾으면 이슈 `power_unresolved` → `ingest_issues`(049) → 접수 패널 「처리할 것」) → implement `_store_plan`이 그 답을 씀. 답은 `power_column.propose`(D94: 분배 수식의 `전투력 비중` 항 → 원래 열 `choose_by_formula` → 규칙 `power_column_rules.json`(나란히 놓인 묶음은 한 표 `groups_of`, 숫자 없는 열은 `empty`) → 못 정하면 모델 작업 단위 `power_column`, 머리글과 숫자 칸 수만, 버린 까닭은 `model_rejected` code) → 감독용 구조 출력 `product/bin/ax-power-explain` → 서비스 계획 `feature_inputs`·실행 요약 `power`(개수만)·로컬 `combat_power.json`(이름·값) → `ingest_job_finish`(작업 줄 `confirmed`) → `worker.store_power` → `ingest_job_store_power`(작업 서버 역할, 작업 길드의 캐릭터 이름만, 054부터 묶음 표의 `columns`) → `combat_power_snapshots`(source `sheet`, 탭·칸·머리글·작업 id) 또는 `combat_power_sheet_gaps` → 트리거로 `rm_character_power` → `face_read` 명단 `power`, `combat_power_roster`(출처·열린 칸) → 면 `withRosterPower`. 보상 쪽은 그대로: `create_ratio_draft`(043)가 마지막 `combat_power_snapshots`를 읽는다.
 
 확정된 업로드 → 화면·명단 후보(048): 그래프 implement `_store_plan` → `roster_names.propose`(D94: 전투력 열을 고른 구성원 표의 이름 중 숫자가 있는 줄, 없으면 확정 결과의 `guild.roster`·`roster` 탭 이름. 되풀이·묶음 낱말 이름은 뺀다) → 로컬 `roster_names.json`(이름·탭·칸)과 실행 요약 `roster`(개수만) → `ingest_job_finish` → `worker.store_power`(046, 모르는 이름은 값과 함께 열린 칸) → `worker.store_binding` → `binding_payload`(CURRENT 확정 해시 확인, `binding_load.build_payload`, 화면 지도 `screen-map.json`) → `PsqlRunner.rows_with_json`(stdin, 달러 인용) → `ingest_job_store_binding`(작업 서버 역할: `calc_definitions`·`calc_results`·`calc_inputs`·`service_bindings`·`service_binding_items` 같은 해시 교체, `roster_candidates` 출처 `sheet`, 작업 요약 `binding_store`) → 면 `binding_screen_read`(028) → `guildGate` ready. 명단: `page.js` → `store.sheetCandidates`(024 RLS, 운영진) → `Candidates`(모두 추가·추가·제외) → `/g/[guild]/roster` `approve_sheet_all` → `approve_sheet_candidates`(총무만) / `decide_roster_candidate`(048 판) → `attach_sheet_power` → `combat_power_snapshots`(source `sheet`). 실패하면 `ingest_job_binding_failed`.
 
@@ -274,7 +274,11 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  U[총무·승인자 .xlsx] --> R["POST /g/[guild]/intake<br/>세션 먼저(없으면 401)"]
+  U[총무·승인자 .xlsx] --> C["시트 넣기 패널: 1 MiB 조각 (052)<br/>POST /g/[guild]/intake/upload<br/>begin → chunk × n → finish"]
+  C -->|409 intake_chunks_off| R["POST /g/[guild]/intake<br/>세션 먼저(없으면 401)"]
+  C --> S["ingest_upload_begin · ingest_upload_chunk<br/>ingest_uploads · ingest_upload_chunks<br/>(조각마다 짧은 문장, 1시간 만료)"]
+  S --> T["finish: ingest_upload_tail → zip 한도<br/>ingest_upload_finish: 수·크기·sha256"]
+  T --> Q
   R -->|작업 서버 설정 + Postgres| Q["ingest_enqueue_upload (038, 044)<br/>ingest_files + ingest_jobs queued<br/>runner = 깨울 서버"]
   R -->|그 밖| O[예전 Node 읽기<br/>sheet_intakes · 자리 · 넣기]
   Q --> W["POST /jobs/wake (토큰, 2.5초)"]
@@ -284,6 +288,8 @@ flowchart LR
   J --> P[접수 작업 패널 B4<br/>최근 작업 목록 · 상태 · 운영 안내 · 항목별 할 일]
   P -->|대기·진행 중이면 after| W
 ```
+
+시트 넣기 패널은 조각 경로(052)를 먼저 쓴다. 조각 하나가 요청 하나·문장 하나라 풀러를 몇 분씩 붙잡는 문장이 없고, 요청 본문은 Vercel 한도(약 4.5 MB) 안이다. finish가 DB 안에서 조각을 이어 붙여 `ingest_enqueue_upload`에 넘기므로 그 뒤(파일·작업 줄, 작업 서버 읽기)는 같다.
 
 작업 서버 둘(Modal `modal`, 로컬 `guildops-remote-run`의 `local`)이 같은 대기열을 본다(044, G4). 면은 `GUILDOPS_JOB_RUNNER`(없으면 Vercel `modal`·그 밖 `local`)를 작업 줄 `runner`에 적고, 작업 서버는 `ingest_claim_job(일꾼, runner)`·`ingest_requeue_stale(분, runner)`로 자기 이름과 이름 없는 작업만 가져가고 되돌린다(깨우기 비우기·일꾼 폴링 모두). 이름 없는 작업은 044 전의 줄이고 어느 서버든 가져간다. 한 인자 함수(다시 배포하지 않은 서버)는 이름 없는 작업만 본다. 적용 순서는 044 → 작업 서버 다시 배포 → 면이다.
 

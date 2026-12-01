@@ -10,6 +10,7 @@ import { PageHeader } from "./ui/PageHeader";
 import { StepIndicator } from "./ui/StepIndicator";
 import styles from "./IntakeScreen.module.css";
 import { JobLine } from "../features/intake/JobLine";
+import { progressLabel, uploadInChunks } from "../features/intake/chunked-upload";
 import { rosterProposalLabel } from "../lib/labels.js";
 import { wakeNotice } from "../lib/jobs/wake-notice.js";
 
@@ -48,6 +49,13 @@ const NOTICE_TEXT = {
   intake_job_active: "이미 진행 중인 접수 작업이 있어요. 끝난 뒤 다시 올려 주세요.",
   intake_too_many_files: "보관 중인 시트가 많아요. 하루 뒤 다시 올려 주세요.",
   intake_runner_unset: "작업 서버 설정이 맞지 않아 접수하지 않았어요. 운영자에게 알려 주세요.",
+  intake_too_many_uploads: "이 길드에서 올리는 중인 파일이 많아요. 잠시 뒤 다시 올려 주세요.",
+  intake_upload_unknown: "올리던 파일이 만료됐어요. 처음부터 다시 올려 주세요.",
+  intake_upload_incomplete: "파일 일부가 오지 않았어요. 다시 올려 주세요.",
+  intake_upload_corrupt: "받은 파일이 보낸 파일과 달라요. 다시 올려 주세요.",
+  intake_upload_bad_chunk: "파일 조각을 받지 못했어요. 다시 올려 주세요.",
+  intake_upload_retry: "연결이 불안정해 파일을 다 보내지 못했어요. 다시 올려 주세요.",
+  intake_upload_network: "연결이 끊겨 파일을 다 보내지 못했어요. 다시 올려 주세요.",
 };
 
 const GROUPS = [
@@ -163,6 +171,7 @@ export function IntakeScreen({ guild, role, job }) {
   const [preview, setPreview] = useState(null);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState(null);
   const unplaced = preview?.unplacedCount || 0;
   const committed = preview?.status === "committed";
   const step = placementStep(preview, unplaced);
@@ -180,13 +189,32 @@ export function IntakeScreen({ guild, role, job }) {
     }
   }
 
+  // 052: the file goes in 1 MiB pieces with a progress line; once finish answers, the job is in the database and the
+  // job line below reads it from there (closing the window after that loses nothing). No chunked path -> one request.
+  async function sendChunked(file) {
+    setBusy(true);
+    setNotice("");
+    try {
+      return await uploadInChunks({ file, guild, role: role || roleQuery(), onProgress: setProgress });
+    } catch {
+      return { status: 0, body: { ok: false, code: "intake_upload_network" } };
+    } finally {
+      setBusy(false);
+      setProgress(null);
+    }
+  }
+
   async function onUpload(event) {
     event.preventDefault();
     const file = event.target.file?.files?.[0];
     if (!file) return;
-    const form = new FormData();
-    form.set("file", file);
-    const { body } = await send(form);
+    let result = await sendChunked(file);
+    if (result.fallback) {
+      const form = new FormData();
+      form.set("file", file);
+      result = await send(form);
+    }
+    const { body } = result;
     if (!body?.ok) {
       setNotice(noticeMessage(body, "올리지 못했어요."));
       return;
@@ -285,6 +313,12 @@ export function IntakeScreen({ guild, role, job }) {
           올려요
         </PrimaryButton>
       </form>
+      {progress ? (
+        <div id="intake-progress" className={styles.progress} role="status" aria-live="polite">
+          <progress max={progress.total || 1} value={progress.sent} />
+          <span>{`보내는 중 ${progressLabel(progress)} · 다 보낼 때까지 창을 닫지 마세요`}</span>
+        </div>
+      ) : null}
       <p
         id="unplaced-count"
         className={`${styles.counter} ${unplaced > 0 ? styles.counterWarn : ""}`}

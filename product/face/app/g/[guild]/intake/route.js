@@ -8,6 +8,7 @@ import { getStore } from "../../../../lib/data/store";
 import { cookieValue, csrfRejected, deniedResponse, unauthorizedResponse } from "../../../../lib/http";
 import { classifyCalcRoles } from "../../../../lib/intake/calc_graph";
 import { MAX_REQUEST_BYTES, MAX_UPLOAD_BYTES, inspectQueuedWorkbook, parseWorkbook, rejectUpload, workbookHash } from "../../../../lib/intake/parse";
+import { queueRefusal } from "../../../../lib/intake/queue-refusals";
 import { jobServerConfigured, wakeJobServer } from "../../../../lib/jobs/wake";
 
 export const runtime = "nodejs";
@@ -37,23 +38,9 @@ function storeError(err) {
   return fail(code || "intake_failed", 400);
 }
 
-// 038 refusals -> the intake answer. The bytes never reach the old in-Node parser on this path.
-const QUEUE_REFUSALS = {
-  not_staff: ["intake_forbidden", 403],
-  actor_mismatch: ["intake_forbidden", 403],
-  demo_guild: ["intake_forbidden", 403],
-  unknown_guild: ["intake_not_found", 404],
-  job_active: ["intake_job_active", 409],
-  too_many_files: ["intake_too_many_files", 409],
-  file_empty: ["intake_file_rejected", 400],
-  file_too_large: ["intake_file_rejected", 400],
-  not_xlsx: ["intake_file_rejected", 400],
-  runner_unset: ["intake_runner_unset", 503], // GUILDOPS_JOB_RUNNER is set but not a runner name (044): nothing queued
-  bad_runner: ["intake_runner_unset", 503],
-};
-
+// 038 refusals -> the intake answer (lib/intake/queue-refusals.js, shared with the chunked upload route).
 function queueError(err) {
-  const [code, status] = QUEUE_REFUSALS[err?.code] || ["intake_failed", 400];
+  const [code, status] = queueRefusal(err);
   return fail(code, status);
 }
 

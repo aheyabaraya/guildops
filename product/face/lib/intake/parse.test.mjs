@@ -116,3 +116,20 @@ test("the queue path still refuses a 1GB declared entry and a 100x+ ratio", asyn
   const ratio = craftZipWithDeclaredSize({ data: Buffer.alloc(100 * 1024), uncompressedSize: 20 * 1024 * 1024 });
   assert.throws(() => inspectQueuedWorkbook(ratio), (err) => err.reason === "zip_ratio");
 });
+
+test("a chunked upload's zip check reads the central directory from the last pieces only (052)", async () => {
+  const { zipSync } = await import("fflate");
+  const { inspectQueuedZipTail } = await import("./parse.js");
+  const filler = new Uint8Array(3 * 1024 * 1024);
+  for (let i = 0; i < filler.length; i += 1) filler[i] = (i * 2654435761) >>> 24;
+  const book = Buffer.from(zipSync({ "[Content_Types].xml": new TextEncoder().encode("<Types/>"), "xl/media/a.bin": [filler, { level: 0 }] }));
+  const offset = book.length - 1024 * 1024 - 17;
+  assert.doesNotThrow(() => inspectQueuedZipTail(book.subarray(offset), offset));
+  // a tail that starts after the central directory began cannot be read: refused, never guessed
+  assert.throws(() => inspectQueuedZipTail(book.subarray(book.length - 30), book.length - 30), /intake_file_rejected/);
+  // not a zip at all
+  assert.throws(() => inspectQueuedZipTail(Buffer.from("not a zip"), 0), /intake_file_rejected/);
+  // the zip bomb guard still holds on the tail: a 1GB declared entry
+  const bomb = craftZipWithDeclaredSize({ uncompressedSize: 1024 * 1024 * 1024 });
+  assert.throws(() => inspectQueuedZipTail(bomb, 0), (err) => err.code === "intake_file_rejected" && err.reason === "entry_too_large");
+});

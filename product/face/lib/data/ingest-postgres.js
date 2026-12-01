@@ -18,6 +18,13 @@ const QUEUE_CODES = [
   "not_xlsx",
   "job_active",
   "too_many_files",
+  // chunked upload (052)
+  "too_many_uploads",
+  "upload_unknown",
+  "upload_incomplete",
+  "upload_hash_mismatch",
+  "bad_chunk",
+  "bad_sha256",
 ];
 
 function queueError(err) {
@@ -31,8 +38,82 @@ function queueError(err) {
   return out;
 }
 
+function refuse(code) {
+  const err = new Error(code);
+  err.code = code;
+  return err;
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function parseJson(raw) {
+  return typeof raw === "string" ? JSON.parse(raw) : raw;
+}
+
 export function ingestPostgresMethods(asUser) {
   const methods = {
+    // Chunked upload (052, real-sheet test 2026-12-01): begin -> one short statement per 1 MiB piece -> finish. Each
+    // piece is base64 text (4/3 of the bytes; a Buffer parameter goes as hex, 2x) and its own transaction, so no
+    // statement holds the pooler for minutes and every request body stays under the Vercel limit.
+    async beginUpload({ guildId, actorId, size, sha256 }) {
+      try {
+        return await asUser(actorId, async (tx) => {
+          const rows = await tx`
+            select guildops_v07.ingest_upload_begin(${guildId}, ${actorId || null}::uuid, ${Number(size)}::integer, ${String(sha256 || "")}) as r
+          `;
+          const out = parseJson(rows[0]?.r);
+          return { uploadId: String(out.upload_id), chunkBytes: Number(out.chunk_bytes), chunkCount: Number(out.chunk_count), size: Number(out.size) };
+        });
+      } catch (err) {
+        throw queueError(err);
+      }
+    },
+    async putUploadChunk({ actorId, uploadId, seq, bytes }) {
+      if (!UUID_RE.test(String(uploadId || ""))) throw refuse("upload_unknown");
+      if (!Number.isInteger(seq) || seq < 0) throw refuse("bad_chunk");
+      const b64 = Buffer.from(bytes).toString("base64");
+      try {
+        return await asUser(actorId, async (tx) => {
+          const rows = await tx`
+            select guildops_v07.ingest_upload_chunk(${uploadId}::uuid, ${actorId || null}::uuid, ${seq}::integer, ${b64}) as r
+          `;
+          const out = parseJson(rows[0]?.r);
+          return { seq: Number(out.seq), received: Number(out.received), size: Number(out.size) };
+        });
+      } catch (err) {
+        throw queueError(err);
+      }
+    },
+    // inspectTail(tail, offset) throws to refuse the zip (QUEUE_ZIP_LIMITS); the upload is then dropped, nothing queued.
+    async finishUpload({ actorId, uploadId, inspectTail, runner = jobRunner() }) {
+      if (!isRunner(runner)) throw refuse("runner_unset");
+      if (!UUID_RE.test(String(uploadId || ""))) throw refuse("upload_unknown");
+      let zipRefused = null;
+      let queued;
+      try {
+        queued = await asUser(actorId, async (tx) => {
+          const tails = await tx`
+            select tail, tail_offset from guildops_v07.ingest_upload_tail(${uploadId}::uuid, ${actorId || null}::uuid)
+          `;
+          try {
+            inspectTail(Buffer.from(tails[0]?.tail || []), Number(tails[0]?.tail_offset || 0));
+          } catch (err) {
+            zipRefused = err;
+            await tx`select guildops_v07.ingest_upload_abort(${uploadId}::uuid, ${actorId || null}::uuid)`;
+            return null;
+          }
+          const rows = await tx`
+            select guildops_v07.ingest_upload_finish(${uploadId}::uuid, ${actorId || null}::uuid, ${runner}::text) as r
+          `;
+          const out = parseJson(rows[0]?.r);
+          return { jobId: String(out.job_id), fileId: String(out.file_id), runner: out.runner ?? null };
+        });
+      } catch (err) {
+        throw queueError(err);
+      }
+      if (zipRefused) throw refuse("zip_rejected");
+      return queued;
+    },
     async queueUpload({ guildId, actorId, bytes, runner = jobRunner() }) {
       if (!isRunner(runner)) {
         // a GUILDOPS_JOB_RUNNER that is not a runner name: refuse rather than queue a job any server could take

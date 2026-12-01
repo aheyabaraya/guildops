@@ -73,7 +73,8 @@ def _power_rows(power_doc: dict, skipped: dict) -> list[dict]:
             skipped["no_value"] += 1  # no power and no other number for this row: a blank slot or a label
             continue
         digits = re.sub(r"^[A-Z]+", "", str(row.get("cell") or ""))
-        rows.append({"name": row["name"], "tab": power_doc["tab"], "cell": f"{letters}{digits}" if letters and digits else row.get("cell")})
+        cell = row.get("name_cell") or (f"{letters}{digits}" if letters and digits else row.get("cell"))  # side-by-side groups: each row's own name cell
+        rows.append({"name": row["name"], "tab": power_doc["tab"], "cell": cell})
     return rows
 
 
