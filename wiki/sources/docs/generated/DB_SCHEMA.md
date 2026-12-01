@@ -1266,7 +1266,7 @@ RLS · 처음 `045`
 | `cancel_withdrawal` | p_guild text, p_actor uuid, p_id bigint | void | definer | ○ | `025` |
 | `claim_reward_record` | p_guild text, p_actor uuid, p_terms jsonb | boolean | definer | ○ | `045` |
 | `close_auction` | p_auction uuid, p_actor uuid | int | definer | ○ | `042` |
-| `combat_power_roster` | p_guild text, p_actor uuid | jsonb | definer | ○ | `046` |
+| `combat_power_roster` | p_guild text, p_actor uuid | jsonb | definer | ○ | `055` |
 | `confirm_item_delivery` | p_guild text, p_actor uuid, p_delivery bigint | void | definer | ○ | `025` |
 | `confirm_roster` | p_guild text, p_actor uuid, p_event uuid | void | definer | ○ | `040` |
 | `confirm_withdrawal` | p_guild text, p_actor uuid, p_id bigint | void | definer | ○ | `025` |

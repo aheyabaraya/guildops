@@ -89,11 +89,12 @@ test("a running job shows the server it runs on and how long the current step ha
   const running = dbJobView({ ...row("running"), step: "evidence", runner: "local", updated_at: new Date("2026-12-01T10:03:00Z") }, { now });
   assert.equal(running.step_seconds, 120);
   assert.equal(stepText(running), "evidence · 2분째");
+  assert.equal(running.step_started_at, "2026-12-01T10:03:00.000Z");
   assert.equal(runnerLine(running), "작업 서버: 보낸 곳 local · 돌리는 곳 local");
   assert.doesNotMatch(runnerLine(running), /아직 없음|기록 없음/);
   // under a minute, a job just claimed (no step yet), no usable time, and a clock a little behind the database
-  assert.equal(stepText(dbJobView({ ...row("running"), step: "frame", updated_at: new Date("2026-12-01T10:04:40Z") }, { now })), "frame · 방금 시작");
-  assert.equal(stepText(dbJobView({ ...row("running"), step: null, updated_at: new Date("2026-12-01T10:04:30Z") }, { now })), "시작하는 중 · 방금 시작");
+  assert.equal(stepText(dbJobView({ ...row("running"), step: "frame", updated_at: new Date("2026-12-01T10:04:40Z") }, { now })), "frame · 20초째");
+  assert.equal(stepText(dbJobView({ ...row("running"), step: null, updated_at: new Date("2026-12-01T10:04:30Z") }, { now })), "시작하는 중 · 30초째");
   assert.equal(stepText(dbJobView({ ...row("running"), step: "frame", updated_at: null }, { now })), "frame");
   assert.equal(dbJobView({ ...row("running"), step: "frame", updated_at: new Date("2026-12-01T10:06:00Z") }, { now }).step_seconds, 0);
   // a runner of null (any server could take it) says it is being checked; finished and queued jobs are unchanged
@@ -101,7 +102,10 @@ test("a running job shows the server it runs on and how long the current step ha
   assert.equal(ranOnText({ status: "queued", runner: "local" }), "돌린 곳 아직 없음");
   assert.equal(ranOnText({ status: "confirmed", runner: "local", ran_on: "modal" }), "돌린 곳 modal");
   assert.equal(stepText(dbJobView(row("confirmed"))), "");
-  assert.equal(elapsedText(179), "2분째");
+  assert.equal(elapsedText(179), "2분 59초째");
+  assert.equal(elapsedText(120), "2분째");
+  assert.equal(elapsedText(0), "0초째");
+  assert.equal(elapsedText(7.9), "7초째");
 });
 
 test("the job list shows 돌리는 곳 for a running job, not 돌린 곳 -", async () => {
@@ -112,4 +116,18 @@ test("the job list shows 돌리는 곳 for a running job, not 돌린 곳 -", asy
   ], null);
   assert.equal(first.ran_on_text, "돌리는 곳 local");
   assert.equal(second.ran_on_text, "돌린 곳 -");
+});
+
+// 2026-12-01 walkthrough #5: a running job said "방금 시작" for a whole minute and never showed seconds.
+test("a running step shows seconds under a minute, never 방금 시작", async () => {
+  const { elapsedText, stepClockSeconds } = await import("./db-view.js");
+  for (const seconds of [0, 1, 15, 59]) {
+    assert.equal(elapsedText(seconds), `${seconds}초째`);
+    assert.doesNotMatch(elapsedText(seconds), /방금 시작/);
+  }
+  assert.equal(elapsedText(61), "1분 1초째");
+  // the page's clock counts on from the step start (a clock a little behind the database reads 0)
+  assert.equal(stepClockSeconds("2026-12-01T10:03:00.000Z", Date.parse("2026-12-01T10:03:42Z")), 42);
+  assert.equal(stepClockSeconds("2026-12-01T10:03:00.000Z", Date.parse("2026-12-01T10:02:59Z")), 0);
+  assert.equal(stepClockSeconds(null, Date.now()), null);
 });

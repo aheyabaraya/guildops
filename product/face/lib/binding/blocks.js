@@ -76,11 +76,38 @@ export function bindingSourceTabs(bound, { staff = false } = {}) {
 }
 
 // Which list the 원본 보기 header shows: the old intake tabs when there are any, else the confirmed binding's tabs,
-// else the empty line ("열린 시트가 아직 없어요").
-export function sourceListMode(intakeTabs, bindingTabs) {
+// else the empty line ("열린 시트가 아직 없어요"). A member (memberScope, D96) never gets the empty line: they get the
+// tabs that hold their own rows ("member") or the short D96 note alone ("member_note"), QA 2026-12-01 #2.
+export function sourceListMode(intakeTabs, bindingTabs, memberScope = null) {
   if (Array.isArray(intakeTabs) && intakeTabs.length) return "intake";
-  if (Array.isArray(bindingTabs) && bindingTabs.length) return "binding";
+  const hasBinding = Array.isArray(bindingTabs) && bindingTabs.length > 0;
+  if (memberScope) return hasBinding ? "member" : "member_note";
+  if (hasBinding) return "binding";
   return "empty";
+}
+
+// The D96 note on a member's 원본 보기 (shownTabs: how many tabs hold their own rows).
+export function memberSourceNote(scope, shownTabs) {
+  if (!scope) return "";
+  if (!scope.character) {
+    return "내 캐릭터가 아직 연결되지 않아 시트 표를 보여 주지 않아요. 운영진에게 캐릭터 연결을 요청해 주세요.";
+  }
+  const kept = scope.hiddenScreens.length ? " 다른 길드원 줄만 있거나 잠정 계산인 표는 운영진만 봐요." : "";
+  return shownTabs
+    ? `시트 표는 내 캐릭터 줄만 보여요. 아래는 내 줄이 있는 탭이에요.${kept}`
+    : `시트 표는 내 캐릭터 줄만 보여요. 확정한 시트에서 내 캐릭터 줄을 아직 찾지 못했어요.${kept}`;
+}
+
+// A member's 원본 보기 draws every table that reached them (only their own rows), whatever screen it belongs to.
+export function memberSourceBlocks(blocks) {
+  const seen = new Set();
+  const out = [];
+  for (const block of Array.isArray(blocks) ? blocks : []) {
+    if (!block || seen.has(block.id)) continue;
+    seen.add(block.id);
+    out.push({ ...block, screen: "guild/source" });
+  }
+  return out;
 }
 
 // D96 (SQL 051): a member gets only their own rows; tables kept from them are counted by screen, never sent.

@@ -1,6 +1,7 @@
 import { canRerun } from "../../lib/jobs/rerun.js";
 import { decisionsLine, jobItems, splitItems } from "../../lib/jobs/actions.js";
-import { jobStatusText, runnerLine, stepText } from "../../lib/jobs/db-view.js";
+import { jobStatusText, runnerLine } from "../../lib/jobs/db-view.js";
+import { StepClock } from "./StepClock.js";
 import { CopyPrompt } from "./CopyPrompt.js";
 
 // 접수 작업 (B4). Staff only: the page never loads this for members.
@@ -122,7 +123,7 @@ export function JobsPanel({ guild, role, job, list = null, missing = false, reru
       <p className="sub" id="jobs-runner" data-runner={job.runner || ""} data-ran-on={job.ran_on || ""}>
         {runnerLine(job)}
       </p>
-      {job.status === "running" ? <p className="sub" id="jobs-step">{`지금 단계: ${stepText(job)}`}</p> : null}
+      {job.status === "running" ? <StepClock step={job.step} startedAt={job.step_started_at} initialSeconds={job.step_seconds} /> : null}
       {job.status === "queued" ? <p className="sub" id="jobs-step">작업 서버가 가져가기를 기다려요. 화면을 새로 고치면 다시 깨워요.</p> : null}
       {unfinished ? null : open.length ? (
         <section id="jobs-open" aria-label="처리할 것">

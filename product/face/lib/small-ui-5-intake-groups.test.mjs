@@ -36,7 +36,7 @@ test("the 6차 job: reviewed tabs are done, the ratio is info, and nothing is li
   assert.match(text(section(html, "jobs-done")), /끝난 것 3개/);
   const info = text(section(html, "jobs-info"));
   assert.match(info, /알아 둘 것 1개/);
-  assert.match(info, /비율만 아직 정해지지 않았어요/);
+  assert.match(info, /비율 칸의 이름만 남았어요/);
   // "적용됐어요" alone said nothing about what was applied
   assert.equal(items.some((i) => i.stateText === "적용됐어요"), false);
   // the done sentence is past tense, not "바뀐 탭만 다시 검토해요"

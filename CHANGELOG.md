@@ -1,7 +1,13 @@
 # GuildOps changelog
 
-## 2026-12-01 — 작업 서버가 DB 연결이 잠깐 끊겨도 죽지 않음 (브랜치 claude/jobserver-db-retry-7974ce)
+## 2026-12-01 — 바뀐 화면 걷기에서 찾은 8건 (브랜치 claude/qa-changed-screens-fixes, SQL 055)
 
+- 합성 길드 g-syn-zeus·g-syn-hit2로 #75–#86 화면만 걸은 시험(PASS 8 / FAIL 5)에서 나온 것. 항목마다 커밋 하나.
+- 총무 AI: 규범 팩 `operator-chat-norms-v2`(D95: 비율은 총무 혼자, 돈만 다른 승인자, 몫은 내 현황·은행관리), `GUILD_SHEET_SCREENS`는 화면 → 내용, 공개 어휘 줄은 되풀이 검사에서 뺌, 전투력 상태에 `empty`.
+- 구성원 원본 보기: 빈 줄 대신 D96 안내, 내 줄이 있는 탭과 내 줄. 로컬 Postgres에서 확인한 공백: 바인딩 저장에 이름 글자 칸이 없어 051이 모든 표를 구성원에게서 거둔다(`test_binding_store` expectedFailure, `wiki/findings.md`).
+- 전투력 칸 상태 한 문장(`powerColumnText`, `withSheetPowerStatus`), 명단 375px 고정 열 줄바꿈, 진행 중 경과 초·분(`StepClock`, 10초마다 다시 읽음), 제외한 이름은 전투력 열 목록에서도 빠짐(SQL `055_excluded_names_power_list.sql`, 원격 미적용), 문구 둘.
+- 시험: 항목마다 나쁜 경우를 실패시키는 시험(R210–R217). `product/service`의 면 서버 시험이 쓴 초대에 403을 기대하던 것을 409·"이미 쓴 초대예요"로 고침(동작은 그대로).
+## 2026-12-01 — 작업 서버가 DB 연결이 잠깐 끊겨도 죽지 않음 (브랜치 claude/jobserver-db-retry-7974ce)
 - 실제 시트 시험(로컬 작업 서버 → 트랜잭션 풀러 6543)에서 같은 파일이 어떤 때는 확정, 어떤 때는 `worker_exception`·`unknown:dberror`로 끝났다(evidence 뒤 단계 기록, frame의 파일 읽기 `psql: error: connection to server at …`). DB 연결은 60개 중 12개였다. 원인: `psql`을 호출마다 새로 띄우고(작업 하나에 수백 번), 한 번의 연결 실패가 화면용 단계 기록에서도 작업을 끝냈으며, 이슈에는 예외 이름만 남았다.
 - `PsqlRunner`: 연결을 열지 못한 실패는 모든 호출을, 문장을 보낸 뒤 끊긴 실패는 두 번 해도 같은 호출만 0.5·1.5·4초 뒤 다시 시도한다. SQL 오류는 다시 시도하지 않는다. `claim`·`rerun`은 연결 전 실패만 다시 시도한다. `finish`의 다시 시도는 작업 줄이 같은 결과면 끝난 것으로 본다. 연결 대기는 10초(`PGCONNECT_TIMEOUT`, 이미 있으면 그 값).
 - 작업 일꾼: 단계 기록 실패는 `worker_error`(where `step`)만 남기고 작업은 계속 돈다. 실패한 작업의 이슈 코드는 `db_connect`·`db_lost`·`db_sql:<코드>`이고, 작업 로그에 값 없는 첫 줄 `cause`가 남는다(DSN·호스트·주소·사용자 없음).

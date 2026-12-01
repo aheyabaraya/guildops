@@ -2080,6 +2080,25 @@ textarea {
   #ledger-table td {
     height: 52px;
   }
+  /* 2026-12-01 walkthrough #4: at 375px the power number and its sheet reference (B11) ran past the right edge and
+     the wrap (overflow-x hidden) cut them. Fixed columns that wrap inside the screen; no horizontal scroll. */
+  #roster-table {
+    table-layout: fixed;
+  }
+  #roster-table th,
+  #roster-table td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  #roster-table th:nth-child(1) { width: 38%; }
+  #roster-table th:nth-child(3) { width: 37%; }
+  #roster-table th:nth-child(4) { width: 25%; }
+  #roster-table .roster-name {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
   #bank-totals {
     grid-template-columns: 1fr 1fr;
   }

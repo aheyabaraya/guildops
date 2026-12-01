@@ -353,6 +353,29 @@ class NextFaceTest(unittest.TestCase):
             err.close()
             return code, cookie, location
 
+    def used_invite_body(self, token: str) -> str:
+        """The page a used invite answers with: GET (sets the invite cookie), then POST /invite."""
+        opener = urllib.request.build_opener(_NoRedirect)
+        try:
+            with opener.open(urllib.request.Request(self.base + "/invite/" + token), timeout=10) as res:
+                headers = res.headers
+        except urllib.error.HTTPError as err:
+            headers = err.headers
+            err.close()
+        post_headers = self._headers("/invite")
+        invite_cookie = self._invite_cookie(headers)
+        if invite_cookie:
+            post_headers["Cookie"] = invite_cookie
+        request = urllib.request.Request(self.base + "/invite", data=b"", headers=post_headers)
+        try:
+            with opener.open(request, timeout=10) as res:
+                return res.read().decode()
+        except urllib.error.HTTPError as err:
+            body = err.read().decode()
+            err.close()
+            self.assertNotIn(token, body)
+            return body
+
     def post(self, path: str, form: dict) -> str:
         data = urllib.parse.urlencode(form, doseq=True).encode()
         request = urllib.request.Request(self.base + path, data=data, headers=self._headers(path))
@@ -1471,9 +1494,11 @@ class NextFaceTest(unittest.TestCase):
         refused, refused_body = self.post_status("/invite", {})
         self.assertEqual(refused, 403)
         self.assertNotIn(token, refused_body)
+        # #77 (QA 2026-12-01): a used invite is a 409 page that says so ("이미 쓴 초대예요"), never a session
         code, cookie2, _location = self.redeem_invite(token)
-        self.assertEqual(code, 403)
+        self.assertEqual(code, 409)
         self.assertFalse(cookie2)
+        self.assertIn("이미 쓴 초대예요", self.used_invite_body(token))
 
     def test_session_cookie_cannot_read_another_guild(self):
         created = self.post(

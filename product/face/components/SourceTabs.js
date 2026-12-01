@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { sourceListMode } from "../lib/binding/blocks.js";
+import { memberSourceNote, sourceListMode } from "../lib/binding/blocks.js";
 import styles from "./IntakeScreen.module.css";
 
 const AREA_LABEL = {
@@ -59,7 +59,8 @@ function publicSourceGrid(tab) {
 
 // bindingTabs: the confirmed binding's tabs (lib/binding/blocks.js bindingSourceTabs) with where each is drawn,
 // [{tab, kind, places: [{label, href, here}]}]. Shown only when the guild has no intake tabs (011).
-export function SourceTabs({ guild, tabs: initialTabs = [], bindingTabs = [] }) {
+// memberScope (D96): null for staff; for a member, bindingTabs are only the tabs holding their own rows.
+export function SourceTabs({ guild, tabs: initialTabs = [], bindingTabs = [], memberScope = null }) {
   const [tabs, setTabs] = useState(() => publicSourceTabs(initialTabs));
   const [current, setCurrent] = useState(null);
 
@@ -83,12 +84,18 @@ export function SourceTabs({ guild, tabs: initialTabs = [], bindingTabs = [] }) 
     if (body?.ok) setCurrent(publicSourceGrid(body.tab));
   }
 
-  const mode = sourceListMode(tabs, bindingTabs);
+  const mode = sourceListMode(tabs, bindingTabs, memberScope);
   return (
     <div id="source-sheets" className={styles.wrap}>
-      {mode === "binding" ? (
+      {mode === "member_note" ? (
+        <p className="sub bound-member-note" id="source-member-note">{memberSourceNote(memberScope, 0)}</p>
+      ) : mode === "binding" || mode === "member" ? (
         <>
-          <p className="sub" id="source-binding-note">확정한 시트의 탭이에요. 표는 이 탭을 쓰는 화면에 그려져요.</p>
+          <p className={mode === "member" ? "sub bound-member-note" : "sub"} id={mode === "member" ? "source-member-note" : "source-binding-note"}>
+            {mode === "member"
+              ? memberSourceNote(memberScope, bindingTabs.length)
+              : "확정한 시트의 탭이에요. 표는 이 탭을 쓰는 화면에 그려져요."}
+          </p>
           <ul className={styles.tabList} id="source-binding-tabs">
             {bindingTabs.map((row) => (
               <li key={row.tab} className={styles.tabRow} data-kind={row.kind}>

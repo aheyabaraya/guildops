@@ -70,6 +70,7 @@ APPLY_FILES = (
     V07_DIR / "052_upload_chunks.sql",
     V07_DIR / "053_excluded_sheet_names.sql",  # 052 is another stream's
     V07_DIR / "054_power_side_by_side.sql",  # 052 and 053 are other streams'
+    V07_DIR / "055_excluded_names_power_list.sql",
 )
 
 
