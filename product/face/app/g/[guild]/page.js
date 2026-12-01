@@ -97,6 +97,14 @@ export default async function GuildPage({ params, searchParams }) {
       };
     }
   }
+  // 048: names read from a confirmed sheet wait on 명단 until the operator adds them (staff only; D93).
+  if (requested.area === "guild" && requested.tab === "roster" && viewer?.userId && typeof store.sheetCandidates === "function") {
+    const staffViewer = payload.role === "operator" || payload.role === "approver";
+    const sheetCandidates = staffViewer ? await store.sheetCandidates({ guildId: guild, userId: viewer.userId }) : null;
+    if (Array.isArray(sheetCandidates)) {
+      shownPayload = { ...shownPayload, data: { ...(shownPayload.data || {}), sheet_candidates: sheetCandidates } };
+    }
+  }
   const frame = maybeLoadFrame(guild, query);
   // B3: confirmed sheet results for this guild, LIVE on this Mac only (never on Vercel).
   // Postgres store: the database answers (028). Local fixture: the LIVE packet folder, on this Mac only.
@@ -112,7 +120,7 @@ export default async function GuildPage({ params, searchParams }) {
   }
   // B4: the newest intake run, staff only. The job server URL and token are never sent to the page.
   const staffRole = payload.role === "operator" || payload.role === "approver";
-  const synthJob = process.env.GUILDOPS_FACE_BACKEND === "fixture" && ["1", "2"].includes(process.env.GUILDOPS_FACE_SYNTH_JOB);
+  const synthJob = process.env.GUILDOPS_FACE_BACKEND === "fixture" && ["1", "2", "3"].includes(process.env.GUILDOPS_FACE_SYNTH_JOB);
   let jobs = null;
   let jobList = null;
   let jobMissing = false;

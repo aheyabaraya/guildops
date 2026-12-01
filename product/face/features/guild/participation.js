@@ -155,33 +155,63 @@ function RosterEdit({ guild, role, state, row, people }) {
   );
 }
 
-function Candidates({ guild, role, state, candidates }) {
+const SOURCE_LABEL = { screenshot: "사진에서 읽음", sheet: "시트에서 읽음", manual: "직접 올림" };
+
+function sourceText(row) {
+  const label = SOURCE_LABEL[row.source] || SOURCE_LABEL.manual;
+  return row.source === "sheet" && row.sheet_tab ? `${label} · ${row.sheet_tab}!${row.sheet_cell}` : label;
+}
+
+// One pending candidate list. The 명단 기록 tab (raids) shows every pending candidate with a manual add form; the 명단
+// tab (roster, 048) shows the names read from a confirmed sheet with 모두 추가. Only the operator decides (D93).
+export function Candidates({ guild, role, state, candidates, back = "raids", sheet = false }) {
   if (!Array.isArray(candidates)) return null;
+  if (sheet && !candidates.length) return null;
+  const hidden = (action, id) => (
+    <>
+      <input type="hidden" name="role" value={role} />
+      <input type="hidden" name="action" value={action} />
+      {id != null ? <input type="hidden" name="candidate_id" value={id} /> : null}
+      <input type="hidden" name="period" value={state.period || "7d"} />
+      <input type="hidden" name="tab" value={back} />
+    </>
+  );
   return (
-    <section id="roster-candidates" className="roster-candidates">
-      <h3 className="sub">신규 인원 후보</h3>
+    <section id={sheet ? "sheet-candidates" : "roster-candidates"} className="roster-candidates">
+      <h3 className="sub">{sheet ? "시트에서 읽은 이름" : "신규 인원 후보"}</h3>
+      {sheet ? (
+        <p className="dim">
+          확정한 시트에 있지만 아직 명단에 없는 이름이에요. AI는 사람을 만들지 않아요. 총무가 추가해야 명단에 들어가요.
+        </p>
+      ) : null}
+      {sheet && role === "operator" ? (
+        <form method="post" action={`/g/${guild}/roster`} className="candidate-all" id="candidate-all">
+          {hidden("approve_sheet_all", null)}
+          <PrimaryButton type="submit">{`모두 추가 (${candidates.length}명)`}</PrimaryButton>
+        </form>
+      ) : null}
       {candidates.length ? (
         <ul className="candidate-list">
           {candidates.map((row) => (
             <li key={row.candidate_id} className="row" data-candidate={row.candidate_id}>
               <span className="main">{row.name}</span>
-              <span className="dim">{row.source === "screenshot" ? "사진에서 읽음" : "직접 올림"}</span>
+              <span className="dim">{sourceText(row)}</span>
               {role === "operator" ? (
                 <span className="candidate-actions">
                   <form method="post" action={`/g/${guild}/roster`}>
-                    <input type="hidden" name="role" value={role} />
-                    <input type="hidden" name="action" value="approve_candidate" />
-                    <input type="hidden" name="candidate_id" value={row.candidate_id} />
-                    <input type="hidden" name="period" value={state.period || "7d"} />
-                    <PrimaryButton type="submit">명단에 넣기</PrimaryButton>
+                    {hidden("approve_candidate", row.candidate_id)}
+                    {sheet ? (
+                      <button className="btn ghost" type="submit">
+                        추가
+                      </button>
+                    ) : (
+                      <PrimaryButton type="submit">명단에 넣기</PrimaryButton>
+                    )}
                   </form>
                   <form method="post" action={`/g/${guild}/roster`}>
-                    <input type="hidden" name="role" value={role} />
-                    <input type="hidden" name="action" value="reject_candidate" />
-                    <input type="hidden" name="candidate_id" value={row.candidate_id} />
-                    <input type="hidden" name="period" value={state.period || "7d"} />
+                    {hidden("reject_candidate", row.candidate_id)}
                     <button className="btn ghost" type="submit">
-                      빼기
+                      {sheet ? "제외" : "빼기"}
                     </button>
                   </form>
                 </span>
@@ -194,6 +224,7 @@ function Candidates({ guild, role, state, candidates }) {
       ) : (
         <p className="dim">기다리는 후보가 없어요.</p>
       )}
+      {sheet ? null : (
       <form method="post" action={`/g/${guild}/roster`} className="candidate-form" id="candidate-form">
         <input type="hidden" name="role" value={role} />
         <input type="hidden" name="action" value="candidate" />
@@ -207,6 +238,7 @@ function Candidates({ guild, role, state, candidates }) {
         </button>
         <span className="dim">총무가 승인해야 명단에 들어가요.</span>
       </form>
+      )}
     </section>
   );
 }

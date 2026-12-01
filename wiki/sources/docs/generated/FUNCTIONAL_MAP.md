@@ -14,7 +14,7 @@
 | `memo` | 기타메모 | ○ | ○ | ○ |
 | `raid` | 보상 등록 |  | ○ |  |
 | `tasks` | 처리함 |  | ○ |  |
-| `intake` | 시트 넣기 |  | ○ |  |
+| `intake` | 시트 넣기 |  | ○ | ○ |
 | `rules` | 길드 규칙 |  | ○ |  |
 | `power` | 전투력 올리기 |  | ○ |  |
 | `bid` | 입찰 | ○ | ○ | ○ |
@@ -77,7 +77,7 @@
 | `/g/[guild]/raid` | GET | — | — | — |
 | `/g/[guild]/ratio` | POST | 총무, 승인자 | — | 분배 비율 (B ratio). The operator starts a draft from what the guild has (sheet or default method); a different approver approves; a sheet draft records only after the work server applied it. Members never write. The rules are in lib/ratio/handle.js (tested) and the store (SQL 041). Amounts never travel |
 | `/g/[guild]/reject` | POST | 승인자 | — | Rejects a draft (approver only, not the one who made it). A calc-backed draft also puts its record back. |
-| `/g/[guild]/roster` | POST | — | `approve_candidate` → 총무; `candidate` → 총무, 승인자; `confirm` → 총무; `record` → 총무; `reject_candidate` → 총무; `set` → 총무 | 명단 기록 (D84 ②). - record: operator writes who was present without a reward (event + participation, no draft). - set: operator edits a draft roster; unapproved drafts are recalculated the same way. - confirm: operator locks the roster. Approval of that event's settlement needs this. - candidate: opera |
+| `/g/[guild]/roster` | POST | — | `approve_candidate` → 총무; `approve_sheet_all` → 총무; `candidate` → 총무, 승인자; `confirm` → 총무; `record` → 총무; `reject_candidate` → 총무; `set` → 총무 | 명단 기록 (D84 ②). - record: operator writes who was present without a reward (event + participation, no draft). - set: operator edits a draft roster; unapproved drafts are recalculated the same way. - confirm: operator locks the roster. Approval of that event's settlement needs this. - candidate: opera |
 | `/g/[guild]/screenshot/confirm` | POST | 총무 | — | The engine-side reasons that mean "no engine here" keep the one-line notice; every other reason gets its own sentence. |
 | `/g/[guild]/screenshot` | POST | 총무 | — | — |
 | `/g/[guild]/tonight` | POST | 총무 | — | — |
@@ -90,7 +90,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (580개 이름)
+## 테스트 목록 (600개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -564,6 +564,12 @@
 
 </details>
 
+<details><summary><code>product/face/lib/data/sheet-binding.live.test.mjs</code> · 1</summary>
+
+- a confirmed upload fills a fresh guild's screens, and only the operator turns its names into characters
+
+</details>
+
 <details><summary><code>product/face/lib/data/sheet-calc.test.mjs</code> · 7</summary>
 
 - with the engine on, a sheet-formula draft takes the engine's amounts and the remainder is what it does not give
@@ -708,6 +714,24 @@
 
 </details>
 
+<details><summary><code>product/face/lib/intake-area-approver.test.mjs</code> · 4</summary>
+
+- an approver who opens ?area=intake gets the intake screen, not 내 현황
+- the operator still gets it and a member is still sent home
+- every 시트 넣기 link the shell shows resolves to the screen it names, for each role
+- the nav and the resolver agree: an area listed for a role resolves to itself
+
+</details>
+
+<details><summary><code>product/face/lib/invite-used.test.mjs</code> · 4</summary>
+
+- an unrelated database failure still throws (only the invite refusals become answers)
+- pressing join on a used invite shows 이미 쓴 초대예요 with a way back, status 409, never 500
+- fixture store: a second redeem of the same invite is the same page (409), and the first one still works
+- pressing twice: the second press has no invite cookie any more and still gets a page with a way back
+
+</details>
+
 <details><summary><code>product/face/lib/jobs/actions.test.mjs</code> · 10</summary>
 
 - every catalog kind has a plain sentence
@@ -723,7 +747,7 @@
 
 </details>
 
-<details><summary><code>product/face/lib/jobs/db-view.test.mjs</code> · 7</summary>
+<details><summary><code>product/face/lib/jobs/db-view.test.mjs</code> · 9</summary>
 
 - rerun only for needs_review with classification_failed or model_failed
 - failed has no rerun
@@ -732,6 +756,16 @@
 - the panel names the server a job was sent to and the one that ran it (044, #61)
 - only a uuid picks a job; anything else means the newest
 - the job list keeps order, marks the open job, and says when and where each ran
+- a running job shows the server it runs on and how long the current step has run
+- the job list shows 돌리는 곳 for a running job, not 돌린 곳 -
+
+</details>
+
+<details><summary><code>product/face/lib/jobs/panel-counts.test.mjs</code> · 3</summary>
+
+- the header no longer calls every recorded line an error: it says 기록 N줄 and splits them like the body
+- header counts equal the body's group counts for every mix of states
+- a job still running or with no lines says nothing about lines
 
 </details>
 
@@ -740,6 +774,12 @@
 - the button needs review, a job id and the rerun flag from the view
 - 409 detail words become sentences; unknown details get the general sentence
 - 404 asks for a reload; 503 and an unknown status say the job server is not reachable or failed
+
+</details>
+
+<details><summary><code>product/face/lib/jobs/running-panel.test.mjs</code> · 1</summary>
+
+- the 접수 작업 panel of a running job names the runner and the step's elapsed time
 
 </details>
 
@@ -1018,6 +1058,16 @@
 
 - screenshot drop keeps native multipart post and immediate submit
 - raid and power keep layout titles and native drop forms
+
+</details>
+
+<details><summary><code>product/face/lib/sheet-candidates.test.mjs</code> · 5</summary>
+
+- the operator gets 모두 추가 and 추가/제외 for each sheet name, back on 명단
+- an approver sees the names but no button; no sheet names shows nothing
+- 명단 기록 keeps its own list, labels and manual form
+- only the operator may add all; the route and the page wire the 명단 tab
+- fixture store: 모두 추가 makes characters only from pending sheet names
 
 </details>
 

@@ -787,6 +787,29 @@ export function createFixtureStore() {
       bump();
       return { ok: true, id: row.id };
     },
+    // 048 (fixture): pending candidates read from a sheet. The fixture has no sheet upload, so this is empty unless a
+    // test puts rows with source "sheet" into state.rosterCandidates.
+    async sheetCandidates({ guildId }) {
+      return (state.rosterCandidates || [])
+        .filter((row) => row.guildId === guildId && row.status === "pending" && row.source === "sheet")
+        .map((row) => ({ candidate_id: Number(row.id), name: row.name, source: "sheet", sheet_tab: row.sheetTab || "", sheet_cell: row.sheetCell || "" }));
+    },
+    async approveSheetCandidates({ guildId, actorId }) {
+      let approved = 0;
+      let skippedMember = 0;
+      for (const row of (state.rosterCandidates || []).filter((item) => item.guildId === guildId && item.status === "pending" && item.source === "sheet")) {
+        if (state.characters.some((item) => item.guildId === guildId && item.name === row.name)) {
+          skippedMember += 1;
+          continue;
+        }
+        const characterId = randomUUID();
+        state.characters.push({ id: characterId, guildId, name: row.name });
+        Object.assign(row, { status: "approved", characterId, decidedBy: actorId, decidedAt: new Date().toISOString() });
+        approved += 1;
+      }
+      bump();
+      return { ok: true, approved, skippedMember, powerAttached: 0 };
+    },
     async decideCandidate({ guildId, actorId, candidateId, approve }) {
       const row = (state.rosterCandidates || []).find(
         (item) => item.guildId === guildId && Number(item.id) === Number(candidateId),

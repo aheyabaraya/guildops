@@ -20,6 +20,7 @@ import base64
 import hashlib
 import json
 import re
+import secrets
 import subprocess
 from urllib.parse import urlparse
 
@@ -66,6 +67,19 @@ class PsqlRunner:
     def execute(self, sql: str, **params) -> None:
         self._run(sql, params)
 
+    def rows_with_json(self, sql: str, document, **params) -> list[dict]:
+        """`rows()` for one large JSON document (048: ~25k calc rows). A psql -v value is one process argument, and Linux
+        caps one argument at 128 KB, so the document travels on stdin instead: `sql` names it as :json, which becomes a
+        dollar-quoted literal with a random tag that the text does not contain (psql neither reads variables nor
+        backslash commands inside it). The document is the work server's own JSON (json.dumps), never SQL text."""
+        text = json.dumps(document, ensure_ascii=False, separators=(",", ":"))
+        tag = "j" + secrets.token_hex(8)
+        while f"${tag}$" in text:
+            tag = "j" + secrets.token_hex(8)
+        if ":json" not in sql:
+            raise DbError("bad_json_slot")
+        return self.rows(sql.replace(":json", f"${tag}${text}${tag}$::jsonb", 1), **params)
+
 
 class PostgresJobStore:
     def __init__(self, runner: PsqlRunner, worker_name: str = "ax-worker"):
@@ -110,7 +124,7 @@ class PostgresJobStore:
         status = result.get("status") if result.get("status") in {"confirmed", "needs_review", "unchanged", "failed"} else "failed"
         keys = ("status", "reupload", "strict_pass", "verify_pass", "review_source", "confirmed_hash", "definition_hash",
                 "packet_hash", "issue_summary", "cost", "node_log", "failed_node", "fail_code", "policy",
-                "guide", "decisions", "ran_on", "power")  # guide: the compact operator guide (headline, next steps, issue prompts) for the panel
+                "guide", "decisions", "ran_on", "power", "roster")  # guide: the compact operator guide (headline, next steps, issue prompts) for the panel
         summary = {key: result.get(key) for key in keys}
         self.db.execute(
             "select guildops_v07.ingest_job_finish(:'job'::uuid, :'status', :'run', :'sha', :'conf', :'summary'::jsonb, :'issues'::jsonb);",
@@ -133,6 +147,26 @@ class PostgresJobStore:
                     raise DbError(code) from exc
             raise
         return rows[0] if rows else {}
+
+    def store_binding(self, job_id: str, payload: dict) -> dict:
+        """`ingest_job_store_binding` (048): a confirmed job's binding rows (calc results and inputs, items with their
+        screen) and the sheet's member names as roster candidates. Raises DbError(code) on refusal."""
+        try:
+            rows = self.db.rows_with_json(
+                "select coalesce(json_agg(guildops_v07.ingest_job_store_binding(:'job'::uuid, :json)), '[]')",
+                payload, job=job_id,
+            )
+        except DbError as exc:
+            for code in ("unknown_job", "job_not_confirmed", "actor_not_staff", "hash_mismatch", "bad_payload"):
+                if code in exc.message:
+                    raise DbError(code) from exc
+            raise
+        return rows[0] if rows else {}
+
+    def binding_failed(self, job_id: str, code: str) -> None:
+        """`ingest_job_binding_failed` (048): the job row's summary says the store failed (the job stays confirmed)."""
+        code = re.sub(r"[^a-z_]", "_", str(code or "").lower())[:40].strip("_") or "store_failed"
+        self.db.execute("select guildops_v07.ingest_job_binding_failed(:'job'::uuid, :'code');", job=job_id, code=code)
 
     def rerun(self, job_id: str, actor: str, runner: str | None = None) -> str:
         """Queue a fresh model classification of a job waiting for review, for `runner` (this server). Raises DbError(code) on refusal."""

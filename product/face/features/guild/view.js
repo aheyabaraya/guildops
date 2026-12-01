@@ -3,7 +3,7 @@ import { DataTable } from "../../components/ui/DataTable";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { publicRosterRows } from "../../lib/roster-filter";
 import { PERIODS, guildTabsFor } from "../../lib/query";
-import { MemberParticipation, StaffRoster } from "./participation";
+import { Candidates, MemberParticipation, StaffRoster } from "./participation";
 import { TabNav } from "../shell/TabNav";
 import { RosterTable } from "./client/RosterSort";
 import { RatioPanel } from "./RatioPanel";
@@ -44,6 +44,9 @@ export function GuildArea({ guild, role, state, data, tab, people, ratio, ratioR
       <div className="card">
         <TabNav guild={guild} state={state} tabs={guildTabsFor(role)} current={tab} />
         {tab === "roster" ? <RosterTable rows={publicRosterRows(data.rows)} sort={state.sort} /> : null}
+        {tab === "roster" && staff ? (
+          <Candidates guild={guild} role={role} state={state} candidates={data.sheet_candidates} back="roster" sheet />
+        ) : null}
         {tab === "roster" && staff && data.power_unmatched?.length ? <UnmatchedPower rows={data.power_unmatched} /> : null}
         {tab === "raids" ? (
           staff ? (

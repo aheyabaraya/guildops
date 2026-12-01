@@ -56,7 +56,7 @@ flowchart TB
   end
   subgraph f6["시트 넣기"]
     direction LR
-    f6s0["<b>총무</b><br/>시트 넣기 → intake → 길드관리/명단 → 넣기 확정"]:::operator
+    f6s0["<b>총무</b><br/>시트 넣기 → intake → 길드관리/명단 → roster approve_sheet_all → 넣기 확정"]:::operator
     f6s1["<b>구성원</b><br/>길드관리/원본 보기"]:::member
     f6s0 --> f6s1
   end
@@ -281,22 +281,24 @@ flowchart LR
 ```mermaid
 flowchart LR
   subgraph member["구성원"]
-    s7["7. 원본 보기<br/><small>길드관리 · source</small>"]
+    s8["8. 원본 보기<br/><small>길드관리 · source</small>"]
   end
   subgraph operator["총무"]
     s1["1. 시트 넣기<br/><small>시트 넣기</small>"]
     s2["2. 올리기 → 작업 대기열(깨울 작업 서버 이름을 적음)·작업 서버 깨우기(작업 서버가 있을 때, 승인자도)<br/><small>POST /g/[guild]/intake</small>"]
     s3["3. 접수 작업 패널: 상태·단계·이슈<br/><small>시트 넣기</small>"]
     s4["4. 작업이 확정되면 시트의 장비 점수 열이 캐릭터별 전투력이 된다(046). 명단에서 전투력과 출처(시트 탭!칸, 사진)·열린 칸(빈칸, 명단에 없는 이름)을 본다<br/><small>길드관리 · roster</small>"]
-    s5["5. 탭 자리 정하기(작업 서버가 없을 때의 예전 Node 읽기)<br/><small>POST /g/[guild]/intake place</small>"]
-    s6["6. 넣기(원본 칸은 바꾸지 않음)<br/><small>POST /g/[guild]/intake commit</small>"]
+    s5["5. 작업이 확정되면 작업 서버가 확정 결과를 화면 칸에 넣고 시트의 이름을 명단 후보로 올린다(048). 명단에서 모두 추가·추가·제외(총무만, AI는 사람을 만들지 않음 D93). 추가된 사람에게 시트 전투력이 붙는다<br/><small>POST /g/[guild]/roster approve_sheet_all</small>"]
+    s6["6. 탭 자리 정하기(작업 서버가 없을 때의 예전 Node 읽기)<br/><small>POST /g/[guild]/intake place</small>"]
+    s7["7. 넣기(원본 칸은 바꾸지 않음)<br/><small>POST /g/[guild]/intake commit</small>"]
   end
   s1 --> s2
   s2 --> s3
   s3 --> s4
-  s3 -.->|또는| s5
-  s4 --> s6
-  s6 --> s7
+  s4 --> s5
+  s4 -.->|또는| s6
+  s5 --> s7
+  s7 --> s8
 ```
 
 | # | 누가 | 화면·호출 | 하는 일 |
@@ -305,9 +307,10 @@ flowchart LR
 | 2 | 총무 | `POST /g/[guild]/intake` | 올리기 → 작업 대기열(깨울 작업 서버 이름을 적음)·작업 서버 깨우기(작업 서버가 있을 때, 승인자도) |
 | 3 | 총무 | 화면 `intake` | 접수 작업 패널: 상태·단계·이슈 |
 | 4 | 총무 | 화면 `guild` / `roster` | 작업이 확정되면 시트의 장비 점수 열이 캐릭터별 전투력이 된다(046). 명단에서 전투력과 출처(시트 탭!칸, 사진)·열린 칸(빈칸, 명단에 없는 이름)을 본다 |
-| 5 (또는) | 총무 | `POST /g/[guild]/intake` `action=place` | 탭 자리 정하기(작업 서버가 없을 때의 예전 Node 읽기) |
-| 6 | 총무 | `POST /g/[guild]/intake` `action=commit` | 넣기(원본 칸은 바꾸지 않음) |
-| 7 | 구성원 | 화면 `guild` / `source` | 원본 보기 |
+| 5 | 총무 | `POST /g/[guild]/roster` `action=approve_sheet_all` | 작업이 확정되면 작업 서버가 확정 결과를 화면 칸에 넣고 시트의 이름을 명단 후보로 올린다(048). 명단에서 모두 추가·추가·제외(총무만, AI는 사람을 만들지 않음 D93). 추가된 사람에게 시트 전투력이 붙는다 |
+| 6 (또는) | 총무 | `POST /g/[guild]/intake` `action=place` | 탭 자리 정하기(작업 서버가 없을 때의 예전 Node 읽기) |
+| 7 | 총무 | `POST /g/[guild]/intake` `action=commit` | 넣기(원본 칸은 바꾸지 않음) |
+| 8 | 구성원 | 화면 `guild` / `source` | 원본 보기 |
 
 ## 초대와 입장
 
