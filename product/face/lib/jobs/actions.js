@@ -20,7 +20,7 @@ export const KIND_TEXT = {
   model_failed: ["AI 분류 호출이 실패해 규칙 분류로 대신 뒀어요.", "rerun"],
   classification_failed: ["AI 분류가 모든 묶음에서 실패해 규칙 분류만 남았어요. 확정하지 않았어요.", "rerun"],
   policy_unresolved: [
-    "시트의 분배 계산은 시트 그대로 적용했어요. 남은 것: 시트의 비율 칸이 무엇(참여·전투력 등)의 비율인지 아직 이름을 붙이지 못했어요. 분배 비율 화면에서 확인해요.",
+    "시트의 분배 계산은 시트 그대로 저장했어요. 남은 것: 시트의 비율 칸이 무엇(참여·전투력 등)의 비율인지 아직 이름을 붙이지 못했어요. 분배 비율에서 확인하고 총무가 적용해요.",
     "ratio",
   ],
   power_unresolved: ["시트에서 전투력 열을 정하지 못했어요. 나머지는 적용했고 전투력만 비워 뒀어요.", "upload"],
@@ -89,13 +89,29 @@ const DONE_JOB = new Set(["confirmed", "unchanged"]);
 const APPLIED_TEXT = {
   missing_tab_ref: "구글 시트 규칙대로 계산해서 적용됐어요",
   external_value: "올린 날 값으로 고정해서 적용됐어요",
-  policy_unresolved: "분배 금액은 시트 계산대로 적용됐어요. 비율 칸의 이름만 남았어요",
+  // the sentence depends on whether the operator applied the ratio yet (ratioApplied, below)
+  policy_unresolved: "시트의 분배 계산은 저장됐어요. 분배 비율 적용은 분배 비율에서 확인해요",
   policy_text_conflict: "입력 칸 값으로 적용됐어요. 설명 글은 그대로 뒀어요",
   reupload_unchanged: "바뀐 것이 없어서 다시 적용하지 않았어요",
   service_input_drift: "서비스에서 바꾼 값으로 적용됐어요",
   suspicious_label: "원본은 그대로 두고 AI에게만 보내지 않았어요",
 };
 const APPLIED_DEFAULT = "서비스에 적용됐어요. 따로 할 일은 없어요";
+
+// 2026-12-01 hosted walkthrough: right after confirm the item said "서비스가 이미 적용했어요… 분배 금액은 시트 계산대로
+// 적용됐어요" while the operator had not applied the ratio. What is true: confirm stores the sheet's own calculation; the
+// ratio is applied only when the operator presses 적용해요 on 분배 비율, alone (D95).
+//   ratioApplied  true: the operator applied it · false: not yet · null: not known here (the count line, a store without it)
+const RATIO_TEXT = {
+  false: "시트의 분배 계산은 저장됐어요. 분배 비율은 아직 적용하지 않았어요. 분배 비율에서 총무가 적용해요",
+  true: "시트의 분배 계산은 저장됐어요. 분배 비율은 총무가 적용했어요",
+};
+export const RATIO_LINK = { false: "분배 비율에서 적용해요", true: "분배 비율 보기" };
+
+function appliedText(kind, ratioApplied) {
+  if (kind === "policy_unresolved" && typeof ratioApplied === "boolean") return RATIO_TEXT[ratioApplied];
+  return APPLIED_TEXT[kind] || APPLIED_DEFAULT;
+}
 
 // A done item must not keep a future-tense sentence ("바뀐 탭만 다시 검토해요") once the review is over.
 const DONE_MEANING = {
@@ -108,9 +124,9 @@ const DONE_MEANING = {
 
 export const GROUP_ORDER = ["todo", "info", "done"];
 
-function itemState(job, issue) {
+function itemState(job, issue, ratioApplied = null) {
   const apply = issue?.guild_apply || "pending";
-  if (apply === "applied") return { group: "info", open: false, text: APPLIED_TEXT[issue?.kind] || APPLIED_DEFAULT };
+  if (apply === "applied") return { group: "info", open: false, text: appliedText(issue?.kind, ratioApplied) };
   // A pending step (review of a changed tab, a model retry) is over once the job itself is confirmed.
   if (apply === "pending" && DONE_JOB.has(job?.status)) return { group: "done", open: false, text: "검토를 마치고 확정에 넣었어요" };
   if (apply === "tab_view_only") return { group: "todo", open: true, text: "원본 보기로만 둠" };
@@ -126,7 +142,7 @@ function promptFor(job, issue) {
   return match ? { tabName: match.tab_name || "", prompt: match.fix_prompt || "" } : { tabName: "", prompt: "" };
 }
 
-export function actionFor(kind, { job, guild, role, rerunEnabled, issue = null }) {
+export function actionFor(kind, { job, guild, role, rerunEnabled, issue = null, ratioApplied = null }) {
   const link = (label, opts) => ({ type: "link", label, href: faceHref(guild, { role, ...opts }) });
   const upload = { type: "upload", label: "시트를 고쳐 다시 올려요", href: "#intake-file" };
   switch (kind) {
@@ -142,7 +158,7 @@ export function actionFor(kind, { job, guild, role, rerunEnabled, issue = null }
     case "source":
       return link("원본 보기에서 탭 열기", { area: "guild", tab: "source" });
     case "ratio":
-      return link("분배 비율에서 정하기", { area: "guild", tab: "ratio" });
+      return link(RATIO_LINK[ratioApplied] || "분배 비율에서 정하기", { area: "guild", tab: "ratio" });
     case "upload":
       return upload;
     default:
@@ -160,15 +176,23 @@ function codeMeaning(issue) {
   return "";
 }
 
+// policy_unresolved after the operator applied the ratio: the "남은 것" sentence would be stale.
+function ratioMeaning(issue, ratioApplied) {
+  if (issue?.kind === "policy_unresolved" && issue?.guild_apply === "applied" && ratioApplied === true) {
+    return "시트의 분배 계산은 시트 그대로 저장했고, 이름을 붙이지 못한 시트의 비율 칸은 총무가 분배 비율에서 적용했어요.";
+  }
+  return "";
+}
+
 // Every issue row of the job -> one item with a plain sentence, where it is, its state and (when open) an action.
-export function jobItems(job, { guild, role, rerunEnabled = false } = {}) {
+export function jobItems(job, { guild, role, rerunEnabled = false, ratioApplied = null } = {}) {
   if (!job || job.unfinished) return [];
   return (job.issues || []).map((issue, index) => {
     const [kindMeaning, kindAction] = KIND_TEXT[issue.kind] || KIND_TEXT.unknown;
-    const meaning = codeMeaning(issue) || kindMeaning;
-    const state = itemState(job, issue);
+    const meaning = ratioMeaning(issue, ratioApplied) || codeMeaning(issue) || kindMeaning;
+    const state = itemState(job, issue, ratioApplied);
     const { tabName, prompt } = promptFor(job, issue);
-    let action = actionFor(kindAction, { job, guild, role, rerunEnabled, issue });
+    let action = actionFor(kindAction, { job, guild, role, rerunEnabled, issue, ratioApplied });
     if (state.open && !action) action = actionFor("upload", { job, guild, role, rerunEnabled, issue });
     const where = [];
     if (tabName) where.push(`‘${tabName}’ 탭`);
@@ -184,6 +208,8 @@ export function jobItems(job, { guild, role, rerunEnabled = false } = {}) {
       group: state.group,
       open: state.open,
       stateText: state.text,
+      // the ratio is still waiting for the operator (the panel says so under 알아 둘 것)
+      ratioPending: issue.kind === "policy_unresolved" && state.group === "info" && ratioApplied === false,
       prompt,
       action,
     };

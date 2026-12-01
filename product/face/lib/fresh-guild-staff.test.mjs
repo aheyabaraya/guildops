@@ -27,5 +27,5 @@ test("the shell uses the gate and points a fresh guild's staff to 시트 넣기"
   const view = readFileSync(new URL("../features/shell/view.js", import.meta.url), "utf8");
   assert.match(view, /guildGate\(/);
   assert.match(view, /gate === "empty"\) return <EmptyGuild \/>/);
-  assert.match(view, /id="fresh-guild"[\s\S]{0,300}area: "intake"/);
+  assert.match(view, /<FreshBanner href=\{faceHref\(guild, \{[^}]*area: "intake"/);
 });

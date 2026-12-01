@@ -1,5 +1,14 @@
 # GuildOps changelog
 
+## 2026-12-01 — 시트 넣기·접수 작업 패널 호스팅 시험 3건 (브랜치 claude/intake-auto-refresh-8957e8, 새 SQL 없음)
+
+- 합성 길드의 배포 프리뷰 시험에서 나온 것. 항목마다 커밋 하나. 배포·SQL 없음.
+- 대기 중 작업이 새로 고침 전까지 "대기 중"이던 것: 패널이 상태 한 줄을 3초부터 15초까지 늦춰 가며 읽고(숨은 탭 멈춤, 끝나면 멈춤) 상태가 바뀔 때만 페이지를 다시 불러온다. 대기도 초를 센다. 읽기 길 `GET /g/<길드>/jobs/<작업>/status`는 총무·승인자만, 요약·이슈 없이 상태·단계·초만. 이전 `StepClock`의 10초마다 전체 다시 읽기(그때마다 작업 서버를 깨움)는 이 읽기로 바뀌었다.
+- 「알아 둘 것」 분배 비율 항목: "서비스가 이미 적용했어요… 시트 계산대로 적용됐어요"는 비율을 적용하기 전에는 사실이 아니었다. 이제 시트의 계산이 저장됐다는 것과 비율은 총무가 적용하기 전이라는 것(링크 포함), 적용 뒤에는 적용했다는 것을 말한다(D95).
+- 빈 길드 홈 배너: 문장 전체가 시트 넣기 링크.
+- 총무 AI 빈 화면 "길드 시트를 넣어 시작해요"는 `operator-chat/client/OperatorChat.js`의 고정 문구라(길드의 시트 상태를 읽지 않음) 이 PR이 건드리지 않는다. 대화 세션이 볼 일이다.
+- 시험: `lib/jobs/live-poll.test.mjs`, `lib/jobs/ratio-note.test.mjs`, `lib/fresh-banner.test.mjs`, `lib/data/ingest-postgres.test.mjs`(R229–R231).
+
 ## 2026-12-01 — 배포 면 총무 AI 500, 두 번째 (감독 세션, 프리뷰 시험)
 
 - #93(추적 목록에 JSON 추가) 뒤에도 프리뷰에서 같은 `Cannot find module './boundary.json'`. 실행 중 `require`로 읽는 JSON은 추적 목록에 넣어도 함수에서 그 경로에 없었다. `boundary.js`·`redact.js`를 정적 JSON import(`with { type: "json" }`)로 바꿔 번들러가 코드에 넣게 했고(빌드 청크에서 확인), 추적 목록 줄은 뺐다. 시험은 출하 코드에 실행 중 JSON require가 다시 생기면 실패한다.
