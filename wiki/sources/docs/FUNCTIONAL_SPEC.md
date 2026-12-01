@@ -192,7 +192,7 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 
 **분류 기준과 분배 정책(2026-11-28, 제안).** 분류 팩(`ax-agent/model-context/work_units/feature_split.md`)의 자리는 서비스가 그 정보를 어디에 쓰는가로 정의한다. 지난 판매 기록 탭(아이템·획득자·구매자·비용)은 서비스가 계산에 쓰지 않으므로 원본 보기다. `implement`는 확정 분류에서 길드 분배 정책 `distribution_policy.json`을 뽑는다(`pipeline/policy.py`, 계약 `ax-agent/feature-context/contracts/distribution-policy.v0.1.unapproved.json`): 분배 수식이 읽는 입력 칸의 가중치(전투력·참여 비율), 출처 칸, 설명 글과의 불일치, 잔여는 길드 몫, 공성·포인트·세금 제외, 저장된 시트 입력과 차이 0 증명. 현재 정책 파일은 `<work_dir>/<길드>/distribution_policy.json`이고 작업 서버 `GET /policy/{길드}`, `POST /policy/apply {guild, ratios:[{key,pct}], actor}`로 읽고 조정한다(입력 칸 변경, 합 100, 조정 가능 항목만). 시트 없는 길드는 `template_policy`(기록 없음 엔빵, 참여 기록 있음 참여 100%, 참여·전투력 50/50). `ax-pipeline example-run`은 합성 시트로 돌려 단계·묶음·분배 비율·운영 안내서 미리보기 HTML을 쓴다.
 
-**lift·DB 작업 저장소·사후 검사(2026-11-28, 제안).** 비율이 수식 안 숫자인 항목은 정책에 `factors`(`needs_lift`)로 보이고, 다른 승인자가 `POST /policy/lift`로 승인하면 같은 탭의 서비스 입력 칸으로 옮겨져 조절할 수 있다(새 줄 재계산 차이 0일 때만, `product/service/calc_lift.py`). 작업 서버는 `GUILDOPS_JOB_DB_DSN`이 있으면 Postgres 저장소(SQL 030: `ingest_files`, 가져가기·파일·단계·결과·다시 실행·멈춘 작업·만료 함수, `guildops_worker` 역할)에서 업로드 파일을 읽는다. 원본 보기만 가진 탭은 길드관리 묶음에 두고, 같은 모양 탭이 서로 다른 자리로 나뉘면 `sibling_slot_mismatch`로 사람 검토를 거친다.
+**lift·DB 작업 저장소·사후 검사(2026-11-28, 제안).** 비율이 수식 안 숫자인 항목은 정책에 `factors`(`needs_lift`)로 보이고, `POST /policy/lift`로 올리면(D95부터 총무 혼자, actor·approved_by가 같아도 됨) 같은 탭의 서비스 입력 칸으로 옮겨져 조절할 수 있다(새 줄 재계산 차이 0일 때만, `product/service/calc_lift.py`). 작업 서버는 `GUILDOPS_JOB_DB_DSN`이 있으면 Postgres 저장소(SQL 030: `ingest_files`, 가져가기·파일·단계·결과·다시 실행·멈춘 작업·만료 함수, `guildops_worker` 역할)에서 업로드 파일을 읽는다. 원본 보기만 가진 탭은 길드관리 묶음에 두고, 같은 모양 탭이 서로 다른 자리로 나뉘면 `sibling_slot_mismatch`로 사람 검토를 거친다.
 
 ## Next 면
 
@@ -299,7 +299,7 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 - **계산 위치.** 화면은 몫과 비율을 계산하지 않는다. `POST /records/calc`가 준 `lines`·`remainder`·`derived`만 쓴다. `engine-record.js`는 칸 모양만 만든다(합계 없음·0 이하·점수 합 0 같은 빈 칸을 엔진 전에 거른다).
 - **흐름.** 초안은 SQL 초안 경로(`recordAttendance`)로 만들고, 승인·원장·은행·CSV는 기존 경로를 그대로 쓴다. 반려는 `POST /records/restore`로 되돌린다.
 - **비율 화면.** 뗄 비율(`cut`)은 한 줄로 보인다(정책 값, 승인된 정책 적용으로만 바뀜). `derived_by` 배수는 읽기 전용「판매 합계에서 계산됨」이다. 새 화면·새 비율 저장소·새 API는 없다.
-- **승인할 때 lift(2026-11-29 2차).** 되짚은 수(`derived_by`)가 아직 lift되지 않았으면 다른 승인자의 승인이 작업 서버에 `POST /policy/lift`(actor = 초안을 만든 사람, approved_by = 승인자)를 먼저 부르고, 성공한 뒤에만 `POST /policy/apply`와 저장소 승인을 한다(`product/face/lib/ratio/approve.js`). 같은 사람, lift 거절(다른 길드 키 `not_liftable`, 증명 차이, 대상 없음)이면 apply를 부르지 않고 승인을 남기지 않는다. 초안을 만든 사람을 모르면 lift를 요청하지 않는다. 승인자 user id는 초안 읽기에 `created_by`로 더했다(`product/db/v07/037_draft_proposer.sql`).
+- **적용할 때 lift(2026-11-29 2차, D95로 바뀜).** 되짚은 수(`derived_by`)가 아직 lift되지 않았으면 총무의 「적용해요」가 작업 서버에 `POST /policy/lift`(actor = approved_by = 그 총무)를 먼저 부르고, 성공한 뒤에만 `POST /policy/apply`와 판 기록(`apply_ratio_draft`)을 한다(`product/face/lib/ratio/approve.js`). lift 거절(다른 길드 키 `not_liftable`, 증명 차이, 대상 없음)이면 apply를 부르지 않고 판을 남기지 않는다.
 - **흐름 시험(출시 진입점).** `product/face/lib/data/derived-flow.live.test.mjs`는 기록 → 초안 → 승인(lift → apply → 저장소) → 원장 → 개인 은행 → CSV를 실제 데이터베이스와 작업 서버로 돌린다. cut 승인 전(20%: 240 / 400, 잔여 160)과 후(25%: 225 / 375, 잔여 200)를 엔진 답과 손으로 계산한 값으로 맞추고, 승인하지 않은 10%는 바꾸지 않으며, 반려는 되돌리고 원장을 바꾸지 않는다. 나쁜 경우: lift 없는 기록, 합계 없음, 점수 합 0, 고정 그룹의 합계, 자기 승인. 켜려면 `GUILDOPS_V07_LIVE_FLOW=1`과 데이터베이스(`examples/db/derived-flow/seed.sql` 적용), 작업 서버(`ratio_cases.py`의 lordsnine_total_like 작업 폴더)가 필요하다. 없으면 건너뛴다.
 - **확인 상태.** `npm test` 260 통과, 0 실패, 4 건너뜀(흐름 시험은 환경이 없어 건너뜀). 흐름 시험은 실제 데이터베이스에서 깨끗한 상태로 한 번 통과했다. 보상 등록 최종 단계는 실제 브라우저(운영 빌드)에서 데스크톱·375px로 확인했다: 파생 그룹(합성분배 1주)은 판매 합계 칸과 점수 칸 다섯 개, 고정 그룹(합성분배 3주)은 판매 합계 칸이 없다. 비율 화면의 뗄 비율 한 줄은 데스크톱·375px에서 확인했다.
 
@@ -314,7 +314,7 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 
 - **원본 보기.** 웹 업로드 길드는 옛 시트 넣기 탭(011)이 없다. 그때 원본 보기 목록은 확정된 바인딩의 탭이고, 탭마다 그 탭을 그리는 화면으로 가는 링크가 붙는다(이 화면이면 「아래 표」, 총무·승인자에게는 「원본 보기만」 탭도). 머리 줄과 아래 표가 같은 바인딩에서 온다.
 - **총무 대화창.** 첨부한 시트가 없는 대화는 그 길드의 가장 최근 확정 작업을 배경 맥락으로 받는다(`sheet_job_id`, 작업 서버가 길드로 다시 읽음): 가린 탭 id, 화면 채움 여부·항목 수·명단 후보 수·전투력 열 상태, 볼 화면 이름. `confirmed`가 참이라 답이 "확정됐어요"라고 말할 수 있고, 승인·반영 주장은 여전히 막힌다.
-- **분배 비율은 총무가 적용(D94).** 총무가 비율을 고치고 「적용해요」를 한 번 누르면 초안 저장 → 작업 서버 lift·apply → 판 기록(SQL 050 `apply_ratio_draft`, 감사 `ratio_applied`)이 돈다. 승인자·구성원은 적용하지 못하고, 다른 승인자 단계는 없다. 작업 서버 단계가 실패하면 초안이 남고 같은 버튼으로 다시 적용한다. 돈(정산 반영)은 그대로 다른 승인자 뒤다. 반영 대기에는 비율 줄이 없다.
+- **분배 비율은 총무가 적용(D95).** 총무가 비율을 고치고 「적용해요」를 한 번 누르면 초안 저장 → 작업 서버 lift·apply → 판 기록(SQL 050 `apply_ratio_draft`, 감사 `ratio_applied`)이 돈다. 승인자·구성원은 적용하지 못하고, 다른 승인자 단계는 없다. 작업 서버 단계가 실패하면 초안이 남고 같은 버튼으로 다시 적용한다. 돈(정산 반영)은 그대로 다른 승인자 뒤다. 반영 대기에는 비율 줄이 없다.
 - **적용 진행.** 누르면 "적용 중이에요 · 큰 시트는 1–2분 걸려요 · N초", 두 번째 누름은 보내지 않음, 150초까지 기다려 결과를 그 자리에서 보인다. 답이 끊기거나 다시 연 화면은 `GET /g/[guild]/ratio?view=state`를 읽는다. 작업 서버의 지금 정책이 남은 초안과 같으면 「작업 서버 적용됨 · 기록 확인 중」이고, 다시 누르면 apply 없이 판만 기록한다.
 - **전투력 열 없음.** 최근 확정 작업의 전투력 열 상태가 `found`가 아니면 명단·내 현황이 그 사실을 한 줄로 말하고, 총무에게 전투력 올리기 링크를 준다(SQL 050 `sheet_power_status`, 구성원도 상태 낱말만). 찾는 규칙은 바꾸지 않았다.
 - **로컬 화면 확인.** 면 저장소가 fixture이고 `GUILDOPS_FACE_SYNTH_BINDING=1`이면 합성 확정 바인딩이, `GUILDOPS_FACE_SYNTH_POWER=none`이면 전투력 열 없음 상태가 보인다(합성 값만).

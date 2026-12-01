@@ -100,7 +100,7 @@ export function RatioPanel({ guild, role, ratio, ratioResults }) {
           <p className="sub">아직 적용된 분배 비율이 없어요. 보상 초안은 기본 방식(엔빵)으로 계산해요.</p>
         )}
         {staff && draft ? (
-          // D94: no second approver for ratios. A draft waits only when a press could not finish (the work server failed
+          // D95: no second approver for ratios. A draft waits only when a press could not finish (the work server failed
           // or the answer was lost); the operator applies it again here.
           <div className="ratio-action-row" id="ratio-approve-row">
             <p className="sub">

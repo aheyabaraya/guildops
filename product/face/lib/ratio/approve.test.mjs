@@ -42,7 +42,7 @@ const ok200 = (body = {}) => ({ status: 200, body });
 const fail = (status, detail) => ({ status, body: { detail } });
 const keysOfCalls = (fetchImpl) => fetchImpl.calls.map((c) => c.key);
 
-test("D94: the operator alone asks the lift (actor and approved_by) and the apply, in that order", async () => {
+test("D95: the operator alone asks the lift (actor and approved_by) and the apply, in that order", async () => {
   const f = fakeServer({
     "GET /policy/g-test": ok200(POLICY_DERIVED),
     "POST /policy/lift": ok200({ lifted: [] }),

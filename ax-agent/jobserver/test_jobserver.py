@@ -255,16 +255,15 @@ class JobServerTest(unittest.TestCase):
         self.assertEqual((ok.json()["changed"], ok.json()["verify_pass"]), (["w1", "w2"], True))
         self.assertEqual(self.client.get("/policy/synth-guild", headers=self.headers).json()["params"], {"w_power": 0.7, "w_participation": 0.3})
 
-    def test_policy_lift_endpoint_needs_a_different_approver_and_shows_the_proof_first(self):
+    def test_policy_lift_endpoint_lets_the_operator_alone_lift_then_apply_and_shows_the_proof_first(self):
+        # D95 (min, 2026-12-01): no second approver for ratios. The old code refused actor == approved_by here.
         rate_book(self.uploads / "rate.xlsx")
         self.put("rate.xlsx", guild="synth-rate")
         self.assertEqual(process_next(self.store, self.settings)["status"], "confirmed")
         got = self.client.get("/policy/synth-rate", headers=self.headers).json()
         keys = [r["key"] for r in got["ratios"] if not r["adjustable"]]
-        body = {"guild": "synth-rate", "keys": keys, "actor": "operator-1", "approved_by": "approver-1"}
+        body = {"guild": "synth-rate", "keys": keys, "actor": "operator-1", "approved_by": "operator-1"}
         self.assertEqual(self.client.post("/policy/lift", json=body).status_code, 401)
-        self_approved = self.client.post("/policy/lift", headers=self.headers, json=dict(body, approved_by="operator-1"))
-        self.assertEqual((self_approved.status_code, self_approved.json()["detail"]), (400, "approver_must_differ"))
         unknown = self.client.post("/policy/lift", headers=self.headers, json=dict(body, keys=["w9"]))
         self.assertEqual((unknown.status_code, unknown.json()["detail"]), (400, "not_liftable"))
         self.assertEqual(self.client.post("/policy/lift", headers=self.headers, json=dict(body, guild="nobody")).status_code, 404)
@@ -274,7 +273,7 @@ class JobServerTest(unittest.TestCase):
         done = self.client.post("/policy/lift", headers=self.headers, json=body)
         self.assertEqual(done.status_code, 200, done.text)
         after = self.client.get("/policy/synth-rate", headers=self.headers).json()
-        self.assertTrue(all(r["adjustable"] and r["lifted_by"]["approved_by"] == "approver-1" for r in after["ratios"]))
+        self.assertTrue(all(r["adjustable"] and r["lifted_by"] == {"actor": "operator-1", "approved_by": "operator-1"} for r in after["ratios"]))
         ok = self.client.post("/policy/apply", headers=self.headers, json={"guild": "synth-rate", "ratios": [{"key": keys[0], "pct": 250}], "actor": "operator-1"})
         self.assertEqual((ok.status_code, ok.json()["verify_pass"]), (200, True))
 
@@ -396,8 +395,9 @@ class JobServerTest(unittest.TestCase):
         refused = other_client.post("/policy/lift", headers=self.headers, json={"guild": other.guild, "keys": their_keys[1:2], "actor": "operator-1", "approved_by": "approver-1"})
         self.assertEqual((refused.status_code, refused.json()["detail"]), (400, "not_liftable"), refused.text)
         self.assertEqual((other.work / other.guild / "distribution_policy.json").read_text(encoding="utf-8"), before)
-        self_approved = client.post("/policy/lift", headers=self.headers, json={"guild": derived.guild, "keys": their_keys[:1], "actor": "operator-1", "approved_by": "operator-1"})
-        self.assertEqual((self_approved.status_code, self_approved.json()["detail"]), (400, "approver_must_differ"))
+        # D95: the guild's own operator alone lifts its own number
+        alone = client.post("/policy/lift", headers=self.headers, json={"guild": derived.guild, "keys": their_keys[:1], "actor": "operator-1", "approved_by": "operator-1"})
+        self.assertEqual(alone.status_code, 200, alone.text)
 
     def test_bad_game_and_bad_guild_are_refused(self):
         bad_game = self.client.post("/jobs", headers=self.headers, json={"guild": "g", "game": "other", "workbook_ref": "a.xlsx", "actor": "a"})

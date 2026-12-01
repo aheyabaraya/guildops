@@ -1,6 +1,6 @@
 // POST /g/[guild]/ratio, without the HTTP wrapper (the route maps the result to a response). Testable with the fixture.
 // propose: the operator saves a draft from what the guild has (lib/ratio/draft.js draftStart; the store decides again).
-// apply (D94, min 2026-12-01): the operator applies ratios alone, in one press. With no waiting draft the form's ratios
+// apply (D95, min 2026-12-01): the operator applies ratios alone, in one press. With no waiting draft the form's ratios
 // become one first; a sheet draft is applied on the work server (POST /policy/lift and /policy/apply), a template draft
 // has nothing there; then the store records the version (050 apply_ratio_draft, audit ratio_applied). No second
 // approver for ratios. Money keeps its second approver (settlements, bank postings), which this file never touches.
@@ -75,7 +75,7 @@ export async function handleRatioPost({ store, guild, role, actorId, form, backe
     return made.ok ? { ok: true } : made;
   }
   if (action === "apply" || action === "approve") {
-    // An approver (or a member) does not apply ratios any more: the operator does (D94).
+    // An approver (or a member) does not apply ratios any more: the operator does (D95).
     if (role !== "operator") return denied();
     let read = await store.distributionPolicyRead({ guildId: guild, userId: actorId });
     if (!read?.draft) {

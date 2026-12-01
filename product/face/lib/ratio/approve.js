@@ -1,4 +1,4 @@
-// Applying a ratio draft on the work server (stream A's contract). D94 (min, 2026-12-01): the operator applies ratios
+// Applying a ratio draft on the work server (stream A's contract). D95 (min, 2026-12-01): the operator applies ratios
 // alone; there is no second approver for ratios (money still has one). The operator's 적용해요 does three things in
 // order: 1) if a derived ratio's number is not lifted yet, POST /policy/lift with the operator as `actor` and as
 // `approved_by`; 2) POST /policy/apply with the draft's ratios; 3) only then the caller records the version in the

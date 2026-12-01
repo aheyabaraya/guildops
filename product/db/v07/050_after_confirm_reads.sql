@@ -2,7 +2,7 @@
 -- Forbidden target: aheyabaraya_prod. Do not alter public or any schema other than guildops_v07.
 -- Idempotent. Not applied remotely in this change (the supervisor applies it after merge). 049 is another stream's.
 --
--- 1. Distribution ratios are applied by the operator alone (min, 2026-12-01, D94). A second approver for every ratio
+-- 1. Distribution ratios are applied by the operator alone (min, 2026-12-01, D95). A second approver for every ratio
 --    change was too much repeated work. The operator reviews the ratios and presses 적용해요 once: the work server
 --    lifts and applies, then `apply_ratio_draft` records the version (operator only; the operator who made the draft
 --    may apply it; an audit line `ratio_applied` keeps who did it). The table check that a version's approver differs

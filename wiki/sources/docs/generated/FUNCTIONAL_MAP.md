@@ -75,7 +75,7 @@
 | `/g/[guild]/operator-chat` | GET | — | — | — |
 | `/g/[guild]` | GET | — | — | — |
 | `/g/[guild]/raid` | GET | — | — | — |
-| `/g/[guild]/ratio` | GET, POST | 총무, 승인자 | — | 분배 비율 (B ratio). The operator reviews the ratios and applies them in one press (D94: no second approver for ratios); a sheet draft records only after the work server applied it. Approvers and members never write here. The rules are in lib/ratio/handle.js (tested) and the store (SQL 041). Amounts nev |
+| `/g/[guild]/ratio` | GET, POST | 총무, 승인자 | — | 분배 비율 (B ratio). The operator reviews the ratios and applies them in one press (D95: no second approver for ratios); a sheet draft records only after the work server applied it. Approvers and members never write here. The rules are in lib/ratio/handle.js (tested) and the store (SQL 041). Amounts nev |
 | `/g/[guild]/reject` | POST | 승인자 | — | Rejects a draft (approver only, not the one who made it). A calc-backed draft also puts its record back. |
 | `/g/[guild]/roster` | POST | — | `approve_candidate` → 총무; `approve_sheet_all` → 총무; `candidate` → 총무, 승인자; `confirm` → 총무; `record` → 총무; `reject_candidate` → 총무; `set` → 총무 | 명단 기록 (D84 ②). - record: operator writes who was present without a reward (event + participation, no draft). - set: operator edits a draft roster; unapproved drafts are recalculated the same way. - confirm: operator locks the roster. Approval of that event's settlement needs this. - candidate: opera |
 | `/g/[guild]/screenshot/confirm` | POST | 총무 | — | The engine-side reasons that mean "no engine here" keep the one-line notice; every other reason gets its own sentence. |
@@ -859,7 +859,7 @@
 
 <details><summary><code>product/face/lib/ratio/approve.test.mjs</code> · 9</summary>
 
-- D94: the operator alone asks the lift (actor and approved_by) and the apply, in that order
+- D95: the operator alone asks the lift (actor and approved_by) and the apply, in that order
 - a derived number already lifted is not lifted again; apply still runs
 - a policy with no derived ratio asks for no lift at all
 - bad case: without a known operator nothing is asked of the server
@@ -887,8 +887,8 @@
 
 - bad case: a guild without sheet ratios can start a draft (template), and only the operator can
 - bad case: weights that do not sum to 100 are refused, and nothing is stored
-- D94: the operator applies ratios alone (own draft); approvers and members cannot apply
-- D94 leaves money alone: after the operator applies a ratio alone, a settlement still needs another approver
+- D95: the operator applies ratios alone (own draft); approvers and members cannot apply
+- D95 leaves money alone: after the operator applies a ratio alone, a settlement still needs another approver
 - operator applies -> the next reward draft starts from the applied method
 - an applied template weights version keeps its weights as params for the next draft
 - a sheet draft is applied on the work server before the version is recorded; a refusal records nothing

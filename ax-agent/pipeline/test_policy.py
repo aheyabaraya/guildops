@@ -217,7 +217,7 @@ class PolicyTest(unittest.TestCase):
         gone = extract_policy(definition, lost, prepared, guild=GUILD)
         self.assertEqual(([u["reason"] for u in gone["unresolved"]], gone["origin"], gone["ratios"]), (["no_distribution_found"], "sheet", []))
 
-    def test_lifting_numbers_out_of_formulas_needs_a_different_approver_and_keeps_the_proof(self):
+    def test_lifting_numbers_out_of_formulas_by_the_operator_alone_keeps_the_proof(self):
         self.run_book(rate_book(self.dir / "r.xlsx"), guild="synth-rate")
         before = self.results("synth-rate")
         pol = self.policy("synth-rate")
@@ -225,9 +225,8 @@ class PolicyTest(unittest.TestCase):
         self.assertEqual([r["value"] for r in literals], [1.6, 0.7, 0.5])
         keys = [r["key"] for r in literals]
         work = self.dir / "work"
-        with self.assertRaises(policy_mod.PolicyError) as same:
-            policy_mod.apply_lift(work, "synth-rate", keys, "operator-1", "operator-1")
-        self.assertEqual(str(same.exception), "approver_must_differ")
+        alone = policy_mod.apply_lift(work, "synth-rate", keys, "operator-1", "operator-1", dry_run=True)  # D95: the operator alone
+        self.assertEqual((alone["dry_run"], alone["proof"]["pass"]), (True, True))
         dry = policy_mod.apply_lift(work, "synth-rate", keys, "operator-1", "approver-1", dry_run=True)
         self.assertEqual((dry["dry_run"], dry["proof"]["pass"]), (True, True))
         self.assertTrue(all(not r["adjustable"] for r in self.policy("synth-rate")["ratios"]))  # a dry run changes nothing

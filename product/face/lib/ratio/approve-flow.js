@@ -1,4 +1,4 @@
-// Applying ratios in the browser (QA 2026-12-01 #4; D94: the operator applies alone, no second approver for ratios). On a real workbook POST /policy/apply recalculates ~25k cells
+// Applying ratios in the browser (QA 2026-12-01 #4; D95: the operator applies alone, no second approver for ratios). On a real workbook POST /policy/apply recalculates ~25k cells
 // (about 75 s); the page showed "처리 중…" and nothing else, the general submit lock gave up after 45 s, and a reload
 // mid-way could show "승인 대기" for a draft the work server had already applied. Now:
 //   - the press shows "적용 중이에요 · 큰 시트는 1–2분 걸려요" with the seconds, and a second press is not sent;

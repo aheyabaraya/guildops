@@ -209,7 +209,7 @@ export function ratioFixtureMethods(state, bump) {
       bump();
       return { id: draft.id, version };
     },
-    // 050 apply_ratio_draft (D94): the operator applies a ratio draft alone, their own draft included. Money is not here.
+    // 050 apply_ratio_draft (D95): the operator applies a ratio draft alone, their own draft included. Money is not here.
     async applyRatioDraft({ guildId, actorId, policyId }) {
       if (roleOf(guildId, actorId) !== "operator") fail("not_operator");
       const draft = state.ratioVersions.find((row) => row.id === Number(policyId) && row.guildId === guildId);

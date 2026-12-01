@@ -28,7 +28,7 @@
 | `045_write_once.sql` | 되풀이 막기(G2): `write_guards`(RLS, 앱 권한 없음), `open_auction_once`(60초 안 같은 총무·아이템·종류·개수면 열린 그 경매), `request_withdrawal_once`(60초 안 같은 구성원·캐릭터·금액이면 요청 중인 그 요청), `claim_reward_record`·`release_reward_record`(보상 폼 키, 10분). 앞 함수는 바꾸지 않는다. 원격 미적용 |
 | `046_sheet_combat_power.sql` | 전투력은 시트에서(H1): `combat_power_snapshots`에 출처 칸 `job_id`·`sheet_tab`·`sheet_cell`·`sheet_column`(시트 행은 필수), 열린 칸 `combat_power_sheet_gaps`(빈칸·0·숫자 아님·명단에 없는 이름 등, 0으로 저장하지 않음), 작업 서버 `ingest_job_store_power`(확정된 작업, 올린 사람이 그 길드 총무·승인자, 한 번만, 그 길드 캐릭터 이름만), 명단 읽기 `combat_power_roster`. 원격 미적용(적용 순서: 046 → 작업 서버 다시 배포 → 면) |
 | `047_guild_uuid_case.sql` | `guild_uuid`가 슬러그를 uuid로 바꾸려다 실패하던 문제(색인 계획에서 순서 보장 없음): 형변환을 `case` 안으로 |
-| `050_after_confirm_reads.sql` | 확정 업로드 뒤(QA 2026-12-01): 분배 비율은 총무 혼자 적용 `apply_ratio_draft`(D94, 총무만, 자기 초안도, 감사 `ratio_applied`, 029b의 승인자 ≠ 작성자 표 검사 삭제. 돈은 그대로 다른 승인자), 전투력 열 상태 `sheet_power_status`(구성원도, 최신 확정 작업의 `summary.power.status` 낱말만). 원격 미적용 |
+| `050_after_confirm_reads.sql` | 확정 업로드 뒤(QA 2026-12-01): 분배 비율은 총무 혼자 적용 `apply_ratio_draft`(D95, 총무만, 자기 초안도, 감사 `ratio_applied`, 029b의 승인자 ≠ 작성자 표 검사 삭제. 돈은 그대로 다른 승인자), 전투력 열 상태 `sheet_power_status`(구성원도, 최신 확정 작업의 `summary.power.status` 낱말만). 원격 미적용 |
 
 시드는 실제 길드 기록이 아니다. 이미지·프롬프트·토큰 원문 칸은 없다.
 

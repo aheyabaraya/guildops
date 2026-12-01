@@ -4,7 +4,7 @@ import { backendName } from "../../../../lib/data/session.js";
 import { handleRatioPost, ratioState } from "../../../../lib/ratio/handle.js";
 import { resolveGuildAccess } from "../../../../lib/data/access";
 
-// 분배 비율 (B ratio). The operator reviews the ratios and applies them in one press (D94: no second approver for
+// 분배 비율 (B ratio). The operator reviews the ratios and applies them in one press (D95: no second approver for
 // ratios); a sheet draft records only after the work server applied it. Approvers and members never write here.
 // The rules are in lib/ratio/handle.js (tested) and the store (SQL 041). Amounts never travel in this request.
 const BACK = (guild) => `/g/${guild}?area=guild&tab=ratio`;

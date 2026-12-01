@@ -52,7 +52,7 @@ export function ratioPostgresMethods(rawAsUser) {
         return { version: Number(rows[0]?.version) };
       });
     },
-    // 050 apply_ratio_draft (D94): the operator applies alone; audit line ratio_applied.
+    // 050 apply_ratio_draft (D95): the operator applies alone; audit line ratio_applied.
     async applyRatioDraft({ guildId, actorId, policyId }) {
       return asUser(actorId, async (tx) => {
         const rows = await tx`select guildops_v07.apply_ratio_draft(${guildId}, ${actorId}::uuid, ${Number(policyId)}::bigint) as version`;

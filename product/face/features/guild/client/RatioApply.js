@@ -18,7 +18,7 @@ import {
   stateOutcome,
 } from "../../../lib/ratio/approve-flow.js";
 
-// 「적용해요」 (D94: the operator applies ratios alone; QA 2026-12-01 #4 progress). The press shows "적용 중이에요 · 큰
+// 「적용해요」 (D95: the operator applies ratios alone; QA 2026-12-01 #4 progress). The press shows "적용 중이에요 · 큰
 // 시트는 1–2분 걸려요 · N초" and blocks a second press; the answer (applied, or refused with the reason) shows here
 // without a reload. A lost answer, or a page loaded while this tab's press is on its way or after the work server
 // already applied the waiting draft, reads the state again (GET ?view=state) instead of offering the button as if

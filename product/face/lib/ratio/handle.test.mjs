@@ -48,7 +48,7 @@ test("bad case: weights that do not sum to 100 are refused, and nothing is store
   assert.equal((await store.distributionPolicyRead({ guildId: "g-zeus", userId: "u-zeus-op" })).draft, null);
 });
 
-test("D94: the operator applies ratios alone (own draft); approvers and members cannot apply", async () => {
+test("D95: the operator applies ratios alone (own draft); approvers and members cannot apply", async () => {
   const store = createFixtureStore();
   // An approver or a member pressing 적용해요 is denied and nothing is stored.
   assert.equal((await post(store, "g-lords", "approver", LORDS.ap, { action: "apply", ratio_method: "sheet_formula", pct_w1: "70", pct_w2: "30" })).kind, "denied");
@@ -65,7 +65,7 @@ test("D94: the operator applies ratios alone (own draft); approvers and members 
   assert.ok(store.state.audit.some((row) => row.action === "ratio_applied" && row.actorId === LORDS.op), "audit line kept");
 });
 
-test("D94 leaves money alone: after the operator applies a ratio alone, a settlement still needs another approver", async () => {
+test("D95 leaves money alone: after the operator applies a ratio alone, a settlement still needs another approver", async () => {
   process.env.GUILDOPS_FACE_DEV_ROLE = "1";
   const store = createFixtureStore();
   store.state.ratioVersions = []; // template weights, so the reward draft below splits by them
