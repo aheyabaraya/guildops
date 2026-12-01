@@ -1,5 +1,9 @@
 # GuildOps changelog
 
+## 2026-12-01 — Modal 이미지에 화면 지도 파일 (감독 세션, 프리뷰 시험)
+
+- 배포 경로 시험에서 Modal 작업 서버의 화면 저장(048)이 `FileNotFoundError`로 실패했다(작업은 확정, 화면·명단 후보는 빔). 저장이 읽는 `product/face/lib/binding/screen-map.json`이 이미지에 없었다. `modal_app.MOUNTS`에 더하고, 작업 서버가 폴더 밖에서 읽는 파일이 모두 올라가는지 보는 시험을 더했다(옛 목록에서 실패). 로컬 작업 서버는 저장소 전체가 있어 안 보였다.
+
 ## 2026-12-01 — QA 스킬 apply-sql.sh 실패 판정 (감독 세션)
 
 - CLI가 실패해도 `pipefail` 때문에 "applied"로 넘어가던 것을 고쳤다: CLI 종료 코드와 출력(`"_tag":"Error"`)을 둘 다 본다. 원격 055 적용 때 발견. 도구만.

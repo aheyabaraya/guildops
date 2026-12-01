@@ -60,6 +60,8 @@ MOUNTS = (
     ("ax-agent", f"{APP_ROOT}/ax-agent"),
     ("product/__init__.py", f"{APP_ROOT}/product/__init__.py"),
     ("product/service", f"{APP_ROOT}/product/service"),
+    # the worker's binding store maps sheet items to screens with this file (product/service/binding_view.py SCREEN_MAP)
+    ("product/face/lib/binding/screen-map.json", f"{APP_ROOT}/product/face/lib/binding/screen-map.json"),
     ("check", f"{APP_ROOT}/check"),
     ("VERSION", f"{APP_ROOT}/VERSION"),
     ("requirements-agent.txt", f"{APP_ROOT}/requirements-agent.txt"),
