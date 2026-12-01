@@ -11,7 +11,10 @@ for n in "$@"; do
   [ -n "$f" ] || { echo "no migration $n" >&2; exit 2; }
   if grep -qiE '^\s*(begin|commit)\s*;' "$f"; then echo "$f has its own begin/commit; apply it by hand" >&2; exit 2; fi
   { echo "begin;"; cat "$f"; echo; echo "commit;"; } > "$TMP"
-  if "$ROOT/product/bin/guildops-supabase" db query --linked --agent=yes --yes --workdir "$ROOT/product/db" --file "$TMP" 2>&1 | grep -iE "error|exception"; then
+  # The CLI's exit code and its text both count: with pipefail a failed CLI used to fall through to "applied".
+  if ! OUT=$("$ROOT/product/bin/guildops-supabase" db query --linked --agent=yes --yes --workdir "$ROOT/product/db" --file "$TMP" 2>&1) \
+     || printf '%s' "$OUT" | grep -qiE '"_tag":"Error"|error|exception'; then
+    printf '%s\n' "$OUT" | grep -iE 'error|exception|message' | head -3 >&2
     echo "FAILED $(basename "$f") (rolled back)" >&2; exit 1
   fi
   echo "applied $(basename "$f")"
