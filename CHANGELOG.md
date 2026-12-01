@@ -1,7 +1,11 @@
 # GuildOps changelog
 
-## 2026-12-01 — 실제 시트 시험에서 나온 작은 면 4건 (브랜치 fix/real-sheet-small-fixes, 면만·SQL 없음)
+## 2026-12-01 — 비율 승인 대기 시간과 접수 실패 기록 (감독 세션, 실제 시트 2차 시험)
 
+- 실제 제우스 워크북에서 승인자의 "승인해요"가 503이었다. 작업 서버의 `/policy/apply`가 계산 저장소(약 2만 5천 칸)를 다시 계산하는 데 약 75초가 걸리는데, 면은 5초에 끊고 503을 보였다(서버는 끝까지 적용). `lib/ratio/approve.js`: 읽기 10초, lift·apply 2분(`WRITE_TIMEOUT_MS`). 실패하면 어느 단계가 몇 번 상태였는지만 서버 로그에 남긴다(값 없음).
+- 시트 넣기 대기열이 목록에 없는 이유로 실패하면 "intake_failed"만 남고 로그가 비어 있었다. `ingest-postgres.js` `queueError`가 Postgres 코드와 문장만 남긴다(바이트는 바인드 값이라 들어가지 않는다).
+- 75초 동안 진행 표시가 없는 것은 남은 문제로 `NEXT.md`에 둔다. 코드만, SQL·계약·`VERSION`은 그대로다.
+## 2026-12-01 — 실제 시트 시험에서 나온 작은 면 4건 (브랜치 fix/real-sheet-small-fixes, 면만·SQL 없음)
 - 항목마다 한 커밋. 금액·규칙·SQL·계약·`VERSION`은 그대로다.
 - ① 이미 쓴 초대로 들어오기를 누르면 500이었다(`invite_used`가 `v07_query_failed`로 던져짐). 저장소가 초대 거절 넷을 답으로 돌려주고 면은 "이미 쓴 초대예요"(409)·기간 지남(410)·찾지 못함(404)·잠시 뒤(429) 화면과 돌아가는 링크를 낸다. 시험 `lib/invite-used.test.mjs`.
 - ② 승인자의 시트 넣기 링크가 내 현황으로 떨어졌다. `AREAS.intake`에 승인자를 넣었다(탭 자리 정하기·확정은 그대로 총무만). 시험 `lib/intake-area-approver.test.mjs`.

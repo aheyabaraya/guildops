@@ -90,7 +90,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (599개 이름)
+## 테스트 목록 (600개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -836,7 +836,7 @@
 
 </details>
 
-<details><summary><code>product/face/lib/ratio/approve.test.mjs</code> · 9</summary>
+<details><summary><code>product/face/lib/ratio/approve.test.mjs</code> · 10</summary>
 
 - the lift is asked of the server with the proposer as actor and the approver as approved_by, before apply
 - a derived number already lifted is not lifted again; apply still runs
@@ -847,6 +847,7 @@
 - bad case: without a known proposer the lift is not requested and apply is not called
 - a failed apply after a good lift is reported at the apply stage, with the lift already on the server
 - the server off, unreachable, or without a policy file refuses before any change
+- lift and apply wait up to two minutes; the read stays short
 
 </details>
 

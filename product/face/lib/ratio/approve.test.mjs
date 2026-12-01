@@ -137,3 +137,24 @@ test("the server off, unreachable, or without a policy file refuses before any c
   assert.deepEqual([nopolicy.ok, nopolicy.status], [false, 404]);
   assert.deepEqual(keysOfCalls(none), ["GET /policy/g-test"]);
 });
+
+// QA 2026-12-01: on a real workbook lift/apply take longer than 5s; the approver saw 503 while the server went on.
+test("lift and apply wait up to two minutes; the read stays short", async () => {
+  const { WRITE_TIMEOUT_MS } = await import("./approve.js");
+  const seen = [];
+  const fetchImpl = async (url, init) => {
+    seen.push([url.split("/").slice(-2).join("/"), init.signal]);
+    if (url.endsWith("/policy/g-t")) return new Response(JSON.stringify({ ratios: [{ key: "k", derived_by: "sheet", lifted: false }] }), { status: 200 });
+    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  };
+  const { approveDraftOnServer } = await import("./approve.js");
+  const out = await approveDraftOnServer({ guild: "g-t", proposerId: "a", approverId: "b", ratios: [], env: { GUILDOPS_JOB_URL: "http://x", GUILDOPS_JOB_TOKEN: "t" }, fetchImpl });
+  assert.equal(out.ok, true);
+  assert.equal(WRITE_TIMEOUT_MS >= 60_000, true);
+  assert.deepEqual(seen.map(([u]) => u), ["policy/g-t", "policy/lift", "policy/apply"]);
+  // lift and apply pass the long limit; the read keeps the short default
+  const src = (await import("node:fs")).readFileSync(new URL("./approve.js", import.meta.url), "utf8");
+  assert.match(src, /policy\/lift`[\s\S]{0,200}WRITE_TIMEOUT_MS\)/);
+  assert.match(src, /policy\/apply`[\s\S]{0,200}WRITE_TIMEOUT_MS\)/);
+  assert.doesNotMatch(src, /policy\/\$\{guildPath\}`, token, "GET", undefined, WRITE_TIMEOUT_MS/);
+});

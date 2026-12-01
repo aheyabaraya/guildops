@@ -23,6 +23,9 @@ const QUEUE_CODES = [
 function queueError(err) {
   const text = `${err?.message || ""} ${err?.cause?.message || ""}`;
   const code = QUEUE_CODES.find((item) => text.includes(item));
+  // An unknown refusal used to vanish into "intake_failed" with nothing in the log (QA 2026-12-01).
+  // The Postgres code and message carry no workbook bytes; the bytes are a bind parameter.
+  if (!code) console.error(`[intake] queue_failed pg=${err?.code || err?.cause?.code || "?"} ${String(text).trim().slice(0, 200)}`);
   const out = new Error(code || "queue_failed");
   out.code = code || "queue_failed";
   return out;
