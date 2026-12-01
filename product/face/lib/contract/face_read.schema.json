@@ -644,7 +644,8 @@
               "source": {
                 "enum": [
                   "screenshot",
-                  "manual"
+                  "manual",
+                  "sheet"
                 ]
               },
               "event_id": {

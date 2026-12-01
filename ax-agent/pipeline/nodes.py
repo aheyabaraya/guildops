@@ -21,6 +21,7 @@ from pipeline import issues as issue_mod
 from pipeline import policy as policy_mod
 from pipeline import power_column as power_mod
 from pipeline import rate_hypothesis as rate_hypothesis_mod
+from pipeline import roster_names as roster_mod
 from pipeline import record_layout as layout_mod
 from pipeline.state import PipelineState
 
@@ -654,6 +655,7 @@ def _store_plan(state: PipelineState, binding: dict, artifacts: dict, new_issues
         raise NodeStop("artifact_rejected", f"service_plan:{bad[0]}")
     power, power_cost = _power_column(state, binding, artifacts, new_issues)
     plan["feature_inputs"] = [power_mod.plan_entry(power)]  # H1: combat power is read from this column of the sheet
+    roster = _roster_names(state, binding, power, artifacts)
     out = _run_dir(state) / "service_plan.json"
     artifacts["service_plan"] = {"path": str(out), "sha256": _write_json(out, plan)}
     _memo(state)["plan"] = plan
@@ -678,7 +680,7 @@ def _store_plan(state: PipelineState, binding: dict, artifacts: dict, new_issues
     artifacts["record_layout"] = {"path": str(layout_out), "sha256": sha256_file(layout_out)}
     if policy_summary is not None:
         policy_summary["record_layout"] = proposal["status"]
-    out = {"issues": new_issues, "plan": _plan_summary(plan, stored), "power": power_mod.summary(power)}
+    out = {"issues": new_issues, "plan": _plan_summary(plan, stored), "power": power_mod.summary(power), "roster": roster_mod.summary(roster)}
     if rate_cost is not None:
         out["cost"] = rate_cost
     elif power_cost is not None:
@@ -699,6 +701,16 @@ def _power_column(state: PipelineState, binding: dict, artifacts: dict, new_issu
         path = _run_dir(state) / power_mod.FILE
         artifacts["combat_power"] = {"path": str(path), "sha256": _write_json(path, doc)}
     return doc, (cost if cost != base else None)
+
+
+def _roster_names(state: PipelineState, binding: dict, power: dict, artifacts: dict) -> dict:
+    """The sheet's member names (roster slot, else the power column's names) for roster candidates (048). The rows go
+    only to the local run folder; the worker stores them for a confirmed job. The AI never creates a character."""
+    doc = roster_mod.propose(binding, _prepared(state), power)
+    if doc["names"]:
+        path = _run_dir(state) / roster_mod.FILE
+        artifacts["roster_names"] = {"path": str(path), "sha256": _write_json(path, doc)}
+    return doc
 
 
 def _explain_rates(state: PipelineState, definition: dict, binding: dict, new_issues: list[dict], base_cost: dict | None = None):

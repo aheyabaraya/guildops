@@ -12,6 +12,7 @@ from pathlib import Path
 from jobserver import joblog
 from pipeline import DEFAULT_MODEL_CACHE, DEFAULT_REVIEW_STORE, DEFAULT_WORK_DIR, ROOT, run_pipeline
 from pipeline import power_column as power_mod
+from pipeline import roster_names as roster_mod
 from pipeline.issues import make_issue, summary as issue_summary
 
 RETRY_MODES = frozenset({"api", "local"})
@@ -109,13 +110,19 @@ def step_logger(store, job_id: str, *, clock=time.monotonic):
     from the node's own row (skipped nodes of an unchanged re-upload are 0 by design, fast ones round to 0.0), and the
     gap was this callback's own `store.step` write (psql to the pooler) logged inside the next node's start/end window.
     Now: `seconds` is the wall time from this node's `node_start` line to the moment the graph handed its result back
-    (node, graph and summary), `store_seconds` is the step write, done before the next `node_start`, and `skipped`
-    marks a node the unchanged re-upload did not run. Returns (on_step, first_node, start) where `start()` stamps the
+    (node, graph and summary), `store_seconds` is the step write, and `skipped` marks a node the unchanged re-upload
+    did not run. 2026-12-01: the step is written when a node STARTS (right before its `node_start` line), so the panel
+    names the node that is running, not the one that just ended; `store_seconds` on `node_end` is that start write. Returns (on_step, first_node, start) where `start()` stamps the
     first node's start; call it right before `run_pipeline`."""
     order = _graph_order()
-    started = {"at": None}
+    started = {"at": None, "store": None}
 
     def start(node: str) -> None:
+        # The step row names the node that is running now (before: the node that had just ended, so the panel was one
+        # step behind). The write comes before the start line, so the node's own time never includes it.
+        began = clock()
+        store.step(job_id, node)
+        started["store"] = clock() - began
         joblog.log("node_start", job=job_id, node=node)
         started["at"] = clock()
 
@@ -124,10 +131,8 @@ def step_logger(store, job_id: str, *, clock=time.monotonic):
         wall = ended - started["at"] if started["at"] is not None else None
         rows = [row for row in (summary or {}).get("node_log") or [] if isinstance(row, dict) and row.get("node") == node]
         row = rows[-1] if rows else {}
-        store.step(job_id, node)
-        store_seconds = clock() - ended
         joblog.log("node_end", job=job_id, node=node, ok=bool(row.get("ok", True)),
-                   seconds=wall if wall is not None else row.get("seconds"), store_seconds=store_seconds,
+                   seconds=wall if wall is not None else row.get("seconds"), store_seconds=started.get("store"),
                    skipped=True if row.get("skipped") else None,
                    model_calls=row.get("model_calls") if isinstance(row.get("model_calls"), int) else 0)
         if (summary or {}).get("status") != "failed" and node in order and order.index(node) + 1 < len(order):
@@ -191,6 +196,7 @@ def process_next(store, settings: Settings) -> dict | None:
     result["ran_on"] = settings.runner  # the job row says which server ran it (several servers can share one queue)
     store.finish(job_id, result)
     store_power(store, settings, job, result)
+    store_binding(store, settings, job, result)
     summary = result.get("issue_summary") or {}
     joblog.log("job_finished", job=str(job_id), runner=settings.runner, status=result.get("status"), fail_code=result.get("fail_code") or None,
                failed_node=result.get("failed_node") or None, model_calls=int((result.get("cost") or {}).get("calls") or 0),
@@ -217,6 +223,54 @@ def store_power(store, settings: Settings, job: dict, result: dict) -> dict | No
     except Exception as exc:  # the job stays confirmed; the missing power stays visible on the roster
         code = getattr(exc, "message", "") or type(exc).__name__
         joblog.log("worker_error", job=str(job["id"]), runner=settings.runner, where="power", code=str(code)[:60])
+        return None
+
+
+def binding_payload(settings: Settings, job: dict, result: dict) -> dict:
+    """This run's confirmed binding (`confirmed-<the job's confirmed hash>.json`, calc.sqlite) as SQL 048 takes it: the
+    same rows as the local loader (product/service/binding_load.py build_payload), plus the sheet's member names
+    (roster_names.json of this run) as roster candidates.
+
+    The file is chosen by the job's own confirmed hash, never by CURRENT: CURRENT names the proposal packet, and when
+    the review changed an item the confirmed packet has another hash (a real sheet does; the synthetic book did not,
+    2026-12-01). SQL 048 checks the same hash against the job row."""
+    from product.service import binding_load, binding_view
+
+    guild_dir = Path(settings.work_dir) / str(job["guild"])
+    packet_dir = guild_dir / "packets" / str(job["guild"])
+    digest = str(result.get("confirmed_hash") or "")
+    if not binding_view.HASH_RE.match(digest):
+        raise ValueError("bad_confirmed_hash")
+    path = packet_dir / f"confirmed-{digest}.json"
+    if not path.is_file():
+        raise ValueError("binding_missing")  # never store another run's binding
+    confirmed = json.loads(path.read_text(encoding="utf-8"))
+    payload = binding_load.build_payload(confirmed, guild_dir / "calc.sqlite", binding_hash=digest, screen_map=binding_view.load_screen_map())
+    roster_path = guild_dir / "runs" / str(result.get("run_id") or "") / roster_mod.FILE
+    payload["roster"] = roster_mod.store_payload(json.loads(roster_path.read_text(encoding="utf-8"))) if roster_path.is_file() else None
+    return payload
+
+
+def store_binding(store, settings: Settings, job: dict, result: dict) -> dict | None:
+    """2026-12-01: a confirmed job fills the guild's screens and roster candidates. Right after the job row says
+    confirmed (and after the power column, so an unknown name keeps its power for approval), the run's binding goes to
+    `ingest_job_store_binding` (SQL 048) in one call, inside the worker, because a hosted container loses its run folder.
+    It never changes the job's outcome: a failure is a `worker_error` line (where=binding) and the job row's
+    summary.binding_store says failed."""
+    if result.get("status") != "confirmed" or not hasattr(store, "store_binding"):
+        return None
+    try:
+        out = store.store_binding(str(job["id"]), binding_payload(settings, job, result))
+        joblog.log("binding_stored", job=str(job["id"]), runner=settings.runner, items=int(out.get("items") or 0),
+                   unplaced=int(out.get("unplaced") or 0), candidates=int(out.get("candidates") or 0))
+        return out
+    except Exception as exc:  # the job stays confirmed; the panel says the screens were not filled
+        code = getattr(exc, "message", "") or (str(exc) if isinstance(exc, ValueError) else "") or type(exc).__name__
+        joblog.log("worker_error", job=str(job["id"]), runner=settings.runner, where="binding", code=code[:60])
+        try:
+            store.binding_failed(str(job["id"]), code)
+        except Exception:
+            pass
         return None
 
 

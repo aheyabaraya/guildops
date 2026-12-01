@@ -2,7 +2,7 @@
 
 이 파일은 매 PR마다 고친다. 다음 세션이 작업을 시작하기 전에 읽는 목록이다. `AGENTS.md` 바로 다음이다. 이 파일은 지침, 계약, 모델 컨텍스트, 스킬을 덮어쓰지 않는다. 여기 있는 항목을 했다고 적기 전에는 구현하지 않는다. 끝난 일은 여기 남기지 않는다(이력은 `CHANGELOG.md`, 갈래별 기록은 `goals/streams/*.md` 끝의 세션 노트).
 
-기준일: 2026-11-30. 기계 버전은 `0.3.1`이다(2026-11-25). 매핑 계약은 `0.1.0-unapproved`이고 min 승인이 아니다. 결정은 `wiki/decisions.md` D92까지다.
+기준일: 2026-11-30. 기계 버전은 `0.3.1`이다(2026-11-25). 매핑 계약은 `0.1.0-unapproved`이고 min 승인이 아니다. 결정은 `wiki/decisions.md` D93까지다.
 
 ## 지금
 
@@ -11,6 +11,8 @@
 2026-11-30 기준(PR #47–#69 병합, 열린 PR 0, 원격 브랜치 `main`만): 원격 `ax-guildops`의 `guildops_v07`은 `001`–`046` 적용. 작업 서버는 Modal에 모델 꺼짐으로 배포돼 있고(`https://aheayabaraya--guildops-ax-agent-serve.us-east.modal.run`, 쓰지 않으면 0개), Vercel 미리보기도 같은 날 다시 배포했다. Anthropic API 키는 아직 없다. 로컬 `product/bin/guildops-remote-run`(로컬 면 + 로컬 작업 서버 `claude -p`, runner `local`)이 원격 DB에 붙어 돈다. Haiku 5.5 사용자 시험 6회(합성 길드 `g-zeus`)에서 시트 업로드 → 분석 → 전투력(시트 장비 점수) → 보상(엔빵·참여·전투력 비율) → 다른 승인자 반영 → 원장 → 구성원 몫 → 출금 → 경매 열기·입찰·마감까지 끝까지 돌았고 막힘은 없다. 세션 노트: `goals/streams/QA-2026-11-30.md`.
 
 ## 다음 손
+
+**048(확정된 업로드 → 화면·명단, 2026-12-01, PR 병합 전):** 병합 뒤 감독 세션이 원격 `guildops_v07`에 `048_sheet_binding_store.sql`을 적용하고(파일 한 트랜잭션), Modal 작업 서버를 다시 배포한다(작업 서버 코드가 바뀌었다). 그 뒤 실제 시트 시험을 다시 돈다: 새 길드에 시트 넣기 → 확정 → 홈·길드관리·은행관리에 표 → 명단 「시트에서 읽은 이름」 → 「모두 추가」 → 명단에 전투력. 048 전에 확정된 길드는 같은 시트가 `unchanged`라 다시 저장되지 않으므로 다시 분류하거나 새로 올린다. 제외한 시트 이름이 다음 업로드에서 다시 올라오는 것은 제안이다(`wiki/findings.md` 2026-12-01).
 
 **시작점(2026-11-30):** 남은 일은 경매 낙찰과 길드 은행 잔액(B11) 규칙, 서버 연결(배포 경로) 둘이다. 초안 PR 브랜치 `feat/balance-and-hosted-path`의 인계 `goals/plans/24-auction-balance-and-hosted-path.md`부터 읽는다. 시험은 `.claude/skills/guildops-walkthrough-qa/`(스킬)로 한다.
 
