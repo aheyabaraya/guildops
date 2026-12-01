@@ -12,7 +12,9 @@ the face's own structural context (ids, masked labels, counts). This router
    API; `none` = a fixed "model is off" sentence; `fake` = tests), Haiku 5.5, effort low;
 5. checks the whole reply (`chat_guard.check_reply`) before anything leaves; a failure is the fixed safe sentence and a
    check code, never the raw reply;
-6. writes one `model_usage_logs` row per model call (feature `operator_chat`, the norms pack hash as `context_hash`) and
+6. writes one `model_usage_logs` row per model call (feature `operator_chat`, the norms pack hash as `context_hash`;
+   `input_tokens` is the whole prompt, cache read and cache creation included, with the two cache parts in their own
+   columns; the cost includes them too) and
    appends the masked turn to the conversation file in the chat folder (local `var/operator-chat/server`, Modal Volume
    `/data/operator-chat/server`; never Vercel, never the database);
 7. streams SSE back: `meta`, then `delta` chunks of the checked text, then `done` (suggestions from the fixed action
@@ -135,14 +137,14 @@ class LocalBackend:
             data = json.loads((out or b"").decode("utf-8").strip().splitlines()[-1])
         except (IndexError, json.JSONDecodeError):
             data = {}
-        usage = data.get("usage") or {}
+        usage = cli_usage(data)
         model = next(iter(data.get("modelUsage") or {}), self.model)
         if proc.returncode != 0 or data.get("is_error") or not isinstance(data.get("result"), str):
             text = (err or b"").decode("utf-8", "replace") + str(data.get("result") or "")
             kind = "login_required" if re.search(r"not logged in|login", text, re.I) else "runner"
             return Reply(ok=False, error_kind=kind, usage=usage, latency_ms=_ms(started), model=model)
         return Reply(
-            text=data["result"], usage=usage, cost_usd=data.get("total_cost_usd"),
+            text=data["result"], usage=usage, cost_usd=cli_cost(data, model, usage),
             latency_ms=int(data.get("duration_ms") or _ms(started)), model=model,
         )
 
@@ -182,9 +184,7 @@ class ApiBackend:
         if getattr(response, "stop_reason", None) == "refusal":
             return Reply(refusal=True, usage=usage, latency_ms=_ms(started), model=model)
         text = "".join(getattr(b, "text", "") for b in response.content if getattr(b, "type", "") == "text")
-        from pipeline.models import estimate_cost
-
-        return Reply(text=text, usage=usage, cost_usd=estimate_cost(model, usage), latency_ms=_ms(started), model=model)
+        return Reply(text=text, usage=usage, cost_usd=api_cost(model, self.model, usage), latency_ms=_ms(started), model=model)
 
 
 class FakeBackend:
@@ -206,13 +206,84 @@ class FakeBackend:
         return Reply(text=text, usage={"input_tokens": 10, "output_tokens": 5}, model=self.model)
 
 
+USAGE_KEYS = ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
+# `claude -p --output-format json` also reports per model, in camelCase
+MODEL_USAGE_KEYS = {
+    "inputTokens": "input_tokens", "outputTokens": "output_tokens",
+    "cacheReadInputTokens": "cache_read_input_tokens", "cacheCreationInputTokens": "cache_creation_input_tokens",
+}
+
+
+def _int(value) -> int:
+    try:
+        return max(int(value or 0), 0)
+    except (TypeError, ValueError):
+        return 0
+
+
 def _usage_dict(usage) -> dict:
+    """Anthropic API `response.usage` (an object or a dict) -> the four counts. `input_tokens` here is the uncached part."""
     if usage is None:
         return {}
+    get = usage.get if isinstance(usage, dict) else (lambda key, default=0: getattr(usage, key, default))
+    return {key: _int(get(key, 0)) for key in USAGE_KEYS}
+
+
+def cli_usage(data: dict) -> dict:
+    """`claude -p` json -> the four counts. `usage` is the main source; when the per-model `modelUsage` adds up to more
+    prompt tokens (more than one model call in the run), its sums are used, so no call goes unlogged."""
+    data = data if isinstance(data, dict) else {}
+    top = _usage_dict(data.get("usage") or {})
+    summed = {key: 0 for key in USAGE_KEYS}
+    for per in (data.get("modelUsage") or {}).values() if isinstance(data.get("modelUsage"), dict) else []:
+        if isinstance(per, dict):
+            for camel, key in MODEL_USAGE_KEYS.items():
+                summed[key] += _int(per.get(camel))
+    return summed if total_input(summed) > total_input(top) else top
+
+
+def total_input(usage: dict) -> int:
+    """Every prompt token the model read: uncached + cache read + cache creation. With prompt caching the uncached part
+    alone is a handful of tokens (the 2026-12-01 rows said `input_tokens: 2` for a prompt of thousands)."""
+    usage = usage or {}
+    return _int(usage.get("input_tokens")) + _int(usage.get("cache_read_input_tokens")) + _int(usage.get("cache_creation_input_tokens"))
+
+
+def token_counts(usage: dict) -> dict:
+    """The counts a usage row, the daily budget and the face see. `input_tokens` is the whole prompt (total_input)."""
+    usage = usage or {}
     return {
-        key: int(getattr(usage, key, 0) or 0)
-        for key in ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
+        "input_tokens": total_input(usage),
+        "output_tokens": _int(usage.get("output_tokens")),
+        "cache_read_tokens": _int(usage.get("cache_read_input_tokens")),
+        "cache_write_tokens": _int(usage.get("cache_creation_input_tokens")),
     }
+
+
+def _estimate(model: str, usage: dict) -> float | None:
+    from pipeline.models import estimate_cost
+
+    return estimate_cost(model, usage) if model else None
+
+
+def api_cost(model: str, asked: str, usage: dict) -> float | None:
+    """Estimated from the price table, cache read and creation included; a dated model id falls back to the asked id."""
+    cost = _estimate(model, usage)
+    return cost if cost is not None else _estimate(asked, usage)
+
+
+def cli_cost(data: dict, model: str, usage: dict) -> float | None:
+    """`total_cost_usd` as the CLI reports it; else the per-model `costUSD` sum; else the price-table estimate."""
+    try:
+        if data.get("total_cost_usd") is not None:
+            return round(float(data["total_cost_usd"]), 6)
+    except (TypeError, ValueError):
+        pass
+    costs = [per.get("costUSD") for per in (data.get("modelUsage") or {}).values() if isinstance(per, dict)]
+    numbers = [float(c) for c in costs if isinstance(c, (int, float))]
+    if numbers:
+        return round(sum(numbers), 6)
+    return _estimate(model, usage)
 
 
 def _ms(started: float) -> int:
@@ -309,11 +380,11 @@ def append_transcript(folder: Path, guild: str, conv: str, rows: list[dict]) -> 
 def log_usage(store, folder: Path, *, guild: str, backend, reply: Reply, pack, check: str | None) -> dict:
     """One model_usage_logs row (counts only). DB store: the worker function of SQL 039; local: a JSONL file."""
     error_kind = reply.error_kind or ("refusal" if reply.refusal else None) or (f"check_{check}" if check else None)
+    counts = token_counts(reply.usage)
     row = record_model_call(
         None, feature="operator_chat", backend=backend.log_backend, model=reply.model or backend.model,
-        input_tokens=int(reply.usage.get("input_tokens") or 0), output_tokens=int(reply.usage.get("output_tokens") or 0),
-        cache_read_tokens=int(reply.usage.get("cache_read_input_tokens") or 0),
-        cache_write_tokens=int(reply.usage.get("cache_creation_input_tokens") or 0),
+        input_tokens=counts["input_tokens"], output_tokens=counts["output_tokens"],
+        cache_read_tokens=counts["cache_read_tokens"], cache_write_tokens=counts["cache_write_tokens"],
         cost_usd=reply.cost_usd, latency_ms=reply.latency_ms, ok=reply.ok and not reply.refusal, error_kind=error_kind,
     )
     row["context_hash"] = pack.sha256
@@ -455,7 +526,8 @@ def chat_router(settings, store, require_token, *, backend=None, pack=None, limi
                     log_usage(store, folder, guild=body.guild, backend=model_backend, reply=reply, pack=pack, check=check if ok else None)
                 except Exception as exc:  # logging must not break the turn; the code goes to the server log
                     print(f"chat usage log failed: {type(exc).__name__}", file=sys.stderr)
-                limits.spend(body.guild, int(usage.get("input_tokens") or 0) + int(usage.get("output_tokens") or 0))
+                counts = token_counts(usage)
+                limits.spend(body.guild, counts["input_tokens"] + counts["output_tokens"])
                 if check:
                     print(f"chat check guild_turn {check}", file=sys.stderr)
             if not ok:
@@ -470,7 +542,7 @@ def chat_router(settings, store, require_token, *, backend=None, pack=None, limi
                 yield sse("delta", {"text": text[start : start + CHUNK]})
             yield sse("done", {
                 "ok": True, "check": check, "suggestions": picked, "issues": suspicious, "stage": stage,
-                "usage": {"input_tokens": int(usage.get("input_tokens") or 0), "output_tokens": int(usage.get("output_tokens") or 0)},
+                "usage": token_counts(usage),
             })
 
         return StreamingResponse(stream(), media_type="text/event-stream", headers={"cache-control": "no-store", "x-accel-buffering": "no"})

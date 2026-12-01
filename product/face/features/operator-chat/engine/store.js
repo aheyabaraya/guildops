@@ -1,5 +1,8 @@
 // Local conversation store. Conversations and attached workbooks live under
 // the repo's `var/operator-chat/` (gitignored, local processing input).
+// Used only when no job server is configured and the face is not on Vercel (server/routes.js chatStoreKind); a deployed
+// face keeps conversations in the job server (remote-store.js, D92). Each conversation has an `owner` (the session user):
+// get/list/remove with another owner read nothing.
 // Storage policy (C 인계 문서):
 //   - operator-typed text and raw tab names are kept locally only, never in git
 //   - the attached workbook is kept by sha256, deleted with its conversation
@@ -37,13 +40,18 @@ export function createFileStore(dir = defaultChatDir()) {
     await rename(tmp, file);
   }
 
+  const mine = (conv, owner) => (conv.owner ?? null) === (owner ?? null);
+
   return {
     dir,
-    async create(guild, { kind = "sheet", title } = {}) {
+    kind: "file",
+    keepsUploads: true,
+    async create(guild, { kind = "sheet", title, owner = null } = {}) {
       const now = new Date().toISOString();
       const conv = {
         id: randomUUID(),
         guild,
+        owner,
         kind,
         title: title || (kind === "new_game" ? "시트 없이 시작" : "새 시트 작업"),
         created_at: now,
@@ -60,18 +68,18 @@ export function createFileStore(dir = defaultChatDir()) {
       await writeAtomic(convPath(guild, conv.id), JSON.stringify(conv));
       return conv;
     },
-    async get(guild, id) {
+    async get(guild, id, owner = null) {
       const file = convPath(guild, id);
       if (!existsSync(file)) return null;
       const conv = JSON.parse(await readFile(file, "utf8"));
-      return conv.guild === guild ? conv : null;
+      return conv.guild === guild && mine(conv, owner) ? conv : null;
     },
     async save(conv) {
       conv.updated_at = new Date().toISOString();
       await writeAtomic(convPath(conv.guild, conv.id), JSON.stringify(conv));
       return conv;
     },
-    async list(guild) {
+    async list(guild, owner = null) {
       if (!GUILD_RE.test(guild)) return [];
       const folder = path.join(convDir, guild);
       if (!existsSync(folder)) return [];
@@ -80,6 +88,7 @@ export function createFileStore(dir = defaultChatDir()) {
         if (!name.endsWith(".json")) continue;
         try {
           const conv = JSON.parse(await readFile(path.join(folder, name), "utf8"));
+          if (!mine(conv, owner)) continue;
           out.push({
             id: conv.id,
             title: conv.title,
@@ -94,8 +103,8 @@ export function createFileStore(dir = defaultChatDir()) {
       }
       return out.sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)));
     },
-    async remove(guild, id) {
-      const conv = await this.get(guild, id);
+    async remove(guild, id, owner = null) {
+      const conv = await this.get(guild, id, owner);
       if (!conv) return false;
       for (const att of conv.attachments || []) await this.removeUpload(id, att.sha256);
       await rm(convPath(guild, id), { force: true });

@@ -4,13 +4,15 @@
 //   masked whole (structure.js, issue suspicious_label)
 // - text the operator types is user input, but any workbook word in it is masked, and long numbers (amounts) are masked
 // - the outgoing turn is scanned; a workbook word or a non-allowlisted label refuses it before it leaves
-// - workbook words go to the job server only as sha256 hashes, for its reply leak scan
-import { createHash } from "node:crypto";
-
+// - workbook words go to the job server only as sha256 hashes, for its reply leak scan; a face without a disk (Vercel)
+//   keeps only those hashes (secrets.js hashSecrets) and masks with them
 import { bundleLabel } from "./bundles.js";
 import { STAGES } from "./graph.js";
 import { NUMBER_MARK, REDACT, labelIsAllowlisted, wordTokens } from "./redact.js";
+import { toSecrets, wordHash } from "./secrets.js";
 import { modelView } from "./structure.js";
+
+export { wordHash };
 
 export const MAX_HISTORY = 20;
 
@@ -25,16 +27,12 @@ export class PromptRefused extends Error {
 
 const LONG_NUMBER_RE = /\d[\d,._]{2,}\d|\d{3,}/gu;
 
+// `secrets`: the workbook words (array) or a secrets object of secrets.js (words or their hashes).
 export function maskUserText(text, secrets = []) {
   const SENTINEL = "\u0001";
-  let out = String(text || "").replaceAll(SENTINEL, "");
-  let masked = 0;
-  for (const secret of secrets) {
-    if (!secret || secret.length < 2 || !out.includes(secret)) continue;
-    const parts = out.split(secret);
-    masked += parts.length - 1;
-    out = parts.join(SENTINEL);
-  }
+  const result = toSecrets(secrets).mask(String(text || "").replaceAll(SENTINEL, ""));
+  let out = result.text;
+  let masked = result.masked;
   out = out.replace(LONG_NUMBER_RE, () => {
     masked += 1;
     return NUMBER_MARK;
@@ -43,8 +41,11 @@ export function maskUserText(text, secrets = []) {
 }
 
 export function findLeaks(text, secrets = []) {
-  const hay = String(text || "");
-  return secrets.filter((secret) => secret && secret.length >= 2 && hay.includes(secret));
+  if (Array.isArray(secrets)) {
+    const hay = String(text || "");
+    return secrets.filter((secret) => secret && secret.length >= 2 && hay.includes(secret));
+  }
+  return Array.from({ length: toSecrets(secrets).leaks(text) }, () => "[가림]");
 }
 
 export function contextBlock(conv) {
@@ -69,10 +70,6 @@ export function contextBlock(conv) {
   };
 }
 
-export function wordHash(word) {
-  return createHash("sha256").update(String(word), "utf8").digest("hex");
-}
-
 function assertContextAllowlisted(ctx) {
   const tabs = ctx.workbook?.tabs || [];
   for (const tab of tabs) {
@@ -92,13 +89,14 @@ function assertContextAllowlisted(ctx) {
 export function buildTurnInput(conv, { secrets = [] } = {}) {
   const ctx = contextBlock(conv);
   assertContextAllowlisted(ctx);
+  const known = toSecrets(secrets);
   const history = (conv.messages || [])
     .filter((m) => (m.role === "user" || m.role === "assistant") && m.text && m.status !== "error")
     .slice(-MAX_HISTORY);
   const messages = [];
   for (const message of history) {
     const role = message.role;
-    const { text } = maskUserText(message.text, secrets);
+    const { text } = maskUserText(message.text, known);
     const last = messages[messages.length - 1];
     if (last && last.role === role) last.content += `\n\n${text}`;
     else messages.push({ role, content: text });
@@ -117,15 +115,14 @@ export function buildTurnInput(conv, { secrets = [] } = {}) {
   };
   // Sheet labels are allowlist-checked above, so they are scanned by whole token (a short data word can be part of a
   // vocab word); conversation text is scanned by substring.
-  const secretSet = new Set(secrets);
   const sheetTokens = [
     ...(ctx.workbook?.tabs || []).flatMap((tab) => [tab.label, ...tab.headers]),
     ...(ctx.items || []).flatMap((item) => item.basis),
   ].flatMap(wordTokens);
   const leaks = [
-    ...sheetTokens.filter((token) => secretSet.has(token)),
-    ...findLeaks(messages.map((m) => m.content).join("\n"), secrets),
+    ...sheetTokens.filter((token) => known.hasToken(token)),
+    ...findLeaks(messages.map((m) => m.content).join("\n"), known),
   ];
   if (leaks.length) throw new PromptRefused("prompt_leak_refused", leaks.length);
-  return { messages, context, secretHashes: secrets.map(wordHash) };
+  return { messages, context, secretHashes: known.hashes() };
 }

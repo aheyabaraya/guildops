@@ -14,6 +14,7 @@ import { BUNDLES, CHOICE_IDS, DISCARD, bundleLabel } from "./bundles.js";
 import { QueueRefused, STAGES, runGraph } from "./graph.js";
 import { latestConfirmedJobId, wantsGuildSheet } from "./guild-sheet.js";
 import { PromptRefused, buildTurnInput, maskUserText } from "./prompt.js";
+import { wordSecrets } from "./secrets.js";
 import { buildStructure } from "./structure.js";
 
 export const MAX_TEXT_CHARS = 4000;
@@ -70,6 +71,12 @@ export const MESSAGES = {
   graph_failed: "시트 분석이 중간에 멈췄어요. 다시 시도해 주세요.",
   turn_busy: "앞의 답이 아직 진행 중이에요. 멈추거나 끝난 뒤 보내 주세요.",
   conversation_not_found: "대화를 찾지 못했어요.",
+  chat_store_off: "대화를 저장할 곳(작업 서버)이 연결되지 않아 지금은 대화를 쓸 수 없어요. 관리자에게 알려 주세요.",
+  chat_store_unreachable: "대화 저장소(작업 서버)에 닿지 못했어요. 잠시 뒤 다시 보내 주세요.",
+  chat_store_too_large: "대화가 너무 길어 저장하지 못했어요. 새 대화를 열어 주세요.",
+  chat_store_refused: "가리지 않은 시트 글이 있어 대화를 저장하지 않았어요.",
+  chat_owner_missing: "로그인이 필요해요.",
+  attachment_not_kept: "배포 화면은 올린 파일을 보관하지 않아요. 시트를 다시 올려 주세요.",
 };
 
 const ACTIONS = new Set(["message", "answer", "confirm", "retry", "start_new_game"]);
@@ -149,9 +156,12 @@ export function confirmState(conv) {
   return { enabled: blockers.length === 0, blockers };
 }
 
+// The newest sheet's workbook words: the words themselves from the kept upload (file store), or their hashes from the
+// job-server store (remote-store.js; the words never left the face).
 async function loadSecrets(store, conv) {
   const att = conv.attachments?.[conv.attachments.length - 1];
   if (!att) return [];
+  if (typeof store.loadSecrets === "function") return store.loadSecrets(conv);
   const key = `${conv.id}:${att.sha256}`;
   if (secretsCache.has(key)) return secretsCache.get(key);
   const buffer = await store.readUpload(conv.id, att.sha256);
@@ -227,7 +237,14 @@ async function runGraphTurn({ store, conv, assistant, actor, actorId, signal, em
     assistant.status = "done";
   } catch (err) {
     const aborted = signal?.aborted;
-    const code = err instanceof QueueRefused ? QUEUE_CODES[err.code] || "queue_refused" : err?.message === "graph_wait_timeout" ? "graph_wait_timeout" : "graph_failed";
+    const code =
+      err instanceof QueueRefused
+        ? QUEUE_CODES[err.code] || "queue_refused"
+        : err?.message === "graph_wait_timeout"
+          ? "graph_wait_timeout"
+          : err?.code === "attachment_not_kept"
+            ? "attachment_not_kept"
+            : "graph_failed";
     conv.run.status = aborted ? "stopped" : "failed";
     for (const stage of STAGES) {
       if (conv.run.stages[stage.id]?.status === "running") conv.run.stages[stage.id].status = aborted ? "stopped" : "failed";
@@ -401,8 +418,8 @@ export async function handleTurn(args) {
   }
 }
 
-async function runTurn({ store, guild, convId, input = {}, actor = "operator", actorId = null, model = null, uploadStore = null, emit = () => {}, signal, graphRunner }) {
-  const conv = await store.get(guild, convId);
+async function runTurn({ store, guild, convId, owner = null, input = {}, actor = "operator", actorId = null, model = null, uploadStore = null, emit = () => {}, signal, graphRunner }) {
+  const conv = await store.get(guild, convId, owner);
   if (!conv) throw new TurnRejected("conversation_not_found", 404);
   const action = input.action || "message";
   const pre = precheckTurn(input);
@@ -480,6 +497,7 @@ async function runTurn({ store, guild, convId, input = {}, actor = "operator", a
     if (conv.title === "새 시트 작업" || conv.title === "시트 없이 시작") conv.title = String(file.name).replace(/\.xlsx$/i, "").slice(0, 60);
   }
   await store.save(conv);
+  if (file && typeof store.saveSecrets === "function") await store.saveSecrets(conv, wordSecrets(parsedSecrets.secrets));
   emit("message", user);
   emit("state", publicView(conv));
 

@@ -1,4 +1,4 @@
-"""FastAPI surface: POST /chat/turn (jobserver/chat.py), POST /jobs, POST /jobs/wake, GET /jobs/{id}, POST /jobs/{id}/rerun-classify, GET /policy/{guild}, POST /policy/apply, POST /policy/lift, GET /records/layout/{guild}, POST /records/calc, POST /records/restore, POST /recalc, GET /health. Server-to-server only."""
+"""FastAPI surface: POST /chat/turn (jobserver/chat.py), GET/POST /chat/conversations, GET/PUT/DELETE /chat/conversations/{id}, GET/PUT /chat/conversations/{id}/words (jobserver/chat_store.py), POST /jobs, POST /jobs/wake, GET /jobs/{id}, POST /jobs/{id}/rerun-classify, GET /policy/{guild}, POST /policy/apply, POST /policy/lift, GET /records/layout/{guild}, POST /records/calc, POST /records/restore, POST /recalc, GET /health. Server-to-server only."""
 
 from __future__ import annotations
 
@@ -14,7 +14,8 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from jobserver import joblog
-from jobserver.chat import chat_router
+from jobserver.chat import chat_dir_for, chat_router
+from jobserver.chat_store import chat_store_router
 from jobserver.store import SqliteJobStore
 from jobserver.worker import RerunRefused, Settings, drain, rerun_classify
 from pipeline import policy as policy_mod
@@ -116,6 +117,9 @@ def build_store(settings: Settings):
     return SqliteJobStore(Path(settings.work_dir) / "jobs.sqlite")
 
 
+WRITE_METHODS = frozenset({"POST", "PUT", "DELETE"})  # requests after which a hosted work folder is persisted
+
+
 def create_app(settings: Settings | None = None, store=None, on_change=None, chat_options: dict | None = None) -> FastAPI:
     """`chat_options` (tests) go to `chat_router` (backend, pack, limits, env). `on_change` (optional) is called after every successful write request (a hosted work folder persists its files
     there, e.g. a Modal Volume commit). It never changes an answer: an error in it is swallowed."""
@@ -132,7 +136,7 @@ def create_app(settings: Settings | None = None, store=None, on_change=None, cha
         @app.middleware("http")
         async def persist_after_write(request, call_next):
             response = await call_next(request)
-            if request.method == "POST" and response.status_code < 400:
+            if request.method in WRITE_METHODS and response.status_code < 400:
                 try:
                     from starlette.concurrency import run_in_threadpool
 
@@ -148,6 +152,8 @@ def create_app(settings: Settings | None = None, store=None, on_change=None, cha
             raise HTTPException(status_code=401, detail="bad_token")
 
     app.include_router(chat_router(settings, store, require_token, **(chat_options or {})))  # operator chat model call (plan 22, D92)
+    # the operator chat's conversations (masked documents) for a face that cannot write a disk (Vercel, D92)
+    app.include_router(chat_store_router(chat_dir_for(settings, (chat_options or {}).get("env")), require_token))
 
     @app.get("/health")
     def health() -> dict:
