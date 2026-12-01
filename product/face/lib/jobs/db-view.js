@@ -87,6 +87,8 @@ export function dbJobView(row, { now = Date.now() } = {}) {
     // The worker writes `step` at each node start and the same statement sets updated_at, so while a job runs
     // updated_at is when the current step began. Seconds, or null when the row has no usable time.
     step_seconds: status === "running" ? secondsSince(row.updated_at, now) : null,
+    // the same moment as a time, so the page's clock can keep counting after the server drew it
+    step_started_at: status === "running" && secondsSince(row.updated_at, now) != null ? new Date(Number(now) - secondsSince(row.updated_at, now) * 1000).toISOString() : null,
     origin: "job",
     rerun_of: row.rerun_of ? String(row.rerun_of) : null,
     // 044: the server the face sent the job to (null: an older row any server could take) and the one that ran it (#61)
@@ -113,11 +115,15 @@ function secondsSince(value, now) {
   return Math.max(0, Math.floor((Number(now) - date.getTime()) / 1000));
 }
 
-// "방금 시작" under a minute, then "2분째" (whole minutes, so a 3-minute node shows it is still moving).
+// "12초째" under a minute, then "2분 5초째" (2026-12-01 walkthrough #5: "방금 시작" never moved to seconds, so a running
+// step gave no sign it was moving). The panel's clock (features/intake/StepClock.js) ticks this every second.
 export function elapsedText(seconds) {
   if (!Number.isFinite(seconds) || seconds < 0) return "";
-  const minutes = Math.floor(seconds / 60);
-  return minutes < 1 ? "방금 시작" : `${minutes}분째`;
+  const whole = Math.floor(seconds);
+  const minutes = Math.floor(whole / 60);
+  const rest = whole % 60;
+  if (minutes < 1) return `${rest}초째`;
+  return rest ? `${minutes}분 ${rest}초째` : `${minutes}분째`;
 }
 
 // The running job's current step with how long it has been on it: "evidence · 2분째". A step not yet written (the job was just
@@ -201,4 +207,11 @@ export function jobListView(rows, selectedId) {
         selected: String(row.id) === String(selectedId || ""),
       };
     });
+}
+
+// Seconds on the current step at `now`, from step_started_at (null when unknown). The clock never goes below 0.
+export function stepClockSeconds(startedAt, now) {
+  const started = Date.parse(String(startedAt || ""));
+  if (!startedAt || Number.isNaN(started)) return null;
+  return Math.max(0, Math.floor((Number(now) - started) / 1000));
 }

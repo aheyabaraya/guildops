@@ -55,6 +55,8 @@ function runningJob() {
     ran_on: null,
     step: "evidence",
     step_seconds: 120,
+    // the step began two minutes before the page was drawn; the panel's clock keeps counting from here
+    step_started_at: new Date(Date.now() - 120000).toISOString(),
     unfinished: true,
     rerun_of: null,
     gates: {},

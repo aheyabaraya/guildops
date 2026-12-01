@@ -170,9 +170,10 @@ class BindingStoreTest(unittest.TestCase):
         self.assertTrue(bound["blocks"], "a confirmed job must give the operator sheet blocks")
         self.assertEqual(bound["binding"]["items"], payload["item_count"])
         self.assertIn("bank/split", {b["screen"] for b in bound["blocks"]})  # the distribution result
+        # D96 (051): a member with no character of their own gets no sheet table, only the note's scope
         member = self.screens(self.users["member"])
-        self.assertTrue(member["blocks"])
-        self.assertTrue(all(b["part"] in (None, "result") for b in member["blocks"]))  # members see results only
+        self.assertEqual(member["blocks"], [])
+        self.assertEqual(member["member_scope"]["character"], False)
         counts = q("select (select count(*) from guildops_v07.calc_results where guild_id = :'g'::uuid) r,"
                    " (select count(*) from guildops_v07.calc_inputs where guild_id = :'g'::uuid) i,"
                    " (select count(*) from guildops_v07.service_binding_items where guild_id = :'g'::uuid) it", g=self.guild)[0]
@@ -181,6 +182,23 @@ class BindingStoreTest(unittest.TestCase):
         self.assertEqual(summary["binding_store"]["status"], "stored")
         self.assertEqual(summary["roster"]["source"], "power_column")  # no roster slot in this book: the power column's names
         self.assertEqual(q("select status from guildops_v07.ingest_jobs where id = :'j'::uuid", j=job)[0]["status"], "confirmed")
+
+    @unittest.expectedFailure
+    def test_a_member_who_owns_a_character_gets_their_own_rows(self):
+        """Known gap (2026-12-01 walkthrough #2): the binding store keeps no text cells (calc_inputs/calc_results hold
+        numbers only), so 051 finds no name column in any table and keeps every table from every member
+        (member_scope.hidden_screens lists them all). The face now says so instead of "열린 시트가 아직 없어요". Remove
+        expectedFailure when the store keeps the name column of bound tables."""
+        self.run_job()
+        RUN.execute("update guildops_v07.characters set owner_user_id = :'u'::uuid where guild_id = :'g'::uuid and name = :'n';",
+                    u=self.users["member"], g=self.guild, n=ALPHA)
+        member = self.screens(self.users["member"])
+        self.assertTrue(member["blocks"], member.get("member_scope"))
+        self.assertTrue(all(b["part"] in (None, "result") for b in member["blocks"]))  # members see results only
+        shown = json.dumps(member["blocks"], ensure_ascii=False)
+        self.assertIn(ALPHA, shown)
+        for other in (BRAVO, CHARLIE, ECHO):
+            self.assertNotIn(other, shown)
 
     def test_the_same_binding_stored_twice_replaces_its_rows(self):
         job, result = self.run_job()

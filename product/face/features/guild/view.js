@@ -1,6 +1,6 @@
 import { PowerColumnNote } from "../../components/PowerColumnNote";
 import { SourceTabs } from "../../components/SourceTabs";
-import { powerColumnNote } from "../../lib/roster-power.js";
+import { powerColumnNote, withSheetPowerStatus, withoutExcludedNames } from "../../lib/roster-power.js";
 import { DataTable } from "../../components/ui/DataTable";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { publicRosterRows } from "../../lib/roster-filter";
@@ -38,20 +38,25 @@ function UnmatchedPower({ rows }) {
 }
 
 // The confirmed binding's tabs for 원본 보기, each with the screens that draw it (links; this screen is "아래 표").
+// A member's own rows are drawn below on this screen too (D96, QA 2026-12-01 #2), so every tab is "아래 표" for them.
+// Only with a member scope (the database read, 051): the local packet path has none and draws per screen as before.
 function bindingTabList(guild, state, bound, staff) {
-  return bindingSourceTabs(bound, { staff }).map((row) => ({
-    tab: row.tab,
-    kind: row.kind,
-    places: row.screens.map((screen) => {
-      const [area, tab = ""] = screen.split("/");
-      return { label: screenLabel(screen), here: screen === "guild/source", href: faceHref(guild, { ...state, area, tab, sort: "" }) };
-    }),
-  }));
+  const own = !staff && Boolean(bound?.memberScope);
+  return bindingSourceTabs(bound, { staff }).map((row) => {
+    const places = row.screens
+      .filter((screen) => !own || screen !== "guild/source")
+      .map((screen) => {
+        const [area, tab = ""] = screen.split("/");
+        return { label: screenLabel(screen), here: screen === "guild/source", href: faceHref(guild, { ...state, area, tab, sort: "" }) };
+      });
+    return { tab: row.tab, kind: row.kind, places: own ? [{ label: "아래 표", here: true }, ...places] : places };
+  });
 }
 
 export function GuildArea({ guild, role, state, data, tab, people, ratio, ratioResults, openEvent, bound, sheetPower }) {
   const sourceTabs = sourceTabList(data.tabs);
   const staff = role === "operator" || role === "approver";
+  const unmatched = withoutExcludedNames(data.power_unmatched, data.excluded_sheet_names);
   const periodLabel = PERIODS[state?.period]?.label || "7일";
   return (
     <section>
@@ -61,11 +66,11 @@ export function GuildArea({ guild, role, state, data, tab, people, ratio, ratioR
         {tab === "roster" ? (
           <PowerColumnNote note={powerColumnNote(sheetPower, role)} href={faceHref(guild, { ...state, area: "power", tab: "", sort: "" })} />
         ) : null}
-        {tab === "roster" ? <RosterTable rows={publicRosterRows(data.rows)} sort={state.sort} /> : null}
+        {tab === "roster" ? <RosterTable rows={withSheetPowerStatus(publicRosterRows(data.rows), sheetPower)} sort={state.sort} /> : null}
         {tab === "roster" && staff ? (
           <Candidates guild={guild} role={role} state={state} candidates={data.sheet_candidates} excluded={data.excluded_sheet_names} back="roster" sheet />
         ) : null}
-        {tab === "roster" && staff && data.power_unmatched?.length ? <UnmatchedPower rows={data.power_unmatched} /> : null}
+        {tab === "roster" && staff && unmatched.length ? <UnmatchedPower rows={unmatched} /> : null}
         {tab === "raids" ? (
           staff ? (
             <StaffRoster guild={guild} role={role} state={state} data={data} people={people} periodLabel={periodLabel} openEvent={openEvent} />
@@ -92,7 +97,14 @@ export function GuildArea({ guild, role, state, data, tab, people, ratio, ratioR
             }))}
           />
         ) : null}
-        {tab === "source" ? <SourceTabs guild={guild} tabs={sourceTabs} bindingTabs={bindingTabList(guild, state, bound, staff)} /> : null}
+        {tab === "source" ? (
+          <SourceTabs
+            guild={guild}
+            tabs={sourceTabs}
+            bindingTabs={bindingTabList(guild, state, bound, staff)}
+            memberScope={staff ? null : bound?.memberScope || null}
+          />
+        ) : null}
       </div>
       {tab === "ratio" ? <RatioPanel guild={guild} role={role} ratio={ratio} ratioResults={ratioResults} /> : null}
     </section>

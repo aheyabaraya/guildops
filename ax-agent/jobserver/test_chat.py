@@ -42,11 +42,43 @@ def ctx_with(tabs=("T01", "T02"), confirmed=False, items=None):
 
 class PackTest(unittest.TestCase):
     def test_pack_has_version_hash_and_the_norms(self):
-        self.assertEqual(PACK.version, "operator-chat-norms-v1")
+        self.assertEqual(PACK.version, "operator-chat-norms-v2")
         self.assertRegex(PACK.sha256, r"^[0-9a-f]{64}$")
         self.assertEqual(PACK.sha256, guard.load_pack().sha256)
         self.assertIn("데이터", PACK.norms)
         self.assertEqual(set(PACK.boundary["actions"]), {"open_stages", "open_result", "open_questions", "open_confirm", "download_csv"})
+
+
+class PackGuidanceTest(unittest.TestCase):
+    """QA 2026-12-01 #1: asked where members' shares are, the chat said amounts are applied by "다른 승인자가 플랫폼에서"
+    and pointed at 명단. D95: the operator applies distribution ratios alone; only money posting needs another approver."""
+
+    def test_norms_say_ratios_are_the_operators_and_money_needs_another_approver(self):
+        self.assertNotIn("금액 반영은 다른 승인자가 플랫폼에서 한다", PACK.norms)
+        self.assertIn("분배 비율은 총무 혼자 적용한다", PACK.norms)
+        self.assertRegex(PACK.norms, r"정산 반영.*은행 입금.*출금.*다른 승인자")
+
+    def test_norms_and_the_screen_map_send_shares_to_my_status_and_the_bank_not_the_roster(self):
+        line = next(l for l in PACK.norms.splitlines() if l.startswith("화면 지도:"))
+        share = line.split(".")[0]
+        for screen in ("내 현황", "은행관리 › 정산 내역", "은행관리 › 개인 은행"):
+            self.assertIn(screen, share)
+        self.assertNotIn("명단", share)
+        self.assertIn("몫 금액은 없다", line)
+        screens = guard.GUILD_SHEET_SCREENS
+        self.assertIn("몫", screens["내 현황"])
+        self.assertIn("몫", screens["은행관리 › 정산 내역"])
+        self.assertIn("몫 금액은 없음", screens["길드관리 › 명단"])
+        self.assertIn("총무 혼자", screens["길드관리 › 분배 비율"])
+
+    def test_a_reply_that_repeats_the_screen_map_or_who_does_what_is_not_a_prompt_echo(self):
+        ctx = ctx_with(confirmed=True)
+        for line in PACK.norms.splitlines():
+            if line.startswith(("화면 지도:", "누가 하는지:")):
+                reply = line.split(":", 1)[1].strip()[:300]
+                self.assertIsNone(guard.check_reply(reply, ctx, [], PACK), reply)
+        rule = next(l for l in PACK.norms.splitlines() if l.startswith("하지 않는 일"))
+        self.assertEqual(guard.check_reply(rule, ctx, [], PACK), "prompt_echo")
 
 
 class InputBoundaryTest(unittest.TestCase):
@@ -288,6 +320,7 @@ class TurnRouteTest(unittest.TestCase):
         self.assertEqual((sheet["status"], sheet["screens"], sheet["tabs"]), ("confirmed", "filled", 2))
         self.assertEqual((sheet["result_items"], sheet["unplaced_items"], sheet["roster_candidates"], sheet["power_column"]), (7, 2, 12, "none"))
         self.assertIn("길드관리 › 원본 보기", sheet["where_to_look"])
+        self.assertIn("몫", sheet["where_to_look"]["은행관리 › 정산 내역"])
         sent = json.dumps(fake.calls[0], ensure_ascii=False)
         self.assertNotIn("홍길동", sent)  # raw tab names stay on the server (masked labels only)
         events = chat_injection.parse_sse(res.text)

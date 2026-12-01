@@ -7,7 +7,19 @@
 - 결과는 그대로다: 합성 21권에서 그래프 전체(모델 없음)의 상태·확정 해시(확정 3권)·정의 해시·이슈·바인딩 항목이 같고, 같은 21권(큰 책 모양 세 크기, 합성 레이아웃 사례, 전투력 책, 예시 실행 책, 빈 칸 경계 사례 셋)에서 인벤토리·충실도 보고서·계산 정의 해시·계산 값·상태·입력·묶음이 바뀌기 전과 같다(`examples/ax-agent/workbooks/speed_golden.py`). 기존 시험 결과도 같다.
 - 업로드: (1) 조각 업로드의 단계마다 문장 묶음 하나(단순 프로토콜, 왕복 한 번): 역할, 쿠키 세션의 사용자, 총무·승인자 확인을 행위자 식으로 넣은 052 함수. 면이 세션을 두 번·길드·멤버십을 따로 읽던 다섯 트랜잭션이 없어졌다. 값은 `lib/data/sql-literal.js`의 엄격한 글자 집합을 통과한 것만 글로 들어간다. (2) 1 MiB 이하 파일은 `step=whole` 요청 하나(044 함수 그대로). (3) 깨우기는 0.3초만 기다린다(작업 서버가 요청 안에서 대기열을 비워 늘 2.5초를 다 썼음). (4) 모든 `asUser` 트랜잭션의 설정 두 문장을 인자 없이 본문 첫 문장과 같이 보낸다(한 문장 본문 7 → 4 왕복).
 - 측정(이 맥, 합성): 큰 책 모양에서 같은 도구로 앞뒤 evidence 44.1 → 7.0초, findings 214.4 → 3.3초, 최대 메모리 1.35 → 0.82 GB(기계가 더 바빴던 첫 측정은 59.0 → 5.2초·331.1 → 2.0초). 그래프 전체(모델 없음) 226.8 → 8.4초: structure 10.7 → 0.6초, human_packet 8.3 → 0.1초. 업로드(로컬 Postgres 17 + 60 ms 왕복 프록시, 실제 `next dev` 라우트): 12 KB 9.4초·107 왕복 → 0.38초·1 왕복(한 요청), 3 MiB 14.2초·177 왕복 → 0.94초·6 왕복, 단계마다 35 → 1 왕복(finish 2). 다시 재는 도구 `product/bin/guildops-analysis-timing`, `product/bin/guildops-upload-bench`.
-- 시험: `product/service/test_speed.py`(옛 코드에서 실패: 4배 행에 16.6배 시간, 빈 칸이 셀 항목), `ax-agent/pipeline/test_speed.py`, 면 `lib/data/upload-batch.test.mjs`·`upload-batch.live.test.mjs`·`sql-literal.test.mjs`, `lib/jobs/wake-soon.test.mjs`, `features/intake/one-request.test.mjs`. R210–R216. 계약·`VERSION`은 그대로다.
+- 시험: `product/service/test_speed.py`(옛 코드에서 실패: 4배 행에 16.6배 시간, 빈 칸이 셀 항목), `ax-agent/pipeline/test_speed.py`, 면 `lib/data/upload-batch.test.mjs`·`upload-batch.live.test.mjs`·`sql-literal.test.mjs`, `lib/jobs/wake-soon.test.mjs`, `features/intake/one-request.test.mjs`. R222–R228. 계약·`VERSION`은 그대로다.
+## 2026-12-01 — 바뀐 화면 걷기에서 찾은 8건 (브랜치 claude/qa-changed-screens-fixes, SQL 055)
+
+- 합성 길드 g-syn-zeus·g-syn-hit2로 #75–#86 화면만 걸은 시험(PASS 8 / FAIL 5)에서 나온 것. 항목마다 커밋 하나.
+- 총무 AI: 규범 팩 `operator-chat-norms-v2`(D95: 비율은 총무 혼자, 돈만 다른 승인자, 몫은 내 현황·은행관리), `GUILD_SHEET_SCREENS`는 화면 → 내용, 공개 어휘 줄은 되풀이 검사에서 뺌, 전투력 상태에 `empty`.
+- 구성원 원본 보기: 빈 줄 대신 D96 안내, 내 줄이 있는 탭과 내 줄. 로컬 Postgres에서 확인한 공백: 바인딩 저장에 이름 글자 칸이 없어 051이 모든 표를 구성원에게서 거둔다(`test_binding_store` expectedFailure, `wiki/findings.md`).
+- 전투력 칸 상태 한 문장(`powerColumnText`, `withSheetPowerStatus`), 명단 375px 고정 열 줄바꿈, 진행 중 경과 초·분(`StepClock`, 10초마다 다시 읽음), 제외한 이름은 전투력 열 목록에서도 빠짐(SQL `055_excluded_names_power_list.sql`, 원격 미적용), 문구 둘.
+- 시험: 항목마다 나쁜 경우를 실패시키는 시험(R210–R217). `product/service`의 면 서버 시험이 쓴 초대에 403을 기대하던 것을 409·"이미 쓴 초대예요"로 고침(동작은 그대로).
+## 2026-12-01 — 작업 서버가 DB 연결이 잠깐 끊겨도 죽지 않음 (브랜치 claude/jobserver-db-retry-7974ce)
+- 실제 시트 시험(로컬 작업 서버 → 트랜잭션 풀러 6543)에서 같은 파일이 어떤 때는 확정, 어떤 때는 `worker_exception`·`unknown:dberror`로 끝났다(evidence 뒤 단계 기록, frame의 파일 읽기 `psql: error: connection to server at …`). DB 연결은 60개 중 12개였다. 원인: `psql`을 호출마다 새로 띄우고(작업 하나에 수백 번), 한 번의 연결 실패가 화면용 단계 기록에서도 작업을 끝냈으며, 이슈에는 예외 이름만 남았다.
+- `PsqlRunner`: 연결을 열지 못한 실패는 모든 호출을, 문장을 보낸 뒤 끊긴 실패는 두 번 해도 같은 호출만 0.5·1.5·4초 뒤 다시 시도한다. SQL 오류는 다시 시도하지 않는다. `claim`·`rerun`은 연결 전 실패만 다시 시도한다. `finish`의 다시 시도는 작업 줄이 같은 결과면 끝난 것으로 본다. 연결 대기는 10초(`PGCONNECT_TIMEOUT`, 이미 있으면 그 값).
+- 작업 일꾼: 단계 기록 실패는 `worker_error`(where `step`)만 남기고 작업은 계속 돈다. 실패한 작업의 이슈 코드는 `db_connect`·`db_lost`·`db_sql:<코드>`이고, 작업 로그에 값 없는 첫 줄 `cause`가 남는다(DSN·호스트·주소·사용자 없음).
+- 시험: `ax-agent/jobserver/test_db_retry.py` 12개(PATH의 가짜 `psql`이 연결 오류를 N번 낸 뒤 성공하거나 SQL 오류를 냄). SQL·면·그래프·금액·계약·`VERSION`은 그대로다.
 
 ## 2026-12-01 — 053: 제외한 시트 이름은 다음 업로드에서도 빠진다 (브랜치 claude/excluded-names-stay-out-c54b59, D97)
 

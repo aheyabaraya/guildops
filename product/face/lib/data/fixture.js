@@ -365,7 +365,7 @@ export function createFixtureStore() {
     async sheetPowerStatus({ guildId, userId }) {
       if (!userId || !state.memberships.some((row) => row.guildId === guildId && row.userId === userId)) return null;
       const forced = process.env.GUILDOPS_FACE_SYNTH_POWER;
-      const status = state.sheetPower?.[guildId] ?? (["none", "ambiguous", "found"].includes(forced) ? forced : null);
+      const status = state.sheetPower?.[guildId] ?? (["none", "ambiguous", "empty", "found"].includes(forced) ? forced : null);
       return status ? { status, confirmed_at: null } : null;
     },
     setSheetPowerStatus(guildId, status) {

@@ -1,6 +1,6 @@
 {
   "kind": "operator_chat_boundary",
-  "version": "operator-chat-norms-v1",
+  "version": "operator-chat-norms-v2",
   "model": "claude-haiku-5-5",
   "max_history": 20,
   "max_user_chars": 4000,
