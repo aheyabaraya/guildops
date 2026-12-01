@@ -19,7 +19,7 @@ export const KIND_TEXT = {
   model_failed: ["AI 분류 호출이 실패해 규칙 분류로 대신 뒀어요.", "rerun"],
   classification_failed: ["AI 분류가 모든 묶음에서 실패해 규칙 분류만 남았어요. 확정하지 않았어요.", "rerun"],
   policy_unresolved: ["분배 비율의 이름을 정하지 못했어요. 시트 계산은 그대로이고, 비율은 분배 비율 화면에서 정해요.", "ratio"],
-  power_unresolved: ["시트에서 구성원 전투력 열(장비점수·스펙 같은 강함 척도)을 찾지 못했어요. 나머지는 적용했고 전투력만 비워 뒀어요.", "upload"],
+  power_unresolved: ["시트에서 구성원 전투력 열(장비점수·스펙 같은 강함 척도)을 찾지 못했거나 그 칸이 비어 있어요. 나머지는 적용했고 전투력만 비워 뒀어요.", "upload"],
   policy_text_conflict: ["시트 설명 글과 입력 칸의 분배 비율이 달라요. 입력 칸 값을 따랐어요.", "ratio"],
   sibling_slot_mismatch: ["같은 모양의 탭들이 서로 다른 자리로 나뉘었어요. 같은 자리로 정해지기 전에는 확정하지 않아요.", "source"],
   model_rejected: ["AI 제안 일부가 허용 값 밖이라 버리고 규칙 분류를 남겼어요.", "source"],

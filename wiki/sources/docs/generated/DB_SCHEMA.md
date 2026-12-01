@@ -1294,7 +1294,7 @@ RLS · 처음 `045`
 | `ingest_job_rerun` | p_job uuid, p_requested_by text | uuid | definer |  | `044` |
 | `ingest_job_step` | p_job uuid, p_step text | void | definer |  | `030` |
 | `ingest_job_store_binding` | p_job uuid, p_payload jsonb | jsonb | definer |  | `048` |
-| `ingest_job_store_power` | p_job uuid, p_power jsonb | jsonb | definer |  | `048` |
+| `ingest_job_store_power` | p_job uuid, p_power jsonb | jsonb | definer |  | `054` |
 | `ingest_requeue_stale` | p_minutes integer | integer | definer |  | `044` |
 | `ingest_upload_abort` | p_upload uuid, p_actor uuid | void | definer |  | `052` |
 | `ingest_upload_begin` | p_guild text, p_actor uuid, p_size integer, p_sha256 text | jsonb | definer |  | `052` |

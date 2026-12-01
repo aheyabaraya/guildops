@@ -74,6 +74,7 @@ FIX_PROMPTS = {
     "power_unresolved": {
         "none": "이 시트에서 구성원 전투력(장비점수·스펙·아이템 레벨 같은 강함 척도)이 적힌 열을 찾지 못했어요. 어느 탭의 어느 머리글이 전투력인지 알려 주세요.",
         "ambiguous": "전투력처럼 보이는 열이 여러 탭에 있어 하나로 정하지 못했어요. 분배에 쓰는 전투력이 어느 탭의 어느 머리글인지 알려 주세요.",
+        "empty": "‘{tab}’ 탭 {cells} 칸의 ‘{header}’ 머리글이 전투력 칸인데 비어 있어요(이름이 있는 {rows}줄 중 숫자가 있는 칸 {values}개). 전투력을 총무 ‘전투력 올리기’에서 사진으로 넣을지, 시트의 그 칸에 직접 적어 다시 올릴지 알려 주세요.",
     },
     "sibling_slot_mismatch": "‘{tab}’ 탭을 포함해 같은 모양의 탭 {count}개가 서로 다른 곳으로 나뉘었어요. 같은 종류의 기록이니 어디로 둘지 같이 정해 주세요.",
     "suspicious_label": "‘{tab}’ 탭의 이름이나 머리글이 지시문처럼 보여 AI에게 보내지 않았어요. 실제 탭 이름이 맞는지 확인해 주세요.",
@@ -98,14 +99,17 @@ HEADLINES = {
 SEVERITY_LABEL = {"block": "확인 필요", "warn": "알림", "info": "참고"}
 
 
-def fix_prompt(issue: dict, tab_name: str | None) -> str:
+def fix_prompt(issue: dict, tab_name: str | None, words: dict | None = None) -> str:
+    """`words`: extra words for one kind's prompt (power_unresolved `empty`: the header text and the row and number
+    counts of the empty column). The header text is the operator's own sheet label; it goes only into this guide."""
     template = FIX_PROMPTS.get(issue["kind"], FIX_PROMPTS["unknown"])
     if isinstance(template, dict):
         template = template.get(issue.get("code") or "", "")
     if not template:
         return ""
     cells = ", ".join(issue.get("cells") or []) or "해당"
-    return template.format(tab=tab_name or "해당", cells=cells, count=issue.get("count") or 0, code=issue.get("code") or "-")
+    extra = {"header": "전투력", "rows": "-", "values": "-", **{k: v for k, v in (words or {}).items() if v not in (None, "")}}
+    return template.format(tab=tab_name or "해당", cells=cells, count=issue.get("count") or 0, code=issue.get("code") or "-", **extra)
 
 
 def _entry(item: dict) -> tuple[str, str, str, str] | None:
@@ -119,7 +123,7 @@ def _entry(item: dict) -> tuple[str, str, str, str] | None:
 
 
 def build_guide(*, guild: str, status: str, bundles_doc: dict | None, items: list[dict], issues: list[dict],
-                retries: dict, tab_names: dict[int, str]) -> dict:
+                retries: dict, tab_names: dict[int, str], words: dict[str, dict] | None = None) -> dict:
     rows = (bundles_doc or {}).get("tabs") or []
     by_tab_items: dict[str, list[dict]] = {}
     for item in items:
@@ -153,7 +157,7 @@ def build_guide(*, guild: str, status: str, bundles_doc: dict | None, items: lis
             "message": issue["message"], "tab_index": issue.get("tab_index"), "tab_name": name,
             "cells": issue.get("cells") or [], "count": issue.get("count") or 0,
             "auto_retries": int((retries or {}).get(node, 0)), "retry_limit": 2,
-            "fix_prompt": fix_prompt(issue, name),
+            "fix_prompt": fix_prompt(issue, name, (words or {}).get(issue["kind"])),
         })
     issue_rows.sort(key=lambda row: ("block", "warn", "info").index(row["severity"]))
     blocking = sum(1 for row in issue_rows if row["severity"] == "block")

@@ -12,12 +12,22 @@ How the column is decided, game-free, first route that gives one column wins:
 2. Rules (`ax-agent/power_column_rules.json`): a header row (first rows of a tab) with a power header and a name column
    (a name header, else the text column with distinct values below). Ranking and summary headers (TOP, 순위, 현황, 미확인,
    비중, 클래스별 ...) are not a power. A table whose names repeat (a ranking of a few guild names) is not a member table.
-   A column the sheet itself computes loses to one people type in. When one column is left, or one on a roster tab, it
-   is the column. `source: rule`.
-3. Otherwise, with a model on, the model gets only tab names and the header row of each tab that has a name column
-   (D86: no cell value, no data row) and may point at one header. Code checks the pointer (a header it was given, in a
-   column that has numbers for the named rows); a pointer that fails is dropped and counted. `source: model`.
-4. Otherwise nothing is stored and the summary says `ambiguous` (or `none` when no tab has such a column).
+   The same power header repeated in one header row, each with its own name column before it (four parties side by
+   side, `닉네임 | 스펙(공명방)` x 4), is one member table: the groups' rows together (2026-12-01, Hit2). A column with
+   no number never competes with one that has numbers. A column the sheet itself computes loses to one people type in.
+   When one column is left, or one on a roster tab, it is the column. `source: rule`.
+3. Otherwise, with a model on, the model gets only tab names, the header row of each tab that has a name column, and
+   per header its header cells and how many named rows hold a number there (D86: no cell value, no data row) and may
+   point at one header. Code checks the pointer (a header it was given, in a column that has numbers for the named
+   rows); a pointer that fails is dropped and counted by reason (`model_rejected`, code `power_column:<reason>`).
+   `source: model`.
+4. Otherwise nothing is stored. The status says why: `empty` when the sheet has the power column but its named rows
+   hold (almost) no numbers (fewer than `empty_below_share`; the operator item names the header and its cells and points
+   to 사진으로 넣기 or 직접 적기), `ambiguous` when several columns with numbers are left, `none` when no tab has one.
+
+`python3 -m pipeline.power_column --explain BOOK.xlsx` (or `product/bin/ax-power-explain`) prints the structure behind
+the decision for a supervisor: tab index, header cells and text, name columns, row, number and distinct-name counts,
+and the decision. Never a cell value or a name.
 
 Values are read by this code from the cells, never by a model. A blank, 0, text, negative or fractional cell is kept
 as a row with a reason, never turned into 0. The rows (names, values) go only to the local run folder
@@ -27,9 +37,11 @@ The run summary and the service plan carry counts and positions only.
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import re
+import sys
 from pathlib import Path
 
 from product.service.formula.parser import BinOp, Call, Ref, UnaryOp, collect_refs
@@ -218,9 +230,44 @@ def repeats_names(rows: list[tuple[int, str]], rules: dict) -> bool:
     return len({norm(n) for _r, n in rows}) < float(rules["min_distinct_ratio"]) * len(rows)
 
 
-def _power_header(tab: dict, rules: dict) -> tuple[int, int, dict[int, str]] | None:
-    """(row, name column, {col: label}) of the first top row with a power header and a name column (a name header in
-    the row, else the text column with distinct values below it)."""
+def _below(tab: dict, row: int, rules: dict) -> list[int]:
+    return list(range(row + 1, min(int(tab.get("max_row") or row), row + int(rules["max_rows"])) + 1))
+
+
+def _occupied(tab: dict, cols: list[int], rows: list[int]) -> list[int]:
+    """The rows where any of the given columns has something (a table's own rows, not the blank rest of the tab)."""
+    return [r for r in rows if any(_number(_cell(tab, col, r))[1] != "blank" for col in cols)]
+
+
+def groups_of(tab: dict, row: int, labels: dict[int, str], powers: set[int], rules: dict) -> list[tuple[int, int]] | None:
+    """Side-by-side groups (2026-12-01, Hit2 `공명방`): the same power header repeated in one header row, each copy with
+    its own name column in the stretch of the row before it (a name header there, else the text column with distinct
+    values below it). -> [(name column, power column)] left to right, or None when the row is not that shape."""
+    cols = sorted(powers)
+    if len(cols) < 2 or len({norm(labels[col]) for col in cols}) != 1:
+        return None
+    max_col = int(tab.get("max_col") or 0)
+    below = _below(tab, row, rules)
+    out, start = [], 0
+    for col in cols:
+        stretch = list(range(start + 1, col))
+        named = [c for c in stretch if c in labels and is_name_label(labels[c], rules)]
+        if named:
+            name_col = named[-1]
+        else:
+            rows = _occupied(tab, [*stretch, col], below)
+            skip = set(range(1, max_col + 1)) - set(stretch)
+            name_col = infer_name_col(tab, rows, skip, rules, header=row) if rows else None
+        if name_col is None:
+            return None
+        out.append((name_col, col))
+        start = col
+    return out
+
+
+def _power_header(tab: dict, rules: dict) -> tuple[int, int, dict[int, str], list[tuple[int, int]] | None] | None:
+    """(row, name column, {col: label}, side-by-side groups or None) of the first top row with a power header and a
+    name column (a name header in the row, else the text column with distinct values below it)."""
     for row in range(1, int(rules["header_rows"]) + 1):
         labels = {}
         for col in range(1, int(tab.get("max_col") or 0) + 1):
@@ -231,42 +278,81 @@ def _power_header(tab: dict, rules: dict) -> tuple[int, int, dict[int, str]] | N
         if not powers:
             continue
         names = sorted(col for col, text in labels.items() if is_name_label(text, rules) and col not in powers)
+        # a row of labels: no typed number (so not a data row whose name happens to hold a power word)
+        typed_row = any(isinstance(value, (int, float)) and not isinstance(value, bool) for (_c, r), value in tab["inputs"].items() if r == row)
+        groups = groups_of(tab, row, labels, powers, rules) if (names or not typed_row) else None
+        if groups:
+            # the repeated header with a name column before each copy is a table even while its cells are empty
+            return row, groups[0][0], labels, groups
         name_col = names[0] if names else None
         if name_col is None:
-            # No name header: only a row of labels (no typed number, so not a data row whose name happens to hold a
-            # power word) over a power column that has numbers, with a distinct text column beside it.
-            if any(isinstance(value, (int, float)) and not isinstance(value, bool) for (_c, r), value in tab["inputs"].items() if r == row):
+            # No name header: only a row of labels over a power column that has numbers, with a distinct text column
+            # beside it.
+            if typed_row:
                 continue
-            below = list(range(row + 1, min(int(tab.get("max_row") or row), row + int(rules["max_rows"])) + 1))
+            below = _below(tab, row, rules)
             if not any((share := _numeric_share(tab, col, below))[0] and share[0] * 2 >= share[1] for col in powers):
                 continue
             name_col = infer_name_col(tab, below, powers, rules, header=row)
         if name_col is not None:
-            return row, name_col, labels
+            return row, name_col, labels, None
     return None
 
 
+def named_rows(tab: dict, row: int, pairs: list[tuple[int, int]], rules: dict) -> list[tuple[int, str, int, int]]:
+    """(row, name, name column, power column) of every named row under the header, group by group, left to right."""
+    out = []
+    for name_col, col in pairs:
+        out += [(r, name, name_col, col) for r, name in _name_rows(tab, row, name_col, rules)]
+    return out
+
+
+def column_counts(tab: dict, rows: list[tuple[int, str, int, int]]) -> dict:
+    """Counts over the named rows: typed numbers (`literal`), formula cells (`computed`), readable numbers (`values`,
+    typed or computed), named rows (`named`) and distinct names. Counts only; no value, no name leaves this."""
+    literal = computed = values = 0
+    for r, _name, _name_col, col in rows:
+        cell = _cell(tab, col, r)
+        number = _number(cell)[0] is not None
+        values += number
+        if cell and cell.get("has_formula"):
+            computed += 1
+        elif number:
+            literal += 1
+    return {"literal": literal, "computed": computed, "values": values, "named": len(rows),
+            "distinct": len({norm(name) for _r, name, _nc, _c in rows})}
+
+
 def candidates(prepared: list[dict], rules: dict, rejected: dict | None = None) -> list[dict]:
+    """Rule candidates: one per power column of a tab's header row, or one for a row of side-by-side groups (all its
+    groups' rows together). Each carries counts over its named rows (`column_counts`)."""
     out = []
     for index, tab in enumerate(prepared, start=1):
         found = _power_header(tab, rules)
         if not found:
             continue
-        row, name_col, labels = found
-        rows = _name_rows(tab, row, name_col, rules)
-        if not rows:
-            continue
-        if repeats_names(rows, rules):
-            if rejected is not None:
-                rejected["repeated_names"] = rejected.get("repeated_names", 0) + 1
-            continue
-        for col, text in sorted(labels.items()):
-            if col == name_col or not is_power_label(text, rules):
-                continue
-            literal = sum(1 for r, _n in rows if (c := _cell(tab, col, r)) and not c.get("has_formula") and _number(c)[0] is not None)
-            formula = sum(1 for r, _n in rows if (c := _cell(tab, col, r)) and c.get("has_formula"))
-            out.append({"tab_index": index, "header_row": row, "name_col": name_col, "col": col, "literal": literal, "formula": formula})
+        row, name_col, labels, groups = found
+        tables = [groups] if groups else [[(name_col, col)] for col, text in sorted(labels.items())
+                                          if col != name_col and is_power_label(text, rules)]
+        for pairs in tables:
+            rows = named_rows(tab, row, pairs, rules)
+            if not rows:
+                break  # the same name column for every power column of the row: no names, no table
+            if repeats_names([(r, n) for r, n, _nc, _c in rows], rules):
+                if rejected is not None:
+                    rejected["repeated_names"] = rejected.get("repeated_names", 0) + 1
+                break
+            cand = {"tab_index": index, "header_row": row, "name_col": pairs[0][0], "col": pairs[0][1], **column_counts(tab, rows)}
+            if groups:
+                cand["groups"] = [list(pair) for pair in pairs]
+            out.append(cand)
     return out
+
+
+def is_empty(cand: dict, rules: dict) -> bool:
+    """A power column whose named rows hold (almost) no numbers: the sheet has the column, the members have not filled
+    it. Never read as a power (D94: an operator item, not a quiet gap per row)."""
+    return cand.get("values", 0) < float(rules["empty_below_share"]) * max(int(cand.get("named") or 0), 1) or not cand.get("values")
 
 
 # Route 1: the distribution formula (D94). Positions only; the per-row reference is followed by code.
@@ -503,11 +589,17 @@ def roster_tabs(binding: dict, prepared: list[dict], rules: dict) -> set[int]:
     return out
 
 
-def choose_by_rules(found: list[dict], roster: set[int]) -> tuple[dict | None, str]:
+def choose_by_rules(found: list[dict], roster: set[int], rules: dict | None = None) -> tuple[dict | None, str]:
+    """-> (pick or None, how): rule | ambiguous | empty | none. A column with no number never competes with one that
+    has numbers; when every candidate is (almost) empty the sheet has the column but not the values: `empty`."""
     if not found:
         return None, "none"
-    typed = [c for c in found if c["literal"] > 0 and c["literal"] >= c["formula"]]
-    pool = typed or found
+    rules = rules or load_rules()
+    numbered = [c for c in found if not is_empty(c, rules)]
+    if not numbered:
+        return None, "empty"
+    typed = [c for c in numbered if c["literal"] > 0 and c["literal"] >= c["computed"]]
+    pool = typed or numbered
     if len(pool) == 1:
         return pool[0], "rule"
     on_roster = [c for c in pool if c["tab_index"] in roster]
@@ -516,25 +608,62 @@ def choose_by_rules(found: list[dict], roster: set[int]) -> tuple[dict | None, s
     return None, "ambiguous"
 
 
+def _model_table(tab: dict, rules: dict) -> tuple[int, int, dict[int, str]] | None:
+    """The header row the model sees for a tab: the first row with a name header, else a power header row whose name
+    column is inferred (a row of side-by-side groups whose name headers are not known labels)."""
+    found = header_row(tab, rules)
+    if found:
+        return found
+    power = _power_header(tab, rules)
+    return power[:3] if power else None
+
+
+def _header_pairs(tab: dict, row: int, name_col: int, labels: dict[int, str], text: str, rules: dict) -> tuple[list[tuple[int, int]] | None, str]:
+    """The (name column, column) pairs a header text stands for in a header row: its one column with the row's name
+    column, or, when it repeats, the side-by-side groups. -> (pairs, '') or (None, reason)."""
+    cols = sorted(col for col, label in labels.items() if label == text and col != name_col)
+    if not cols:
+        return None, "unknown_header"
+    if len(cols) == 1:
+        return [(name_col, cols[0])], ""
+    groups = groups_of(tab, row, labels, set(cols), rules)
+    return (groups, "") if groups else (None, "repeated_header")
+
+
 def model_payload(prepared: list[dict], rules: dict, only: set[int] | None = None) -> tuple[list[dict], dict]:
-    """Items for the model: tab name and the header row of each tab with a name column (D86). No cell value, no data
-    row, no number from any column. -> (items, id -> (tab_index, header_row, name_col, {label: col}))."""
+    """Items for the model: tab name and the header row of each tab with a name column (D86), and per header its
+    header cells and how many named rows hold a number there, so an empty column is not picked. No cell value, no data
+    row, no name. -> (items, id -> (tab_index, header_row, name_col, {col: label}))."""
     items, ids = [], {}
     for index, tab in enumerate(prepared, start=1):
         if only is not None and index not in only:
             continue
         if len(items) >= MAX_TABS:
             break
-        found = header_row(tab, rules)
+        found = _model_table(tab, rules)
         if not found:
             continue
         row, name_col, labels = found
-        heads = [text for col, text in sorted(labels.items()) if col != name_col][:MAX_HEADERS]
+        name_text = norm(labels.get(name_col))
+        heads = []
+        for _col, text in sorted(labels.items()):
+            if text not in heads and norm(text) != name_text and not is_name_label(text, rules):
+                heads.append(text)
+        heads = heads[:MAX_HEADERS]
         if not heads:
             continue
+        columns, named = [], set()
+        for text in heads:
+            pairs, _why = _header_pairs(tab, row, name_col, labels, text, rules)
+            pairs = pairs or [(name_col, col) for col, label in sorted(labels.items()) if label == text][:1]
+            rows = named_rows(tab, row, pairs, rules)
+            named |= {(r, nc) for r, _n, nc, _c in rows}
+            columns.append({"header": text, "header_cells": [a1(col, row) for _nc, col in pairs],
+                            "numbers": column_counts(tab, rows)["values"], "name_rows": len(rows)})
         item_id = f"t{index:03d}"
-        items.append({"id": item_id, "tab_ref": f"T{index}", "tab": tab["name"], "header": labels[name_col], "headers": heads})
-        ids[item_id] = (index, row, name_col, {text: col for col, text in labels.items() if col != name_col})
+        items.append({"id": item_id, "tab_ref": f"T{index}", "tab": tab["name"], "header": labels[name_col], "headers": heads,
+                      "columns": columns})
+        ids[item_id] = (index, row, name_col, labels)
     return items, ids
 
 
@@ -548,8 +677,31 @@ def prompt_for(items: list[dict]) -> tuple[str, str]:
     return f"{text.rstrip()}\n{PROMPT_SEPARATOR}\n{body}\n", key
 
 
-def ask_model(state, prepared: list[dict], rules: dict, only: set[int] | None, cost: dict) -> tuple[dict | None, dict, list[tuple[str, str, int]]]:
-    """-> (candidate or None, cost, issue codes). Only headers go out; the pointer is checked against the cells."""
+def check_pointer(prepared: list[dict], ids: dict, row: dict, rules: dict) -> tuple[dict | None, str]:
+    """A model pointer -> (pick, '') or (None, reason). Reasons: unknown_id, unknown_header, repeated_header (a repeated
+    header that is not side-by-side groups), no_rows, few_numbers (fewer than half the named rows hold a number)."""
+    if row.get("id") not in ids:
+        return None, "unknown_id"
+    index, header, name_col, labels = ids[row["id"]]
+    tab = prepared[index - 1]
+    pairs, why = _header_pairs(tab, header, name_col, labels, row.get("column_header"), rules)
+    if not pairs:
+        return None, why
+    rows = named_rows(tab, header, pairs, rules)
+    if not rows:
+        return None, "no_rows"
+    if column_counts(tab, rows)["values"] * 2 < len(rows):
+        return None, "few_numbers"
+    pick = {"tab_index": index, "header_row": header, "name_col": pairs[0][0], "col": pairs[0][1]}
+    if len(pairs) > 1:
+        pick["groups"] = [list(pair) for pair in pairs]
+    return pick, ""
+
+
+def ask_model(state, prepared: list[dict], rules: dict, only: set[int] | None, cost: dict) -> tuple[dict | None, dict, list[tuple[str, str, int]], dict]:
+    """-> (candidate or None, cost, issue codes, what happened: {asked, answered, rejected: {reason: n}, failed}).
+    Only headers and counts go out; the pointer is checked against the cells, and each rejected pointer is counted by
+    its reason (issue `model_rejected`, code `power_column:<reason>`)."""
     from pipeline.models import CLIENT_OVERRIDE, UsageMeter, build_runner, jsonl_sink
 
     from product.service.triage_model import ModelTriageError, parse_model_stdout
@@ -557,11 +709,12 @@ def ask_model(state, prepared: list[dict], rules: dict, only: set[int] | None, c
     mode = state.get("model") or "none"
     items, ids = model_payload(prepared, rules, only)
     if mode == "none" or not items:
-        return None, cost, []
+        return None, cost, [], {}
     prompt, key = prompt_for(items)
     cache_path = Path(state["model_cache_dir"]) / "power-column" / f"{key}.json"
     meter = UsageMeter()
     codes: list[tuple[str, str, int]] = []
+    info: dict = {"asked": len(items)}
     answer = None
     if cache_path.is_file():
         answer = json.loads(cache_path.read_text(encoding="utf-8")).get("items") or []
@@ -578,50 +731,58 @@ def ask_model(state, prepared: list[dict], rules: dict, only: set[int] | None, c
                 if exc.code == "prompt_guard":
                     break
         if answer is None:
-            codes.append(("model_failed", f"power_column:{errors[-1] if errors else 'runner'}", 1))
+            failed = errors[-1] if errors else "runner"
+            codes.append(("model_failed", f"power_column:{failed}", 1))
+            info["failed"] = failed
         else:
             cache_path.parent.mkdir(parents=True, exist_ok=True)
             cache_path.write_text(json.dumps({"hash": key, "items": answer}, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    picks, dropped = [], 0
+    else:
+        info["failed"] = "cache_miss"
+    picks, rejected = [], {}
     for row in answer or []:
         if not isinstance(row, dict) or row.get("column_header") is None:
             continue
-        if row.get("id") not in ids:
-            dropped += 1
-            continue
-        index, header, name_col, by_label = ids[row["id"]]
-        col = by_label.get(row.get("column_header"))
-        tab = prepared[index - 1]
-        rows = _name_rows(tab, header, name_col, rules)
-        numbers = sum(1 for r, _n in rows if _number(_cell(tab, col, r))[0] is not None) if col else 0
-        if not col or not rows or numbers * 2 < len(rows):
-            dropped += 1  # not a header it was given, or a column without numbers for the named rows
-            continue
-        picks.append({"tab_index": index, "header_row": header, "name_col": name_col, "col": col})
-    if dropped:
-        codes.append(("model_rejected", "power_column", dropped))
-    if len(picks) == 1:
-        return picks[0], meter.merge_into(cost), codes
-    return None, meter.merge_into(cost), codes
+        pick, why = check_pointer(prepared, ids, row, rules)
+        if pick is None:
+            rejected[why] = rejected.get(why, 0) + 1
+        else:
+            picks.append(pick)
+    if answer is not None:
+        info["answered"] = len(picks) + sum(rejected.values())
+    if len(picks) > 1:
+        rejected["several_picks"] = len(picks)
+    for why, count in sorted(rejected.items()):
+        codes.append(("model_rejected", f"power_column:{why}", count))
+    if rejected:
+        info["rejected"] = dict(sorted(rejected.items()))
+    return (picks[0] if len(picks) == 1 else None), meter.merge_into(cost), codes, info
 
 
 def _letters(col: int) -> str:
     return "".join(ch for ch in a1(col, 1) if ch.isalpha())
 
 
+def _pairs(pick: dict) -> list[tuple[int, int]]:
+    return [tuple(pair) for pair in pick.get("groups") or [(pick["name_col"], pick["col"])]]
+
+
 def read_column(prepared: list[dict], pick: dict, rules: dict) -> dict:
     tab = prepared[pick["tab_index"] - 1]
+    pairs = _pairs(pick)
     rows = []
     if pick.get("rows"):
-        named = [(r, _text(_cell(tab, pick["name_col"], r))) for r in pick["rows"]]
+        named = [(r, _text(_cell(tab, pick["name_col"], r)), pick["name_col"], pick["col"]) for r in pick["rows"]]
     else:
-        named = _name_rows(tab, pick["header_row"], pick["name_col"], rules)
-    for r, name in named:
-        value, reason = _number(_cell(tab, pick["col"], r))
-        row = {"name": name, "cell": a1(pick["col"], r), "value": value, "reason": reason}
+        named = named_rows(tab, pick["header_row"], pairs, rules)
+    for r, name, name_col, col in named:
+        value, reason = _number(_cell(tab, col, r))
+        row = {"name": name, "cell": a1(col, r), "value": value, "reason": reason}
+        if len(pairs) > 1:
+            row["name_cell"] = a1(name_col, r)
         if pick.get("support"):
             # the other weighted per-row inputs of the same table (participation): whether the row takes part at all
-            row["support"] = any(_number(_cell(tab, col, r))[1] in (None, "zero") for col in pick["support"])
+            row["support"] = any(_number(_cell(tab, c, r))[1] in (None, "zero") for c in pick["support"])
         rows.append(row)
     header = _label(_cell(tab, pick["col"], pick["header_row"])) or ""
     doc = {
@@ -633,6 +794,8 @@ def read_column(prepared: list[dict], pick: dict, rules: dict) -> dict:
         "name_column": _letters(pick["name_col"]),
         "rows": rows,
     }
+    if len(pairs) > 1:
+        doc["groups"] = [{"column": _letters(col), "name_column": _letters(nc), "header_cell": a1(col, pick["header_row"])} for nc, col in pairs]
     if pick.get("support"):
         doc["support_columns"] = [_letters(col) for col in pick["support"]]
     if pick.get("formula"):
@@ -640,32 +803,68 @@ def read_column(prepared: list[dict], pick: dict, rules: dict) -> dict:
     return doc
 
 
-def propose(state, binding: dict, prepared: list[dict], cost: dict, rules: dict | None = None) -> tuple[dict, dict, list[tuple[str, str, int]]]:
-    """-> (document with rows, cost, issue codes). The document's `status` is found | none | ambiguous."""
-    rules = rules or load_rules()
+def empty_place(prepared: list[dict], cand: dict) -> dict:
+    """Where the empty power column is: the header text and cells, for the operator item (no value, no name)."""
+    tab = prepared[cand["tab_index"] - 1]
+    pairs = _pairs(cand)
+    return {
+        "tab_index": cand["tab_index"],
+        "tab": tab["name"],
+        "header": _label(_cell(tab, cand["col"], cand["header_row"])) or "",
+        "header_cells": [a1(col, cand["header_row"]) for _nc, col in pairs],
+        "columns": [_letters(col) for _nc, col in pairs],
+        "name_columns": [_letters(nc) for nc, _col in pairs],
+        "rows": int(cand.get("named") or 0),
+        "values": int(cand.get("values") or 0),
+    }
+
+
+def decide(state, binding: dict, prepared: list[dict], cost: dict, rules: dict) -> dict:
+    """Every route in order -> {pick, how, found, tables, rejected, empties, codes, cost, model}. `propose` and
+    `explain` both read this, so the supervisor's printout is the decision the run makes."""
     codes: list[tuple[str, str, int]] = []
     rejected: dict[str, int] = {}
+    model: dict = {}
     pick, tables = choose_by_formula(prepared, rules)
     how = "formula" if pick else "none"
     found: list[dict] = []
+    empties: list[dict] = []
     if pick is None:
         found = candidates(prepared, rules, rejected)
         roster = roster_tabs(binding, prepared, rules)
-        pick, how = choose_by_rules(found, roster)
+        pick, how = choose_by_rules(found, roster, rules)
+        if how == "empty":
+            # the column is there and empty; roster tabs first, then workbook order
+            empties = sorted(found, key=lambda c: (c["tab_index"] not in roster, c["tab_index"], c["col"]))
     if pick is None:
         # The model sees tabs where a person would look: the rule candidates' tabs, else roster tabs, else every tab
-        # with a name header (a guild sheet always has a power column, D94).
+        # with a name header (a guild sheet always has a power column, D94). An empty column does not stop it: a
+        # header no rule knows may hold the numbers.
         only = ({c["tab_index"] for c in found} if found else roster) or None
-        pick, cost, codes = ask_model(state, prepared, rules, only, cost)
-        how = "model" if pick else how
+        model_pick, cost, codes, model = ask_model(state, prepared, rules, only, cost)
+        if model_pick:
+            pick, how, empties = model_pick, "model", []
+    return {"pick": pick, "how": how, "found": found, "tables": tables, "rejected": rejected, "empties": empties,
+            "codes": codes, "cost": cost, "model": model}
+
+
+def propose(state, binding: dict, prepared: list[dict], cost: dict, rules: dict | None = None) -> tuple[dict, dict, list[tuple[str, str, int]]]:
+    """-> (document with rows, cost, issue codes). The document's `status` is found | empty | ambiguous | none."""
+    rules = rules or load_rules()
+    got = decide(state, binding, prepared, cost, rules)
+    pick, how = got["pick"], got["how"]
     doc = {"kind": KIND, "schema_version": VERSION, "feature": FEATURE, "status": "found" if pick else how, "source": how if pick else ""}
-    if tables > 1:
-        doc["formula_tables"] = tables
-    if rejected:
-        doc["rejected"] = rejected
+    if got["tables"] > 1:
+        doc["formula_tables"] = got["tables"]
+    if got["rejected"]:
+        doc["rejected"] = got["rejected"]
+    if got["model"]:
+        doc["model"] = got["model"]
     if pick:
         doc.update(read_column(prepared, pick, rules))
-    return doc, cost, codes
+    elif got["empties"]:
+        doc["empty"] = [empty_place(prepared, cand) for cand in got["empties"]]
+    return doc, got["cost"], got["codes"]
 
 
 def summary(doc: dict) -> dict:
@@ -681,13 +880,19 @@ def summary(doc: dict) -> dict:
             "values": sum(1 for r in rows if r["value"] is not None),
             "gaps": sum(1 for r in rows if r["value"] is None),
         })
+        if doc.get("groups"):
+            out["columns"] = [g["column"] for g in doc["groups"]]
         if doc.get("formula"):
             out["formula_cell"] = doc["formula"]["formula_cell"]
             out["weight_cell"] = doc["formula"]["weight_cell"]
         if doc.get("formula_tables"):
             out["formula_tables"] = doc["formula_tables"]
+    if doc.get("empty"):
+        out["empty"] = [{k: place[k] for k in ("tab_index", "header_cells", "rows", "values")} for place in doc["empty"]]
     if doc.get("rejected"):
         out["rejected"] = dict(doc["rejected"])
+    if doc.get("model"):
+        out["model"] = json.loads(json.dumps(doc["model"]))
     return out
 
 
@@ -696,13 +901,123 @@ def plan_entry(doc: dict) -> dict:
     return {"feature": FEATURE, "kind": "column", **summary(doc)}
 
 
+def issue_place(doc: dict) -> tuple[int | None, list[str], dict]:
+    """(tab index, header cells, guide words) of an empty power column for the `power_unresolved` row (code `empty`)
+    and its operator prompt. The header text and tab name go only to the operator guide, never to the issue row."""
+    places = doc.get("empty") or []
+    if not places:
+        return None, [], {}
+    first = places[0]
+    same = [p for p in places if p["tab_index"] == first["tab_index"]]
+    cells = [cell for p in same for cell in p["header_cells"]]
+    words = {"header": first["header"], "rows": sum(p["rows"] for p in same), "values": sum(p["values"] for p in same)}
+    return first["tab_index"], cells, words
+
+
 def store_payload(doc: dict) -> dict | None:
-    """What `ingest_job_store_power` (046) takes. None when no column was found."""
+    """What `ingest_job_store_power` (046; 054 for side-by-side groups: `columns`) takes. None when no column was
+    found."""
     if doc.get("status") != "found":
         return None
-    return {
+    out = {
         "tab": doc["tab"],
         "column": doc["column"],
         "header": doc["header"],
         "rows": [{"name": r["name"], "cell": r["cell"], "value": r["value"], "reason": r["reason"]} for r in doc["rows"]],
     }
+    if doc.get("groups"):
+        out["columns"] = [g["column"] for g in doc["groups"]]
+    return out
+
+
+# ---------------------------------------------------------------- explain (structure only, for a supervisor)
+
+
+def explain(prepared: list[dict], rules: dict | None = None, binding: dict | None = None) -> dict:
+    """The structure behind the decision, positions and counts only (plus header text, D86): per tab with a power
+    header its header cells, header text, name columns, side-by-side groups, named rows, numbers and distinct names;
+    the formula route's table count; and the decision (model none). Never a cell value, never a name."""
+    rules = rules or load_rules()
+    tabs = []
+    for index, tab in enumerate(prepared, start=1):
+        entry = {"tab_index": index, "size": [int(tab.get("max_row") or 0), int(tab.get("max_col") or 0)]}
+        found = _power_header(tab, rules)
+        if found:
+            row, name_col, labels, groups = found
+            pairs_list = [groups] if groups else [[(name_col, col)] for col, text in sorted(labels.items())
+                                                  if col != name_col and is_power_label(text, rules)]
+            entry["header_row"] = row
+            entry["tables"] = []
+            for pairs in pairs_list:
+                rows = named_rows(tab, row, pairs, rules)
+                counts = column_counts(tab, rows)
+                entry["tables"].append({
+                    "header": labels.get(pairs[0][1], ""),
+                    "header_cells": [a1(col, row) for _nc, col in pairs],
+                    "name_columns": [_letters(nc) for nc, _c in pairs],
+                    "groups": len(pairs),
+                    **counts,
+                    "repeated_names": repeats_names([(r, n) for r, n, _nc, _c in rows], rules),
+                    "empty": is_empty(counts, rules),
+                })
+        else:
+            other = header_row(tab, rules)
+            if other:
+                entry["name_header_row"] = other[0]
+                entry["power_headers"] = 0
+        if len(entry) > 2:
+            tabs.append(entry)
+    got = decide({"model": "none"}, binding or {}, prepared, {}, rules)
+    pick = got["pick"]
+    decision = {"status": "found" if pick else got["how"], "source": got["how"] if pick else "", "formula_tables": got["tables"]}
+    if pick:
+        decision.update({"tab_index": pick["tab_index"], "header_cells": [a1(col, pick["header_row"]) for _nc, col in _pairs(pick)],
+                         "name_columns": [_letters(nc) for nc, _c in _pairs(pick)]})
+    if got["empties"]:
+        decision["empty"] = [{"tab_index": c["tab_index"], "header_cells": [a1(col, c["header_row"]) for _nc, col in _pairs(c)]} for c in got["empties"]]
+    if got["rejected"]:
+        decision["rejected"] = got["rejected"]
+    return {"tabs": len(prepared), "power_tabs": tabs, "decision": decision}
+
+
+def render_explain(doc: dict) -> str:
+    lines = [f"tabs {doc['tabs']}"]
+    for tab in doc["power_tabs"]:
+        size = "x".join(str(n) for n in tab["size"])
+        if "tables" not in tab:
+            lines.append(f"T{tab['tab_index']} ({size}) name header row {tab['name_header_row']}, no power header")
+            continue
+        lines.append(f"T{tab['tab_index']} ({size}) header row {tab['header_row']}")
+        for t in tab["tables"]:
+            flags = [w for w, on in (("groups", t["groups"] > 1), ("EMPTY", t["empty"]), ("REPEATED-NAMES", t["repeated_names"])) if on]
+            lines.append(
+                f"  {','.join(t['header_cells'])} '{t['header']}' names {','.join(t['name_columns'])}: rows {t['named']}"
+                f" numbers {t['values']} (typed {t['literal']}, formula {t['computed']}) distinct names {t['distinct']}"
+                + (f" [{' '.join(flags)}]" if flags else ""))
+    d = doc["decision"]
+    tail = f"decision {d['status']}" + (f" via {d['source']}" if d.get("source") else "")
+    if d.get("tab_index"):
+        tail += f" T{d['tab_index']} {','.join(d['header_cells'])} names {','.join(d['name_columns'])}"
+    for place in d.get("empty") or []:
+        tail += f" | empty at T{place['tab_index']} {','.join(place['header_cells'])}"
+    tail += f" | formula tables {d['formula_tables']}"
+    if d.get("rejected"):
+        tail += f" | rejected {d['rejected']}"
+    lines.append(tail)
+    return "\n".join(lines)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Structure-only explanation of the power column decision (no values, no names).")
+    parser.add_argument("--explain", required=True, metavar="XLSX", help="workbook to explain")
+    parser.add_argument("--json", action="store_true", help="print JSON instead of lines")
+    args = parser.parse_args(argv)
+    from product.service.formula.workbook import load_prepared
+
+    doc = explain(load_prepared(Path(args.explain))[1])
+    print(json.dumps(doc, ensure_ascii=False, indent=2) if args.json else render_explain(doc))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
