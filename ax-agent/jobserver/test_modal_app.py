@@ -149,6 +149,15 @@ class ModalConfigTest(unittest.TestCase):
             self.assertTrue((ROOT / source).exists(), source)
             self.assertTrue(target.startswith("/app/"), target)
 
+    def test_the_files_the_worker_reads_outside_its_folders_are_mounted(self):
+        # 2026-12-01 preview: the binding store failed on Modal with FileNotFoundError (screen-map.json not in the image)
+        from product.service import binding_view
+
+        mounted = [ROOT / source for source, _ in modal_app.MOUNTS]
+        for needed in (binding_view.SCREEN_MAP,):
+            covered = any(needed == m or m in needed.parents for m in mounted)
+            self.assertTrue(covered, f"{needed.relative_to(ROOT)} is read by the worker but not mounted on Modal")
+
 
 class PersistHooksTest(unittest.TestCase):
     def setUp(self):
