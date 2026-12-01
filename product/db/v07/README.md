@@ -87,6 +87,7 @@ drop schema guildops_v07 cascade;
 - `048_sheet_binding_store.sql` (확정된 업로드 → 화면 칸·명단 후보, 작업 서버가 확정 직후 저장)
 - `050_after_confirm_reads.sql` (049는 다른 갈래 몫. 비율 총무 적용, 전투력 열 상태)
 - `051_member_own_sheet_rows.sql` (D96: 구성원은 확정 시트 표에서 자기 캐릭터 줄만, 잠정·이름 열 없는 표는 운영진만. 049·050은 다른 갈래 몫)
+- `054_power_side_by_side.sql` (나란히 놓인 공명방처럼 한 머리글 줄에 `이름 | 스펙` 묶음이 여럿인 전투력 표: `ingest_job_store_power`가 `columns`의 열을 모두 받는다. 052·053은 다른 갈래 몫)
 
 ## 로컬 Postgres로 먼저 확인
 

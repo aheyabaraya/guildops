@@ -1,6 +1,6 @@
 {
   "kind": "power_column_rules",
-  "schema_version": "2",
+  "schema_version": "3",
   "note": "Which sheet column is the members' combat power (H1 2026-11-30; D94 2026-12-01: any in-game strength measure is 전투력, and a column a distribution formula weights by a 전투력 비중 input is the power column). Matched on header text only, never on cell values. Labels are compared without spaces and in lower case. Game-free: a game whose header is not here goes to the model step (work unit power_column, headers only) or stays unresolved.",
   "header_rows": 10,
   "name_labels": ["닉네임", "캐릭터", "캐릭터명", "캐릭명", "캐릭", "이름", "길드원", "연합원", "아이디", "닉", "구성원", "멤버", "name", "nickname", "character"],
@@ -12,6 +12,7 @@
   "stop_names": ["합계", "총합", "총계", "평균", "total", "sum", "average"],
   "roster_tab_needles": ["길드원", "명단", "연합원", "전투력", "장비", "roster", "member"],
   "min_distinct_ratio": 0.7,
+  "empty_below_share": 0.2,
   "distinct_check_rows": 4,
   "formula_max_depth": 4,
   "max_rows": 2000,

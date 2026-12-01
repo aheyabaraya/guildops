@@ -86,7 +86,7 @@ CATALOG: dict[str, dict] = {
         "severity": "warn",
         "guild_apply": "blocked",
         "retry": False,
-        "message": "시트에서 구성원 전투력 열(장비점수·스펙 같은 강함 척도)을 찾지 못했습니다. 나머지는 적용하고, 전투력은 총무가 열을 알려 주거나 사진으로 넣기 전까지 비워 둡니다.",
+        "message": "시트에서 구성원 전투력 열(장비점수·스펙 같은 강함 척도)을 찾지 못했거나, 찾은 전투력 칸이 비어 있습니다. 나머지는 적용하고, 전투력은 총무가 열을 알려 주거나 사진으로 넣거나 직접 적기 전까지 비워 둡니다.",
     },
     "sibling_slot_mismatch": {
         "severity": "block",

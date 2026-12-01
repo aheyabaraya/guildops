@@ -1,0 +1,18 @@
+#!/bin/sh
+# Structure-only explanation of the first analysis' combat power column decision (D94) for one workbook, for a
+# supervisor checking a real sheet: tab index, header cells and text, name columns, row / number / distinct-name
+# counts and the decision. Never a cell value, never a name. Usage: product/bin/ax-power-explain [--json] BOOK.xlsx
+set -eu
+ROOT=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd)
+PY="$ROOT/.venv/bin/python"
+[ -x "$PY" ] || PY=python3
+json=""
+if [ "${1:-}" = "--json" ]; then
+  json="--json"
+  shift
+fi
+if [ "$#" -ne 1 ]; then
+  echo "usage: product/bin/ax-power-explain [--json] BOOK.xlsx" >&2
+  exit 2
+fi
+PYTHONPATH="$ROOT/ax-agent:$ROOT" exec "$PY" -m pipeline.power_column $json --explain "$1"

@@ -33,6 +33,8 @@
 2026-12-01 051(구성원은 확정 시트 표에서 자기 줄만, D96): 기계 버전·매핑 계약은 그대로다. `binding_screen_read` 응답에 `member_scope`가 늘었다.
 2026-12-01 확정 업로드 뒤 화면(SQL 050: 비율 총무 적용 D95·전투력 열 상태, 대화창 `sheet_job_id`): 기계 버전·매핑 계약은 그대로다. 대화창 모델 팩(`operator-chat-norms-v1`)도 그대로다.
 2026-12-01 D94 전투력 열(SQL 049 이슈 종류 `power_unresolved`, 작업 단위 `power_column`은 structure 노드로, 수식 길·규칙 2판 `power_column_rules.json` schema_version 2·명단 후보 거르기): 기계 버전·매핑 계약은 그대로다. 작업 단위 `power_column` 컨텍스트 해시가 바뀌었다(`ax-agent/jobserver/context_manifest.json`).
+
+2026-12-01 히트2 전투력(나란히 놓인 묶음·`empty` 상태, 규칙 `power_column_rules.json` schema_version 3 `empty_below_share`, SQL 054 `ingest_job_store_power`의 `columns`): 기계 버전·매핑 계약은 그대로다. 작업 단위 `power_column` 컨텍스트 해시가 바뀌었다(입력 `columns` 설명, `ax-agent/jobserver/context_manifest.json`).
 2026-12-01 비율 승인 대기 시간·접수 실패 로그(면만): 기계 버전·계약은 그대로다.
 2026-12-01 새 길드 총무 진입(`guildGate`)·대기열 zip 한도(`QUEUE_ZIP_LIMITS`)·실제 시트 시험 작은 면 4건(초대·승인자 시트 넣기·접수 작업 줄·도는 작업 표시), 면만: 기계 버전·계약은 그대로다.
 2026-12-01 048(확정된 업로드 → 화면·명단 후보, D93): 기계 버전·매핑 계약은 그대로다. `face_read` 계약의 후보 출처에 `sheet`가 늘었다. 작업 로그에 `binding_stored` 줄이 늘었다.
