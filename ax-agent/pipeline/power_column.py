@@ -1,4 +1,4 @@
-"""The members' combat power column of a confirmed sheet (H1, 2026-11-30; D94, 2026-12-01; work unit `power_column`, node implement).
+"""The members' combat power column of a confirmed sheet (H1, 2026-11-30; D94, 2026-12-01; work unit `power_column`, node structure since D94).
 
 Any in-game strength measure is 전투력 (D94, min 2026-12-01): 장비점수, 스펙, 아이템 레벨, 템렙, 투력, CP, gear score ...
 A guild sheet always has one. This finds the column and reads it, so the service gets the power from the sheet (a
@@ -38,7 +38,7 @@ from product.service.formula.values import a1
 ROOT = Path(__file__).resolve().parents[2]
 RULES_PATH = ROOT / "ax-agent" / "power_column_rules.json"
 SCHEMA_PATH = ROOT / "ax-agent" / "model-output" / "power_column.schema.json"
-NODE = "implement"
+NODE = "structure"  # D94: the first analysis answers it
 APPLICATION = "guildops-service"
 WORK_UNIT = "power_column"
 KIND = "combat_power_input"

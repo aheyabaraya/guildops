@@ -6,7 +6,8 @@
 - min 규칙을 D94로 올렸다: 게임 안의 강함을 재는 수는 무엇이든 전투력이고, 분배 수식이 「전투력 비중」으로 무게를 주는 열이 전투력 열이다.
 - `power_column.py`: (1) 수식 길 `choose_by_formula`: 라벨에 전투력+비중·가중이 있는 입력 칸이 무게를 주는 칸별 항을, 계산된 열(`J = 2^((B-100000)/$K$4)`)을 지나 사람이 치는 원래 열(B)까지 따라간다. 이름 열은 그 표의 글이 서로 다른 열. (2) 머리글 규칙 2판(`power_column_rules.json`): 스펙·아이템 레벨·템렙·템점·각성·GS 낱말, TOP·순위·랭킹·현황·미확인·비중·클래스별 제외, 이름 머리글을 모르면 글이 서로 다른 열로 추정, 이름이 되풀이되는 표 거절. (3) 모델은 아무 후보도 없으면 이름 머리글이 있는 모든 탭을 본다(머리글만, D86).
 - `roster_names.py`: 이름 후보는 전투력 열을 고른 구성원 표에서 먼저. 숫자 없는 줄·세 줄 이상 되풀이 이름·묶음 낱말 이름은 올리지 않고 센다. 그 표가 없을 때만 명단 자리.
-- 합성 워크북 `examples/ax-agent/workbooks/power_shapes.py`(제우스형·히트2형), 시험 R182–R185. 모델 팩 `power_column.md`·스샷 읽기 팩에 D94 문장, 컨텍스트 매니페스트 다시 씀. SQL·계약·`VERSION`은 그대로다.
+- min 추가 강조(같은 날): 전투력 열은 첫 분석이 찾는다. `structure` 노드가 `_find_power`로 답하고(모델 작업 단위 `power_column`도 structure로 옮김), implement·명단 후보는 그 답을 쓴다. 못 찾으면 이슈 `power_unresolved`(warn, `blocked`)가 접수 패널 「처리할 것」에 오른다. SQL `049_power_unresolved_issue.sql`이 `ingest_issues.kind`에 이 종류를 더한다. 면의 문장(`product/face/lib/jobs/actions.js` `KIND_TEXT`)은 면 세션 몫이다.
+- 합성 워크북 `examples/ax-agent/workbooks/power_shapes.py`(제우스형·히트2형), 시험 R182–R187. 모델 팩 `power_column.md`·스샷 읽기 팩에 D94 문장, 컨텍스트 매니페스트 다시 씀. 계약·`VERSION`은 그대로다.
 
 ## 2026-12-01 — 비율 승인 대기 시간과 접수 실패 기록 (감독 세션, 실제 시트 2차 시험)
 

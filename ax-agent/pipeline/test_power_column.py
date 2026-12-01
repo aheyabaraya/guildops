@@ -299,19 +299,53 @@ class PowerColumnRunTest(unittest.TestCase):
         self.assertEqual(plan["feature_inputs"], [{"feature": "combat_power", "kind": "column", **result["power"]}])
         self.assertIn("combat_power", result["artifacts"])
 
-    def test_the_zeus_shaped_book_runs_to_the_formula_column_and_member_names(self):
-        path = power_shapes.write(self.dir / "weekly.xlsx", "zeus")
-        request = {"guild": "synth-weekly", "game": "zeus", "workbook_ref": str(path), "model": "none",
-                   "work_dir": str(self.dir / "work"), "model_cache_dir": str(self.dir / "cache"), "review_store": str(self.dir / "reviews")}
+    def request(self, path: Path, guild: str, game: str) -> dict:
+        return {"guild": guild, "game": game, "workbook_ref": str(path), "model": "none",
+                "work_dir": str(self.dir / "work"), "model_cache_dir": str(self.dir / "cache"), "review_store": str(self.dir / "reviews")}
+
+    def confirm(self, request: dict) -> dict:
+        """Run, and when model none leaves items open, a synthetic reviewer keeps them and the run goes again."""
         result = run_pipeline(request)
-        if result["status"] == "needs_review":  # model none: a synthetic reviewer keeps what the rules left open
-            packet_path = self.dir / "work" / "synth-weekly" / "packets" / "synth-weekly" / f"{result['packet_hash']}.json"
+        if result["status"] == "needs_review":
+            guild = request["guild"]
+            packet_path = self.dir / "work" / guild / "packets" / guild / f"{result['packet_hash']}.json"
             packet = json.loads(packet_path.read_text(encoding="utf-8"))
             changes = [{"id": it["id"], "decision": "keep", "slot": "guild.source", "feature": None, "part": None, "reason": "synthetic_review",
                         "evidence": "synthetic"} for it in packet["items"] if it["decision"] == "unresolved"]
             store_review(self.dir / "reviews", {"packet_hash": result["packet_hash"], "reviewer": "agent-review", "changes": changes})
             result = run_pipeline(request)
+        return result
+
+    def test_the_first_analysis_answers_the_power_column_before_any_review(self):
+        path = power_shapes.write(self.dir / "spec.xlsx", "hit2")
+        result = run_pipeline(self.request(path, "synth-spec", "hit2"))
+        self.assertEqual(result["status"], "needs_review")  # not confirmed yet: the answer comes from the structure node
+        self.assertEqual({k: result["power"][k] for k in ("status", "source", "column", "header_cell")},
+                         {"status": "found", "source": "rule", "column": "D", "header_cell": "D2"})
+        self.assertIn("combat_power", result["artifacts"])
+        self.assertNotIn("power_unresolved", result["issue_summary"]["by_kind"])
+
+    def test_a_sheet_without_a_power_column_is_an_operator_item_not_a_quiet_none(self):
+        sheets = power_shapes.hit2_spec(header=UNKNOWN)
+        path = self.dir / "nopower.xlsx"
+        write_xlsx(path, sheets)
+        result = self.confirm(self.request(path, "synth-nopower", "hit2"))
+        self.assertEqual(result["status"], "confirmed", result["issue_summary"])  # the rest of the sheet still applies
+        self.assertEqual(result["power"]["status"], "none")
+        rows = [r for r in result["issues"] if r["kind"] == "power_unresolved"]
+        self.assertEqual([(r["node"], r["severity"], r["guild_apply"], r["code"]) for r in rows], [("structure", "warn", "blocked", "none")])
+        run_dir = self.dir / "work" / "synth-nopower" / "runs" / result["run_id"]
+        guide = json.loads((run_dir / "operator_guide.json").read_text(encoding="utf-8"))
+        prompts = [row.get("fix_prompt") or "" for row in guide.get("issues") or [] if row.get("kind") == "power_unresolved"]
+        self.assertEqual(len(prompts), 1)
+        self.assertIn("전투력", prompts[0])
+        self.assertFalse((run_dir / power.FILE).exists())  # nothing is stored as a power
+
+    def test_the_zeus_shaped_book_runs_to_the_formula_column_and_member_names(self):
+        path = power_shapes.write(self.dir / "weekly.xlsx", "zeus")
+        result = self.confirm(self.request(path, "synth-weekly", "zeus"))
         self.assertEqual(result["status"], "confirmed", result["issue_summary"])
+        self.assertNotIn("power_unresolved", result["issue_summary"]["by_kind"])
         self.assertEqual({k: result["power"][k] for k in ("status", "source", "tab_index", "column", "formula_cell", "weight_cell")},
                          {"status": "found", "source": "formula", "tab_index": 4, "column": "B", "formula_cell": "G11", "weight_cell": "E4"})
         self.assertEqual((result["roster"]["source"], result["roster"]["names"]), ("power_column", len(ZEUS_NAMES)))
