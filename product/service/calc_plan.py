@@ -225,7 +225,7 @@ def _add_reads(read: set, ref, target: str, dims: dict, index: dict) -> None:
 
 
 def _range_cells(tab_name: str, ranges: str, index_by_tab: dict) -> set:
-    from product.service.sheet_fidelity import expand_ref
+    from product.service.sheet_fidelity import ref_bounds
 
     found = set()
     have = index_by_tab.get(tab_name) or set()
@@ -235,9 +235,11 @@ def _range_cells(tab_name: str, ranges: str, index_by_tab: dict) -> set:
             if part == "*":
                 found |= {(tab_name, c, r) for c, r in have}
             continue
-        for col, row in expand_ref(part):
-            if (col, row) in have:
-                found.add((tab_name, col, row))
+        bounds = ref_bounds(part)  # the stored inputs inside the range, not every cell of it (speed, 2026-12-01)
+        if not bounds:
+            continue
+        c1, r1, c2, r2 = bounds
+        found |= {(tab_name, col, row) for col, row in have if c1 <= col <= c2 and r1 <= row <= r2}
     return found
 
 

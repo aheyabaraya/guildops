@@ -7,6 +7,10 @@
 // In every case the job stays queued in the database; the next wake (another upload, the rerun button, or opening
 // the intake panel while the job is unfinished) picks it up.
 export const WAKE_TIMEOUT_MS = 2500;
+// How long an upload answer waits for the wake (speed, 2026-12-01). The server drains the queue inside the wake
+// request, so with a job just queued it never answers within WAKE_TIMEOUT_MS: every upload used to wait the full
+// 2.5 s for "pending". Now the answer waits this long; the wake itself goes on after the answer (Next `after`).
+export const WAKE_ANSWER_MS = 300;
 
 export function jobServerConfigured(env = process.env) {
   return Boolean(env.GUILDOPS_JOB_URL && env.GUILDOPS_JOB_TOKEN);
@@ -52,4 +56,20 @@ export async function wakeJobServer({ env = process.env, fetchImpl = globalThis.
   } finally {
     clearTimeout(timer);
   }
+}
+
+// The wake for an upload answer: "sent" if the server answered within budgetMs, else "pending" at once while the same
+// wake request finishes in the background (defer = Next's after(); without it the promise simply runs on).
+export async function wakeJobServerSoon({ budgetMs = WAKE_ANSWER_MS, defer = null, ...options } = {}) {
+  const wake = wakeJobServer(options);
+  let timer;
+  const quick = await Promise.race([wake, new Promise((resolve) => (timer = setTimeout(() => resolve(null), budgetMs)))]);
+  clearTimeout(timer);
+  if (quick) return quick;
+  try {
+    defer?.(() => wake);
+  } catch {
+    // outside a request (tests): the wake runs on by itself
+  }
+  return "pending";
 }

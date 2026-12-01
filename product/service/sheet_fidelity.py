@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+from bisect import bisect_left, bisect_right
 from dataclasses import replace
 import io
 import json
@@ -53,8 +54,11 @@ from product.service.sheet_inventory import (
     InventoryError,
     _check_zip_size,
     _parse_excel_string,
+    add_run,
     extract_functions,
     formula_body,
+    normalize_runs,
+    split_bare_cells,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -214,6 +218,25 @@ def parse_cache(cell_type: str, value_text: str, inline_text: str, strings: list
         return value_text, "string", True
 
 
+def ref_bounds(text: str) -> tuple[int, int, int, int] | None:
+    """(c1, r1, c2, r2) of the cells expand_ref(text) lists, without listing them; None where it lists none.
+    A 2000 x 1216 input range is 2.4M cells (speed, 2026-12-01)."""
+    raw = (text or "").strip()
+    if not raw:
+        return None
+    if ":" in raw:
+        left, right = raw.split(":", 1)
+        a = parse_a1(left)
+        b = parse_a1(right)
+        if a is None or b is None:
+            return None
+        c1, c2 = sorted((a[0], b[0]))
+        r1, r2 = sorted((a[1], b[1]))
+        return c1, r1, c2, r2
+    loc = parse_a1(raw)
+    return (loc[0], loc[1], loc[0], loc[1]) if loc else None
+
+
 def expand_ref(text: str) -> list[tuple[int, int]]:
     raw = (text or "").strip()
     if not raw:
@@ -280,8 +303,8 @@ def read_xlsx(path: Path, index: int) -> dict:
         for position, node in enumerate(sheet_nodes, start=1):
             name = node.attrib.get("name") or ""
             part = _zip_part(names, rels.get(_rel_id(node), ""))
-            cells, sheet_xludf, merges = (
-                _read_sheet(book, names, part, strings) if part else ({}, False, [])
+            cells, sheet_xludf, merges, bare = (
+                _read_sheet(book, names, part, strings) if part else ({}, False, [], {})
             )
             saw_xludf = saw_xludf or sheet_xludf
             tab_out = {
@@ -290,6 +313,8 @@ def read_xlsx(path: Path, index: int) -> dict:
                 "cells": cells,
                 "merges": merges,
             }
+            if bare:
+                tab_out["blank_runs"] = bare
             scoped = dict(global_names)
             scoped.update(local_names.get(position - 1) or {})
             if scoped:
@@ -343,8 +368,29 @@ def _elem_text(el) -> str:
     return "".join(el.itertext())
 
 
-def _read_sheet(book: zipfile.ZipFile, names: set[str], part: str, strings: list[str]) -> tuple[dict, bool, list[str]]:
-    root = ElementTree.fromstring(book.read(part))
+def _in_runs(runs: dict[int, list[tuple[int, int]]], col: int, row: int) -> bool:
+    for a, b in runs.get(row) or ():
+        if a <= col <= b:
+            return True
+        if a > col:
+            return False
+    return False
+
+
+def _read_sheet(
+    book: zipfile.ZipFile, names: set[str], part: str, strings: list[str], keep_bare: bool = False
+) -> tuple[dict, bool, list[str], dict]:
+    """(cells, saw_xludf, merges, blank_runs). A bare cell (attributes only: no type, no value, no formula) is not
+    made a cell item; its coordinate goes into blank_runs (row -> sorted (first col, last col) runs). The tab extent
+    and the definition's input ranges still count it (_prepare_tab, build_calc_definition), and every reader of
+    `cells` skips such an item anyway (no text, no number, no formula). Where a bare cell could change a result (an
+    array formula's range covers it, or its address repeats) the sheet is read again the old way (keep_bare)."""
+    data = book.read(part)
+    raw_runs: dict[int, list[list[int]]] = {}
+    if not keep_bare:
+        data, raw_runs = split_bare_cells(data)
+    root = ElementTree.fromstring(data)
+    del data
     sheet_data = None
     merges: list[str] = []
     for child in root:
@@ -360,7 +406,7 @@ def _read_sheet(book: zipfile.ZipFile, names: set[str], part: str, strings: list
     shared_parents: dict[str, dict] = {}
     saw_xludf = False
     if sheet_data is None:
-        return cells, False, merges
+        return cells, False, merges, normalize_runs(raw_runs)
     pending = []
     for row in sheet_data:
         if not _is_tag(row.tag, "row"):
@@ -373,6 +419,9 @@ def _read_sheet(book: zipfile.ZipFile, names: set[str], part: str, strings: list
             if loc is None:
                 continue
             col, row_n = loc
+            if not keep_bare and not len(cell) and "t" not in cell.attrib:
+                add_run(raw_runs, col, row_n)
+                continue
             formula_el = value_el = inline = None
             for child in cell:
                 tag = child.tag
@@ -435,7 +484,23 @@ def _read_sheet(book: zipfile.ZipFile, names: set[str], part: str, strings: list
             }
         else:
             item["shared_parent"] = None
-    return cells, saw_xludf, merges
+    runs = normalize_runs(raw_runs)
+    if runs and _bare_matters(cells, runs):
+        return _read_sheet(book, names, part, strings, keep_bare=True)
+    return cells, saw_xludf, merges, runs
+
+
+def _bare_matters(cells: dict, runs: dict[int, list[tuple[int, int]]]) -> bool:
+    """A bare cell shares an address with a real one (the later one wins), or an array formula's range covers it
+    (it becomes an array child): read the sheet the old way."""
+    for item in cells.values():
+        if _in_runs(runs, item["col"], item["row"]):
+            return True
+        if item["formula_type"] == "array" and item["array_ref"]:
+            for col, row in expand_ref(item["array_ref"]):
+                if _in_runs(runs, col, row):
+                    return True
+    return False
 
 
 def _input_value(item: dict):
@@ -497,6 +562,11 @@ def _prepare_tab(tab: dict) -> dict:
         if item["has_formula"]:
             continue
         inputs[(item["col"], item["row"])] = _input_value(item)
+    blank_runs = tab.get("blank_runs") or {}
+    if blank_runs:
+        # bare cells: blank inputs that only widen the extent and the input ranges (never a value)
+        max_row = max(max_row, max(blank_runs))
+        max_col = max(max_col, max(runs[-1][1] for runs in blank_runs.values()))
     work = {}
     parsed_source: dict[str, object] = {}
     defined = dict(tab.get("defined_names") or {})
@@ -564,6 +634,8 @@ def _prepare_tab(tab: dict) -> dict:
         "work": work,
         "merges": list(tab.get("merges") or []),
     }
+    if blank_runs:
+        out["blank_runs"] = blank_runs
     if defined:
         out["defined_names"] = defined
     return out
@@ -629,9 +701,10 @@ def _clip_ref_cells(ref, sheet: str, dims: dict, formula_by_col: dict):
         rows = formula_by_col.get((target, col))
         if not rows:
             continue
-        for row in rows:
-            if r1 <= row <= r2:
-                found.append((target, col, row))
+        # rows are sorted (_compute_workbook): the slice r1..r2, not a scan of the whole column per reference
+        # (a column of 4800 formulas each reading its own row was 23M comparisons, 2026-12-01)
+        for row in rows[bisect_left(rows, r1) : bisect_right(rows, r2)]:
+            found.append((target, col, row))
     return found
 
 
@@ -789,9 +862,11 @@ def _compute_workbook(
     eval_keys = [key for key in work_by_key if key not in status or status[key] == "spill_of"]
     if only is not None:
         eval_keys = [key for key in eval_keys if key in only]
+    # Sets for membership: a list here made the sort quadratic in the formula count (real book 2026-12-01).
+    eval_set = set(eval_keys)
     indeg = {}
     for key in eval_keys:
-        indeg[key] = sum(1 for dep in deps[key] if dep in eval_keys and dep in work_by_key)
+        indeg[key] = sum(1 for dep in deps[key] if dep in eval_set and dep in work_by_key)
     queue = deque([key for key, n in indeg.items() if n == 0])
     order = []
     while queue:
@@ -802,7 +877,8 @@ def _compute_workbook(
                 indeg[nxt] -= 1
                 if indeg[nxt] == 0:
                     queue.append(nxt)
-    leftover = [key for key in eval_keys if key not in order]
+    ordered = set(order)
+    leftover = [key for key in eval_keys if key not in ordered]
     for key in leftover:
         if key not in status or status[key] == "spill_of":
             status[key] = "unsupported"

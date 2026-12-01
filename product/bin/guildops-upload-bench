@@ -1,0 +1,14 @@
+#!/bin/sh
+# Upload speed bench (2026-12-01): times each 시트 넣기 step (begin, piece, finish, and the one-request `whole`) through
+# the real route of a face folder (`next dev`) against a LOCAL database with product/db/v07 applied, through a proxy
+# that adds a round-trip delay and counts round trips (an estimate for the remote pooler). Synthetic guild, user,
+# session and random zip bytes only; removed at the end. Never a remote DSN.
+#   GUILDOPS_V07_LOCAL_DSN=postgres://postgres@127.0.0.1:5432/guildops product/bin/guildops-upload-bench [--rtt 60] [--runs 3] [--face DIR]
+# --face points at another checkout's product/face (with node_modules) to compare before and after.
+set -eu
+ROOT=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd)
+case "${GUILDOPS_V07_LOCAL_DSN:-}" in
+  postgres://*@127.0.0.1:*/*|postgres://*@localhost:*/*|postgres://*@127.0.0.1/*|postgres://*@localhost/*) ;;
+  *) echo "GUILDOPS_V07_LOCAL_DSN must be a localhost postgres:// URL (never a remote database)" >&2; exit 2 ;;
+esac
+exec node "$ROOT/product/bin/guildops-upload-bench.mjs" "$@"

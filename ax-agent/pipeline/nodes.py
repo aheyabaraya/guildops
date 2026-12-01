@@ -164,6 +164,8 @@ def evidence(state: PipelineState) -> dict:
         raise NodeStop("workbook_unreadable", "prepare") from exc
     memo = _memo(state)
     memo["prepared"] = prepared
+    # findings computes from this same read (same file, same process); a resumed run without it reads again
+    memo["loaded"] = (_raw, prepared, state.get("workbook_sha256"))
     memo["first_bundles"] = bundle_mod.first_pass({"tabs": book.get("tabs") or []}, prepared)
     counts: dict[str, int] = {}
     for info in memo["first_bundles"].values():
@@ -239,8 +241,13 @@ def _fidelity_issues(book: dict, positions: dict[str, int], external: dict | Non
 def findings(state: PipelineState) -> dict:
     path = Path(state["workbook_path"])
     memo = _memo(state)
+    loaded = memo.pop("loaded", None)
+    if loaded is not None and loaded[2] and loaded[2] == state.get("workbook_sha256") == loaded[0].get("sha256"):
+        loaded = loaded[:2]
+    else:
+        loaded = None
     try:
-        built = build_definition(state["game"], path)
+        built = build_definition(state["game"], path, loaded=loaded)
         book = fidelity_workbook(path, state["game"], 1, built=built)
     except (FidelityError, CalcRuntimeError) as exc:
         raise NodeStop("workbook_unreadable", "fidelity") from exc

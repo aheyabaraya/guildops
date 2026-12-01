@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from product.service.formula.values import a1, parse_a1
-from product.service.sheet_fidelity import expand_ref
+from product.service.sheet_fidelity import ref_bounds
 from product.service.triage_vocab import VOCAB, normalize_vocab_token
 
 REDACT = "[가림]"
@@ -166,11 +166,11 @@ def _nearest_text_above(cells: dict, col: int, row: int) -> str | None:
 def _block_header_texts(prepared: dict, cells_spec: str) -> list[str]:
     if not cells_spec or cells_spec == "*":
         return []
-    coords = expand_ref(cells_spec)
-    if not coords:
+    bounds = ref_bounds(cells_spec)  # the block's first row without listing its cells (speed, 2026-12-01)
+    if not bounds:
         return []
-    min_row = min(row for _col, row in coords)
-    cols = sorted({col for col, row in coords if row == min_row})
+    c1, min_row, c2, _r2 = bounds
+    cols = list(range(c1, c2 + 1))
     sheet_cells = prepared.get("cells") or {}
     found = []
     seen = set()

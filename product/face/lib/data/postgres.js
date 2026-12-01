@@ -3,6 +3,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import postgres from "postgres";
 
 import { hash, newToken } from "./session.js";
+import { lit } from "./sql-literal.js";
 import { emptyTotals, periodWindow, usageRowsFromRows, usageTotalsFromRows } from "./usage-query.js";
 import { intakePostgresMethods } from "./intake-postgres.js";
 import { ingestPostgresMethods } from "./ingest-postgres.js";
@@ -68,15 +69,73 @@ export function getSql() {
   return client;
 }
 
+// Start a statement now (postgres.js sends a query only when it is awaited or executed). Statements started in one
+// transaction go out back to back on its connection (pipelined) and run in that order.
+function send(query) {
+  if (typeof query?.execute === "function") query.execute();
+  return query;
+}
+
+// Run the transaction body after setup statements that were started first; the setup's failure is the one reported.
+async function afterSetup(setup, fn, tx) {
+  setup.catch(() => {}); // awaited below; no unhandled rejection while fn runs
+  let out;
+  let failed = null;
+  try {
+    out = await fn(tx);
+    if (Array.isArray(out)) out = await Promise.all(out); // postgres.js runs an array of queries as a pipeline
+  } catch (err) {
+    failed = err || new Error("query_failed");
+  }
+  await setup;
+  if (failed) throw failed;
+  return out;
+}
+
+// Speed (2026-12-01): postgres.js (prepare:false, for the pooler) sends a statement with parameters as Parse+Describe,
+// waits, then Bind+Execute, and nothing goes out behind it. The setup is written without parameters (the user id is a
+// checked literal, lib/data/sql-literal.js), so both setup statements leave together with the body's first statement:
+// begin, then one round trip where there were three before the body's own work. They still run first, in this order.
 async function asUser(userId, fn) {
   const sql = getSql();
   try {
     return await sql.begin(async (tx) => {
-      await tx`set local role guildops_app`;
-      await tx`select set_config('app.user_id', ${userId ?? ""}, true)`;
-      return fn(tx);
+      let user = null;
+      try {
+        user = typeof tx.unsafe === "function" ? lit.userText(userId ?? "") : null;
+      } catch {
+        user = null; // not a uuid: the parameterized statement below
+      }
+      const setup = Promise.all([
+        send(tx`set local role guildops_app`),
+        user !== null
+          ? send(tx.unsafe(`select set_config('app.user_id', ${user}, true)`))
+          : send(tx`select set_config('app.user_id', ${userId ?? ""}, true)`),
+      ]);
+      return afterSetup(setup, fn, tx);
     });
   } catch (err) {
+    throw wrapQueryError(err);
+  }
+}
+
+// One statement batch in one round trip (simple protocol, no parameters, one implicit transaction): the 052 upload
+// steps (lib/data/ingest-postgres.js). Values are literals from lib/data/sql-literal.js only.
+async function runBatch(text) {
+  const sql = getSql();
+  const store = sqlCalls.getStore();
+  if (store) store.n += 1;
+  bumpSqlStatements(1);
+  try {
+    const out = await sql.unsafe(text);
+    return Array.isArray(out?.[0]) || out?.length === 0 ? out : [out];
+  } catch (err) {
+    throw wrapQueryError(err);
+  }
+}
+
+function wrapQueryError(err) {
+  {
     const text = String(err?.message || "");
     const wrapped = new Error("v07_query_failed");
     wrapped.cause = err;
@@ -134,7 +193,7 @@ async function asUser(userId, fn) {
     ]) {
       if (text.includes(code)) wrapped.code = code;
     }
-    throw wrapped;
+    return wrapped;
   }
 }
 
@@ -1199,7 +1258,7 @@ export function createPostgresStore() {
       });
     },
     ...intakePostgresMethods(asUser),
-    ...ingestPostgresMethods(asUser),
+    ...ingestPostgresMethods(asUser, runBatch),
     ...bidsPostgresMethods(asUser),
     ...bankPostgresMethods(asUser),
     ...imagesPostgresMethods(asUser),
