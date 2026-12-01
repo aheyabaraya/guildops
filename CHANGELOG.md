@@ -1,5 +1,13 @@
 # GuildOps changelog
 
+## 2026-12-01 — 바뀐 화면 걷기에서 찾은 8건 (브랜치 claude/qa-changed-screens-fixes, SQL 055)
+
+- 합성 길드 g-syn-zeus·g-syn-hit2로 #75–#86 화면만 걸은 시험(PASS 8 / FAIL 5)에서 나온 것. 항목마다 커밋 하나.
+- 총무 AI: 규범 팩 `operator-chat-norms-v2`(D95: 비율은 총무 혼자, 돈만 다른 승인자, 몫은 내 현황·은행관리), `GUILD_SHEET_SCREENS`는 화면 → 내용, 공개 어휘 줄은 되풀이 검사에서 뺌, 전투력 상태에 `empty`.
+- 구성원 원본 보기: 빈 줄 대신 D96 안내, 내 줄이 있는 탭과 내 줄. 로컬 Postgres에서 확인한 공백: 바인딩 저장에 이름 글자 칸이 없어 051이 모든 표를 구성원에게서 거둔다(`test_binding_store` expectedFailure, `wiki/findings.md`).
+- 전투력 칸 상태 한 문장(`powerColumnText`, `withSheetPowerStatus`), 명단 375px 고정 열 줄바꿈, 진행 중 경과 초·분(`StepClock`, 10초마다 다시 읽음), 제외한 이름은 전투력 열 목록에서도 빠짐(SQL `055_excluded_names_power_list.sql`, 원격 미적용), 문구 둘.
+- 시험: 항목마다 나쁜 경우를 실패시키는 시험(R210–R217). `product/service`의 면 서버 시험이 쓴 초대에 403을 기대하던 것을 409·"이미 쓴 초대예요"로 고침(동작은 그대로).
+
 ## 2026-12-01 — 053: 제외한 시트 이름은 다음 업로드에서도 빠진다 (브랜치 claude/excluded-names-stay-out-c54b59, D97)
 
 - 048은 이미 캐릭터이거나 이미 후보인 시트 이름만 건너뛰어, 총무가 「제외」한 이름이 다음 확정 업로드에서 새 후보로 다시 올라왔다(`wiki/findings.md` 2026-12-01 제안). min이 "반영해 두자"로 채택해 D97로 올렸다.

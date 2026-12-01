@@ -327,6 +327,16 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 - **전투력 열 없음.** 최근 확정 작업의 전투력 열 상태가 `found`가 아니면 명단·내 현황이 그 사실을 한 줄로 말하고, 총무에게 전투력 올리기 링크를 준다(SQL 050 `sheet_power_status`, 구성원도 상태 낱말만). 찾는 규칙은 바꾸지 않았다.
 - **로컬 화면 확인.** 면 저장소가 fixture이고 `GUILDOPS_FACE_SYNTH_BINDING=1`이면 합성 확정 바인딩이, `GUILDOPS_FACE_SYNTH_POWER=none`이면 전투력 열 없음 상태가 보인다(합성 값만).
 
+## 바뀐 화면 걷기 뒤 (2026-12-01, 합성 길드 g-syn-zeus·g-syn-hit2)
+
+- **총무 AI 안내(D95).** 규범 팩 `operator-chat-norms-v2`: 분배 비율은 총무 혼자 적용, 다른 승인자는 정산 반영·은행 입금·출금에만. 구성원 몫은 내 현황·은행관리 › 정산 내역·개인 은행에 있고 명단에는 없다. 확정 시트 맥락의 `where_to_look`은 화면 이름 → 그 화면에 있는 것.
+- **구성원 원본 보기(D96).** 구성원에게는 "열린 시트가 아직 없어요" 대신 D96 안내가 보인다. 내 줄이 있는 탭이 오면 탭 목록과 내 줄만 든 표를 그 화면에 그린다. 지금 바인딩 저장에는 글자 칸(이름)이 없어 051이 이름 열을 찾지 못하므로, 실제로는 캐릭터가 있는 구성원도 "확정한 시트에서 내 캐릭터 줄을 아직 찾지 못했어요" 안내를 본다(알려진 공백).
+- **전투력 칸 상태 한 문장.** `empty`·`none`·`ambiguous`를 명단·내 현황·접수 항목이 같은 문장으로 말한다. `empty`이면 명단 줄마다 "시트 칸이 비어 있어요".
+- **명단 375px.** 760px 이하에서 명단 표는 고정 열로 줄을 바꿔 전투력 숫자·시트 참조가 잘리지 않는다.
+- **진행 중 경과.** 「지금 단계」 옆 경과는 "12초째"·"2분 5초째"로 1초마다 세고, 화면은 10초마다 다시 읽는다.
+- **제외한 이름(D97, SQL 055).** 전투력 열의 "명단에 없는 이름" 목록에서도 빠진다.
+- **문구.** 「알아 둘 것」 비율 이름 항목은 적용한 것과 남은 것을 말하고, 반영 대기의 승인 규칙 줄은 초안이 있을 때만 보인다.
+
 ## 다음 손
 
 플랜 11–20은 저장소에 들어왔다. 플랜 21b(면 경화)는 이 변경이다. 초대 확인 POST, `__Host-` 쿠키 14일, zip·이미지 상한, CSP, `face_read` v2 `staff`, 길드 읽기 404. 플랜 21a SQL은 다른 worktree다. 다음 손은 `NEXT.md`다. 칸 잠금은 `wiki/sources/docs/DASHBOARD_SPEC.md`. 공개 URL은 없다.
@@ -361,7 +371,7 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 - 답: 총무가 탭 하나의 묶음을 고른다(버림 포함). 돈 탭은 버릴 수 없다. 답마다 검토 기록(이전→이후, 이유, 답한 사람).
 - 확정: 분석 끝, 미정 0, 돈 탭 버림 0, 이미 확정 아님일 때만. 기록 이름은 `ax-agent(chat)`(D82). 금액은 적용하지 않는다.
 - CSV: 분류표(탭 id·이름·묶음·상태·근거·정한 사람)와 검사 요약(단계·불일치·확정). UTF-8 BOM, 수식처럼 시작하는 칸은 글로 바꾼다.
-- 모델 대화(D92): 면은 모델을 부르지 않는다. 자유 질문 한 턴을 작업 서버 `POST /chat/turn`(작업 토큰)으로 넘긴다: 길드, 대화 id, 시트 작업 id(대기열로 분석했을 때), 가린 대화(최근 20턴), 면의 구조 맥락(id·가린 라벨·개수·제안·이슈·단계·확정), 워크북 단어의 sha256. 작업 서버가 맥락을 다시 만들고(작업이 있으면 그 작업의 상태·이슈·`bundles.json`), 규범 팩 `operator-chat-norms-v1`과 함께 `claude-haiku-5-5`(effort low)를 부르고, 답 전체를 검사한 뒤 SSE로 돌려준다. 모델 백엔드: 로컬 `claude -p`(`--tools ""`, `--strict-mcp-config`, `--no-session-persistence`, 빈 임시 폴더), 배포 Anthropic API, API 키가 없으면 "모델이 아직 꺼져 있어요". 작업 서버 주소가 없으면 면은 "작업 서버가 연결되지 않아 모델 대화가 꺼져 있어요"라고 답한다(면 쪽 모델 대체 없음). 단계·요약·확정 문장은 결정론이다.
+- 모델 대화(D92): 면은 모델을 부르지 않는다. 자유 질문 한 턴을 작업 서버 `POST /chat/turn`(작업 토큰)으로 넘긴다: 길드, 대화 id, 시트 작업 id(대기열로 분석했을 때), 가린 대화(최근 20턴), 면의 구조 맥락(id·가린 라벨·개수·제안·이슈·단계·확정), 워크북 단어의 sha256. 작업 서버가 맥락을 다시 만들고(작업이 있으면 그 작업의 상태·이슈·`bundles.json`), 규범 팩 `operator-chat-norms-v2`와 함께 `claude-haiku-5-5`(effort low)를 부르고, 답 전체를 검사한 뒤 SSE로 돌려준다. 모델 백엔드: 로컬 `claude -p`(`--tools ""`, `--strict-mcp-config`, `--no-session-persistence`, 빈 임시 폴더), 배포 Anthropic API, API 키가 없으면 "모델이 아직 꺼져 있어요". 작업 서버 주소가 없으면 면은 "작업 서버가 연결되지 않아 모델 대화가 꺼져 있어요"라고 답한다(면 쪽 모델 대체 없음). 단계·요약·확정 문장은 결정론이다.
 - 답 검사(작업 서버, 보이기 전): 맥락에 없는 세 자리 이상 숫자(`stray_number`), 맥락이 확정이 아닌데 확정·승인·반영·병합·권한 변경을 했다는 말(`false_claim`, 확정된 맥락에서도 확정만 허용), 맥락에 없는 탭 id(`unknown_tab`), 워크북 단어(`workbook_word`, 규범이 스스로 쓰는 단어는 제외), 규범 되풀이(`prompt_echo`), 900자 초과(`too_long`), 모델 거절(`refusal`). 걸리면 정해진 안전 문장으로 바뀌고 검사 코드만 남는다. 답 끝의 `[[제안: …]]`은 정해진 id(`open_stages`·`open_result`·`open_questions`·`open_confirm`·`download_csv`) 중 상태가 허락하는 것만 남고, 면이 다시 상태를 보고 기존 카드(단계·결과·정할 탭·확정·CSV)로 그린다.
 - 한도: 면 인스턴스마다 길드당 1분 12턴(`GUILDOPS_CHAT_FACE_TURNS_PER_MINUTE`, 넘으면 429 `chat_rate_limited`), 작업 서버가 길드당 1분 6턴·하루 20만 토큰(`GUILDOPS_CHAT_TURNS_PER_MINUTE`·`GUILDOPS_CHAT_DAILY_TOKENS`, `chat_rate_limited`·`chat_budget_spent`).
 - 저장(D92): 대화의 글은 가린 글로 저장한다(총무가 친 글도 워크북 단어 `[가림]`, 긴 숫자 `[숫자]`). 면은 로컬 `var/operator-chat/`, 작업 서버는 `var/operator-chat/server`(로컬)·Modal Volume `/data/operator-chat/server`에 가린 턴과 검사 코드를 쌓는다. Vercel과 DB에는 대화가 없다. 모델 호출 기록은 작업 서버가 `model_usage_logs`(`operator_chat`, `context_hash` = 규범 팩 해시)에 남긴다(로컬 SQLite 작업 저장소일 때는 `model_usage.jsonl`).

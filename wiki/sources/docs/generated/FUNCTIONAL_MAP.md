@@ -91,7 +91,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (634개 이름)
+## 테스트 목록 (644개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -399,6 +399,15 @@
 
 </details>
 
+<details><summary><code>product/face/lib/binding/member-source.test.mjs</code> · 4</summary>
+
+- a member with own rows sees the tab, the D96 note and their own row on 원본 보기
+- a member with no own row, or without a character, gets the note instead of the empty line
+- staff keep the binding list and the empty line when nothing is confirmed
+- the synthetic fixture binding gives a member the 051 shape (own rows and member_scope)
+
+</details>
+
 <details><summary><code>product/face/lib/content-kind.test.mjs</code> · 6</summary>
 
 - content kinds are exactly boss and siege (D84 one category)
@@ -659,7 +668,7 @@
 
 </details>
 
-<details><summary><code>product/face/lib/excluded-names.test.mjs</code> · 6</summary>
+<details><summary><code>product/face/lib/excluded-names.test.mjs</code> · 7</summary>
 
 - the operator sees 제외한 이름 N folded under the sheet names, each with 다시 후보로 back to 명단
 - only excluded names: the section stays, without 모두 추가
@@ -667,6 +676,7 @@
 - 명단 기록 (not the sheet list) has no excluded list
 - the route lets only the operator restore; the page loads the list for the operator only
 - fixture store: an excluded sheet name is listed once and 다시 후보로 makes it pending, never a character
+- an excluded name is left out of the power column's unmatched list on 명단
 
 </details>
 
@@ -792,7 +802,7 @@
 
 </details>
 
-<details><summary><code>product/face/lib/jobs/db-view.test.mjs</code> · 9</summary>
+<details><summary><code>product/face/lib/jobs/db-view.test.mjs</code> · 10</summary>
 
 - rerun only for needs_review with classification_failed or model_failed
 - failed has no rerun
@@ -803,6 +813,7 @@
 - the job list keeps order, marks the open job, and says when and where each ran
 - a running job shows the server it runs on and how long the current step has run
 - the job list shows 돌리는 곳 for a running job, not 돌린 곳 -
+- a running step shows seconds under a minute, never 방금 시작
 
 </details>
 
@@ -870,10 +881,11 @@
 
 </details>
 
-<details><summary><code>product/face/lib/power-column-note.test.mjs</code> · 2</summary>
+<details><summary><code>product/face/lib/power-column-note.test.mjs</code> · 3</summary>
 
 - QA 2026-12-01 #5: no power column in the confirmed sheet -> one sentence; operator gets the photo link
 - the fixture store answers members of the guild only
+- an empty power column reads the same on 명단, its rows and the intake item
 
 </details>
 
@@ -1058,6 +1070,12 @@
 
 </details>
 
+<details><summary><code>product/face/lib/roster-mobile.test.mjs</code> · 1</summary>
+
+- at phone width the roster table wraps inside the screen instead of being cut
+
+</details>
+
 <details><summary><code>product/face/lib/roster-power.test.mjs</code> · 5</summary>
 
 - each roster power says where it came from: sheet tab!cell (header) or a screenshot
@@ -1213,6 +1231,13 @@
 - 보상 등록: 한쪽 방법을 고르면 다른 쪽이 접히는 규칙이 CSS에 있다 (JS 없이)
 - 보상 결과: 그 기록의 명단 확정 폼과 명단 링크가 있고, 확정은 기존 roster 경로로 간다
 - 보상 등록 경로 둘은 결과 화면으로 보낼 때 그 행사 id를 record_event로 싣는다
+
+</details>
+
+<details><summary><code>product/face/lib/unclear-texts.test.mjs</code> · 2</summary>
+
+- the unnamed-ratio item says what was applied and what is left, in plain words
+- 반영 대기 shows the author rule only when a draft is waiting
 
 </details>
 
