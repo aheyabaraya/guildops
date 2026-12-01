@@ -17,7 +17,7 @@ export const TEMPLATE_METHOD_LABEL = {
 export const TEMPLATE_METHOD_NOTE = {
   equal_split: "참여한 사람 수로 똑같이 나눠요. 조정할 비율이 없어요.",
   combat_power: "참여한 사람의 마지막 전투력 기록에 비례해 나눠요. 조정할 비율이 없어요.",
-  sheet_formula: "참여 몫과 전투력 몫을 아래 비율로 섞어요. 두 비율의 합은 100%예요. 승인되면 보상 등록에서 「참여·전투력 비율」로 만드는 새 초안에 적용돼요.",
+  sheet_formula: "참여 몫과 전투력 몫을 아래 비율로 섞어요. 두 비율의 합은 100%예요. 적용하면 보상 등록에서 「참여·전투력 비율」로 만드는 새 초안에 적용돼요.",
 };
 const TEMPLATE_ROWS = [
   { key: "w1", role: "participation", label: "참여 비율", param: "w_participation" },
@@ -43,10 +43,10 @@ function cellText(row) {
 // Why a sheet row can or cannot be changed on this screen, in plain words.
 export function sheetRowWhy(row) {
   if (isDerived(row)) return { editable: false, why: "판매 합계에서 계산돼요. 직접 바꾸지 않아요." };
-  if (groupOf(row) === "cut") return { editable: false, why: "뗄 비율은 정책 값이에요. 바꾸는 길은 승인된 정책 적용뿐이에요." };
+  if (groupOf(row) === "cut") return { editable: false, why: "뗄 비율은 정책 값이에요. 바꾸는 길은 정책 적용뿐이에요." };
   if (!row?.adjustable) {
     if (row?.pct == null || row?.source?.kind === "formula_literal") {
-      return { editable: false, why: "시트 공식 안에 적힌 숫자예요. 입력 칸으로 꺼내는(lift) 승인 전에는 바꿀 수 없어요." };
+      return { editable: false, why: "시트 공식 안에 적힌 숫자예요. 입력 칸으로 꺼내기(lift) 전에는 바꿀 수 없어요." };
     }
     return { editable: false, why: "시트 기준 그대로 둬요. 조정 대상이 아니에요." };
   }
@@ -58,7 +58,7 @@ const TEMPLATE_REASON = {
   off: "작업 서버 연결 설정이 없어 시트 비율을 읽지 않았어요. 기본 방식에서 시작해요.",
   no_policy: "이 길드에는 시트 분배 정책이 없어요. 기본 방식에서 시작해요.",
   no_rows: "올린 시트에 조정할 수 있는 비율 칸이 없어요. 기본 방식에서 시작해요.",
-  template: "지금 승인된 비율은 기본 방식이에요. 같은 방식이나 다른 기본 방식으로 초안을 만들어요.",
+  template: "지금 적용된 비율은 기본 방식이에요. 같은 방식이나 다른 기본 방식으로 초안을 만들어요.",
 };
 
 // ratio: the page's ratio view (store read + applySheetDefault). Returns what the draft form needs.
@@ -78,8 +78,8 @@ export function draftStart(ratio) {
       canDraft: true,
       basis: "sheet_approved",
       reason: sheet?.from === "work_server"
-        ? "승인된 시트 비율을 고쳐요. 칸의 첫 값은 작업 서버의 시트 기본값이에요."
-        : "승인된 시트 비율을 고쳐요. 칸의 첫 값은 시트 기본값(첫 시트 판)이에요.",
+        ? "적용된 시트 비율을 고쳐요. 칸의 첫 값은 작업 서버의 시트 기본값이에요."
+        : "적용된 시트 비율을 고쳐요. 칸의 첫 값은 시트 기본값(첫 시트 판)이에요.",
       method: approved.method,
       methods: [],
       rows,

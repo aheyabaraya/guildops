@@ -38,7 +38,7 @@ export function RatioPreview({ nowRows, nextRows, nowNote, nextNote }) {
       ) : (
         <p className="sub">
           {hasRows
-            ? "금액을 적으면 지금 비율과 초안 비율의 결과를 나란히 보여요. 승인 전 금액이에요."
+            ? "금액을 적으면 지금 비율과 초안 비율의 결과를 나란히 보여요. 적용 전 금액이에요."
             : "비율 줄이 없는 방식이에요. 금액은 보상 초안에서 참여 인원(또는 전투력)으로 나눠요."}
         </p>
       )}

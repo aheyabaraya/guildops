@@ -1,10 +1,12 @@
 // POST /g/[guild]/ratio, without the HTTP wrapper (the route maps the result to a response). Testable with the fixture.
-// propose: the operator starts a draft from what the guild has (lib/ratio/draft.js draftStart; the store decides again).
-// approve: a different approver approves. A sheet draft is applied on the work server first (POST /policy/lift and
-// /policy/apply); a template draft has nothing on the work server and records the approval directly.
+// propose: the operator saves a draft from what the guild has (lib/ratio/draft.js draftStart; the store decides again).
+// apply (D94, min 2026-12-01): the operator applies ratios alone, in one press. With no waiting draft the form's ratios
+// become one first; a sheet draft is applied on the work server (POST /policy/lift and /policy/apply), a template draft
+// has nothing there; then the store records the version (050 apply_ratio_draft, audit ratio_applied). No second
+// approver for ratios. Money keeps its second approver (settlements, bank postings), which this file never touches.
 // Nothing here computes an amount. The preview amount never reaches this handler (it stays in the browser form).
 import { draftAppliedOnServer } from "./approve-flow.js";
-import { approveDraftOnServer } from "./approve.js";
+import { applyDraftOnServer } from "./approve.js";
 import { draftStart, readDraftFields } from "./draft.js";
 import { applySheetDefault } from "./work-server.js";
 
@@ -15,14 +17,13 @@ export const RATIO_MESSAGES = {
   derived_rate: "판매 합계에서 계산되는 비율은 직접 바꿀 수 없어요.",
   ratios_missing: "조정할 비율을 모두 적어 주세요.",
   duplicate_key: "같은 비율이 두 번 들어왔어요. 화면을 새로 고쳐 주세요.",
-  draft_exists: "이미 검토 중인 초안이 있어요. 먼저 그 초안을 승인해 주세요.",
+  draft_exists: "적용하지 못한 초안이 있어요. 먼저 그 초안을 적용해 주세요.",
   method_unknown: "고를 수 있는 방식은 엔빵, 전투력, 참여·전투력 비율이에요.",
   method_fixed_by_sheet: "이 길드의 방식은 시트가 정해요. 비율만 조정할 수 있어요.",
   bad_sheet: "작업 서버의 시트 정책을 읽지 못했어요. 화면을 새로 고쳐 주세요.",
   cannot_draft: "지금은 초안을 만들 수 없어요.",
-  no_policy: "아직 승인된 분배 비율이 없어요.",
-  not_a_draft: "승인할 초안이 없어요. 화면을 새로 고쳐 주세요.",
-  approver_must_differ: "초안을 만든 사람은 승인할 수 없어요. 다른 승인자가 승인해요.",
+  no_policy: "아직 적용된 분배 비율이 없어요.",
+  not_a_draft: "적용할 초안이 없어요. 화면을 새로 고쳐 주세요.",
   no_calc_store: "작업 서버에 계산 정의가 없어요. 시트를 먼저 넣어 주세요.",
   no_change: "바뀐 비율이 없어요.",
 };
@@ -36,6 +37,33 @@ function sayFor(err, fallback) {
 const denied = () => ({ ok: false, kind: "denied" });
 const bad = (message) => ({ ok: false, kind: "bad", message });
 
+// The form's ratios -> a stored draft (the same start the page showed; the work server's sheet policy is read here, on
+// the server, with its token). -> {ok: true} | {ok: false, kind, message}
+async function proposeFromForm({ store, guild, actorId, form, read, env, fetchImpl }) {
+  const ratio = await applySheetDefault(read || {}, guild, { staff: true, env, fetchImpl });
+  const start = draftStart(ratio);
+  if (!start.canDraft) return bad(start.reason);
+  const fields = readDraftFields(start, form);
+  if (!fields.ok) {
+    if (fields.code === "pct_not_100") return bad(`비율의 합이 ${fields.total}%예요. 100%로 맞춰 주세요.`);
+    return bad(RATIO_MESSAGES[fields.code] || RATIO_MESSAGES.bad_percent);
+  }
+  try {
+    await store.proposeRatioDraft({
+      guildId: guild,
+      actorId,
+      note: String(form.get("note") || "").slice(0, 200),
+      method: fields.method,
+      ratios: fields.ratios,
+      sheet: start.basis === "sheet_server" ? ratio.sheet_doc || null : null,
+    });
+  } catch (err) {
+    if (err?.code === "not_operator" || String(err?.message || "").includes("not_operator")) return denied();
+    return bad(sayFor(err, "초안을 만들지 못했어요."));
+  }
+  return { ok: true };
+}
+
 // {store, guild, role, actorId, form, backend, env, fetchImpl} -> {ok: true} | {ok: false, kind, message?, status?}
 export async function handleRatioPost({ store, guild, role, actorId, form, backend, env = process.env, fetchImpl = fetch }) {
   const action = String(form?.get?.("action") || "");
@@ -43,42 +71,27 @@ export async function handleRatioPost({ store, guild, role, actorId, form, backe
     if (role !== "operator") return denied();
     const read = await store.distributionPolicyRead({ guildId: guild, userId: actorId });
     if (read?.draft) return bad(RATIO_MESSAGES.draft_exists);
-    // The same start the page showed: the work server's sheet policy is read here, on the server, with its token.
-    const ratio = await applySheetDefault(read || {}, guild, { staff: true, env, fetchImpl });
-    const start = draftStart(ratio);
-    if (!start.canDraft) return bad(start.reason);
-    const fields = readDraftFields(start, form);
-    if (!fields.ok) {
-      if (fields.code === "pct_not_100") return bad(`비율의 합이 ${fields.total}%예요. 100%로 맞춰 주세요.`);
-      return bad(RATIO_MESSAGES[fields.code] || RATIO_MESSAGES.bad_percent);
-    }
-    try {
-      await store.proposeRatioDraft({
-        guildId: guild,
-        actorId,
-        note: String(form.get("note") || "").slice(0, 200),
-        method: fields.method,
-        ratios: fields.ratios,
-        sheet: start.basis === "sheet_server" ? ratio.sheet_doc || null : null,
-      });
-    } catch (err) {
-      if (err?.code === "not_operator" || String(err?.message || "").includes("not_operator")) return denied();
-      return bad(sayFor(err, "초안을 만들지 못했어요."));
-    }
-    return { ok: true };
+    const made = await proposeFromForm({ store, guild, actorId, form, read, env, fetchImpl });
+    return made.ok ? { ok: true } : made;
   }
-  if (action === "approve") {
-    if (role !== "approver") return denied();
-    const who = await store.distributionPolicyRead({ guildId: guild, userId: actorId });
-    const draft = who?.draft;
+  if (action === "apply" || action === "approve") {
+    // An approver (or a member) does not apply ratios any more: the operator does (D94).
+    if (role !== "operator") return denied();
+    let read = await store.distributionPolicyRead({ guildId: guild, userId: actorId });
+    if (!read?.draft) {
+      // The usual press: the reviewed ratios in the form become the draft that is applied right after.
+      const made = await proposeFromForm({ store, guild, actorId, form, read, env, fetchImpl });
+      if (!made.ok) return made;
+      read = await store.distributionPolicyRead({ guildId: guild, userId: actorId });
+    }
+    // Otherwise a draft is left from a press whose work-server step failed: that draft is applied as it is.
+    const draft = read?.draft;
     if (!draft) return bad(RATIO_MESSAGES.not_a_draft);
-    if (draft.created_by_me) return bad(RATIO_MESSAGES.approver_must_differ);
     // A template draft (no sheet) has no policy file on the work server: nothing to lift or apply there.
     if (backend !== "fixture" && (draft.origin || "sheet") === "sheet") {
-      const applied = await approveDraftOnServer({
+      const applied = await applyDraftOnServer({
         guild,
-        proposerId: draft.created_by,
-        approverId: actorId,
+        actorId,
         ratios: draft.ratios.filter((row) => row.adjustable).map((row) => ({ key: row.key, pct: row.pct })),
         env,
         fetchImpl,
@@ -86,10 +99,10 @@ export async function handleRatioPost({ store, guild, role, actorId, form, backe
       if (!applied.ok) return { ok: false, kind: "refusal", status: applied.status, message: applied.message };
     }
     try {
-      await store.approveDistributionVersion({ guildId: guild, actorId, policyId: String(draft.id) });
+      await store.applyRatioDraft({ guildId: guild, actorId, policyId: String(draft.id) });
     } catch (err) {
-      if (err?.code === "not_approver" || String(err?.message || "").includes("not_approver")) return denied();
-      return bad(sayFor(err, "승인하지 못했어요."));
+      if (err?.code === "not_operator" || String(err?.message || "").includes("not_operator")) return denied();
+      return bad(sayFor(err, "적용하지 못했어요."));
     }
     return { ok: true };
   }

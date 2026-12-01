@@ -4,12 +4,12 @@ import { backendName } from "../../../../lib/data/session.js";
 import { handleRatioPost, ratioState } from "../../../../lib/ratio/handle.js";
 import { resolveGuildAccess } from "../../../../lib/data/access";
 
-// 분배 비율 (B ratio). The operator starts a draft from what the guild has (sheet or default method); a different
-// approver approves; a sheet draft records only after the work server applied it. Members never write.
+// 분배 비율 (B ratio). The operator reviews the ratios and applies them in one press (D94: no second approver for
+// ratios); a sheet draft records only after the work server applied it. Approvers and members never write here.
 // The rules are in lib/ratio/handle.js (tested) and the store (SQL 041). Amounts never travel in this request.
 const BACK = (guild) => `/g/${guild}?area=guild&tab=ratio`;
 
-// GET ?view=state: the approve button reads the draft state again (QA 2026-12-01 #4). Staff only, no amounts.
+// GET ?view=state: the apply button reads the draft state again (QA 2026-12-01 #4). Staff only, no amounts.
 export async function GET(request, context) {
   const { guild } = await context.params;
   const url = new URL(request.url);
@@ -41,6 +41,6 @@ export async function POST(request, context) {
   }
   await invalidateGuild(guild);
   // G2: say what happened (the form's own action), so the press has a visible result.
-  const done = { propose: "ratio-drafted", approve: "ratio-approved" }[String(fields.form?.get?.("action") || "")] || "ok";
+  const done = { propose: "ratio-drafted", apply: "ratio-applied", approve: "ratio-applied" }[String(fields.form?.get?.("action") || "")] || "ok";
   return redirectFace(request, guild, { role: access.role, area: "guild", tab: "ratio", notice: done });
 }

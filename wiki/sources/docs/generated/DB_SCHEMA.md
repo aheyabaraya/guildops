@@ -1214,6 +1214,7 @@ RLS · 처음 `045`
 
 | 함수 | 인자 | 반환 | 보안 | 앱 실행 | 마지막 정의 |
 | --- | --- | --- | --- | --- | --- |
+| `apply_ratio_draft` | p_guild text, p_actor uuid, p_policy bigint | integer | definer | ○ | `050` |
 | `approve_distribution_version` | p_guild text, p_actor uuid, p_policy bigint | integer | definer | ○ | `035` |
 | `approve_settlement` | p_run_id uuid, p_approver uuid | void | invoker | ○ | `007` |
 | `approve_sheet_candidates` | p_guild text, p_actor uuid | jsonb | definer | ○ | `048` |
@@ -1281,7 +1282,6 @@ RLS · 처음 `045`
 | `propose_ratio_draft` | p_guild text, p_actor uuid, p_note text, p_method text, p_ratios jsonb, p_sheet jsonb | bigint | definer | ○ | `041` |
 | `propose_roster_candidate` | p_guild text, p_actor uuid, p_name text, p_source text, p_event uuid | bigint | definer | ○ | `024` |
 | `purge_expired_temp_images` | — | integer | definer | ○ | `029` |
-| `ratio_draft_brief` | p_guild text, p_actor uuid | jsonb | definer | ○ | `050` |
 | `read_temp_image` | p_image uuid, p_actor uuid | table | definer | ○ | `029` |
 | `rebuild_read_models` | p_guild uuid | void | definer |  | `016` |
 | `redeem_invite` | p_token_hash bytea | table | definer | ○ | `005` |

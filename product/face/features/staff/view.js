@@ -326,36 +326,8 @@ function ApproveEvidence({ run }) {
   );
 }
 
-// QA 2026-12-01 #3: a distribution-ratio draft waits on the same desk. It is approved on 길드관리 › 분배 비율.
-function RatioDraftRows({ guild, drafts }) {
-  return (
-    <ul id="approve-ratio-list" className="approve-list">
-      {drafts.map((draft) => (
-        <li key={draft.id} className="approve-item" data-kind="ratio">
-          <div className="row">
-            <div className="main">
-              <strong>분배 비율 버전 {draft.version} 초안</strong>
-              <div className="dim">
-                {["상태 초안 · 승인 대기", draft.method, draft.proposer, draft.createdAt ? `${draft.createdAt} 만듦` : ""].filter(Boolean).join(" · ")}
-              </div>
-            </div>
-            {draft.createdByMe ? (
-              <span className="dim">내가 만든 초안이라 승인할 수 없어요</span>
-            ) : (
-              <a className="ui-button ui-button-secondary" id="approve-ratio-link" href={`/g/${guild}?role=approver&area=guild&tab=ratio`}>
-                분배 비율에서 승인해요
-              </a>
-            )}
-          </div>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 export function ApproveArea({ guild, extras }) {
   const pending = extras?.pendingRuns || [];
-  const ratioDrafts = extras?.ratioDrafts || [];
   // Select the newest run whose roster is confirmed; unconfirmed rosters cannot be approved.
   // The author's own draft is never offered (SQL approve_settlement refuses it too: approver_must_differ).
   const approvable = pending.filter((run) => run.rosterStatus !== "draft" && !createdByMeOf(run));
@@ -421,9 +393,9 @@ export function ApproveArea({ guild, extras }) {
             );
           })}
         </ul>
-      ) : null}
-      {ratioDrafts.length ? <RatioDraftRows guild={guild} drafts={ratioDrafts} /> : null}
-      {!pending.length && !ratioDrafts.length ? <p className="sub">대기 중인 초안이 없어요.</p> : null}
+      ) : (
+        <p className="sub">대기 중인 초안이 없어요.</p>
+      )}
     </section>
   );
 }

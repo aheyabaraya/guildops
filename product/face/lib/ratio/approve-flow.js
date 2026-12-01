@@ -1,11 +1,11 @@
-// Ratio approval in the browser (QA 2026-12-01 #4). On a real workbook POST /policy/apply recalculates ~25k cells
+// Applying ratios in the browser (QA 2026-12-01 #4; D94: the operator applies alone, no second approver for ratios). On a real workbook POST /policy/apply recalculates ~25k cells
 // (about 75 s); the page showed "처리 중…" and nothing else, the general submit lock gave up after 45 s, and a reload
 // mid-way could show "승인 대기" for a draft the work server had already applied. Now:
 //   - the press shows "적용 중이에요 · 큰 시트는 1–2분 걸려요" with the seconds, and a second press is not sent;
 //   - the answer (applied / refused with the reason) shows without a reload; the request waits up to SUBMIT_TIMEOUT_MS;
 //   - a lost answer, or a page loaded while an approval is on its way, reads the state again (GET ?view=state)
 //     instead of trusting what the page was rendered with.
-// Pure functions: the component (features/guild/client/RatioApprove.js) wires them to the DOM.
+// Pure functions: the component (features/guild/client/RatioApply.js) wires them to the DOM.
 import { isRefusalStatus, refusalMessage } from "../refusal.js";
 import { LOCATION_HEADER, SUBMIT_HEADER } from "../submit-lock.js";
 
@@ -15,29 +15,33 @@ export const SUBMIT_TIMEOUT_MS = 150_000;
 export const POLL_MS = 3000;
 export const POLL_LIMIT_MS = 150_000;
 export const SENT_KEY = "guildops:ratio-approve";
-export const DONE_TEXT = "분배 비율을 승인했어요.";
+export const DONE_TEXT = "분배 비율을 적용했어요.";
 export const LOST_TEXT = "응답이 끊겼어요. 서버 상태를 다시 읽고 있어요.";
-export const SERVER_APPLIED_TEXT = "작업 서버에는 이미 적용됐어요. 승인 기록을 확인하고 있어요.";
-export const STILL_OPEN_TEXT = "아직 승인 기록이 없어요. 아래 버튼으로 기록을 마쳐요. 작업 서버에 이미 적용된 비율은 다시 계산하지 않아요.";
-export const FAILED_TEXT = "승인하지 못했어요.";
+export const SERVER_APPLIED_TEXT = "작업 서버에는 이미 적용됐어요. 적용 기록을 확인하고 있어요.";
+export const STILL_OPEN_TEXT = "아직 적용 기록이 없어요. 아래 버튼으로 기록을 마쳐요. 작업 서버에 이미 적용된 비율은 다시 계산하지 않아요.";
+export const FAILED_TEXT = "적용하지 못했어요.";
 
 export function elapsedText(ms) {
   const seconds = Math.max(0, Math.floor(Number(ms) / 1000) || 0);
   return `${APPLYING_TEXT} · ${seconds}초`;
 }
 
-// GET /g/[guild]/ratio?view=state -> what the page should say about draft `draftId`.
-//   applied: the draft is no longer waiting (approved, or another version now waits) -> load the result;
-//   server_applied: still a draft here, but the work server already has its ratios -> the record is on its way;
+// GET /g/[guild]/ratio?view=state -> what the page should say. `draftId` is the waiting draft the press applies (null
+// when the press makes the draft from the form); `approvedVersion` is the version the page was rendered with.
+//   applied: a newer version is applied, or the watched draft is no longer waiting -> load the result;
+//   server_applied: a draft still waits here, but the work server already has its ratios -> the record is on its way;
 //   waiting: nothing has happened yet.
-export function stateOutcome(state, draftId) {
+export function stateOutcome(state, { draftId = null, approvedVersion = null } = {}) {
   if (!state || state.ok !== true) return "unknown";
   const draft = state.draft || null;
-  if (!draft || String(draft.id) !== String(draftId)) return "applied";
-  return draft.applied_on_server ? "server_applied" : "waiting";
+  const newer = state.approved_version != null && state.approved_version !== approvedVersion;
+  if (newer && !draft) return "applied";
+  if (draftId != null && (!draft || String(draft.id) !== String(draftId))) return "applied";
+  if (draft && draft.applied_on_server) return "server_applied";
+  return "waiting";
 }
 
-// One approve press. deps: fetch, url, body (FormData), timer {set, clear}. Returns
+// One 적용해요 press. deps: fetch, url, body (FormData), timer {set, clear}. Returns
 // {kind: "done", location, notice} | {kind: "refused", message} | {kind: "lost", timeout: bool}.
 // The browser's setTimeout/clearTimeout must be called unbound ("Illegal invocation" as methods of another object).
 const DEFAULT_TIMER = { set: (fn, ms) => setTimeout(fn, ms), clear: (id) => clearTimeout(id) };

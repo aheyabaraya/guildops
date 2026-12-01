@@ -12,7 +12,7 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 
-import { approveDraftOnServer } from "../ratio/approve.js";
+import { applyDraftOnServer } from "../ratio/approve.js";
 import { createPostgresStore, getSql } from "./postgres.js";
 
 const LIVE = process.env.GUILDOPS_V07_LIVE_FLOW === "1";
@@ -67,17 +67,17 @@ const creditsOfDraft = async (runId) => (await draftLines(runId)).filter((l) => 
 const remainderOf = async (runId) => (await draftLines(runId)).filter((l) => l.kind === "remainder").reduce((s, l) => s + l.amount, 0);
 const ledgerCount = async () => (await sql`select count(*)::int n from guildops_v07.ledger_entries where guild_id = ${GUILD_ID}::uuid`)[0].n;
 
-// The route's approval, in the same order: the work server (lift, then apply) first, then the store records it.
-async function approveRatioDraft(approver) {
-  const who = await store.distributionPolicyRead({ guildId: GUILD, userId: approver });
+// The route's 적용해요 (D94: the operator alone), in the same order: the work server (lift, then apply) first, then the
+// store records it (050 apply_ratio_draft).
+async function approveRatioDraft(operator) {
+  const who = await store.distributionPolicyRead({ guildId: GUILD, userId: operator });
   const draft = who.draft;
-  const applied = await approveDraftOnServer({
+  const applied = await applyDraftOnServer({
     guild: GUILD,
-    proposerId: draft.created_by,
-    approverId: approver,
+    actorId: operator,
     ratios: draft.ratios.filter((row) => row.adjustable).map((row) => ({ key: row.key, pct: row.pct })),
   });
-  if (applied.ok) await store.approveDistributionVersion({ guildId: GUILD, actorId: approver, policyId: String(draft.id) });
+  if (applied.ok) await store.applyRatioDraft({ guildId: GUILD, actorId: operator, policyId: String(draft.id) });
   return { applied, draft };
 }
 
@@ -92,15 +92,15 @@ async function bankOf(name) {
   return Number(rows[0].bank);
 }
 
-test("derived total: record, approval (lift then apply), ledger, bank, CSV, cut change, reject, bad cases", { skip: SKIP, timeout: 300000 }, async () => {
+test("derived total: record, operator apply (lift then apply), ledger, bank, CSV, cut change, reject, bad cases", { skip: SKIP, timeout: 300000 }, async () => {
   // 0) bad case: a derived number not lifted yet is refused by the engine, and no draft is made
   const before = await store.recordAttendance({ guildId: GUILD, actorId: OP, boss: "flow-0", contentKind: "boss", participants: IDS, saleMinor: TOTAL, groupId: "g1", values: VALUES, splitMethod: "sheet_formula" });
   assert.equal(before.runId, undefined, "no draft before the lift");
   assert.deepEqual(before.calcUnresolved, ["rate_not_lifted"]);
 
-  // 1) the lift comes with the first ratio approval: the sheet's cut (20%) is proposed unchanged and approved by the other approver
+  // 1) the lift comes with the first ratio apply: the sheet's cut (20%) is proposed unchanged and applied by the operator (D94)
   await store.proposeDistributionVersion({ guildId: GUILD, actorId: OP, note: "flow: lift and sheet cut", ratios: [{ key: "r1", pct: 20 }] });
-  const first = await approveRatioDraft(AP);
+  const first = await approveRatioDraft(OP);
   assert.equal(first.applied.ok, true, JSON.stringify(first.applied));
   assert.deepEqual(first.applied.lifted, ["c1", "c2"], "the two formula numbers of the derived groups are lifted, c3 (fixed) is not");
 
@@ -124,7 +124,7 @@ test("derived total: record, approval (lift then apply), ledger, bank, CSV, cut 
 
   // 4) the cut changes to 25%: proposed, approved, applied on the work server; record B = 225 / 375, remainder 200
   await store.proposeDistributionVersion({ guildId: GUILD, actorId: OP, note: "flow: cut 25", ratios: [{ key: "r1", pct: 25 }] });
-  const cut25 = await approveRatioDraft(AP);
+  const cut25 = await approveRatioDraft(OP);
   assert.equal(cut25.applied.ok, true, JSON.stringify(cut25.applied));
   assert.deepEqual(cut25.applied.lifted, [], "no second lift: the numbers are already lifted");
   const e25 = await engine(recordOf());
@@ -142,9 +142,9 @@ test("derived total: record, approval (lift then apply), ledger, bank, CSV, cut 
   const C = await store.recordAttendance({ guildId: GUILD, actorId: OP, boss: "flow-C", contentKind: "boss", participants: IDS, saleMinor: TOTAL, groupId: "g1", values: VALUES, splitMethod: "sheet_formula" });
   assert.deepEqual(await creditsOfDraft(C.runId), [["합성인물1", 225], ["합성인물2", 375]]);
 
-  // 6) bad case: the proposer cannot approve their own cut draft, and nothing is approved or applied
-  const self = await approveRatioDraft(OP);
-  assert.deepEqual([self.applied.ok, self.applied.stage], [false, "check"]);
+  // 6) bad case: an approver cannot apply ratios (D94: the operator does), and nothing is recorded
+  const draft10 = (await store.distributionPolicyRead({ guildId: GUILD, userId: OP })).draft;
+  await assert.rejects(store.applyRatioDraft({ guildId: GUILD, actorId: AP, policyId: String(draft10.id) }), /not_operator/);
   const stillDraft = await store.distributionPolicyRead({ guildId: GUILD, userId: AP });
   assert.ok(stillDraft.draft, "the 10% draft is still waiting");
 

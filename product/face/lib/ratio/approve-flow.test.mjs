@@ -14,7 +14,7 @@ import {
   sentRecently,
   stateOutcome,
 } from "./approve-flow.js";
-import { approveDraftOnServer, ratiosAlreadyApplied } from "./approve.js";
+import { applyDraftOnServer, ratiosAlreadyApplied } from "./approve.js";
 import { handleRatioPost, ratioState } from "./handle.js";
 
 const ENV = { GUILDOPS_JOB_URL: "http://127.0.0.1:8790", GUILDOPS_JOB_TOKEN: "test-token-not-real" };
@@ -79,11 +79,20 @@ test("the default timer works with this-sensitive timers (the browser's 'Illegal
 });
 
 test("the state read decides, not the page the browser loaded", () => {
-  assert.equal(stateOutcome({ ok: true, draft: null, approved_version: 2 }, "5"), "applied");
-  assert.equal(stateOutcome({ ok: true, draft: { id: "6", version: 3 } }, "5"), "applied");
-  assert.equal(stateOutcome({ ok: true, draft: { id: "5", applied_on_server: true } }, "5"), "server_applied");
-  assert.equal(stateOutcome({ ok: true, draft: { id: "5", applied_on_server: false } }, "5"), "waiting");
-  assert.equal(stateOutcome(null, "5"), "unknown");
+  // pressing on a waiting draft (id 5) with version 1 applied
+  const watch = { draftId: "5", approvedVersion: 1 };
+  assert.equal(stateOutcome({ ok: true, draft: null, approved_version: 2 }, watch), "applied");
+  assert.equal(stateOutcome({ ok: true, draft: { id: "6", version: 3 }, approved_version: 1 }, watch), "applied");
+  assert.equal(stateOutcome({ ok: true, draft: { id: "5", applied_on_server: true }, approved_version: 1 }, watch), "server_applied");
+  assert.equal(stateOutcome({ ok: true, draft: { id: "5", applied_on_server: false }, approved_version: 1 }, watch), "waiting");
+  // the usual press: the form makes the draft (no id yet)
+  const fresh = { draftId: null, approvedVersion: 1 };
+  assert.equal(stateOutcome({ ok: true, draft: null, approved_version: 1 }, fresh), "waiting", "nothing happened yet");
+  assert.equal(stateOutcome({ ok: true, draft: { id: "7", applied_on_server: false }, approved_version: 1 }, fresh), "waiting");
+  assert.equal(stateOutcome({ ok: true, draft: { id: "7", applied_on_server: true }, approved_version: 1 }, fresh), "server_applied");
+  assert.equal(stateOutcome({ ok: true, draft: null, approved_version: 2 }, fresh), "applied");
+  assert.equal(stateOutcome({ ok: true, draft: null, approved_version: 1 }, { draftId: null, approvedVersion: null }), "applied", "first version ever");
+  assert.equal(stateOutcome(null, watch), "unknown");
 });
 
 test("the tab remembers a sent approval for a while; no storage is fine", () => {
@@ -112,31 +121,31 @@ test("a draft whose ratios the work server already has reads as applied on the s
   assert.equal(ratiosAlreadyApplied(server(60, 40), []), false);
 });
 
-test("pressing again after a lost answer records the approval without recalculating the sheet", async () => {
+test("pressing again after a lost answer records the version without recalculating the sheet", async () => {
   const calls = [];
   const fetchImpl = async (url, init = {}) => {
     calls.push(`${init.method || "GET"} ${new URL(url).pathname}`);
     return new Response(JSON.stringify({ ratios: [{ key: "w1", pct: 60, adjustable: true }, { key: "w2", pct: 40, adjustable: true }] }), { status: 200 });
   };
-  const out = await approveDraftOnServer({ guild: "g-zeus", proposerId: "a", approverId: "b", ratios: [{ key: "w1", pct: 60 }, { key: "w2", pct: 40 }], env: ENV, fetchImpl });
+  const out = await applyDraftOnServer({ guild: "g-zeus", actorId: "a", ratios: [{ key: "w1", pct: 60 }, { key: "w2", pct: 40 }], env: ENV, fetchImpl });
   assert.deepEqual(out, { ok: true, lifted: [], already: true });
   assert.deepEqual(calls, ["GET /policy/g-zeus"], "no second POST /policy/apply");
 });
 
-test("QA 2026-12-01 #4: after the server applied, the state read says so; after the record the draft is gone", async () => {
+test("QA 2026-12-01 #4: after the server applied, the state read says so; after the operator's record the draft is gone", async () => {
   const store = createFixtureStore();
   await handleRatioPost({ store, guild: "g-zeus", role: "operator", actorId: "u-zeus-op", form: form({ action: "propose", pct_w1: "60", pct_w2: "40" }), backend: "fixture", env: {} });
-  const read = await store.distributionPolicyRead({ guildId: "g-zeus", userId: "u-zeus-ap" });
+  const read = await store.distributionPolicyRead({ guildId: "g-zeus", userId: "u-zeus-op" });
   const applied = async () => new Response(JSON.stringify({ ratios: [{ key: "w1", pct: 60, adjustable: true }, { key: "w2", pct: 40, adjustable: true }] }), { status: 200 });
   const before = async () => new Response(JSON.stringify({ ratios: [{ key: "w1", pct: 50, adjustable: true }, { key: "w2", pct: 50, adjustable: true }] }), { status: 200 });
-  const waiting = await ratioState({ store, guild: "g-zeus", userId: "u-zeus-ap", env: ENV, fetchImpl: before });
+  const waiting = await ratioState({ store, guild: "g-zeus", userId: "u-zeus-op", env: ENV, fetchImpl: before });
   assert.deepEqual(waiting.draft, { id: String(read.draft.id), version: read.draft.version, applied_on_server: false });
-  const mid = await ratioState({ store, guild: "g-zeus", userId: "u-zeus-ap", env: ENV, fetchImpl: applied });
+  const mid = await ratioState({ store, guild: "g-zeus", userId: "u-zeus-op", env: ENV, fetchImpl: applied });
   assert.equal(mid.draft.applied_on_server, true, "the bad case: the reloaded page showed 승인 대기 with the button");
-  assert.equal(stateOutcome(mid, read.draft.id), "server_applied");
-  const out = await handleRatioPost({ store, guild: "g-zeus", role: "approver", actorId: "u-zeus-ap", form: form({ action: "approve" }), backend: "postgres", env: ENV, fetchImpl: applied });
+  assert.equal(stateOutcome(mid, { draftId: read.draft.id, approvedVersion: 1 }), "server_applied");
+  const out = await handleRatioPost({ store, guild: "g-zeus", role: "operator", actorId: "u-zeus-op", form: form({ action: "apply" }), backend: "postgres", env: ENV, fetchImpl: applied });
   assert.deepEqual(out, { ok: true });
-  const after = await ratioState({ store, guild: "g-zeus", userId: "u-zeus-ap", env: ENV, fetchImpl: applied });
+  const after = await ratioState({ store, guild: "g-zeus", userId: "u-zeus-op", env: ENV, fetchImpl: applied });
   assert.equal(after.draft, null);
-  assert.equal(stateOutcome(after, read.draft.id), "applied");
+  assert.equal(stateOutcome(after, { draftId: read.draft.id, approvedVersion: 1 }), "applied");
 });

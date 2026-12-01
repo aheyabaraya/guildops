@@ -209,6 +209,30 @@ export function ratioFixtureMethods(state, bump) {
       bump();
       return { id: draft.id, version };
     },
+    // 050 apply_ratio_draft (D94): the operator applies a ratio draft alone, their own draft included. Money is not here.
+    async applyRatioDraft({ guildId, actorId, policyId }) {
+      if (roleOf(guildId, actorId) !== "operator") fail("not_operator");
+      const draft = state.ratioVersions.find((row) => row.id === Number(policyId) && row.guildId === guildId);
+      if (!draft || draft.status !== "draft") fail("not_a_draft");
+      for (const row of state.ratioVersions) {
+        if (row.guildId === guildId && row.status === "approved") row.status = "superseded";
+      }
+      draft.status = "approved";
+      draft.approvedBy = actorId;
+      draft.approvedAt = new Date().toISOString();
+      state.policies = state.policies || {};
+      const params = { ...(draft.params || {}) };
+      for (const row of draft.ratios) {
+        if (row.role === "power" && row.value != null) params.w_power = row.value;
+        if (row.role === "participation" && row.value != null) params.w_participation = row.value;
+      }
+      draft.params = params;
+      state.policies[guildId] = { ...(state.policies[guildId] || {}), splitMethod: draft.method, params };
+      state.audit = state.audit || [];
+      state.audit.push({ guildId, actorId, action: "ratio_applied", detail: `v${draft.version}` });
+      bump();
+      return { version: draft.version };
+    },
     async approveDistributionVersion({ guildId, actorId, policyId }) {
       if (roleOf(guildId, actorId) !== "approver") fail("not_approver");
       const draft = state.ratioVersions.find((row) => row.id === Number(policyId) && row.guildId === guildId);
@@ -231,22 +255,6 @@ export function ratioFixtureMethods(state, bump) {
       state.policies[guildId] = { ...(state.policies[guildId] || {}), splitMethod: draft.method, params };
       bump();
       return { version: draft.version };
-    },
-    // 050 ratio_draft_brief: the waiting draft for 반영 대기 (staff only; members get null).
-    async ratioDraftBrief({ guildId, userId }) {
-      const role = roleOf(guildId, userId);
-      if (role !== "operator" && role !== "approver") return null;
-      const draft = state.ratioVersions.find((row) => row.guildId === guildId && row.status === "draft");
-      if (!draft) return null;
-      return {
-        id: draft.id,
-        version: draft.version,
-        method: draft.method,
-        origin: draft.origin,
-        created_at: draft.createdAt || null,
-        created_by_me: draft.createdBy === userId,
-        proposer: (state.users || []).find((u) => u.id === draft.createdBy)?.displayName || null,
-      };
     },
     async distributionPolicyRead({ guildId, userId }) {
       const role = roleOf(guildId, userId);
