@@ -36,6 +36,7 @@ STAGE_IDS = ("inventory", "fidelity", "calc_definition", "triage", "review")
 STAGE_STATUSES = ("waiting", "running", "done", "failed", "stopped")
 ITEM_STATUSES = ("proposed", "unresolved", "answered", "discarded")
 ECHO_WINDOW = 40
+PUBLIC_NORM_LINES = ("공통 기준은", "누가 하는지:", "화면 지도:")
 
 
 class ChatRefused(Exception):
@@ -306,13 +307,17 @@ def context_from_job(job: dict, run_dir: Path | None, pack: Pack, face_ctx: dict
     return ctx, suspicious, secret_words(raw_names)
 
 
-# Where a confirmed sheet shows up (fixed screen names, not sheet text): the model points the operator there.
-GUILD_SHEET_SCREENS = (
-    "길드관리 › 명단 (시트에서 읽은 이름 모두 추가)",
-    "길드관리 › 원본 보기",
-    "은행관리 › 정산 내역",
-    "시트 넣기 › 접수 작업 자세히 보기",
-)
+# Where a confirmed sheet shows up (fixed screen names, not sheet text) and what each screen holds: the model points the
+# operator there. 2026-12-01 QA: the chat sent "구성원 몫" to 명단, which has names, power and participation but no amounts.
+GUILD_SHEET_SCREENS = {
+    "내 현황": "내 몫(받을 금액)과 내 기록",
+    "은행관리 › 정산 내역": "구성원별 몫(분배 금액)과 근거",
+    "은행관리 › 개인 은행": "구성원별 받을 금액·받은 금액",
+    "길드관리 › 명단": "이름·전투력·참여 (몫 금액은 없음, 시트에서 읽은 이름 모두 추가)",
+    "길드관리 › 분배 비율": "분배 방식과 비율 (총무 혼자 적용)",
+    "길드관리 › 원본 보기": "시트 탭 원문",
+    "시트 넣기 › 접수 작업 자세히 보기": "접수 단계와 처리할 것",
+}
 POWER_STATUSES = ("found", "none", "ambiguous")
 
 
@@ -336,7 +341,7 @@ def guild_sheet_context(ctx: dict, job: dict) -> dict:
         "unplaced_items": _int(stored.get("unplaced"), 1000),
         "roster_candidates": _int(stored.get("candidates"), 1000),
         "power_column": power.get("status") if power.get("status") in POWER_STATUSES else "unknown",
-        "where_to_look": list(GUILD_SHEET_SCREENS),
+        "where_to_look": dict(GUILD_SHEET_SCREENS),
     }
     return out
 
@@ -397,8 +402,9 @@ def context_numbers(ctx: dict) -> set[str]:
 
 
 def _echo_windows(pack: Pack) -> list[str]:
-    # the bundle line is public product vocabulary the model may repeat; the other lines are the rules themselves
-    lines = [line for line in pack.norms.splitlines() if line.strip() and "공통 기준은" not in line]
+    # the bundle line, who-does-what (D95) and the screen map are public product vocabulary the model may repeat;
+    # the other lines are the rules themselves
+    lines = [line for line in pack.norms.splitlines() if line.strip() and not line.startswith(PUBLIC_NORM_LINES)]
     out = []
     for line in lines:
         for start in range(0, max(1, len(line) - ECHO_WINDOW + 1), 8):
