@@ -2,7 +2,7 @@
 
 # 코드 트리 (생성)
 
-파일 951개 기준(`git ls-files`의 추적·새 파일, 무시 목록과 `var/` 제외). 맨 위 폴더가 곧 묶음이다(`product/` 제품, `ax-agent/` AX 에이전트, `examples/` 예시·합성 자료, `check/`·`.github/` 검사·CI, `wiki/` 문서, `goals/` 플랜). 폴더 설명과 순서는 `wiki/sources/docs/tree-notes.json`. 설명이 없거나 순서에 없는 맨 위 폴더가 생기면 CI가 실패한다. 괄호는 그 아래 파일 수.
+파일 952개 기준(`git ls-files`의 추적·새 파일, 무시 목록과 `var/` 제외). 맨 위 폴더가 곧 묶음이다(`product/` 제품, `ax-agent/` AX 에이전트, `examples/` 예시·합성 자료, `check/`·`.github/` 검사·CI, `wiki/` 문서, `goals/` 플랜). 폴더 설명과 순서는 `wiki/sources/docs/tree-notes.json`. 설명이 없거나 순서에 없는 맨 위 폴더가 생기면 CI가 실패한다. 괄호는 그 아래 파일 수.
 
 ```text
 GuildOps
@@ -37,18 +37,18 @@ GuildOps
 │   └── skills/ (2)  스킬
 │       ├── ax-workflow/ (1)  ax-workflow 스킬
 │       └── source-to-schema/ (1)  시트 → 스키마 매핑 스킬
-├── examples/ (57)  예시·합성 자료 — 검사기·엔진·어댑터가 읽는 합성 예시(실제 이름·금액 없음)
+├── examples/ (58)  예시·합성 자료 — 검사기·엔진·어댑터가 읽는 합성 예시(실제 이름·금액 없음)
 │   ├── adapters/ (11)  게임별 시트 어댑터(로컬 초안 슬라이스, 패키지 examples.adapters)
 │   │   ├── hit2/ (3)  히트2 시트 모양
 │   │   ├── lordsnine/ (3)  로드나인 시트 모양
 │   │   └── zeus/ (3)  제우스 시트 모양
-│   ├── ax-agent/ (31)  ax-agent 단위 예시
+│   ├── ax-agent/ (32)  ax-agent 단위 예시
 │   │   ├── fixtures/ (8)  노드 출력 검사기의 나쁜 경우·맞는 경우
 │   │   ├── operator-chat/ (1)  총무 대화창 인젝션 합성 세트(지시가 든 탭 이름·총무 글, 플랜 22)
 │   │   ├── oracle/ (10)  구글 시트가 계산한 합성 정답 벡터
 │   │   ├── ratio_cases/ (1)  길드 모양별 비율을 바꿨을 때 결과 칸 정답(합성)
 │   │   ├── sessions/ (10)  과거 세션 산출물 묶음
-│   │   └── workbooks/ (1)  합성 워크북 생성기(바이너리는 커밋하지 않음): g-zeus 모양 장비 점수 열 `zeus_power.py`(H1)
+│   │   └── workbooks/ (2)  합성 워크북 생성기(바이너리는 커밋하지 않음): g-zeus 모양 장비 점수 열 `zeus_power.py`(H1)
 │   ├── db/ (10)  DB 단위 예시
 │   │   ├── derived-flow/ (1)  판매 합계 되짚기 흐름 시험용 합성 시드(lordsnine_total_like)
 │   │   ├── draft/ (3)  로컬 SQLite 초안 스키마와 한 달 시나리오

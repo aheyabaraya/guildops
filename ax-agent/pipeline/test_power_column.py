@@ -30,9 +30,13 @@ from product.service.test_sheet_inventory import write_xlsx  # noqa: E402
 from product.service.triage_model import PROMPT_SEPARATOR  # noqa: E402
 
 sys.path.insert(0, str(ROOT / "examples" / "ax-agent" / "workbooks"))
+import power_shapes  # noqa: E402
 import zeus_power  # noqa: E402
+from pipeline import roster_names  # noqa: E402
+from pipeline.review import store_review  # noqa: E402
 
 SCORES = [str(score) for _name, _job, score in zeus_power.MEMBERS]
+UNKNOWN = "합성 지표"  # a header no rule knows: only the model step can point at it
 
 
 def roster_tab(name: str, header: str, values: list, *, names=None, extra=None) -> dict:
@@ -74,7 +78,8 @@ class PowerColumnTest(unittest.TestCase):
         return doc, codes
 
     def test_equipment_score_headers_are_the_power_column(self):
-        for header in ("장비 점수", "장비점수", "전투력", "CP", "총 전투력", "Combat Power"):
+        for header in ("장비 점수", "장비점수", "전투력", "CP", "총 전투력", "Combat Power", "스펙", "스펙(공명방)", "아이템 레벨", "템렙", "템점",
+                       "GS", "Item Level"):
             doc, _codes = self.propose([roster_tab("합성명단", header, [100, 200])])
             self.assertEqual((doc["status"], doc["source"], doc["column"], doc["header_cell"]), ("found", "rule", "B", "B1"), header)
             self.assertEqual([r["value"] for r in doc["rows"]], [100, 200])
@@ -86,7 +91,8 @@ class PowerColumnTest(unittest.TestCase):
         self.assertEqual({r["name"]: r["value"] for r in doc["rows"]}, {n: s for n, _j, s in zeus_power.MEMBERS})
 
     def test_headers_that_are_not_a_power_are_not_mapped(self):
-        for header in ("전투력 비율", "전투력 순위", "전투력 합계", "참여", "직업", "포인트"):
+        for header in ("전투력 비율", "전투력 순위", "전투력 합계", "참여", "직업", "포인트", "전투력 TOP 5", "참여점수 TOP",
+                       "클래스별 전투력 현황", "전투력 미확인", "전투력 비중", "전투력 랭킹"):
             doc, _codes = self.propose([roster_tab("합성명단", header, [100, 200])])
             self.assertEqual(doc["status"], "none", header)
 
@@ -129,8 +135,8 @@ class PowerColumnTest(unittest.TestCase):
         return client
 
     def test_the_model_picks_a_header_the_rules_do_not_know_from_headers_only(self):
-        sheet = roster_tab("길드원", "템점", [4100, 5200, 6300], extra={"C1": "직업"})
-        client = self.model_client(lambda it: "템점" if it["tab"] == "길드원" else None)
+        sheet = roster_tab("길드원", UNKNOWN, [4100, 5200, 6300], extra={"C1": "직업"})
+        client = self.model_client(lambda it: UNKNOWN if it["tab"] == "길드원" else None)
         models.CLIENT_OVERRIDE["client"] = client
         doc, codes = self.propose([sheet], mode="api")
         self.assertEqual((doc["status"], doc["source"], doc["column"]), ("found", "model", "B"))
@@ -138,12 +144,12 @@ class PowerColumnTest(unittest.TestCase):
         self.assertEqual(codes, [])
         self.assertEqual(len(client.seen), 1)
         body = client.seen[0].partition(PROMPT_SEPARATOR)[2]
-        self.assertIn("템점", body)
+        self.assertIn(UNKNOWN, body)
         for value in ("4100", "5200", "6300", "synthetic-power-1"):
             self.assertNotIn(value, body)  # headers only: no number from the column, no data row
 
     def test_a_pointer_to_an_unknown_header_or_a_column_without_numbers_is_dropped(self):
-        sheet = roster_tab("길드원", "템점", [4100, 5200], extra={"C1": "직업"})
+        sheet = roster_tab("길드원", UNKNOWN, [4100, 5200], extra={"C1": "직업"})
         sheet["cells"] += [{"r": "C2", "t": "str", "v": "합성직업"}, {"r": "C3", "t": "str", "v": "합성직업"}]
         for pick in ("지어낸 머리글", "직업"):
             models.CLIENT_OVERRIDE["client"] = self.model_client(lambda it, p=pick: p)
@@ -152,12 +158,12 @@ class PowerColumnTest(unittest.TestCase):
             self.assertIn(("model_rejected", "power_column", 1), codes)
 
     def test_the_model_input_never_carries_a_number_from_the_column(self):
-        path = zeus_power.write(self.dir / "zeus.xlsx", header="템점")  # no rule header: the model would be asked
+        path = zeus_power.write(self.dir / "zeus.xlsx", header=UNKNOWN)  # no rule header: the model would be asked
         prepared = load_prepared(path)[1]
         items, _ids = power.model_payload(prepared, self.rules)
         prompt, _key = power.prompt_for(items)
         body = prompt.partition(PROMPT_SEPARATOR)[2]
-        self.assertIn("템점", body)
+        self.assertIn(UNKNOWN, body)
         for value in SCORES:
             self.assertNotIn(value, body)
         for name, _job, _score in zeus_power.MEMBERS:
@@ -167,13 +173,103 @@ class PowerColumnTest(unittest.TestCase):
         self.assertIn(SCORES[0], leaked)
 
     def test_a_cache_miss_or_no_model_asks_nobody(self):
-        sheet = roster_tab("길드원", "템점", [4100, 5200])
-        client = self.model_client(lambda it: "템점")
+        sheet = roster_tab("길드원", UNKNOWN, [4100, 5200])
+        client = self.model_client(lambda it: UNKNOWN)
         models.CLIENT_OVERRIDE["client"] = client
         for mode in ("none", "cache"):
             doc, codes = self.propose([sheet], mode=mode)
             self.assertEqual((doc["status"], codes), ("none", []), mode)
         self.assertEqual(client.seen, [])
+
+
+ZEUS_NAMES = [name for name, _power, _part in power_shapes.ZEUS_MEMBERS]
+DECOY_LABELS = set(power_shapes.DECOY_GUILDS) | {power_shapes.DECOY_ITEM, power_shapes.DECOY_STORE}
+
+
+class RealShapeTest(unittest.TestCase):
+    """D94 (2026-12-01): the two real sheets where the column was chosen wrong, as synthetic shapes
+    (examples/ax-agent/workbooks/power_shapes.py). Each test fails on the H1 rules (header words only)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        self.rules = power.load_rules()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def prepared(self, sheets: list[dict]) -> list[dict]:
+        path = self.dir / "book.xlsx"
+        write_xlsx(path, sheets)
+        return load_prepared(path)[1]
+
+    def propose(self, sheets, binding=None):
+        prepared = self.prepared(sheets)
+        doc, _cost, codes = power.propose({"model": "none"}, binding or {}, prepared, {}, self.rules)
+        return doc, prepared
+
+    def test_zeus_shape_takes_the_raw_column_behind_the_power_weight(self):
+        doc, _prepared = self.propose(power_shapes.zeus_weekly())
+        self.assertEqual((doc["status"], doc["source"], doc["tab"], doc["column"], doc["header_cell"], doc["name_column"]),
+                         ("found", "formula", power_shapes.WEEKLY_TAB, "B", "B10", "A"))
+        # G is the weighted distribution, E4 its 전투력 비중; J (derived from B) is never the column
+        self.assertEqual(doc["formula"], {"formula_tab_index": 4, "formula_cell": "G11", "weight_tab_index": 4, "weight_cell": "E4"})
+        self.assertEqual(doc["support_columns"], ["C"])
+        self.assertEqual([r["name"] for r in doc["rows"]], ZEUS_NAMES)  # members only: no blank slot below them
+        self.assertEqual({r["name"]: r["value"] for r in doc["rows"]}, {n: p for n, p, _c in power_shapes.ZEUS_MEMBERS})
+        summary = power.summary(doc)
+        self.assertEqual((summary["source"], summary["column"], summary["formula_cell"], summary["weight_cell"]), ("formula", "B", "G11", "E4"))
+        self.assertNotIn(power_shapes.WEEKLY_TAB, json.dumps(summary, ensure_ascii=False))
+
+    def test_zeus_shape_roster_candidates_are_the_members_only(self):
+        doc, prepared = self.propose(power_shapes.zeus_weekly())
+        names = roster_names.propose({"items": [{"tab": power_shapes.DECOY_TAB, "decision": "keep", "slot": "guild.roster"}]}, prepared, doc)
+        self.assertEqual(names["source"], "power_column")
+        self.assertEqual([n["name"] for n in names["names"]], ZEUS_NAMES)  # echo has no power but took part: a member
+        self.assertFalse(DECOY_LABELS & {n["name"] for n in names["names"]})
+        self.assertEqual({n["cell"] for n in names["names"]}, {f"A{r}" for r in range(11, 11 + len(ZEUS_NAMES))})
+
+    def test_a_computed_power_weight_still_opens_the_formula_route(self):
+        sheets = power_shapes.zeus_weekly()
+        weekly = next(s for s in sheets if s["name"] == power_shapes.WEEKLY_TAB)
+        for cell in weekly["cells"]:
+            if cell["r"] == "E4":
+                cell.update({"f": "1-$H$4", "v": repr(power_shapes.ZEUS_W_POWER)})
+        doc, _prepared = self.propose(sheets)
+        self.assertEqual((doc["source"], doc["column"], doc["formula"]["weight_cell"]), ("formula", "B", "E4"))
+
+    def test_a_weight_that_is_not_power_does_not_open_the_formula_route(self):
+        sheets = power_shapes.zeus_weekly()
+        weekly = next(s for s in sheets if s["name"] == power_shapes.WEEKLY_TAB)
+        for cell in weekly["cells"]:
+            if cell["r"] == "D4":
+                cell["v"] = "보스 비중"
+        doc, _prepared = self.propose(sheets)
+        self.assertEqual((doc["status"], doc["source"], doc["tab"], doc["column"]), ("found", "rule", power_shapes.WEEKLY_TAB, "B"))
+
+    def test_a_ranking_of_repeated_guild_names_is_not_a_member_table(self):
+        decoy = power_shapes.zeus_weekly()[0]
+        for cell in decoy["cells"]:
+            if cell["r"] == "B1":
+                cell["v"] = "전투력"  # even with a plain power header
+        doc, _prepared = self.propose([decoy])
+        self.assertEqual(doc["status"], "none")
+        self.assertEqual(doc["rejected"], {"repeated_names": 1})
+        self.assertEqual(power.summary(doc)["rejected"], {"repeated_names": 1})
+
+    def test_hit2_shape_takes_the_spec_column(self):
+        doc, _prepared = self.propose(power_shapes.hit2_spec())
+        self.assertEqual((doc["status"], doc["source"], doc["tab"], doc["column"], doc["header"], doc["name_column"]),
+                         ("found", "rule", power_shapes.HIT2_TAB, "D", power_shapes.HIT2_HEADER, "B"))
+        self.assertEqual({r["name"]: r["value"] for r in doc["rows"]}, dict(power_shapes.HIT2_MEMBERS))
+
+    def test_an_unknown_name_header_is_found_from_the_distinct_text_column(self):
+        sheets = power_shapes.hit2_spec()
+        for cell in sheets[1]["cells"]:
+            if cell["r"] == "B2":
+                cell["v"] = "합성 식별"
+        doc, _prepared = self.propose(sheets)
+        self.assertEqual((doc["status"], doc["column"], doc["name_column"]), ("found", "D", "B"))  # not 번호, not 직업 (repeats)
 
 
 class PowerColumnRunTest(unittest.TestCase):
@@ -202,6 +298,29 @@ class PowerColumnRunTest(unittest.TestCase):
         plan = json.loads((run_dir / "service_plan.json").read_text(encoding="utf-8"))
         self.assertEqual(plan["feature_inputs"], [{"feature": "combat_power", "kind": "column", **result["power"]}])
         self.assertIn("combat_power", result["artifacts"])
+
+    def test_the_zeus_shaped_book_runs_to_the_formula_column_and_member_names(self):
+        path = power_shapes.write(self.dir / "weekly.xlsx", "zeus")
+        request = {"guild": "synth-weekly", "game": "zeus", "workbook_ref": str(path), "model": "none",
+                   "work_dir": str(self.dir / "work"), "model_cache_dir": str(self.dir / "cache"), "review_store": str(self.dir / "reviews")}
+        result = run_pipeline(request)
+        if result["status"] == "needs_review":  # model none: a synthetic reviewer keeps what the rules left open
+            packet_path = self.dir / "work" / "synth-weekly" / "packets" / "synth-weekly" / f"{result['packet_hash']}.json"
+            packet = json.loads(packet_path.read_text(encoding="utf-8"))
+            changes = [{"id": it["id"], "decision": "keep", "slot": "guild.source", "feature": None, "part": None, "reason": "synthetic_review",
+                        "evidence": "synthetic"} for it in packet["items"] if it["decision"] == "unresolved"]
+            store_review(self.dir / "reviews", {"packet_hash": result["packet_hash"], "reviewer": "agent-review", "changes": changes})
+            result = run_pipeline(request)
+        self.assertEqual(result["status"], "confirmed", result["issue_summary"])
+        self.assertEqual({k: result["power"][k] for k in ("status", "source", "tab_index", "column", "formula_cell", "weight_cell")},
+                         {"status": "found", "source": "formula", "tab_index": 4, "column": "B", "formula_cell": "G11", "weight_cell": "E4"})
+        self.assertEqual((result["roster"]["source"], result["roster"]["names"]), ("power_column", len(ZEUS_NAMES)))
+        run_dir = self.dir / "work" / "synth-weekly" / "runs" / result["run_id"]
+        stored = json.loads((run_dir / roster_names.FILE).read_text(encoding="utf-8"))
+        self.assertEqual([n["name"] for n in stored["names"]], ZEUS_NAMES)
+        for text in (json.dumps(result, ensure_ascii=False), (run_dir / "run.json").read_text(encoding="utf-8")):
+            for label in [*ZEUS_NAMES, *DECOY_LABELS]:
+                self.assertNotIn(label, text)
 
     def test_the_summary_and_plan_carry_no_names_and_no_values(self):
         result, run_dir = self.run_book(blank=("synthetic-zeus-bravo",))

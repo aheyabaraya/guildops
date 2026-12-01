@@ -39,7 +39,7 @@
     },
     {
       "path": "ax-agent/model-context/work_units/power_column.md",
-      "sha256": "ff9407e129e2156e558fe4d0735463867ae13c8fa0d35c93803b4f334307c2d7"
+      "sha256": "2b025e963c82ba135cfa08a4fd58748460e31e29c96bbd1509567e124117ecff"
     },
     {
       "path": "ax-agent/model-context/work_units/rate_hypothesis.md",
@@ -187,7 +187,7 @@
       "work_unit": "missing_tab"
     },
     {
-      "context_hash": "54ca663218582d881753d691eb252dc1b3be995ea162a11a07a14af2c32259e5",
+      "context_hash": "41d8b1a3e7388dfb6e5141aa6ec3e61aa71583618ba524c3badbd65013493d39",
       "files": [
         {
           "bytes": 1642,
@@ -205,9 +205,9 @@
           "sha256": "73833f27fdeb345229ba531c8cd177f99066b6f80d6b71af577ebfdac5c3906b"
         },
         {
-          "bytes": 3140,
+          "bytes": 3872,
           "path": "ax-agent/model-context/work_units/power_column.md",
-          "sha256": "ff9407e129e2156e558fe4d0735463867ae13c8fa0d35c93803b4f334307c2d7"
+          "sha256": "2b025e963c82ba135cfa08a4fd58748460e31e29c96bbd1509567e124117ecff"
         },
         {
           "bytes": 502,
