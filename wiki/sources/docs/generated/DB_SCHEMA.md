@@ -1264,7 +1264,7 @@ RLS · 처음 `045`
 | `ingest_job_rerun` | p_job uuid, p_requested_by text | uuid | definer |  | `044` |
 | `ingest_job_step` | p_job uuid, p_step text | void | definer |  | `030` |
 | `ingest_job_store_binding` | p_job uuid, p_payload jsonb | jsonb | definer |  | `048` |
-| `ingest_job_store_power` | p_job uuid, p_power jsonb | jsonb | definer |  | `048` |
+| `ingest_job_store_power` | p_job uuid, p_power jsonb | jsonb | definer |  | `054` |
 | `ingest_requeue_stale` | p_minutes integer | integer | definer |  | `044` |
 | `insert_invite` | p_guild_id uuid, p_created_by uuid, p_code_hash bytea, p_role text, p_expires_at timestamptz, p_character_id uuid | void | definer | ○ | `019` |
 | `insert_session` | p_user_id uuid, p_token_hash bytea, p_provider text, p_expires_at timestamptz | table | definer |  | `005` |
