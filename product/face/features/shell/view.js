@@ -30,7 +30,7 @@ import { InviteForm } from "./InviteForm";
 import { PeriodNav } from "./PeriodNav";
 import { BoundSheets } from "./BoundSheets";
 import { JobsPanel } from "../intake/JobsPanel";
-import { screenKey } from "../../lib/binding/blocks.js";
+import { memberSourceBlocks, screenKey } from "../../lib/binding/blocks.js";
 import { guildGate } from "../../lib/fresh-guild.js";
 
 export { InviteForm };
@@ -187,6 +187,9 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
   // A brand-new guild has no sheet yet. Staff still get the page, so the first sheet can go in (QA 2026-12-01);
   // a member has nothing to see until a sheet is confirmed.
   const gate = guildGate({ guild, role, live, hasBound });
+  // D96 (QA 2026-12-01 #2): a member's 원본 보기 draws every table that reached them (only their own rows); the note is
+  // the one SourceTabs shows above.
+  const memberSource = Boolean(extras?.bound?.memberScope) && screenKey(view) === "guild/source";
   if (gate === "empty") return <EmptyGuild />;
   const fresh = gate === "fresh";
 
@@ -288,9 +291,9 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
           ) : null}
           {extras?.bound ? (
             <BoundSheets
-              blocks={extras.bound.blocks}
+              blocks={memberSource ? memberSourceBlocks(extras.bound.blocks) : extras.bound.blocks}
               sourceOnly={extras.bound.sourceOnly}
-              memberScope={extras.bound.memberScope || null}
+              memberScope={memberSource ? null : extras.bound.memberScope || null}
               screen={screenKey(view)}
             />
           ) : null}

@@ -38,15 +38,17 @@ function UnmatchedPower({ rows }) {
 }
 
 // The confirmed binding's tabs for 원본 보기, each with the screens that draw it (links; this screen is "아래 표").
+// A member's own rows are drawn below on this screen too (D96, QA 2026-12-01 #2), so every tab is "아래 표" for them.
 function bindingTabList(guild, state, bound, staff) {
-  return bindingSourceTabs(bound, { staff }).map((row) => ({
-    tab: row.tab,
-    kind: row.kind,
-    places: row.screens.map((screen) => {
-      const [area, tab = ""] = screen.split("/");
-      return { label: screenLabel(screen), here: screen === "guild/source", href: faceHref(guild, { ...state, area, tab, sort: "" }) };
-    }),
-  }));
+  return bindingSourceTabs(bound, { staff }).map((row) => {
+    const places = row.screens
+      .filter((screen) => staff || screen !== "guild/source")
+      .map((screen) => {
+        const [area, tab = ""] = screen.split("/");
+        return { label: screenLabel(screen), here: screen === "guild/source", href: faceHref(guild, { ...state, area, tab, sort: "" }) };
+      });
+    return { tab: row.tab, kind: row.kind, places: staff ? places : [{ label: "아래 표", here: true }, ...places] };
+  });
 }
 
 export function GuildArea({ guild, role, state, data, tab, people, ratio, ratioResults, openEvent, bound, sheetPower }) {
@@ -92,7 +94,14 @@ export function GuildArea({ guild, role, state, data, tab, people, ratio, ratioR
             }))}
           />
         ) : null}
-        {tab === "source" ? <SourceTabs guild={guild} tabs={sourceTabs} bindingTabs={bindingTabList(guild, state, bound, staff)} /> : null}
+        {tab === "source" ? (
+          <SourceTabs
+            guild={guild}
+            tabs={sourceTabs}
+            bindingTabs={bindingTabList(guild, state, bound, staff)}
+            memberScope={staff ? null : bound?.memberScope || null}
+          />
+        ) : null}
       </div>
       {tab === "ratio" ? <RatioPanel guild={guild} role={role} ratio={ratio} ratioResults={ratioResults} /> : null}
     </section>
