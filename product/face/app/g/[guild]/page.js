@@ -120,8 +120,8 @@ export default async function GuildPage({ params, searchParams }) {
   // Postgres store: the database answers (028). Local fixture: the LIVE packet folder, on this Mac only.
   let bound = null;
   if (typeof store.bindingScreens === "function") {
-    const session = await readSession(store, cookieValue);
-    const out = session?.userId ? await store.bindingScreens({ guildId: guild, userId: session.userId }) : null;
+    // The viewer: the session, or (fixture backend only) the dev role's synthetic user.
+    const out = viewer?.userId ? await store.bindingScreens({ guildId: guild, userId: viewer.userId }) : null;
     if (out && Array.isArray(out.blocks)) {
       bound = { blocks: out.blocks.map(cleanBlock), sourceOnly: out.source_only_tabs || [], unplaced: Number(out.unplaced) || 0 };
     }

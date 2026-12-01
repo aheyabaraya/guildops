@@ -21,6 +21,7 @@ function engineOn() {
 import { SYNTH_PHOTO_BASE64 } from "./synthetic-photo.js";
 const SYNTH_PHOTO_ID = "00000000-0000-4000-8000-0000000000a1";
 import { ratioFixtureMethods } from "./ratio-fixture.js";
+import { syntheticBinding } from "../binding/synthetic.js";
 import { contentKindError, isRosterOnly, parseContentKind } from "../content-kind.js";
 import { rewardWithoutRoster } from "../reward-terms.js";
 import { RATIO_METHOD, approvedWeights } from "../ratio/reward.js";
@@ -1047,6 +1048,13 @@ export function createFixtureStore() {
     ...onceFixtureMethods(state),
   };
   // Dev and capture only: one synthetic read photo the operator can attach to an open auction (a-open).
+  // Screens after a confirmed upload (QA 2026-12-01): a synthetic binding for 원본 보기 and the result tables.
+  if (process.env.GUILDOPS_FACE_SYNTH_BINDING === "1") {
+    store.bindingScreens = async ({ guildId, userId }) => {
+      const role = state.memberships.find((row) => row.guildId === guildId && row.userId === userId)?.role;
+      return role ? syntheticBinding(role) : null;
+    };
+  }
   if (process.env.GUILDOPS_FACE_SYNTH_PHOTO === "1") {
     const now = Date.now();
     state.tempImages.push({
