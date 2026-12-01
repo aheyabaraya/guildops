@@ -12,6 +12,7 @@ import { parseWorkbook } from "../../../lib/intake/parse.js";
 import { SUGGESTION_CARDS } from "./boundary.js";
 import { BUNDLES, CHOICE_IDS, DISCARD, bundleLabel } from "./bundles.js";
 import { QueueRefused, STAGES, runGraph } from "./graph.js";
+import { latestConfirmedJobId, wantsGuildSheet } from "./guild-sheet.js";
 import { PromptRefused, buildTurnInput, maskUserText } from "./prompt.js";
 import { buildStructure } from "./structure.js";
 
@@ -278,7 +279,7 @@ function suggestionCards(conv, suggestions) {
   return cards;
 }
 
-async function runModelTurn({ store, conv, model, signal, emit }) {
+async function runModelTurn({ store, conv, model, signal, emit, uploadStore = null, actorId = null }) {
   if (!model) {
     const off = addMessage(conv, { role: "assistant", text: MESSAGES.job_server_off, kind: "model", status: "done" });
     await store.save(conv);
@@ -297,6 +298,7 @@ async function runModelTurn({ store, conv, model, signal, emit }) {
     emit("message", msg);
     return;
   }
+  const sheetJobId = wantsGuildSheet(conv) ? await latestConfirmedJobId(uploadStore, { guild: conv.guild, userId: actorId }) : null;
   const assistant = addMessage(conv, { role: "assistant", kind: "model", status: "streaming", text: "" });
   emit("message", assistant);
   let result = {};
@@ -306,6 +308,7 @@ async function runModelTurn({ store, conv, model, signal, emit }) {
         guild: conv.guild,
         convId: conv.id,
         jobId: conv.run?.source === "queue" ? conv.run.job_id || null : null,
+        sheetJobId,
         messages: input.messages,
         context: input.context,
         secretHashes: input.secretHashes,
@@ -439,7 +442,7 @@ async function runTurn({ store, guild, convId, input = {}, actor = "operator", a
     } else {
       conv.messages = conv.messages.filter((m) => m.id !== last.id);
       emit("message_remove", { id: last.id });
-      await runModelTurn({ store, conv, model, signal, emit });
+      await runModelTurn({ store, conv, model, signal, emit, uploadStore, actorId });
     }
     return conv;
   }
@@ -492,6 +495,6 @@ async function runTurn({ store, guild, convId, input = {}, actor = "operator", a
     await runGraphTurn({ store, conv, assistant, actor, actorId, signal, emit, graphRunner, uploadStore, buffer: file.buffer });
     return conv;
   }
-  await runModelTurn({ store, conv, model, signal, emit });
+  await runModelTurn({ store, conv, model, signal, emit, uploadStore, actorId });
   return conv;
 }
