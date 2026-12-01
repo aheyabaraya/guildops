@@ -75,7 +75,7 @@
 | `/g/[guild]/operator-chat` | GET | — | — | — |
 | `/g/[guild]` | GET | — | — | — |
 | `/g/[guild]/raid` | GET | — | — | — |
-| `/g/[guild]/ratio` | POST | 총무, 승인자 | — | 분배 비율 (B ratio). The operator starts a draft from what the guild has (sheet or default method); a different approver approves; a sheet draft records only after the work server applied it. Members never write. The rules are in lib/ratio/handle.js (tested) and the store (SQL 041). Amounts never travel |
+| `/g/[guild]/ratio` | GET, POST | 총무, 승인자 | — | 분배 비율 (B ratio). The operator starts a draft from what the guild has (sheet or default method); a different approver approves; a sheet draft records only after the work server applied it. Members never write. The rules are in lib/ratio/handle.js (tested) and the store (SQL 041). Amounts never travel |
 | `/g/[guild]/reject` | POST | 승인자 | — | Rejects a draft (approver only, not the one who made it). A calc-backed draft also puts its record back. |
 | `/g/[guild]/roster` | POST | — | `approve_candidate` → 총무; `approve_sheet_all` → 총무; `candidate` → 총무, 승인자; `confirm` → 총무; `record` → 총무; `reject_candidate` → 총무; `set` → 총무 | 명단 기록 (D84 ②). - record: operator writes who was present without a reward (event + participation, no draft). - set: operator edits a draft roster; unapproved drafts are recalculated the same way. - confirm: operator locks the roster. Approval of that event's settlement needs this. - candidate: opera |
 | `/g/[guild]/screenshot/confirm` | POST | 총무 | — | The engine-side reasons that mean "no engine here" keep the one-line notice; every other reason gets its own sentence. |
@@ -90,7 +90,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (600개 이름)
+## 테스트 목록 (613개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -373,13 +373,14 @@
 
 </details>
 
-<details><summary><code>product/face/lib/binding/blocks.test.mjs</code> · 5</summary>
+<details><summary><code>product/face/lib/binding/blocks.test.mjs</code> · 6</summary>
 
 - screenKey is area or area/tab, home when nothing is set
 - blocksForScreen keeps only the blocks of that screen
 - cleanBlock never passes a decision other than keep or combine, and drops odd fields
 - loadBoundBlocks refuses a bad guild or role without running python
 - every face guild maps to a packet folder; an unmapped guild draws nothing
+- 원본 보기 lists the confirmed binding's tabs when there are no intake tabs (QA 2026-12-01 #1)
 
 </details>
 
@@ -825,6 +826,13 @@
 
 </details>
 
+<details><summary><code>product/face/lib/power-column-note.test.mjs</code> · 2</summary>
+
+- QA 2026-12-01 #5: no power column in the confirmed sheet -> one sentence; operator gets the photo link
+- the fixture store answers members of the guild only
+
+</details>
+
 <details><summary><code>product/face/lib/raid-wizard.test.mjs</code> · 6</summary>
 
 - mergeReads uses the toggle kind and accumulates the same kind
@@ -833,6 +841,19 @@
 - canAdvance enables next when a read exists or reading is off
 - toConfirmFields ships row_kind and sale_minor and skips empty participation
 - wizard client reads json over fetch and does not keep a photo preview
+
+</details>
+
+<details><summary><code>product/face/lib/ratio/approve-flow.test.mjs</code> · 8</summary>
+
+- the press says what is happening, with the seconds
+- an answer is shown without a reload: applied, refused with the reason, or lost
+- the default timer works with this-sensitive timers (the browser's 'Illegal invocation')
+- the state read decides, not the page the browser loaded
+- the tab remembers a sent approval for a while; no storage is fine
+- a draft whose ratios the work server already has reads as applied on the server
+- pressing again after a lost answer records the approval without recalculating the sheet
+- QA 2026-12-01 #4: after the server applied, the state read says so; after the record the draft is gone
 
 </details>
 
@@ -872,6 +893,13 @@
 - an approved template weights version keeps its weights as params for the next draft
 - a sheet draft is applied on the work server before the approval is recorded; a refusal records nothing
 - a first sheet draft starts from the work server's sheet values, read on the server
+
+</details>
+
+<details><summary><code>product/face/lib/ratio/pending.test.mjs</code> · 2</summary>
+
+- a waiting ratio draft is listed with version, method, proposer and time
+- QA 2026-12-01 #3: 반영 대기 gets the ratio draft that waits (fixture store end to end)
 
 </details>
 
