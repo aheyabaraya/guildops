@@ -33,3 +33,30 @@ test("every face guild maps to a packet folder; an unmapped guild draws nothing"
   assert.equal(PACKET_FOLDER["g-hit"], "g-hit2");
   assert.deepEqual(loadBoundBlocks({ guild: "g-unknown", role: "member" }), { blocks: [], sourceOnly: [], unplaced: 0 });
 });
+
+test("원본 보기 lists the confirmed binding's tabs when there are no intake tabs (QA 2026-12-01 #1)", async () => {
+  const { bindingSourceTabs, sourceListMode, screenLabel } = await import("./blocks.js");
+  const bound = {
+    blocks: [
+      { tab: "분배", screen: "bank/split" },
+      { tab: "분배", screen: "guild/source" },
+      { tab: "출석", screen: "guild/raids" },
+      { tab: "", screen: "bank/split" },
+    ],
+    sourceOnly: ["메모장", "분배"],
+  };
+  const member = bindingSourceTabs(bound);
+  assert.deepEqual(member.map((r) => [r.tab, r.kind, r.screens]), [
+    ["분배", "result", ["bank/split", "guild/source"]],
+    ["출석", "result", ["guild/raids"]],
+  ]);
+  const staff = bindingSourceTabs(bound, { staff: true });
+  assert.deepEqual(staff.map((r) => [r.tab, r.kind]), [["분배", "result"], ["출석", "result"], ["메모장", "source_only"]]);
+  // The bad case of the walkthrough: tables below, "열린 시트가 아직 없어요" above. With a binding the header lists it.
+  assert.equal(sourceListMode([], member), "binding");
+  assert.equal(sourceListMode([{ id: 1, tabName: "x" }], member), "intake");
+  assert.equal(sourceListMode([], bindingSourceTabs(null)), "empty");
+  assert.equal(sourceListMode(undefined, []), "empty");
+  assert.equal(screenLabel("bank/split"), "은행관리 › 정산 내역");
+  assert.equal(screenLabel("nowhere"), "");
+});
