@@ -433,7 +433,26 @@ def structure(state: PipelineState) -> dict:
     rejected = sum(1 for item in binding.get("items") or [] if str(item.get("proposed_by") or "").startswith("model_rejected"))
     if rejected:
         new_issues.append(issue_mod.make_issue("model_rejected", "structure", count=rejected))
-    return {"artifacts": artifacts, "issues": new_issues, "cost": cost, "retries": retries, "bundles": summary}
+    power, cost = _find_power(state, binding, prepared, cost, new_issues)
+    if power["status"] == "found":
+        path = _run_dir(state) / power_mod.FILE
+        artifacts["combat_power"] = {"path": str(path), "sha256": _write_json(path, power)}
+    return {"artifacts": artifacts, "issues": new_issues, "cost": cost, "retries": retries, "bundles": summary,
+            "power": power_mod.summary(power)}
+
+
+def _find_power(state: PipelineState, binding: dict, prepared: list[dict], cost: dict, new_issues: list[dict]) -> tuple[dict, dict]:
+    """D94: the first analysis answers which column is the members' combat power (the column the distribution formula
+    weights by 전투력 비중, else a power header, else the model on headers only). A guild sheet always has one, so
+    not finding it is an operator item (`power_unresolved`), never a quiet `none`. The implement node and the roster
+    candidates read this answer."""
+    doc, cost, codes = power_mod.propose(state, binding, prepared, cost)
+    for kind, code, count in codes:
+        new_issues.append(issue_mod.make_issue(kind, "structure", code=code, count=count))
+    if doc["status"] != "found":
+        new_issues.append(issue_mod.make_issue("power_unresolved", "structure", code=doc["status"]))
+    _memo(state)["power_doc"] = doc
+    return doc, cost
 
 
 def _triage_cache_dir(state: PipelineState) -> Path:
@@ -691,12 +710,13 @@ def _store_plan(state: PipelineState, binding: dict, artifacts: dict, new_issues
 
 
 def _power_column(state: PipelineState, binding: dict, artifacts: dict, new_issues: list[dict]) -> tuple[dict, dict | None]:
-    """H1: which column of the confirmed sheet is the members' combat power (rules, then the model on headers only),
-    read by code. The rows (names, values) go only to the local run folder; the worker stores them for a confirmed job."""
+    """The members' combat power column, as the first analysis (structure, D94) answered it, read by code. The rows
+    (names, values) go only to the local run folder; the worker stores them for a confirmed job. Only when that answer
+    is not in memory (a node run on its own) is it found again here, the same way."""
     base = dict(state.get("cost") or {})
-    doc, cost, codes = power_mod.propose(state, binding, _prepared(state), base)
-    for kind, code, count in codes:
-        new_issues.append(issue_mod.make_issue(kind, "implement", code=code, count=count))
+    doc, cost = _memo(state).get("power_doc"), base
+    if doc is None:
+        doc, cost = _find_power(state, binding, _prepared(state), base, new_issues)
     if doc["status"] == "found":
         path = _run_dir(state) / power_mod.FILE
         artifacts["combat_power"] = {"path": str(path), "sha256": _write_json(path, doc)}
