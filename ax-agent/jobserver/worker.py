@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from jobserver import joblog
+from jobserver.pgstore import cause_of
 from pipeline import DEFAULT_MODEL_CACHE, DEFAULT_REVIEW_STORE, DEFAULT_WORK_DIR, ROOT, run_pipeline
 from pipeline import power_column as power_mod
 from pipeline import roster_names as roster_mod
@@ -121,7 +122,11 @@ def step_logger(store, job_id: str, *, clock=time.monotonic):
         # The step row names the node that is running now (before: the node that had just ended, so the panel was one
         # step behind). The write comes before the start line, so the node's own time never includes it.
         began = clock()
-        store.step(job_id, node)
+        try:
+            store.step(job_id, node)
+        except Exception as exc:  # 2026-12-01: the step column is for the panel only; a failed write never fails the job
+            code, cause = cause_of(exc)
+            joblog.log("worker_error", job=job_id, node=node, where="step", code=code[:60], cause=cause or None)
         started["store"] = clock() - began
         joblog.log("node_start", job=job_id, node=node)
         started["at"] = clock()
@@ -164,8 +169,10 @@ def process_next(store, settings: Settings) -> dict | None:
             path = resolve_workbook(job["workbook_ref"], settings.upload_roots)
     except ValueError as exc:
         result = failed_result(str(exc))
-    except Exception as exc:  # the store could not give the file: a visible failed job
-        result = failed_result((getattr(exc, "message", "") or type(exc).__name__.lower())[:40] or "read_failed")
+    except Exception as exc:  # the store could not give the file: a visible failed job with a short, value-free cause
+        code, cause = cause_of(exc)
+        joblog.log("worker_error", job=str(job_id), runner=settings.runner, where="read", code=code[:60], cause=cause or None)
+        result = failed_result(code[:60] or "read_failed")
     else:
         try:
             on_step, first, start = step_logger(store, str(job_id))
@@ -188,7 +195,9 @@ def process_next(store, settings: Settings) -> dict | None:
                 on_step=on_step,
             )
         except Exception as exc:  # an unexpected crash is a visible failed job, never a silent pass
-            row = make_issue("unknown", "worker", code=type(exc).__name__)
+            code, cause = cause_of(exc)  # db_connect / db_lost / db_sql:<code> for the database, else the class name
+            joblog.log("worker_error", job=str(job_id), runner=settings.runner, where="job", code=code[:60], cause=cause or None)
+            row = make_issue("unknown", "worker", code=code)
             result = {"status": "failed", "fail_code": "worker_exception", "issues": [row], "issue_summary": issue_summary([row])}
     finally:
         if incoming is not None:
@@ -289,7 +298,8 @@ def drain(store, settings: Settings, lock: threading.Lock, deadline: float, afte
                 break
             result = process_next(store, settings)
         except Exception as exc:
-            joblog.log("worker_error", where="wake", runner=settings.runner, code=type(exc).__name__)
+            code, cause = cause_of(exc)
+            joblog.log("worker_error", where="wake", runner=settings.runner, code=code[:60], cause=cause or None)
             raise
         finally:
             lock.release()
@@ -321,9 +331,9 @@ class Worker(threading.Thread):
                     result = process_next(self.store, self.settings)
                 last_error = ""
             except Exception as exc:  # a store that cannot be reached for a moment (a pooler, a network) must not end the worker
-                code = type(exc).__name__
+                code, cause = cause_of(exc)
                 if code != last_error:  # one line per kind of failure, not one per poll
-                    joblog.log("worker_error", where="poll", runner=self.settings.runner, code=code)
+                    joblog.log("worker_error", where="poll", runner=self.settings.runner, code=code[:60], cause=cause or None)
                 last_error = code
                 result = None
             if result is None:

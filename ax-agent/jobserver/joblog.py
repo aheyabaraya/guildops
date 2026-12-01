@@ -4,7 +4,8 @@ Events: `server_start` (model, store kind, runner), `wake` (requeued, expired, o
 runs the queue), `wake_done` (how many jobs this wake ran), `job_claimed`, `node_start`, `node_end` (seconds = wall time of the
 node from its start line, store_seconds = the step write after it, skipped, model_calls),
 `job_finished` (status, fail_code, model calls, issue count), `binding_stored` (048: items, unplaced, candidates),
-`worker_error` (where: poll | wake | power | binding, the exception class or refusal code).
+`worker_error` (where: poll | wake | power | binding | step | read | job, the exception class or refusal code, and for a
+database error `cause`: its first line with no DSN, host, user or values, pgstore.clean_line).
 Every job a server runs, from a wake or from the polling worker, writes claimed -> node lines -> finished, tagged with the
 server's `runner` (local | modal), so a job that left no lines here ran on another server sharing the queue.
 Allowlisted keys only, and every string value must be a short code (letters, digits, `_ . : -`). A value that is not a code, or that looks like a connection string, a secret or a path, is dropped and the line says
@@ -20,7 +21,7 @@ import threading
 from datetime import datetime, timezone
 
 EVENTS = frozenset({"job_claimed", "node_start", "node_end", "job_finished", "wake", "wake_done", "server_start", "worker_error", "binding_stored"})
-# key -> kind: "code" (short identifier), "int", "num" (seconds), "bool"
+# key -> kind: "code" (short identifier), "text" (a sanitized error line), "int", "num" (seconds), "bool"
 FIELDS = {
     "job": "code",
     "game": "code",
@@ -34,6 +35,7 @@ FIELDS = {
     "runner": "code",
     "where": "code",
     "code": "code",
+    "cause": "text",
     "draining": "bool",
     "fresh": "bool",
     "ok": "bool",
@@ -51,6 +53,7 @@ FIELDS = {
     "candidates": "int",
 }
 CODE_RE = re.compile(r"^[A-Za-z0-9_.:-]{0,80}$")
+TEXT_RE = re.compile(r"^[A-Za-z0-9_ .:'|-]{0,160}$")  # a sanitized error line: words, no quotes, slashes or @
 # Codes that still look like a secret or an address are dropped too (a DSN has "://" which the pattern already refuses;
 # these catch `key=...`-free shapes such as a bare token or `user:password@host`).
 SUSPECT_RE = re.compile(r"(@|password|passwd|secret|token|bearer|sk-ant|postgres|apikey|api_key)", re.IGNORECASE)
@@ -75,7 +78,8 @@ def _clean(kind: str, value):
             return round(float(value), 3), True
         return None, False
     text = str(value) if isinstance(value, str) else None
-    if text is None or not CODE_RE.match(text) or SUSPECT_RE.search(text):
+    pattern = TEXT_RE if kind == "text" else CODE_RE
+    if text is None or not pattern.match(text) or SUSPECT_RE.search(text):
         return None, False
     return text, True
 
