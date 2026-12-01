@@ -63,7 +63,7 @@ export function GuildArea({ guild, role, state, data, tab, people, ratio, ratioR
         ) : null}
         {tab === "roster" ? <RosterTable rows={publicRosterRows(data.rows)} sort={state.sort} /> : null}
         {tab === "roster" && staff ? (
-          <Candidates guild={guild} role={role} state={state} candidates={data.sheet_candidates} back="roster" sheet />
+          <Candidates guild={guild} role={role} state={state} candidates={data.sheet_candidates} excluded={data.excluded_sheet_names} back="roster" sheet />
         ) : null}
         {tab === "roster" && staff && data.power_unmatched?.length ? <UnmatchedPower rows={data.power_unmatched} /> : null}
         {tab === "raids" ? (

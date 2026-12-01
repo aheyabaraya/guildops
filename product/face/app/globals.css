@@ -630,6 +630,7 @@ h2 { font-size: 13px; margin: 0; font-weight: 650; }
 .roster-candidates { margin: 0 0 12px; display: grid; gap: 8px; }
 .candidate-list { list-style: none; margin: 0; padding: 0; }
 .candidate-actions { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.excluded-names { display: grid; gap: 8px; }
 .candidate-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
 .candidate-form label { display: flex; flex-direction: column; gap: 4px; }
 .roster-record > summary {

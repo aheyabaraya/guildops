@@ -395,6 +395,14 @@
         },
         {
           "actor": "operator",
+          "label": "제외한 시트 이름은 다음 확정 업로드에서도 후보로 올라오지 않는다(053 skipped_excluded, D97). 명단의 「제외한 이름 N」에서 「다시 후보로」(총무만, 캐릭터는 만들지 않음)",
+          "call": {
+            "route": "/g/[guild]/roster",
+            "action": "restore_candidate"
+          }
+        },
+        {
+          "actor": "operator",
           "screen": {
             "area": "guild",
             "tab": "source"

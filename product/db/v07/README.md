@@ -87,6 +87,7 @@ drop schema guildops_v07 cascade;
 - `048_sheet_binding_store.sql` (확정된 업로드 → 화면 칸·명단 후보, 작업 서버가 확정 직후 저장)
 - `050_after_confirm_reads.sql` (049는 다른 갈래 몫. 비율 총무 적용, 전투력 열 상태)
 - `051_member_own_sheet_rows.sql` (D96: 구성원은 확정 시트 표에서 자기 캐릭터 줄만, 잠정·이름 열 없는 표는 운영진만. 049·050은 다른 갈래 몫)
+- `053_excluded_sheet_names.sql` (D97: 총무가 제외한 시트 이름은 다음 업로드에서 다시 후보가 되지 않음, `skipped_excluded`. 제외한 이름 보기·다시 후보로는 총무만. 052는 다른 갈래 몫)
 
 ## 로컬 Postgres로 먼저 확인
 

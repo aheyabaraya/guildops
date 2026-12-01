@@ -104,6 +104,13 @@ export default async function GuildPage({ params, searchParams }) {
     if (Array.isArray(sheetCandidates)) {
       shownPayload = { ...shownPayload, data: { ...(shownPayload.data || {}), sheet_candidates: sheetCandidates } };
     }
+    // 053 (D97): the names the operator excluded stay out of later uploads; only the operator sees them (다시 후보로).
+    if (payload.role === "operator" && typeof store.excludedSheetNames === "function") {
+      const excluded = await store.excludedSheetNames({ guildId: guild, userId: viewer.userId });
+      if (Array.isArray(excluded)) {
+        shownPayload = { ...shownPayload, data: { ...(shownPayload.data || {}), excluded_sheet_names: excluded } };
+      }
+    }
   }
   // QA 2026-12-01 #5: 명단 and 내 현황 say when the newest confirmed sheet had no power column (050; staff fallback).
   let sheetPower = null;

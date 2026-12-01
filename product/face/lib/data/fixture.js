@@ -806,6 +806,30 @@ export function createFixtureStore() {
         .filter((row) => row.guildId === guildId && row.status === "pending" && row.source === "sheet")
         .map((row) => ({ candidate_id: Number(row.id), name: row.name, source: "sheet", sheet_tab: row.sheetTab || "", sheet_cell: row.sheetCell || "" }));
     },
+    // 053 (fixture): excluded sheet names, one per name, not a character or pending again; newest first.
+    async excludedSheetNames({ guildId }) {
+      const rows = state.rosterCandidates || [];
+      const open = (name) =>
+        state.characters.some((item) => item.guildId === guildId && item.name === name) ||
+        rows.some((item) => item.guildId === guildId && item.name === name && item.status === "pending");
+      const seen = new Set();
+      return rows
+        .filter((row) => row.guildId === guildId && row.source === "sheet" && row.status === "rejected")
+        .sort((a, b) => Number(b.id) - Number(a.id))
+        .filter((row) => !seen.has(row.name) && seen.add(row.name) && !open(row.name))
+        .map((row) => ({ candidate_id: Number(row.id), name: row.name, source: "sheet", sheet_tab: row.sheetTab || "", sheet_cell: row.sheetCell || "" }));
+    },
+    async restoreCandidate({ guildId, candidateId }) {
+      const row = (state.rosterCandidates || []).find((item) => item.guildId === guildId && Number(item.id) === Number(candidateId));
+      if (!row || row.source !== "sheet" || row.status !== "rejected") throw fixtureError("candidate_not_excluded");
+      if (state.characters.some((item) => item.guildId === guildId && item.name === row.name)) throw fixtureError("candidate_already_member");
+      if (state.rosterCandidates.some((item) => item.guildId === guildId && item.name === row.name && item.status === "pending")) {
+        throw fixtureError("candidate_already_pending");
+      }
+      Object.assign(row, { status: "pending", decidedBy: null, decidedAt: null });
+      bump();
+      return { ok: true };
+    },
     async approveSheetCandidates({ guildId, actorId }) {
       let approved = 0;
       let skippedMember = 0;
