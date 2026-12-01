@@ -1,3 +1,4 @@
+import { pendingRatioDrafts } from "../ratio/pending.js";
 import { approvedWeights, rewardMethodDefault, runBasisLabel, basisById, runIdsOf } from "../ratio/reward.js";
 
 export async function extrasFromStaff(payload, { store, guild, userId = "" } = {}) {
@@ -50,6 +51,16 @@ export async function extrasFromStaff(payload, { store, guild, userId = "" } = {
     }
     extras.ratioWeights = approvedWeights(ratio);
     extras.splitMethod = rewardMethodDefault(extras.splitMethod, extras.ratioWeights);
+    // QA 2026-12-01 #3: 반영 대기 lists a waiting ratio draft too (050 ratio_draft_brief; the policy read without it).
+    let brief = null;
+    if (ratio?.draft && typeof store.ratioDraftBrief === "function") {
+      try {
+        brief = await store.ratioDraftBrief({ guildId: guild, userId });
+      } catch {
+        brief = null;
+      }
+    }
+    extras.ratioDrafts = pendingRatioDrafts(brief, ratio?.draft || null);
   }
   if (staff && userId && typeof store?.runBases === "function") {
     const runs = extras.pendingRuns || [];

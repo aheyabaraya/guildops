@@ -90,6 +90,7 @@ export function ratioFixtureMethods(state, bump) {
         status: "draft",
         note: String(note || "").slice(0, 200),
         createdBy: actorId,
+        createdAt: new Date().toISOString(),
         approvedBy: null,
         approvedAt: null,
       };
@@ -200,6 +201,7 @@ export function ratioFixtureMethods(state, bump) {
         status: "draft",
         note: String(note || "").slice(0, 200),
         createdBy: actorId,
+        createdAt: new Date().toISOString(),
         approvedBy: null,
         approvedAt: null,
       };
@@ -229,6 +231,22 @@ export function ratioFixtureMethods(state, bump) {
       state.policies[guildId] = { ...(state.policies[guildId] || {}), splitMethod: draft.method, params };
       bump();
       return { version: draft.version };
+    },
+    // 050 ratio_draft_brief: the waiting draft for 반영 대기 (staff only; members get null).
+    async ratioDraftBrief({ guildId, userId }) {
+      const role = roleOf(guildId, userId);
+      if (role !== "operator" && role !== "approver") return null;
+      const draft = state.ratioVersions.find((row) => row.guildId === guildId && row.status === "draft");
+      if (!draft) return null;
+      return {
+        id: draft.id,
+        version: draft.version,
+        method: draft.method,
+        origin: draft.origin,
+        created_at: draft.createdAt || null,
+        created_by_me: draft.createdBy === userId,
+        proposer: (state.users || []).find((u) => u.id === draft.createdBy)?.displayName || null,
+      };
     },
     async distributionPolicyRead({ guildId, userId }) {
       const role = roleOf(guildId, userId);

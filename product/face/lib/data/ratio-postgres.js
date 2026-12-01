@@ -52,6 +52,19 @@ export function ratioPostgresMethods(rawAsUser) {
         return { version: Number(rows[0]?.version) };
       });
     },
+    // 050: the waiting draft for 반영 대기 (version, proposer, created). Null for members, and on a database
+    // without 050 yet (the desk then shows what distribution_policy_read gives: version and whose draft it is).
+    async ratioDraftBrief({ guildId, userId }) {
+      try {
+        return await asUser(userId, async (tx) => {
+          const rows = await tx`select guildops_v07.ratio_draft_brief(${guildId}, ${userId}::uuid) as r`;
+          return jsonOf(rows[0]?.r);
+        });
+      } catch (err) {
+        if (err?.cause?.code === "42883" || err?.code === "42883") return null;
+        throw err;
+      }
+    },
     async distributionPolicyRead({ guildId, userId }) {
       return asUser(userId, async (tx) => {
         const rows = await tx`select guildops_v07.distribution_policy_read(${guildId}, ${userId}::uuid) as r`;
