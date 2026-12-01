@@ -124,6 +124,11 @@ async function asUser(userId, fn) {
       "run_missing",
       "reward_awaits_roster",
       "not_template_weights",
+      // redeem_invite_create_session's refusals (019). The invite flow turns them into a normal page, not a 500.
+      "invite_used",
+      "invite_expired",
+      "invite_invalid",
+      "rate_limited",
     ]) {
       if (text.includes(code)) wrapped.code = code;
     }
@@ -416,6 +421,14 @@ async function loadUsageRows(tx, period) {
   `;
   return rows.map(asUsage);
 }
+
+// redeem_invite_create_session raises these (019); the store answers them as { ok: false, reason }.
+const INVITE_REFUSALS = {
+  invite_used: "used",
+  invite_expired: "expired",
+  invite_invalid: "invalid",
+  rate_limited: "rate_limited",
+};
 
 export function createPostgresStore() {
   return {
@@ -964,32 +977,39 @@ export function createPostgresStore() {
       return { token, path: `/invite/${token}` };
     },
     async redeemInviteCreateSession({ inviteHash, sessionHash, expiresAt, ipHash }) {
-      return asUser("", async (tx) => {
-        // The function returns a table (guild_slug, user_id). `select fn(...)` would hand back the row as text
-        // "(slug,uuid)", which is not JSON; select its columns instead.
-        const rows = await tx`
-          select guild_slug, user_id from guildops_v07.redeem_invite_create_session(
-            ${inviteHash},
-            ${sessionHash},
-            ${expiresAt},
-            ${ipHash}
-          )
-        `;
-        const parsed = rows[0];
-        if (!parsed || parsed.ok === false) {
-          return { ok: false, reason: parsed?.reason || "invalid" };
-        }
-        const guildId = parsed.guild_slug || parsed.guild_id;
-        const userId = parsed.user_id;
-        if (!guildId || !userId) return { ok: false, reason: parsed?.reason || "invalid" };
-        return {
-          ok: true,
-          userId: String(userId),
-          guildId: String(guildId),
-          guild_slug: String(guildId),
-          role: parsed.role || "member",
-        };
-      });
+      try {
+        return await asUser("", async (tx) => {
+          // The function returns a table (guild_slug, user_id). `select fn(...)` would hand back the row as text
+          // "(slug,uuid)", which is not JSON; select its columns instead.
+          const rows = await tx`
+            select guild_slug, user_id from guildops_v07.redeem_invite_create_session(
+              ${inviteHash},
+              ${sessionHash},
+              ${expiresAt},
+              ${ipHash}
+            )
+          `;
+          const parsed = rows[0];
+          if (!parsed || parsed.ok === false) {
+            return { ok: false, reason: parsed?.reason || "invalid" };
+          }
+          const guildId = parsed.guild_slug || parsed.guild_id;
+          const userId = parsed.user_id;
+          if (!guildId || !userId) return { ok: false, reason: parsed?.reason || "invalid" };
+          return {
+            ok: true,
+            userId: String(userId),
+            guildId: String(guildId),
+            guild_slug: String(guildId),
+            role: parsed.role || "member",
+          };
+        });
+      } catch (err) {
+        // A used, expired or unknown invite is an answer, not a failure (QA 2026-12-01: pressing twice was a 500).
+        const reason = INVITE_REFUSALS[err?.code];
+        if (reason) return { ok: false, reason };
+        throw err;
+      }
     },
     async findSession(tokenHash) {
       return asUser("", async (tx) => {
