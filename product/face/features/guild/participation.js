@@ -164,9 +164,11 @@ function sourceText(row) {
 
 // One pending candidate list. The 명단 기록 tab (raids) shows every pending candidate with a manual add form; the 명단
 // tab (roster, 048) shows the names read from a confirmed sheet with 모두 추가. Only the operator decides (D93).
-export function Candidates({ guild, role, state, candidates, back = "raids", sheet = false }) {
+// 053 (D97): under the sheet names, the operator sees the names excluded before (folded) and can put one back.
+export function Candidates({ guild, role, state, candidates, excluded = null, back = "raids", sheet = false }) {
   if (!Array.isArray(candidates)) return null;
-  if (sheet && !candidates.length) return null;
+  const excludedRows = sheet && role === "operator" && Array.isArray(excluded) ? excluded : [];
+  if (sheet && !candidates.length && !excludedRows.length) return null;
   const hidden = (action, id) => (
     <>
       <input type="hidden" name="role" value={role} />
@@ -184,7 +186,7 @@ export function Candidates({ guild, role, state, candidates, back = "raids", she
           확정한 시트에 있지만 아직 명단에 없는 이름이에요. AI는 사람을 만들지 않아요. 총무가 추가해야 명단에 들어가요.
         </p>
       ) : null}
-      {sheet && role === "operator" ? (
+      {sheet && role === "operator" && candidates.length ? (
         <form method="post" action={`/g/${guild}/roster`} className="candidate-all" id="candidate-all">
           {hidden("approve_sheet_all", null)}
           <PrimaryButton type="submit">{`모두 추가 (${candidates.length}명)`}</PrimaryButton>
@@ -224,6 +226,28 @@ export function Candidates({ guild, role, state, candidates, back = "raids", she
       ) : (
         <p className="dim">기다리는 후보가 없어요.</p>
       )}
+      {excludedRows.length ? (
+        <details className="ui-fold excluded-names" id="excluded-sheet-names">
+          <summary>{`제외한 이름 ${excludedRows.length}`}</summary>
+          <p className="dim">제외한 이름은 다음 시트 업로드에서도 다시 후보로 올리지 않아요. 다시 후보로 돌리면 총무가 추가해야 명단에 들어가요.</p>
+          <ul className="candidate-list">
+            {excludedRows.map((row) => (
+              <li key={row.candidate_id} className="row" data-excluded={row.candidate_id}>
+                <span className="main">{row.name}</span>
+                <span className="dim">{sourceText(row)}</span>
+                <span className="candidate-actions">
+                  <form method="post" action={`/g/${guild}/roster`}>
+                    {hidden("restore_candidate", row.candidate_id)}
+                    <button className="btn ghost" type="submit">
+                      다시 후보로
+                    </button>
+                  </form>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
       {sheet ? null : (
       <form method="post" action={`/g/${guild}/roster`} className="candidate-form" id="candidate-form">
         <input type="hidden" name="role" value={role} />

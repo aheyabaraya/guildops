@@ -94,6 +94,8 @@ async function asUser(userId, fn) {
       "candidate_name_invalid",
       "candidate_already_member",
       "candidate_not_pending",
+      "candidate_already_pending",
+      "candidate_not_excluded",
       "not_own_character",
       "receive_not_linked",
       "amount_invalid",
@@ -860,6 +862,35 @@ export function createPostgresStore() {
         if (err?.cause?.code === "42703") return null;
         throw err;
       }
+    },
+    // 053 (D97): sheet names the operator excluded; later uploads leave them out until 다시 후보로. Operator only (the
+    // SQL refuses anyone else). A database without 053 yet: no list, as before.
+    async excludedSheetNames({ guildId, userId }) {
+      if (!userId) return null;
+      try {
+        return await asUser(userId, async (tx) => {
+          const rows = await tx`select guildops_v07.excluded_sheet_names(${guildId}, ${userId}::uuid) as r`;
+          const raw = rows[0]?.r;
+          const list = (typeof raw === "string" ? JSON.parse(raw) : raw) || [];
+          return list.map((row) => ({
+            candidate_id: Number(row.candidate_id),
+            name: row.name,
+            source: "sheet",
+            sheet_tab: row.sheet_tab || "",
+            sheet_cell: row.sheet_cell || "",
+          }));
+        });
+      } catch (err) {
+        if (err?.cause?.code === "42883") return null;
+        throw err;
+      }
+    },
+    // 053 다시 후보로: one excluded sheet name becomes a pending candidate again (operator only, audited). No character.
+    async restoreCandidate({ guildId, actorId, candidateId }) {
+      return asUser(actorId, async (tx) => {
+        await tx`select guildops_v07.restore_roster_candidate(${guildId}, ${actorId}::uuid, ${Number(candidateId)}::bigint)`;
+        return { ok: true };
+      });
     },
     // 048 모두 추가: every pending sheet candidate becomes a character (operator only, audited), with its sheet power.
     async approveSheetCandidates({ guildId, actorId }) {

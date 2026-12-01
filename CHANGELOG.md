@@ -1,7 +1,12 @@
 # GuildOps changelog
 
-## 2026-12-01 — 052: 시트 넣기는 1 MiB 조각으로 (브랜치 claude/big-upload-9bd486, 실제 시트 시험 NEXT 3)
+## 2026-12-01 — 053: 제외한 시트 이름은 다음 업로드에서도 빠진다 (브랜치 claude/excluded-names-stay-out-c54b59, D97)
 
+- 048은 이미 캐릭터이거나 이미 후보인 시트 이름만 건너뛰어, 총무가 「제외」한 이름이 다음 확정 업로드에서 새 후보로 다시 올라왔다(`wiki/findings.md` 2026-12-01 제안). min이 "반영해 두자"로 채택해 D97로 올렸다.
+- SQL `053_excluded_sheet_names.sql`: `ingest_job_store_binding`이 같은 길드의 제외된 시트 후보와 이름이 정확히 같으면(앞뒤 공백 제외) 건너뛰고 `skipped_excluded`로 센다(요약·감사 줄). 총무만 읽는 `excluded_sheet_names`, 총무만 쓰는 `restore_roster_candidate`(다시 기다리는 후보로, 캐릭터는 만들지 않음, 감사 `candidate_restore`).
+- 면: 길드관리 › 명단의 시트 이름 아래 접힌 「제외한 이름 N」과 줄마다 「다시 후보로」(총무만). 명단에서 제외하면 다음 업로드에서도 빠진다고 알린다. 승인자·구성원은 목록·단추가 없고 경로는 403이다.
+- 시험: `ax-agent/jobserver/test_excluded_names.py` 6개(048 본문에서는 제외한 이름이 새 후보로 다시 올라와 실패함을 확인), 면 `lib/excluded-names.test.mjs` 6개와 로컬 Postgres `lib/data/excluded-names.live.test.mjs`. 버리는 로컬 Postgres에 001–053 적용(053 두 번 적용 통과), 로컬 면 1440·375px에서 제외 → 다시 후보로를 눌러 확인(합성 길드). 금액·계약·`VERSION`은 그대로다. 원격 SQL은 적용하지 않았다.
+## 2026-12-01 — 052: 시트 넣기는 1 MiB 조각으로 (브랜치 claude/big-upload-9bd486, 실제 시트 시험 NEXT 3)
 - 7.8 MB 워크북이 원격 풀러로 저장되기까지 수 분(bytea 인자 하나를 hex로 보내는 16 MB 문장이 500초 넘게 `wait Client`), 두 길드 동시 업로드 실패, Vercel 요청 본문 한도(약 4.5 MB). 측정은 `wiki/findings.md` 2026-12-01.
 - SQL 052: `ingest_uploads`·`ingest_upload_chunks`(앱 역할 표 권한 없음, RLS), `ingest_upload_begin`→`ingest_upload_chunk`(base64, 조각마다 문장 하나)→`ingest_upload_tail`(zip 중앙 디렉터리)→`ingest_upload_finish`(수·크기·sha256 확인 뒤 044 `ingest_enqueue_upload`로 넘김: 같은 행, 같은 검사), `ingest_upload_abort`, `ingest_files_expire`가 만료 조각도 지움. 작업 서버 `ingest_job_file`·`read_file`은 그대로다.
 - 면: `POST /g/[guild]/intake/upload?step=begin|chunk|finish`, 시트 넣기 패널은 진행 줄(「보내는 중 a / b MB」)과 조각 다시 보내기, 조각 경로가 없으면 예전 한 요청 업로드. 거절 코드 표는 `lib/intake/queue-refusals.js` 하나로.

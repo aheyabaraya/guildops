@@ -56,7 +56,7 @@ flowchart TB
   end
   subgraph f6["시트 넣기"]
     direction LR
-    f6s0["<b>총무</b><br/>시트 넣기 → upload → 길드관리/명단 → roster approve_sheet_all → 길드관리/원본 보기 …"]:::operator
+    f6s0["<b>총무</b><br/>시트 넣기 → upload → 길드관리/명단 → roster approve_sheet_all → roster restore_candidate …"]:::operator
     f6s1["<b>구성원</b><br/>길드관리/원본 보기"]:::member
     f6s0 --> f6s1
   end
@@ -281,7 +281,7 @@ flowchart LR
 ```mermaid
 flowchart LR
   subgraph member["구성원"]
-    s11["11. 원본 보기<br/><small>길드관리 · source</small>"]
+    s12["12. 원본 보기<br/><small>길드관리 · source</small>"]
   end
   subgraph operator["총무"]
     s1["1. 시트 넣기<br/><small>시트 넣기</small>"]
@@ -290,10 +290,11 @@ flowchart LR
     s4["4. 접수 작업 패널: 상태·단계·이슈<br/><small>시트 넣기</small>"]
     s5["5. 첫 분석(structure)이 전투력 열을 답한다(D94: 분배 수식의 전투력 비중 열, 없으면 장비점수·스펙 같은 머리글). 못 찾으면 접수 패널 「처리할 것」에 power_unresolved(049). 작업이 확정되면 그 열이 캐릭터별 전투력이 된다(046). 명단에서 전투력과 출처(시트 탭!칸, 사진)·열린 칸(빈칸, 명단에 없는 이름)을 본다<br/><small>길드관리 · roster</small>"]
     s6["6. 작업이 확정되면 작업 서버가 확정 결과를 화면 칸에 넣고 시트의 이름을 명단 후보로 올린다(048). 명단에서 모두 추가·추가·제외(총무만, AI는 사람을 만들지 않음 D93). 추가된 사람에게 시트 전투력이 붙는다<br/><small>POST /g/[guild]/roster approve_sheet_all</small>"]
-    s7["7. 원본 보기는 옛 시트 넣기 탭이 없으면 확정된 바인딩의 탭과 그 탭이 그려지는 화면 링크를 보인다(R182)<br/><small>길드관리 · source</small>"]
-    s8["8. 최근 확정 작업에 전투력 열이 없으면 명단·내 현황이 그 사실과 전투력 올리기 링크를 보인다(050 sheet_power_status, 구성원은 안내만)<br/><small>길드관리 · roster</small>"]
-    s9["9. 탭 자리 정하기(작업 서버가 없을 때의 예전 Node 읽기)<br/><small>POST /g/[guild]/intake place</small>"]
-    s10["10. 넣기(원본 칸은 바꾸지 않음)<br/><small>POST /g/[guild]/intake commit</small>"]
+    s7["7. 제외한 시트 이름은 다음 확정 업로드에서도 후보로 올라오지 않는다(053 skipped_excluded, D97). 명단의 「제외한 이름 N」에서 「다시 후보로」(총무만, 캐릭터는 만들지 않음)<br/><small>POST /g/[guild]/roster restore_candidate</small>"]
+    s8["8. 원본 보기는 옛 시트 넣기 탭이 없으면 확정된 바인딩의 탭과 그 탭이 그려지는 화면 링크를 보인다(R182)<br/><small>길드관리 · source</small>"]
+    s9["9. 최근 확정 작업에 전투력 열이 없으면 명단·내 현황이 그 사실과 전투력 올리기 링크를 보인다(050 sheet_power_status, 구성원은 안내만)<br/><small>길드관리 · roster</small>"]
+    s10["10. 탭 자리 정하기(작업 서버가 없을 때의 예전 Node 읽기)<br/><small>POST /g/[guild]/intake place</small>"]
+    s11["11. 넣기(원본 칸은 바꾸지 않음)<br/><small>POST /g/[guild]/intake commit</small>"]
   end
   s1 --> s2
   s1 -.->|또는| s3
@@ -302,9 +303,10 @@ flowchart LR
   s5 --> s6
   s6 --> s7
   s7 --> s8
-  s7 -.->|또는| s9
-  s8 --> s10
-  s10 --> s11
+  s8 --> s9
+  s8 -.->|또는| s10
+  s9 --> s11
+  s11 --> s12
 ```
 
 | # | 누가 | 화면·호출 | 하는 일 |
@@ -315,11 +317,12 @@ flowchart LR
 | 4 | 총무 | 화면 `intake` | 접수 작업 패널: 상태·단계·이슈 |
 | 5 | 총무 | 화면 `guild` / `roster` | 첫 분석(structure)이 전투력 열을 답한다(D94: 분배 수식의 전투력 비중 열, 없으면 장비점수·스펙 같은 머리글). 못 찾으면 접수 패널 「처리할 것」에 power_unresolved(049). 작업이 확정되면 그 열이 캐릭터별 전투력이 된다(046). 명단에서 전투력과 출처(시트 탭!칸, 사진)·열린 칸(빈칸, 명단에 없는 이름)을 본다 |
 | 6 | 총무 | `POST /g/[guild]/roster` `action=approve_sheet_all` | 작업이 확정되면 작업 서버가 확정 결과를 화면 칸에 넣고 시트의 이름을 명단 후보로 올린다(048). 명단에서 모두 추가·추가·제외(총무만, AI는 사람을 만들지 않음 D93). 추가된 사람에게 시트 전투력이 붙는다 |
-| 7 | 총무 | 화면 `guild` / `source` | 원본 보기는 옛 시트 넣기 탭이 없으면 확정된 바인딩의 탭과 그 탭이 그려지는 화면 링크를 보인다(R182) |
-| 8 | 총무 | 화면 `guild` / `roster` | 최근 확정 작업에 전투력 열이 없으면 명단·내 현황이 그 사실과 전투력 올리기 링크를 보인다(050 sheet_power_status, 구성원은 안내만) |
-| 9 (또는) | 총무 | `POST /g/[guild]/intake` `action=place` | 탭 자리 정하기(작업 서버가 없을 때의 예전 Node 읽기) |
-| 10 | 총무 | `POST /g/[guild]/intake` `action=commit` | 넣기(원본 칸은 바꾸지 않음) |
-| 11 | 구성원 | 화면 `guild` / `source` | 원본 보기 |
+| 7 | 총무 | `POST /g/[guild]/roster` `action=restore_candidate` | 제외한 시트 이름은 다음 확정 업로드에서도 후보로 올라오지 않는다(053 skipped_excluded, D97). 명단의 「제외한 이름 N」에서 「다시 후보로」(총무만, 캐릭터는 만들지 않음) |
+| 8 | 총무 | 화면 `guild` / `source` | 원본 보기는 옛 시트 넣기 탭이 없으면 확정된 바인딩의 탭과 그 탭이 그려지는 화면 링크를 보인다(R182) |
+| 9 | 총무 | 화면 `guild` / `roster` | 최근 확정 작업에 전투력 열이 없으면 명단·내 현황이 그 사실과 전투력 올리기 링크를 보인다(050 sheet_power_status, 구성원은 안내만) |
+| 10 (또는) | 총무 | `POST /g/[guild]/intake` `action=place` | 탭 자리 정하기(작업 서버가 없을 때의 예전 Node 읽기) |
+| 11 | 총무 | `POST /g/[guild]/intake` `action=commit` | 넣기(원본 칸은 바꾸지 않음) |
+| 12 | 구성원 | 화면 `guild` / `source` | 원본 보기 |
 
 ## 초대와 입장
 

@@ -10,7 +10,9 @@ import { badRequestResponse, deniedResponse, gateWrite, redirectFace } from "../
 // - approve_candidate / reject_candidate: only the operator decides; approval creates the character.
 // - approve_sheet_all (048 모두 추가): the operator adds every pending name read from a confirmed sheet at once.
 //   The AI only proposed them (D93); this press is what creates the characters, and their sheet power comes along.
-const OPERATOR_ACTIONS = new Set(["record", "set", "confirm", "approve_candidate", "reject_candidate", "approve_sheet_all"]);
+// - restore_candidate (053 다시 후보로, D97): a sheet name the operator excluded stays out of later uploads until the
+//   operator puts it back here. It becomes a pending candidate again; it never creates a character.
+const OPERATOR_ACTIONS = new Set(["record", "set", "confirm", "approve_candidate", "reject_candidate", "approve_sheet_all", "restore_candidate"]);
 // Where a decision returns: 명단 (sheet candidates) or 명단 기록 (the default).
 const BACK_TABS = new Set(["roster", "raids"]);
 const STAFF_ACTIONS = new Set(["candidate"]);
@@ -20,6 +22,7 @@ const NOTICE_BY_CODE = {
   roster_not_draft: "roster-locked",
   settlement_not_draft: "roster-locked",
   candidate_already_member: "candidate-member",
+  candidate_already_pending: "candidate-pending",
   calc_unresolved: "roster-calc-unresolved",
   reward_awaits_roster: "roster-awaits-people",
   missing_power: "roster-missing-power",
@@ -124,16 +127,22 @@ export async function POST(request, context) {
       return back("candidates-approved-all");
     }
     if (!fields.candidate_id) return badRequestResponse("후보를 골라 주세요.");
+    if (action === "restore_candidate") {
+      await store.restoreCandidate({ guildId: guild, actorId, candidateId: fields.candidate_id });
+      await invalidateGuild(guild);
+      return back("candidate-restored");
+    }
     const approve = action === "approve_candidate";
     const decided = await store.decideCandidate({ guildId: guild, actorId, candidateId: fields.candidate_id, approve });
     await invalidateGuild(guild);
-    if (!approve) return back("candidate-rejected");
+    // A sheet name excluded on 명단 stays out of later uploads (D97); 명단 기록's 빼기 is only this candidate.
+    if (!approve) return back(fields.tab === "roster" ? "candidate-excluded" : "candidate-rejected");
     // The guild roster always gains the member; a record's attendance only when the candidate came from that record.
     return back(decided?.addedToEvent ? "candidate-approved-event" : "candidate-approved");
   } catch (err) {
     const code = codeOf(err);
     if (NOTICE_BY_CODE[code]) return back(NOTICE_BY_CODE[code]);
-    if (["unknown_character", "participants_required", "event_missing", "candidate_not_pending", "candidate_name_invalid"].includes(code)) {
+    if (["unknown_character", "participants_required", "event_missing", "candidate_not_pending", "candidate_not_excluded", "candidate_name_invalid"].includes(code)) {
       return badRequestResponse("요청 값을 확인해 주세요.");
     }
     throw err;

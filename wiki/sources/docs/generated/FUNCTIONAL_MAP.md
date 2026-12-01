@@ -78,7 +78,7 @@
 | `/g/[guild]/raid` | GET | — | — | — |
 | `/g/[guild]/ratio` | GET, POST | 총무, 승인자 | — | 분배 비율 (B ratio). The operator reviews the ratios and applies them in one press (D95: no second approver for ratios); a sheet draft records only after the work server applied it. Approvers and members never write here. The rules are in lib/ratio/handle.js (tested) and the store (SQL 041). Amounts nev |
 | `/g/[guild]/reject` | POST | 승인자 | — | Rejects a draft (approver only, not the one who made it). A calc-backed draft also puts its record back. |
-| `/g/[guild]/roster` | POST | — | `approve_candidate` → 총무; `approve_sheet_all` → 총무; `candidate` → 총무, 승인자; `confirm` → 총무; `record` → 총무; `reject_candidate` → 총무; `set` → 총무 | 명단 기록 (D84 ②). - record: operator writes who was present without a reward (event + participation, no draft). - set: operator edits a draft roster; unapproved drafts are recalculated the same way. - confirm: operator locks the roster. Approval of that event's settlement needs this. - candidate: opera |
+| `/g/[guild]/roster` | POST | — | `approve_candidate` → 총무; `approve_sheet_all` → 총무; `candidate` → 총무, 승인자; `confirm` → 총무; `record` → 총무; `reject_candidate` → 총무; `restore_candidate` → 총무; `set` → 총무 | 명단 기록 (D84 ②). - record: operator writes who was present without a reward (event + participation, no draft). - set: operator edits a draft roster; unapproved drafts are recalculated the same way. - confirm: operator locks the roster. Approval of that event's settlement needs this. - candidate: opera |
 | `/g/[guild]/screenshot/confirm` | POST | 총무 | — | The engine-side reasons that mean "no engine here" keep the one-line notice; every other reason gets its own sentence. |
 | `/g/[guild]/screenshot` | POST | 총무 | — | — |
 | `/g/[guild]/tonight` | POST | 총무 | — | — |
@@ -91,7 +91,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (627개 이름)
+## 테스트 목록 (634개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -449,6 +449,12 @@
 
 </details>
 
+<details><summary><code>product/face/lib/data/excluded-names.live.test.mjs</code> · 1</summary>
+
+- an excluded sheet name stays out of the next upload until the operator puts it back
+
+</details>
+
 <details><summary><code>product/face/lib/data/face-read.test.mjs</code> · 10</summary>
 
 - fixture faceRead payloads for every area/tab match the contract
@@ -650,6 +656,17 @@
 - member memo list hides staff notes and keeps public titles
 - memo body and review source render only when supplied
 - memoTitle keeps Korean and mixed time text, hides id-like tokens
+
+</details>
+
+<details><summary><code>product/face/lib/excluded-names.test.mjs</code> · 6</summary>
+
+- the operator sees 제외한 이름 N folded under the sheet names, each with 다시 후보로 back to 명단
+- only excluded names: the section stays, without 모두 추가
+- an approver or member never sees the excluded names or the restore button
+- 명단 기록 (not the sheet list) has no excluded list
+- the route lets only the operator restore; the page loads the list for the operator only
+- fixture store: an excluded sheet name is listed once and 다시 후보로 makes it pending, never a character
 
 </details>
 
