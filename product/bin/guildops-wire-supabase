@@ -1,0 +1,32 @@
+#!/bin/sh
+# Store GuildOps' own Supabase access token (min, 2026-12-01: separate from any global `supabase login`).
+#
+#   product/bin/guildops-wire-supabase
+#
+# 1. Make a token for GuildOps only: Supabase dashboard → Account → Access Tokens → "guildops-cli".
+# 2. Run this from the repo root and paste it at the hidden prompt (nothing is echoed or printed).
+# It writes var/secrets/supabase.env (git-ignored, dir 700, file 600) and checks the token with a read-only call
+# through product/bin/guildops-supabase. Re-running replaces the token.
+set -eu
+umask 077
+ROOT=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd)
+DIR="$ROOT/var/secrets"
+FILE="$DIR/supabase.env"
+[ -t 0 ] || { echo "run this in your own terminal (it reads the token from a hidden prompt)" >&2; exit 1; }
+printf 'GuildOps Supabase access token (sbp_…, hidden): ' >&2
+stty -echo; trap 'stty echo' EXIT INT TERM
+IFS= read -r TOKEN
+stty echo; trap - EXIT INT TERM
+printf '\n' >&2
+case "$TOKEN" in sbp_*) ;; *) echo "that does not look like a Supabase access token (sbp_…); nothing written" >&2; exit 1 ;; esac
+case "$TOKEN" in *[!A-Za-z0-9_]*) echo "unexpected characters in the token; nothing written" >&2; exit 1 ;; esac
+mkdir -p "$DIR"; chmod 700 "$DIR"
+TMP=$(mktemp "$DIR/.supabase.env.XXXXXX")
+printf 'SUPABASE_ACCESS_TOKEN=%s\n' "$TOKEN" > "$TMP"
+chmod 600 "$TMP"; mv "$TMP" "$FILE"
+unset TOKEN
+if "$ROOT/product/bin/guildops-supabase" projects list >/dev/null 2>&1; then
+  echo "saved var/secrets/supabase.env (600); token works"
+else
+  echo "saved var/secrets/supabase.env (600), but a read-only check failed: is the token right?" >&2; exit 1
+fi

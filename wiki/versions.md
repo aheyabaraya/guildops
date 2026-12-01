@@ -29,6 +29,8 @@
 ## 이력
 
 2026-12-01 속도(큰 워크북 분석·시트 넣기): 기계 버전·매핑 계약은 그대로다. 결과(인벤토리·충실도 보고서·계산 정의 해시)는 바뀌지 않는다. 면 조각 경로에 `step=whole`이 늘었고, 새 SQL은 없다.
+2026-12-01 GuildOps 전용 Supabase CLI 토큰(도구만): 기계 버전·계약은 그대로다.
+
 2026-12-01 바뀐 화면 걷기 8건(SQL 055 `combat_power_roster`의 `unmatched`가 제외한 이름을 뺌): 기계 버전·매핑 계약은 그대로다. 대화창 모델 팩은 `operator-chat-norms-v1` → `operator-chat-norms-v2`(규범 두 줄: 누가 하는지 D95, 화면 지도). 면의 `boundary.json` 사본도 같다.
 
 2026-12-01 작업 서버 DB 다시 시도: 기계 버전·매핑 계약·SQL은 그대로다. 작업 로그에 키 `cause`(값 없는 오류 첫 줄)가 늘었고, DB 오류로 실패한 작업의 이슈 코드가 `DbError` 대신 `db_connect`·`db_lost`·`db_sql:<코드>`다.
