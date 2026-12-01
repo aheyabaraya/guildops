@@ -31,7 +31,9 @@ function readU32(bytes, offset) {
   );
 }
 
-export function readZipCentralDirectory(buffer) {
+// base: where `buffer` starts in the whole file (0 for a whole file; the tail's offset for the last pieces of a chunked
+// upload, 052). The end record gives absolute offsets; a central directory that starts before `base` is not readable.
+export function readZipCentralDirectory(buffer, base = 0) {
   const bytes = asBytes(buffer);
   if (bytes.length < 22) return null;
   let eocd = -1;
@@ -45,8 +47,8 @@ export function readZipCentralDirectory(buffer) {
   if (eocd < 0) return null;
   const entries = readU16(bytes, eocd + 10);
   const cdSize = readU32(bytes, eocd + 12);
-  const cdOffset = readU32(bytes, eocd + 16);
-  if (cdOffset + cdSize > bytes.length) return null;
+  const cdOffset = readU32(bytes, eocd + 16) - base;
+  if (cdOffset < 0 || cdOffset + cdSize > bytes.length) return null;
   const list = [];
   let cursor = cdOffset;
   for (let i = 0; i < entries; i += 1) {

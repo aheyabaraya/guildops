@@ -1,7 +1,13 @@
 # GuildOps changelog
 
-## 2026-12-01 — 히트2 전투력: 나란히 놓인 공명방 묶음과 빈 전투력 칸 (브랜치 claude/power-side-by-side-groups-ac1042, SQL 054)
+## 2026-12-01 — 052: 시트 넣기는 1 MiB 조각으로 (브랜치 claude/big-upload-9bd486, 실제 시트 시험 NEXT 3)
 
+- 7.8 MB 워크북이 원격 풀러로 저장되기까지 수 분(bytea 인자 하나를 hex로 보내는 16 MB 문장이 500초 넘게 `wait Client`), 두 길드 동시 업로드 실패, Vercel 요청 본문 한도(약 4.5 MB). 측정은 `wiki/findings.md` 2026-12-01.
+- SQL 052: `ingest_uploads`·`ingest_upload_chunks`(앱 역할 표 권한 없음, RLS), `ingest_upload_begin`→`ingest_upload_chunk`(base64, 조각마다 문장 하나)→`ingest_upload_tail`(zip 중앙 디렉터리)→`ingest_upload_finish`(수·크기·sha256 확인 뒤 044 `ingest_enqueue_upload`로 넘김: 같은 행, 같은 검사), `ingest_upload_abort`, `ingest_files_expire`가 만료 조각도 지움. 작업 서버 `ingest_job_file`·`read_file`은 그대로다.
+- 면: `POST /g/[guild]/intake/upload?step=begin|chunk|finish`, 시트 넣기 패널은 진행 줄(「보내는 중 a / b MB」)과 조각 다시 보내기, 조각 경로가 없으면 예전 한 요청 업로드. 거절 코드 표는 `lib/intake/queue-refusals.js` 하나로.
+- 합성 8 MB 측정: 1 MB/s 묶음에서 21.0초 → 15.4초, 가장 긴 문장 21.0초 → 2.0초, 줄 위 바이트 16.0 → 10.7 MB. 원격 풀러에서 재 보는 `product/bin/guildops-upload-timing`(읽기만, 합성 바이트).
+- 시험: `lib/data/ingest-upload.live.test.mjs`(8 MB 바이트 그대로·두 길드 동시·빠진/틀린 조각·구성원·다른 운영진·zip 폭탄·만료), `features/intake/chunked-upload.test.mjs`, `ax-agent/jobserver/test_upload_chunks.py`(조각 업로드를 작업 서버가 claim·read_file·그래프 확정), `product/service/test_face_upload_queue.py` 조각 세 건. R198–R201. 원격 미적용, 기계 버전·계약은 그대로다.
+## 2026-12-01 — 히트2 전투력: 나란히 놓인 공명방 묶음과 빈 전투력 칸 (브랜치 claude/power-side-by-side-groups-ac1042, SQL 054)
 - 실제 히트2 시트(구조만, 감독 세션 보고): 전투력 낱말은 한 탭 5행의 `스펙(공명방)` 네 칸(D·G·K·N)뿐이고, 공명방 넷이 `이름 | 스펙` 묶음으로 나란히 있으며 스펙 칸은 거의 비었다(D 4칸, G·K·N 0). 첫 분석은 네 열을 첫 묶음의 이름 아래 경쟁 후보로 읽어(숫자 0) `ambiguous`, 수식 길 0개, 모델 답은 `model_rejected`(까닭 없음)로 버려졌다.
 - `power_column.py`: (1) `groups_of`: 같은 전투력 머리글이 한 줄에 여러 번 있고 그 앞마다 이름 열이 있으면 한 구성원 표(모든 묶음의 줄, 줄마다 자기 묶음의 값 칸·이름 칸). (2) 상태 `empty`: 전투력 열의 이름 줄 중 숫자 칸이 20% 미만(규칙 3판 `empty_below_share`). 숫자 없는 후보는 숫자 있는 후보와 겨루지 않는다. `power_unresolved` code `empty`가 탭 순번·머리글 칸을 갖고, 운영 안내가 머리글 글과 줄 수를 말하며 사진(「전투력 올리기」)과 직접 적기를 묻는다. (3) 모델 입력에 머리글마다 머리글 칸·숫자 칸 수(값·이름 없음, D86), 버린 가리킴은 까닭별 code(`power_column:few_numbers` 등)와 요약 `model`. (4) 감독용 `product/bin/ax-power-explain BOOK.xlsx`(구조와 판단만, 값·이름 없음).
 - `roster_names.py`는 묶음 표의 줄마다 그 묶음의 이름 칸을 쓴다. `issues.py`·면 `actions.js` 한 줄(`power_unresolved` 문장에 "그 칸이 비어 있어요"), 운영 안내 예시 다시 만듦, 모델 팩 `power_column.md`와 컨텍스트 매니페스트(그 단위 해시만).
