@@ -1,5 +1,9 @@
 # GuildOps changelog
 
+## 2026-12-01 — 047: 슬러그 해석이 새 길드에서 500 (감독 세션, 실제 시트 시험 준비 중 발견)
+
+- 원격 데이터를 지우고 새 길드(`g-zeus-qa`)를 만들자 길드 화면이 500이었다. `guild_uuid`(015)가 `slug = ref or (uuid 모양 and id = ref::uuid)`였는데 Postgres는 이 순서를 보장하지 않아, id 색인 계획에서 슬러그를 uuid로 바꾸려다 실패했다. 047은 형변환을 `case` 안에 넣어 uuid 모양일 때만 돈다(색인은 그대로 쓴다). 시험 `test_a_slug_never_reaches_the_uuid_cast_even_on_an_index_plan`(`enable_seqscan = off`로 색인 계획을 강제)은 옛 함수에서 실패한다.
+
 ## 2026-11-30 — 시험 캡처 정리 (감독 세션, min 지시)
 
 - 최종 점검에서 세션들이 커밋한 화면 캡처 56장을 지웠다(`goals/streams/screens/`의 `C-widget-*`, `h2-*`, `small-ui-six/`). 시험 결과 화면은 최종 보고서 아티팩트 "GuildOps 최종 점검 2026-11-30"에만 남긴다. 그 캡처를 가리키던 문장 여섯 곳을 고쳤다. 로컬 `var/qa/`와 세션 임시 폴더의 캡처도 지웠고, 남은 시험 초대 3개는 만료시켰다.

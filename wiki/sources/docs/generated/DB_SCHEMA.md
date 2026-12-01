@@ -1241,7 +1241,7 @@ RLS · 처음 `045`
 | `extend_auction` | p_auction uuid, p_hours int, p_actor uuid | timestamptz | definer | ○ | `019` |
 | `face_read` | p_token_hash bytea, p_guild text, p_area text, p_tab text, p_period text, p_today date | jsonb | invoker | ○ | `029` |
 | `find_session` | p_token_hash bytea | table | definer | ○ | `019` |
-| `guild_uuid` | p_ref text | uuid | definer | ○ | `015` |
+| `guild_uuid` | p_ref text | uuid | definer | ○ | `047` |
 | `ingest_claim_job` | p_worker text | table | definer |  | `044` |
 | `ingest_enqueue_upload` | p_guild text, p_actor uuid, p_bytes bytea | jsonb | definer |  | `044` |
 | `ingest_files_expire` | — | integer | definer |  | `030` |

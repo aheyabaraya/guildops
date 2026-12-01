@@ -28,6 +28,8 @@
 
 ## 이력
 
+2026-12-01 047(`guild_uuid` 수정): 기계 버전·계약은 그대로다.
+
 2026-11-25 화면 업데이트의 계획과 기준선은 `goals/ui-redesign-master.md`에 있다. UI 토큰 값은 `wiki/sources/references/ui-redesign/token-map.md`에 있고, 위치·기간, 모바일 탐색과 홈 카드 구성은 기능명세에 있다. 기계 버전은 이 페이지의 표에서 확인한다.
 
 세션마다 줄을 이 표에 더하지 않는다. 파운데이션을 올리거나 계약을 바꿀 때의 서사는 `CHANGELOG.md`다. 01–09와 DualConn 기록도 그 파일에 있다.
