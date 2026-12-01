@@ -227,17 +227,24 @@ def store_power(store, settings: Settings, job: dict, result: dict) -> dict | No
 
 
 def binding_payload(settings: Settings, job: dict, result: dict) -> dict:
-    """The run's confirmed binding (packets CURRENT -> confirmed-<hash>.json, calc.sqlite) as SQL 048 takes it: the
+    """This run's confirmed binding (`confirmed-<the job's confirmed hash>.json`, calc.sqlite) as SQL 048 takes it: the
     same rows as the local loader (product/service/binding_load.py build_payload), plus the sheet's member names
-    (roster_names.json of this run) as roster candidates."""
+    (roster_names.json of this run) as roster candidates.
+
+    The file is chosen by the job's own confirmed hash, never by CURRENT: CURRENT names the proposal packet, and when
+    the review changed an item the confirmed packet has another hash (a real sheet does; the synthetic book did not,
+    2026-12-01). SQL 048 checks the same hash against the job row."""
     from product.service import binding_load, binding_view
 
     guild_dir = Path(settings.work_dir) / str(job["guild"])
     packet_dir = guild_dir / "packets" / str(job["guild"])
     digest = str(result.get("confirmed_hash") or "")
-    if digest != binding_load.current_digest(packet_dir):
-        raise ValueError("binding_not_current")  # the folder moved on (another run): never store a different binding
-    confirmed = json.loads((packet_dir / f"confirmed-{digest}.json").read_text(encoding="utf-8"))
+    if not binding_view.HASH_RE.match(digest):
+        raise ValueError("bad_confirmed_hash")
+    path = packet_dir / f"confirmed-{digest}.json"
+    if not path.is_file():
+        raise ValueError("binding_missing")  # never store another run's binding
+    confirmed = json.loads(path.read_text(encoding="utf-8"))
     payload = binding_load.build_payload(confirmed, guild_dir / "calc.sqlite", binding_hash=digest, screen_map=binding_view.load_screen_map())
     roster_path = guild_dir / "runs" / str(result.get("run_id") or "") / roster_mod.FILE
     payload["roster"] = roster_mod.store_payload(json.loads(roster_path.read_text(encoding="utf-8"))) if roster_path.is_file() else None

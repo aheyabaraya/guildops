@@ -62,15 +62,45 @@ def load_screen_map(path: Path = SCREEN_MAP) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def _current_confirmed(packet_dir: Path) -> dict | None:
+HASH_RE = re.compile(r"^[0-9a-f]{64}$")
+
+
+def current_confirmed_hash(packet_dir: Path) -> str:
+    """The confirmed binding that came from the packet CURRENT names ('' when there is none).
+
+    CURRENT names the proposal packet. When the review changed nothing, the confirmed binding has the same hash
+    (`confirmed-<CURRENT>.json`). When it changed something, the confirmed packet has a new hash and its review log
+    (`review-<confirmed>.json`) says `source_packet_hash: <CURRENT>` (product/service/packet.py cmd_apply_review); the
+    newest such log wins. Before 2026-12-01 a miss fell back to the alphabetically last confirmed file, which could be
+    an older binding."""
     current = packet_dir / "CURRENT"
-    if current.exists():
-        digest = current.read_text(encoding="utf-8").strip()
-        path = packet_dir / f"confirmed-{digest}.json"
-        if path.exists():
-            return json.loads(path.read_text(encoding="utf-8"))
-    files = sorted(glob.glob(str(packet_dir / "confirmed-*.json")))
-    return json.loads(Path(files[-1]).read_text(encoding="utf-8")) if files else None
+    digest = current.read_text(encoding="utf-8").strip() if current.exists() else ""
+    if not HASH_RE.match(digest):
+        return ""
+    if (packet_dir / f"confirmed-{digest}.json").is_file():
+        return digest
+    best = ("", "")
+    for path in glob.glob(str(packet_dir / "review-*.json")):
+        try:
+            log = json.loads(Path(path).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        confirmed = str(log.get("packet_hash") or "")
+        if log.get("source_packet_hash") != digest or not HASH_RE.match(confirmed):
+            continue
+        if not (packet_dir / f"confirmed-{confirmed}.json").is_file():
+            continue
+        stamp = str(log.get("confirmed_at") or "")
+        if stamp >= best[0]:
+            best = (stamp, confirmed)
+    return best[1]
+
+
+def _current_confirmed(packet_dir: Path) -> dict | None:
+    digest = current_confirmed_hash(packet_dir)
+    if not digest:
+        return None
+    return json.loads((packet_dir / f"confirmed-{digest}.json").read_text(encoding="utf-8"))
 
 
 def _value(row: sqlite3.Row | tuple) -> str | float | int:

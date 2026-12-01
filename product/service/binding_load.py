@@ -3,7 +3,9 @@
 The rows are built by `build_payload`, which the work server also uses for a confirmed job (SQL 048
 `ingest_job_store_binding`, ax-agent/jobserver/worker.py `store_binding`), so both paths write the same rows.
 
-Reads what stream A wrote (packets CURRENT -> confirmed-<hash>.json, calc.sqlite) and writes:
+Reads what stream A wrote (the confirmed binding that came from the packet CURRENT names, binding_view.current_confirmed_hash:
+confirmed-<CURRENT>.json, or after a review that changed items the confirmed-<hash>.json its review log names; and
+calc.sqlite) and writes:
 calc_definitions, calc_results, calc_inputs (values as stored), service_bindings and
 service_binding_items (decision keep|combine, slot, feature, part, screen, A1 geometry).
 Discard and unresolved items are not written. Items with no screen are counted as unplaced.
@@ -44,19 +46,12 @@ def _values_rows(rows: list[str]) -> str:
     return ",\n".join(rows)
 
 
-def current_digest(packet_dir: Path) -> str:
-    """The confirmed packet's hash named by CURRENT ('' when there is none)."""
-    current = packet_dir / "CURRENT"
-    digest = current.read_text(encoding="utf-8").strip() if current.exists() else ""
-    return digest if re.fullmatch(r"[0-9a-f]{64}", digest) else ""
-
-
 def build_payload(confirmed: dict, calc_path: Path, binding_hash: str = "", screen_map: dict | None = None) -> dict:
     """The rows of one confirmed binding, shared by the local loader (build_sql) and the work server
     (SQL 048 `ingest_job_store_binding`): calc results and inputs as the run stored them, and the keep|combine items
     with their screen. Discard and unresolved items are dropped; an item with no screen is counted as unplaced.
 
-    binding_hash: the confirmed packet's hash (CURRENT); empty -> the definition hash (the loader before 048)."""
+    binding_hash: the confirmed packet's hash (the job's confirmed hash); empty -> the definition hash (the local loader)."""
     smap = screen_map or bv.load_screen_map()
     definition_hash = str(confirmed.get("definition_hash") or "")
     if not re.fullmatch(r"[0-9a-f]{64}", definition_hash):

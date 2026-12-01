@@ -27,6 +27,7 @@ import tempfile
 import unittest
 import uuid
 from contextlib import redirect_stderr
+from unittest import mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -48,6 +49,7 @@ import zeus_power  # noqa: E402
 from jobserver import joblog  # noqa: E402
 from jobserver.pg_cleanup import remove_job_rows  # noqa: E402
 from jobserver.pgstore import DbError, PostgresJobStore, PsqlRunner  # noqa: E402
+from jobserver import worker as worker_mod  # noqa: E402
 from jobserver.worker import Settings, binding_payload, process_next, store_binding  # noqa: E402
 
 RUN = PsqlRunner(DSN, local_only=True)
@@ -189,6 +191,33 @@ class BindingStoreTest(unittest.TestCase):
         self.assertEqual(q("select count(*) n from guildops_v07.service_bindings where guild_id = :'g'::uuid", g=self.guild)[0]["n"], 1)
         self.assertEqual(q("select count(*) n from guildops_v07.service_binding_items where guild_id = :'g'::uuid", g=self.guild)[0]["n"], before)
 
+    def test_a_review_that_changed_items_still_fills_the_screens(self):
+        """The real layout (2026-12-01, every real-sheet store was refused): CURRENT names the proposal packet and the
+        confirmed packet has another hash. Here the run is wrapped so CURRENT names a proposal packet afterwards, as
+        a review that changed an item leaves it; the worker must still store the job's own confirmed binding."""
+        original = worker_mod.run_pipeline
+        seen = {}
+
+        def run_like_a_real_review(request, on_step=None):
+            result = original(request, on_step=on_step)
+            packet_dir = Path(request["work_dir"]) / request["guild"] / "packets" / request["guild"]
+            proposal = "1" * 64
+            (packet_dir / f"{proposal}.json").write_text("{}", encoding="utf-8")
+            (packet_dir / "CURRENT").write_text(proposal + "\n", encoding="utf-8")
+            seen["confirmed"] = result.get("confirmed_hash")
+            return result
+
+        job = self.queue()
+        with mock.patch.object(worker_mod, "run_pipeline", run_like_a_real_review), redirect_stderr(io.StringIO()):
+            result = process_next(self.store, self.settings)
+        self.assertEqual(result["status"], "confirmed")
+        self.assertNotEqual(seen["confirmed"], "1" * 64)
+        summary = q("select summary from guildops_v07.ingest_jobs where id = :'j'::uuid", j=job)[0]["summary"]
+        self.assertEqual(summary["binding_store"]["status"], "stored", summary.get("binding_store"))
+        self.assertTrue(self.screens(self.op)["blocks"])
+        self.assertEqual(q("select binding_hash from guildops_v07.service_bindings where guild_id = :'g'::uuid", g=self.guild),
+                         [{"binding_hash": seen["confirmed"]}])
+
     def test_a_job_that_is_not_confirmed_or_not_this_binding_is_refused(self):
         job, result = self.run_job()
         payload = binding_payload(self.settings, {"id": job, "guild": self.slug}, result)
@@ -214,10 +243,10 @@ class BindingStoreTest(unittest.TestCase):
             joblog.set_stream(None)
         self.assertIsNone(out)
         self.assertIn('"where": "binding"', stream.getvalue())
-        self.assertIn("binding_not_current", stream.getvalue())
+        self.assertIn("binding_missing", stream.getvalue())
         row = q("select status, summary from guildops_v07.ingest_jobs where id = :'j'::uuid", j=job)[0]
         self.assertEqual(row["status"], "confirmed")
-        self.assertEqual(row["summary"]["binding_store"], {"status": "failed", "code": "binding_not_current"})
+        self.assertEqual(row["summary"]["binding_store"], {"status": "failed", "code": "binding_missing"})
 
     # -- sheet names -> candidates -> characters ---------------------------------------------------------------------
 
