@@ -3,49 +3,37 @@ import Link from "next/link";
 import { ContentKindField } from "../../components/ui/ContentKindField";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { KindBadge } from "../../components/ui/KindBadge";
-import { MetricCard } from "../../components/ui/MetricCard";
 import { PrimaryButton } from "../../components/ui/Button";
 import { personLabel } from "../../lib/labels";
 import { ratioText } from "../../lib/participation";
 import { faceHref } from "../../lib/query";
+import styles from "./guild.module.css";
 
 // D84 ② 참여 기록. Same tab, two faces: members see their own 참여 내역,
 // operator/approver see 명단 기록 (who was present per event). Counts only, no amounts.
 
+// P2-2 (UI redesign 2026-12-03): the list comes first. The counts are one line in the head, not cards.
 function Summary({ summary, periodLabel, staff }) {
   if (!summary) return null;
-  if (staff) {
-    return (
-      <div className="chips" id="participation-summary">
-        <MetricCard id="participation-events" label="이 기간 기록" scope={periodLabel} value={`${summary.events}건`} />
-        <MetricCard id="participation-events-all" label="전체 기록" scope="누적" value={`${summary.events_all}건`} />
-      </div>
-    );
-  }
+  const text = staff
+    ? `${periodLabel} ${summary.events}건 · 전체 ${summary.events_all}건`
+    : `${periodLabel} ${ratioText(summary.attended_me, summary.events)} · 전체 ${ratioText(summary.attended_me_all, summary.events_all)}`;
   return (
-    <div className="chips" id="participation-summary">
-      <MetricCard
-        id="participation-period"
-        label="이 기간 참여"
-        scope={periodLabel}
-        value={ratioText(summary.attended_me, summary.events)}
-      />
-      <MetricCard
-        id="participation-all"
-        label="전체 누적"
-        scope="처음부터"
-        value={ratioText(summary.attended_me_all, summary.events_all)}
-      />
-    </div>
+    <span className={styles.listMeta} id="participation-summary">
+      {text}
+    </span>
   );
 }
 
-export function MemberParticipation({ data, periodLabel }) {
+// A member: the same list; the rows they are in carry the 나 chip (D96: no other member's name reaches them).
+export function MemberParticipation({ data, periodLabel, sourceLinks = null }) {
   const rows = data.rows || [];
   return (
     <div id="my-participation">
-      <Summary summary={data.summary} periodLabel={periodLabel} staff={false} />
-      <p className="note">미체크는 불참이 아니에요</p>
+      <div className={styles.listHead}>
+        <h2>참여 기록</h2>
+        <Summary summary={data.summary} periodLabel={periodLabel} staff={false} />
+      </div>
       <div id="raid-log">
         {rows.length ? (
           rows.map((row) => (
@@ -57,9 +45,11 @@ export function MemberParticipation({ data, periodLabel }) {
               </span>
               {row.roster_status === "draft" ? <span className="dim">작성 중</span> : null}
               {row.attended_me ? (
-                <span className="badge b-ok">참석</span>
+                <span className={styles.meChip} data-me="true">
+                  나
+                </span>
               ) : (
-                <span className="badge b-calc">미체크</span>
+                <span className="dim">미체크</span>
               )}
             </div>
           ))
@@ -67,14 +57,18 @@ export function MemberParticipation({ data, periodLabel }) {
           <EmptyState>참여 내역이 아직 없어요.</EmptyState>
         )}
       </div>
+      {rows.length ? <p className="note">미체크는 불참이 아니에요</p> : null}
+      {sourceLinks}
     </div>
   );
 }
 
+// 보상 없이 참여만 남기는 길 (P2-2): 보상 등록 is the one way in (「＋ 보상 등록」 in the head); until 보상 등록 has its
+// 「보상 없이 참여만」 choice (P1-5), this stays as one closed fold at the bottom of the list, operator only.
 function RosterForm({ guild, role, state, people }) {
   return (
     <details id="roster-record" className="roster-record">
-      <summary>명단 기록하기</summary>
+      <summary>보상 없이 참여만 기록</summary>
       <form method="post" action={`/g/${guild}/roster`} className="card">
         <input type="hidden" name="role" value={role} />
         <input type="hidden" name="period" value={state.period || "7d"} />
@@ -99,7 +93,6 @@ function RosterForm({ guild, role, state, people }) {
         <p className="dim">보상이 없으면 분배 초안은 만들지 않아요.</p>
         <div className="actionbar">
           <PrimaryButton type="submit">명단 기록하기</PrimaryButton>
-          <Link href={faceHref(guild, { role, area: "raid", period: state.period })}>사진으로 올리기</Link>
         </div>
       </form>
     </details>
@@ -178,9 +171,11 @@ export function Candidates({ guild, role, state, candidates, excluded = null, ba
       <input type="hidden" name="tab" value={back} />
     </>
   );
+  // 명단 기록 with nobody waiting: only the closed 「새 이름 올리기」 fold, no empty heading (§2.6 빈 묶음 숨김).
+  const quiet = !sheet && !candidates.length;
   return (
     <section id={sheet ? "sheet-candidates" : "roster-candidates"} className="roster-candidates">
-      <h3 className="sub">{sheet ? "시트에서 읽은 이름" : "신규 인원 후보"}</h3>
+      {quiet ? null : <h3 className="sub">{sheet ? "시트에서 읽은 이름" : "신규 인원 후보"}</h3>}
       {sheet ? (
         <p className="dim">
           확정한 시트에 있지만 아직 명단에 없는 이름이에요. AI는 사람을 만들지 않아요. 총무가 추가해야 명단에 들어가요.
@@ -223,7 +218,7 @@ export function Candidates({ guild, role, state, candidates, excluded = null, ba
             </li>
           ))}
         </ul>
-      ) : (
+      ) : quiet ? null : (
         <p className="dim">기다리는 후보가 없어요.</p>
       )}
       {excludedRows.length ? (
@@ -249,6 +244,8 @@ export function Candidates({ guild, role, state, candidates, excluded = null, ba
         </details>
       ) : null}
       {sheet ? null : (
+      <details className="ui-fold">
+      <summary>새 이름 올리기</summary>
       <form method="post" action={`/g/${guild}/roster`} className="candidate-form" id="candidate-form">
         <input type="hidden" name="role" value={role} />
         <input type="hidden" name="action" value="candidate" />
@@ -262,18 +259,25 @@ export function Candidates({ guild, role, state, candidates, excluded = null, ba
         </button>
         <span className="dim">총무가 승인해야 명단에 들어가요.</span>
       </form>
+      </details>
       )}
     </section>
   );
 }
 
-export function StaffRoster({ guild, role, state, data, people, periodLabel, openEvent }) {
+export function StaffRoster({ guild, role, state, data, people, periodLabel, openEvent, sourceLinks = null }) {
   const rows = data.rows || [];
   return (
     <div id="roster-log">
-      <Summary summary={data.summary} periodLabel={periodLabel} staff />
-      {role === "operator" ? <RosterForm guild={guild} role={role} state={state} people={people} /> : null}
-      <Candidates guild={guild} role={role} state={state} candidates={data.candidates} />
+      <div className={styles.listHead}>
+        <h2>참여 기록</h2>
+        <Summary summary={data.summary} periodLabel={periodLabel} staff />
+        {role === "operator" ? (
+          <Link className="btn" id="roster-reward-link" href={faceHref(guild, { role, area: "raid", period: state.period })}>
+            ＋ 보상 등록
+          </Link>
+        ) : null}
+      </div>
       <div id="raid-log">
         {rows.length ? (
           rows.map((row) => (
@@ -305,6 +309,9 @@ export function StaffRoster({ guild, role, state, data, people, periodLabel, ope
           <EmptyState>명단 기록이 아직 없어요.</EmptyState>
         )}
       </div>
+      {sourceLinks}
+      <Candidates guild={guild} role={role} state={state} candidates={data.candidates} />
+      {role === "operator" ? <RosterForm guild={guild} role={role} state={state} people={people} /> : null}
     </div>
   );
 }
