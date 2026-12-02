@@ -1313,7 +1313,7 @@ RLS · 처음 `045`
 | `find_session` | p_token_hash bytea | table | definer | ○ | `019` |
 | `guild_uuid` | p_ref text | uuid | definer | ○ | `047` |
 | `ingest_claim_job` | p_worker text | table | definer |  | `044` |
-| `ingest_enqueue_upload` | p_guild text, p_actor uuid, p_bytes bytea | jsonb | definer |  | `044` |
+| `ingest_enqueue_upload` | p_guild text, p_actor uuid, p_bytes bytea, p_runner text | jsonb | definer |  | `063` |
 | `ingest_files_expire` | — | integer | definer |  | `052` |
 | `ingest_guild_job_mark` | p_guild text, p_runner text | jsonb | definer |  | `064` |
 | `ingest_job_binding_failed` | p_job uuid, p_code text, p_constraint text | void | definer |  | `064` |
@@ -1329,10 +1329,10 @@ RLS · 처음 `045`
 | `ingest_job_store_power` | p_job uuid, p_power jsonb | jsonb | definer |  | `054` |
 | `ingest_requeue_stale` | p_minutes integer | integer | definer |  | `044` |
 | `ingest_upload_abort` | p_upload uuid, p_actor uuid | void | definer |  | `052` |
-| `ingest_upload_begin` | p_guild text, p_actor uuid, p_size integer, p_sha256 text | jsonb | definer |  | `052` |
+| `ingest_upload_begin` | p_guild text, p_actor uuid, p_size integer, p_sha256 text | jsonb | definer |  | `063` |
 | `ingest_upload_chunk` | p_upload uuid, p_actor uuid, p_seq integer, p_b64 text | jsonb | definer |  | `052` |
 | `ingest_upload_finish` | p_upload uuid, p_actor uuid, p_runner text | jsonb | definer |  | `052` |
-| `ingest_upload_owned` | p_upload uuid, p_actor uuid | guildops_v07 | definer |  | `052` |
+| `ingest_upload_owned` | p_upload uuid, p_actor uuid | guildops_v07 | definer |  | `063` |
 | `ingest_upload_tail` | p_upload uuid, p_actor uuid | table | definer |  | `052` |
 | `insert_invite` | p_guild_id uuid, p_created_by uuid, p_code_hash bytea, p_role text, p_expires_at timestamptz, p_character_id uuid | void | definer | ○ | `059` |
 | `insert_session` | p_user_id uuid, p_token_hash bytea, p_provider text, p_expires_at timestamptz | table | definer |  | `005` |

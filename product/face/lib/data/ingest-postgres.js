@@ -53,8 +53,8 @@ function parseJson(raw) {
 
 // Upload steps for a session cookie in one statement batch each (speed, 2026-12-01): role, the session's user
 // (find_session: not revoked, not expired), and the step, sent as one simple query (one implicit transaction, one
-// round trip). The actor passed to the 052/044 function is the session's user only when that user is an operator or
-// approver of the URL's guild and the guild is not a demo; otherwise NULL, the function refuses (actor_mismatch) and
+// round trip). The actor passed to the 052/044 function is the session's user only when that user is the operator of
+// the URL's guild (D100, 2026-12-02: the approver does not upload sheets) and the guild is not a demo; otherwise NULL, the function refuses (actor_mismatch) and
 // nothing is kept. A refusal of that kind is then told apart (no session -> no_session, not staff -> not_member) by
 // one more read. Values enter the text only through lib/data/sql-literal.js.
 const SESSION_REFUSALS = ["actor_mismatch", "not_staff", "demo_guild", "unknown_guild"];
@@ -67,7 +67,7 @@ function staffActor(guildId) {
   return `(select m.user_id from guildops_v07.memberships m join guildops_v07.guilds g on g.id = m.guild_id
     where m.user_id = nullif(current_setting('app.user_id', true), '')::uuid
       and m.guild_id = guildops_v07.guild_uuid(${lit.guildRef(guildId)})
-      and m.role in ('operator', 'approver') and not coalesce(g.is_demo, false)
+      and m.role = 'operator' and not coalesce(g.is_demo, false)
     limit 1)`;
 }
 
@@ -96,7 +96,7 @@ export function ingestPostgresMethods(asUser, runBatch = null) {
     }
     if (!results[1]?.[0]?.uid) return refuse("no_session");
     const member = results[2]?.[0];
-    if (!member || member.is_demo || !["operator", "approver"].includes(member.role)) return refuse("not_member");
+    if (!member || member.is_demo || member.role !== "operator") return refuse("not_member");
     return queueError(err);
   }
   async function step(tokenHash, guildId, body) {

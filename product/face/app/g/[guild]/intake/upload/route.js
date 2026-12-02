@@ -1,10 +1,11 @@
 // Chunked workbook upload for 시트 넣기 (052): begin, one 1 MiB piece per request, finish; the same 202 answer as the
-// one-request upload. Operators and approvers only, and only the person who began an upload fills and finishes it.
+// one-request upload. The operator only (D100, 2026-12-02: the approver does not upload sheets), and only the person
+// who began an upload fills and finishes it.
 //   POST ?step=begin   JSON {name, size, sha256}        -> {upload: {id, chunkBytes, chunkCount}}
 //   POST ?step=chunk&upload=<id>&seq=<n>  raw bytes      -> {received, size}   (one 1 MiB piece, its own statement)
 //   POST ?step=finish  JSON {upload}                     -> 202 {queued, job, wake}, the same answer as the one-request upload
 //   POST ?step=whole&name=<file>&sha256=<hex>  raw bytes -> 202, the same answer (a file of at most one piece, 2026-12-01)
-// Every step: same origin, a session cookie, operator or approver of the guild. Speed (2026-12-01): each step is one
+// Every step: same origin, a session cookie, operator of the guild. Speed (2026-12-01): each step is one
 // statement batch, one round trip, with the session and the role checked inside it (lib/data/ingest-postgres.js),
 // where it used to be five transactions; the SQL functions check the actor again and that the upload is this
 // person's. The answer waits at most WAKE_ANSWER_MS for the job server's wake. Without a job server or a Postgres
@@ -29,7 +30,7 @@ export const dynamic = "force-dynamic";
 
 const CHUNK_MAX = 1024 * 1024; // 052 piece size; a Vercel request body stops near 4.5 MB
 const JSON_MAX = 4096;
-const STAFF = ["operator", "approver"];
+const STAFF = ["operator"]; // D100: an approver gets 403
 const SHA256_RE = /^[0-9a-f]{64}$/;
 
 function json(body, status = 200) {
