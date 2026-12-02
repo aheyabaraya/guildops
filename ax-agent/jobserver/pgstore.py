@@ -201,6 +201,16 @@ class PsqlRunner:
             raise DbError("bad_json_slot")
         return self.rows(sql.replace(":json", f"${tag}${text}${tag}$::jsonb", 1), idempotent=idempotent, **params)
 
+    def rows_with_text(self, sql: str, text: str, *, idempotent: bool = False, **params) -> list[dict]:
+        """`rows()` with one long base64 text (068: a 1 MiB piece of a fetched sheet is ~1.4 MB, past the 128 KB argument
+        cap). `sql` names it as :b64, which becomes a dollar-quoted literal like :json above. Only base64 is accepted."""
+        if ":b64" not in sql:
+            raise DbError("bad_b64_slot")
+        if not re.fullmatch(r"[A-Za-z0-9+/=]*", text or ""):
+            raise DbError("bad_chunk")
+        tag = "b" + secrets.token_hex(8)  # base64 has no `$`, so no tag can occur inside it
+        return self.rows(sql.replace(":b64", f"${tag}${text}${tag}$::text", 1), idempotent=idempotent, **params)
+
 
 class PostgresJobStore:
     """Retry safety per call (PsqlRunner): every call is retried when the connection could not be made. After a connection
@@ -352,6 +362,54 @@ class PostgresJobStore:
                     raise DbError(code) from exc
             raise
         return str(rows[0])
+
+    # 068 (D108): 시트 넣기 by Google Sheets link. The job server fetched the bytes; these wrap the 052 chunked upload for
+    # the operator the face checked (the SQL checks the role again). A refusal raises DbError(code).
+    SHEET_LINK_CODES = ("not_staff", "actor_mismatch", "demo_guild", "unknown_guild", "job_active", "too_many_files",
+                        "too_many_uploads", "no_sheet_link", "bad_sheet_link", "file_too_large", "file_empty", "not_xlsx",
+                        "upload_hash_mismatch", "upload_incomplete", "upload_unknown", "bad_runner", "bad_sha256", "bad_chunk")
+
+    def _sheet_link_call(self, fn, *args, **kwargs):
+        try:
+            rows = fn(*args, **kwargs)
+        except DbError as exc:
+            for code in self.SHEET_LINK_CODES:
+                if code in exc.message:
+                    raise DbError(code) from exc
+            raise
+        return rows[0] if rows and isinstance(rows[0], dict) else {}
+
+    def sheet_link_prepare(self, guild: str, actor: str, sheet_id: str | None) -> dict:
+        """068 prepare: {guild_id, sheet_id} (sheet_id None: the guild's kept link). Writes nothing."""
+        return self._sheet_link_call(
+            self.db.rows,
+            "select coalesce(json_agg(guildops_v07.ingest_sheet_link_prepare(:'guild', :'actor'::uuid, nullif(:'sheet', ''))), '[]')",
+            guild=guild, actor=actor, sheet=sheet_id or "", idempotent=True,  # a read
+        )
+
+    def sheet_link_begin(self, guild: str, actor: str, sheet_id: str, size: int, sha256: str) -> dict:
+        """068 begin: {upload_id, chunk_bytes, chunk_count, size, unchanged} or {unchanged: true, job_id}."""
+        return self._sheet_link_call(
+            self.db.rows,
+            "select coalesce(json_agg(guildops_v07.ingest_sheet_link_begin(:'guild', :'actor'::uuid, :'sheet', :'size'::int, :'sha')), '[]')",
+            guild=guild, actor=actor, sheet=sheet_id, size=str(int(size)), sha=sha256,
+        )  # not idempotent: a second begin drops the first (052); only a failed connect is retried
+
+    def sheet_link_chunk(self, upload_id: str, actor: str, seq: int, b64: str) -> dict:
+        return self._sheet_link_call(
+            self.db.rows_with_text,
+            "select coalesce(json_agg(guildops_v07.ingest_sheet_link_chunk(:'upload'::uuid, :'actor'::uuid, :'seq'::int, :b64)), '[]')",
+            b64, upload=upload_id, actor=actor, seq=str(int(seq)),
+            idempotent=True,  # a piece sent twice replaces itself (052)
+        )
+
+    def sheet_link_finish(self, upload_id: str, actor: str, runner: str | None) -> dict:
+        """068 finish: {job_id, file_id, sha256, runner}. Not idempotent (a lost answer may hide a queued job)."""
+        return self._sheet_link_call(
+            self.db.rows,
+            "select coalesce(json_agg(guildops_v07.ingest_sheet_link_finish(:'upload'::uuid, :'actor'::uuid, nullif(:'runner', ''))), '[]')",
+            upload=upload_id, actor=actor, runner=runner or "",
+        )
 
     def guild_job_mark(self, guild: str, runner: str | None = None) -> dict:
         """`ingest_guild_job_mark` (064): {running, mark} for the guild's jobs of `runner` (or with no runner). `running`

@@ -28,6 +28,7 @@
 
 ## 이력
 
+2026-12-03 시트 넣기를 구글 시트 링크로(D108, SQL 068 `ingest_sheet_links`·일꾼 함수 넷·앱 읽기 하나, 작업 서버 `POST /intake/sheet-link`): 기계 버전·매핑 계약은 그대로다(`0.4.0`, `1.0.0`). 068은 원격 미적용.
 2026-12-02 공개 샘플 길드(D107, SQL 067 `is_showcase`·`showcase_users`·`showcase_usage`·세션 provider `showcase`, 작업 서버 `POST /showcase/reset`): 기계 버전·매핑 계약은 그대로다(`0.4.0`, `1.0.0`). 067은 원격 미적용.
 2026-12-02 매핑 계약 승인(D106): 파운데이션 `0.3.1` → `0.4.0`, 매핑 계약 `0.1.0-unapproved` → `1.0.0`(`approved`), 컨텍스트 번들 `guildops-context-v1.0.0`, 스킬 `source-to-schema-v1.0.0`. 새 계약 파일 `mapping-proposal.foundation-0.4.0.json`, 이전 세 파일은 그대로 둔다. 같은 PR의 입찰 자격 문장은 면만 바꿨다(SQL 없음).
 2026-12-02 수식 의존 그래프의 범위 노드와 글자 칸 한도(SQL 066 `labels_capped`): 기계 버전·매핑 계약·엔진 버전(`ENGINE_VERSION` 1)·계산 정의 형식은 그대로다(정의 해시 같음).

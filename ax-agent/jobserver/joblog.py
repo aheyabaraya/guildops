@@ -6,7 +6,8 @@ when it handed the queue to the job function), `wake_done` (how many jobs this w
 node from its start line, store_seconds = the step write after it, skipped, model_calls),
 `job_finished` (status, fail_code, model calls, issue count), `binding_stored` (048: items, unplaced, candidates; `retry`
 when an unchanged re-upload stored the binding an earlier store left out, 064), `write_refused` (064: a guild record
-write refused with 409, `reason` job_running | job_started),
+write refused with 409, `reason` job_running | job_started), `sheet_link` (068: a Google Sheets link fetch, `status`
+queued | unchanged | refused, `code`, `sheet` = 12 hex of the id's sha256, `bytes`),
 `worker_error` (where: poll | wake | power | binding | step | read | job | dispatch | reload | commit | write_guard, the exception class or refusal code, and for a
 database error `cause`: its first line with no DSN, host, user or values, pgstore.clean_line).
 Every job a server runs, from a wake or from the polling worker, writes claimed -> node lines -> finished, tagged with the
@@ -24,7 +25,7 @@ import threading
 from datetime import datetime, timezone
 
 EVENTS = frozenset({"job_claimed", "node_start", "node_end", "job_finished", "wake", "wake_done", "server_start", "worker_error", "binding_stored",
-                    "model_calls_logged", "write_refused"})
+                    "model_calls_logged", "write_refused", "sheet_link"})
 # key -> kind: "code" (short identifier), "text" (a sanitized error line), "int", "num" (seconds), "bool"
 FIELDS = {
     "job": "code",
@@ -63,6 +64,8 @@ FIELDS = {
     "refused": "int",
     "reason": "code",  # write_refused (064): job_running | job_started
     "retry": "bool",  # binding_stored (064): an unchanged re-upload stored the binding its earlier store left out
+    "sheet": "code",  # sheet_link (068): 12 hex characters of the sheet id's sha256, never the id or the link
+    "bytes": "int",  # sheet_link: the fetched export's size
 }
 CODE_RE = re.compile(r"^[A-Za-z0-9_.:-]{0,80}$")
 TEXT_RE = re.compile(r"^[A-Za-z0-9_ .:'|-]{0,160}$")  # a sanitized error line: words, no quotes, slashes or @

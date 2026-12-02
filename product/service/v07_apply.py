@@ -82,6 +82,7 @@ APPLY_FILES = (
     V07_DIR / "064_job_write_guard_binding_retry.sql",
     V07_DIR / "065_screenshot_read_worker.sql",
     V07_DIR / "066_labels_capped_issue.sql",
+    V07_DIR / "068_sheet_link_intake.sql",  # 067 (showcase) is applied with its own seed; 068 needs 052, 063, 064
 )
 
 

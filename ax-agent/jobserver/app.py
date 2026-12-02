@@ -1,4 +1,4 @@
-"""FastAPI surface: POST /chat/turn (jobserver/chat.py), POST /screenshot/read and GET /screenshot/info (jobserver/screenshot.py), GET/POST /chat/conversations, GET/PUT/DELETE /chat/conversations/{id}, GET/PUT /chat/conversations/{id}/words (jobserver/chat_store.py), POST /jobs, POST /jobs/wake, GET /jobs/{id}, POST /jobs/{id}/rerun-classify, GET /policy/{guild}, POST /policy/apply, POST /policy/lift, GET /records/layout/{guild}, POST /records/calc, POST /records/restore, POST /recalc, POST /showcase/reset (D107), GET /health. Server-to-server only."""
+"""FastAPI surface: POST /chat/turn (jobserver/chat.py), POST /screenshot/read and GET /screenshot/info (jobserver/screenshot.py), POST /intake/sheet-link (jobserver/sheet_link.py, D108), GET/POST /chat/conversations, GET/PUT/DELETE /chat/conversations/{id}, GET/PUT /chat/conversations/{id}/words (jobserver/chat_store.py), POST /jobs, POST /jobs/wake, GET /jobs/{id}, POST /jobs/{id}/rerun-classify, GET /policy/{guild}, POST /policy/apply, POST /policy/lift, GET /records/layout/{guild}, POST /records/calc, POST /records/restore, POST /recalc, POST /showcase/reset (D107), GET /health. Server-to-server only."""
 
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ from jobserver import joblog
 from jobserver.chat import chat_dir_for, chat_router
 from jobserver.chat_store import chat_store_router
 from jobserver.screenshot import screenshot_router
+from jobserver.sheet_link import sheet_link_router
 from jobserver.store import SqliteJobStore
 from jobserver.pgstore import cause_of
 from jobserver.worker import RerunRefused, Settings, drain, rerun_classify
@@ -155,9 +156,10 @@ def _put_back(guild_dir: Path, keep: Path, names: set[str]) -> None:
 
 
 def create_app(settings: Settings | None = None, store=None, on_change=None, chat_options: dict | None = None,
-               screenshot_options: dict | None = None, dispatch=None, refresh=None, refresh_prefixes: tuple[str, ...] = ()) -> FastAPI:
+               screenshot_options: dict | None = None, sheet_link_options: dict | None = None, dispatch=None, refresh=None, refresh_prefixes: tuple[str, ...] = ()) -> FastAPI:
     """`chat_options` (tests) go to `chat_router` (backend, pack, limits, env); `screenshot_options` (tests) to
-    `screenshot_router` (backend, pack, limits, env). `on_change` (optional) is called after every successful write request (a hosted work folder persists its files
+    `screenshot_router` (backend, pack, limits, env); `sheet_link_options` (tests) to `sheet_link_router` (get: the fake
+    fetch). `on_change` (optional) is called after every successful write request (a hosted work folder persists its files
     there, e.g. a Modal Volume commit). It never changes an answer: an error in it is swallowed.
 
     `dispatch` (optional, 2026-12-02): the wake hands queued jobs to it (Modal: spawn the job function) instead of
@@ -264,6 +266,8 @@ def create_app(settings: Settings | None = None, store=None, on_change=None, cha
     app.include_router(chat_store_router(chat_dir_for(settings, (chat_options or {}).get("env")), require_token))
     # the screenshot read's model call for a face without a key (Vercel; D61, D65, D70, 2026-12-02)
     app.include_router(screenshot_router(settings, store, require_token, **(screenshot_options or {})))
+    # 시트 넣기 by Google Sheets link (D108, 068): fetch the export, store it like a chunked upload, queue the job
+    app.include_router(sheet_link_router(settings, store, require_token, **(sheet_link_options or {})))
 
     @app.get("/health")
     def health() -> dict:

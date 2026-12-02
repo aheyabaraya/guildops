@@ -20,6 +20,7 @@ import { allowDevRoleOverride, readSession } from "../../../lib/data/session.js"
 import { dbJobView, isJobId, jobListView } from "../../../lib/jobs/db-view";
 import { loadJobView } from "../../../lib/jobs/live";
 import { syntheticJob } from "../../../lib/jobs/synthetic";
+import { sheetLinkView } from "../../../lib/intake/sheet-link";
 import { ratioAppliedOf } from "../../../lib/jobs/ratio-state";
 import { jobServerConfigured, wakeJobServer } from "../../../lib/jobs/wake";
 import { MAIN_AREAS, normalizePeriod, resolveView } from "../../../lib/query";
@@ -178,6 +179,15 @@ export default async function GuildPage({ params, searchParams }) {
     jobs = loadJobView({ guild });
   }
   const rerunEnabled = jobServerConfigured();
+  // 068 (D108): the kept Google Sheets link of 시트 넣기 (operator only): when it was last fetched, for 다시 가져오기.
+  let sheetLink = null;
+  if (payload.role === "operator" && view.area === "intake" && viewer?.userId && typeof store.sheetLinkRead === "function") {
+    try {
+      sheetLink = sheetLinkView(await store.sheetLinkRead({ guildId: guild, userId: viewer.userId }));
+    } catch {
+      sheetLink = null; // before 068 is applied the panel shows the link field without the kept link
+    }
+  }
   // Distribution ratios (B ratio): read only on the guild's ratio tab. Members get the approved version.
   let ratio = null;
   let ratioResults = [];
@@ -198,7 +208,7 @@ export default async function GuildPage({ params, searchParams }) {
         payload={shownPayload}
         query={{ ...query, role: payload.role }}
         view={view}
-        extras={{ ...extras, showcase, bound, jobs, jobList, jobMissing, ratioApplied, rerunEnabled, ratio, ratioResults, sheetPower }}
+        extras={{ ...extras, showcase, bound, jobs, jobList, jobMissing, ratioApplied, rerunEnabled, ratio, ratioResults, sheetPower, sheetLink }}
         frame={frame}
         signedIn={signedIn}
       />

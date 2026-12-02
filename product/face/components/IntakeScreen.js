@@ -11,6 +11,7 @@ import { StepIndicator } from "./ui/StepIndicator";
 import styles from "./IntakeScreen.module.css";
 import { JobLine } from "../features/intake/JobLine";
 import { ONE_REQUEST_MAX, progressLabel, uploadInChunks } from "../features/intake/chunked-upload";
+import { fetchedAtLabel, parseSheetLink } from "../lib/intake/sheet-link.js";
 import { rosterProposalLabel } from "../lib/labels.js";
 import { wakeNotice } from "../lib/jobs/wake-notice.js";
 
@@ -36,7 +37,7 @@ const ROLE_LABEL = {
   none: "무관",
 };
 
-const STEPS = ["파일 올리기", "시트 목록", "자리 확인", "넣기"];
+const STEPS = ["시트 가져오기", "시트 목록", "자리 확인", "넣기"];
 
 const NOTICE_TEXT = {
   intake_file_rejected: "이 파일은 xlsx가 아니거나 올리지 못해요.",
@@ -56,7 +57,19 @@ const NOTICE_TEXT = {
   intake_upload_bad_chunk: "파일 조각을 받지 못했어요. 다시 올려 주세요.",
   intake_upload_retry: "연결이 불안정해 파일을 다 보내지 못했어요. 다시 올려 주세요.",
   intake_upload_network: "연결이 끊겨 파일을 다 보내지 못했어요. 다시 올려 주세요.",
+  // 068 (D108): a Google Sheets link
+  intake_sheet_link_bad: "구글 시트 링크가 아니에요. docs.google.com/spreadsheets/d/… 링크를 붙여 넣어 주세요.",
+  intake_sheet_not_shared: "시트를 열 수 없어요. 링크가 있는 사람 보기로 공유해 주세요.",
+  intake_sheet_not_found: "시트를 찾지 못했어요. 링크를 다시 확인해 주세요.",
+  intake_sheet_link_missing: "가져온 시트 링크가 없어요. 링크를 붙여 넣어 주세요.",
+  intake_sheet_too_big: "시트가 10MB보다 커서 가져오지 못해요.",
+  intake_sheet_not_xlsx: "이 시트를 xlsx로 내려받지 못했어요. 구글 시트 링크인지 확인해 주세요.",
+  intake_sheet_fetch_failed: "시트를 가져오지 못했어요. 잠시 뒤 다시 해 주세요.",
+  intake_sheet_server: "작업 서버에 닿지 못했어요. 잠시 뒤 다시 해 주세요.",
+  intake_sheet_link_off: "여기서는 링크로 가져올 수 없어요. 파일로 올려 주세요.",
 };
+
+const UNCHANGED_TEXT = "시트가 바뀌지 않았어요. 마지막 결과를 그대로 써요.";
 
 const GROUPS = [
   {
@@ -94,6 +107,7 @@ function hasConflict(tab) {
 function noticeMessage(body, fallback) {
   const code = body?.code || "";
   if (code && NOTICE_TEXT[code]) return NOTICE_TEXT[code];
+  if (typeof body?.message === "string" && body.message) return body.message; // D107 showcase refusals carry their words
   if (code) return code;
   return fallback;
 }
@@ -166,7 +180,7 @@ function TabRow({ tab, busy, onPlace }) {
   );
 }
 
-export function IntakeScreen({ guild, role, job }) {
+export function IntakeScreen({ guild, role, job, sheetLink = null, linkEnabled = false }) {
   const router = useRouter();
   const [preview, setPreview] = useState(null);
   const [notice, setNotice] = useState("");
@@ -228,6 +242,54 @@ export function IntakeScreen({ guild, role, job }) {
     }
     setNotice("");
     setPreview(body.preview);
+  }
+
+  // 068 (D108): the job server fetches the sheet and queues the job, the same answer as a file upload. A link that is
+  // not a Google Sheets link is refused here, before anything is sent.
+  async function sendLink(payload) {
+    setBusy(true);
+    setNotice("");
+    try {
+      const query = new URLSearchParams({ role: role || roleQuery() });
+      const res = await fetch(`/g/${guild}/intake/sheet-link?${query}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload),
+        credentials: "same-origin",
+      });
+      return await readJson(res);
+    } catch {
+      return { status: 0, body: { ok: false, code: "intake_sheet_server" } };
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function afterLink(body) {
+    if (!body?.ok) {
+      setNotice(noticeMessage(body, "시트를 가져오지 못했어요."));
+      return;
+    }
+    setPreview(null);
+    setNotice(body.unchanged ? UNCHANGED_TEXT : wakeNotice(body.wake));
+    router.refresh();
+  }
+
+  async function onLink(event) {
+    event.preventDefault();
+    const text = event.target.url?.value || "";
+    if (!parseSheetLink(text)) {
+      setNotice(NOTICE_TEXT.intake_sheet_link_bad);
+      return;
+    }
+    const { body } = await sendLink({ url: text.trim() });
+    if (body?.ok) event.target.reset?.();
+    afterLink(body);
+  }
+
+  async function onRefetch() {
+    const { body } = await sendLink({ refetch: true });
+    afterLink(body);
   }
 
   async function onPlace(tabIndex, area) {
@@ -302,17 +364,49 @@ export function IntakeScreen({ guild, role, job }) {
       data-intake-step={String(step)}
       data-intake-status={preview?.status || "empty"}
     >
-      <PageHeader title="시트 넣기" description="파일을 올리면 탭을 읽어요." />
+      <PageHeader title="시트 넣기" description="구글 시트 링크를 넣으면 탭을 읽어요." />
       <JobLine job={job} guild={guild} role={role} />
       <StepIndicator steps={STEPS} current={step} />
-      <form className={styles.fileRow} onSubmit={onUpload}>
-        <Field label="xlsx 파일">
-          <input id="intake-file" type="file" name="file" accept=".xlsx" />
+      {/* method post: a submit before hydration never puts the link in the address bar or a request log */}
+      <form id="intake-link-form" method="post" className={styles.linkRow} onSubmit={onLink}>
+        <Field label="구글 시트 링크">
+          <input
+            id="intake-link"
+            type="url"
+            name="url"
+            inputMode="url"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="https://docs.google.com/spreadsheets/d/…"
+          />
         </Field>
+        <p className={styles.linkHint}>구글 시트 링크를 붙여 넣어요 · 링크가 있는 사람 보기 공유</p>
         <PrimaryButton type="submit" disabled={busy}>
-          올려요
+          가져와요
         </PrimaryButton>
       </form>
+      {sheetLink ? (
+        <div id="intake-link-state" className={styles.linkState}>
+          <span>
+            {`마지막으로 가져온 때 ${fetchedAtLabel(sheetLink.fetchedAt)}`}
+            {sheetLink.lastResult === "unchanged" ? " · 바뀐 것 없음" : ""}
+          </span>
+          <SecondaryButton id="intake-refetch" type="button" disabled={busy} onClick={onRefetch}>
+            다시 가져오기
+          </SecondaryButton>
+        </div>
+      ) : null}
+      <details id="intake-file-fold" className={styles.fileFold} open={!linkEnabled}>
+        <summary>파일로 올리기</summary>
+        <form className={styles.fileRow} onSubmit={onUpload}>
+          <Field label="xlsx 파일">
+            <input id="intake-file" type="file" name="file" accept=".xlsx" />
+          </Field>
+          <PrimaryButton type="submit" disabled={busy}>
+            올려요
+          </PrimaryButton>
+        </form>
+      </details>
       {progress ? (
         <div id="intake-progress" className={styles.progress} role="status" aria-live="polite">
           <progress max={progress.total || 1} value={progress.sent} />

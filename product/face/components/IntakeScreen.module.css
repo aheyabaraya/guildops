@@ -18,6 +18,72 @@
   min-height: var(--touch);
 }
 
+/* 068 (D108): the Google Sheets link is the main input; the file upload is folded under it */
+.linkRow {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 12px;
+  min-width: 0;
+}
+
+.linkRow input[type="url"] {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--touch);
+  box-sizing: border-box;
+}
+
+.linkRow > button {
+  align-self: flex-start;
+}
+
+.linkHint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.linkState {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 12px;
+  font-size: 14px;
+  min-width: 0;
+}
+
+.fileFold {
+  margin: 0 0 12px;
+  min-width: 0;
+}
+
+.fileFold > summary {
+  cursor: pointer;
+  min-height: var(--touch);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 14px;
+  list-style: none;
+}
+
+.fileFold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.fileFold > summary::before {
+  content: "▸";
+}
+
+.fileFold[open] > summary::before {
+  content: "▾";
+}
+
 .progress {
   display: flex;
   flex-direction: column;

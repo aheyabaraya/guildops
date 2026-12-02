@@ -1,5 +1,13 @@
 # GuildOps changelog
 
+## 2026-12-03 — 시트 넣기를 구글 시트 링크로 (D108, SQL 068)
+
+- min "총무가 파일 올릴 때, 구글 시트 링크로도 올릴 수 있게 해주실래요? 어차피 구글 시트 링크로만 받을 수 있게 하면 되잖아." 시트 넣기 패널의 첫 입력이 「구글 시트 링크」 칸이 됐고(「구글 시트 링크를 붙여 넣어요 · 링크가 있는 사람 보기 공유」), 파일 올리기는 「파일로 올리기」로 접어 남겼다(링크만 받으려면 한 줄짜리 후속).
+- 면: `POST /g/[guild]/intake/sheet-link`(총무만, 같은 출처, `{url}`·`{refetch:true}`), `lib/intake/sheet-link.js`(링크 읽기·작업 서버 호출·거절 문장), 패널의 「마지막으로 가져온 때」·「다시 가져오기」, 375px.
+- 작업 서버: `POST /intake/sheet-link`(`ax-agent/jobserver/sheet_link.py`, 토큰): `docs.google.com/spreadsheets/d/<id>/export?format=xlsx`만 가져옴(넘겨주기는 `docs.google.com`·`*.googleusercontent.com`만), 공유 안 됨·없음·10MB·zip 한도 거절, 052 조각으로 저장, 같은 내용이면 `unchanged`. 로그에는 id 해시 12자만(`joblog` `sheet_link`). `PsqlRunner.rows_with_text`(조각 base64를 stdin으로).
+- SQL 068: `ingest_sheet_links`, `ingest_uploads.sheet_id`, 일꾼 함수 넷(052·063 함수를 그 총무로 부름), 앱 읽기 하나. 원격 미적용.
+- 시험(고치기 전 실패): `ax-agent/jobserver/test_sheet_link.py` 21개(로컬 Postgres 001–068에서 3개 포함), `product/face/lib/intake/sheet-link.test.mjs` 9개. 진짜 구글은 부르지 않는다(가짜 fetch).
+
 ## 2026-12-02 — 샘플 길드 시드가 원격 DB에 쓰도록 (`--yes`)
 
 - 운영에서 `guildops-showcase-seed`가 1단계 `sql_failed`로 멈췄다: Supabase CLI 3.4는 원격 쿼리에 `--yes`가 없으면 거절한다(`apply-sql.sh`와 같은 원인, #91). `showcase_seed.Sql`의 `supabase` 경로에 `--yes`를 붙였다. 시험 `test_the_linked_database_call_confirms_the_remote_write`(고치기 전 실패).
