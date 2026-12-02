@@ -7,16 +7,10 @@ const appDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.join(appDir, "..", "..");
 
 const nextConfig = {
-  // The face reads two shared packs outside product/face/: the screenshot-read model context
-  // and the intake rules. Trace from the repo root and include the pack files so the
-  // Vercel functions ship them (Vercel project rootDirectory = product/face).
+  // Packs outside product/face/ (screenshot-read, intake_rules.json) are built in, not traced: file tracing did not put
+  // them in the Vercel function (2026-12-01 chat, 2026-12-02 보상 등록). The intake rules are a static JSON import and the
+  // screenshot-read pack comes through lib/screenshot/pack.generated.js (prebuild). Trace from the repo root.
   outputFileTracingRoot: repoRoot,
-  outputFileTracingIncludes: {
-    "/**": [
-      "../../ax-agent/feature-context/features/screenshot-read/**/*",
-      "../../ax-agent/intake_rules.json",
-    ],
-  },
   poweredByHeader: false,
   reactStrictMode: true,
   serverExternalPackages: ["postgres", "@anthropic-ai/sdk", "@anthropic-ai/sdk/helpers/beta/zod"],

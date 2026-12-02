@@ -93,7 +93,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (711개 이름)
+## 테스트 목록 (718개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -1224,9 +1224,11 @@
 
 </details>
 
-<details><summary><code>product/face/lib/runtime-json-traced.test.mjs</code> · 2</summary>
+<details><summary><code>product/face/lib/runtime-json-traced.test.mjs</code> · 4</summary>
 
 - shipped face code never requires a JSON file at runtime
+- shipped face code never reads repo files (packs, schemas) from disk at runtime
+- the read check catches the old profile.js pattern
 - the operator chat's boundary and vectors load (static JSON imports)
 
 </details>
@@ -1247,6 +1249,16 @@
 - the form's explicit pick is a character id, so a duplicate name can still be resolved by the operator
 - the operator can mark an exactly matching row as 모름(미확정): it is not linked and not proposed
 - a blank pick keeps the exact-name default; only the explicit 모름 choice overrides it
+
+</details>
+
+<details><summary><code>product/face/lib/screenshot/pack.test.mjs</code> · 5</summary>
+
+- pack.generated.js matches the screenshot-read pack (run npm run sync-pack when it fails)
+- every face game profile comes from the pack's games/<game>.json
+- an unknown game is refused, not served from another profile
+- instruction section and schema body come from the pack
+- an edit to a pack game file makes the committed module stale
 
 </details>
 

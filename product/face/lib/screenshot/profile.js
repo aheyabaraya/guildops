@@ -1,36 +1,26 @@
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+// The screenshot-read pack (ax-agent/feature-context/features/screenshot-read/) sits outside the Vercel root, so it is
+// built in through pack.generated.js (scripts/sync-screenshot-pack.mjs), not read from disk at runtime (2026-12-02 500).
+import { PACK_GAMES, PACK_README, PACK_SCHEMA } from "./pack.generated.js";
 
-const here = dirname(fileURLToPath(import.meta.url));
-export const PACK_DIR = join(here, "../../../../ax-agent/feature-context/features/screenshot-read");
 export const GAMES = new Set(["zeus", "lordsnine", "hit2"]);
 
-const packCache = new Map();
 const profileCache = new Map();
-
-function readPack(rel) {
-  if (packCache.has(rel)) return packCache.get(rel);
-  const text = readFileSync(join(PACK_DIR, rel), "utf8");
-  packCache.set(rel, text);
-  return text;
-}
 
 export function loadGameProfile(game) {
   const slug = String(game || "");
-  if (!GAMES.has(slug)) {
+  if (!GAMES.has(slug) || !Object.hasOwn(PACK_GAMES, slug)) {
     const err = new Error("game_profile_missing");
     err.code = "game_profile_missing";
     throw err;
   }
   if (profileCache.has(slug)) return profileCache.get(slug);
-  const profile = JSON.parse(readPack(`games/${slug}.json`));
+  const profile = JSON.parse(PACK_GAMES[slug]);
   profileCache.set(slug, profile);
   return profile;
 }
 
 export function instructionSection() {
-  const readme = readPack("README.md");
+  const readme = PACK_README;
   const start = readme.indexOf("## 지시 (모델에게 그대로 준다)");
   if (start < 0) {
     const err = new Error("instruction_section_missing");
@@ -43,7 +33,7 @@ export function instructionSection() {
 
 export function schemaJson() {
   // The Claude CLI validator rejects the 2020-12 "$schema" meta key; send the schema body only.
-  const body = JSON.parse(readPack("schema.json"));
+  const body = JSON.parse(PACK_SCHEMA);
   delete body.$schema;
   return JSON.stringify(body);
 }

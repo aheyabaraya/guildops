@@ -1,5 +1,11 @@
 # GuildOps changelog
 
+## 2026-12-02 — 배포 면 보상 등록 500 (브랜치 claude/busy-keller-f59491, 면만)
+
+- 프리뷰 실제 시트 시험에서 `GET /g/<길드>?area=raid`가 500이었다(`ENOENT … /vercel/path0/ax-agent/feature-context/features/screenshot-read/games/zeus.json`). `lib/screenshot/profile.js`가 팩을 `import.meta.url`에서 계산한 경로로 `readFileSync`했는데, 그 팩은 Vercel 루트 `product/face` 밖이라 함수에 없다(`outputFileTracingIncludes`도 도움이 안 됐다, #94의 대화창 JSON과 같은 종류). 로컬은 저장소가 있어 안 보였다.
+- 고침: `scripts/sync-screenshot-pack.mjs`가 팩(README, `schema.json`, `games/*.json`)을 글자 그대로 `lib/screenshot/pack.generated.js`로 옮기고(`npm run sync-pack`, `prebuild`), `profile.js`는 그 모듈을 import한다(실행 중 `fs` 없음). 같은 모양이던 `lib/data/validate.js`(`face_read` 스키마, 운영에서는 기본 꺼짐)도 정적 JSON import로 바꿨다. `next.config.mjs`의 추적 목록 줄은 뺐다(`intake_rules.json`은 이미 정적 import).
+- 시험: `lib/screenshot/pack.test.mjs`(생성 모듈이 팩과 다르면 실패, 프로필·지시 절·스키마가 팩과 같음), `lib/runtime-json-traced.test.mjs`(출시 코드가 저장소 파일을 디스크에서 읽으면 실패, 옛 `profile.js`·`validate.js` 모양에서 실패). 빌드된 `/g/[guild]` 서버 청크에 게임 프로필 값이 있는 것을 확인했다. R252–R254. 계약·`VERSION`은 그대로다. 프리뷰 다시 배포는 병합 뒤 감독 세션.
+
 ## 2026-12-02 — 같은 길드의 다음 업로드도 화면에 싣는다 (브랜치 claude/reupload-binding-dup-c89c84, SQL 060)
 
 - 배포 프리뷰(Modal, 2026-12-02)에서 합성 길드 `g-syn-web3`에 합성 워크북 셋을 차례로 올렸더니 셋째가 확정됐는데 화면 저장이 실패했다(요약 `binding_store.code` `error__duplicate_key_value_violates_uniq`, 40자에서 잘림; 작업 로그는 code를 버림). 접수 패널은 그대로 「확정됨」이어서 총무는 화면이 앞 시트 그대로인 줄 몰랐다.
