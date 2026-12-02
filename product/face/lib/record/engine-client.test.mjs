@@ -26,6 +26,17 @@ test("a 404 from the server (endpoint not there yet) is engine_missing, not an e
   assert.equal((await callRecordCalc(REQ, { env: ENV, fetchImpl })).status, "engine_missing");
 });
 
+test("bad case: a 409 (a sheet job of the guild runs on the work server, 064) is job_running, never a draft", async () => {
+  for (const detail of ["job_running", "job_started"]) {
+    const { fetchImpl } = stub(409, { detail });
+    assert.deepEqual(await callRecordCalc(REQ, { env: ENV, fetchImpl }), { status: "job_running" });
+    const back = await callRecordRestore({ guild: "g", restore: [], actor: "u" }, { env: ENV, fetchImpl });
+    assert.deepEqual(back, { ok: false, reason: "job_running" });
+  }
+  const { reasonSentence } = await import("./engine-reasons.js");
+  assert.match(reasonSentence("job_running"), /분석이 끝난 뒤 다시/);
+});
+
 test("a network failure is engine_unavailable", async () => {
   const fetchImpl = async () => { throw new Error("refused"); };
   assert.equal((await callRecordCalc(REQ, { env: ENV, fetchImpl })).status, "engine_unavailable");

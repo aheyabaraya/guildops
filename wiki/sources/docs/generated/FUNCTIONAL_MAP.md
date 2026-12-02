@@ -93,7 +93,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (733개 이름)
+## 테스트 목록 (736개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -215,10 +215,10 @@
 - test_a_guild_without_sheet_ratios_has_a_draft_control
 - test_member_cannot_propose_or_approve
 - test_operator_sum_of_99_percent_is_refused_with_the_sum
-- test_operator_cannot_approve
+- test_approver_cannot_apply_ratios
 - test_ratio_tab_is_on_the_guild_area_with_the_right_parts_for_each_role
 - test_sheet_default_is_for_staff_and_is_the_first_value_of_the_form
-- test_propose_then_a_different_approver_applies_the_adjustment
+- test_propose_then_the_operator_applies_the_adjustment_alone
 
 </details>
 
@@ -879,10 +879,11 @@
 
 </details>
 
-<details><summary><code>product/face/lib/jobs/binding-store-failed.test.mjs</code> · 3</summary>
+<details><summary><code>product/face/lib/jobs/binding-store-failed.test.mjs</code> · 4</summary>
 
 - a confirmed job whose store failed is not a plain 확정됨: one open item says the screens were not filled
 - a stored binding (or a job that stored nothing) keeps the plain state and adds no item
+- 064: the same file again after a failed store says whether the retry filled the screens
 - a malformed stored code is not shown, the item still is
 
 </details>
@@ -1060,7 +1061,7 @@
 
 </details>
 
-<details><summary><code>product/face/lib/ratio/approve.test.mjs</code> · 9</summary>
+<details><summary><code>product/face/lib/ratio/approve.test.mjs</code> · 10</summary>
 
 - D95: the operator alone asks the lift (actor and approved_by) and the apply, in that order
 - a derived number already lifted is not lifted again; apply still runs
@@ -1069,6 +1070,7 @@
 - bad case: when the lift is refused, apply is never called
 - bad case: a key that belongs to another guild is refused by the lift, and apply is never called
 - a failed apply after a good lift is reported at the apply stage, with the lift already on the server
+- bad case: a sheet job of the guild running on the work server (409, 064) says to try after the analysis
 - the server off, unreachable, or without a policy file refuses before any change
 - lift and apply wait up to two minutes; the read stays short
 
@@ -1141,10 +1143,11 @@
 
 </details>
 
-<details><summary><code>product/face/lib/record/engine-client.test.mjs</code> · 8</summary>
+<details><summary><code>product/face/lib/record/engine-client.test.mjs</code> · 9</summary>
 
 - no URL or token: no call is made and the engine is off
 - a 404 from the server (endpoint not there yet) is engine_missing, not an empty success
+- bad case: a 409 (a sheet job of the guild runs on the work server, 064) is job_running, never a draft
 - a network failure is engine_unavailable
 - ok answer maps lines, totals, remainder, sum check, and the restore token
 - ok false is unresolved with the server's reasons; nothing is treated as a draft
