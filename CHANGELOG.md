@@ -1,5 +1,12 @@
 # GuildOps changelog
 
+## 2026-12-03 — 내 현황 재배치 (UI 개선안 P0-4, D110 §3.1, 면만)
+
+- 내 현황(모든 역할)을 잔액 하나 + 이 기간 줄 한 목록으로 바꿨다. 「지금 잔액 10500」과 「기간 내 몫 10500」이 같은 숫자를 두 번 보이던 것을 잔액 하나(「10,500」)와 다를 때만 쓰는 보조 한 줄로, 은행·참여·입찰 세 묶음 탭(`HomeGroupTabs`, 지움)을 한 목록으로. 행사 줄을 누르면 「30,002 ÷ 3명 = 10,000」, 버림 나머지가 길드 잔여로 간 것, 참여 인원 수, 승인 뒤 반영이 펼쳐진다(엔빵이고 몫이 맞을 때만 나눗셈, 아니면 보상·방식·내 몫만). 0건 입찰 카드는 없고(열린 입찰 있을 때만), 이름은 말줄임 없이 줄바꿈, 숫자는 천 단위 쉼표(S-A `formatNumber`와 같은 출력, #121 뒤 바꾸는 TODO).
+- 인원·보상·방식은 같은 세션의 `face_read` guild/raids·bank/split과 `settlement_run_basis`에서 붙인다(`features/home/basis.js`, 새 SQL 없음, 구성원에게 남의 이름 없음 D96 그대로). 승인자 이름은 구성원이 읽는 응답에 없어 쓰지 않았다.
+- 픽스처: 내 현황 읽기가 SQL처럼 기록된 행사와 그 캐릭터의 원장을 읽고(이전엔 고정 합성 줄), 정산 내역에 기록된 행사의 실행이 보인다. 그래서 보상 등록 → 명단 확정 → 승인 뒤 줄 합이 잔액과 같다.
+- 시험(고치기 전 실패): `product/face/features/home/home.test.mjs` 15개(잔액 한 번·쉼표, 「왜 이 숫자예요」·「이 줄로 물어요」 없음, 한 목록·중복 없음, 줄 펼침 계산식·나머지, 나눗셈을 주장하지 않는 경우, 승인 전 금액 없음, 이름 말줄임 없음, 0건 입찰 카드 없음, 375px 한 열, 구성원 HTML에 다른 구성원 이름 없음, 픽스처 흐름 세 역할 줄 합 = 잔액). `lib/labels.test.mjs`·`lib/small-ui-2-measured-at.test.mjs`는 새 문구로. R325–R329.
+- `product/service/test_next_face.py`의 내 현황 기대(`#my-chips`·「이 줄로 물어요」 등)는 main에서 이미 낡아 있었고 이 PR도 고치지 않았다.
 ## 2026-12-03 — 원본 보기 격자, 길드 화면의 시트 조각 카드 제거 (UI 개선 P0-2·P0-3 길드·P2-1–3, 브랜치 claude/amazing-spence-02c81f)
 - min 승인(2026-12-03, "나머지는 니가 말한대로"). 원본 보기는 확정 바인딩의 탭마다 시트 격자 하나(열 글자·줄 번호·쓰는 칸 색, 375px은 탭 칩 줄과 격자 안 가로 스크롤). 같은 탭의 조각 블록은 칸 주소로 한 격자에 놓이고 같은 표는 한 번. 구성원은 자기 블록만, 사이 줄은 줄 번호로 접힘(D96).
 - 명단·참여 기록·기여·원본 보기에서 시트 결과 카드(`BoundSheets`)를 뺐다. 대신 「원본에서 보기」 링크(`#sheet=…&range=…`)가 원본 보기를 그 칸에서 연다. 은행 카드는 그대로(웨이브 2).
@@ -7,7 +14,6 @@
 - 새 파일: `features/guild/sheet-grid.js`, `features/guild/SourceLinks.js`, `components/SheetGrid.js`, CSS 모듈 넷. `face_read` 계약 v2·SQL·기계 버전 그대로.
 - 시험(고치기 전 실패 8개): `product/face/features/guild/sheet-grid.test.mjs`. 옛 카드를 확인하던 `lib/binding/member-source.test.mjs`·`member-scope.test.mjs`와 `test_next_face`의 기여·명단 검색 두 줄을 새 동작으로 바꿈.
 ## 2026-12-03 — 테마는 시스템 설정, §4 토큰·Pretendard·숫자 쉼표 (D110, P0-1·P2-6, 브랜치 claude/recursing-wu-acc20f)
-
 - min "시스템 설정으로 따르고 나머지는 니가 말한대로 하세요" → D110(UI/UX 정비안 §6 여덟 답). 테마는 `prefers-color-scheme`을 따른다(밝으면 밝은, 어두우면 어두운 토큰, 고르는 메뉴 없음).
 - `product/face/app/globals.css`: 옛 토큰을 §4 토큰(색·글자 크기·굵기·줄 높이·간격·모서리·그림자)으로 바꿨다. 두 테마 모두 같은 이름을 정의하고, 옛 이름은 새 이름의 별칭으로 남아 정비 전 화면이 그대로 돈다. 대비를 맞추려 밝은 `--text-3`·`--wait`, 어두운 `--text-3`를 4.1 표에서 고쳤다(글자 짝 모두 4.5:1). 본문 14px·`keep-all`·`overflow-wrap: anywhere`, 숫자 칸 `tabular-nums`, 포커스 링, 목록 줄 제목 말줄임 없앰. 파일 안 글자 크기·굵기·모서리 숫자를 토큰으로 옮김. 토큰 이름은 `goals/ui-ux-redesign-2026-12-03.md` §4.5.
 - 글꼴: Pretendard Variable 1.3.9 동적 부분집합(woff2 92개, OFL 라이선스 함께)을 `product/face/public/fonts/pretendard/`에서 내준다(`app/pretendard.css`). CSP에 `font-src 'self'`를 적었다(전에는 `default-src 'self'`로만 허용). 합성 내 현황 한 화면이 받는 글꼴은 9개 약 56KB.

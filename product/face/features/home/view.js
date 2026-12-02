@@ -1,165 +1,219 @@
 import Link from "next/link";
 
-import { EmptyState } from "../../components/ui/EmptyState";
-import { MetricCard } from "../../components/ui/MetricCard";
 import { PowerColumnNote } from "../../components/PowerColumnNote";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { StatusLabel } from "../../components/ui/StatusLabel";
-import { chipCount, combatText, figureMinor, formatMeasuredAt, raidStateLabel } from "../../lib/display";
+import { combatText, formatMeasuredAt, raidStateLabel } from "../../lib/display";
 import { splitVisibleRows } from "../../lib/home-groups";
-import { itemStatusLabel, ledgerKindLabel } from "../../lib/labels";
+import { itemStatusLabel } from "../../lib/labels";
 import { faceHref } from "../../lib/query";
 import { powerColumnNote } from "../../lib/roster-power.js";
-import { HomeGroupTabs } from "./client/HomeGroupTabs";
-
-function chipValue(value, emptyFrame, emptyText) {
-  if (value === null || value === undefined || value === "") return emptyText;
-  if (emptyFrame && !Number(value)) return emptyText;
-  return String(value);
-}
+import { balanceNote, homeLedger, signedWon, won } from "./ledger.js";
+import css from "./Home.module.css";
 
 export function combatLine(combat) {
   const text = combatText(combat);
   const hasValue = combat && combat.value !== null && combat.value !== undefined;
   const when = hasValue ? formatMeasuredAt(combat.measured_at) : "";
-  if (when) return `전투력 · ${text} · ${when} 기준`;
-  return `전투력 · ${text}`;
+  const shown = hasValue && Number.isFinite(Number(combat.value)) ? won(combat.value) : text;
+  if (when) return `전투력 · ${shown} · ${when} 기준`;
+  return `전투력 · ${shown}`;
 }
 
-function HomeRows({ id, rows, empty, renderRow }) {
-  const list = Array.isArray(rows) ? rows : [];
-  if (!list.length) {
+function shortDate(date) {
+  const text = String(date || "");
+  return /^\d{4}-\d{2}-\d{2}$/.test(text) ? text.slice(5) : text;
+}
+
+function LineHead({ line }) {
+  const label = raidStateLabel(line.state);
+  return (
+    <>
+      <span className={css.date}>{shortDate(line.date)}</span>
+      <span className={css.title}>{line.title}</span>
+      <span className={css.state}>
+        <StatusLabel status={label.status}>{label.text}</StatusLabel>
+      </span>
+      <span className={css.amount}>{line.amount === null ? "" : signedWon(line.amount)}</span>
+    </>
+  );
+}
+
+function LineDetail({ line }) {
+  const detail = line.detail;
+  const facts = [];
+  if (detail.attendees) facts.push(`참여 ${detail.attendees}명`);
+  if (line.state === "posted") {
     return (
-      <div id={id}>
-        <EmptyState>{empty}</EmptyState>
+      <div className={css.detail} data-line-detail="">
+        {detail.formula ? (
+          <p className={css.formula} data-formula="">
+            {detail.formula}
+          </p>
+        ) : null}
+        {!detail.formula && detail.parts.length ? <p>{detail.parts.join(" · ")}</p> : null}
+        {facts.length ? <p>{facts.join(" · ")}</p> : null}
+        {detail.remainder ? <p>나누고 남은 금액({won(detail.remainder)})은 길드 잔여로 갔어요</p> : null}
+        <p className={css.muted}>{detail.approval}</p>
       </div>
     );
   }
-  const { visible, rest } = splitVisibleRows(list);
   return (
-    <div id={id}>
-      {visible.map(renderRow)}
+    <div className={css.detail} data-line-detail="">
+      {facts.length ? <p>{facts.join(" · ")}</p> : null}
+      <p className={css.muted}>
+        {line.state === "calculated" ? "계산은 끝났고 승인을 기다려요. 승인 전 금액은 보이지 않아요." : "아직 분배 전이에요."}
+      </p>
+    </div>
+  );
+}
+
+function LedgerLine({ line }) {
+  if (!line.detail) {
+    return (
+      <li className={css.line} data-line={line.key}>
+        <div className={css.head}>
+          <LineHead line={line} />
+          <span className={css.chevron} aria-hidden="true" />
+        </div>
+      </li>
+    );
+  }
+  return (
+    <li className={css.line} data-line={line.key}>
+      <details className={css.fold}>
+        <summary className={css.head}>
+          <LineHead line={line} />
+          <span className={css.chevron} aria-hidden="true">
+            ›
+          </span>
+        </summary>
+        <LineDetail line={line} />
+      </details>
+    </li>
+  );
+}
+
+function Ledger({ lines }) {
+  if (!lines.length) {
+    return (
+      <p id="my-ledger" className={css.empty}>
+        이 기간에 반영된 몫이 없어요
+      </p>
+    );
+  }
+  const { visible, rest } = splitVisibleRows(lines, 8);
+  return (
+    <div id="my-ledger">
+      <ul className={css.lines}>
+        {visible.map((line) => (
+          <LedgerLine key={line.key} line={line} />
+        ))}
+      </ul>
       {rest.length ? (
-        <details className="home-more">
+        <details className={css.more}>
           <summary>더 보기 ({rest.length})</summary>
-          {rest.map(renderRow)}
+          <ul className={css.lines}>
+            {rest.map((line) => (
+              <LedgerLine key={line.key} line={line} />
+            ))}
+          </ul>
         </details>
       ) : null}
     </div>
   );
 }
 
+// 내 현황 (P0-4, D110 §3.1): my balance once, one list of this period's lines (each opens to its calculation), an open
+// bids card only when I have one, and my character. Every role sees the same screen; a member's payload holds only
+// their own lines (D96, face_read).
 export function HomeArea({ guild, role, state, data, emptyFrame, sheetPower }) {
+  const chips = data?.chips || {};
+  const bank = Number(chips.bank_minor) || 0;
+  const share = chips.share_minor ?? null;
+  const unset = Boolean(emptyFrame) && !bank;
+  const note = unset ? "" : balanceNote(bank, share);
+  const lines = homeLedger(data);
+  const openBids = Number(chips.open_bids) || 0;
+  const items = Array.isArray(data?.items) ? data.items : [];
+  const openItems = items.filter((item) => item?.status === "open" || item?.status === "sealed");
+  const doneItems = items.filter((item) => !(item?.status === "open" || item?.status === "sealed"));
+  const attend = Number(chips.attend_count) || 0;
   const bidHref = guild && state ? faceHref(guild, { ...state, area: "bid", tab: "", sort: "" }) : "";
-  const bank = chipValue(data.chips.bank_minor, emptyFrame, "아직 없어요");
-  const share = chipValue(data.chips.share_minor, emptyFrame, "아직 없어요");
-  const attend = chipCount(data.chips.attend_count, "회");
-  const bids = chipCount(data.chips.open_bids, "건");
-  const tabs = [
-    { id: "bank", tabId: "home-tab-bank", panelId: "home-group-bank", label: `은행 ${bank}` },
-    { id: "attend", tabId: "home-tab-attend", panelId: "home-group-attend", label: `참여 ${attend}` },
-    { id: "bids", tabId: "home-tab-bids", panelId: "home-group-bids", label: `입찰 ${bids}` },
-  ];
   return (
     <section className="home-dashboard">
       <PageHeader title="내 현황" />
-      <p id="combat" className="combat">{combatLine(data.combat)}</p>
       <PowerColumnNote
         note={powerColumnNote(sheetPower, role)}
         href={guild && state ? faceHref(guild, { ...state, area: "power", tab: "", sort: "" }) : ""}
       />
-      <HomeGroupTabs tabs={tabs}>
-        <article
-          className="card home-group home-activity-bank"
-          id="home-group-bank"
-          data-group="bank"
-          role="tabpanel"
-          aria-labelledby="home-tab-bank"
-        >
-          <div id="home-metric-bank" className="home-group-metric">
-            <div className="chip ui-metric home-balance">
-              <div className="k">내 은행</div>
-              <div className="home-scope">지금 잔액</div>
-              <div className="v">{bank}</div>
-              <div className="home-share">
-                <div className="k">기간 내 몫</div>
-                <div className="home-scope">이 기간 반영 합</div>
-                <div className="v">{share}</div>
-              </div>
-            </div>
-          </div>
-          <h2>내 은행 내역</h2>
-          <HomeRows
-            id="my-bank"
-            rows={data.bank_lines}
-            empty="은행 줄이 아직 없어요."
-            renderRow={(row) => (
-              <div className="row" key={`${row.date}-${row.label}`}>
-                <span className="main">{ledgerKindLabel(row.label)}</span>
-                <span className="num">{row.amount_minor >= 0 ? `+${row.amount_minor}` : String(row.amount_minor)}</span>
-              </div>
-            )}
-          />
-        </article>
-        <article
-          className="card home-group home-activity-raids"
-          id="home-group-attend"
-          data-group="attend"
-          role="tabpanel"
-          aria-labelledby="home-tab-attend"
-        >
-          <div className="home-group-metric">
-            <MetricCard id="home-metric-attend" className="home-participation" label="기간 내 참여" value={attend} />
-          </div>
-          <h2>최근 참여</h2>
-          <HomeRows
-            id="my-raids"
-            rows={data.raids}
-            empty="참여가 아직 없어요."
-            renderRow={(row) => {
-              const label = raidStateLabel(row.state);
-              const posted = row.state === "posted" && row.share_minor != null;
-              return (
-                <div className="row" key={row.event_id}>
-                  <span className="dim">{(row.date || "").slice(5)}</span>
-                  <span className="main">{row.boss}</span>
-                  <StatusLabel status={label.status}>{label.text}</StatusLabel>
-                  <span className="num">{posted ? figureMinor(row.share_minor) : "—"}</span>
-                </div>
-              );
-            }}
-          />
-        </article>
-        <article
-          className="card home-group home-activity-items"
-          id="home-group-bids"
-          data-group="bids"
-          role="tabpanel"
-          aria-labelledby="home-tab-bids"
-        >
-          <div className="home-group-metric">
-            <MetricCard id="home-metric-bids" className="home-bids" label="진행 중 입찰" value={bids}>
+      <div id="my-home" className={css.board}>
+        <div className={css.primary}>
+          <article
+            id="home-metric-bank"
+            className={css.card}
+            data-balance-minor={unset ? "" : String(bank)}
+            data-share-minor={share === null ? "" : String(share)}
+          >
+            <h2 className={css.k}>내 잔액</h2>
+            <p id="home-balance" className={css.balance}>
+              {unset ? "아직 없어요" : won(bank)}
+            </p>
+            {note ? (
+              <p id="home-balance-note" className={css.note}>
+                {note}
+              </p>
+            ) : null}
+          </article>
+          <article className={css.card} aria-labelledby="home-ledger-title">
+            <h2 id="home-ledger-title" className={css.k}>
+              이 기간 내역
+            </h2>
+            <Ledger lines={lines} />
+          </article>
+        </div>
+        <aside className={css.side}>
+          {openBids > 0 ? (
+            <article id="home-bids" className={css.card}>
+              <h2 className={css.k}>열린 입찰 {openBids}건</h2>
+              {openItems.length ? (
+                <ul className={css.items}>
+                  {openItems.map((item) => (
+                    <li key={item.auction_id}>{item.item}</li>
+                  ))}
+                </ul>
+              ) : null}
               {bidHref ? (
-                <Link className="home-bid-cta" href={bidHref}>
+                <Link className={css.cta} href={bidHref}>
                   입찰해요
                 </Link>
               ) : null}
-            </MetricCard>
-          </div>
-          <h2>내 아이템·입찰</h2>
-          <HomeRows
-            id="my-items"
-            rows={data.items}
-            empty="아이템이 아직 없어요."
-            renderRow={(item) => (
-              <div className="row" key={item.auction_id}>
-                <span className="main">{item.item}</span>
-                <span className="dim">{itemStatusLabel(item.status)}</span>
-              </div>
-            )}
-          />
-        </article>
-      </HomeGroupTabs>
+            </article>
+          ) : null}
+          <article id="home-character" className={css.card}>
+            <h2 className={css.k}>내 캐릭터</h2>
+            <p id="combat" className={css.fact}>
+              {combatLine(data?.combat)}
+            </p>
+            <p id="home-attend" className={css.fact}>
+              이 기간 참여 {won(attend)}회
+            </p>
+          </article>
+          {doneItems.length ? (
+            <article id="my-items" className={css.card}>
+              <h2 className={css.k}>내 아이템</h2>
+              <ul className={css.items}>
+                {doneItems.map((item) => (
+                  <li key={item.auction_id}>
+                    <span className={css.title}>{item.item}</span>
+                    <span className={css.muted}>{itemStatusLabel(item.status)}</span>
+                  </li>
+                ))}
+              </ul>
+            </article>
+          ) : null}
+        </aside>
+      </div>
     </section>
   );
 }

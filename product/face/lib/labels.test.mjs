@@ -65,8 +65,9 @@ test("내 현황 with live-shaped rows prints Korean for ledger kinds and item s
   const html = renderToStaticMarkup(h(HomeArea, { guild: "g-zeus", state: {}, data, emptyFrame: false }));
   const text = visibleText(html);
   assertNoRawId(text);
-  assert.match(text, /분배 \+33/);
-  assert.match(text, /출금 -10/);
+  // P0-4: one ledger list; each line is date · name · state · amount.
+  assert.match(text, /분배 반영됨 \+33/);
+  assert.match(text, /출금 반영됨 \u221210/);
   assert.match(text, /낙찰 못 했어요/);
 });
 

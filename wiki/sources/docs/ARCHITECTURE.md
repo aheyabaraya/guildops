@@ -232,7 +232,7 @@ flowchart LR
 
 페이지 배치는 `SCREEN_DESIGN.md`다. Next 화면의 공통 제목, 지표, 상태, 빈 목록과 버튼은 `product/face/components/ui/`에서 렌더한다. 테마와 포커스, 모바일 터치 높이는 `product/face/app/globals.css`에서 적용한다. `product/face/features/shell/`은 서버에서 받은 역할과 조회 조건으로 위치 줄, 기간 줄, 탐색 링크를 구성한다. 펼침 메뉴는 기본 HTML `details`를 사용한다. D47 캡처 구역은 철회다. 공개 URL은 없다. Vercel 프로젝트는 플랜 15에서 만든다.
 
-내 현황의 `HomeArea`는 서버의 `data.chips`와 활동 목록을 렌더한다. 셸이 넘긴 조회 조건으로 기존 `faceHref`를 써서 입찰 주소를 만든다.
+내 현황의 `HomeArea`는 서버의 `data.chips`와 활동 목록을 렌더한다. 셸이 넘긴 조회 조건으로 기존 `faceHref`를 써서 입찰 주소를 만든다. P0-4(2026-12-03): 페이지(`app/g/[guild]/page.js`)는 `area=home`일 때 같은 세션·기간으로 `face_read` guild/raids와 bank/split을 함께 읽고(캐시 경로 그대로) `settlement_run_basis`로 방식 이름을 붙여, 복사한 응답의 `data.line_basis`에 둔다(`features/home/basis.js`). `features/home/ledger.js`가 행사·원장 줄을 한 목록으로 합치고 줄마다 계산(보상 ÷ 인원)을 만든다. 금액은 모두 반영된 값이고 화면은 금액을 만들지 않는다.
 
 길드관리 서버 화면은 표시용 명단 필드를 골라 `RosterTable`에 전달한다. 이름·클래스 필터, 정렬, 상세 선택은 브라우저의 현재 명단에 적용한다. `SourceTabs`는 기존 읽기 전용 시트 GET을 사용한다.
 

@@ -189,21 +189,63 @@ async function resolveRead(store, { cookieValue, guildId, roleHint }) {
   };
 }
 
+// P0-4: the same events the guild read lists (recorded ones and the synthetic history, one event id each), so the home
+// line and its head count meet on the event id like the SQL (061 face_read home.raids / guild.raids).
+function recordedRuns(store, guildId) {
+  return (store.state.runs || []).filter((run) => run.guildId === guildId && run.eventId);
+}
+
+function recordedRaidState(store, guildId, eventId, characterId) {
+  const runs = recordedRuns(store, guildId).filter((run) => String(run.eventId) === String(eventId));
+  const posted = runs.find((run) => run.status === "posted");
+  const mine = posted?.lines?.find((line) => line.kind === "credit" && line.characterId === characterId);
+  if (mine) return { state: "posted", amount: Number(mine.amount) };
+  if (runs.some((run) => run.status === "draft" || run.status === "approved")) return { state: "calculated", amount: null };
+  return { state: "pending", amount: null };
+}
+
 function buildHome(store, { guildId, characterId, period }) {
   const hasDisplay = DISPLAY_GUILDS.has(guildId);
-  const raids = hasDisplay
-    ? HISTORY.filter((row) => inPeriod(row.date, period)).map((row, index) => {
+  const history = hasDisplay ? HISTORY.map((row, index) => ({ row, event_id: `evt-${row.date}-${index}` })) : [];
+  const recorded = raidEvents(store, guildId)
+    .filter((event) => !event.event_id.startsWith("evt-") && inPeriod(event.date, period))
+    .map((event) => {
+      const money = recordedRaidState(store, guildId, event.event_id, characterId);
+      return {
+        event_id: event.event_id,
+        date: event.date,
+        boss: event.boss,
+        attended: Boolean(characterId) && event.roster.includes(String(characterId)),
+        state: money.state,
+        share_minor: money.amount,
+      };
+    });
+  const raids = [
+    ...recorded,
+    ...history
+      .filter(({ row }) => inPeriod(row.date, period))
+      .map(({ row, event_id }) => {
         const money = moneyState(row);
+        // The synthetic history is one roster; a character's posted share is the ledger credit it really has that day.
+        const credited =
+          money.amount !== null &&
+          ledgerOf(store, guildId).some(
+            (line) =>
+              line.kind === "credit" &&
+              line.characterId === characterId &&
+              ledgerDay(line) === row.date &&
+              Number(line.amount) === money.amount,
+          );
         return {
-          event_id: `evt-${row.date}-${index}`,
+          event_id,
           date: row.date,
           boss: row.event,
-          attended: row.attend === "참석",
+          attended: characterId ? (row.roster || []).includes(String(characterId)) : row.attend === "참석",
           state: money.state,
-          share_minor: money.amount,
+          share_minor: credited ? money.amount : null,
         };
-      })
-    : [];
+      }),
+  ];
   const attend_count = raids.filter((row) => row.attended).length;
   const open = hasDisplay
     ? (store.state.auctions || []).filter(
@@ -226,12 +268,12 @@ function buildHome(store, { guildId, characterId, period }) {
         price_minor: null,
       }))
     : [];
-  const bank_lines = hasDisplay
-    ? BANK_LINES.filter((row) => inPeriod(row.date, period) && row.posted).map((row) => ({
-        date: row.date,
-        label: row.label,
-        amount_minor: Number(String(row.value).replace(/[^\d-]/g, "")) || 0,
-      }))
+  // My ledger lines in the period (SQL: ledger_entries of my character, created in range), label = kind.
+  const bank_lines = characterId
+    ? ledgerOf(store, guildId)
+        .filter((row) => row.characterId === characterId && inPeriod(ledgerDay(row), period))
+        .map((row) => ({ date: ledgerDay(row), label: row.kind, amount_minor: Number(row.amount || 0) }))
+        .reverse()
     : [];
   const snap = (store.state.powerSnapshots || [])
     .filter((row) => row.characterId === characterId)
@@ -418,7 +460,27 @@ function buildBank(store, { guildId, tab, period, role }) {
     : [];
   let rows = [];
   if (tab === "split") {
-    rows = postedLines.map((row, index) => {
+    // Runs made in this session for a recorded event (SQL: settlement_runs joined to events), newest first.
+    const events = new Map(raidEvents(store, guildId).map((event) => [event.event_id, event]));
+    const recorded = recordedRuns(store, guildId)
+      .filter((run) => run.status !== "rejected" && events.has(String(run.eventId)) && inPeriod(events.get(String(run.eventId)).date, period))
+      .slice()
+      .reverse()
+      .map((run) => {
+        const event = events.get(String(run.eventId));
+        const posted = run.status === "posted";
+        return {
+          id: String(run.id),
+          date: event.date,
+          label: event.boss || run.method,
+          content_kind: event.content_kind,
+          state: posted ? "posted" : "calculated",
+          amount_minor: posted || staff ? Number(run.budget) : null,
+          method: run.method,
+          note: null,
+        };
+      });
+    rows = recorded.concat(postedLines.map((row, index) => {
       const money = splitState(row);
       return {
         id: `split-${index}`,
@@ -430,7 +492,7 @@ function buildBank(store, { guildId, tab, period, role }) {
         method: null,
         note: null,
       };
-    });
+    }));
   } else if (tab === "ledger") {
     rows = ledger.map((row, index) => ({
       id: `ledger-${index}`,
