@@ -19,6 +19,13 @@ from pipeline import sheet_labels as labels_mod
 from pipeline.issues import make_issue, summary as issue_summary
 
 RETRY_MODES = frozenset({"api", "local"})
+# 2026-12-02: a running job whose step has not moved this long is put back in the queue by the next wake
+# (`ingest_requeue_stale`). It must be longer than the longest a job may run (the hosted job function's timeout,
+# jobserver/modal_app.py JOB_TIMEOUT_SECONDS = 3600 s), or a live job on a big sheet would be requeued under itself.
+# Before it was 10 minutes, while one node of a Zeus-size sheet on Modal ran longer than that. The face says the job is
+# taking longer than usual after the same window (JOB_STALE_MINUTES in product/face/lib/jobs/live-poll.js, kept equal by
+# jobserver/test_modal_app.py). GUILDOPS_JOB_STALE_MINUTES overrides it.
+STALE_MINUTES = 70
 
 
 @dataclass
@@ -31,7 +38,7 @@ class Settings:
     model: str = "api"
     poll_seconds: float = 2.0
     wake_drain_seconds: float = 780.0  # a wake request runs queued jobs this long (below Modal's 900 s request timeout)
-    stale_minutes: int = 10  # a running job that has not moved this long is requeued by the next wake
+    stale_minutes: int = STALE_MINUTES  # a running job that has not moved this long is requeued by the next wake
     runner: str = "local"  # which server this is (local | modal): in every job log line and in the job row's summary
 
 

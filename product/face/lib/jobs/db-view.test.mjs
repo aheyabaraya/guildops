@@ -102,6 +102,10 @@ test("a running job shows the server it runs on and how long the current step ha
   assert.equal(ranOnText({ status: "queued", runner: "local" }), "돌린 곳 아직 없음");
   assert.equal(ranOnText({ status: "confirmed", runner: "local", ran_on: "modal" }), "돌린 곳 modal");
   assert.equal(stepText(dbJobView(row("confirmed"))), "");
+  // 2026-12-02: a step that stood still past the stale window (a stopped container) says so in the job fold too
+  const { JOB_STALE_MINUTES } = await import("./db-view.js");
+  const stale = dbJobView({ ...row("running"), step: "implement", updated_at: new Date(now - (JOB_STALE_MINUTES * 60 + 1) * 1000) }, { now });
+  assert.match(stepText(stale), /^implement · \d+분 1초째 — 평소보다 오래 걸리고 있어요/);
   assert.equal(elapsedText(179), "2분 59초째");
   assert.equal(elapsedText(120), "2분째");
   assert.equal(elapsedText(0), "0초째");

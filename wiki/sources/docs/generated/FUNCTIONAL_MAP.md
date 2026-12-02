@@ -93,7 +93,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (718개 이름)
+## 테스트 목록 (719개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -894,11 +894,12 @@
 
 </details>
 
-<details><summary><code>product/face/lib/jobs/live-poll.test.mjs</code> · 12</summary>
+<details><summary><code>product/face/lib/jobs/live-poll.test.mjs</code> · 13</summary>
 
 - a queued page that reads 'running' must reload its data; the same status must not
 - the wait backs off while nothing changes, caps, and starts over on a change
 - the panel line shows the wait or the step with seconds, not a frozen sentence
+- a running step that stood still past the stale window says it is taking longer than usual, not a frozen counter
 - the poll address is this guild's job status read
 - a queued job that the server took reloads the page by itself (no manual reload)
 - while nothing changes the polls get slower; a failed read does not reload and keeps polling

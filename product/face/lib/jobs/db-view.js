@@ -156,6 +156,20 @@ function secondsSince(value, now) {
   return Math.max(0, Math.floor((Number(now) - date.getTime()) / 1000));
 }
 
+// 2026-12-02 (a Zeus-size sheet on the preview): the job row stayed `running · implement` after the job server's
+// container had gone, and the panel kept counting as if it were moving. A running job whose step has not moved for
+// this long is the one the next wake puts back in the queue (ax-agent/jobserver/worker.py STALE_MINUTES, the same
+// number, checked by jobserver/test_modal_app.py). It is longer than the job function's 60 min limit, so a live job on
+// a big sheet never reaches it. Opening or reloading the page wakes the job server (app/g/[guild]/page.js).
+export const JOB_STALE_MINUTES = 70;
+export const STALE_STEP_NOTE =
+  "평소보다 오래 걸리고 있어요. 작업 서버가 도중에 멈췄을 수 있어요 — 화면을 새로 고치면 멈춘 작업을 다시 대기열에 넣어 처음부터 돌려요.";
+
+// True when a running job's current step has stood still for the stale window (seconds since the step began).
+export function isStaleStep(status, seconds) {
+  return status === "running" && Number.isFinite(seconds) && seconds >= JOB_STALE_MINUTES * 60;
+}
+
 // "12초째" under a minute, then "2분 5초째" (2026-12-01 walkthrough #5: "방금 시작" never moved to seconds, so a running
 // step gave no sign it was moving). The panel's clock (features/intake/JobLive.js) ticks this every second.
 export function elapsedText(seconds) {
@@ -172,7 +186,8 @@ export function elapsedText(seconds) {
 export function stepText(job) {
   if (job?.status !== "running") return "";
   const elapsed = elapsedText(job.step_seconds);
-  return [job.step || "시작하는 중", elapsed].filter(Boolean).join(" · ");
+  const line = [job.step || "시작하는 중", elapsed].filter(Boolean).join(" · ");
+  return isStaleStep(job.status, job.step_seconds) ? `${line} — ${STALE_STEP_NOTE}` : line;
 }
 
 // Where the job ran, in words. A job still running runs on the server it was sent to (044: a targeted job is taken only by

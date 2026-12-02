@@ -250,15 +250,18 @@ def build_plan(
     computed: dict,
     dialect: str = "excel",
     repairs: dict[str, dict] | None = None,
+    graph: tuple | None = None,
 ) -> tuple[dict, dict]:
     """Returns (plan document, rows to store). Rows: rules, formulas (exceptions), inputs, results.
-    repairs: missing tab name -> {"id", "target" (existing tab or None), "source"} from the findings node."""
+    repairs: missing tab name -> {"id", "target" (existing tab or None), "source"} from the findings node.
+    graph: `formula_graph(prepared)` when the caller already built it for this same `prepared` (the implement node
+    builds it once and shares it, 2026-12-02); it is only read, never changed."""
     positions = {tab["name"]: int(tab.get("position") or i) for i, tab in enumerate(prepared, start=1)}
     fam_of = cell_family_map(definition)
     fam_meta = {fam["id"]: fam for fam in definition.get("families") or []}
     items = binding.get("items") or []
     decision = {item.get("id"): item.get("decision") for item in items}
-    work_by_key, deps, _reverse, dims = formula_graph(prepared)
+    work_by_key, deps, _reverse, dims = graph if graph is not None else formula_graph(prepared)
     external = external_cells(prepared)
     status = computed.get("status") or {}
     values = computed.get("computed") or {}

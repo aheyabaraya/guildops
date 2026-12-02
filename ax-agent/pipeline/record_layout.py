@@ -167,14 +167,16 @@ def load_prior(work_dir, guild: str) -> dict | None:
 
 
 def propose_layout(definition: dict, binding: dict, prepared: list[dict], *, guild: str = "", game: str = "",
-                   prior: dict | None = None, hints: dict | None = None, patterns: dict | None = None, search_seconds: float | None = None) -> dict:
+                   prior: dict | None = None, hints: dict | None = None, patterns: dict | None = None, search_seconds: float | None = None,
+                   graph: tuple | None = None) -> dict:
     """prior: the earlier record_layout.json (carry what it proved). hints: {(tab name, amount column letter): {"tab_index",
-    "column_label"}} from the model's pointers (the same proof decides)."""
+    "column_label"}} from the model's pointers (the same proof decides). graph: `formula_graph(prepared)` already built for
+    this same `prepared` (read only)."""
     fam_of = cell_family_map(definition)
     dist_fams = policy_mod.distribution_families(binding)
     by_name = {tab["name"]: tab for tab in prepared}
     positions = {tab["name"]: int(tab.get("position") or i) for i, tab in enumerate(prepared, start=1)}
-    work_by_key = formula_graph(prepared)[0]
+    work_by_key = (graph if graph is not None else formula_graph(prepared))[0]
     keys = sorted(k for k in work_by_key if fam_of.get((k[0], a1(k[1], k[2]))) in dist_fams)
     if not keys:
         return _result(guild, game, [], [{"reason": "no_distribution"}])
