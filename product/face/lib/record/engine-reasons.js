@@ -24,6 +24,7 @@ const SENTENCES = {
   engine_unavailable: "작업 서버에 연결하지 못해 초안을 만들지 않았어요. 참석은 남아요.",
   engine_missing: "작업 서버에 이 기능이 아직 없어 초안을 만들지 않았어요. 참석은 남아요.",
   engine_failed: "작업 서버가 답하지 못해 초안을 만들지 않았어요. 참석은 남아요.",
+  job_running: "시트 분석이 도는 중이라 초안을 만들지 않았어요. 참석은 남아요. 분석이 끝난 뒤 다시 기록해 주세요.",
   no_layout: "이 길드의 기록 배치가 아직 없어요. 초안을 만들지 않았어요. 참석은 남아요.",
   calc_off: "계산이 꺼져 있어 초안을 만들지 않았어요. 참석은 남아요.",
   // Where a group's formula number came from (the work server's rate reasons, stream A PR #40). A reason is shown as it is,

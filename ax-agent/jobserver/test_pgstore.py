@@ -34,7 +34,7 @@ except ModuleNotFoundError:
     raise unittest.SkipTest("needs .venv with requirements-agent.txt; run product/bin/ax-pipeline test")
 
 from jobserver.pgstore import DbError, PostgresJobStore, PsqlRunner  # noqa: E402
-from jobserver.worker import RerunRefused, Settings, process_next, rerun_classify  # noqa: E402
+from jobserver.worker import STALE_MINUTES, RerunRefused, Settings, process_next, rerun_classify  # noqa: E402
 from pipeline.issues import CATALOG  # noqa: E402
 from pipeline.test_graph import simple_book  # noqa: E402
 
@@ -305,7 +305,7 @@ class WakeRecoveryTest(unittest.TestCase):
 
     def test_stale_running_job_is_requeued_and_run(self):
         job_id = self.queue(self.upload())
-        self.stop_mid_run(job_id, 11)
+        self.stop_mid_run(job_id, STALE_MINUTES + 1)  # past the wake's window (70 min since #104; these aged 11)
         answer = self.wake()
         self.assertEqual(answer["requeued"], 1)
         self.assertEqual([row["status"] for row in answer["ran"]], ["confirmed"])
@@ -313,7 +313,7 @@ class WakeRecoveryTest(unittest.TestCase):
 
     def test_third_stale_attempt_fails_visibly(self):
         job_id = self.queue(self.upload())
-        self.stop_mid_run(job_id, 11)
+        self.stop_mid_run(job_id, STALE_MINUTES + 1)
         RUN.execute("update guildops_v07.ingest_jobs set attempts = 3 where id = :'j'::uuid;", j=job_id)
         answer = self.wake()
         self.assertEqual((answer["requeued"], answer["ran"]), (0, []))
@@ -430,7 +430,8 @@ class RunnerQueueTest(unittest.TestCase):
         job_id = self.queue_for("local")
         self.assertIsNone(self.store.claim(runner="modal"))
         self.assertEqual(self.store.claim(runner="local")["id"], job_id)  # the local server took it, then stopped mid-run
-        RUN.execute("update guildops_v07.ingest_jobs set updated_at = now() - interval '11 minutes' where id = :'j'::uuid;", j=job_id)
+        RUN.execute("update guildops_v07.ingest_jobs set updated_at = now() - make_interval(mins => :'m'::int) where id = :'j'::uuid;",
+                    j=job_id, m=str(STALE_MINUTES + 1))  # past the wake's window (70 min since #104)
         _, modal = self.server("modal")
         answer = self.wake(modal)
         self.assertEqual((answer["requeued"], answer["ran"]), (0, []))

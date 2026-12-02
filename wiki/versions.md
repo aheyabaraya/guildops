@@ -28,6 +28,8 @@
 
 ## 이력
 
+2026-12-02 작업이 도는 동안의 기록 쓰기·같은 파일 다시 올리기: 기계 버전·매핑 계약은 그대로다. SQL `064_job_write_guard_binding_retry.sql`(원격 미적용).
+
 2026-12-02 실제 시트 미리보기 풀플로우(문서만): 기계 버전·계약은 그대로다. 원격 `guildops_v07` 001–061.
 
 2026-12-02 총무 AI 답 검사(길 안내 답 통과): 기계 버전·매핑 계약·SQL은 그대로다. 대화창 모델 팩은 `operator-chat-norms-v2` → `operator-chat-norms-v3`(`safe_sentence`에 몫·명단 화면). 면의 `boundary.json` 사본도 같다.
