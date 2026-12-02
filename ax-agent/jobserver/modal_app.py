@@ -84,7 +84,7 @@ JOB_MEMORY_MB = 4096  # the big-book shape peaks near 2 GB in evidence/findings
 JOB_SCALEDOWN_SECONDS = 60  # the next queued job is spawned right away; an idle job container need not linger
 JOB_MAX_CONTAINERS = 1  # one job at a time on Modal, and one writer of the per-guild files
 # requests that read or write the per-guild files on the Volume: the web function reloads the Volume before them
-GUILD_FILE_ROUTES = ("/records", "/policy", "/recalc")
+GUILD_FILE_ROUTES = ("/records", "/policy", "/recalc", "/showcase")  # /showcase: D107 reset reloads, then deletes
 # The only files the server needs, repo path -> path in the image. Everything else (the face, the wiki, examples) stays out.
 MOUNTS = (
     ("ax-agent", f"{APP_ROOT}/ax-agent"),

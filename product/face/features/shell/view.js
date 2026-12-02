@@ -1,3 +1,4 @@
+import { ShowcaseBanner } from "./ShowcaseBanner";
 import Link from "next/link";
 
 import { ChatLauncher } from "../../components/ChatLauncher";
@@ -191,6 +192,15 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
   // D96 (QA 2026-12-01 #2): a member's 원본 보기 draws every table that reached them (only their own rows); the note is
   // the one SourceTabs shows above.
   const memberSource = Boolean(extras?.bound?.memberScope) && screenKey(view) === "guild/source";
+  // D107: the showcase keeps its banner (role switch) even before a sheet is confirmed.
+  if (gate === "empty" && extras?.showcase) {
+    return (
+      <>
+        <ShowcaseBanner role={role} />
+        <EmptyGuild />
+      </>
+    );
+  }
   if (gate === "empty") return <EmptyGuild />;
   const fresh = gate === "fresh";
 
@@ -243,6 +253,7 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
           />
         </div>
         <main>
+          {extras?.showcase ? <ShowcaseBanner role={role} /> : null}
           {notice ? <p id="notice" className="notice">{notice}</p> : null}
           {emptyFrame ? <p id="empty-frame">시트가 없어도 같은 틀이에요.</p> : null}
           {fresh && view.area !== "intake" ? (

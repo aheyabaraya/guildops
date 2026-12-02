@@ -92,8 +92,10 @@
 | `/logout` | POST | — | — | — |
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
+| `/try/enter` | GET, POST | — | — | — |
+| `/try` | GET | — | — | — |
 
-## 테스트 목록 (761개 이름)
+## 테스트 목록 (775개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -696,6 +698,15 @@
 - an equal split never calls the engine
 - a rejected engine draft puts its record back through the engine
 - a derived group with no sale total is refused with its reason, not taken as a roster-only record
+
+</details>
+
+<details><summary><code>product/face/lib/data/showcase.live.test.mjs</code> · 4</summary>
+
+- the app role cannot set the showcase flag, and the owner cannot set it on any guild but g-showcase
+- a showcase session reaches g-showcase only; per-IP and per-day caps refuse the next one
+- the model-call counter counts the showcase only and refuses the N+1th call of the day
+- no invite into the showcase; reset empties g-showcase only and keeps its three users
 
 </details>
 
@@ -1365,6 +1376,21 @@
 - 명단 기록 keeps its own list, labels and manual form
 - only the operator may add all; the route and the page wire the 명단 tab
 - fixture store: 모두 추가 makes characters only from pending sheet names
+
+</details>
+
+<details><summary><code>product/face/lib/showcase.test.mjs</code> · 10</summary>
+
+- /try refuses a cross-origin post and an unknown role, and makes no session
+- per-IP cap: the N+1th showcase session from one address is refused (429), another address still enters
+- per-day cap: the N+1th showcase session of the day is refused for every address
+- model caps: the N+1th chat turn, sheet and screenshot in the showcase are refused; other guilds never count
+- the showcase sheet is small: a file over the byte cap is refused before any quota is used
+- a store without 067 refuses showcase model calls (fail closed) and passes other guilds
+- the showcase refuses invites and member link changes, so the shared guild stays as seeded
+- the postgres store answers the 067 refusals as reasons, not as a thrown v07_query_failed
+- the home page links to /try, not to the fixture-only /g/g-demo (production 401)
+- the face never writes the showcase flag (067: the app role only reads guilds)
 
 </details>
 

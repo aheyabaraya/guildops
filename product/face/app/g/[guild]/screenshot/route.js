@@ -5,6 +5,7 @@ import { UploadRejected, filesFromForm } from "../../../../lib/screenshot/limits
 import { confirmationPage, screenshotErrorPage } from "../../../../lib/screenshot/html.js";
 import { GAMES, loadGameProfile } from "../../../../lib/screenshot/profile.js";
 import { readScreenshots } from "../../../../lib/screenshot/read.js";
+import { SHOWCASE_REFUSALS, showcaseModelGate } from "../../../../lib/showcase.js";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -43,6 +44,9 @@ export async function POST(request, context) {
   }
   if (!files.length) return errorResponse(request, "사진을 올려 주세요", 400);
 
+  // D107: the public showcase guild has a daily count of screenshot reads (one per press; no-op elsewhere).
+  const showcase = await showcaseModelGate(access.store, { guildId: guild, session: access.session, kind: "screenshot" });
+  if (showcase) return errorResponse(request, SHOWCASE_REFUSALS[showcase].message, SHOWCASE_REFUSALS[showcase].status);
   const game = GAMES.has(access.guild?.game) ? access.guild.game : "zeus";
   const roster =
     typeof access.store.listRoster === "function"

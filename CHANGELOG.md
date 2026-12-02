@@ -1,5 +1,14 @@
 # GuildOps changelog
 
+## 2026-12-02 — 채용담당자용 공개 샘플 길드 (D107, 브랜치 claude/musing-benz-997e9a, SQL 067)
+
+- min "채용담당자들에게 보내야할 것들 이 사람들이 포폴보고 들어올 수 있어야할것들", "해보기보다 결과물들도 같이 있는 것으로 둬야함". 운영 홈의 「데모 길드 둘러보기」는 운영 DB에 없는 픽스처 `/g/g-demo`로 가서 401이었다. 이제 「샘플 길드 들어가기」 → `/try`(포트폴리오에 거는 고정 주소) → 「총무로 보기」「승인자로 보기」「구성원으로 보기」(같은 출처 POST `/try/enter`) → 초대 없이 합성 길드 `g-showcase`의 고정 사용자 세션(두 시간, provider `showcase`). 샘플 사용자는 `g-showcase` 구성원뿐이라 다른 길드는 401/403. 실제 길드는 초대로만(D56).
+- SQL 067: `guilds.is_showcase`(검사 제약으로 슬러그 `g-showcase`에만, 앱 역할은 읽기만), `showcase_users`·`showcase_usage`(RLS, 앱 권한 없음), 세션 provider `showcase`, `showcase_create_session`(IP별 하루 20·전체 하루 500, 만료 두 시간으로 자름), `showcase_quota_take`(샘플 길드만, KST 하루 종류별), 샘플 길드로의 초대 거절 트리거, 시드용 소유자 함수 `showcase_ensure`·`showcase_reset`(그 길드 줄만, 확정 명단을 먼저 엶, 되풀이해도 같음)·`showcase_seed_session`·`showcase_link_characters`·`showcase_usage_clear`.
+- 면: `lib/showcase.js`·`lib/showcase-flow.js`, `/try`·`/try/enter`, 배너와 역할 바꾸기(`features/shell/ShowcaseBanner.js`, 375px), 모델 호출 앞 하루 횟수(조각·한 번 업로드, 총무 AI 메시지·첨부, 스크린샷 읽기 — 시트 5회·1MB, AI 40회, 스크린샷 10회, `GUILDOPS_SHOWCASE_*`), 샘플 길드에서 초대·구성원 연결 403, 「모든 기기에서 나가기」는 그 세션만. 길드 읽기는 `to_jsonb`로 067 없는 DB에서도 깨지지 않는다.
+- 작업 서버: `POST /showcase/reset`(토큰, 고정 참조 두 개의 작업 폴더·대화 폴더만, Modal은 볼륨을 다시 읽고 지운 뒤 커밋).
+- 시드: `product/bin/guildops-showcase-seed <base-url>`(`product/service/showcase_seed.py`) — SQL 초기화 → 시트 업로드·확정 → 명단 → 분배 비율 → 보상 둘·명단 확정 → 승인 둘 → 스킬류 경매 입찰 둘·마감 → 스크린샷 읽기 → 총무 AI 질문 둘 → 한도 비우기 → 구성원 홈. 단계·상태·개수만 찍는다. 로컬 Postgres(001–067) + 로컬 `next start`에서 11단계를 두 번 돌렸다(작업 서버 없이라 시트는 면이 읽고 명단은 손 후보, 스크린샷은 꺼짐).
+- 시험(고치기 전 실패): `product/face/lib/showcase.test.mjs` 13개, `lib/data/showcase.live.test.mjs` 4개(로컬 Postgres), `product/service/test_showcase_seed.py` 6개, `ax-agent/jobserver/test_jobserver.py`의 reset 하나. R303–R307.
+
 ## 2026-12-02 — 마무리 회차 문서 (감독 세션)
 
 - 세션 노트 `goals/streams/QA-2026-12-02.md`에 마무리 회차(#108–#113, SQL 062–066, 계약 1.0.0)와 미리보기 재시험 결과를 더하고, `NEXT.md` 「지금」·「다음 손」을 병합·적용·배포 뒤 상태로 다시 썼다(끝난 항목 지움, 답한 B11·H1 질문 지움). 문서만.

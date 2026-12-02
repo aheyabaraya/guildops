@@ -4,7 +4,7 @@
 
 대상: Supabase 프로젝트 `ax-guildops`의 스키마 `guildops_v07`. `product/db/v07/*.sql`을 번호 순서로 읽은 **최종 상태**다(뒤 파일의 `alter`·`create or replace`가 앞을 덮는다). 저장소 SQL 기준이며 원격 적용 여부는 `STATUS.md`. 로컬 SQLite(`schema/draft`, `var/calc.sqlite`)와 public 표는 여기 없다. 설명은 `wiki/sources/docs/ARCHITECTURE.md`, `wiki/sources/docs/DB_TENANCY_v0.7.md`.
 
-표 60개 · 함수 132개(앱 역할 실행 76개) · 트리거 8개
+표 62개 · 함수 140개(앱 역할 실행 78개) · 트리거 9개
 
 ## 한눈에
 
@@ -21,7 +21,7 @@ flowchart LR
   d6["<b>시트 넣기·계산</b> · 표 8<br/><small>calc_definitions, calc_formulas, calc_input_log, calc_inputs 외 4</small>"]
   d7["<b>읽기 모델</b> · 표 5<br/><small>rm_character_bank, rm_character_day, rm_character_power, rm_guild_day 외 1</small>"]
   d8["<b>감사·사용량·검토</b> · 표 3<br/><small>audit_events, model_usage_logs, validation_issues</small>"]
-  d9["<b>기타</b> · 표 14<br/><small>auction_exclusions, binding_labels, calc_rules, combat_power_sheet_gaps 외 10</small>"]
+  d9["<b>기타</b> · 표 16<br/><small>auction_exclusions, binding_labels, calc_rules, combat_power_sheet_gaps 외 12</small>"]
   d0 -->|10| d1
   d0 -->|4| d2
   d0 -->|20| d3
@@ -30,7 +30,7 @@ flowchart LR
   d0 -->|2| d6
   d0 -->|2| d7
   d0 -->|5| d8
-  d0 -->|13| d9
+  d0 -->|16| d9
   d1 -->|2| d2
   d1 -->|6| d3
   d1 -->|2| d4
@@ -153,6 +153,9 @@ erDiagram
   users ||--o{ settlement_runs : "rejected_by"
   guilds ||--o{ sheet_intakes : "guild_id"
   sheet_intakes ||--o{ sheet_tabs : "guild_id_intake_id"
+  guilds ||--o{ showcase_usage : "guild_id"
+  guilds ||--o{ showcase_users : "guild_id"
+  users ||--o{ showcase_users : "user_id"
   guilds ||--o{ temp_images : "guild_id"
   auctions ||--o{ temp_images : "guild_id_auction_id"
   users ||--o{ temp_images : "uploaded_by"
@@ -194,6 +197,7 @@ RLS · 처음 `001`
 | `name` | text |  |  |
 | `is_demo` | boolean |  | `004` |
 | `slug` | text |  | `015` |
+| `is_showcase` | boolean |  | `067` |
 
 정책: app_select (select → guildops_app), demo_select (select → public), member_select (select → public)
 
@@ -1230,6 +1234,29 @@ RLS · 처음 `028`
 
 정책: no_direct_rows (all → guildops_app)
 
+### `showcase_usage`
+
+RLS · 처음 `067`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `guild_id` | uuid | guilds |  |
+| `day` | date |  |  |
+| `kind` | text |  |  |
+| `used` | integer |  |  |
+
+### `showcase_users`
+
+RLS · 처음 `067`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `id` (PK) | bigint |  |  |
+| `guild_id` | uuid | guilds |  |
+| `role` | text |  |  |
+| `user_id` | uuid | users |  |
+
 ### `temp_images`
 
 RLS · 처음 `029`
@@ -1384,6 +1411,14 @@ RLS · 처음 `045`
 | `settlement_run_basis` | p_guild text, p_actor uuid, p_runs uuid[] | jsonb | definer | ○ | `043` |
 | `sheet_power_status` | p_guild text, p_actor uuid | jsonb | definer | ○ | `050` |
 | `sheet_tabs_immutable_cells` | — | trigger | invoker |  | `014` |
+| `showcase_create_session` | p_role text, p_session_hash bytea, p_expires_at timestamptz, p_ip_hash bytea, p_ip_day_limit integer, p_day_limit integer | table | definer | ○ | `067` |
+| `showcase_ensure` | — | uuid | definer |  | `067` |
+| `showcase_link_characters` | — | jsonb | definer |  | `067` |
+| `showcase_no_invites` | — | trigger | definer |  | `067` |
+| `showcase_quota_take` | p_guild text, p_kind text, p_limit integer | jsonb | definer | ○ | `067` |
+| `showcase_reset` | — | jsonb | definer |  | `067` |
+| `showcase_seed_session` | p_role text, p_session_hash bytea | uuid | definer |  | `067` |
+| `showcase_usage_clear` | — | void | definer |  | `067` |
 | `split_by_power` | p_budget bigint, p_powers bigint[] | table | invoker | ○ | `007` |
 | `split_custom_pct` | p_budget bigint, p_pcts numeric[] | table | invoker | ○ | `007` |
 | `split_equal` | p_budget bigint, p_n int | table | invoker | ○ | `007` |
@@ -1407,6 +1442,7 @@ RLS · 처음 `045`
 | --- | --- | --- | --- | --- |
 | `trg_rm_combat_power_snapshots` | `combat_power_snapshots` | after insert or update or delete | `trg_rm_combat_power_snapshots` | `016` |
 | `trg_rm_events` | `events` | after insert or update or delete | `trg_rm_events` | `016` |
+| `invites_showcase_refuse` | `invites` | before insert | `showcase_no_invites` | `067` |
 | `trg_rm_ledger_entries` | `ledger_entries` | after insert or update or delete | `trg_rm_ledger_entries` | `016` |
 | `participations_roster_lock` | `participations` | after insert or update or delete | `trg_participations_roster_lock` | `024` |
 | `trg_rm_participations` | `participations` | after insert or update or delete | `trg_rm_participations` | `016` |

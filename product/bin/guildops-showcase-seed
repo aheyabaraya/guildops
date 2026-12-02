@@ -1,0 +1,10 @@
+#!/bin/sh
+# D107: reset and seed the public showcase guild g-showcase through the deployed app (synthetic data only).
+#   product/bin/guildops-showcase-seed https://guildops-gray.vercel.app
+#   product/bin/guildops-showcase-seed http://127.0.0.1:3466 --dry-run
+# Prints statuses and counts only. See product/service/showcase_seed.py.
+set -eu
+ROOT=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd)
+export PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}"
+cd "$ROOT"
+exec python3 -m product.service.showcase_seed "$@"

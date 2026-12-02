@@ -23,6 +23,7 @@ import { syntheticJob } from "../../../lib/jobs/synthetic";
 import { ratioAppliedOf } from "../../../lib/jobs/ratio-state";
 import { jobServerConfigured, wakeJobServer } from "../../../lib/jobs/wake";
 import { MAIN_AREAS, normalizePeriod, resolveView } from "../../../lib/query";
+import { maybeShowcaseRef } from "../../../lib/showcase.js";
 
 export const dynamic = "force-dynamic";
 
@@ -78,6 +79,9 @@ export default async function GuildPage({ params, searchParams }) {
   let viewer = await readSession(store, cookieValue);
   if (!viewer && allowDevRoleOverride() && roleHint) viewer = await store.sessionForRole(guild, roleHint);
   const extras = await extrasFromStaff(payload, { store, guild, userId: viewer?.userId || "" });
+  // D107: the showcase guild shows a banner (synthetic data, switch role). No second guild read (plan 20b): 067's
+  // check constraint keeps the showcase flag on the slug g-showcase alone, so the ref says it.
+  const showcase = maybeShowcaseRef(guild) || maybeShowcaseRef(payload.guild?.slug);
   // 043: 정산 내역 says which method and ratio version made each run ("참여 60 / 전투력 40, 비율 버전 1", "엔빵").
   // The cached payload is not changed; the page gets a copy with the labels.
   let shownPayload = payload;
@@ -194,7 +198,7 @@ export default async function GuildPage({ params, searchParams }) {
         payload={shownPayload}
         query={{ ...query, role: payload.role }}
         view={view}
-        extras={{ ...extras, bound, jobs, jobList, jobMissing, ratioApplied, rerunEnabled, ratio, ratioResults, sheetPower }}
+        extras={{ ...extras, showcase, bound, jobs, jobList, jobMissing, ratioApplied, rerunEnabled, ratio, ratioResults, sheetPower }}
         frame={frame}
         signedIn={signedIn}
       />
