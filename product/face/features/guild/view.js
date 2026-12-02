@@ -61,7 +61,7 @@ export function GuildArea({ guild, role, state, data, tab, people, ratio, ratioR
   const periodLabel = PERIODS[state?.period]?.label || "7일";
   return (
     <section>
-      <PageHeader title="길드관리" description="정렬은 보기만 바꿔요. 금액은 바뀌지 않아요." />
+      <PageHeader title="길드관리" />
       <div className="card">
         <TabNav guild={guild} state={state} tabs={guildTabsFor(role)} current={tab} />
         {tab === "roster" ? (

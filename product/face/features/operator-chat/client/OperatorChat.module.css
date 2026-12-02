@@ -352,7 +352,7 @@ details[open] > .cardSummary .chev { transform: rotate(180deg); }
   font-size: 15px;
 }
 .composerBar { display: flex; align-items: center; gap: var(--space-2); }
-.composerBar .muted { flex: 1; font-size: 12px; }
+.composerBar .spacer { flex: 1; }
 .iconBtn {
   position: relative;
   display: inline-grid;
@@ -472,7 +472,6 @@ details[open] > .cardSummary .chev { transform: rotate(180deg); }
   .resultRow { grid-template-columns: minmax(0, 1fr) auto; }
   .resultBundle { grid-column: 1 / -1; grid-row: 2; }
   .choice { flex: 1 1 calc(50% - var(--space-1)); min-height: 44px; padding: 0 var(--space-2); }
-  .composerBar .muted { display: none; }
   .iconBtn,
   .sendBtn { width: 44px; height: 44px; }
 }

@@ -6,7 +6,7 @@ import { useCallback, useRef, useState } from "react";
 
 import { CREATE_FAILED, failureMessage, runSubmit } from "./send";
 import { MAX_CLIENT_BYTES, parseSseChunk } from "./sse";
-import { isAnswerEvent } from "./widget-state";
+import { isAnswerEvent } from "./answer-event";
 
 const LEAVE = "leave";
 const SETTLE_TRIES = 8;

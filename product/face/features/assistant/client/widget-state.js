@@ -1,9 +1,12 @@
-// 총무 AI 떠 있는 대화창의 상태. 화면 없이 시험할 수 있게 순수 함수로 둔다.
+// AI 대화창(D109, 모든 역할 공통) 상태. 화면 없이 시험할 수 있게 순수 함수로 둔다.
 // view: "closed"(런처만) | "open"(오른쪽 아래 둥근 창) | "expanded"(가운데 큰 창)
 //       | "minimized"(런처로 접힘, 대화 유지).
-// 권한은 서버가 판정한다. 여기 역할 검사는 런처를 그릴지 말지뿐이다.
+// 권한은 서버가 판정한다. 여기 역할 검사는 런처를 그릴지 말지와 어떤 대화를 그릴지뿐이다.
+import { ASSISTANT_SCOPES, launcherLabel as scopeLauncherLabel } from "../scope.js";
 
-export const WIDGET_ROLES = Object.freeze(["operator", "approver"]);
+export { isAnswerEvent } from "../../operator-chat/client/answer-event.js";
+
+export const WIDGET_ROLES = ASSISTANT_SCOPES;
 
 export const INITIAL_WIDGET = Object.freeze({ view: "closed", unread: false, list: false });
 
@@ -83,13 +86,6 @@ export const FOCUSABLE_SELECTOR = [
   "[tabindex]:not([tabindex='-1'])",
 ].join(",");
 
-// Whether a server event means the assistant said something new (for the unread dot).
-export function isAnswerEvent(type, data) {
-  if (type === "delta") return Boolean(data?.text);
-  if (type === "message" || type === "message_update") return data?.role === "assistant" && Boolean(data?.text);
-  return false;
-}
-
-export function launcherLabel(unread) {
-  return unread ? "총무 AI 대화 열기 (새 답 있음)" : "총무 AI 대화 열기";
+export function launcherLabel(scope, unread = false) {
+  return scopeLauncherLabel(scope, unread);
 }

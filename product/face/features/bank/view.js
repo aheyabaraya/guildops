@@ -98,7 +98,7 @@ export function BankArea({ guild, role, game, state, data, tab, frame }) {
   const rows = weekly.rows;
   return (
     <section className="bank-area" id="bank-area">
-      <PageHeader title="은행관리" description="누구나 봐요. 은행에 넣는 건 승인자만 해요." />
+      <PageHeader title="은행관리" />
       <BankTotals totals={data.totals} />
       <div className="card">
         <TabNav guild={guild} state={state} tabs={tabs} current={tab} />
