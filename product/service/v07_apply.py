@@ -77,7 +77,7 @@ APPLY_FILES = (
     V07_DIR / "059_invite_character_link.sql",
     V07_DIR / "060_reupload_binding_store.sql",
     V07_DIR / "061_member_contribution_ledger_own.sql",
-    V07_DIR / "065_labels_capped_issue.sql",  # 062–064 are other streams'
+    V07_DIR / "066_labels_capped_issue.sql",  # 062–065 are other streams'
 )
 
 

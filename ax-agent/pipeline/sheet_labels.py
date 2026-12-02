@@ -15,7 +15,7 @@ were dropped without a word, so those members could not find their own row in ì›
 be the name column (SQL 051 looks in the drawn columns, 056 in the whole row), so no column is safe to leave out. The
 cap is now a budget far above a real guild sheet: MAX_CELLS cells and MAX_TEXT_BYTES bytes of UTF-8 text, ranges
 first, whole tabs after. Anything past it is counted (`skipped.over_cap`) and the node raises the visible issue
-`labels_capped` (SQL 065) for the operator; nothing is dropped silently.
+`labels_capped` (SQL 066) for the operator; nothing is dropped silently.
 
 The rows go only to the local run folder (`sheet_labels.json`) and the guild folder (the newest confirmed run, for the
 local loader and view) and, after the job is confirmed, to the guild's DB through `ingest_job_store_binding` (SQL 056,

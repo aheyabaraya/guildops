@@ -1,4 +1,4 @@
--- 065: the sheet text the screens show is never cut without a word (2026-12-02, NEXT 2) on project ax-guildops only.
+-- 066: the sheet text the screens show is never cut without a word (2026-12-02, NEXT 2) on project ax-guildops only.
 -- Forbidden target: aheyabaraya_prod. Do not alter public or any schema other than guildops_v07.
 -- Idempotent. Not applied remotely in this change (the supervisor applies it after merge, before the Modal deploy).
 --

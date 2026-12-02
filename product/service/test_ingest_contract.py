@@ -42,7 +42,7 @@ class IngestContractTest(unittest.TestCase):
             self.assertIsNotNone(match, "030 has no issue kind list")
             kinds |= set(re.findall(r"'([a-z_]+)'", match.group(1)))
             latest = set(kinds)
-            # The newest file that sets the constraint is the list in force (039, 049, 065 ... each repeats the whole list).
+            # The newest file that sets the constraint is the list in force (039, 049, 066 ... each repeats the whole list).
             newest = None
             for path in sorted(SQL.parent.glob("[0-9][0-9][0-9]_*.sql")):
                 found = re.search(r"ingest_issues_kind_check check \(kind in \((.*?)\)\)", path.read_text(encoding="utf-8"), re.S)
