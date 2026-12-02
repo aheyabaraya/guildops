@@ -264,6 +264,8 @@ flowchart LR
 
 확정된 업로드의 글자 칸(056): implement `_store_plan` → `_sheet_labels` → `sheet_labels.collect`(keep·combine 항목 줄과 위 세 줄의 모든 열, 탭 항목은 탭 전체) → 런 폴더·길드 폴더 `sheet_labels.json` → `worker.binding_payload`(이 실행의 파일) → `binding_load.build_payload(labels=)` → `label_rows`(같은 정의 해시, 계산 칸이 있는 자리는 뺌) → 페이로드 `labels` → `ingest_job_store_binding`(056 판: 같은 정의의 `binding_labels`를 지우고 다시 넣음, `skipped_label`) → `binding_cell_value`·`binding_text_cells`(결과 → 입력 → 글자) → `binding_screen_read`(056 판: 이름 btrim 정확 비교, 항목 열에 이름이 없으면 같은 줄의 탭 열). 로컬: `binding_load.build_sql`·`binding_view.build`가 길드 폴더 `sheet_labels.json`을 읽는다(`test_binding_parity`).
 
+구성원 읽기의 묶음(058, D96): `binding_screen_read`(보안 정의자) 구성원 쪽 → 이름 열(056) → 첫 이름 줄 위 라벨 줄(`binding_text_cells`, 같은 라벨이 두 열 이상) → 있으면 묶음(이름 라벨 열들 + 같은 자리 같은 라벨 값 열) → 자기 이름 자리마다 그 묶음 칸만(`binding_cell_value`) → 근거 `binding_cell_range`·`binding_own_refs`(칸 주소만); 없으면 보이는 다른 열의 아는 이름 검사 → 056 자기 줄·합계 줄. 묶음을 못 가르면 `hidden_screens`. 면 `cleanBlock`(`own`) → `BoundSheets` `Evidence`(`evidenceCells`).
+
 시트 분석 모델 호출 기록(057, D64): `worker.process_next` → `call_log.collect()` 안에서 `run_pipeline` → 노드마다 `timed`가 `call_log.set_node` → 러너(`AnthropicJsonRunner._log`·`guarded_local_runner`)의 `UsageMeter.add` → `call_log.add`(backend·모델·토큰·비용·지연·ok·코드만) → 작업 행 뒤 `worker.record_model_calls` → `PostgresJobStore.record_model_calls`(stdin JSON) → `ingest_job_record_model_calls`(작업 서버 역할, 작업의 길드·작업자, feature `mapping`, `(job_id, call_index)` 유일) → `model_usage_logs` → 면 `/admin/usage`. 실패는 `worker_error` where=usage, 작업 결과는 그대로.
 
 ## 2차 갈래 A — 시트 분석 그래프

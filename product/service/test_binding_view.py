@@ -141,6 +141,7 @@ class BindingViewTest(unittest.TestCase):
         out = bv.build(GUILD, "member", "synthetic-alpha", pipeline_dir=self.root, known_names=known)
         self.assertEqual(out["blocks"][0]["header"], ["이름", "몫"])
         self.assertEqual(out["blocks"][0]["rows"], [["synthetic-alpha", 5], ["합계", 14]])
+        self.assertEqual(out["blocks"][0]["cells"], "A2:B2, A4:B4")  # 058: the 근거 is the shown cells only
         self.assertNotIn("synthetic-bravo", json.dumps(out, ensure_ascii=False))
         staff = bv.build(GUILD, "approver", "", pipeline_dir=self.root, known_names=known)
         self.assertEqual(len(staff["blocks"][0]["rows"]), 3)
@@ -161,6 +162,64 @@ class BindingViewTest(unittest.TestCase):
         lone = self._build(plain, results[1:], role="member", name="")
         self.assertEqual(lone["blocks"], [])
         self.assertEqual(lone["member_scope"], {"character": False, "hidden_screens": ["bank/split"]})
+
+    # 058 (D96): side-by-side groups and the 근거 -------------------------------------------------------------------------
+
+    PARTY = [
+        ("편성", 1, 1, "text", None, "합성 편성표", "match"),
+        ("편성", 2, 2, "text", None, "번호", "match"),
+        ("편성", 2, 3, "text", None, "캐릭터명", "match"), ("편성", 2, 4, "text", None, "스펙", "match"),
+        ("편성", 2, 6, "text", None, "캐릭터명", "match"), ("편성", 2, 7, "text", None, "스펙", "match"),
+        ("편성", 2, 8, "text", None, "비고", "match"),
+        ("편성", 3, 2, "number", 1, None, "match"),
+        ("편성", 3, 3, "text", None, "synthetic-alpha", "match"), ("편성", 3, 4, "number", 10, None, "match"),
+        ("편성", 3, 6, "text", None, "synthetic-unregistered", "match"), ("편성", 3, 7, "number", 20, None, "match"),
+        ("편성", 3, 8, "text", None, "synthetic-note", "match"),
+        ("편성", 4, 2, "number", 2, None, "match"),
+        ("편성", 4, 3, "text", None, "synthetic-bravo", "match"), ("편성", 4, 4, "number", 11, None, "match"),
+        ("편성", 4, 6, "text", None, "synthetic-alpha", "match"), ("편성", 4, 7, "number", 21, None, "match"),
+    ]
+
+    def test_side_by_side_member_gets_only_their_group_cells_and_own_evidence(self):
+        items = [_item(id="party", slot="guild.roster", tab="편성", cells="A1:H4")]
+        _make_guild(self.root, items, self.PARTY, [])
+        known = ["synthetic-alpha", "synthetic-bravo"]  # the unregistered name is no character yet
+        out = bv.build(GUILD, "member", "synthetic-alpha", pipeline_dir=self.root, known_names=known)
+        block = out["blocks"][0]
+        self.assertEqual(block["header"], ["캐릭터명", "스펙"])
+        self.assertEqual(block["rows"], [["synthetic-alpha", 10], ["synthetic-alpha", 21]])  # one row per group place
+        self.assertEqual(block["cells"], "C3:D3, F4:G4")
+        self.assertIs(block["own"], True)
+        shown = json.dumps(out, ensure_ascii=False)
+        for other in ("synthetic-unregistered", "synthetic-bravo", "synthetic-note"):
+            self.assertNotIn(other, shown)
+        staff = bv.build(GUILD, "operator", "", pipeline_dir=self.root, known_names=known)["blocks"][0]
+        self.assertEqual(staff["cells"], "A1:H4")
+        self.assertNotIn("own", staff)
+        self.assertIn("synthetic-unregistered", json.dumps(staff, ensure_ascii=False))
+
+    def test_side_by_side_groups_that_cannot_be_told_apart_are_kept_from_members(self):
+        items = [_item(id="party", slot="guild.roster", tab="편성", cells="A1:H4")]
+        renamed = [r[:5] + ("이름",) + r[6:] if r[1:3] == (2, 3) else r for r in self.PARTY]  # 스펙 repeats, 캐릭터명 not
+        _make_guild(self.root, items, renamed, [])
+        known = ["synthetic-alpha", "synthetic-bravo"]
+        out = bv.build(GUILD, "member", "synthetic-alpha", pipeline_dir=self.root, known_names=known)
+        self.assertEqual(out["blocks"], [])
+        self.assertEqual(out["member_scope"]["hidden_screens"], ["guild/roster"])
+
+    def test_two_name_columns_without_a_label_row_are_kept_from_members(self):
+        items = [_item(id="trades", slot="bank.guild_balance", tab="거래", cells="A1:C2")]
+        results = [
+            ("거래", 1, 1, "text", None, "판매자", "match"), ("거래", 1, 2, "text", None, "구매자", "match"),
+            ("거래", 1, 3, "text", None, "금액", "match"),
+            ("거래", 2, 1, "text", None, "synthetic-alpha", "match"), ("거래", 2, 2, "text", None, "synthetic-bravo", "match"),
+            ("거래", 2, 3, "number", 500, None, "match"),
+        ]
+        _make_guild(self.root, items, results, [])
+        out = bv.build(GUILD, "member", "synthetic-alpha", pipeline_dir=self.root, known_names=["synthetic-alpha", "synthetic-bravo"])
+        self.assertEqual(out["blocks"], [])
+        self.assertEqual(out["member_scope"]["hidden_screens"], ["bank/ledger"])
+        self.assertNotIn("synthetic-bravo", json.dumps(out, ensure_ascii=False))
 
     def test_a_missing_cell_in_a_checkbox_column_reads_as_false(self):
         items = [_item(id="cb", slot="guild.roster", tab="체크", cells="A1:B2")]

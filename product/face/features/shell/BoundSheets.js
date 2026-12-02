@@ -1,4 +1,35 @@
-import { blocksForScreen, memberNote } from "../../lib/binding/blocks.js";
+import { blocksForScreen, evidenceCells, memberNote } from "../../lib/binding/blocks.js";
+
+// 근거 (058, D96): staff see the item's cells; a member sees only the cells of their own rows (or group), never
+// another member's name or value. Anything but cell references is dropped (evidenceCells).
+function Evidence({ block }) {
+  const cells = evidenceCells(block.cells);
+  const long = block.truncated ? " 너무 길어 앞부분만 보여요." : "";
+  if (block.own) {
+    return (
+      <p className="sub">
+        원본 탭 <b>{block.tab}</b>
+        {cells ? (
+          <>
+            , 내 칸 <code>{cells}</code>
+          </>
+        ) : null}
+        . 내 캐릭터 칸만 보여요. 다른 길드원 칸은 보여 주지 않아요.{long}
+      </p>
+    );
+  }
+  return (
+    <p className="sub">
+      원본 탭 <b>{block.tab}</b>
+      {cells ? (
+        <>
+          , 칸 <code>{cells}</code>
+        </>
+      ) : null}
+      . 검사 통과 칸만 보여요.{long}
+    </p>
+  );
+}
 
 // Sheet results drawn under the fixed area content (B3). Same markup for every guild; only data differs.
 // memberScope (D96, SQL 051): null for staff; for a member, the database already sent only their own rows, and the
@@ -40,10 +71,7 @@ export function BoundSheets({ blocks, screen, sourceOnly = [], memberScope = nul
           </div>
           <details className="bound-evidence">
             <summary>근거</summary>
-            <p className="sub">
-              원본 탭 <b>{block.tab}</b>, 칸 <code>{block.cells}</code>. 검사 통과 칸만 보여요.
-              {block.truncated ? " 너무 길어 앞부분만 보여요." : ""}
-            </p>
+            <Evidence block={block} />
           </details>
         </article>
       ))}

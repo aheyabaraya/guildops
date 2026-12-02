@@ -11,6 +11,7 @@ export function blocksForScreen(blocks, key) {
 }
 
 // Keep the shape the screen draws; anything else is dropped rather than shown.
+// own (058, D96): a member's block; its cells are the cells it shows, written by the database from geometry.
 export function cleanBlock(block) {
   return {
     id: String(block.id || ""),
@@ -21,7 +22,17 @@ export function cleanBlock(block) {
     header: Array.isArray(block.header) ? block.header : [],
     rows: Array.isArray(block.rows) ? block.rows : [],
     truncated: Boolean(block.truncated),
+    own: block.own === true,
   };
+}
+
+// The 근거 shows cell references only ("C11:D11, A14:J14", "외 N곳"): any other text is dropped, so a name can never
+// reach it even if a stored item carried one (058, D96).
+const CELL_REFS = /^\$?[A-Z]{1,3}\$?[1-9][0-9]{0,6}(:\$?[A-Z]{1,3}\$?[1-9][0-9]{0,6})?(, \$?[A-Z]{1,3}\$?[1-9][0-9]{0,6}(:\$?[A-Z]{1,3}\$?[1-9][0-9]{0,6})?)*( 외 [1-9][0-9]*곳)?$/;
+
+export function evidenceCells(cells) {
+  const text = typeof cells === "string" ? cells.trim() : "";
+  return CELL_REFS.test(text) ? text : "";
 }
 
 // 원본 보기 header (QA 2026-12-01): a web-upload guild has no intake tabs (011); its confirmed sheet is the binding

@@ -92,6 +92,7 @@ drop schema guildops_v07 cascade;
 - `054_power_side_by_side.sql` (나란히 놓인 공명방처럼 한 머리글 줄에 `이름 | 스펙` 묶음이 여럿인 전투력 표: `ingest_job_store_power`가 `columns`의 열을 모두 받는다. 052·053은 다른 갈래 몫)
 - `056_binding_labels_own_rows.sql` (D96 보완, 2026-12-01: 확정 시트가 보여 주는 줄의 글자 칸(이름·머리글·합계·잠정 메모)을 `binding_labels`에 둔다. 작업 서버 `ingest_job_store_binding`이 같은 정의의 계산 행과 함께 갈아 끼운다(옛 업로드 이름이 남지 않음). `binding_cell_value`·`binding_text_cells`가 결과→입력→글자 순으로 읽고, `binding_screen_read`의 구성원 필터는 이름을 앞뒤 공백만 떼고 정확히 비교하며, 표 안에 이름 열이 없으면 같은 줄의 다른 열에서 찾는다. 운영진 규칙은 그대로)
 - `057_pipeline_model_usage.sql` (D64, 2026-12-01: 시트 분석의 모델 호출을 호출마다 `model_usage_logs`에 남긴다. 새 열 `job_id`·`node`·`call_index`, 작업 서버 전용 `ingest_job_record_model_calls`(feature `mapping`, 작업의 길드). 같은 작업을 다시 써도 두 번 남지 않는다. 프롬프트·셀 값·이름은 없다)
+- `058_member_side_by_side_groups.sql` (D96 보완, 2026-12-01 프리뷰 재시험: 한 시트 줄에 여러 묶음(공명방)이 나란히 있는 표에서 구성원이 다른 묶음의 이름·값과 근거를 보던 것. `binding_screen_read`가 첫 이름 줄 위(표 위 세 줄부터)에서 같은 라벨이 두 열 이상에 있는 줄을 라벨 줄로 보고, 이름 열 라벨이 놓인 열들을 묶음으로, 같은 자리에 같은 라벨이 되풀이되는 값 열을 묶음 칸으로 본다. 구성원은 자기 이름이 있는 묶음 칸만 받는다(합계 줄 없음). 묶음을 가르지 못하는 표와, 라벨 줄 없이 보이는 다른 열에 아는 이름이 있는 표는 운영진만 본다. 구성원 블록은 `own: true`이고 `cells`(근거)는 보여 주는 칸 주소만이다. 운영진 규칙은 그대로)
 
 ## 로컬 Postgres로 먼저 확인
 
