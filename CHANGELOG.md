@@ -7,7 +7,12 @@
 - 정체 창: 10분 → 70분(`GUILDOPS_JOB_STALE_MINUTES`). 작업 한도(60분)보다 짧으면 배포 설정이 거절한다(살아 있는 작업을 되돌리지 않도록). 접수 패널은 같은 70분이 지나면 「평소보다 오래 걸리고 있어요 … 새로 고치면 다시 대기열」을 붙인다(`lib/jobs/db-view.js`).
 - `implement`: 수식 그래프를 세 번(서비스 계획·분배 정책·기록 배치) 만들던 것을 한 번으로. 확정 해시 같음. 합성 큰 시트 측정과 남은 제곱 부분은 `wiki/findings.md` 2026-12-02 「implement 시간」.
 - 합성 생성기 `examples/ax-agent/workbooks/big_shape.py --lookups`: 줄마다 열 전체를 읽는 COUNTIF/SUMIF 열(기본은 꺼짐, 기존 출력 그대로).
-- 시험: `jobserver/test_modal_app.py` 새 9개(작업 함수 cpu·memory·한도, 요청 안에서 30초 작업이 돌지 않음, 띄우기 실패 503, reload 경로, 작업 하나·commit·다음 호출, 정체 창 > 한도·설정, 면과 같은 창, 창 안의 작업은 되돌리지 않음), `pipeline/test_speed.py`(implement 그래프 한 번, 고치기 전 3번으로 실패), 면 `live-poll.test.mjs`·`db-view.test.mjs`. REQUIREMENTS R252–R255.
+- 시험: `jobserver/test_modal_app.py` 새 9개(작업 함수 cpu·memory·한도, 요청 안에서 30초 작업이 돌지 않음, 띄우기 실패 503, reload 경로, 작업 하나·commit·다음 호출, 정체 창 > 한도·설정, 면과 같은 창, 창 안의 작업은 되돌리지 않음), `pipeline/test_speed.py`(implement 그래프 한 번, 고치기 전 3번으로 실패), 면 `live-poll.test.mjs`·`db-view.test.mjs`. REQUIREMENTS R255–R258.
+## 2026-12-02 — 배포 면 보상 등록 500 (브랜치 claude/busy-keller-f59491, 면만)
+
+- 프리뷰 실제 시트 시험에서 `GET /g/<길드>?area=raid`가 500이었다(`ENOENT … /vercel/path0/ax-agent/feature-context/features/screenshot-read/games/zeus.json`). `lib/screenshot/profile.js`가 팩을 `import.meta.url`에서 계산한 경로로 `readFileSync`했는데, 그 팩은 Vercel 루트 `product/face` 밖이라 함수에 없다(`outputFileTracingIncludes`도 도움이 안 됐다, #94의 대화창 JSON과 같은 종류). 로컬은 저장소가 있어 안 보였다.
+- 고침: `scripts/sync-screenshot-pack.mjs`가 팩(README, `schema.json`, `games/*.json`)을 글자 그대로 `lib/screenshot/pack.generated.js`로 옮기고(`npm run sync-pack`, `prebuild`), `profile.js`는 그 모듈을 import한다(실행 중 `fs` 없음). 같은 모양이던 `lib/data/validate.js`(`face_read` 스키마, 운영에서는 기본 꺼짐)도 정적 JSON import로 바꿨다. `next.config.mjs`의 추적 목록 줄은 뺐다(`intake_rules.json`은 이미 정적 import).
+- 시험: `lib/screenshot/pack.test.mjs`(생성 모듈이 팩과 다르면 실패, 프로필·지시 절·스키마가 팩과 같음), `lib/runtime-json-traced.test.mjs`(출시 코드가 저장소 파일을 디스크에서 읽으면 실패, 옛 `profile.js`·`validate.js` 모양에서 실패). 빌드된 `/g/[guild]` 서버 청크에 게임 프로필 값이 있는 것을 확인했다. R252–R254. 계약·`VERSION`은 그대로다. 프리뷰 다시 배포는 병합 뒤 감독 세션.
 
 ## 2026-12-02 — 같은 길드의 다음 업로드도 화면에 싣는다 (브랜치 claude/reupload-binding-dup-c89c84, SQL 060)
 

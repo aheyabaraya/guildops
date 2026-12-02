@@ -12,6 +12,7 @@
 
 ## 다음 손
 
+- **보상 등록 500 고침 배포(병합 뒤, 감독 세션).** 면만 다시 배포하고 미리보기에서 총무로 `?area=raid`(보상 등록)가 열리는지 본다. 스샷 읽기 자체는 아직 꺼져 있다(`GUILDOPS_SCREENSHOT_BACKEND=off`, 아래 「min이 정할 것」).
 0. **059 원격 적용(병합 뒤, 감독 세션).** `059_invite_character_link.sql` → 면 다시 배포 순서. 059 전의 면은 초대 폼에 캐릭터 칸이 없을 뿐 그대로 돈다(목록 읽기가 없으면 「나중에 연결」만). 적용 뒤 미리보기에서 구성원 초대를 캐릭터와 만들어 들어가 내 현황·은행에 내 몫이 보이는지, 명단 「구성원 연결」에서 연결·끊기를 한 번 본다. 이제 주인이 있는 캐릭터의 초대로 그 주인으로 다시 들어가는 길이 없다(019 동작 제거, D98): 새 기기 로그인은 따로 정해야 한다.
 0a. **Modal 작업 함수 배포와 실제 Zeus 시트 다시(병합 뒤, 감독 세션).** 브랜치 `claude/gracious-elion-de1066`: 깨우기는 `run_job`(CPU 4·4096 MB·3600초)을 띄우고 바로 답한다. 새 SQL은 없다. `product/bin/guildops-modal deploy` 뒤 `modal app list`에 함수 둘(`serve`, `run_job`)이 있는지, 미리보기에서 같은 Zeus 크기 시트를 올려 `implement`가 끝나고 작업 줄이 확정·`needs_review`로 닫히는지, 노드 초(작업 로그 `node_end`)를 본다. 배포 전에 `running/implement`로 남은 옛 작업은 70분 정체 창 뒤의 깨우기가 되돌린다(세 번째면 `failed`). 같이 볼 것: 작업이 도는 동안 같은 길드의 기록 쓰기(`/records/calc`, `/policy/apply`)가 작업의 Volume commit에 덮이는지(파일마다 마지막 commit). 덮이면 길드에 도는 작업이 있을 때 기록 쓰기를 409로 막는다.
 0b. **줄마다 열 전체를 읽는 수식의 제곱 그래프.** `COUNTIF($E$2:$E$4801,E2)`처럼 줄마다 같은 열 전체를 읽는 열은 의존 그래프에 (줄 × 열 칸) 간선을 만든다(`sheet_fidelity._compute_workbook`, `workbook.formula_graph`, 위상 정렬). 합성 `big_shape.py --lookups`의 0.5 크기(2400줄)에서 findings 34초·implement 48초·judge_result 30초이고, 1.0 크기는 45분 넘게 끝나지 않았다(`wiki/findings.md` 2026-12-02). 범위 하나를 노드 하나로 두는 고침은 순환·자기 참조 판정을 바꿀 수 있어 증명(해시 같음)과 같이 따로 한다. 실제 Zeus 시트에 이 꼴이 있는지는 구조만(열 수·범위 크기) 세어 본다.

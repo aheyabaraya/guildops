@@ -236,7 +236,7 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 | 시트 넣기 탭·자리 없는 수 | 클라이언트 | 입력 |
 | 관리자 사용량 표 | 서버 | 관리자만 |
 
-캐시: postgres `faceRead`는 세션 해시 키 메모리 캐시다. `status !== 200`과 총무 `staff` 묶음은 넣지 않는다. 픽스처 검사는 캐시하지 않는다. 라우터 캐시는 `staleTimes` dynamic 30초·static 180초다. 로그인한 HTML은 `Cache-Control: private, no-store`다. 모든 경로에 CSP(`frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `Permissions-Policy`, HSTS가 붙는다. 초대 화면은 `Referrer-Policy: no-referrer`다. 스크린샷 팩과 게임 프로필은 프로세스에서 한 번 읽는다. `/g/[guild]` 응답에 `Server-Timing: db;dur=<ms>;desc="face_read", rt;desc="<n>"`이 있다.
+캐시: postgres `faceRead`는 세션 해시 키 메모리 캐시다. `status !== 200`과 총무 `staff` 묶음은 넣지 않는다. 픽스처 검사는 캐시하지 않는다. 라우터 캐시는 `staleTimes` dynamic 30초·static 180초다. 로그인한 HTML은 `Cache-Control: private, no-store`다. 모든 경로에 CSP(`frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `Permissions-Policy`, HSTS가 붙는다. 초대 화면은 `Referrer-Policy: no-referrer`다. 스크린샷 팩(지시 절·스키마·게임 프로필)은 실행 중 디스크에서 읽지 않는다. 빌드 전 `scripts/sync-screenshot-pack.mjs`가 팩을 `lib/screenshot/pack.generated.js`로 옮겨 번들에 들어가고(2026-12-02 프리뷰 보상 등록 500 고침), 게임 프로필은 프로세스에서 한 번 파싱한다. `face_read` 스키마도 정적 JSON import다. `/g/[guild]` 응답에 `Server-Timing: db;dur=<ms>;desc="face_read", rt;desc="<n>"`이 있다.
 
 입찰·정정·출금 폼은 `RefusalGuard`가 제출을 가로챈다. 403·400이면 같은 화면에 사유 모달이 뜨고 입력값은 남는다(거절 화면의 첫 문장을 `refusalMessage`가 읽는다). 입찰 규칙 거절은 최소>최대·시작가 미만·마감·자격 밖을 사유로 낸다. 낙찰 정정은 선택 사유를 받고 비우면 사유 없이 기록한다. 스크린샷 확인 화면은 읽은 이름이 명단과 정확히 같고 그 이름이 한 명일 때만 연결하며, 같은 이름이 둘이면 미정이라 총무가 명단 id로 고른다. 확인 칸의 `모름(미확정)`은 정확히 맞는 줄도 연결하지 않는다.
 
