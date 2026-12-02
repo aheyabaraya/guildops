@@ -58,7 +58,6 @@ export function UsageScreen({ query, totals, groups, rows }) {
           {spec.range}
         </span>
       </header>
-      <p className="sub">호출 횟수와 토큰, 비용만 보여 줘요.</p>
       <section id="usage-chips" className="chips">
         <MetricCard id="usage-calls" label="호출" value={totals.calls} />
         <MetricCard id="usage-input" label="입력 토큰" value={totals.inputTokens} />

@@ -59,7 +59,7 @@
 | `/g/[guild]/auctions` | POST | 총무 | `attach_photo`; `cancel`; `close`; `extend`; `open` | — |
 | `/g/[guild]/bank` | GET | — | — | — |
 | `/g/[guild]/bids` | POST | 구성원, 총무, 승인자 | `place`; `withdraw` | 정책을 읽지 못하면 DB 기본값(participants)의 문장을 쓴다. |
-| `/g/[guild]/chat` | POST | 구성원, 총무, 승인자 | — | — |
+| `/g/[guild]/chat` | POST | — | — | — |
 | `/g/[guild]/connect` | POST | — | — | — |
 | `/g/[guild]/deliveries` | POST | — | `confirm` → 승인자; `done` → 총무; `undo` → 총무 | 아이템 전달 (F3). done/undo: operator after handing the item over in game. confirm: a different approver. No ledger change. |
 | `/g/[guild]/export` | GET | 구성원, 총무, 승인자 | — | CSV download (B5). Members get their own rows; operators and approvers get the guild. Five thousand rows at most; more sets X-Truncated: 1 and the screen says so. |
@@ -95,7 +95,7 @@
 | `/try/enter` | GET, POST | — | — | — |
 | `/try` | GET | — | — | — |
 
-## 테스트 목록 (775개 이름)
+## 테스트 목록 (773개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -1391,13 +1391,6 @@
 - the postgres store answers the 067 refusals as reasons, not as a thrown v07_query_failed
 - the home page links to /try, not to the fixture-only /g/g-demo (production 401)
 - the face never writes the showcase flag (067: the app role only reads guilds)
-
-</details>
-
-<details><summary><code>product/face/lib/small-ui-1-chat-entry.test.mjs</code> · 2</summary>
-
-- chat entries: both buttons sit in one in-flow row, not fixed over the page
-- chat entries: the panels still open as dialogs (the fixed part is only the open panel)
 
 </details>
 

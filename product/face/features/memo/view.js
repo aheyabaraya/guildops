@@ -58,7 +58,7 @@ export function MemoArea({ data, role }) {
   const reviews = data?.reviews || [];
   return (
     <section className="memo-area" id="memo-area">
-      <PageHeader title="기타메모" description="금액은 없어요." />
+      <PageHeader title="기타메모" />
       <div className="grid2">
         <div className="card">
           <h2>메모</h2>

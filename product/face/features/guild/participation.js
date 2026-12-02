@@ -299,7 +299,6 @@ export function StaffRoster({ guild, role, state, data, people, periodLabel, ope
               {row.roster_status === "draft" && role === "operator" ? (
                 <RosterEdit guild={guild} role={role} state={state} row={row} people={people} />
               ) : null}
-              {row.roster_status === "confirmed" ? <p className="dim">확정한 명단은 고치지 않아요.</p> : null}
             </details>
           ))
         ) : (

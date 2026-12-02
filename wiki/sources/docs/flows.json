@@ -568,6 +568,56 @@
           "label": "정산 내역(승인된 결과)"
         }
       ]
+    },
+    {
+      "id": "assistant",
+      "title": "AI 대화창 하나 (세션 역할로 범위, D109)",
+      "decisions": [
+        "D92",
+        "D96",
+        "D100",
+        "D109"
+      ],
+      "steps": [
+        {
+          "actor": "member",
+          "screen": {
+            "area": "home"
+          },
+          "label": "오른쪽 아래 런처 → 내 현황 AI"
+        },
+        {
+          "actor": "member",
+          "label": "「내 은행 잔액은?」 → 세션으로 역할 확인 → 자기 내 현황으로 코드 답(모델 없음)",
+          "call": {
+            "route": "/g/[guild]/chat",
+            "method": "POST"
+          }
+        },
+        {
+          "actor": "operator",
+          "screen": {
+            "area": "guild",
+            "tab": "roster"
+          },
+          "label": "같은 런처 → 총무 AI(시트 첨부 가능)"
+        },
+        {
+          "actor": "operator",
+          "label": "질문 한 턴 → 작업 서버 대화(D92)",
+          "call": {
+            "route": "/g/[guild]/operator-chat/api/[id]/turn",
+            "method": "POST"
+          }
+        },
+        {
+          "actor": "approver",
+          "screen": {
+            "area": "approve"
+          },
+          "label": "같은 런처 → 승인자 AI(첨부 없음)"
+        }
+      ]
     }
   ]
 }

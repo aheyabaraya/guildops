@@ -1232,143 +1232,6 @@ textarea {
   text-decoration: none;
 }
 
-/* 대화 진입 둘(총무 AI·왜 이 숫자예요?)은 화면 위에 떠 있지 않고 머리 아래 한 줄에 둔다.
-   375px에서도 탭·입력칸을 가리지 않는다(2026-11-30 QA 6차). */
-.helper-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 0 0;
-}
-
-.chat-launcher {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--surface);
-  color: var(--text);
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  padding: 0 16px;
-  min-height: var(--touch);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.chat-launcher:hover { background: var(--surface2); }
-.chat-launcher:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-
-.chat-panel,
-#chat-panel {
-  display: none;
-  width: 440px;
-  min-width: 400px;
-  max-width: 480px;
-  height: 100%;
-  max-height: 100%;
-  margin: 0 0 0 auto;
-  border: 0;
-  padding: 0;
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: var(--shadow);
-  overflow: hidden;
-  flex-direction: column;
-}
-
-.chat-panel.open,
-.chat-panel[open],
-#chat-panel.open,
-#chat-panel[open] {
-  display: flex;
-}
-
-.chat-panel::backdrop,
-#chat-panel::backdrop {
-  background: rgba(20, 24, 32, 0.32);
-}
-
-.panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: var(--cta);
-  color: var(--cta-ink);
-  padding: 12px 14px;
-}
-
-.close {
-  background: transparent;
-  color: var(--cta-ink);
-  border: 0;
-  font: inherit;
-  cursor: pointer;
-  min-height: var(--touch);
-  min-width: var(--touch);
-}
-
-.chat-day { text-align: center; color: var(--muted); font-size: 12px; margin: 12px 14px 0; }
-.chat-note,
-.chat-unverified {
-  margin: 8px 14px 0;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.msgs {
-  flex: 1;
-  overflow: auto;
-  padding: 12px 14px 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.bubble-in,
-.bubble-out {
-  margin: 0;
-  max-width: 80%;
-  padding: 10px 12px;
-  border-radius: 16px;
-  font-size: 13px;
-}
-
-.bubble-in { background: var(--surface2); color: var(--text); align-self: flex-start; }
-.bubble-out { background: var(--cta); color: var(--cta-ink); align-self: flex-end; }
-.bubble-out:empty { display: none; }
-
-.composer {
-  display: flex;
-  gap: 8px;
-  padding: 10px;
-  border-top: 1px solid var(--line);
-}
-
-.composer input[type="text"] {
-  flex: 1;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  padding: 10px 12px;
-  min-width: 0;
-  min-height: var(--touch);
-}
-
-.composer button {
-  background: var(--cta);
-  color: var(--cta-ink);
-  border: 0;
-  border-radius: 999px;
-  padding: 0 14px;
-  min-height: var(--touch);
-  font: inherit;
-  cursor: pointer;
-}
-
-.composer button:hover:not([disabled]) { background: var(--cta-hover); }
-
 .ui-page-header { margin: 0 0 var(--space-3); }
 .ui-page-header h1 { margin: 8px 0 4px; }
 
@@ -2145,31 +2008,11 @@ textarea {
   .bank-item {
     min-height: var(--touch);
   }
-  .chat-launcher {
-    min-height: var(--touch);
-  }
-  .chat-panel,
-  #chat-panel {
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    height: auto;
-    max-height: calc(100% - var(--touch) - 16px - env(safe-area-inset-bottom, 0px));
-    margin: auto 0 calc(var(--touch) + env(safe-area-inset-bottom, 0px)) 0;
-    border-radius: 16px 16px 0 0;
-  }
   #my-raids .row {
     flex-wrap: wrap;
     row-gap: 8px;
     padding-top: 8px;
     padding-bottom: 8px;
-  }
-  #my-raids .text-button {
-    display: inline-flex;
-    align-items: center;
-    flex: 1 0 100%;
-    min-height: var(--touch);
-    justify-content: flex-start;
   }
   .top-extra {
     display: flex;
@@ -2298,17 +2141,6 @@ textarea {
   }
   .roster-name,
   .bank-item {
-    min-height: 44px;
-  }
-  .chat-launcher {
-    min-height: 44px;
-  }
-  .chat-panel,
-  #chat-panel {
-    max-height: calc(100% - 44px - 16px - env(safe-area-inset-bottom, 0px));
-    margin-bottom: calc(44px + env(safe-area-inset-bottom, 0px));
-  }
-  #my-raids .text-button {
     min-height: 44px;
   }
 }
