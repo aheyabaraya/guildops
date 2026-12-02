@@ -3,8 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { stepClockSeconds } from "../../lib/jobs/db-view.js";
-import { liveLineText, pollUrl, startJobPoll } from "../../lib/jobs/live-poll.js";
+import { liveClockText, pollUrl, startJobPoll } from "../../lib/jobs/live-poll.js";
 
 // The app router, or null when the panel is drawn outside it (server markup in tests). Called on every render.
 function useOptionalRouter() {
@@ -20,7 +19,9 @@ function useOptionalRouter() {
 // (slower while nothing changes, paused while the tab is hidden, stopped when the job finished), counts the seconds
 // on the page, and reloads the page's data only when the status changes (queued -> running, running -> finished).
 // The step name and the clock move without a page load. `initialSeconds`: the server's count, for the first paint.
-export function JobLive({ guild, role, jobId, status, step, startedAt, initialSeconds }) {
+// `id` / `className`: the same line is drawn in two places (the line above the upload form, and inside the 접수 작업
+// fold), so each place names its own element.
+export function JobLive({ guild, role, jobId, status, step, startedAt, initialSeconds, id = "jobs-step", className = "sub" }) {
   const router = useOptionalRouter();
   const [now, setNow] = useState(null);
   // what the last read said: the step now, and the moment it began (this browser's clock, from the server's seconds)
@@ -51,11 +52,9 @@ export function JobLive({ guild, role, jobId, status, step, startedAt, initialSe
     };
   }, [guild, role, jobId, status, router]);
 
-  const startedMs = seen?.startedAt ?? (startedAt ? Date.parse(startedAt) : null);
-  const live = now == null || startedMs == null || Number.isNaN(startedMs) ? null : stepClockSeconds(new Date(startedMs).toISOString(), now);
-  const text = liveLineText({ status, step: seen ? seen.step : step, seconds: live ?? initialSeconds });
+  const text = liveClockText({ status, step, startedAt, seen, now, initialSeconds });
   return (
-    <p className="sub" id="jobs-step" data-status={status} aria-live="off">
+    <p className={className} id={id} data-status={status} aria-live="off">
       {text}
     </p>
   );

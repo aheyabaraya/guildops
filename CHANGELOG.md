@@ -7,6 +7,15 @@
 - 면: 근거는 칸 주소가 아닌 글자를 버리고(`evidenceCells`), 구성원에게 "내 칸 … 다른 길드원 칸은 보여 주지 않아요"를 보인다.
 - 시험(056 본문·옛 `binding_view.py`에서 실패): `ax-agent/jobserver/test_binding_store.py` 새 시험 4개(`power_shapes.hit2_parties`), `product/service/test_binding_view.py` 3개, `product/service/test_binding_parity.py`, `product/face/lib/binding/member-source.test.mjs`. R241–R244. 계약·`VERSION`은 그대로다. 원격 적용은 감독 세션이 병합 뒤 한다.
 
+## 2026-12-01 — 호스팅 재시험 작은 문제 셋 (브랜치 claude/intake-seconds-wording-89663b, 새 SQL 없음)
+
+- 합성 길드의 배포 프리뷰 재시험(2026-12-01)에서 남은 것. 항목마다 커밋 하나. 면만 바꿨고 배포·SQL 없음.
+- 분석 중 21초 동안 같은 글이던 것: 실시간 줄(현재 단계·초)이 닫힌 「접수 작업 자세히 보기」 안에만 있었다. 시트 넣기 폼 위 접수 줄(`JobLine`)이 같은 `JobLive`를 그 아래에 그려 도는 작업은 "지금 단계: … · N초째", 대기 중인 작업은 "작업 서버가 가져가기를 기다려요 · N초째"를 1초마다 센다(R238). 시계 계산을 `liveClockText`로 뺐다.
+- 접수 「알아 둘 것」은 "비율 칸에 이름을 못 붙였다", 분배 비율은 "조정할 수 있는 비율 칸이 없다"로 서로 맞지 않았다. 이제 한 문장(`lib/ratio/sheet-fact.js`)을 둘이 같이 쓰고 서로를 가리킨다(R239). 접수 항목의 "남은 것" 둘째 설명과 적용 뒤 문장 교체를 없앴다.
+- 총무 AI 빈 화면: 확정된 시트가 있는 길드는 "시트가 들어와 있어요"와 물어볼 것을 보인다(R240, `hasSheet`). 전체 화면 페이지(`app/g/[guild]/operator-chat/page.js`)는 이 PR이 건드리지 않아 아직 `hasSheet`를 넘기지 않는다.
+- 하지 않은 것: 총무 AI가 구성원 몫에서 내 현황을 말하게 하는 것은 이미 main에 있다(`norms.md` 화면 지도 줄, `chat_guard.py`의 `GUILD_SHEET_SCREENS["내 현황"]`, `ax-agent/jobserver/test_chat.py`). 재시험의 그 답에도 "내 현황에서 내 몫"이 있었다(PARTIAL의 사유는 "비율은 총무 혼자 적용"을 말하지 않은 것).
+- 시험: `lib/jobs/intake-line-live.test.mjs`, `lib/jobs/ratio-note.test.mjs`, `lib/small-ui-5-intake-groups.test.mjs`, `features/operator-chat/client/widget.test.mjs`.
+
 ## 2026-12-01 — 구성원 자기 줄과 시트 분석 모델 호출 기록 (브랜치 claude/member-row-usage-log-d9ca44, SQL 056·057)
 
 - 호스팅 프리뷰 걷기(2026-12-01)의 두 데이터 경로 공백을 닫았다. 원격 적용은 감독 세션이 병합 뒤 한다.

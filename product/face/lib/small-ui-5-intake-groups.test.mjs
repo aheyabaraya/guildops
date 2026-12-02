@@ -36,7 +36,7 @@ test("the 6차 job: reviewed tabs are done, the ratio is info, and nothing is li
   assert.match(text(section(html, "jobs-done")), /끝난 것 3개/);
   const info = text(section(html, "jobs-info"));
   assert.match(info, /알아 둘 것 1개/);
-  assert.match(info, /시트의 분배 계산은 저장됐어요/);
+  assert.match(info, /시트의 분배 계산은 시트 그대로 저장했어요/);
   assert.doesNotMatch(info, /서비스가 이미 적용했어요|비율 칸의 이름만 남았어요/);
   // "적용됐어요" alone said nothing about what was applied
   assert.equal(items.some((i) => i.stateText === "적용됐어요"), false);

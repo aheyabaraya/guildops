@@ -229,7 +229,7 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
         </div>
         <div className="helper-row" id="helper-row" role="group" aria-label="도움 받기">
           {/* 대화 진입 둘은 화면 위에 떠 있지 않고 머리 아래 한 줄에 둔다(작은 화면에서 탭·입력칸을 가리지 않는다). */}
-          {guild !== DEMO ? <OperatorChatWidget guild={guild} guildLabel={gameLabel} role={role} roleHint={one(query.role) || ""} /> : null}
+          {guild !== DEMO ? <OperatorChatWidget guild={guild} guildLabel={gameLabel} role={role} roleHint={one(query.role) || ""} hasSheet={hasBound} /> : null}
           <ChatLauncher
             action={`/g/${guild}/chat`}
             role={role}

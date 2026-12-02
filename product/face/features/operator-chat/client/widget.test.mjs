@@ -189,3 +189,32 @@ test("the launcher is named 총무 AI in text, and the number chip says what it 
   assert.match(chip, /왜 이 숫자예요\?/);
   assert.match(chip, /title="이 화면의 숫자가 어디서 왔는지 물어요"/);
 });
+
+// ---- empty state when the guild already has a confirmed sheet ----
+// 2026-12-01 preview re-test: with a confirmed sheet the empty chat still said 「길드 시트를 넣어 시작해요」.
+
+test("empty state: with a confirmed sheet it says the sheet is in and suggests questions, not 'put a sheet in'", () => {
+  const html = render({ role: "operator", initialView: "open", hasSheet: true });
+  assert.doesNotMatch(html, /길드 시트를 넣어 시작해요/);
+  assert.doesNotMatch(html, /엑셀\(\.xlsx\)을 첨부하면/);
+  assert.match(html, /시트가 들어와 있어요/);
+  assert.match(html, /이 길드의 시트는 확정돼 있어요/);
+  assert.match(html, /「구성원 몫은 어디서 보나요\?」/);
+  assert.match(html, /id="operator-chat-suggestions"/);
+  assert.match(html, /금액 계산·승인은 하지 않아요/, "the guard line stays");
+});
+
+test("empty state: without a sheet the first-sheet text is unchanged", () => {
+  for (const props of [{}, { hasSheet: false }]) {
+    const html = render({ role: "operator", initialView: "open", ...props });
+    assert.match(html, /길드 시트를 넣어 시작해요/);
+    assert.doesNotMatch(html, /시트가 들어와 있어요|operator-chat-suggestions/);
+  }
+});
+
+test("empty state: the full-screen chat says the same, and the shell passes whether a confirmed sheet exists", () => {
+  const full = renderToStaticMarkup(h(OperatorChat, { guild: "g-test", guildLabel: "시험 길드", roleHint: "", initialConversations: [], hasSheet: true }));
+  assert.match(full, /시트가 들어와 있어요/);
+  assert.doesNotMatch(full, /길드 시트를 넣어 시작해요/);
+  assert.match(VIEW_JS, /<OperatorChatWidget[^>]*hasSheet=\{hasBound\}/);
+});

@@ -6,6 +6,7 @@
 //   sheet_approved  the guild's approved version came from its sheet: adjust it, starting from the sheet default values
 //   sheet_server    no approved sheet version, but the work server's sheet policy (GET /policy) has adjustable rows
 //   template        no sheet ratios: the guild's default method (엔빵, 전투력, or 참여·전투력 비율 w1 + w2 = 100)
+import { NO_ADJUSTABLE_RATIO_CELLS } from "./sheet-fact.js";
 import { parsePct } from "./shares.js";
 
 export const TEMPLATE_METHODS = ["equal_split", "combat_power", "sheet_formula"];
@@ -57,7 +58,7 @@ export function sheetRowWhy(row) {
 const TEMPLATE_REASON = {
   off: "작업 서버 연결 설정이 없어 시트 비율을 읽지 않았어요. 기본 방식에서 시작해요.",
   no_policy: "이 길드에는 시트 분배 정책이 없어요. 기본 방식에서 시작해요.",
-  no_rows: "올린 시트에 조정할 수 있는 비율 칸이 없어요. 기본 방식에서 시작해요.",
+  no_rows: `${NO_ADJUSTABLE_RATIO_CELLS} 기본 방식에서 시작해요. 이유는 시트 넣기의 접수 작업에서 볼 수 있어요.`,
   template: "지금 적용된 비율은 기본 방식이에요. 같은 방식이나 다른 기본 방식으로 초안을 만들어요.",
 };
 
