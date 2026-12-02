@@ -143,7 +143,7 @@ function EmptyGuild() {
 
 function WorkBody({ guild, role, game, view, state, data, frame, extras, emptyFrame, people, noticeCode, auctionFailed, recordEvent }) {
   if (view.area === "guild") {
-    return <GuildArea guild={guild} role={role} state={state} data={data} tab={view.tab} people={people} ratio={extras?.ratio} ratioResults={extras?.ratioResults} openEvent={recordEvent} bound={extras?.bound} sheetPower={extras?.sheetPower} />;
+    return <GuildArea guild={guild} role={role} state={state} data={data} tab={view.tab} people={people} ratio={extras?.ratio} ratioResults={extras?.ratioResults} openEvent={recordEvent} bound={extras?.bound} sheetPower={extras?.sheetPower} memberLinks={extras?.memberLinks ?? null} />;
   }
   if (view.area === "bank") {
     return <BankArea guild={guild} role={role} game={game} state={state} data={data} tab={view.tab} frame={frame} />;
@@ -300,7 +300,7 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
           {role === "operator" ? (
             <details className="ui-fold invite-fold" id="invite-fold">
               <summary>초대 링크 만들기</summary>
-              <InviteForm guild={guild} role={role} isAdmin={Boolean(extras?.isAdmin)} />
+              <InviteForm guild={guild} role={role} isAdmin={Boolean(extras?.isAdmin)} characters={extras?.memberLinks?.unowned ?? null} />
             </details>
           ) : null}
         </main>

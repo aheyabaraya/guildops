@@ -1841,6 +1841,30 @@ textarea {
   max-width: 100%;
 }
 
+/* 059: the character select belongs to member invites; an admin choosing 승인자·총무 hides it (the route ignores it). */
+.invite-character,
+.character-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+.invite-form:has(select[name="invite_role"] option[value="member"]:not(:checked)) .invite-character {
+  display: none;
+}
+.character-picker select,
+.character-picker input {
+  max-width: 100%;
+}
+
+/* 059 명단 › 구성원 연결 */
+.member-links .row { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 6px 0; }
+.member-links form { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; min-width: 0; max-width: 100%; }
+.member-links label { display: flex; flex-direction: column; gap: 4px; min-width: 0; max-width: 100%; }
+.member-links select { max-width: 100%; }
+.member-links .confirm-unlink { flex-direction: row; align-items: center; }
+
 .invite-card,
 .invite-link {
   max-width: 100%;

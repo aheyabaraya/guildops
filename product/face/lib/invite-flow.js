@@ -23,6 +23,8 @@ export const INVITE_REFUSALS = {
   expired: { status: 410, message: "초대 기간이 지났어요. 총무에게 새 링크를 받아요." },
   invalid: { status: 404, message: "이 초대를 찾지 못했어요. 링크를 다시 확인하거나 총무에게 새 링크를 받아요." },
   rate_limited: { status: 429, message: "잠시 뒤에 다시 눌러 주세요. 짧은 시간에 너무 많이 시도했어요." },
+  // 059: the invite's character got an owner after the invite was made. The invite is not used; nothing is taken over.
+  character_taken: { status: 409, message: "이 캐릭터는 이미 다른 사람과 연결됐어요. 총무에게 새 초대를 받아요." },
 };
 
 export function inviteRefusal(reason) {

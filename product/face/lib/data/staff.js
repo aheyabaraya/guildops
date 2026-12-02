@@ -65,5 +65,14 @@ export async function extrasFromStaff(payload, { store, guild, userId = "" } = {
       };
     }
   }
+  // 059: the operator's lists for the invite form's character select and 명단 › 구성원 연결. A failed read leaves the
+  // form with "나중에 연결" only and hides the link panel; nothing else on the page depends on it.
+  if (payload?.role === "operator" && userId && typeof store?.memberLinkRead === "function") {
+    try {
+      extras.memberLinks = await store.memberLinkRead({ guildId: guild, userId });
+    } catch {
+      extras.memberLinks = null;
+    }
+  }
   return extras;
 }

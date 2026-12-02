@@ -18,7 +18,7 @@ const WRITE_ROUTES = [
   "app/g/[guild]/screenshot/confirm/route.js",
   "app/g/[guild]/bids/route.js",
   "app/g/[guild]/auctions/route.js",
-  "app/g/[guild]/invites/route.js",
+  "lib/member-link-routes.js", // /invites and /members (059); the route files call it
 ];
 
 const NAV_FILES = [

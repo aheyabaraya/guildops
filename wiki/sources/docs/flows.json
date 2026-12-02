@@ -456,12 +456,13 @@
       "id": "invite",
       "title": "초대와 입장",
       "decisions": [
-        "D62"
+        "D62",
+        "D98"
       ],
       "steps": [
         {
           "actor": "operator",
-          "label": "초대 링크 만들기",
+          "label": "초대 링크 만들기(구성원은 주인 없는 캐릭터 하나, 또는 나중에 연결)",
           "call": {
             "route": "/g/[guild]/invites"
           }
@@ -487,6 +488,22 @@
             "area": "home"
           },
           "label": "내 현황"
+        },
+        {
+          "actor": "operator",
+          "screen": {
+            "area": "guild",
+            "tab": "roster"
+          },
+          "label": "명단 › 구성원 연결"
+        },
+        {
+          "actor": "operator",
+          "label": "캐릭터 없는 구성원 연결(끊기는 확인 뒤)",
+          "call": {
+            "route": "/g/[guild]/members",
+            "action": "link"
+          }
         }
       ]
     }

@@ -4,7 +4,7 @@
 
 대상: Supabase 프로젝트 `ax-guildops`의 스키마 `guildops_v07`. `product/db/v07/*.sql`을 번호 순서로 읽은 **최종 상태**다(뒤 파일의 `alter`·`create or replace`가 앞을 덮는다). 저장소 SQL 기준이며 원격 적용 여부는 `STATUS.md`. 로컬 SQLite(`schema/draft`, `var/calc.sqlite`)와 public 표는 여기 없다. 설명은 `wiki/sources/docs/ARCHITECTURE.md`, `wiki/sources/docs/DB_TENANCY_v0.7.md`.
 
-표 60개 · 함수 123개(앱 역할 실행 73개) · 트리거 8개
+표 60개 · 함수 127개(앱 역할 실행 76개) · 트리거 8개
 
 ## 한눈에
 
@@ -1329,12 +1329,15 @@ RLS · 처음 `045`
 | `ingest_upload_finish` | p_upload uuid, p_actor uuid, p_runner text | jsonb | definer |  | `052` |
 | `ingest_upload_owned` | p_upload uuid, p_actor uuid | guildops_v07 | definer |  | `052` |
 | `ingest_upload_tail` | p_upload uuid, p_actor uuid | table | definer |  | `052` |
-| `insert_invite` | p_guild_id uuid, p_created_by uuid, p_code_hash bytea, p_role text, p_expires_at timestamptz, p_character_id uuid | void | definer | ○ | `019` |
+| `insert_invite` | p_guild_id uuid, p_created_by uuid, p_code_hash bytea, p_role text, p_expires_at timestamptz, p_character_id uuid | void | definer | ○ | `059` |
 | `insert_session` | p_user_id uuid, p_token_hash bytea, p_provider text, p_expires_at timestamptz | table | definer |  | `005` |
 | `intake_commit` | p_intake uuid, p_actor uuid | void | invoker | ○ | `011` |
 | `intake_set_area` | p_intake uuid, p_tab_index int, p_area text, p_actor uuid | void | invoker | ○ | `011` |
+| `link_member_character` | p_guild text, p_actor uuid, p_member uuid, p_character uuid | uuid | definer | ○ | `059` |
+| `link_operator_guild` | p_guild text, p_actor uuid | uuid | definer |  | `059` |
 | `list_raid_evidence` | p_guild text, p_actor uuid | table | definer | ○ | `029` |
 | `mark_item_delivered` | p_guild text, p_actor uuid, p_auction uuid | bigint | definer | ○ | `025` |
+| `member_link_read` | p_guild text, p_actor uuid | jsonb | definer | ○ | `059` |
 | `model_usage_record_worker` | p_guild text, p_feature text, p_backend text, p_model text, p_input integer, p_output integer, p_cache_read integer, p_cache_write integer, p_cost numeric, p_latency integer, p_ok boolean, p_error text, p_context_hash text | bigint | definer |  | `039` |
 | `open_auction` | p_guild uuid, p_event uuid, p_loot bigint, p_item text, p_category text, p_qty int, p_start bigint, p_actor uuid | uuid | definer | ○ | `019` |
 | `open_auction_once` | p_guild uuid, p_event uuid, p_loot bigint, p_item text, p_category text, p_qty int, p_start bigint, p_actor uuid | jsonb | definer | ○ | `045` |
@@ -1351,7 +1354,7 @@ RLS · 처음 `045`
 | `read_temp_image` | p_image uuid, p_actor uuid | table | definer | ○ | `029` |
 | `rebuild_read_models` | p_guild uuid | void | definer |  | `016` |
 | `redeem_invite` | p_token_hash bytea | table | definer | ○ | `005` |
-| `redeem_invite_create_session` | p_invite_hash bytea, p_session_hash bytea, p_expires_at timestamptz, p_ip_hash bytea | table | definer | ○ | `019` |
+| `redeem_invite_create_session` | p_invite_hash bytea, p_session_hash bytea, p_expires_at timestamptz, p_ip_hash bytea | table | definer | ○ | `059` |
 | `reject_settlement_draft` | p_run_id uuid, p_actor uuid, p_reason text | jsonb | invoker | ○ | `032` |
 | `reject_withdrawal` | p_guild text, p_actor uuid, p_id bigint, p_reason text | void | definer | ○ | `025` |
 | `release_reward_record` | p_guild text, p_actor uuid, p_terms jsonb | void | definer | ○ | `045` |
@@ -1388,6 +1391,7 @@ RLS · 처음 `045`
 | `trg_rm_settlement_runs` | — | trigger | definer |  | `016` |
 | `trg_settlement_roster_confirmed` | — | trigger | definer |  | `024` |
 | `undo_item_delivered` | p_guild text, p_actor uuid, p_delivery bigint | void | definer | ○ | `025` |
+| `unlink_member_character` | p_guild text, p_actor uuid, p_character uuid | uuid | definer | ○ | `059` |
 | `withdraw_bid` | p_auction uuid, p_character uuid, p_actor uuid | void | definer | ○ | `019` |
 
 ## 트리거

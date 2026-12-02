@@ -1,24 +1,7 @@
-import { invalidateGuild } from "../../../../lib/cache";
-import { ROLES } from "../../../../lib/fixture";
-import { inviteRoleAllowed } from "../../../../lib/invite-roles";
-import { deniedResponse, gateWrite, inviteCreatedResponse } from "../../../../lib/http";
+import { invitesPost } from "../../../../lib/member-link-routes";
 
+// 총무 초대 링크. 구성원 초대는 주인 없는 명단 캐릭터 하나를 실을 수 있다(059, D98, 비우면 나중에 연결).
+// 관리자만 승인자·총무 초대. 본문은 lib/member-link-routes.js(invitesPost).
 export async function POST(request, context) {
-  const { guild } = await context.params;
-  const gated = await gateWrite(request, guild, ["operator"]);
-  if (gated.error) return gated.error;
-  const { access, fields } = gated;
-  const role = ROLES.includes(fields.invite_role) ? fields.invite_role : "member";
-  const isAdmin = Boolean(access.session?.userId) && (await access.store.isAdmin(access.session.userId));
-  if (!inviteRoleAllowed(role, isAdmin)) {
-    return deniedResponse("이 역할은 만들 수 없어요.");
-  }
-  const created = await access.store.createInvite({
-    guildId: guild,
-    createdBy: access.session?.userId,
-    role,
-  });
-  await invalidateGuild(guild);
-  const link = new URL(created.path, request.url);
-  return inviteCreatedResponse(`${link.origin}${created.path}`);
+  return invitesPost(request, context, { roles: ["operator"] });
 }

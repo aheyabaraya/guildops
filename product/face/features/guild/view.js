@@ -10,6 +10,7 @@ import { Candidates, MemberParticipation, StaffRoster } from "./participation";
 import { TabNav } from "../shell/TabNav";
 import { RosterTable } from "./client/RosterSort";
 import { RatioPanel } from "./RatioPanel";
+import { MemberLinks } from "./MemberLinks.js";
 
 function sourceTabList(tabs) {
   return (tabs || []).map((row) => ({
@@ -53,7 +54,7 @@ function bindingTabList(guild, state, bound, staff) {
   });
 }
 
-export function GuildArea({ guild, role, state, data, tab, people, ratio, ratioResults, openEvent, bound, sheetPower }) {
+export function GuildArea({ guild, role, state, data, tab, people, ratio, ratioResults, openEvent, bound, sheetPower, memberLinks = null }) {
   const sourceTabs = sourceTabList(data.tabs);
   const staff = role === "operator" || role === "approver";
   const unmatched = withoutExcludedNames(data.power_unmatched, data.excluded_sheet_names);
@@ -71,6 +72,7 @@ export function GuildArea({ guild, role, state, data, tab, people, ratio, ratioR
           <Candidates guild={guild} role={role} state={state} candidates={data.sheet_candidates} excluded={data.excluded_sheet_names} back="roster" sheet />
         ) : null}
         {tab === "roster" && staff && unmatched.length ? <UnmatchedPower rows={unmatched} /> : null}
+        {tab === "roster" ? <MemberLinks guild={guild} role={role} state={state} links={memberLinks} /> : null}
         {tab === "raids" ? (
           staff ? (
             <StaffRoster guild={guild} role={role} state={state} data={data} people={people} periodLabel={periodLabel} openEvent={openEvent} />
