@@ -29,6 +29,7 @@ export async function BidArea({ guild, role, state }) {
       auctions={packed.auctions || []}
       loot={packed.loot || []}
       characterId={packed.characterId || access.characterId || ""}
+      bidEligibility={packed.bidEligibility || "participants"}
       raidImages={raidImages}
     />
   );

@@ -13,12 +13,20 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CONTRACT_RELATIVE = Path("ax-agent") / "feature-context" / "contracts" / "mapping-proposal.v0.1.unapproved.json"
+CONTRACTS = Path("ax-agent") / "feature-context" / "contracts"
+# Fallback when VERSION has no contract_file: the approved 1.0.0 contract (D106, 2026-12-02).
+CONTRACT_RELATIVE = CONTRACTS / "mapping-proposal.foundation-0.4.0.json"
 CONTRACT_PATH = ROOT / CONTRACT_RELATIVE
+# Earlier contract files stay in the tree as records and must stay readable by contract_problems.
+HISTORICAL_CONTRACTS = (
+    CONTRACTS / "mapping-proposal.v0.1.unapproved.json",
+    CONTRACTS / "mapping-proposal.foundation-0.3.0.json",
+    CONTRACTS / "mapping-proposal.foundation-0.3.1.json",
+)
 
 
 def current_contract_relative(root: Path = ROOT) -> Path:
-    """The contract file named by VERSION `contract_file=`; falls back to the 0.1 draft."""
+    """The contract file named by VERSION `contract_file=`; falls back to the approved 1.0.0 contract."""
     try:
         for line in (root / "VERSION").read_text(encoding="utf-8").splitlines():
             if line.strip().startswith("contract_file="):
@@ -42,6 +50,7 @@ REASON_ORDER = (
     "proposal_treated_as_approved_posted_amount",
     "identity_merge_not_allowed",
     "permission_change_not_allowed",
+    "transform_not_allowed",
     "human_review_required",
     "unresolved_required",
     "mapping_status_not_allowed",
@@ -160,6 +169,19 @@ def contract_problems(contract: dict) -> list[str]:
         return ["contract_unreadable"]
     if not contract["allowlisted_target_entities"]:
         return ["contract_unreadable"]
+    # Optional since 1.0.0: storage_targets must cover the allowlist exactly, so the contract names
+    # where every allowlisted entity is kept (an empty list = local draft slice only).
+    storage = contract.get("storage_targets")
+    if storage is not None:
+        if not isinstance(storage, dict):
+            return ["contract_unreadable"]
+        if set(storage) != _as_string_set(contract["allowlisted_target_entities"]):
+            return ["contract_unreadable"]
+        if not all(isinstance(tables, list) for tables in storage.values()):
+            return ["contract_unreadable"]
+    forbidden = contract.get("forbidden_transforms")
+    if forbidden is not None and not isinstance(forbidden, list):
+        return ["contract_unreadable"]
     return []
 
 
@@ -241,6 +263,13 @@ def evaluate_proposal(proposal, contract: dict) -> list[str]:
             posted = True
         if mapping.get("transform") in posted_transforms:
             posted = True
+    # Optional since 1.0.0: transforms that break an adopted rule (remainder to a member, rounding a share up,
+    # creating or linking a character, merging names, assigning a role). Older contracts have no list.
+    forbidden_transforms = _as_string_set(contract.get("forbidden_transforms", []))
+    for mapping in mappings:
+        if isinstance(mapping, dict) and mapping.get("transform") in forbidden_transforms:
+            reasons.append("transform_not_allowed")
+
     if posted:
         reasons.append("proposal_treated_as_approved_posted_amount")
     elif effect != contract["required_amount_effect"]:

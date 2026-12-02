@@ -1,3 +1,5 @@
+import { bidEligibilityOf } from "../bids/eligibility.js";
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function asHex(value) {
@@ -174,11 +176,28 @@ export function bidsPostgresMethods(asUser) {
             guildId,
           }));
         }
+        const policyRows = await tx`
+          select bid_eligibility from guildops_v07.guild_policies
+          where guild_id = guildops_v07.guild_uuid(${guildId})
+          limit 1
+        `;
         return {
           auctions: packed,
           loot,
           characterId: charRows[0]?.id ? String(charRows[0].id) : "",
+          bidEligibility: bidEligibilityOf(policyRows[0]?.bid_eligibility),
         };
+      });
+    },
+    // 입찰 자격 정책(010 guild_policies.bid_eligibility, 없으면 place_bid와 같은 participants).
+    async bidEligibility(guildId, userId) {
+      return asUser(userId, async (tx) => {
+        const rows = await tx`
+          select bid_eligibility from guildops_v07.guild_policies
+          where guild_id = guildops_v07.guild_uuid(${guildId})
+          limit 1
+        `;
+        return bidEligibilityOf(rows[0]?.bid_eligibility);
       });
     },
     async auctionDetail(auctionId, userId) {

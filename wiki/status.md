@@ -1,9 +1,10 @@
 # 위키 상태
 
-갱신: 파운데이션 `0.3.1`. 목적과 분리된 구현 상태는 `STATUS.md`와 같다. 문서 지도는 `wiki/INDEX.md`다. 끝난 플랜은 `goals/archive/`다. `ax-guildops`에 `public` 표가 있다. v0.7 테넌트 SQL은 `product/db/v07/`이다. 기본 `serve`는 SQLite다. `serve --remote`는 DualConn이다. 조회는 캐시, 쓰기는 원격이다.
+갱신: 파운데이션 `0.4.0`(2026-12-02 매핑 계약 `1.0.0` min 승인, D106). 목적과 분리된 구현 상태는 `STATUS.md`와 같다. 문서 지도는 `wiki/INDEX.md`다. 끝난 플랜은 `goals/archive/`다. `ax-guildops`에 `public` 표가 있다. v0.7 테넌트 SQL은 `product/db/v07/`이다. 기본 `serve`는 SQLite다. `serve --remote`는 DualConn이다. 조회는 캐시, 쓰기는 원격이다.
 
 ## 있는 것
 
+- 2026-12-02 매핑 계약 `1.0.0` 승인과 입찰 자격 문장(브랜치 `claude/lucid-shirley-64b2a4`, 병합 전, 새 SQL 없음): 새 계약 파일 `mapping-proposal.foundation-0.4.0.json`(D106, 파운데이션 `0.4.0`). 허용 대상 20개(`users`·`memberships`·`discord_accounts`·`aliases` 뺌), `storage_targets`(승인 결과의 `guildops_v07` 표), `field_policies`(D15·D16·D86·D93–D105의 지금 규칙), 금지 변환은 `transform_not_allowed`. 검사기는 맞는 제안 하나를 받고 나쁜 세 경우를 거절한다. 입찰: 보상에 참석하지 않은 구성원의 거절이 「이 경매는 그 보상에 참석한 사람만 입찰할 수 있어요」와 이유를 말하고(정책 `members`면 그 문장, 캐릭터가 없으면 연결 안내), 열린 경매 카드가 입찰 칸 위에 같은 규칙을 보인다(R299–R302).
 - 2026-12-02 수식 의존 그래프의 범위 노드와 글자 칸 한도(브랜치 `claude/strange-pare-0e2611`, 병합 전, SQL 066 원격 미적용): 범위 읽기는 열의 수식 줄 구간과 세그먼트 트리 노드(`product/service/formula/depgraph.py`), 자기 칸이 든 범위·범위 순환은 전처럼 `circular`, 합성 묶음·`big_shape` 해시 같음(R280–R281). 원본 보기 글자 칸은 40만 칸·16 MB까지, 넘으면 `labels_capped`(R282).
 - 2026-12-02 배포 면 스크린샷 읽기는 작업 서버에서(브랜치 claude/strange-robinson-8312f6, 병합 전, SQL 065 원격 미적용): Vercel 면이 사진을 작업 서버 `POST /screenshot/read`로 보내고, 작업 서버가 길드·이미지를 보고 screenshot-read 팩으로 Haiku 5.5를 부르며 `model_usage_logs`(`screenshot_read`)를 쓴다. 합성 사진 생성기 `examples/ax-agent/screenshots/make_synthetic.py`.
 - 2026-12-02 min의 답 D100–D105(브랜치 `claude/busy-nash-f62cf8`, 병합 전, SQL 063 원격 미적용): 시트 넣기는 총무만(승인자는 업로드·다시 돌리기·대화 첨부 403, 메뉴에 `시트 넣기` 없음, 063이 SQL에서도 거절). 시트 공식 초안은 몫을 재화 1 단위로 버림하고 나머지를 길드 잔여로(줄 + 잔여 = 금액, 금액이 1 단위가 아니면 `amount_not_whole`). 원본 보기 탭 제목·전투력 출처·분배 비율 해석·품목 판매/히트2 N은 지금 동작을 채택으로 닫음(D101–D104).
@@ -117,7 +118,7 @@
 - v0.4 설계서와 목적 원고, v0.5 면 추가본, v0.6 스택 추가본. 덮어 쓰지 않음
 - 열린 플랜 `goals/v0.7-direction.md`. 플랜 10 로컬 Next 면은 `product/face/`. 11 JSON은 들어왔다. 12 SQL 함수는 플랜 16에 합쳤다
 - 목적 `wiki/sources/vision/PURPOSE.md`, 지금 숫자 `STATUS.md`, 다음 손 `NEXT.md`, 작업 방법 `AGENTS.md`
-- 매핑 제안 계약 `0.1.0-unapproved`와 `python3 check/check_mapping_proposal.py`
+- 매핑 제안 계약 `1.0.0`(2026-12-02 min 승인, D106; 이전 `0.1.0-unapproved` 파일은 기록)과 `python3 check/check_mapping_proposal.py`
 - PR 문서·버전 검사 `python3 check/check_pr_docs.py`
 - 합성 시트 어댑터, 매핑 승인, 균등 분배 원장, 길드 범위 조회
 - 7일 대시보드와 칸 요약 챗봇. 시트는 연결·기록 POST만. 전투력은 스펙 필드

@@ -58,7 +58,7 @@
 | `/g/[guild]/auctions/[id]/live` | GET | — | — | — |
 | `/g/[guild]/auctions` | POST | 총무 | `attach_photo`; `cancel`; `close`; `extend`; `open` | — |
 | `/g/[guild]/bank` | GET | — | — | — |
-| `/g/[guild]/bids` | POST | 구성원, 총무, 승인자 | `place`; `withdraw` | — |
+| `/g/[guild]/bids` | POST | 구성원, 총무, 승인자 | `place`; `withdraw` | 정책을 읽지 못하면 DB 기본값(participants)의 문장을 쓴다. |
 | `/g/[guild]/chat` | POST | 구성원, 총무, 승인자 | — | — |
 | `/g/[guild]/connect` | POST | — | — | — |
 | `/g/[guild]/deliveries` | POST | — | `confirm` → 승인자; `done` → 총무; `undo` → 총무 | 아이템 전달 (F3). done/undo: operator after handing the item over in game. confirm: a different approver. No ledger change. |
@@ -93,7 +93,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (754개 이름)
+## 테스트 목록 (761개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -384,6 +384,18 @@
 - the Postgres read keeps seed and hash back until closed_at is set
 - a tied close publishes the seed and a recomputation that reproduces the recorded winner
 - a draw record whose seed does not match its hash, or does not reproduce the winner, is not vouched for
+
+</details>
+
+<details><summary><code>product/face/lib/bids/eligibility.test.mjs</code> · 7</summary>
+
+- bid_not_eligible says the guild's rule: only those who attended that reward
+- the members policy gives its own sentence, not the attendance one
+- no linked character says so instead of blaming attendance
+- an unknown or missing policy falls back to the database default (participants)
+- store: a member who was not present at the auction's event is refused with the attendance reason
+- store: the members policy is what listAuctions and bidEligibility report, and the bid then goes through
+- the open bid card shows the rule before the bid form, and the route passes the policy to the refusal
 
 </details>
 
