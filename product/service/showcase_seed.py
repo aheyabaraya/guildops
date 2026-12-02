@@ -92,7 +92,7 @@ class Sql:
                     raise SeedError("dsn_not_local")
                 cmd = ["psql", self.dsn, "-v", "ON_ERROR_STOP=1", "-At", "-q", "-f", path]
             else:
-                cmd = [str(ROOT / "product" / "bin" / "guildops-supabase"), "db", "query", "--linked", "--agent=yes",
+                cmd = [str(ROOT / "product" / "bin" / "guildops-supabase"), "db", "query", "--linked", "--agent=yes", "--yes",
                        "--workdir", str(ROOT / "product" / "db"), "--file", path]
             run = self.runner or (lambda argv, _p: subprocess.run(argv, capture_output=True, text=True))
             res = run(cmd, path)
