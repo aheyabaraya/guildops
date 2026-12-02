@@ -1,7 +1,14 @@
 # GuildOps changelog
 
-## 2026-12-02 — 작업이 도는 동안의 기록 쓰기, 같은 파일 다시 올리기, 옛 실패 시험 (브랜치 claude/determined-pike-6d44b4, SQL 064)
+## 2026-12-02 — 경매 낙찰가는 모두 길드 은행에서 (B11 필수, SQL 062, D99)
 
+- min 결정(2026-12-02, "B11 필수"): 낙찰가는 낙찰자의 길드 은행 잔액에서 낸다. 우선 룰 낙찰(스킬류 = 전투력 우선, 시작가)도 같다. 2026-11-30 QA 6차에서 잔액 62인 구성원이 전투력 우선으로 시작가 2000 아이템을 낙찰했고, 그 전에는 어떤 낙찰가도 은행에서 빠지지 않았다.
+- `product/db/v07/062_auction_balance_required.sql`: `close_auction`(042 본문)이 전투력 순(같으면 공개 추첨 순서)으로 시작가 이상 잔액인 첫 사람을 낙찰자로 정한다. 못 내는 사람은 `balance_short_power`로 빠지고 다음 사람은 `fallback_power`, 아무도 못 내면 `no_payable`. 일반 경매의 B11은 그대로. 잔액은 개인 은행과 같은 합(`personal_balance`: 분배·시작 잔액·출금·경매). 낙찰마다 원장 `auction_payment` 음수 줄과 `auction_results.paid_from_bank`, 취소(`cancel_auction_result`)는 `auction_refund` 한 줄. 마감은 경매 줄과 입찰자 캐릭터 줄을 잠가 한 잔액으로 두 번 내지 못한다. `bank_personal_read`·`export_rows`·`rm_ledger_char_bank`가 두 종류를 센다.
+- 면: `lib/bids/rules.js` 같은 규칙, 마감 카드(`closed-card.js`)가 「낙찰가는 …의 길드 은행 잔액에서 빠졌어요 (−가격)」, 취소면 돌려줬다는 줄, 062 전 마감이면 빠지지 않았다는 줄, 규칙별 건너뛴 사람 수를 적는다. 입찰 방법 접기에 은행에서 빠진다는 줄. 라벨 「경매 낙찰가」·「경매 취소 환불」. 픽스처 저장소도 같은 줄을 쓴다.
+- 시험(고치기 전 실패): 벡터 `D99 …` 넷(`lib/bids/vectors.mjs`, JS와 로컬 Postgres가 같은 낙찰), `test_v07_auctions_remote.py`의 다섯(우선 낙찰자 잔액 부족 → 다음 전투력·차감은 실제 낙찰자만, 아무도 못 내면 `no_payable`·차감 없음, 일반 B11 그대로·자기 가격 차감, 취소 한 번 환불, 한 잔액으로 두 낙찰 못 함), `lib/data/bids-close.test.mjs` D99 넷, `closed-card.test.mjs` 둘. 로컬 버리는 Postgres(001–062).
+- 플랜 24를 `goals/archive/plans/`로 옮겼다(배포 경로는 #85–#106).
+- 적용 순서: 062 원격 적용 → 면 다시 배포. 062 전의 면은 그대로 돈다(새 열은 `to_jsonb`로 읽음).
+## 2026-12-02 — 작업이 도는 동안의 기록 쓰기, 같은 파일 다시 올리기, 옛 실패 시험 (브랜치 claude/determined-pike-6d44b4, SQL 064)
 - 문제 1(NEXT 0): #104 뒤 분석은 Modal 작업 함수 `run_job`에서 돌고 끝에 Volume을 commit하고, 웹 함수 `serve`는 기록·비율 쓰기마다 commit한다. Volume은 파일마다 마지막 commit이 남아서, 작업이 도는 동안 같은 길드의 `/records/calc`·`/policy/apply` 같은 쓰기가 200으로 답한 뒤 작업의 commit에 덮이거나(또는 쓰기가 작업의 새 `calc.sqlite`를 옛것으로 덮을) 수 있었다. 두 컨테이너의 Volume 보기를 흉내 낸 시험(`jobserver/test_write_guard.py` `FakeVolume`)으로 재현했다.
 - 고침: 작업 서버의 길드 기록 쓰기 다섯(`/records/calc`, `/records/restore`, `/policy/apply`, `/policy/lift`, `/recalc`)은 작업 저장소의 길드 표지(SQL 064 `ingest_guild_job_mark`, SQLite도 같은 답)를 쓰기 앞뒤로 본다. 앞에서 그 길드(이 서버 runner)에 도는 작업이 있으면 아무것도 쓰지 않고 409 `job_running`. 쓰는 사이에 작업이 가져가지거나 끝났으면 컨테이너의 길드 파일(`calc.sqlite`와 곁 파일, `distribution_policy.json`)을 쓰기 전 사본으로 되돌리고 409 `job_started`(commit 없음). 같은 길드의 쓰기는 컨테이너 안에서 하나씩. 작업 함수는 Volume을 작업을 가져간 바로 뒤에 다시 읽는다(전에는 가져가기 전). 고른 까닭: 파일을 작업마다 나누거나 DB로 옮기는 것보다 바꾸는 곳이 작고, 쓰기를 조용히 잃지 않으며(못 쓰면 409와 「분석이 끝난 뒤 다시」), 작업 쪽 동작은 그대로다. 남은 창은 뒤 검사와 commit 사이(초 단위).
 - 면: 기록 엔진의 409는 `job_running` 사유(「시트 분석이 도는 중이라 초안을 만들지 않았어요 … 분석이 끝난 뒤 다시 기록해 주세요」), 비율 적용·lift의 409는 「… 분석이 끝난 뒤 다시 눌러 주세요」.

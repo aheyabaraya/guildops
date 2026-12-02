@@ -2,16 +2,16 @@
 
 # 코드 트리 (생성)
 
-파일 1047개 기준(`git ls-files`의 추적·새 파일, 무시 목록과 `var/` 제외). 맨 위 폴더가 곧 묶음이다(`product/` 제품, `ax-agent/` AX 에이전트, `examples/` 예시·합성 자료, `check/`·`.github/` 검사·CI, `wiki/` 문서, `goals/` 플랜). 폴더 설명과 순서는 `wiki/sources/docs/tree-notes.json`. 설명이 없거나 순서에 없는 맨 위 폴더가 생기면 CI가 실패한다. 괄호는 그 아래 파일 수.
+파일 1049개 기준(`git ls-files`의 추적·새 파일, 무시 목록과 `var/` 제외). 맨 위 폴더가 곧 묶음이다(`product/` 제품, `ax-agent/` AX 에이전트, `examples/` 예시·합성 자료, `check/`·`.github/` 검사·CI, `wiki/` 문서, `goals/` 플랜). 폴더 설명과 순서는 `wiki/sources/docs/tree-notes.json`. 설명이 없거나 순서에 없는 맨 위 폴더가 생기면 CI가 실패한다. 괄호는 그 아래 파일 수.
 
 ```text
 GuildOps
-├── product/ (560)  제품 — 사람이 쓰는 서비스(화면·Python 서비스·DB·실행 진입점)
+├── product/ (561)  제품 — 사람이 쓰는 서비스(화면·Python 서비스·DB·실행 진입점)
 │   ├── bin/ (19)  로컬 실행 진입점(serve, face, v07 적용, Grok 위임, Modal 배포 guildops-modal, 작업 서버 비밀 연결 guildops-wire-worker, 로컬 모델 경로 guildops-remote-run·guildops-local-env, 업로드 전송 시간 재기 guildops-upload-timing)
-│   ├── db/ (66)  DB: v0.7 테넌트 SQL과 외부 연결 메모
+│   ├── db/ (67)  DB: v0.7 테넌트 SQL과 외부 연결 메모
 │   │   ├── prisma/ (1)  원격 public 표 Prisma 스키마(DualConn 대조용)
 │   │   ├── supabase/ (2)  Supabase CLI 링크 메모(--workdir product/db)
-│   │   └── v07/ (63)  guildops_v07 테넌트 SQL(001부터 순서대로, 원격 적용은 검증자)
+│   │   └── v07/ (64)  guildops_v07 테넌트 SQL(001부터 순서대로, 원격 적용은 검증자)
 │   ├── face/ (367)  Next 화면(로컬·Vercel 루트). 화면 계약 face_read, 픽스처·포스트그레스 데이터 층
 │   │   ├── app/ (45)  Next 경로: 페이지와 POST 경로
 │   │   ├── components/ (26)  공통 UI 컴포넌트(고정 레이아웃)
@@ -70,8 +70,8 @@ GuildOps
 │       ├── origin/ (2)  기원 대화
 │       ├── references/ (27)  외부 레퍼런스·UI 규격
 │       └── vision/ (3)  목적 원고
-└── goals/ (160)  플랜 — 플랜·인계·보고서. 끝난 것은 archive
-    ├── archive/ (83)  끝난 플랜과 목표 원문
+└── goals/ (161)  플랜 — 플랜·인계·보고서. 끝난 것은 archive
+    ├── archive/ (84)  끝난 플랜과 목표 원문
     ├── plans/ (5)  실행 플랜(NN-*, ui-*, v2-*, v3-b*)
     ├── reports/ (2)  점검 보고서
     └── streams/ (64)  세 갈래 인계 문서(D85)

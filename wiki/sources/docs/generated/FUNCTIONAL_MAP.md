@@ -93,7 +93,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (729개 이름)
+## 테스트 목록 (736개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -115,7 +115,7 @@
 
 </details>
 
-<details><summary><code>product/service/test_face_bids.py</code> · 15</summary>
+<details><summary><code>product/service/test_face_bids.py</code> · 16</summary>
 
 - test_member_sees_bid_form_without_operator_controls
 - test_operator_sees_open_and_close
@@ -125,6 +125,7 @@
 - test_ui_bid_sealed_before_close
 - test_ui_closed_auction_says_why_and_drops_open_controls
 - test_ui_closed_auction_skill_item_with_power
+- test_ui_closed_auction_skill_item_power_but_short_balance
 - test_fold375_present_in_shipped_css
 - test_ui_bid_card_has_no_explanatory_text
 - test_ui_raid_confirm_auto_opens_auction_for_graded_items
@@ -356,12 +357,14 @@
 
 </details>
 
-<details><summary><code>product/face/lib/bids/closed-card.test.mjs</code> · 4</summary>
+<details><summary><code>product/face/lib/bids/closed-card.test.mjs</code> · 6</summary>
 
 - a close recorded before 042 (no_bids next to a valid bid) never says 입찰이 없어
 - no_bids stays when the only bid was withdrawn
 - reasons attach to their bidder once each, names replace ids
 - every valid bidder without power → the general-auction note
+- paid line: from the bank, given back on cancel, and an old close says it was not taken
+- skipped lines count each rule's skipped bidders once
 
 </details>
 
@@ -443,7 +446,7 @@
 
 </details>
 
-<details><summary><code>product/face/lib/data/bids-close.test.mjs</code> · 7</summary>
+<details><summary><code>product/face/lib/data/bids-close.test.mjs</code> · 11</summary>
 
 - run 4: skill item, no combat power, balance short → 미거래 for balance, never 입찰이 없어
 - one valid bid with enough balance wins at max(own min, start)
@@ -452,6 +455,10 @@
 - priority kind without any combat power falls to the general auction and says so
 - no bids → 미거래 with 입찰이 없어
 - closed auction: extend and bid are refused, close again changes nothing
+- D99 priority winner below the start price is skipped; the next by power pays from the bank
+- D99 priority: nobody with power can pay → no_payable, nothing taken from any bank
+- D99 ordinary auction: B11 as before, the winner pays their own price, and a second auction sees it
+- D99 cancelling an award gives the price back once
 
 </details>
 

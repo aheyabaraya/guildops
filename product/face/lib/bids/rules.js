@@ -11,12 +11,16 @@ export const DECIDED_BY_KO = {
   // B11: there were bids, but no bidder's bank balance covered their price. Never "입찰이 없어".
   no_payable: "입찰은 있었지만 은행 잔액이 낙찰가보다 적어 미거래예요",
   fallback_balance: "잔액이 부족해 다음 사람이 낙찰했어요",
+  // D99 (062): B11 in the priority order too. Someone ahead by combat power could not pay the start price.
+  fallback_power: "앞 순위의 은행 잔액이 부족해 다음 전투력 순으로 낙찰했어요",
 };
 
 // Why a bidder was left out at close (auction_exclusions.reason). Shown next to that bidder's revealed bid.
 export const EXCLUDED_KO = {
   no_power: "전투력 정보가 없어 우선순위에서 빠졌어요",
   balance_short: "은행 잔액이 낙찰가보다 적어 다음 순위로 넘어갔어요",
+  // D99 (062): skipped in the 전투력 우선 order (price = start price).
+  balance_short_power: "은행 잔액이 시작가보다 적어 다음 전투력 순위로 넘어갔어요",
 };
 
 function asBuf(seedHex) {
@@ -266,26 +270,35 @@ export function decideAuction({
       if (!withPower.includes(b)) excluded.push({ c: b.c, reason: "no_power" });
     }
     if (withPower.length) {
-      const maxPower = Math.max(...withPower.map((b) => Number(powers[b.c])));
-      const tied = withPower.filter((b) => Number(powers[b.c]) === maxPower);
-      if (tied.length === 1) {
-        return {
-          winners: [{ c: tied[0].c, price: start, decidedBy: "priority_power", rank: 1 }],
-          issues,
-          draw: null,
-          excluded,
-        };
+      // D99 (062): B11 in the priority order too. Candidates by power, high to low; a power tie is ordered by the
+      // public draw (the drawn one, then the rotation after it). A candidate whose balance is below the start price
+      // is skipped ('balance_short_power') and the next one is tried. Nobody with power can pay → no_payable.
+      const powersDesc = [...new Set(withPower.map((b) => Number(powers[b.c])))].sort((a, b) => b - a);
+      let draw = null;
+      let skipped = false;
+      for (const power of powersDesc) {
+        const tied = withPower.filter((b) => Number(powers[b.c]) === power);
+        let order = tied.map((b) => String(b.c));
+        if (tied.length > 1) {
+          const drawn = pickDraw(order, seedHex, auctionId, tied.length);
+          if (!draw) draw = drawn;
+          order = drawn.picked;
+        }
+        for (const id of order) {
+          if (balanceOf(balances, id) < start) {
+            excluded.push({ c: id, reason: "balance_short_power" });
+            skipped = true;
+            continue;
+          }
+          const c = tied.find((b) => String(b.c) === id).c;
+          const decidedBy = skipped ? "fallback_power" : tied.length > 1 ? "draw" : "priority_power";
+          return { winners: [{ c, price: start, decidedBy, rank: 1 }], issues, draw, excluded };
+        }
       }
-      const drawn = pickDraw(
-        tied.map((b) => b.c),
-        seedHex,
-        auctionId,
-        1,
-      );
       return {
-        winners: [{ c: drawn.winner, price: start, decidedBy: "draw", rank: 1 }],
+        winners: [{ c: null, price: null, decidedBy: "no_payable", rank: 1 }],
         issues,
-        draw: drawn,
+        draw: null,
         excluded,
       };
     }
