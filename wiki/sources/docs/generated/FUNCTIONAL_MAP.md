@@ -1334,7 +1334,7 @@
 
 <details><summary><code>product/face/lib/unclear-texts.test.mjs</code> · 2</summary>
 
-- the unnamed-ratio item says what was applied and what is left, in plain words
+- the unnamed-ratio item says what was stored and that the sheet has no adjustable ratio cell, once, in plain words
 - 반영 대기 shows the author rule only when a draft is waiting
 
 </details>
