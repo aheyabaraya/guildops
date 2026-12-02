@@ -105,7 +105,7 @@ test("an 8 MB synthetic workbook goes in as 1 MiB pieces and is stored byte for 
   const [{ n }] = await admin`select count(*)::int as n from guildops_v07.ingest_uploads where id = ${up.uploadId}::uuid`;
   assert.equal(n, 0, "the staged pieces are gone once the file is stored");
   // the next upload for this guild is refused at begin, before any byte is sent (one active job per guild)
-  await assert.rejects(store.beginUpload({ guildId: g.slug, actorId: g.users.approver, size: 10, sha256: sha(Buffer.from("x")) }), { code: "job_active" });
+  await assert.rejects(store.beginUpload({ guildId: g.slug, actorId: g.users.operator, size: 10, sha256: sha(Buffer.from("x")) }), { code: "job_active" });
 });
 
 test("two guilds uploading at the same moment are both queued", { skip: SKIP }, async () => {
@@ -145,16 +145,17 @@ test("a missing piece or a corrupt piece is refused at finish and nothing is que
   assert.ok(queued.jobId);
 });
 
-test("a member is refused at begin; another staff member cannot fill or finish someone's upload", { skip: SKIP }, async () => {
+test("a member and the approver (D100, 063) are refused at begin; nobody else can fill or finish someone's upload", { skip: SKIP }, async () => {
   const store = await setup();
   const g = await freshGuild();
   const other = await freshGuild();
   const bytes = await syntheticBook(MiB + 100);
   await assert.rejects(store.beginUpload({ guildId: g.slug, actorId: g.users.member, size: bytes.length, sha256: sha(bytes) }), { code: "not_staff" });
+  await assert.rejects(store.beginUpload({ guildId: g.slug, actorId: g.users.approver, size: bytes.length, sha256: sha(bytes) }), { code: "not_staff" });
   await assert.rejects(store.beginUpload({ guildId: g.slug, actorId: other.users.operator, size: bytes.length, sha256: sha(bytes) }), { code: "not_staff" });
   const up = await sendAll(store, { slug: g.slug, actorId: g.users.operator, bytes });
-  await assert.rejects(store.putUploadChunk({ actorId: g.users.approver, uploadId: up.uploadId, seq: 0, bytes: Buffer.from(bytes.subarray(0, MiB)) }), { code: "upload_unknown" });
-  await assert.rejects(finish(store, g.users.approver, up.uploadId), { code: "upload_unknown" });
+  await assert.rejects(store.putUploadChunk({ actorId: g.users.approver, uploadId: up.uploadId, seq: 0, bytes: Buffer.from(bytes.subarray(0, MiB)) }), { code: "not_staff" });
+  await assert.rejects(finish(store, g.users.approver, up.uploadId), { code: "not_staff" });
   await assert.rejects(finish(store, g.users.member, up.uploadId), { code: "not_staff" });
   await assert.rejects(finish(store, other.users.operator, up.uploadId), { code: "not_staff" });
   // the app role cannot read the staged pieces directly

@@ -27,3 +27,12 @@ test("the banner keeps its id, and the link is a plain anchor (keyboard reachabl
   assert.match(html, /<p id="fresh-guild" class="notice">/);
   assert.doesNotMatch(html, /tabindex|role="button"|onclick/i);
 });
+
+// D100 (min 2026-12-02 "승인자라는 건 제외합니다"): the approver does not put sheets in, so no 시트 넣기 link for them.
+test("without a link (the approver) the banner says the operator puts the sheet in, and has no link", () => {
+  const html = renderToStaticMarkup(h(FreshBanner, { href: null }));
+  assert.doesNotMatch(html, /<a\b/);
+  assert.doesNotMatch(html, /area=intake/);
+  assert.equal(text(html), "아직 넣은 시트가 없어요. 시트는 총무가 넣어요.");
+  assert.match(html, /<p id="fresh-guild" class="notice">/);
+});

@@ -158,8 +158,8 @@ export async function POST(request, context) {
     guildId: guild,
     roleHint,
     cookieValue: cookieValue(request),
-    // placing and committing tabs stay operator-only; a queued upload may come from the operator or the approver
-    roles: queued ? ["operator", "approver"] : ["operator"],
+    // D100 (2026-12-02): only the operator puts sheets in (queued or not); placing and committing tabs too
+    roles: ["operator"],
     store,
   });
   if (!access.ok) {

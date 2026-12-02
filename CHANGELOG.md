@@ -1,5 +1,12 @@
 # GuildOps changelog
 
+## 2026-12-02 — min의 답 D100–D105: 시트 넣기는 총무만, 몫은 재화 1 단위 (브랜치 claude/busy-nash-f62cf8, SQL 063)
+
+- min의 2026-12-02 답을 `wiki/decisions.md` D100–D105로 올렸다(D99는 경매 B11 갈래 몫). `NEXT.md` 「min이 정할 것」에서 답한 질문(승인자 업로드, 원본 보기 탭 이름, 전투력 출처 H1, 분배 비율 G3, 품목 판매·히트2 N, 몫이 안 떨어질 때)을 지웠다.
+- D100 시트 넣기는 총무만: 면의 조각 업로드(`/intake/upload`, begin·chunk·finish·whole)·한 번 업로드·접수 작업 다시 돌리기가 승인자에게 403, 메뉴 `시트 넣기`(영역 `intake`)는 총무만, 새 길드 안내 줄은 승인자에게 링크 없이, 총무 AI 대화창은 승인자에게 첨부 버튼 없음·파일은 403 `attachment_role_refused`. 조각 업로드 묶음의 행위자 검사는 `m.role = 'operator'`. SQL `063_operator_only_upload.sql`이 `ingest_enqueue_upload`·`ingest_upload_begin`·`ingest_upload_owned`를 본문 그대로 다시 만들고 역할 검사만 총무로 바꿨다.
+- D105 몫은 게임 재화 1 단위: 시트 공식 초안(보상 기록·명단 바꿀 때 다시 계산, fixture 저장소도)이 엔진의 소수 몫을 줄마다 버림하고 나머지는 길드 잔여 줄(D15). 분배 금액이 1 단위가 아니면 지금처럼 `amount_not_whole`, 문장은 "원 단위" → "재화 1 단위".
+- 시험: 새 `lib/approver-upload.test.mjs`(라우트·세션 묶음·메뉴), `lib/data/postgres-whole-shares.test.mjs`(Postgres 저장소 진입점, 가짜 SQL이 031처럼 bigint·잔여), 대화 라우트·창, 메뉴, 업로드 묶음 시험 보강. 새 나쁜 경우 시험은 옛 코드에서 실패한다. 로컬 버리는 Postgres(001–061, 063)에서 `test_v07_upload_queue_remote`·`test_face_upload_queue`·업로드 live 시험 통과(승인자 업로드를 기대하던 경우를 고침).
+
 ## 2026-12-02 — 실제 시트 미리보기 풀플로우 문서 (감독 세션)
 
 - 세션 노트 `goals/streams/QA-2026-12-02.md`: 실제 제우스·히트2 워크북으로 미리보기(Vercel → Modal → API · Supabase)에서 총무 → 승인자 → 구성원 7단계. 찾고 고친 것 #102(060)·#103·#104·#105·#106(061), 고친 뒤 결과(개수·시간만). `NEXT.md` 「지금」·「다음 손」을 병합·적용·배포 뒤 상태로 다시 썼고(min이 정할 것에 승인자의 시트 넣기 추가), `wiki/status.md`의 2026-12-02 줄을 병합 상태로 고쳤다. 문서만.

@@ -5,7 +5,7 @@
 
 Never runs against the linked remote project: without a localhost DSN the whole module is skipped.
 Synthetic seed users only (003). The bytes are a tiny synthetic zip header, not a workbook.
-Bad cases that must fail: a member, another guild's operator, an actor that is not the session user, a demo guild,
+Bad cases that must fail: a member, the approver (063, D100), another guild's operator, an actor that is not the session user, a demo guild,
 an empty / oversize / non-zip file, a second upload while a job is active, the app role reading ingest_files.
 """
 
@@ -81,7 +81,7 @@ class UploadQueueSqlTest(unittest.TestCase):
         self.assertNotEqual(done.returncode, 0, "the upload was accepted")
         self.assertIn(code, done.stderr)
 
-    def test_operator_and_approver_can_queue(self):
+    def test_operator_can_queue(self):
         done = enqueue(ZEUS_OPERATOR)
         self.assertEqual(done.returncode, 0, done.stderr)
         row = scalar(
@@ -90,9 +90,11 @@ class UploadQueueSqlTest(unittest.TestCase):
             "where j.guild_id = guildops_v07.guild_uuid('g-zeus');"
         )
         self.assertEqual(row, f"queued|zeus|true|{ZEUS_OPERATOR}|8")
-        self.clean()
-        self.assertEqual(enqueue(ZEUS_APPROVER).returncode, 0)
-        self.assertEqual(self.counts(), (1, 1))
+
+    def test_approver_refused(self):
+        # 063 (D100, min 2026-12-02 "승인자라는 건 제외합니다"): only the operator puts sheets in
+        self.assertRefused(enqueue(ZEUS_APPROVER), "not_staff")
+        self.assertEqual(self.counts(), (0, 0))
 
     def test_member_refused(self):
         self.assertRefused(enqueue(ZEUS_MEMBER), "not_staff")
@@ -129,7 +131,7 @@ commit;
 
     def test_second_upload_while_active_refused(self):
         self.assertEqual(enqueue(ZEUS_OPERATOR).returncode, 0)
-        self.assertRefused(enqueue(ZEUS_APPROVER), "job_active")
+        self.assertRefused(enqueue(ZEUS_OPERATOR), "job_active")
         self.assertEqual(self.counts(), (1, 1))
 
     def test_too_many_stored_files_refused(self):

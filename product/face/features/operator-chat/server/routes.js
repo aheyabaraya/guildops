@@ -3,7 +3,8 @@
 // what tests call. Access: operator or approver of that guild (requireGuildRole
 // via resolveWriteAccess); writes also need a same-origin request. A message turn is forwarded to the ax-agent job server
 // (engine/model.js, plan 22): no model is called from here. A chat attachment goes through the web upload path
-// (ingest_enqueue_upload + POST /jobs/wake) when a job server and a store that can queue are configured.
+// (ingest_enqueue_upload + POST /jobs/wake) when a job server and a store that can queue are configured. Only the
+// operator attaches a sheet (D100, 2026-12-02); the approver may still talk and read, and a file from them is 403.
 // Conversations (D92, 2026-12-01): kept by the job server when one is configured (engine/remote-store.js, masked documents
 // per guild and session user); the local file store only on a machine with a disk and no job server; on Vercel without a
 // job server nothing is written and the chat says so. Every read and write names the session user (chatOwner): another
@@ -18,6 +19,8 @@ import { ChatStoreError, createJobServerStore, createOffStore } from "../engine/
 import { createFileStore } from "../engine/store.js";
 
 export const CHAT_ROLES = ["operator", "approver"];
+// D100 (min 2026-12-02 "승인자라는 건 제외합니다"): putting a sheet in is the operator's alone.
+export const ATTACH_ROLES = ["operator"];
 // One attachment plus form fields.
 export const MAX_REQUEST_BYTES = MAX_ATTACHMENT_BYTES + 512 * 1024;
 // Per guild, per face instance: a first cheap gate. The job server keeps the authoritative turn rate and daily token
@@ -202,6 +205,7 @@ export async function postTurn(request, { guild, id }, deps = {}) {
   } catch {
     return fail("empty_turn", 400);
   }
+  if (input.file && !ATTACH_ROLES.includes(gate.access.role)) return fail("attachment_role_refused", 403);
   const pre = precheckTurn(input);
   if (pre) return fail(pre.code, pre.status);
   if ((input.action === "message" || input.action === "retry") && !admitTurn(guild, deps.turnLimit)) return fail("chat_rate_limited", 429);

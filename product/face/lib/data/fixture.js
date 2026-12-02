@@ -12,6 +12,7 @@ import { bankFixtureMethods } from "./bank-fixture.js";
 import { onceFixtureMethods } from "./once-fixture.js";
 import { imagesFixtureMethods } from "./images-fixture.js";
 import { callRecordCalc, callRecordRestore, engineBase, readRecordLayout } from "../record/engine-client.js";
+import { floorLines, wholeBudget } from "../record/whole-shares.js";
 import { buildEngineRecord } from "../record/engine-record.js";
 
 // The sheet formula is computed by the work server's record engine (same rule as postgres.js): on when configured.
@@ -218,7 +219,7 @@ async function recalcCalcDraft(state, guildId, old, ids, actorId) {
   const lines = out.lines
     .map((line) => ({ characterId: roster.find((row) => row.name === line.name)?.id, amount: Number(line.amount) }))
     .filter((row) => row.characterId);
-  return { lines, restore: out.restore, record: built.record };
+  return { lines: floorLines(lines), restore: out.restore, record: built.record };
 }
 
 function draftRun(state, { guildId, eventId, boss, kind, method, budget, ids, actorId, splitPcts, calcLines, fixed }) {
@@ -535,13 +536,23 @@ export function createFixtureStore() {
         calcRestore = out.restore;
         calcRecordSaved = built.record;
         // A derived group's budget is the sale total; a fixed row group has none, so its budget is what the lines give.
-        if (built.group.acceptsTotal) calcBudget = BigInt(built.record.total);
-        calcLines = out.lines
+        const rawLines = out.lines
           .map((line) => ({ characterId: roster.find((row) => row.name === line.name)?.id, amount: Number(line.amount) }))
           .filter((row) => row.characterId);
-        if (!built.group.acceptsTotal && built.group.shape === "rate_rows") {
-          calcBudget = calcLines.reduce((sum, row) => sum + BigInt(row.amount), 0n);
+        const rawBudget = built.group.acceptsTotal
+          ? Number(built.record.total)
+          : built.group.shape === "rate_rows"
+            ? rawLines.reduce((sum, row) => sum + row.amount, 0)
+            : Number(budget);
+        // D105 (same as the Postgres path): a budget that is not whole is refused; each line is floored to a whole
+        // unit of game currency and the rest is the guild remainder (draftRun: budget − lines).
+        const whole = wholeBudget(rawBudget);
+        if (whole === null) {
+          bump();
+          return { ok: true, eventId, loot: recordedLoot, calcUnresolved: ["amount_not_whole"] };
         }
+        if (built.group.acceptsTotal || built.group.shape === "rate_rows") calcBudget = BigInt(whole);
+        calcLines = floorLines(rawLines);
       }
       const run = draftRun(state, {
         guildId,

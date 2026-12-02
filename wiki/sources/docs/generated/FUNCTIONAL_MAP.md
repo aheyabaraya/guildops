@@ -14,7 +14,7 @@
 | `memo` | 기타메모 | ○ | ○ | ○ |
 | `raid` | 보상 등록 |  | ○ |  |
 | `tasks` | 처리함 |  | ○ |  |
-| `intake` | 시트 넣기 |  | ○ | ○ |
+| `intake` | 시트 넣기 |  | ○ |  |
 | `rules` | 길드 규칙 |  | ○ |  |
 | `power` | 전투력 올리기 |  | ○ |  |
 | `bid` | 입찰 | ○ | ○ | ○ |
@@ -64,10 +64,10 @@
 | `/g/[guild]/deliveries` | POST | — | `confirm` → 승인자; `done` → 총무; `undo` → 총무 | 아이템 전달 (F3). done/undo: operator after handing the item over in game. confirm: a different approver. No ledger change. |
 | `/g/[guild]/export` | GET | 구성원, 총무, 승인자 | — | CSV download (B5). Members get their own rows; operators and approvers get the guild. Five thousand rows at most; more sets X-Truncated: 1 and the screen says so. |
 | `/g/[guild]/images/[id]` | GET | 구성원, 총무, 승인자 | — | 임시 사진 보기 (D70). A signed-in member only. The store decides who may see which image, and an expired or hidden image is the same 404 (no hint which one it was). |
-| `/g/[guild]/intake` | GET, POST | — | `commit`; `decide`; `place`; `template` | — |
-| `/g/[guild]/intake/upload` | POST | — | — | Chunked workbook upload for 시트 넣기 (052): begin, one 1 MiB piece per request, finish; the same 202 answer as the one-request upload. Operators and approvers only, and only the person who began an upload fills and finishes it. POST ?step=begin   JSON {name, size, sha256}        -> {upload: {id, chunkB |
+| `/g/[guild]/intake` | GET, POST | 총무 | `commit`; `decide`; `place`; `template` | — |
+| `/g/[guild]/intake/upload` | POST | — | — | Chunked workbook upload for 시트 넣기 (052): begin, one 1 MiB piece per request, finish; the same 202 answer as the one-request upload. The operator only (D100, 2026-12-02: the approver does not upload sheets), and only the person who began an upload fills and finishes it. POST ?step=begin   JSON {name, |
 | `/g/[guild]/invites` | POST | 총무 | — | 총무 초대 링크. 구성원 초대는 주인 없는 명단 캐릭터 하나를 실을 수 있다(059, D98, 비우면 나중에 연결). 관리자만 승인자·총무 초대. 본문은 lib/member-link-routes.js(invitesPost). |
-| `/g/[guild]/jobs/[id]/rerun` | POST | 총무, 승인자 | — | 다시 분류 (A19). Staff only. The job server answers 202 (queued), 409 (with a detail word), 404. The job server URL and token come from the environment only; they are never rendered. |
+| `/g/[guild]/jobs/[id]/rerun` | POST | 총무 | — | 다시 분류 (A19). Staff only. The job server answers 202 (queued), 409 (with a detail word), 404. The job server URL and token come from the environment only; they are never rendered. |
 | `/g/[guild]/jobs/[id]/status` | GET | 총무, 승인자 | — | The 접수 작업 panel's light read while a job is queued or running. Staff only. It never wakes the job server (the page does that once when it opens) and carries no summary, issue or workbook text: state, step and two counters. |
 | `/g/[guild]/members` | POST | 총무 | `link` → 총무; `unlink` → 총무 | 명단 › 구성원 연결(059, D98, 총무만, 감사 줄). link: 캐릭터 없는 구성원 ↔ 주인 없는 캐릭터. unlink: 확인 칸(confirm_unlink=yes) 뒤 연결 끊기. 이름으로 맞추지 않는다(D93). 본문은 lib/member-link-routes.js(membersPost). |
 | `/g/[guild]/opening` | POST | — | `approve` → 승인자; `reject` → 승인자 | 시작 잔액 (sheet balances → ledger). approve/reject: an approver who did not propose it. |
@@ -93,7 +93,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (726개 이름)
+## 테스트 목록 (738개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -242,7 +242,7 @@
 <details><summary><code>product/service/test_face_upload_queue.py</code> · 15</summary>
 
 - test_operator_upload_queues_one_job_and_a_file_and_wakes_once
-- test_approver_upload_queues
+- test_approver_upload_is_403_and_stores_nothing
 - test_member_upload_is_403_and_stores_nothing
 - test_other_guild_operator_is_403_and_stores_nothing
 - test_no_session_is_401_even_with_a_broken_body
@@ -333,6 +333,16 @@
 - test_double_post_makes_one_withdrawal_request
 - test_reward_form_key_writes_once
 - test_post_forms_are_locked_by_the_shared_guard
+
+</details>
+
+<details><summary><code>product/face/lib/approver-upload.test.mjs</code> · 5</summary>
+
+- fixture path: an approver is refused 403 on every upload step; the operator passes the gate
+- fixture path: the one-request intake upload and the job rerun refuse the approver
+- session path: an approver's begin, chunk and finish are 403 and nothing is queued
+- session path: the operator's begin, chunk and finish still go through
+- the approver's nav has no 시트 넣기 link; the operator's has it
 
 </details>
 
@@ -528,7 +538,7 @@
 - an 8 MB synthetic workbook goes in as 1 MiB pieces and is stored byte for byte, queued for the runner
 - two guilds uploading at the same moment are both queued
 - a missing piece or a corrupt piece is refused at finish and nothing is queued
-- a member is refused at begin; another staff member cannot fill or finish someone's upload
+- a member and the approver (D100, 063) are refused at begin; nobody else can fill or finish someone's upload
 - a zip bomb in the last pieces is refused at finish and the staged upload is dropped
 - an expired staged upload is refused and cleared by the job server's housekeeping
 
@@ -576,6 +586,16 @@
 - rejecting a calc draft puts its record back through the engine with the stored restore token
 - a draft that was not made by the calc is rejected without touching the engine
 - when the engine cannot put the record back, nothing is rejected: the whole transaction rolls back
+
+</details>
+
+<details><summary><code>product/face/lib/data/postgres-whole-shares.test.mjs</code> · 5</summary>
+
+- engine lines with fractions make a draft: each line floored to a whole unit, the rest to the guild remainder
+- uneven fractions: every line is floored, never rounded up, and the sum stays exact
+- float noise from the engine is not a fraction: 33.99999999999999 is 34, not 33
+- a budget that is not a whole unit is still refused with amount_not_whole and no draft
+- the fixture store (local screen) follows the same rule
 
 </details>
 
@@ -688,7 +708,7 @@
 <details><summary><code>product/face/lib/data/upload-batch.live.test.mjs</code> · 5</summary>
 
 - a one-piece file is queued in one batch for the session's operator, stored byte for byte
-- pieces go in with the session's hash and are stored byte for byte; an approver cannot fill the operator's upload
+- pieces go in with the session's hash and are stored byte for byte; the approver cannot touch it (D100, 063)
 - no session, a revoked session, a member, a demo guild and another guild's staff are refused; nothing is kept
 - a zip bomb in the tail is refused at finish, the staged upload is dropped, nothing is queued
 - store reads through asUser still see the session's rows after the setup is pipelined
@@ -754,10 +774,11 @@
 
 </details>
 
-<details><summary><code>product/face/lib/fresh-banner.test.mjs</code> · 2</summary>
+<details><summary><code>product/face/lib/fresh-banner.test.mjs</code> · 3</summary>
 
 - the whole banner line is one link to 시트 넣기, not just the two words
 - the banner keeps its id, and the link is a plain anchor (keyboard reachable, no tabindex trap)
+- without a link (the approver) the banner says the operator puts the sheet in, and has no link
 
 </details>
 
@@ -839,11 +860,12 @@
 
 </details>
 
-<details><summary><code>product/face/lib/intake-area-approver.test.mjs</code> · 4</summary>
+<details><summary><code>product/face/lib/intake-area-approver.test.mjs</code> · 5</summary>
 
-- an approver who opens ?area=intake gets the intake screen, not 내 현황
+- an approver who opens ?area=intake is sent to 내 현황, not the upload screen
 - the operator still gets it and a member is still sent home
-- every 시트 넣기 link the shell shows resolves to the screen it names, for each role
+- only the operator's nav lists 시트 넣기, and its link resolves to the screen it names
+- the approver keeps the read-only areas
 - the nav and the resolver agree: an area listed for a role resolves to itself
 
 </details>

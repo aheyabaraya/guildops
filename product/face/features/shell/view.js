@@ -246,7 +246,7 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
           {notice ? <p id="notice" className="notice">{notice}</p> : null}
           {emptyFrame ? <p id="empty-frame">시트가 없어도 같은 틀이에요.</p> : null}
           {fresh && view.area !== "intake" ? (
-            <FreshBanner href={faceHref(guild, { ...state, area: "intake", tab: "", sort: "" })} />
+            <FreshBanner href={role === "operator" ? faceHref(guild, { ...state, area: "intake", tab: "", sort: "" }) : null} />
           ) : null}
           {gaps.map((item) => (
             <p key={item} className="gap-line">
@@ -268,7 +268,7 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
             auctionFailed={one(query.auction_failed)}
             recordEvent={one(query.record_event)}
           />
-          {extras?.jobs !== undefined && view.area === "intake" && (role === "operator" || role === "approver") ? (
+          {extras?.jobs !== undefined && view.area === "intake" && role === "operator" ? (
             <details className="ui-fold jobs-fold" open={Boolean(one(query.job)) || undefined}>
               <summary>접수 작업 자세히 보기</summary>
               <JobsPanel

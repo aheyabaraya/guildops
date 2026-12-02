@@ -51,6 +51,26 @@ test("operator and approver get the round launcher, panel hidden until opened", 
   }
 });
 
+// D100 (min 2026-12-02 "승인자라는 건 제외합니다"): only the operator puts a sheet in, so only the operator gets the
+// attach control; the approver keeps the chat for questions.
+test("the approver's chat has no sheet attach control; the operator's has it", () => {
+  for (const view of ["open", "closed"]) {
+    const approver = render({ role: "approver", initialView: view });
+    assert.doesNotMatch(approver, /type="file"/, `approver ${view}`);
+    assert.doesNotMatch(approver, /엑셀 첨부/, `approver ${view}`);
+    assert.doesNotMatch(approver, /시트를 첨부하거나/, `approver ${view}`);
+    const operator = render({ role: "operator", initialView: view });
+    assert.match(operator, /type="file"/, `operator ${view}`);
+    assert.match(operator, /aria-label="엑셀 첨부"/, `operator ${view}`);
+  }
+  assert.equal(W.attachAllowedFor("operator"), true);
+  for (const role of ["approver", "member", "", undefined]) assert.equal(W.attachAllowedFor(role), false, `role ${role}`);
+  const page = (canAttach) => renderToStaticMarkup(h(OperatorChat, { guild: "g-test", guildLabel: "시험 길드", roleHint: "", initialConversations: [], canAttach }));
+  assert.doesNotMatch(page(false), /type="file"/);
+  assert.match(page(false), /시트는 총무가 넣어요/);
+  assert.match(page(true), /type="file"/);
+});
+
 // ---- open / minimize / expand / close ----
 
 test("open panel is a labelled modal dialog with minimize, expand and close buttons", () => {

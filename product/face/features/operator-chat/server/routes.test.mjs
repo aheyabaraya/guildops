@@ -140,6 +140,29 @@ test("refused turns get a status before any stream opens", async () => {
   assert.equal(notFound.status, 404);
 });
 
+// D100 (min 2026-12-02 "승인자라는 건 제외합니다"): the approver may talk in the chat but never attaches a sheet.
+test("an approver's sheet attachment is refused with 403 before any stream; the operator's is taken", async () => {
+  const made = await createConversation(post("", JSON.stringify({ kind: "sheet" }), { role: "approver", headers: { "content-type": "application/json" } }), { guild: G });
+  assert.equal(made.status, 201);
+  const id = (await made.json()).conversation.id;
+  const form = new FormData();
+  form.set("text", "시트예요");
+  form.set("file", new Blob([await workbook()]), "guild.xlsx");
+  const refused = await postTurn(post(`/${id}/turn`, form, { role: "approver" }), { guild: G, id });
+  assert.equal(refused.status, 403);
+  assert.equal((await refused.json()).error, "attachment_role_refused");
+  const conv = await (await readConversation(new Request(url(`/${id}`, "approver")), { guild: G, id })).json();
+  assert.equal(conv.conversation.attachments.length, 0, "nothing of the file is kept");
+  assert.equal(conv.conversation.messages.length, 0);
+  const opId = await newConversation();
+  const opForm = new FormData();
+  opForm.set("text", "시트예요");
+  opForm.set("file", new Blob([await workbook()]), "guild.xlsx");
+  const taken = await postTurn(post(`/${opId}/turn`, opForm), { guild: G, id: opId });
+  assert.equal(taken.status, 200);
+  await readSse(taken);
+});
+
 test("stop: aborting the request stops the model and keeps the partial reply", async () => {
   const id = await newConversation();
   const controller = new AbortController();

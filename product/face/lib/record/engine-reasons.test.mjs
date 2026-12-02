@@ -29,7 +29,9 @@ test("the rate reasons and the amount reason are Korean sentences that tell the 
   }
   assert.equal(reasonSentence("rate_drift"), "다시 올린 시트에서 이전 근거가 맞지 않아요. 확인 전까지 판매 합계 기록을 막아요.");
   assert.match(reasonSentence("rate_ambiguous"), /둘 이상/);
-  assert.match(reasonSentence("amount_not_whole"), /원 단위/);
+  // D105: game currency, never 원
+  assert.match(reasonSentence("amount_not_whole"), /재화 1 단위/);
+  assert.doesNotMatch(reasonSentence("amount_not_whole"), /원 단위|원단위/);
 });
 
 test("an issue code from the work server reads as a sentence; an unknown code keeps the server's own message", () => {

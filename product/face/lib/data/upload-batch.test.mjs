@@ -35,7 +35,9 @@ test("a piece is one batch: role, the session's user, then the step with the sta
   assert.match(session, new RegExp(`find_session\\(decode\\('${TOKEN.toString("hex")}', 'hex'\\)\\)`));
   assert.match(stepSql, /ingest_upload_chunk\('dddddddd-0001-4000-8000-000000000001'::uuid, \(select m\.user_id/);
   assert.match(stepSql, /guild_uuid\('g-synth'\)/);
-  assert.match(stepSql, /m\.role in \('operator', 'approver'\) and not coalesce\(g\.is_demo, false\)/);
+  // D100: only the operator uploads; the approver is not the actor
+  assert.match(stepSql, /m\.role = 'operator' and not coalesce\(g\.is_demo, false\)/);
+  assert.doesNotMatch(texts[0], /approver/);
   assert.match(stepSql, /, 0, 'UEsD'\) as r$/);
 });
 
@@ -53,6 +55,9 @@ test("the function's actor refusal becomes no_session or not_member from one mor
   assert.match(noSession.texts[1], /from guildops_v07\.memberships m/);
   const member = recorder([sqlError("actor_mismatch"), [[], [{ uid: "u" }], [{ role: "member", is_demo: false }]]]);
   await assert.rejects(member.methods.beginUploadAs({ ...WHO, size: 10, sha256: "0".repeat(64) }), (e) => e.code === "not_member");
+  // D100: an approver is refused like a member (403), not given the step's own refusal
+  const approver = recorder([sqlError("not_staff"), [[], [{ uid: "u" }], [{ role: "approver", is_demo: false }]]]);
+  await assert.rejects(approver.methods.beginUploadAs({ ...WHO, size: 10, sha256: "0".repeat(64) }), (e) => e.code === "not_member");
   const demo = recorder([sqlError("demo_guild"), [[], [{ uid: "u" }], [{ role: "operator", is_demo: true }]]]);
   await assert.rejects(demo.methods.queueUploadAs({ ...WHO, bytes: Buffer.from("PK\x03\x04"), runner: "local" }), (e) => e.code === "not_member");
   const busy = recorder([sqlError("job_active")]);

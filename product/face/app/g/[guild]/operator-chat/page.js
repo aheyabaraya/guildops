@@ -35,6 +35,7 @@ export default async function OperatorChatPage({ params, searchParams }) {
       guildLabel={access.guild?.label || guild}
       roleHint={allowDevRoleOverride() && roleHint ? roleHint : ""}
       initialConversations={conversations}
+      canAttach={access.role === "operator"}
     />
   );
 }
