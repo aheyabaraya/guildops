@@ -125,7 +125,7 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 
 `POST /g/{guild}/tonight`은 운영자가 참여자와 내판가로 엔빵 초안을 만든다. 연결이 있으면 원본 시트를 연다. 반영 전에는 구성원 Recap이 그 금액을 쓰지 않는다. 구성원의 같은 POST는 403이다.
 
-`POST /g/{guild}/chat`은 구성원·총무·승인자가 칸 요약을 묻는다. 팩은 `dashboard-ask`다. 모델은 Grok CLI `grok-4.6` medium이다. 승인·원장·병합 질문은 거절한다. CLI가 없으면 칸에 있는 말로 답한다. 다른 길드 세션은 403이다.
+`POST /g/{guild}/chat`(D109, 2026-12-03)은 구성원이 AI 대화창에서 자기 숫자를 묻는 경로다. 같은 출처만 받고, 역할은 세션으로 정한다(요청의 `role`은 보지 않음, 개발 역할 힌트는 픽스처에서만). 구성원이면 그 세션의 `face_read`(내 현황, 자기 줄만)를 읽어 코드가 답한다: 잔액, 기간 내 반영된 몫(반영 전 기록 수), 참여(반영됨·반영 전), 반영 전 기록, 질문에 보스 이름이 있으면 그 줄, 입찰, 전투력. 승인·원장·병합 질문은 거절 문장이다. 모델을 부르지 않는다. 총무·승인자는 409 `use_operator_chat`(총무 대화 경로를 씀), 세션 없음 401, 다른 길드 403, 다른 출처 403. `product/service/chat.py`의 Grok 팩은 면이 부르지 않는다.
 
 구성원 `#glance`는 반영된 내 몫의 마지막 일정, 그 합, 정책 문구와 근거만 읽는다. 초안은 넣지 않는다.
 
@@ -256,7 +256,7 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 
 작업 화면은 `/g/[guild]` 하나다. 역할은 세션 멤버십의 `member`·`operator`·`approver`다. `area`는 `home`·`guild`·`bank`·`memo`와 총무 `raid`·`intake`·`rules`·`power`, 승인자 `approve`(기본 `home`), `tab`은 길드 `roster`·`raids`·`contribution`·`source`와 은행 `split`·`sales`·`ledger`·`support`·`checks`·`warehouse`, `period`는 `1d`·`7d`·`30d`(기본 `7d`)다. 역할이 갖지 않은 영역은 내 현황으로 떨어지고 폼을 그리지 않는다. `/g/[guild]/bank`는 `?area=bank`로, `/raid`는 `?area=guild&tab=raids`로 보낸다.
 
-모든 작업 화면에 `#topbar`, `#area-nav`(내 현황, 길드관리, 은행관리, 기타메모), `#period`(1일, 7일, 1달, 활성에 `aria-current`), `#range`, `#chat-launcher`(문구 “왜 이 숫자예요?”)가 있다. 구성원 홈은 `#my-chips`(기간 내 몫, 내 은행, 기간 내 참여, 진행 중 입찰), `#my-raids`, `#my-items`, `#my-bank`, `#combat`다. 전투력이 없으면 칸 문구는 정확히 “전투력 · 아직 연결 전”이고 0이 아니다. 길드관리는 `#roster-table`·`#raid-log`·`#contribution-table`·`#source-sheets`와 정렬 링크 투력순·참여율순이다. 명단 전투력 칸은 “아직 연결 전”이지 0이 아니다. 은행관리는 `#bank-table`(상태 배지 계산됨·승인 대기·반영됨)이고 검산 탭 `#checks`는 “검산은 원장이 아니에요”다. 기타메모는 `#memo-list`와 `#review`이고 검토에 금액이 없다. 메모는 시트별 묶음이고 줄마다 날짜와 출처를 보이며 묶음당 5줄 뒤는 `더 보기`로 접는다. ID처럼 생긴 제목은 `이름 없는 줄`이다. 홈과 은행은 한 응답에 `#bank-table`과 `#my-raids`를 같이 두지 않는다.
+모든 작업 화면에 `#topbar`, `#area-nav`(내 현황, 길드관리, 은행관리, 기타메모), `#period`(1일, 7일, 1달, 활성에 `aria-current`), `#range`, 오른쪽 아래 AI 런처 `#assistant-launcher`(D109)가 있다(로컬 데모 길드 `g-demo` 빼고). 구성원 홈은 `#my-chips`(기간 내 몫, 내 은행, 기간 내 참여, 진행 중 입찰), `#my-raids`, `#my-items`, `#my-bank`, `#combat`다. 전투력이 없으면 칸 문구는 정확히 “전투력 · 아직 연결 전”이고 0이 아니다. 길드관리는 `#roster-table`·`#raid-log`·`#contribution-table`·`#source-sheets`와 정렬 링크 투력순·참여율순이다. 명단 전투력 칸은 “아직 연결 전”이지 0이 아니다. 은행관리는 `#bank-table`(상태 배지 계산됨·승인 대기·반영됨)이고 검산 탭 `#checks`는 “검산은 원장이 아니에요”다. 기타메모는 `#memo-list`와 `#review`이고 검토에 금액이 없다. 메모는 시트별 묶음이고 줄마다 날짜와 출처를 보이며 묶음당 5줄 뒤는 `더 보기`로 접는다. ID처럼 생긴 제목은 `이름 없는 줄`이다. 홈과 은행은 한 응답에 `#bank-table`과 `#my-raids`를 같이 두지 않는다.
 
 구성원 응답(모든 area·tab·period)에 `#tonight`, `#connect`, `#approve-desk`, `name="sale_minor"`, 초안 금액, 내판가가 없다. 구성원 `POST /g/[guild]/tonight`·`/connect`·`/invites`·`/approve`는 403이고 금액 표가 없다.
 
@@ -270,7 +270,7 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 
 라이브 면은 `self_status`를 내 현황, 중앙 은행·지원·검산·창고를 은행관리 탭, 전투력·명단을 길드 명단, 메모를 기타메모, 원본 시트 목록을 길드 원본 보기에 넣는다. 검산 줄은 `#bank-table`에 없고, 은행 시트 닉네임은 구성원 홈에 없다. 히트2는 “전투력 열이 없어요”이고 지원 탭 이름이 없다. 로드나인은 “내판 순번이라는 시트 이름이 없어요.”다.
 
-챗봇 진입은 머리 아래 한 줄(`#helper-row`)의 `#chat-launcher` 버튼이다. 화면 위에 떠 있지 않아 탭·입력칸을 가리지 않고(2026-11-30 QA 6차), 열리면 오른쪽 패널(375px는 아래 시트)이다. 질문 POST는 칸 문장만 돌려주고, 승인·원장·병합은 거절한다. Grok 팩은 `product/service/chat.py`에 남아 있고 이 면은 그 팩을 호출하지 않는다.
+AI 대화 진입은 하나다(D109, 2026-12-03). 모든 길드 화면 오른쪽 아래에 고정된 둥근 런처 `#assistant-launcher`(56px, 760px 이하는 아래 탭 막대 위 `var(--touch) + 12px + 안전 영역`, 52px)가 창 `#assistant-panel`을 연다. 창은 오른쪽 아래 400×640(데스크톱 크게 보기는 가운데), 760px 이하는 화면 높이의 아래 시트다. 이름과 하는 일은 세션 역할이 고른다: 총무 「총무 AI」, 승인자 「승인자 AI」(둘 다 아래 총무 AI 대화, 승인자는 첨부 없음), 구성원 「내 현황 AI」(제안 질문 셋 「내 은행 잔액은?」「이 기간 내 몫은?」「반영 전인 참여는?」과 한 줄 입력, `POST /g/{guild}/chat`). 오른쪽 「질문」 서랍, 「왜 이 숫자예요?」 칩, 내 현황 줄마다의 「이 줄로 물어요」, 머리 아래 대화 한 줄은 없다.
 
 라이트·다크 스타일은 카드 반지름 12px와 라이트 강조색 `#5C7BA8`을 기준으로 쓴다. 기본 버튼과 상태 배지는 각 테마의 글자와 배경을 사용하며 상태는 문구와 도형을 함께 보여 준다. 키보드 포커스는 테두리로 표시하고 동작 줄이기 설정을 따른다. 모바일에서는 네 영역이 하단 탭에 표시된다. [공통 토큰 대응](../references/ui-redesign/token-map.md)
 
@@ -429,7 +429,7 @@ min 2026-12-02 "채용담당자들에게 보내야할 것들 이 사람들이 �
 화면은 플랫폼 길드 화면의 떠 있는 창과 전체 화면 `/g/[guild]/operator-chat`(둘 다 총무·승인자), 라우트는 `/g/[guild]/operator-chat/api/`(목록·만들기 `GET`/`POST`, 대화 `GET`/`DELETE` `[id]`, 턴 `POST [id]/turn` SSE, `GET [id]/csv?kind=classification|checks`). 엔진은 `product/face/features/operator-chat/engine/`, 라우트 처리는 `features/operator-chat/server/routes.js`, 화면은 `features/operator-chat/client/`다.
 
 - 화면: 왼쪽 대화 목록(새 시트 작업·시트 없이 시작), 가운데 말풍선과 카드(단계 진행 접힘, 분류 제안, 정할 탭, 확정, CSV, 표준 템플릿 자리), 아래 입력창(여러 줄, Enter 보내기·Shift+Enter 줄바꿈, `.xlsx` 첨부 칩, 보내기/멈춤). 멈춘·실패한 마지막 답에는 다시 시도. 모델 글의 `T03` 같은 탭 id는 총무 화면에서 실제 탭 이름으로 보인다. 767px 이하는 한 열이고 목록은 서랍이다.
-- 떠 있는 창(`client/OperatorChatWidget.js`, 플랫폼 셸 `features/shell/view.js`가 그림): 총무·승인자에게만 머리 아래 한 줄 `helper-row`의 `총무 AI` 알약(“왜 이 숫자예요?” 칩 옆, 화면 위에 떠 있지 않다). 누르면 둥근 창(큰 모서리·그림자·화면 가장자리 여백, 높이 640px까지)이 열리고 입력창에 포커스. 머리: 대화 목록(창 안 목록 화면, 전체 화면 링크), 크게 보기(가운데 큰 창·뒤 가림, 데스크톱만), 접기(대화 유지, 런처로), 닫기(진행 중 답을 멈추고 대화에서 나감, 대화는 서버에 남음). 접혀 있을 때 답이 오면 런처에 빨간 점. Esc는 접기, Tab은 창 안에서 돈다, 접기·닫기 뒤 포커스는 런처로. 760px 이하는 위 모서리가 둥근 아래 시트(위 12px 틈, 화면 키보드 위로 입력창을 올림). 열기·접기는 움직임, `prefers-reduced-motion`이면 없음. 창이 열린 동안 `총무 AI` 알약은 숨긴다. 데모 길드에는 그리지 않는다. 대화 목록은 창을 처음 열 때 읽는다.
+- 떠 있는 창(D109, `features/assistant/client/AssistantChat.js`, 플랫폼 셸 `features/shell/view.js`가 그림): 모든 역할의 오른쪽 아래 고정 둥근 런처(총무 「총무 AI」, 승인자 「승인자 AI」; 구성원은 같은 창에 자기 숫자 대화). 누르면 둥근 창(큰 모서리·그림자·화면 가장자리 여백, 높이 640px까지)이 열리고 입력창에 포커스. 머리: 대화 목록(창 안 목록 화면, 전체 화면 링크), 크게 보기(가운데 큰 창·뒤 가림, 데스크톱만), 접기(대화 유지, 런처로), 닫기(진행 중 답을 멈추고 대화에서 나감, 대화는 서버에 남음). 접혀 있을 때 답이 오면 런처에 빨간 점. Esc는 접기, Tab은 창 안에서 돈다, 접기·닫기 뒤 포커스는 런처로. 760px 이하는 위 모서리가 둥근 아래 시트(위 12px 틈, 화면 키보드 위로 입력창을 올림). 열기·접기는 움직임, `prefers-reduced-motion`이면 없음. 창이 열린 동안 런처는 숨긴다. 입력칸 아래 안내 문장은 없다. 데모 길드에는 그리지 않는다. 대화 목록은 창을 처음 열 때 읽는다.
 - 모델 글의 가벼운 마크다운(제목·목록·구분선·굵게)은 블록으로 나눠 React 요소로만 그린다(HTML 주입 없음, `client/format.js`). 멈춘 답은 서버 저장을 기다려 다시 읽고 멈춤·다시 시도를 보인다.
 - SSE 이벤트: `message`(새 말), `message_update`, `message_remove`, `delta`(답 조각), `state`(대화 전체 상태), `error`, 마지막 `end`.
 

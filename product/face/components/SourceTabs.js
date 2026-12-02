@@ -91,11 +91,11 @@ export function SourceTabs({ guild, tabs: initialTabs = [], bindingTabs = [], me
         <p className="sub bound-member-note" id="source-member-note">{memberSourceNote(memberScope, 0)}</p>
       ) : mode === "binding" || mode === "member" ? (
         <>
-          <p className={mode === "member" ? "sub bound-member-note" : "sub"} id={mode === "member" ? "source-member-note" : "source-binding-note"}>
-            {mode === "member"
-              ? memberSourceNote(memberScope, bindingTabs.length)
-              : "확정한 시트의 탭이에요. 표는 이 탭을 쓰는 화면에 그려져요."}
-          </p>
+          {mode === "member" ? (
+            <p className="sub bound-member-note" id="source-member-note">
+              {memberSourceNote(memberScope, bindingTabs.length)}
+            </p>
+          ) : null}
           <ul className={styles.tabList} id="source-binding-tabs">
             {bindingTabs.map((row) => (
               <li key={row.tab} className={styles.tabRow} data-kind={row.kind}>

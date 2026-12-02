@@ -1,23 +1,23 @@
-// 총무 AI 떠 있는 대화창 시험: 출시 컴포넌트(OperatorChatWidget)를 그대로 그리고,
+// AI 대화창(D109, 모든 역할 공통) 시험: 출시 컴포넌트(AssistantChat)를 그대로 그리고,
 // 상태 전이·포커스·키보드는 컴포넌트가 쓰는 같은 함수(widget-state.js)로 본다.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { register } from "node:module";
 import { test } from "node:test";
 
-register("./test-support/jsx-loader.mjs", import.meta.url);
+register("../../operator-chat/client/test-support/jsx-loader.mjs", import.meta.url);
 
 const { createElement: h } = await import("react");
 const { renderToStaticMarkup } = await import("react-dom/server");
-const { OperatorChatWidget } = await import("./OperatorChatWidget.js");
-const { OperatorChat } = await import("./OperatorChat.js");
+const { AssistantChat } = await import("./AssistantChat.js");
+const { OperatorChat } = await import("../../operator-chat/client/OperatorChat.js");
 const W = await import("./widget-state.js");
 
 const VIEW_JS = readFileSync(new URL("../../shell/view.js", import.meta.url), "utf8");
-const CSS = readFileSync(new URL("./OperatorChatWidget.module.css", import.meta.url), "utf8");
+const CSS = readFileSync(new URL("./AssistantChat.module.css", import.meta.url), "utf8");
 
 function render(props) {
-  return renderToStaticMarkup(h(OperatorChatWidget, { guild: "g-test", guildLabel: "시험 길드", ...props }));
+  return renderToStaticMarkup(h(AssistantChat, { guild: "g-test", guildLabel: "시험 길드", ...props }));
 }
 
 function attr(html, id, name) {
@@ -31,22 +31,24 @@ function run(actions, start = W.INITIAL_WIDGET) {
 
 // ---- who gets the launcher ----
 
-test("member and unknown roles get no launcher and no panel", () => {
-  for (const role of ["member", "", undefined, "admin"]) {
+test("unknown roles get no launcher and no panel", () => {
+  for (const role of ["", undefined, "admin"]) {
     assert.equal(render({ role }), "", `role ${role}`);
   }
 });
 
-test("operator and approver get the round launcher, panel hidden until opened", () => {
-  for (const role of ["operator", "approver"]) {
+// D109: every role gets the same launcher; the name says the session's scope.
+test("operator, approver and member get the round launcher, panel hidden until opened", () => {
+  for (const [role, name] of [["operator", "총무 AI"], ["approver", "승인자 AI"], ["member", "내 현황 AI"]]) {
     const html = render({ role });
-    assert.match(html, /id="operator-chat-launcher"/);
-    assert.equal(attr(html, "operator-chat-launcher", "aria-label"), "총무 AI 대화 열기");
-    assert.equal(attr(html, "operator-chat-launcher", "aria-expanded"), "false");
-    assert.equal(attr(html, "operator-chat-launcher", "aria-controls"), "operator-chat-panel");
-    assert.equal(attr(html, "operator-chat-panel", "data-view"), "closed");
-    assert.equal(attr(html, "operator-chat-panel", "aria-hidden"), "true");
-    assert.match(html.match(/<section[^>]*id="operator-chat-panel"[^>]*>/)[0], /\sinert=""/);
+    assert.match(html, /id="assistant-launcher"/);
+    assert.equal(attr(html, "assistant-launcher", "aria-label"), `${name} 열기`);
+    assert.match(html, new RegExp(`data-scope="${role}"`));
+    assert.equal(attr(html, "assistant-launcher", "aria-expanded"), "false");
+    assert.equal(attr(html, "assistant-launcher", "aria-controls"), "assistant-panel");
+    assert.equal(attr(html, "assistant-panel", "data-view"), "closed");
+    assert.equal(attr(html, "assistant-panel", "aria-hidden"), "true");
+    assert.match(html.match(/<section[^>]*id="assistant-panel"[^>]*>/)[0], /\sinert=""/);
     assert.doesNotMatch(html, /data-unread-dot/);
   }
 });
@@ -75,26 +77,26 @@ test("the approver's chat has no sheet attach control; the operator's has it", (
 
 test("open panel is a labelled modal dialog with minimize, expand and close buttons", () => {
   const html = render({ role: "operator", initialView: "open" });
-  assert.equal(attr(html, "operator-chat-panel", "role"), "dialog");
-  assert.equal(attr(html, "operator-chat-panel", "aria-modal"), "true");
-  assert.equal(attr(html, "operator-chat-panel", "aria-labelledby"), "operator-chat-title");
-  assert.equal(attr(html, "operator-chat-panel", "aria-hidden"), undefined);
-  assert.doesNotMatch(html.match(/<section[^>]*id="operator-chat-panel"[^>]*>/)[0], /\sinert/);
+  assert.equal(attr(html, "assistant-panel", "role"), "dialog");
+  assert.equal(attr(html, "assistant-panel", "aria-modal"), "true");
+  assert.equal(attr(html, "assistant-panel", "aria-labelledby"), "assistant-title");
+  assert.equal(attr(html, "assistant-panel", "aria-hidden"), undefined);
+  assert.doesNotMatch(html.match(/<section[^>]*id="assistant-panel"[^>]*>/)[0], /\sinert/);
   for (const label of ["대화 목록", "크게 보기", "접기 (대화 유지)", "닫기", "메시지", "엑셀 첨부", "보내기"]) {
     assert.match(html, new RegExp(`aria-label="${label.replace(/[()]/g, "\\$&")}"`), label);
   }
   // Launcher steps aside while the panel is up, but stays the focus return target.
-  assert.equal(attr(html, "operator-chat-launcher", "aria-expanded"), "true");
-  assert.equal(attr(html, "operator-chat-launcher", "tabindex"), "-1");
-  // Compact Claude-like thread with the empty state and the guard line.
+  assert.equal(attr(html, "assistant-launcher", "aria-expanded"), "true");
+  assert.equal(attr(html, "assistant-launcher", "tabindex"), "-1");
+  // Compact Claude-like thread with the empty state. The guard line under the composer is gone (D109 filler copy).
   assert.match(html, /data-compact="true"/);
   assert.match(html, /길드 시트를 넣어 시작해요/);
-  assert.match(html, /금액 계산·승인은 하지 않아요/);
+  assert.doesNotMatch(html, /금액 계산·승인은 하지 않아요/);
 });
 
 test("expanded panel is the larger centered size with a scrim and a shrink button", () => {
   const html = render({ role: "approver", initialView: "expanded" });
-  assert.equal(attr(html, "operator-chat-panel", "data-view"), "expanded");
+  assert.equal(attr(html, "assistant-panel", "data-view"), "expanded");
   assert.match(html, /aria-label="작게 보기"/);
   assert.match(html, /class="scrim"/);
   assert.match(CSS, /\.panel\[data-view="expanded"\][^}]*left: 50%[^}]*top: 50%/s);
@@ -132,7 +134,7 @@ test("unread dot: an answer while minimized marks unread, opening clears it", ()
   assert.equal(s.unread, true);
   const html = render({ role: "operator", initialView: s.view, initialUnread: s.unread });
   assert.match(html, /data-unread-dot/);
-  assert.equal(attr(html, "operator-chat-launcher", "aria-label"), "총무 AI 대화 열기 (새 답 있음)");
+  assert.equal(attr(html, "assistant-launcher", "aria-label"), "총무 AI 열기 (새 답 있음)");
   s = run(["open"], s);
   assert.equal(s.unread, false);
   assert.equal(run(["minimize", "answer", "close"], s).unread, false, "close clears unread");
@@ -177,9 +179,9 @@ test("Tab is trapped inside the open panel (wraps both ways)", () => {
 
 // ---- mount, page, layout ----
 
-test("platform shell mounts the widget with the resolved role, not on the demo guild", () => {
-  assert.match(VIEW_JS, /import \{ OperatorChatWidget \} from "\.\.\/operator-chat\/client\/OperatorChatWidget"/);
-  assert.match(VIEW_JS, /guild !== DEMO \? <OperatorChatWidget guild=\{guild\} guildLabel=\{gameLabel\} role=\{role\}/);
+test("platform shell mounts the one modal with the resolved role, not on the demo guild", () => {
+  assert.match(VIEW_JS, /import \{ AssistantChat \} from "\.\.\/assistant\/client\/AssistantChat"/);
+  assert.match(VIEW_JS, /guild !== DEMO \? \(\s*<AssistantChat\s+guild=\{guild\}\s+guildLabel=\{gameLabel\}\s+role=\{role\}/);
 });
 
 test("full page /operator-chat still renders the sidebar layout with the shared thread", () => {
@@ -199,15 +201,19 @@ test("375px bottom sheet, safe areas and reduced motion are in the stylesheet", 
   assert.match(CSS, /env\(safe-area-inset-bottom/);
 });
 
-// H2 item 7: next to the "왜 이 숫자예요?" chip the round button must say what it is.
-test("the launcher is named 총무 AI in text, and the number chip says what it asks", () => {
+// D109 (min 2026-12-03): one round launcher fixed at the bottom-right; it names its scope (no 「왜 이 숫자예요?」 chip).
+test("the launcher is one round icon button fixed at the bottom-right, above the 760px bottom tab bar", () => {
   const html = render({ role: "operator" });
-  const launcher = html.match(/<button[^>]*id="operator-chat-launcher"[\s\S]*?<\/button>/)?.[0] || "";
-  assert.match(launcher, />총무 AI</);
-  assert.match(launcher, /title="[^"]*시트[^"]*"/);
-  const chip = readFileSync(new URL("../../../components/ChatLauncher.js", import.meta.url), "utf8");
-  assert.match(chip, /왜 이 숫자예요\?/);
-  assert.match(chip, /title="이 화면의 숫자가 어디서 왔는지 물어요"/);
+  const launcher = html.match(/<button[^>]*id="assistant-launcher"[\s\S]*?<\/button>/)?.[0] || "";
+  assert.match(launcher, /title="총무 AI"/);
+  assert.match(launcher, /<svg/);
+  assert.doesNotMatch(html, /왜 이 숫자예요/);
+  const rule = CSS.slice(CSS.indexOf(".launcher {"), CSS.indexOf("}", CSS.indexOf(".launcher {")));
+  assert.match(rule, /position: fixed/);
+  assert.match(rule, /right: calc\(var\(--go-gap\) \+ env\(safe-area-inset-right/);
+  assert.match(rule, /bottom: calc\(var\(--go-gap\) \+ env\(safe-area-inset-bottom/);
+  assert.match(rule, /border-radius: 50%/);
+  assert.match(CSS, /@media \(max-width: 760px\) \{\s*\.launcher \{\s*bottom: calc\(var\(--touch\) \+ 12px \+ env\(safe-area-inset-bottom/);
 });
 
 // ---- empty state when the guild already has a confirmed sheet ----
@@ -218,10 +224,9 @@ test("empty state: with a confirmed sheet it says the sheet is in and suggests q
   assert.doesNotMatch(html, /길드 시트를 넣어 시작해요/);
   assert.doesNotMatch(html, /엑셀\(\.xlsx\)을 첨부하면/);
   assert.match(html, /시트가 들어와 있어요/);
-  assert.match(html, /이 길드의 시트는 확정돼 있어요/);
   assert.match(html, /「구성원 몫은 어디서 보나요\?」/);
   assert.match(html, /id="operator-chat-suggestions"/);
-  assert.match(html, /금액 계산·승인은 하지 않아요/, "the guard line stays");
+  assert.doesNotMatch(html, /금액 계산·승인은 하지 않아요/, "D109: the guard line under the composer is gone");
 });
 
 test("empty state: without a sheet the first-sheet text is unchanged", () => {
@@ -236,5 +241,5 @@ test("empty state: the full-screen chat says the same, and the shell passes whet
   const full = renderToStaticMarkup(h(OperatorChat, { guild: "g-test", guildLabel: "시험 길드", roleHint: "", initialConversations: [], hasSheet: true }));
   assert.match(full, /시트가 들어와 있어요/);
   assert.doesNotMatch(full, /길드 시트를 넣어 시작해요/);
-  assert.match(VIEW_JS, /<OperatorChatWidget[^>]*hasSheet=\{hasBound\}/);
+  assert.match(VIEW_JS, /<AssistantChat[^>]*hasSheet=\{hasBound\}/);
 });

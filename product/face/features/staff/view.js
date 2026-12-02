@@ -23,7 +23,6 @@ export function PlaceholderArea({ title }) {
     <section className="card rules-placeholder" id="rules-placeholder">
       <h1>{title}</h1>
       <p className="sub">아직 열리지 않았어요</p>
-      <p>이 화면은 안내만 있어요. 규칙을 고치는 동작은 다음 단계에서 열려요.</p>
     </section>
   );
 }
@@ -112,7 +111,7 @@ export async function RaidArea({ guild, role, people, extras }) {
   const readDisabled = screenshotBackend() === "off";
   return (
     <section id="raid-area" className="raid-area">
-      <PageHeader title="보상 등록" description="보탐·공성 모두 사진을 올려 줄을 확인하거나, 사진 없이 직접 적어요. 몫은 시스템이 계산하고 은행에는 넣지 않아요." />
+      <PageHeader title="보상 등록" description="사진을 올리거나 직접 적어요." />
       {isResult ? (
         <>
           <StepIndicator steps={RAID_STEPS} current={3} />
@@ -236,7 +235,7 @@ export function PowerArea({ guild, role, extras }) {
   const names = Object.fromEntries(roster.map((row) => [row.id, row.name]));
   return (
     <section className="power-area" id="power-area">
-      <PageHeader title="전투력 올리기" description="사진을 올리면 줄로 읽어요." />
+      <PageHeader title="전투력 올리기" />
       <StepIndicator steps={["사진 올리기", "줄 확인", "스냅샷 확인"]} current={0} />
       <div id="screenshot-drop" className="drops">
         <ScreenshotDrop guild={guild} role={role} kindHint="combat_power" title="전투력 사진" period={period} />

@@ -15,7 +15,7 @@
 
 <section><div class="eyebrow">생성 · wiki/sources/docs/flows.json ↔ 코드</div><h1>유저 플로우</h1>
 <p class="lede">단계가 가리키는 영역·탭·경로·작업은 생성할 때 코드와 대조한다. 그 역할이 할 수 없는 단계가 있으면 CI가 실패한다. 점선 <b>또는</b>은 앞 단계 대신, 점선만 있는 단계는 건너뛸 수 있다.</p>
-<nav class="toc"><a href="#reward">공동 콘텐츠 보상: 보탐·공성 기록 → 분배 반영</a><a href="#roster_only">명단 기록(보상 없음) → 참여 내역</a><a href="#new_member">신규 인원: 후보 → 총무 승인</a><a href="#withdrawal">개인 은행 출금: 요청 → 총무 처리 → 사후 확인</a><a href="#auction">입찰 → 마감 → 아이템 전달</a><a href="#opening">시트의 기존 잔액 → 시작 잔액</a><a href="#sheet_intake">시트 넣기</a><a href="#invite">초대와 입장</a><a href="#showcase">공개 샘플 길드 (채용담당자, D107)</a></nav></section>
+<nav class="toc"><a href="#reward">공동 콘텐츠 보상: 보탐·공성 기록 → 분배 반영</a><a href="#roster_only">명단 기록(보상 없음) → 참여 내역</a><a href="#new_member">신규 인원: 후보 → 총무 승인</a><a href="#withdrawal">개인 은행 출금: 요청 → 총무 처리 → 사후 확인</a><a href="#auction">입찰 → 마감 → 아이템 전달</a><a href="#opening">시트의 기존 잔액 → 시작 잔액</a><a href="#sheet_intake">시트 넣기</a><a href="#invite">초대와 입장</a><a href="#showcase">공개 샘플 길드 (채용담당자, D107)</a><a href="#assistant">AI 대화창 하나 (세션 역할로 범위, D109)</a></nav></section>
 <section class="box"><h2>한눈에</h2><p class="muted">흐름마다 한 줄. 상자는 같은 역할이 이어서 하는 단계 묶음이고, 화살표는 다음 사람에게 넘어가는 지점이다. 색: 구성원 파랑 · 총무 갈색 · 승인자 초록.</p><pre class="mermaid">flowchart TB
   subgraph f0[&quot;공동 콘텐츠 보상: 보탐·공성 기록 → 분배 반영&quot;]
     direction LR
@@ -82,6 +82,14 @@
     f8s2[&quot;&lt;b&gt;승인자&lt;/b&gt;&lt;br/&gt;enter → 은행관리/정산 내역&quot;]:::approver
     f8s0 --&gt; f8s1
     f8s1 --&gt; f8s2
+  end
+  subgraph f9[&quot;AI 대화창 하나 (세션 역할로 범위, D109)&quot;]
+    direction LR
+    f9s0[&quot;&lt;b&gt;구성원&lt;/b&gt;&lt;br/&gt;내 현황 → chat&quot;]:::member
+    f9s1[&quot;&lt;b&gt;총무&lt;/b&gt;&lt;br/&gt;길드관리/명단 → turn&quot;]:::operator
+    f9s2[&quot;&lt;b&gt;승인자&lt;/b&gt;&lt;br/&gt;반영 대기&quot;]:::approver
+    f9s0 --&gt; f9s1
+    f9s1 --&gt; f9s2
   end
   classDef member fill:#E6ECF4,stroke:#46678F,color:#1E2229
   classDef operator fill:#F5EDE0,stroke:#87632C,color:#1E2229
@@ -259,7 +267,23 @@
   s4 --&gt; s5
   s5 --&gt; s6
   s6 --&gt; s7
-</pre><div class="scroll"><table><thead><tr><th class="num">#</th><th>누가</th><th>화면·호출</th><th>하는 일</th></tr></thead><tbody><tr><td class="num">1</td><td><span class="pill">구성원</span></td><td><code>GET /try</code></td><td>/try에서 역할 고르기(총무·승인자·구성원)</td></tr><tr><td class="num">2</td><td><span class="pill">구성원</span></td><td><code>POST /try/enter</code></td><td>구성원으로 보기 → g-showcase 두 시간 세션(IP·하루 한도)</td></tr><tr><td class="num">3</td><td><span class="pill">구성원</span></td><td>화면 <code>home</code> 내 현황</td><td>내 현황(배너 · 역할 바꾸기)</td></tr><tr><td class="num">4</td><td><span class="pill op">총무</span></td><td><code>POST /try/enter</code></td><td>총무로 보기</td></tr><tr><td class="num">5</td><td><span class="pill op">총무</span></td><td>화면 <code>guild</code> 길드관리 / <code>roster</code></td><td>명단과 전투력(시드가 만든 결과)</td></tr><tr><td class="num">6</td><td><span class="pill ap">승인자</span></td><td><code>POST /try/enter</code></td><td>승인자로 보기</td></tr><tr><td class="num">7</td><td><span class="pill ap">승인자</span></td><td>화면 <code>bank</code> 은행관리 / <code>split</code></td><td>정산 내역(승인된 결과)</td></tr></tbody></table></div></section>
+</pre><div class="scroll"><table><thead><tr><th class="num">#</th><th>누가</th><th>화면·호출</th><th>하는 일</th></tr></thead><tbody><tr><td class="num">1</td><td><span class="pill">구성원</span></td><td><code>GET /try</code></td><td>/try에서 역할 고르기(총무·승인자·구성원)</td></tr><tr><td class="num">2</td><td><span class="pill">구성원</span></td><td><code>POST /try/enter</code></td><td>구성원으로 보기 → g-showcase 두 시간 세션(IP·하루 한도)</td></tr><tr><td class="num">3</td><td><span class="pill">구성원</span></td><td>화면 <code>home</code> 내 현황</td><td>내 현황(배너 · 역할 바꾸기)</td></tr><tr><td class="num">4</td><td><span class="pill op">총무</span></td><td><code>POST /try/enter</code></td><td>총무로 보기</td></tr><tr><td class="num">5</td><td><span class="pill op">총무</span></td><td>화면 <code>guild</code> 길드관리 / <code>roster</code></td><td>명단과 전투력(시드가 만든 결과)</td></tr><tr><td class="num">6</td><td><span class="pill ap">승인자</span></td><td><code>POST /try/enter</code></td><td>승인자로 보기</td></tr><tr><td class="num">7</td><td><span class="pill ap">승인자</span></td><td>화면 <code>bank</code> 은행관리 / <code>split</code></td><td>정산 내역(승인된 결과)</td></tr></tbody></table></div></section><section class="box" id="assistant"><h2>AI 대화창 하나 (세션 역할로 범위, D109)</h2><p class="muted">근거 D92, D96, D100, D109</p><pre class="mermaid">flowchart LR
+  subgraph member[&quot;구성원&quot;]
+    s1[&quot;1. 오른쪽 아래 런처 → 내 현황 AI&lt;br/&gt;&lt;small&gt;내 현황&lt;/small&gt;&quot;]
+    s2[&quot;2. 「내 은행 잔액은?」 → 세션으로 역할 확인 → 자기 내 현황으로 코드 답(모델 없음)&lt;br/&gt;&lt;small&gt;POST /g/[guild]/chat&lt;/small&gt;&quot;]
+  end
+  subgraph operator[&quot;총무&quot;]
+    s3[&quot;3. 같은 런처 → 총무 AI(시트 첨부 가능)&lt;br/&gt;&lt;small&gt;길드관리 · roster&lt;/small&gt;&quot;]
+    s4[&quot;4. 질문 한 턴 → 작업 서버 대화(D92)&lt;br/&gt;&lt;small&gt;POST /g/[guild]/operator-chat/api/[id]/turn&lt;/small&gt;&quot;]
+  end
+  subgraph approver[&quot;승인자&quot;]
+    s5[&quot;5. 같은 런처 → 승인자 AI(첨부 없음)&lt;br/&gt;&lt;small&gt;반영 대기&lt;/small&gt;&quot;]
+  end
+  s1 --&gt; s2
+  s2 --&gt; s3
+  s3 --&gt; s4
+  s4 --&gt; s5
+</pre><div class="scroll"><table><thead><tr><th class="num">#</th><th>누가</th><th>화면·호출</th><th>하는 일</th></tr></thead><tbody><tr><td class="num">1</td><td><span class="pill">구성원</span></td><td>화면 <code>home</code> 내 현황</td><td>오른쪽 아래 런처 → 내 현황 AI</td></tr><tr><td class="num">2</td><td><span class="pill">구성원</span></td><td><code>POST /g/[guild]/chat</code></td><td>「내 은행 잔액은?」 → 세션으로 역할 확인 → 자기 내 현황으로 코드 답(모델 없음)</td></tr><tr><td class="num">3</td><td><span class="pill op">총무</span></td><td>화면 <code>guild</code> 길드관리 / <code>roster</code></td><td>같은 런처 → 총무 AI(시트 첨부 가능)</td></tr><tr><td class="num">4</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/operator-chat/api/[id]/turn</code></td><td>질문 한 턴 → 작업 서버 대화(D92)</td></tr><tr><td class="num">5</td><td><span class="pill ap">승인자</span></td><td>화면 <code>approve</code> 반영 대기</td><td>같은 런처 → 승인자 AI(첨부 없음)</td></tr></tbody></table></div></section>
 
 </main>
 <script>(function(){function go(){var b=document.querySelectorAll('pre.mermaid');if(!b.length)return;var done=Array.prototype.some.call(b,function(e){return e.querySelector('svg');});if(done||window.mermaid)return;var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js';s.onload=function(){var dark=document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);window.mermaid.initialize({startOnLoad:false,theme:dark?'dark':'neutral',securityLevel:'strict'});window.mermaid.run({querySelector:'pre.mermaid'});};document.head.appendChild(s);}if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',function(){setTimeout(go,300);});}else{setTimeout(go,300);}})();</script>

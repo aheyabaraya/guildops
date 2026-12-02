@@ -76,6 +76,14 @@ flowchart TB
     f8s0 --> f8s1
     f8s1 --> f8s2
   end
+  subgraph f9["AI 대화창 하나 (세션 역할로 범위, D109)"]
+    direction LR
+    f9s0["<b>구성원</b><br/>내 현황 → chat"]:::member
+    f9s1["<b>총무</b><br/>길드관리/명단 → turn"]:::operator
+    f9s2["<b>승인자</b><br/>반영 대기"]:::approver
+    f9s0 --> f9s1
+    f9s1 --> f9s2
+  end
   classDef member fill:#E6ECF4,stroke:#46678F,color:#1E2229
   classDef operator fill:#F5EDE0,stroke:#87632C,color:#1E2229
   classDef approver fill:#E5F0EA,stroke:#367253,color:#1E2229
@@ -405,4 +413,35 @@ flowchart LR
 | 5 | 총무 | 화면 `guild` / `roster` | 명단과 전투력(시드가 만든 결과) |
 | 6 | 승인자 | `POST /try/enter` | 승인자로 보기 |
 | 7 | 승인자 | 화면 `bank` / `split` | 정산 내역(승인된 결과) |
+
+## AI 대화창 하나 (세션 역할로 범위, D109)
+
+근거: D92, D96, D100, D109
+
+```mermaid
+flowchart LR
+  subgraph member["구성원"]
+    s1["1. 오른쪽 아래 런처 → 내 현황 AI<br/><small>내 현황</small>"]
+    s2["2. 「내 은행 잔액은?」 → 세션으로 역할 확인 → 자기 내 현황으로 코드 답(모델 없음)<br/><small>POST /g/[guild]/chat</small>"]
+  end
+  subgraph operator["총무"]
+    s3["3. 같은 런처 → 총무 AI(시트 첨부 가능)<br/><small>길드관리 · roster</small>"]
+    s4["4. 질문 한 턴 → 작업 서버 대화(D92)<br/><small>POST /g/[guild]/operator-chat/api/[id]/turn</small>"]
+  end
+  subgraph approver["승인자"]
+    s5["5. 같은 런처 → 승인자 AI(첨부 없음)<br/><small>반영 대기</small>"]
+  end
+  s1 --> s2
+  s2 --> s3
+  s3 --> s4
+  s4 --> s5
+```
+
+| # | 누가 | 화면·호출 | 하는 일 |
+| --- | --- | --- | --- |
+| 1 | 구성원 | 화면 `home` | 오른쪽 아래 런처 → 내 현황 AI |
+| 2 | 구성원 | `POST /g/[guild]/chat` | 「내 은행 잔액은?」 → 세션으로 역할 확인 → 자기 내 현황으로 코드 답(모델 없음) |
+| 3 | 총무 | 화면 `guild` / `roster` | 같은 런처 → 총무 AI(시트 첨부 가능) |
+| 4 | 총무 | `POST /g/[guild]/operator-chat/api/[id]/turn` | 질문 한 턴 → 작업 서버 대화(D92) |
+| 5 | 승인자 | 화면 `approve` | 같은 런처 → 승인자 AI(첨부 없음) |
 

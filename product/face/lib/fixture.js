@@ -214,35 +214,6 @@ export function noticeText(code, loaded, records) {
   return NOTICES[code] || "";
 }
 
-export function rowFact(event) {
-  const row = HISTORY.find((item) => item.event === event);
-  if (!row) return "";
-  if (row.posted) {
-    return `${row.event}은 ${row.attend}이고 상태는 반영됨이에요. 게시는 은행 반영이 아니에요.`;
-  }
-  return `${row.event}은 ${row.attend}이고 상태는 ${row.status}예요. 몫은 없어요.`;
-}
-
-export function replyText(code, event) {
-  if (code === "refuse-approve") return "승인하지 않아요.";
-  if (code === "refuse-ledger") return "원장을 바꾸지 않아요.";
-  if (code === "refuse-merge") return "신원을 합치지 않아요.";
-  if (code === "slots") {
-    const fact = rowFact(event);
-    const base = `이번 주 게시된 내 몫은 ${MEMBER.share}이에요. 목 공성은 미체크라 반영 전이어요. 전투력은 ${COMBAT}이에요.`;
-    return fact ? `${fact} ${base}` : base;
-  }
-  return "";
-}
-
-export function replyCode(question) {
-  const text = question || "";
-  if (text.includes("승인")) return "refuse-approve";
-  if (text.includes("원장")) return "refuse-ledger";
-  if (text.includes("병합") || text.includes("합치")) return "refuse-merge";
-  return "slots";
-}
-
 export function one(value) {
   if (Array.isArray(value)) return value[0] || "";
   return value || "";

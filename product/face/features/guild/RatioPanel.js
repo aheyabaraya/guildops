@@ -141,7 +141,6 @@ export function RatioPanel({ guild, role, ratio, ratioResults }) {
             rows={(ratioResults || []).filter((row) => row.status === "반영됨")}
             empty="반영된 분배 결과가 아직 없어요."
           />
-          <p className="sub">내 몫은 적용된 비율과 정산 규칙으로 계산된 값이에요.</p>
         </details>
       ) : null}
 
