@@ -98,6 +98,7 @@ drop schema guildops_v07 cascade;
 - `061_member_contribution_ledger_own.sql` (D96 보완, 2026-12-02 실제 시트 프리뷰: 구성원이 길드관리 › 기여에서 명단 전원의 포인트, 은행관리 › 입출금에서 다른 참석자 이름을 보던 것. `face_read`(029 본문 그대로)가 구성원에게 기여는 자기가 주인인 캐릭터 줄만, 입출금(`credit`)·지원(`adjustment`)은 자기 캐릭터 줄과 캐릭터 없는 길드 줄만 준다. 총무·승인자, 명단, 합계, 길드창고는 그대로. 표·권한·서명 변경 없음, 면 다시 배포 불필요)
 - `063_operator_only_upload.sql` (D100, 2026-12-02 min "승인자라는 건 제외합니다": 시트 넣기는 총무만. `ingest_enqueue_upload`(044 네 인자, 038 세 인자 판은 이것을 부름)·`ingest_upload_begin`·`ingest_upload_owned`(052, 조각·끝·취소가 거침)를 본문 그대로 다시 만들고 역할 검사만 `operator`로 바꿨다. 승인자는 `not_staff`(면은 403). 돈의 다른 승인자 규칙과 승인자의 읽기는 그대로. 표·권한·서명 변경 없음. 062는 다른 갈래 몫)
 - `064_job_write_guard_binding_retry.sql` (2026-12-02 NEXT 0·3: 작업 서버 전용 `ingest_guild_job_mark`(길드 slug·runner → 그 길드에 도는 작업이 있는지와 작업이 잡히거나 끝날 때마다 바뀌는 표지, 기록 쓰기 409 판정용)와 `ingest_job_binding_missing`(확정·`unchanged` 작업의 확정 해시 바인딩이 길드에 없는지). `ingest_job_store_binding`은 060 본문에 더해 `unchanged` 작업을 그 해시 바인딩이 없을 때만 받고(있으면 `binding_present`), `ingest_job_binding_failed`는 `unchanged` 작업에도 실패 메모를 남긴다. 062·063은 다른 갈래 몫. 면 다시 배포 불필요, 작업 서버 다시 배포 필요)
+- `065_screenshot_read_worker.sql` (2026-12-02, D53·D61·D64·D65·D70: 배포 면의 스크린샷 읽기를 작업 서버가 한다. 작업 서버 전용 `screenshot_read_admit_worker`(없는 길드·다른 게임·그 길드 총무도 관리자도 아닌 사용자를 모델 호출 전에 거절)와 `screenshot_usage_record_worker`(feature `screenshot_read` 고정, 사용자는 그 길드 구성원일 때만, 개수와 코드만). 039 `model_usage_record_worker`는 `operator_chat`만 그대로. 표·RLS 변경 없음. Modal 배포 전에 적용한다)
 
 ## 로컬 Postgres로 먼저 확인
 

@@ -1,4 +1,4 @@
-"""FastAPI surface: POST /chat/turn (jobserver/chat.py), GET/POST /chat/conversations, GET/PUT/DELETE /chat/conversations/{id}, GET/PUT /chat/conversations/{id}/words (jobserver/chat_store.py), POST /jobs, POST /jobs/wake, GET /jobs/{id}, POST /jobs/{id}/rerun-classify, GET /policy/{guild}, POST /policy/apply, POST /policy/lift, GET /records/layout/{guild}, POST /records/calc, POST /records/restore, POST /recalc, GET /health. Server-to-server only."""
+"""FastAPI surface: POST /chat/turn (jobserver/chat.py), POST /screenshot/read and GET /screenshot/info (jobserver/screenshot.py), GET/POST /chat/conversations, GET/PUT/DELETE /chat/conversations/{id}, GET/PUT /chat/conversations/{id}/words (jobserver/chat_store.py), POST /jobs, POST /jobs/wake, GET /jobs/{id}, POST /jobs/{id}/rerun-classify, GET /policy/{guild}, POST /policy/apply, POST /policy/lift, GET /records/layout/{guild}, POST /records/calc, POST /records/restore, POST /recalc, GET /health. Server-to-server only."""
 
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 from jobserver import joblog
 from jobserver.chat import chat_dir_for, chat_router
 from jobserver.chat_store import chat_store_router
+from jobserver.screenshot import screenshot_router
 from jobserver.store import SqliteJobStore
 from jobserver.pgstore import cause_of
 from jobserver.worker import RerunRefused, Settings, drain, rerun_classify
@@ -151,8 +152,9 @@ def _put_back(guild_dir: Path, keep: Path, names: set[str]) -> None:
 
 
 def create_app(settings: Settings | None = None, store=None, on_change=None, chat_options: dict | None = None,
-               dispatch=None, refresh=None, refresh_prefixes: tuple[str, ...] = ()) -> FastAPI:
-    """`chat_options` (tests) go to `chat_router` (backend, pack, limits, env). `on_change` (optional) is called after every successful write request (a hosted work folder persists its files
+               screenshot_options: dict | None = None, dispatch=None, refresh=None, refresh_prefixes: tuple[str, ...] = ()) -> FastAPI:
+    """`chat_options` (tests) go to `chat_router` (backend, pack, limits, env); `screenshot_options` (tests) to
+    `screenshot_router` (backend, pack, limits, env). `on_change` (optional) is called after every successful write request (a hosted work folder persists its files
     there, e.g. a Modal Volume commit). It never changes an answer: an error in it is swallowed.
 
     `dispatch` (optional, 2026-12-02): the wake hands queued jobs to it (Modal: spawn the job function) instead of
@@ -257,6 +259,8 @@ def create_app(settings: Settings | None = None, store=None, on_change=None, cha
     app.include_router(chat_router(settings, store, require_token, **(chat_options or {})))  # operator chat model call (plan 22, D92)
     # the operator chat's conversations (masked documents) for a face that cannot write a disk (Vercel, D92)
     app.include_router(chat_store_router(chat_dir_for(settings, (chat_options or {}).get("env")), require_token))
+    # the screenshot read's model call for a face without a key (Vercel; D61, D65, D70, 2026-12-02)
+    app.include_router(screenshot_router(settings, store, require_token, **(screenshot_options or {})))
 
     @app.get("/health")
     def health() -> dict:

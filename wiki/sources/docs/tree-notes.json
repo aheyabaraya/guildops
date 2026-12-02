@@ -60,6 +60,7 @@
     "examples/ax-agent/operator-chat": "총무 대화창 인젝션 합성 세트(지시가 든 탭 이름·총무 글, 플랜 22)",
     "examples/ax-agent/oracle": "구글 시트가 계산한 합성 정답 벡터",
     "examples/ax-agent/ratio_cases": "길드 모양별 비율을 바꿨을 때 결과 칸 정답(합성)",
+    "examples/ax-agent/screenshots": "합성 스크린샷 생성기(이미지는 커밋하지 않음): 보상·전투력 사진 `make_synthetic.py`, 표준 라이브러리 글꼴",
     "examples/ax-agent/sessions": "과거 세션 산출물 묶음",
     "examples/ax-agent/workbooks": "합성 워크북 생성기(바이너리는 커밋하지 않음): g-zeus 모양 장비 점수 열 `zeus_power.py`(H1)",
     "examples/db": "DB 단위 예시",

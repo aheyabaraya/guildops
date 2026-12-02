@@ -80,6 +80,7 @@ APPLY_FILES = (
     V07_DIR / "062_auction_balance_required.sql",  # 063-065 are other streams'
     V07_DIR / "063_operator_only_upload.sql",  # 062 is another stream's
     V07_DIR / "064_job_write_guard_binding_retry.sql",
+    V07_DIR / "065_screenshot_read_worker.sql",
 )
 
 

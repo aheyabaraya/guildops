@@ -19,13 +19,15 @@
 0b. **줄마다 열 전체를 읽는 수식의 제곱 그래프.** `COUNTIF($E$2:$E$4801,E2)`처럼 줄마다 같은 열 전체를 읽는 열은 의존 그래프에 (줄 × 열 칸) 간선을 만든다(`sheet_fidelity._compute_workbook`, `workbook.formula_graph`, 위상 정렬). 합성 `big_shape.py --lookups`의 0.5 크기(2400줄)에서 implement 48초(남은 시간은 prove 47초·formula_graph 20초)이고, 1.0 크기는 45분 넘게 끝나지 않았다(`wiki/findings.md` 2026-12-02). 범위 하나를 노드 하나로 두는 고침은 순환·자기 참조 판정을 바꿀 수 있어 증명(해시 같음)과 같이 따로 한다. 실제 Zeus 시트에 이 꼴이 있는지는 구조만(열 수·범위 크기) 세어 본다.
 1. **제우스 첫 실행 시간(모델 호출 포함).** 2026-12-02 재시험은 같은 시트라 Modal Volume의 모델 캐시를 써서 모델 호출 0이었다. 새 길드 또는 바뀐 시트로 한 번 더 올려 모델 노드(findings·structure·human_packet)를 포함한 시간과 비용(`model_usage_logs`)을 잰다.
 2. **글자 칸 상한.** `ax-agent/pipeline/sheet_labels.py`의 `MAX_CELLS = 50000`에 실제 히트2 시트가 걸렸다. 이번 구성원은 자기 줄이 보였지만 뒤쪽 범위의 이름 칸이 빠지면 그 범위의 구성원은 원본 보기에서 자기 줄을 못 본다(다른 사람 줄이 새는 쪽은 아님). 상한을 올리거나 이름 열만 모은다.
+3. **060 뒤 남은 것.** 저장이 이미 실패한 길드는 같은 파일을 다시 올리면 `unchanged`라 다시 저장하지 않는다(바뀐 시트를 올려야 화면이 바뀜) — `unchanged` 작업이 실패한 저장을 다시 할지. `test_binding_store.py`의 `test_one_approval_also_attaches_the_power_and_a_blank_cell_stays_open`과 `sheet-binding.live.test.mjs`, `postgres-calc.live.test.mjs` 둘은 main에서도 실패한다(`wiki/findings.md`).
+4. **화면에서 남은 작은 것.** 접수 「알아 둘 것」과 분배 비율의 비율 칸 설명이 같은지, 375px 화면 한 번 더. 스샷 업로드는 배포 면에서 아직 걷지 않았다: 작업 서버 경로(브랜치 claude/strange-robinson-8312f6, SQL 065)를 병합·적용·배포한 뒤 합성 사진(`examples/ax-agent/screenshots/make_synthetic.py`)으로 보상 등록·전투력 올리기를 한 번씩 올리고, `model_usage_logs`에 `screenshot_read` 줄(토큰·ms)이 생겼는지 본다.
 3. **화면에서 남은 작은 것.** 접수 「알아 둘 것」과 분배 비율의 비율 칸 설명이 같은지, 375px 화면 한 번 더. 스샷 업로드는 배포 면에서 아직 걷지 않았다(아래 API 크레딧 항목).
 
 **시작점(2026-11-30) 정리:** 플랜 24는 끝나 `goals/archive/plans/24-auction-balance-and-hosted-path.md`로 옮겼다(배포 경로 #85–#106, 경매 B11은 D99·SQL 062). 시험은 `.claude/skills/guildops-walkthrough-qa/`(스킬)로 한다.
 
 1. **SQL 062 적용과 경매 미리보기 QA(D99, 이 PR 병합 뒤 감독).** `.claude/skills/guildops-walkthrough-qa/scripts/apply-sql.sh 062` 뒤 면 다시 배포. 합성 `g-zeus`에서 총무가 스킬류 경매를 열고, 구성원 둘이 입찰한다(하나는 전투력이 높고 은행 잔액이 시작가보다 적음). 마감하면 전투력이 낮아도 잔액이 되는 쪽이 「앞 순위의 은행 잔액이 부족해 다음 전투력 순으로 낙찰했어요」로 낙찰하고, 카드에 「전투력 우선 순서에서 … 1명을 건너뛰었어요」와 「낙찰가는 …의 길드 은행 잔액에서 빠졌어요 (−시작가)」, 낙찰자의 개인 은행 기록에 「경매 낙찰가」 줄이 보인다. 062 전에 마감된 낙찰은 은행에서 빠지지 않았다고 적힌다(소급 차감 없음).
 2. **min: 실제 길드 QA(로컬).** `guildops-remote-run`의 로컬 화면에 실제 길드 시트를 올려 업로드 → 분석 → 총무 확인 → 분배를 본다(실제 데이터라 min이 직접). 같이 볼 것: 히트2·로드나인 기록 배치, 큰 시트에서 제우스 lift 증명 시간(로컬 약 73초).
-3. **API 키·배포 경로(2026-12-02 확인).** 미리보기 → Modal → API로 분석·대화창이 화면에서 돈다(위 「지금」). 스샷 읽기는 아직 배포 면에서 안 봤다.
+3. **API 키·배포 경로(2026-12-02 확인).** 미리보기 → Modal → API로 분석·대화창이 화면에서 돈다(위 「지금」). 스샷 읽기는 작업 서버 경로 PR(SQL 065) 병합 뒤 본다: 065 원격 적용 → Modal 다시 배포 → Vercel `GUILDOPS_SCREENSHOT_BACKEND`(=off) 지우기 → Vercel 다시 배포.
 
 ## min이 정할 것
 
@@ -46,7 +48,7 @@
 - 사진 정리 크론: 만료 사진은 읽기에서 항상 거절되고 다음 저장 때 지워지지만, 업로드가 없으면 실제 삭제가 늦어진다. `vercel.json`의 `crons`와 `CRON_SECRET`으로 `/api/purge-images`를 돌릴지(D70).
 - 두 워크북이 참조하는 없는 탭(`var/missing-sheets.json`)이 원본 구글 시트에 있는지. 지금은 AI 후보로 고치되 결과가 그대로일 때만 쓴다.
 - 기타: 세 게임 주간 초기화 요일·시각(`product/face/lib/games/calendar.js`, 지금 월요일 00:00 KST 가정), 게임 프로필 세 개 실제 대조(`goals/plans/R02-verify-game-profiles.md`), Pretendard 글꼴(CSP에 `font-src`가 없어 시스템 글꼴로 대체됨: 자체 호스팅 또는 CSP 변경), `docs / check`를 필수 검사로 걸지와 Actions 봇 푸시 허용.
-- Anthropic API 크레딧이 들어오면 Vercel의 `GUILDOPS_SCREENSHOT_BACKEND`(=off)를 지우고 배포본 스샷 읽기(API 경로)를 한 번 실제로 돌린다. 그 전까지는 로컬 `claude -p`.
+- 배포본 스샷 읽기는 Vercel이 아니라 작업 서버가 키를 쓴다(2026-12-02 브랜치, SQL 065). 길드마다 분당 20장·하루 200만 토큰 한도(`GUILDOPS_SCREENSHOT_PER_MINUTE`·`GUILDOPS_SCREENSHOT_DAILY_TOKENS`)가 맞는지 실제 사용 뒤 정한다.
 
 ## 작은 남은 일
 

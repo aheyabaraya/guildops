@@ -13,11 +13,15 @@ export class UploadRejected extends Error {
   }
 }
 
-export function screenshotBackend() {
-  const forced = process.env.GUILDOPS_SCREENSHOT_BACKEND;
-  // "off": screenshot reading disabled (e.g. on Vercel until API credits exist). No model call.
-  if (forced === "claude_cli" || forced === "anthropic_api" || forced === "fake" || forced === "off") return forced;
-  if (process.env.VERCEL) return "anthropic_api";
+export const SCREENSHOT_BACKENDS = new Set(["claude_cli", "anthropic_api", "job_server", "fake", "off"]);
+
+export function screenshotBackend(env = process.env) {
+  const forced = env.GUILDOPS_SCREENSHOT_BACKEND;
+  // "off": screenshot reading disabled. No model call.
+  if (SCREENSHOT_BACKENDS.has(forced)) return forced;
+  // On Vercel the model key lives in the job server (D90/D92, 2026-12-02): the face sends the image there.
+  if (env.VERCEL && env.GUILDOPS_JOB_URL) return "job_server";
+  if (env.VERCEL) return "anthropic_api";
   return "claude_cli";
 }
 

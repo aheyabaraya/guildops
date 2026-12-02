@@ -4,7 +4,7 @@
 
 대상: Supabase 프로젝트 `ax-guildops`의 스키마 `guildops_v07`. `product/db/v07/*.sql`을 번호 순서로 읽은 **최종 상태**다(뒤 파일의 `alter`·`create or replace`가 앞을 덮는다). 저장소 SQL 기준이며 원격 적용 여부는 `STATUS.md`. 로컬 SQLite(`schema/draft`, `var/calc.sqlite`)와 public 표는 여기 없다. 설명은 `wiki/sources/docs/ARCHITECTURE.md`, `wiki/sources/docs/DB_TENANCY_v0.7.md`.
 
-표 60개 · 함수 130개(앱 역할 실행 76개) · 트리거 8개
+표 60개 · 함수 132개(앱 역할 실행 76개) · 트리거 8개
 
 ## 한눈에
 
@@ -1378,6 +1378,8 @@ RLS · 처음 `045`
 | `rm_touch_character_day` | p_guild uuid, p_character uuid, p_day date, p_attend int, p_share bigint, p_bank bigint | void | definer |  | `016` |
 | `rm_touch_guild_day` | p_guild uuid, p_day date, p_events int, p_posted bigint, p_remainder bigint, p_bank bigint | void | definer |  | `016` |
 | `save_temp_image` | p_guild text, p_actor uuid, p_purpose text, p_mime text, p_bytes bytea | uuid | definer | ○ | `029` |
+| `screenshot_read_admit_worker` | p_guild text, p_game text, p_user text | jsonb | definer |  | `065` |
+| `screenshot_usage_record_worker` | p_guild text, p_user text, p_backend text, p_model text, p_input integer, p_output integer, p_cache_read integer, p_cache_write integer, p_cost numeric, p_latency integer, p_ok boolean, p_error text, p_context_hash text | bigint | definer |  | `065` |
 | `set_roster` | p_guild text, p_actor uuid, p_event uuid, p_characters uuid[] | jsonb | definer | ○ | `040` |
 | `settlement_run_basis` | p_guild text, p_actor uuid, p_runs uuid[] | jsonb | definer | ○ | `043` |
 | `sheet_power_status` | p_guild text, p_actor uuid | jsonb | definer | ○ | `050` |
