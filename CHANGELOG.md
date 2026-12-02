@@ -5,7 +5,7 @@
 - 프리뷰 재시험(합성 길드 `g-syn-web3`, 구성원 `synthetic-party1-f`)에서 원본 보기 「합성 공명방 편성」(한 줄에 네 공명방)의 자기 줄에 다른 세 공명방 이름이 보였고, 「근거」 펼침에 다른 구성원이 보였다(D96 위반). 다른 공명방 이름은 아직 캐릭터가 아니어서 056의 "아는 이름" 검사로는 잡히지 않았다.
 - 058 `binding_screen_read`(구성원 쪽만): 첫 이름 줄 위에서 같은 라벨이 두 열 이상에 있는 줄을 라벨 줄로 보고, 이름 열 라벨의 열들을 묶음으로, 같은 자리에 같은 라벨이 되풀이되는 열을 묶음 칸으로 본다. 구성원은 자기 이름이 있는 묶음 칸만 받는다(합계 줄 없음). 묶음을 못 가르는 표와 라벨 줄 없이 다른 열에 아는 이름이 있는 표는 운영진만 본다. 구성원 블록의 `cells`(근거)는 보여 주는 칸 주소만(`own: true`). 운영진은 그대로다. 로컬 `binding_view.py`도 같은 규칙(`test_binding_parity`에 나란히 묶음 표 추가).
 - 면: 근거는 칸 주소가 아닌 글자를 버리고(`evidenceCells`), 구성원에게 "내 칸 … 다른 길드원 칸은 보여 주지 않아요"를 보인다.
-- 시험(056 본문·옛 `binding_view.py`에서 실패): `ax-agent/jobserver/test_binding_store.py` 새 시험 4개(`power_shapes.hit2_parties`), `product/service/test_binding_view.py` 3개, `product/service/test_binding_parity.py`, `product/face/lib/binding/member-source.test.mjs`. R238–R241. 계약·`VERSION`은 그대로다. 원격 적용은 감독 세션이 병합 뒤 한다.
+- 시험(056 본문·옛 `binding_view.py`에서 실패): `ax-agent/jobserver/test_binding_store.py` 새 시험 4개(`power_shapes.hit2_parties`), `product/service/test_binding_view.py` 3개, `product/service/test_binding_parity.py`, `product/face/lib/binding/member-source.test.mjs`. R241–R244. 계약·`VERSION`은 그대로다. 원격 적용은 감독 세션이 병합 뒤 한다.
 
 ## 2026-12-01 — 구성원 자기 줄과 시트 분석 모델 호출 기록 (브랜치 claude/member-row-usage-log-d9ca44, SQL 056·057)
 
