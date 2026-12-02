@@ -6,6 +6,7 @@
 import { BANK_TABS_ALL, faceHref, guildTabsFor } from "../query.js";
 import { canRerun } from "./rerun.js";
 import { powerColumnText } from "../roster-power.js";
+import { NO_ADJUSTABLE_RATIO_CELLS } from "../ratio/sheet-fact.js";
 
 // kind -> [what it means for the operator, the action kind]. Action kinds: rerun (when the contract allows it, else
 // upload), source (원본 보기), ratio (분배 비율), upload (fix the sheet and upload again), none.
@@ -19,10 +20,8 @@ export const KIND_TEXT = {
   unresolved_item: ["이 탭이 무엇을 기록하는지 아직 정하지 못했어요. 정해지기 전에는 적용하지 않아요.", "source"],
   model_failed: ["AI 분류 호출이 실패해 규칙 분류로 대신 뒀어요.", "rerun"],
   classification_failed: ["AI 분류가 모든 묶음에서 실패해 규칙 분류만 남았어요. 확정하지 않았어요.", "rerun"],
-  policy_unresolved: [
-    "시트의 분배 계산은 시트 그대로 저장했어요. 남은 것: 시트의 비율 칸이 무엇(참여·전투력 등)의 비율인지 아직 이름을 붙이지 못했어요. 분배 비율에서 확인하고 총무가 적용해요.",
-    "ratio",
-  ],
+  // The fact is said once here (the same sentence 분배 비율 uses); what is left to do goes in the state line below it.
+  policy_unresolved: [`${NO_ADJUSTABLE_RATIO_CELLS} 시트의 분배 계산은 시트 그대로 저장했어요.`, "ratio"],
   power_unresolved: ["시트에서 전투력 열을 정하지 못했어요. 나머지는 적용했고 전투력만 비워 뒀어요.", "upload"],
   policy_text_conflict: ["시트 설명 글과 입력 칸의 분배 비율이 달라요. 입력 칸 값을 따랐어요.", "ratio"],
   sibling_slot_mismatch: ["같은 모양의 탭들이 서로 다른 자리로 나뉘었어요. 같은 자리로 정해지기 전에는 확정하지 않아요.", "source"],
@@ -90,7 +89,7 @@ const APPLIED_TEXT = {
   missing_tab_ref: "구글 시트 규칙대로 계산해서 적용됐어요",
   external_value: "올린 날 값으로 고정해서 적용됐어요",
   // the sentence depends on whether the operator applied the ratio yet (ratioApplied, below)
-  policy_unresolved: "시트의 분배 계산은 저장됐어요. 분배 비율 적용은 분배 비율에서 확인해요",
+  policy_unresolved: "분배 비율 적용은 분배 비율에서 확인해요",
   policy_text_conflict: "입력 칸 값으로 적용됐어요. 설명 글은 그대로 뒀어요",
   reupload_unchanged: "바뀐 것이 없어서 다시 적용하지 않았어요",
   service_input_drift: "서비스에서 바꾼 값으로 적용됐어요",
@@ -103,8 +102,8 @@ const APPLIED_DEFAULT = "서비스에 적용됐어요. 따로 할 일은 없어�
 // ratio is applied only when the operator presses 적용해요 on 분배 비율, alone (D95).
 //   ratioApplied  true: the operator applied it · false: not yet · null: not known here (the count line, a store without it)
 const RATIO_TEXT = {
-  false: "시트의 분배 계산은 저장됐어요. 분배 비율은 아직 적용하지 않았어요. 분배 비율에서 총무가 적용해요",
-  true: "시트의 분배 계산은 저장됐어요. 분배 비율은 총무가 적용했어요",
+  false: "분배 비율은 아직 적용하지 않았어요. 분배 비율에서 총무가 적용해요",
+  true: "분배 비율은 총무가 적용했어요",
 };
 export const RATIO_LINK = { false: "분배 비율에서 적용해요", true: "분배 비율 보기" };
 
@@ -176,20 +175,12 @@ function codeMeaning(issue) {
   return "";
 }
 
-// policy_unresolved after the operator applied the ratio: the "남은 것" sentence would be stale.
-function ratioMeaning(issue, ratioApplied) {
-  if (issue?.kind === "policy_unresolved" && issue?.guild_apply === "applied" && ratioApplied === true) {
-    return "시트의 분배 계산은 시트 그대로 저장했고, 이름을 붙이지 못한 시트의 비율 칸은 총무가 분배 비율에서 적용했어요.";
-  }
-  return "";
-}
-
 // Every issue row of the job -> one item with a plain sentence, where it is, its state and (when open) an action.
 export function jobItems(job, { guild, role, rerunEnabled = false, ratioApplied = null } = {}) {
   if (!job || job.unfinished) return [];
   return (job.issues || []).map((issue, index) => {
     const [kindMeaning, kindAction] = KIND_TEXT[issue.kind] || KIND_TEXT.unknown;
-    const meaning = ratioMeaning(issue, ratioApplied) || codeMeaning(issue) || kindMeaning;
+    const meaning = codeMeaning(issue) || kindMeaning;
     const state = itemState(job, issue, ratioApplied);
     const { tabName, prompt } = promptFor(job, issue);
     let action = actionFor(kindAction, { job, guild, role, rerunEnabled, issue, ratioApplied });

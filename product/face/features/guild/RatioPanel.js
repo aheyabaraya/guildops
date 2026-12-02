@@ -1,6 +1,7 @@
 import { DataTable, Field, Section, StatusLabel } from "../../components/ui";
 import { METHOD_LABEL, ORIGIN_LABEL, REMAINDER_NOTE, SCOPE_NOTE, memberView } from "../../lib/ratio/shares.js";
 import { draftStart, methodLabel } from "../../lib/ratio/draft.js";
+import { NO_ADJUSTABLE_RATIO_CELLS } from "../../lib/ratio/sheet-fact.js";
 import { draftAppliedOnServer } from "../../lib/ratio/approve-flow.js";
 import { RatioApply } from "./client/RatioApply";
 import { RatioPreview } from "./client/RatioPreview";
@@ -252,7 +253,7 @@ export function RatioPanel({ guild, role, ratio, ratioResults }) {
             </div>
           ) : sheet ? (
             <p className="sub" id="ratio-sheet-default-empty">
-              시트에서 비율 칸을 찾지 못했어요(줄 0). 이 길드의 초안은 기본 방식(엔빵·전투력·참여·전투력 비율)에서 시작해요.
+              {`${NO_ADJUSTABLE_RATIO_CELLS} 이 길드의 초안은 기본 방식(엔빵·전투력·참여·전투력 비율)에서 시작해요.`}
             </p>
           ) : (
             <p className="sub" id="ratio-sheet-default-none">시트 기본값이 없어요. 초안은 기본 방식에서 시작해요.</p>

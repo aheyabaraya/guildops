@@ -369,16 +369,33 @@ function Message({ message, conv, busy, onAnswer, onConfirm, onRetry, csvHref, i
   );
 }
 
-function EmptyStart({ onNew, busy, compact }) {
+// 2026-12-01 re-test: with a confirmed sheet the empty state still said 「길드 시트를 넣어 시작해요」. `hasSheet`: the guild
+// already has a confirmed sheet (the page knows; this only changes the words), so it says the sheet is in and suggests
+// questions the chat can answer. The questions are plain text: nothing here sends anything.
+export const SHEET_IN_TITLE = "시트가 들어와 있어요";
+export const SHEET_IN_QUESTIONS = ["구성원 몫은 어디서 보나요?", "처리할 것이 남았나요?", "전투력이 비어 있는 이유가 뭐예요?"];
+
+function EmptyStart({ onNew, busy, compact, hasSheet = false }) {
   return (
-    <div className={styles.empty} data-compact={compact || undefined}>
+    <div className={styles.empty} data-compact={compact || undefined} data-sheet={hasSheet ? "in" : undefined}>
       <span className={styles.emptyMark} aria-hidden="true">
         G
       </span>
-      <h1 className={styles.emptyTitle}>길드 시트를 넣어 시작해요</h1>
-      <p className={styles.muted}>
-        엑셀(.xlsx)을 첨부하면 전수 조사 → 검사 → 계산 정의 → 분류 → 검토를 거쳐 공통 기준 세 묶음으로 나눠 드려요. 정하지 못한 탭은 대화로 물어볼게요.
-      </p>
+      <h1 className={styles.emptyTitle}>{hasSheet ? SHEET_IN_TITLE : "길드 시트를 넣어 시작해요"}</h1>
+      {hasSheet ? (
+        <>
+          <p className={styles.muted}>이 길드의 시트는 확정돼 있어요. 이렇게 물어볼 수 있어요.</p>
+          <ul className={styles.muted} id="operator-chat-suggestions">
+            {SHEET_IN_QUESTIONS.map((question) => (
+              <li key={question}>{`「${question}」`}</li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className={styles.muted}>
+          엑셀(.xlsx)을 첨부하면 전수 조사 → 검사 → 계산 정의 → 분류 → 검토를 거쳐 공통 기준 세 묶음으로 나눠 드려요. 정하지 못한 탭은 대화로 물어볼게요.
+        </p>
+      )}
       <div className={styles.csvRow}>
         <button type="button" className={styles.secondary} disabled={busy} onClick={() => onNew("new_game")}>
           시트 없이 시작
@@ -425,7 +442,7 @@ export function ConversationList({ chat, onPicked }) {
 }
 
 // 대화 본문과 입력창. compact는 떠 있는 창 크기(여백·빈 화면을 줄인다).
-export function ChatThread({ chat, compact = false }) {
+export function ChatThread({ chat, compact = false, hasSheet = false }) {
   const { conv, text, setText, file, notice, busy, fileRef, csvHref } = chat;
   const listRef = useRef(null);
   const textRef = useRef(null);
@@ -462,7 +479,7 @@ export function ChatThread({ chat, compact = false }) {
     <div className={styles.thread} data-compact={compact || undefined}>
       <div className={styles.messages} ref={listRef} aria-live="polite">
         <div className={styles.column}>
-          {!conv || conv.messages.length === 0 ? <EmptyStart onNew={chat.startNew} busy={busy} compact={compact} /> : null}
+          {!conv || conv.messages.length === 0 ? <EmptyStart onNew={chat.startNew} busy={busy} compact={compact} hasSheet={hasSheet} /> : null}
           {conv?.messages.map((m) => (
             <Message
               key={m.id}
@@ -538,7 +555,7 @@ export function ChatThread({ chat, compact = false }) {
 
 export { CsvLinks };
 
-export function OperatorChat({ guild, guildLabel, roleHint, initialConversations }) {
+export function OperatorChat({ guild, guildLabel, roleHint, initialConversations, hasSheet = false }) {
   const chat = useOperatorChat({ guild, roleHint, initialConversations });
   const [drawer, setDrawer] = useState(false);
   const { conv, csvHref } = chat;
@@ -568,7 +585,7 @@ export function OperatorChat({ guild, guildLabel, roleHint, initialConversations
           <span className={styles.topTitle}>{conv?.title || "총무 AI 대화"}</span>
           {conv?.confirmed ? <CsvLinks csvHref={csvHref} /> : null}
         </header>
-        <ChatThread chat={chat} />
+        <ChatThread chat={chat} hasSheet={hasSheet} />
       </main>
     </div>
   );

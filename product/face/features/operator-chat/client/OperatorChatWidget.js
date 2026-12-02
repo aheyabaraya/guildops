@@ -91,7 +91,7 @@ export function OperatorChatWidget(props) {
   return <WidgetBody {...props} />;
 }
 
-function WidgetBody({ guild, guildLabel, roleHint = "", initialView = "closed", initialUnread = false }) {
+function WidgetBody({ guild, guildLabel, roleHint = "", initialView = "closed", initialUnread = false, hasSheet = false }) {
   const [state, dispatch] = useReducer(widgetReducer, { ...INITIAL_WIDGET, view: initialView, unread: initialUnread });
   const onAnswer = useCallback(() => dispatch({ type: "answer" }), []);
   const chat = useOperatorChat({ guild, roleHint, initialConversations: [], onAnswer });
@@ -239,7 +239,7 @@ function WidgetBody({ guild, guildLabel, roleHint = "", initialView = "closed", 
                 <CsvLinks csvHref={chat.csvHref} />
               </div>
             ) : null}
-            <ChatThread chat={chat} compact />
+            <ChatThread chat={chat} compact hasSheet={hasSheet} />
           </>
         )}
       </section>
