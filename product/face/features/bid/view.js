@@ -2,6 +2,7 @@ import { PageHeader } from "../../components/ui/PageHeader";
 import { closedSummary } from "../../lib/bids/closed-card";
 import { drawVerification } from "../../lib/bids/draw-record";
 import { listedLoot, ruleBadgeLabel } from "../../lib/bids/auto-open";
+import { bidEligibilityOf, bidRuleText } from "../../lib/bids/eligibility";
 import styles from "../../components/BidArea.module.css";
 import { BidLive } from "./client/BidLive";
 
@@ -88,8 +89,9 @@ function ClosedResult({ auction }) {
   );
 }
 
-export function BidView({ guild, role, state, auctions, loot, characterId, raidImages = [] }) {
+export function BidView({ guild, role, state, auctions, loot, characterId, bidEligibility = "participants", raidImages = [] }) {
   const operator = role === "operator";
+  const eligibility = bidEligibilityOf(bidEligibility);
   const pending = listedLoot(loot, auctions);
   return (
     <section className={styles.wrap} id="bid-area">
@@ -215,6 +217,9 @@ export function BidView({ guild, role, state, auctions, loot, characterId, raidI
                 </div>
                 {!closed ? (
                   <div className={styles.openOnly}>
+                    <p className="sub" data-bid-rule={eligibility}>
+                      {bidRuleText(eligibility)}
+                    </p>
                     {mine ? <p className="sub">{`내 입찰 ${mine.min}–${mine.max}`}</p> : null}
                     <form
                       data-refusal-form

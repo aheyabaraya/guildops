@@ -12,22 +12,23 @@
 
 | 키 | 값 | 파일 |
 | --- | --- | --- |
-| 파운데이션 | `0.3.1` | `VERSION` (2026-11-25, 플랜 21 보안 강화) |
+| 파운데이션 | `0.4.0` | `VERSION` (2026-12-02, 매핑 계약 1.0.0 승인, D106) |
 | 기준선 | GuildOps AX v0.4, 2026-11-20 | `wiki/sources/` |
 | 설계 추가본 | GuildOps AX v0.5 서비스 면 | `wiki/sources/implementation/GuildOps_AX_Service_Face_and_Graph_v0.5.md` |
 | 스택 추가본 | GuildOps AX v0.6 Next 면과 SQL | `wiki/sources/implementation/GuildOps_AX_Service_Face_Next_and_SQL_v0.6.md` |
 | 방향 추가본 | GuildOps AX v0.7 방향(2026-11-24, D50–D60, 채택) | `wiki/sources/implementation/GuildOps_AX_Direction_v0.7.md`, `VERSION`의 `direction_addendum` |
-| 계약 파일 | `ax-agent/feature-context/contracts/mapping-proposal.foundation-0.3.1.json` | `VERSION`의 `contract_file`. 이전 파일 `mapping-proposal.v0.1.unapproved.json`은 0.2.8 기록 |
-| 매핑 계약 | `0.1.0-unapproved` | `ax-agent/feature-context/contracts/mapping-proposal.foundation-0.3.1.json` |
-| 컨텍스트 번들 | `guildops-context-v0.1.0-unapproved` | 같은 계약과 `ax-agent/feature-context/MODEL_CONTEXT.md` |
-| 스킬 | `source-to-schema-v0.1.0-unapproved` | `ax-agent/skills/source-to-schema/SKILL.md` |
-| 계약 상태 | `unapproved_foundation` | `VERSION`의 `contract_status` |
+| 계약 파일 | `ax-agent/feature-context/contracts/mapping-proposal.foundation-0.4.0.json` | `VERSION`의 `contract_file`. 이전 파일 `mapping-proposal.v0.1.unapproved.json`(0.2.8), `foundation-0.3.0.json`, `foundation-0.3.1.json`은 기록 |
+| 매핑 계약 | `1.0.0` | `ax-agent/feature-context/contracts/mapping-proposal.foundation-0.4.0.json` |
+| 컨텍스트 번들 | `guildops-context-v1.0.0` | 같은 계약과 `ax-agent/feature-context/MODEL_CONTEXT.md` |
+| 스킬 | `source-to-schema-v1.0.0` | `ax-agent/skills/source-to-schema/SKILL.md` |
+| 계약 상태 | `approved` (2026-12-02 min 승인, D106) | `VERSION`의 `contract_status` |
 
 칸·시트 현재본(기계 버전과 별개 이름): `wiki/sources/docs/DASHBOARD_SPEC.md`, `wiki/sources/docs/SHEET_MERGE.md`. 화면 설계는 `wiki/sources/docs/SCREEN_DESIGN.md`(2026-11-24 채택). 플랜 14가 `product/face/`를 그 화면에 맞췄다. DB 설계는 `wiki/sources/docs/DB_TENANCY_v0.7.md`. 플랜 16a SQL은 `product/db/v07/`이다. 적용은 `./product/bin/guildops-v07-apply`다. 플랜 16 프로필·분배는 `007_profiles_and_splits.sql`과 `008_seed_profiles.sql`이다. 플랜 15a 세션·데이터 층은 `product/face/lib/data/`다. 플랜 15a2 앱 역할은 `product/db/v07/005_app_role.sql`이다. 플랜 15b 사용량 화면은 `/admin/usage`다. 플랜 17 스크린샷 읽기는 `product/face/lib/screenshot/`과 `009_screenshot_writes.sql`이다. 플랜 20b는 `faceRead` 한 번 읽기와 `sin1` 캐시다. 플랜 21b는 면 경화(초대 확인, `__Host-` 쿠키, zip·이미지 상한, CSP, `face_read` v2). 열린 목표는 `goals/v0.7-direction.md`. 플랜 23(웹 업로드 대기열)의 SQL은 `product/db/v07/038_upload_queue.sql`이고 기계 버전은 바꾸지 않았다(`0.3.1` 그대로). G2(한 번 누르면 한 번)의 SQL `045_write_once.sql`도 기계 버전을 바꾸지 않았다. H2(화면 다듬기 11건)는 면만 바꿨고 기계 버전과 SQL을 바꾸지 않았다. 파운데이션은 `0.3.0`이다. D13·D47·D46은 철회. 지금 동작 문서: `wiki/sources/docs/FUNCTIONAL_SPEC.md`, `wiki/sources/docs/REQUIREMENTS.md`, `wiki/sources/docs/ARCHITECTURE.md`. v0.4·v0.5·v0.6 본문은 그대로다.
 칸·시트 현재본(기계 버전과 별개 이름): `wiki/sources/docs/DASHBOARD_SPEC.md`, `wiki/sources/docs/SHEET_MERGE.md`. 화면 설계는 `wiki/sources/docs/SCREEN_DESIGN.md`(2026-11-24 채택). 플랜 14가 `product/face/`를 그 화면에 맞췄다. DB 설계는 `wiki/sources/docs/DB_TENANCY_v0.7.md`. 플랜 16a SQL은 `product/db/v07/`이다. 적용은 `./product/bin/guildops-v07-apply`다. 플랜 16 프로필·분배는 `007_profiles_and_splits.sql`과 `008_seed_profiles.sql`이다. 플랜 15a 세션·데이터 층은 `product/face/lib/data/`다. 플랜 15a2 앱 역할은 `product/db/v07/005_app_role.sql`이다. 플랜 15b 사용량 화면은 `/admin/usage`다. 플랜 17 스크린샷 읽기는 `product/face/lib/screenshot/`과 `009_screenshot_writes.sql`이다. 플랜 20b는 `faceRead` 한 번 읽기와 `sin1` 캐시다. 플랜 21b는 면 경화(초대 확인, `__Host-` 쿠키, zip·이미지 상한, CSP, `face_read` v2). 열린 목표는 `goals/v0.7-direction.md`. 플랜 23(웹 업로드 대기열)의 SQL은 `product/db/v07/038_upload_queue.sql`이고 기계 버전은 바꾸지 않았다(`0.3.1` 그대로). G2(한 번 누르면 한 번)의 SQL `045_write_once.sql`도 기계 버전을 바꾸지 않았다. H1(전투력은 시트에서)의 SQL `046_sheet_combat_power.sql`과 새 모델 작업 단위 `power_column`도 기계 버전을 바꾸지 않았다(계약 값 그대로). 파운데이션은 `0.3.0`이다. D13·D47·D46은 철회. 지금 동작 문서: `wiki/sources/docs/FUNCTIONAL_SPEC.md`, `wiki/sources/docs/REQUIREMENTS.md`, `wiki/sources/docs/ARCHITECTURE.md`. v0.4·v0.5·v0.6 본문은 그대로다.
 
 ## 이력
 
+2026-12-02 매핑 계약 승인(D106): 파운데이션 `0.3.1` → `0.4.0`, 매핑 계약 `0.1.0-unapproved` → `1.0.0`(`approved`), 컨텍스트 번들 `guildops-context-v1.0.0`, 스킬 `source-to-schema-v1.0.0`. 새 계약 파일 `mapping-proposal.foundation-0.4.0.json`, 이전 세 파일은 그대로 둔다. 같은 PR의 입찰 자격 문장은 면만 바꿨다(SQL 없음).
 2026-12-02 수식 의존 그래프의 범위 노드와 글자 칸 한도(SQL 066 `labels_capped`): 기계 버전·매핑 계약·엔진 버전(`ENGINE_VERSION` 1)·계산 정의 형식은 그대로다(정의 해시 같음).
 2026-12-02 배포 면 스크린샷 읽기(작업 서버 `POST /screenshot/read`, SQL 065): 기계 버전·매핑 계약은 그대로다. screenshot-read 팩(D65)은 바뀌지 않았고 작업 서버가 같은 파일을 읽는다(사용 기록 `context_hash`는 README·스키마·게임 프로필의 sha256).
 2026-12-02 min의 답 D100–D105(SQL 063 시트 넣기는 총무만, 면의 시트 공식 초안은 재화 1 단위 버림 + 길드 잔여): 기계 버전·매핑 계약은 그대로다. 063은 원격 미적용.

@@ -4,7 +4,7 @@
 
 코드에서 만든 화면·경로·역할 목록은 `wiki/sources/docs/generated/FUNCTIONAL_MAP.md`, 역할별 흐름은 `wiki/sources/docs/generated/USER_FLOWS.md`다(CI가 코드와 같은지 검사). 이 문서는 그 이유와 규칙을 적는다.
 
-매핑 계약은 `0.1.0-unapproved`이다. 이 명세는 min의 스키마 잠금이 아니다. 요구 목록은 `wiki/sources/docs/REQUIREMENTS.md`, 흐름과 DB는 `wiki/sources/docs/ARCHITECTURE.md`, 칸 잠금은 `wiki/sources/docs/DASHBOARD_SPEC.md`다.
+매핑 계약은 `1.0.0`이고 2026-12-02 min이 승인했다(D106, `ax-agent/feature-context/contracts/mapping-proposal.foundation-0.4.0.json`). 승인된 것은 AI 제안의 규칙이다: 허용 대상 20개(`users`·`memberships`·`discord_accounts`·`aliases`는 뺌), 승인 결과가 들어가는 `guildops_v07` 표 지도(`storage_targets`), 지금 코드가 지키는 규칙(`field_policies`), 금지 효과·변환. 이 명세는 min의 스키마 잠금이 아니다. 요구 목록은 `wiki/sources/docs/REQUIREMENTS.md`, 흐름과 DB는 `wiki/sources/docs/ARCHITECTURE.md`, 칸 잠금은 `wiki/sources/docs/DASHBOARD_SPEC.md`다.
 
 > **원점 참고**: `wiki/sources/origin/ORIGIN_CONVERSATION.md`의 대화에서 김병성은 “일단 싹다 참여자한해서만 엔빵분배로 다만들고 그거 기준으로 완성부터”라고 했다. 현재 명세의 equal_split + 승인 후 원장 흐름이 그 1단계를 로컬로 구현한 것이다. 스샷 읽기는 플랜 17이 Next 면에 들어왔다. Discord 코드 매칭·다계정 연결은 아직 구현 범위 밖이며 gaps에 해당한다.
 
@@ -318,6 +318,8 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 **마감 결과의 이유(2026-11-30, SQL 042).** 마감 카드는 입찰자 이름과 범위를 공개하고, 마감이 뺀 입찰자 아래에 이유를 적는다: 전투력 우선 아이템에서 전투력이 없으면 "전투력 정보가 없어 우선순위에서 빠졌어요", B11 잔액 부족이면 "은행 잔액이 낙찰가보다 적어 다음 순위로 넘어갔어요"(`auction_exclusions`). 입찰자 모두 전투력이 없으면 "일반 경매 규칙으로 정했어요"를 더한다. 유효 입찰이 있었는데 모두 잔액 부족이면 낙찰 줄은 "입찰은 있었지만 은행 잔액이 낙찰가보다 적어 미거래예요"(`no_payable`). "입찰이 없어 미거래예요"(`no_bids`)는 유효 입찰(철회 안 함, 최댓값 ≥ 시작가)이 없을 때만이다. 042 전에 `no_bids`로 기록된 마감이 유효 입찰을 공개하면 "이 마감 기록에는 이유가 남아 있지 않아요"라고 쓴다. 장부(반영된 원장)에 없는 캐릭터의 잔액은 0이다(fixture·JS도 같다). 마감된 카드에는 입찰·마감·연장 칸이 없다. 화면이 아직 다시 그려지지 않았을 때 실시간 값이 마감을 알려 주면 그 칸을 바로 숨기고 카드를 서버에서 다시 그린다. 줄은 `product/face/lib/bids/closed-card.js`가 만든다.
 
 **낙찰가는 길드 은행에서(2026-12-02, SQL 062, D99).** 모든 낙찰은 낙찰자의 길드 은행 잔액에서 낸다. 잔액은 은행관리 › 개인 은행의 그 합이다(분배·정정·시작 잔액·출금·경매 낙찰가·환불). 일반 경매는 042 그대로 잔액이 낙찰가보다 적은 사람을 건너뛰고 다음 입찰자가 자기 가격에 산다. 전투력 우선 아이템은 전투력 높은 순(같으면 공개 추첨 순서)으로 시작가 이상 잔액인 첫 사람이 낙찰한다. 건너뛴 사람 아래에는 "은행 잔액이 시작가보다 적어 다음 전투력 순위로 넘어갔어요", 낙찰 줄은 "앞 순위의 은행 잔액이 부족해 다음 전투력 순으로 낙찰했어요"다. 아무도 못 내면 `no_payable`이다. 낙찰가는 낙찰자 캐릭터의 원장 줄 `auction_payment`(음수)로 빠지고 개인 은행 기록에 「경매 낙찰가」로 보인다. 마감 카드는 "낙찰가는 <이름>의 길드 은행 잔액에서 빠졌어요 (−가격)"와 규칙별로 건너뛴 사람 수를 적는다. 낙찰 취소는 `auction_refund`(「경매 취소 환불」)로 한 번 돌려준다. 062 전에 마감된 낙찰은 소급해서 빼지 않고 카드에 빠지지 않았다고 적는다. 픽스처 저장소도 같은 줄을 쓴다.
+
+**누가 입찰할 수 있는지(2026-12-02, 면만).** 입찰 자격은 길드 정책 `guild_policies.bid_eligibility`다(010·019 `place_bid`): `participants`(기본)는 그 경매가 속한 보상에 참석(`present`)으로 적힌 캐릭터만, `members`는 길드에 내 캐릭터가 있는 구성원 누구나. 열린 경매 카드는 입찰 칸 위에 그 규칙을 한 줄로 보인다(`listAuctions`의 `bidEligibility`). 자격이 없어 거절되면(`bid_not_eligible`, 403) 모달이 규칙과 이유를 말한다: 「이 입찰은 할 수 없어요. 이 경매는 그 보상에 참석한 사람만 입찰할 수 있어요. 내 캐릭터가 그 보상의 참석 기록에 없어요.」 캐릭터가 연결되지 않은 구성원은 참석 대신 「내 캐릭터가 아직 연결되지 않았어요. 총무에게 캐릭터 연결을 부탁해 주세요.」를 받는다(`lib/bids/eligibility.js`). SQL은 바꾸지 않았다.
 
 **경매 열기 폼 자리(2026-11-30).** 총무의 "직접 아이템 적기"(`#auction-open-manual`)는 처음부터 열려 있고 입찰 영역(`#bid-area`) 안에 있다. 초대 링크 폼은 모든 총무 화면에서 닫힌 접기 `#invite-fold` 안에 있어 입찰 영역과 겹치지 않는다. 입찰 영역 래퍼는 스크롤 상자가 아니다(`overflow-x: clip`). 열기 폼은 `event_id`를 비워 보낼 수 있고, Postgres는 그때 길드의 가장 최근 일정에 경매를 연다(일정이 없으면 "경매를 열 보스 일정이 아직 없어요"로 거절). 실제 일정 id를 보내면 그대로 쓴다.
 

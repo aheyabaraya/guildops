@@ -6,7 +6,7 @@ GuildOps는 AX로 만든다. 두 부분이다. `ax-agent` 제작 그래프와, �
 
 문서 지도는 `wiki/INDEX.md`다. 목적은 `wiki/sources/vision/PURPOSE.md`, 지금 숫자는 `STATUS.md`, 다음 손은 `NEXT.md`다. 칸의 현재본은 `wiki/sources/docs/DASHBOARD_SPEC.md`, 시트 배치의 현재본은 `wiki/sources/docs/SHEET_MERGE.md`, 구현 메모는 `goals/v0.7-direction.md`다. 최종 설계 목적지는 `wiki/sources/implementation/`의 v0.4다. 면 잠금은 v0.5, 스택 분리는 v0.6, 2026-11-24 방향 전환(스크린샷 입력·시트 공식 분배·사전 입찰·웹 배포·새 화면)은 v0.7 추가본이다. 그 세 본문은 덮어쓰지 않는다. 지금 코드가 하는 일은 `wiki/sources/docs/FUNCTIONAL_SPEC.md`다. 목적과 지금 상태를 한 문장으로 합치지 않는다.
 
-현재 범위는 파운데이션과 로컬 초안 슬라이스다. 매핑 계약은 min 승인이 아니다. 기계 버전의 원본은 루트 `VERSION` 하나다.
+현재 범위는 파운데이션과 로컬 초안 슬라이스다. 매핑 계약은 `1.0.0`이고 2026-12-02 min이 승인했다(D106). 기계 버전의 원본은 루트 `VERSION` 하나다.
 
 ## 폴더
 
@@ -35,7 +35,7 @@ GuildOps는 AX로 만든다. 두 부분이다. `ax-agent` 제작 그래프와, �
    - `goals/v0.7-direction.md`
 4. `NEXT.md`와 `STATUS.md`
 5. 기원: `wiki/sources/origin/ORIGIN_CONVERSATION.md`, `wiki/sources/origin/2026-11-22-KimByeongseong-Minseok-GuildOps-Origin-Chat.md`
-6. `ax-agent/feature-context/contracts/mapping-proposal.foundation-0.3.1.json`과 `ax-agent/feature-context/MODEL_CONTEXT.md`
+6. `ax-agent/feature-context/contracts/mapping-proposal.foundation-0.4.0.json`과 `ax-agent/feature-context/MODEL_CONTEXT.md`
 7. 손댈 스킬의 `SKILL.md`
 8. 해당 작업의 위키 페이지
 
@@ -76,7 +76,7 @@ AI 출력은 제안이다. 제안에는 근거 셀, `unresolved`, 사람 검토�
 
 금액 계산, 합계, 잔액, 중복 제거, 권한 판정은 결정론적 코드의 일이다. 제안이 `posted`이거나 승인된 금액처럼 보이면 계약 검사가 거부한다.
 
-계약 `0.1.0-unapproved`는 잠긴 운영 스키마가 아니다.
+계약 `1.0.0`(min 승인, D106)은 AI 제안의 규칙이고 잠긴 운영 스키마가 아니다. 운영 스키마는 `product/db/v07/` SQL이 정한다.
 
 모델 호출은 기능 단위 팩만 넣는다. 제품 팩은 `ax-agent/feature-context/features/`이고 진입점은 `./product/bin/grok-feature <feature>`다. 그래프 노드 팩은 `ax-agent/model-context/`이고 진입점은 `python3 ax-agent/context_for_node.py`다. 두 나무를 합치지 않는다. 워크북 전체, 다른 기능의 팩, 비밀 파일을 그 호출에 붙이지 않는다. 호출 수준은 Grok CLI `--reasoning-effort medium`이다.
 

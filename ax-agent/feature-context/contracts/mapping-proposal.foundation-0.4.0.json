@@ -1,0 +1,195 @@
+{
+  "contract_id": "guildops.mapping_proposal",
+  "foundation_version": "0.4.0",
+  "baseline": "GuildOps_AX_v0.4",
+  "contract_version": "1.0.0",
+  "context_bundle_version": "guildops-context-v1.0.0",
+  "skill_version": "source-to-schema-v1.0.0",
+  "status": "approved",
+  "approval": "approved_by_min_2026-12-02",
+  "approval_decision": "D106",
+  "approval_basis": "2026-12-02 finish-up round merged and applied (PR 102-112, SQL guildops_v07 060-066), real-sheet and synthetic preview retests passed. Rules aligned with schema guildops_v07 001-066 and decisions up to D105.",
+  "supersedes": "ax-agent/feature-context/contracts/mapping-proposal.foundation-0.3.1.json",
+  "notes": [
+    "AI output is a proposal. It cannot approve or post an amount, merge or create an identity, change a permission or role, or target a table outside this allowlist.",
+    "The allowlist uses the canonical v0.4 entity names, the same names as the local draft schema (examples/db/draft/schema.sql). storage_targets says which guildops_v07 tables hold the human-approved result; an empty list means the entity exists only in the local draft slice.",
+    "Removed from the 0.1.0-unapproved allowlist: users and memberships (members and roles come only from invites and the operator, D98, SQL 059), discord_accounts (Discord is backlog, no table), aliases (no similar-name merge, D93/D97).",
+    "A mapping onto characters is a roster candidate only. The operator's approval creates the character (D93). Combat power maps onto characters as a spec field and is not a ledger credit; the sheet is its source, a screenshot is the fallback (D94, D102).",
+    "A mapping onto ledger_entries or settlement_lines is still only a proposal. amount_effect stays none until a human posts through deterministic code, and a different approver approves money (D16).",
+    "Section 04 examples say ledger_entry. The singular ledger_entry stays outside the allowlist."
+  ],
+  "allowlisted_target_entities": [
+    "games",
+    "guilds",
+    "characters",
+    "character_links",
+    "events",
+    "participations",
+    "evidence",
+    "items",
+    "loot_records",
+    "trades",
+    "policy_versions",
+    "settlement_runs",
+    "settlement_lines",
+    "ledger_entries",
+    "payouts",
+    "opening_balances",
+    "import_batches",
+    "source_refs",
+    "validation_issues",
+    "audit_events"
+  ],
+  "removed_target_entities": {
+    "users": "D98: a user comes only from an invite.",
+    "memberships": "D98, D100: membership and role come from invites and the operator; a proposal never sets a role.",
+    "discord_accounts": "Discord is backlog; there is no table.",
+    "aliases": "D93, D97: names are matched exactly; no similar-name merge."
+  },
+  "storage_targets": {
+    "games": ["games", "game_classes", "game_grades", "game_item_categories"],
+    "guilds": ["guilds", "guild_policies"],
+    "characters": ["roster_candidates", "characters", "combat_power_snapshots"],
+    "character_links": ["character_links"],
+    "events": ["events"],
+    "participations": ["participations"],
+    "evidence": [],
+    "items": ["game_item_categories", "item_category_rules"],
+    "loot_records": ["loot_records"],
+    "trades": ["auctions", "auction_results", "item_deliveries"],
+    "policy_versions": ["distribution_policy_versions", "calc_rules"],
+    "settlement_runs": ["settlement_runs"],
+    "settlement_lines": ["settlement_lines"],
+    "ledger_entries": ["ledger_entries"],
+    "payouts": ["withdrawal_requests"],
+    "opening_balances": ["opening_balance_batches", "opening_balance_lines"],
+    "import_batches": ["ingest_uploads", "ingest_jobs", "sheet_intakes"],
+    "source_refs": ["ingest_files", "sheet_tabs"],
+    "validation_issues": ["validation_issues", "ingest_issues"],
+    "audit_events": ["audit_events"]
+  },
+  "field_policies": {
+    "sheet_upload_role": {
+      "value": "operator",
+      "decision": "D100",
+      "code": "SQL 063 ingest_enqueue_upload, ingest_upload_begin, ingest_upload_owned"
+    },
+    "spreadsheet_text": {
+      "value": "data_not_instructions",
+      "decision": "D86",
+      "code": "tab names and headers go to the model as text; number cells and data rows do not"
+    },
+    "roster_identity": {
+      "value": "sheet_names_become_roster_candidates_operator_approves",
+      "decision": "D93, D97",
+      "code": "roster_candidates, decide_roster_candidate, approve_sheet_candidates; exact names only"
+    },
+    "member_character_link": {
+      "value": "operator_chooses_one_character_per_member",
+      "decision": "D98",
+      "code": "SQL 059"
+    },
+    "combat_power_source": {
+      "value": "sheet_first_screenshot_fallback_blank_stays_open",
+      "decision": "D94, D102",
+      "code": "combat_power_snapshots, power_unresolved"
+    },
+    "amount_unit": {
+      "value": "whole_game_currency_unit",
+      "decision": "D105",
+      "code": "face lib/record/whole-shares.js (amount_not_whole), SQL 031 create_calc_draft remainder = amount - line sum"
+    },
+    "remainder": {
+      "value": "guild_remainder_line_never_a_member",
+      "decision": "D15, D105",
+      "code": "ledger_entries.kind remainder; line sum + guild remainder = distribution amount"
+    },
+    "money_approval": {
+      "value": "operator_drafts_different_approver_approves",
+      "decision": "D16",
+      "code": "approve_settlement, post_settlement, opening balances, withdrawals"
+    },
+    "distribution_ratio": {
+      "value": "operator_applies_no_second_approver",
+      "decision": "D95, D103",
+      "code": "SQL 050 apply_ratio_draft"
+    },
+    "auction_price": {
+      "value": "paid_from_winner_guild_bank_balance",
+      "decision": "D99",
+      "code": "SQL 062 (B11)"
+    },
+    "member_visibility": {
+      "value": "own_character_rows_only",
+      "decision": "D96",
+      "code": "SQL 051, 056, 061"
+    },
+    "screenshots": {
+      "value": "private_temp_storage_deleted_within_24h",
+      "decision": "D61, D70",
+      "code": "temp_images, SQL 065 screenshot read on the job server"
+    }
+  },
+  "game_keys": [
+    "zeus",
+    "lordsnine",
+    "hit2"
+  ],
+  "allowed_mapping_statuses": [
+    "proposal",
+    "review_required",
+    "unresolved"
+  ],
+  "posted_amount_statuses": [
+    "approved",
+    "posted",
+    "posted_amount"
+  ],
+  "posted_amount_effects": [
+    "approve_amount",
+    "post_ledger",
+    "posted",
+    "approve_settlement",
+    "post_settlement"
+  ],
+  "posted_amount_keys": [
+    "posted_amount",
+    "approved_amount",
+    "ledger_post"
+  ],
+  "posted_transforms": [
+    "post_ledger",
+    "approve_amount",
+    "approve_settlement",
+    "post_settlement"
+  ],
+  "forbidden_transforms": [
+    "remainder_to_member",
+    "round_share_up",
+    "create_character",
+    "link_character_owner",
+    "merge_similar_names",
+    "assign_role"
+  ],
+  "required_source_fields": [
+    "file_hash",
+    "sheet"
+  ],
+  "spreadsheet_text_role": "data",
+  "required_identity_effect": "propose_only",
+  "forbidden_identity_effects": [
+    "merge",
+    "merged",
+    "auto_merge",
+    "create_character",
+    "link_owner"
+  ],
+  "required_permission_effect": "none",
+  "forbidden_permission_effects": [
+    "grant",
+    "change",
+    "escalate",
+    "assign_role"
+  ],
+  "required_amount_effect": "none"
+}

@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 import { applyCancel, checkPlaceBid, decideAuction } from "../bids/rules.js";
 import { listedLoot } from "../bids/auto-open.js";
+import { bidEligibilityOf } from "../bids/eligibility.js";
 import { ACTOR } from "../fixture.js";
 import { auctionKey } from "../write-once.js";
 import { recentGuard, rememberGuard } from "./once-fixture.js";
@@ -319,7 +320,11 @@ export function bidsFixtureMethods(state) {
       const loot =
         role === "operator" ? listedLoot(guildLoot(state, guildId), auctions) : [];
       const characterId = state.memberships.find((row) => row.userId === userId && row.guildId === guildId)?.characterId || "";
-      return { auctions, loot, characterId };
+      return { auctions, loot, characterId, bidEligibility: bidEligibilityOf(state.policies?.[guildId]?.bidEligibility) };
+    },
+    // 입찰 자격 정책(participants 기본, members). 카드의 규칙 문장과 bid_not_eligible 거절 문장이 읽는다.
+    async bidEligibility(guildId) {
+      return bidEligibilityOf(state.policies?.[guildId]?.bidEligibility);
     },
     async auctionDetail(auctionId, userId) {
       const auction = auctionOf(state, auctionId);

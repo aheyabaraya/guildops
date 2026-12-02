@@ -68,6 +68,19 @@ class PrDocsCheckTest(unittest.TestCase):
             reasons = self.mod.evaluate(dest)
             self.assertIn("next_stale_current_claim", reasons)
 
+    def test_unapproved_claim_after_approval_is_rejected(self):
+        # D106: VERSION says approved, so NEXT/STATUS may not still say the contract is not min-approved.
+        with tempfile.TemporaryDirectory() as folder:
+            dest = Path(folder)
+            self._copy_tree(dest)
+            self.assertNotIn("contract_approval_stale", self.mod.evaluate(dest))
+            next_path = dest / "NEXT.md"
+            next_path.write_text(
+                next_path.read_text(encoding="utf-8") + "\n매핑 계약은 `0.1.0-unapproved`이고 min 승인이 아니다.\n",
+                encoding="utf-8",
+            )
+            self.assertIn("contract_approval_stale", self.mod.evaluate(dest))
+
     def test_missing_current_versions_section_is_rejected(self):
         with tempfile.TemporaryDirectory() as folder:
             dest = Path(folder)
@@ -98,6 +111,7 @@ class PrDocsCheckTest(unittest.TestCase):
             "ax-agent/feature-context/contracts/mapping-proposal.v0.1.unapproved.json",
             "ax-agent/feature-context/contracts/mapping-proposal.foundation-0.3.0.json",
             "ax-agent/feature-context/contracts/mapping-proposal.foundation-0.3.1.json",
+            "ax-agent/feature-context/contracts/mapping-proposal.foundation-0.4.0.json",
             "ax-agent/model-context/SHARED.md",
             "goals/archive/README.md",
             "check/check_mapping_proposal.py",

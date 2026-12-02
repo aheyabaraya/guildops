@@ -1,4 +1,4 @@
-"""Shared mapping-proposal shape. Versions come from the unapproved contract."""
+"""Shared mapping-proposal shape. Versions come from the current contract named by VERSION."""
 
 from __future__ import annotations
 
@@ -6,7 +6,16 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CONTRACT_PATH = ROOT / "ax-agent" / "feature-context" / "contracts" / "mapping-proposal.foundation-0.3.1.json"
+
+
+def _current_contract_path() -> Path:
+    for line in (ROOT / "VERSION").read_text(encoding="utf-8").splitlines():
+        if line.strip().startswith("contract_file="):
+            return ROOT / line.split("=", 1)[1].strip()
+    raise ValueError("VERSION has no contract_file")
+
+
+CONTRACT_PATH = _current_contract_path()
 
 
 def load_contract() -> dict:

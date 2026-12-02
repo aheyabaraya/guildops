@@ -7,7 +7,7 @@
 ## 읽을 것
 
 - `VERSION`
-- `ax-agent/feature-context/contracts/mapping-proposal.foundation-0.3.1.json`
+- `ax-agent/feature-context/contracts/mapping-proposal.foundation-0.4.0.json`
 - `CHANGELOG.md`
 
 ## 읽지 말 것
@@ -46,7 +46,7 @@
   "evidence": [
     {
       "id": "e1",
-      "source": "repo:ax-agent/feature-context/contracts/mapping-proposal.foundation-0.3.1.json",
+      "source": "repo:ax-agent/feature-context/contracts/mapping-proposal.foundation-0.4.0.json",
       "checked": "foundation_version and contract_version",
       "observation": "The mapping contract file is in the evidence prefix and carries foundation_version beside contract_version.",
       "limit": "The root VERSION file is outside the evidence prefix, so this item does not by itself prove the two files match. Merge is a person's action."

@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MAPPING_CHECK = ROOT / "check" / "check_mapping_proposal.py"
-CONTRACT_RELATIVE = Path("ax-agent") / "feature-context" / "contracts" / "mapping-proposal.v0.1.unapproved.json"
+CONTRACT_RELATIVE = Path("ax-agent") / "feature-context" / "contracts" / "mapping-proposal.foundation-0.4.0.json"
 CONTRACT_PATH = ROOT / CONTRACT_RELATIVE
 VERSION_PATH = ROOT / "VERSION"
 
@@ -38,6 +38,7 @@ REQUIRED_FILES = (
     "ax-agent/feature-context/contracts/mapping-proposal.v0.1.unapproved.json",
     "ax-agent/feature-context/contracts/mapping-proposal.foundation-0.3.0.json",
     "ax-agent/feature-context/contracts/mapping-proposal.foundation-0.3.1.json",
+    "ax-agent/feature-context/contracts/mapping-proposal.foundation-0.4.0.json",
     "ax-agent/model-context/SHARED.md",
     "wiki/sources/implementation/GuildOps_AX_Data_Architecture_Implementation_Plan_v0.4.md",
     "wiki/sources/implementation/GuildOps_AX_Service_Face_and_Graph_v0.5.md",
@@ -53,6 +54,14 @@ REQUIRED_DIRS = (
 STALE_IN_NEXT = (
     "챗봇 안내는 아직 없다",
     "원격 데이터베이스에는 적용하지 않았다",
+)
+
+# Once VERSION says the contract is approved (D106), the handoff docs must not still call it unapproved.
+STALE_WHEN_APPROVED = (
+    "min 승인이 아니다",
+    "min 승인 전인 초안",
+    "매핑 계약은 `0.1.0-unapproved`",
+    "매핑 계약 | `0.1.0-unapproved`",
 )
 
 
@@ -114,6 +123,9 @@ def evaluate(root: Path = ROOT) -> list[str]:
         if stale in next_text:
             reasons.append("next_stale_current_claim")
             break
+    if parsed.get("contract_status", "").startswith("approved"):
+        if any(stale in text for text in (next_text, status) for stale in STALE_WHEN_APPROVED):
+            reasons.append("contract_approval_stale")
     if "wiki/decisions.md" not in next_text and "decisions.md" not in next_text:
         reasons.append("next_missing_decision_check")
     if "D" not in decisions:

@@ -1,7 +1,7 @@
 {
-  "contract_version": "0.1.0-unapproved",
-  "context_bundle_version": "guildops-context-v0.1.0-unapproved",
-  "skill_version": "source-to-schema-v0.1.0-unapproved",
+  "contract_version": "1.0.0",
+  "context_bundle_version": "guildops-context-v1.0.0",
+  "skill_version": "source-to-schema-v1.0.0",
   "game_key": "zeus",
   "source": {
     "sheet": "distribution_rows",

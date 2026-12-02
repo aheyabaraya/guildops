@@ -1,5 +1,12 @@
 # GuildOps changelog
 
+## 2026-12-02 — 매핑 계약 1.0.0 승인(D106), 입찰 자격 거절이 이유를 말함 (브랜치 claude/lucid-shirley-64b2a4)
+
+- 매핑 계약: min "이번 수정 다 마치고 테스트 다 통과시 계약 업데이트합니다". 마무리 라운드(#102–#112, SQL 060–066)가 병합·적용·미리보기 재시험 통과라 계약을 `0.1.0-unapproved`에서 `1.0.0`(`approved`)으로 올렸다. 새 파일 `ax-agent/feature-context/contracts/mapping-proposal.foundation-0.4.0.json`, 파운데이션 `0.3.1` → `0.4.0`, 컨텍스트 번들 `guildops-context-v1.0.0`, 스킬 `source-to-schema-v1.0.0`. 이전 세 계약 파일은 그대로 둔다. `wiki/decisions.md` D106.
+- 지금 코드에 맞춘 것: 허용 대상에서 `users`·`memberships`(사용자·역할은 초대와 총무에게서만, D98·D100)·`discord_accounts`(표 없음)·`aliases`(비슷한 이름 합치기 없음, D93·D97)를 뺐다. `storage_targets`(승인 결과가 들어가는 `guildops_v07` 표), `field_policies`(D15·D16·D86·D93–D105·D61·D70의 지금 규칙), `forbidden_transforms`, 금지 효과 `create_character`·`link_owner`·`assign_role`, 정산 승인·반영(`approve_settlement`·`post_settlement`)을 승인된 금액으로 보기를 더했다. AI 출력이 제안이고 금액 승인·신원 병합·권한 변경·목록 밖 표를 못 한다는 규칙은 그대로다.
+- 검사기: `check/check_mapping_proposal.py`가 새 키를 선택 키로 읽는다(옛 계약도 읽힘). `storage_targets`가 허용 목록과 어긋나면 `contract_unreadable`, 금지 변환은 `transform_not_allowed`. 맞는 제안 하나를 받고 나쁜 세 경우를 거절한다. `check/check_pr_docs.py`는 새 계약 파일을 필수 파일로 보고, `VERSION`이 `approved`인데 NEXT·STATUS가 승인 전이라 적으면 `contract_approval_stale`. 예시 제안 네 개의 버전 표기를 새 계약에 맞췄고 `examples/adapters/common.py`는 `VERSION`의 `contract_file`을 읽는다. `AGENTS.md`의 현재 상태 두 문장(매핑 계약 승인 여부)을 고쳤다.
+- 입찰: 2026-12-02 미리보기에서 보상에 참석하지 않은 구성원이 「이 경매에 입찰할 자격이 없어요」만 받았다. 이제 거절이 길드 정책 `bid_eligibility`로 이유를 말하고(「이 경매는 그 보상에 참석한 사람만 입찰할 수 있어요. 내 캐릭터가 그 보상의 참석 기록에 없어요.」, `members` 정책은 그 문장, 캐릭터가 없으면 연결 안내), 열린 경매 카드가 입찰 칸 위에 같은 규칙을 보인다. `listAuctions`가 `bidEligibility`를 돌려주고 두 저장소에 `bidEligibility()`가 있다. 시험 `product/face/lib/bids/eligibility.test.mjs`(고치기 전 실패). SQL은 바꾸지 않았다. R299–R302.
+
 ## 2026-12-02 — 수식 의존 그래프의 범위 노드, 원본 보기 글자 칸 한도 (브랜치 claude/strange-pare-0e2611, SQL 066)
 
 - 열 전체를 줄마다 읽는 수식(`COUNTIF($E$2:$E$4801,E2)`, 열 전체 SUMIF)이 의존 그래프에 줄 × 줄 간선을 만들어 합성 `big_shape.py --lookups` 1.0이 45분 넘게 끝나지 않았다(NEXT 0b). 고침: `product/service/formula/depgraph.py` `RangeGraph` — 범위 읽기는 열의 정렬된 수식 줄 구간, 걷기는 세그먼트 트리 노드(범위 하나 = O(log n)). `_compute_workbook`(미지원 전파·평가 순서·순환), `formula_graph`, `dependents_of_input`, `build_calc_definition`(간선 수·순서 해시), `calc_plan`(`_closure`·`blocked_families`·`repoint_impact`)이 같은 그래프를 걷는다. 뜻은 칸마다 집합과 같다(자기 칸이 든 범위·범위 순환은 `circular`).

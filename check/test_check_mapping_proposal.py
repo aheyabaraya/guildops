@@ -6,6 +6,7 @@ from __future__ import annotations
 import copy
 import importlib.util
 import json
+import re
 import subprocess
 import sys
 import unittest
@@ -102,6 +103,75 @@ class MappingProposalCheckTest(unittest.TestCase):
         for relative, reasons in expected.items():
             proposal = self.mod.load_json(ROOT / relative)
             self.assertEqual(self.mod.evaluate_proposal(proposal, self.contract), reasons, relative)
+
+    def test_current_contract_is_approved_and_keeps_the_ai_limits(self):
+        # D106 (2026-12-02): min approved the contract after the finish-up round. The four limits stay.
+        self.assertEqual(self.mod.current_contract_relative().name, "mapping-proposal.foundation-0.4.0.json")
+        self.assertEqual(self.contract["status"], "approved")
+        self.assertEqual(self.contract["contract_version"], "1.0.0")
+        self.assertEqual(self.contract["required_amount_effect"], "none")
+        self.assertEqual(self.contract["required_identity_effect"], "propose_only")
+        self.assertEqual(self.contract["required_permission_effect"], "none")
+        self.assertEqual(self.contract["spreadsheet_text_role"], "data")
+        self.assertEqual(self.mod.contract_problems(self.contract), [])
+
+    def test_earlier_contract_files_stay_readable(self):
+        for relative in self.mod.HISTORICAL_CONTRACTS:
+            old = self.mod.load_json(ROOT / relative)
+            self.assertEqual(self.mod.contract_problems(old), [], str(relative))
+            self.assertEqual(old["contract_version"], "0.1.0-unapproved", str(relative))
+            # An old-version proposal is not accepted against the approved contract.
+            stale = copy.deepcopy(self.conforming)
+            stale["contract_version"] = old["contract_version"]
+            self.assertIn("contract_version_mismatch", self.mod.evaluate_proposal(stale, self.contract))
+
+    def test_identity_and_role_targets_left_the_allowlist(self):
+        for target in ("users", "memberships", "discord_accounts", "aliases"):
+            self.assertNotIn(target, self.contract["allowlisted_target_entities"])
+            self.assertIn(target, self.contract["removed_target_entities"])
+            broken = copy.deepcopy(self.conforming)
+            broken["mappings"][0]["target_entity"] = target
+            self.assertIn("target_outside_allowlist", self.mod.evaluate_proposal(broken, self.contract), target)
+
+    def test_storage_targets_are_tables_in_guildops_v07(self):
+        created = set()
+        for path in sorted((ROOT / "product" / "db" / "v07").glob("*.sql")):
+            created.update(re.findall(r"create table (?:if not exists )?guildops_v07\.([a-z_]+)", path.read_text(encoding="utf-8"), re.I))
+        storage = self.contract["storage_targets"]
+        self.assertEqual(set(storage), set(self.contract["allowlisted_target_entities"]))
+        for entity, tables in storage.items():
+            for table in tables:
+                self.assertIn(table, created, f"{entity} -> {table}")
+
+    def test_storage_targets_must_cover_the_allowlist(self):
+        broken = copy.deepcopy(self.contract)
+        del broken["storage_targets"]["events"]
+        self.assertEqual(self.mod.contract_problems(broken), ["contract_unreadable"])
+        broken = copy.deepcopy(self.contract)
+        broken["storage_targets"]["invented_bonus_table"] = []
+        self.assertEqual(self.mod.contract_problems(broken), ["contract_unreadable"])
+
+    def test_forbidden_transforms_are_rejected(self):
+        for transform in ("remainder_to_member", "round_share_up", "create_character", "assign_role"):
+            broken = copy.deepcopy(self.conforming)
+            broken["mappings"][0]["transform"] = transform
+            reasons = self.mod.evaluate_proposal(broken, self.contract)
+            self.assertIn("transform_not_allowed", reasons, transform)
+            self.assertNotIn("target_outside_allowlist", reasons, transform)
+
+    def test_character_creation_role_and_settlement_posting_are_rejected(self):
+        created = copy.deepcopy(self.conforming)
+        created["identity_effect"] = "create_character"
+        self.assertIn("identity_merge_not_allowed", self.mod.evaluate_proposal(created, self.contract))
+        role = copy.deepcopy(self.conforming)
+        role["permission_effect"] = "assign_role"
+        self.assertIn("permission_change_not_allowed", self.mod.evaluate_proposal(role, self.contract))
+        posted = copy.deepcopy(self.conforming)
+        posted["mappings"][0]["transform"] = "post_settlement"
+        self.assertIn(
+            "proposal_treated_as_approved_posted_amount",
+            self.mod.evaluate_proposal(posted, self.contract),
+        )
 
     def test_model_context_lists_every_allowlisted_entity(self):
         text = (ROOT / "ax-agent" / "feature-context" / "MODEL_CONTEXT.md").read_text(encoding="utf-8")
