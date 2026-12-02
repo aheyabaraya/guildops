@@ -1,5 +1,6 @@
-/* 총무 AI 떠 있는 대화창. 토큰은 app/globals.css. 둥근 런처와 둥근 창(Messenger), 안쪽은 Claude 앱 느낌. */
-/* The launcher is a normal pill in the helper row under the header (next to "왜 이 숫자예요?"), so it never floats over content. */
+/* AI 대화창(D109, 모든 역할 공통). 토큰은 app/globals.css. 오른쪽 아래 고정 둥근 런처와 둥근 창. */
+/* The launcher floats at the bottom-right of every guild screen (min 2026-12-03). At 760px and below it sits above the
+   fixed bottom tab bar (var(--touch) + safe area), and the workspace keeps bottom padding so it never covers content. */
 .root {
   display: contents;
   --go-gap: 16px;
@@ -12,26 +13,24 @@
 
 /* ---- launcher ---- */
 .launcher {
-  position: relative;
-  /* A pill with its name, not a bare icon: next to "왜 이 숫자예요?" the two buttons must say what each is for. */
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: var(--touch);
-  padding: 0 16px 0 12px;
+  position: fixed;
+  right: calc(var(--go-gap) + env(safe-area-inset-right, 0px));
+  bottom: calc(var(--go-gap) + env(safe-area-inset-bottom, 0px));
+  z-index: 55;
+  display: inline-grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: 50%;
   font: inherit;
-  font-size: 14px;
-  font-weight: 650;
-  white-space: nowrap;
   background: var(--cta);
   color: var(--cta-ink);
+  box-shadow: var(--go-panel-shadow);
   cursor: pointer;
   transition: transform 200ms var(--go-ease), opacity 160ms ease, background var(--move);
 }
-.launcherText { line-height: 1; }
 .launcher:hover { background: var(--cta-hover); }
 .launcher:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .launcher[data-hidden] { visibility: hidden; }
@@ -169,6 +168,11 @@
 
 /* ---- narrow (D63 375px): bottom sheet ---- */
 @media (max-width: 760px) {
+  .launcher {
+    bottom: calc(var(--touch) + 12px + env(safe-area-inset-bottom, 0px));
+    width: 52px;
+    height: 52px;
+  }
   .panel,
   .panel[data-view="expanded"] {
     left: 0;
@@ -211,3 +215,74 @@
   .dot,
   .scrim { animation: none; }
 }
+
+/* ---- member thread (own numbers) ---- */
+.memberThread {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.memberMessages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+.memberSuggest { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.suggestBtn {
+  min-height: var(--touch);
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.suggestBtn:hover { background: var(--surface2); }
+.bubbleUser,
+.bubbleAssistant {
+  max-width: 85%;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+.bubbleUser { align-self: flex-end; background: var(--cta); color: var(--cta-ink); }
+.bubbleAssistant { align-self: flex-start; background: var(--surface2); color: var(--text); }
+.memberComposer {
+  flex: none;
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.memberInput {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--touch);
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.memberSend {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  border: 0;
+  border-radius: 50%;
+  background: var(--cta);
+  color: var(--cta-ink);
+  cursor: pointer;
+}
+.memberSend:disabled { opacity: 0.45; cursor: default; }

@@ -1,8 +1,7 @@
 import { ShowcaseBanner } from "./ShowcaseBanner";
 import Link from "next/link";
 
-import { ChatLauncher } from "../../components/ChatLauncher";
-import { OperatorChatWidget } from "../operator-chat/client/OperatorChatWidget";
+import { AssistantChat } from "../assistant/client/AssistantChat";
 import { DEMO } from "../../lib/data/fixture";
 import { liveAreaData } from "../../lib/data/live-payload";
 import { liveModel } from "../../lib/model";
@@ -15,7 +14,6 @@ import {
   ZEUS,
   noticeText,
   one,
-  replyText,
 } from "../../lib/fixture";
 import { AREAS, faceHref, linkState } from "../../lib/query";
 import { HomeArea } from "../home/view";
@@ -152,7 +150,7 @@ function WorkBody({ guild, role, game, view, state, data, frame, extras, emptyFr
   if (view.area === "tasks") return <TasksArea guild={guild} role={role} state={state} live={Boolean(frame)} />;
   if (view.area === "memo") return <MemoArea data={data} role={role} />;
   if (view.area === "raid") return <RaidArea guild={guild} role={role} people={people} extras={{ ...extras, period: state.period, notice: noticeCode, auctionFailed, recordEvent }} />;
-  if (view.area === "intake") return <IntakeArea guild={guild} role={role} job={extras?.jobs} />;
+  if (view.area === "intake") return <IntakeArea guild={guild} role={role} job={extras?.jobs} sheetLink={extras?.sheetLink ?? null} linkEnabled={Boolean(extras?.rerunEnabled)} />;
   if (view.area === "rules") return <PlaceholderArea title="길드 규칙" />;
   if (view.area === "power") return <PowerArea guild={guild} role={role} extras={{ ...extras, period: state.period }} />;
   if (view.area === "approve") {
@@ -176,7 +174,6 @@ function exportKindFor(view) {
 export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
   const role = payload?.role || one(query.role);
   const notice = noticeText(one(query.notice), one(query.loaded), one(query.records));
-  const reply = replyText(one(query.reply), one(query.event));
   const guild = payload?.guild?.slug || one(query.guild);
 
   if (!ROLES.includes(role)) return <RolePick guild={guild} />;
@@ -237,25 +234,9 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
           />
           <ViewBar guild={guild} state={state} rangeText={formatRange(payload.range)} />
         </div>
-        <div className="helper-row" id="helper-row" role="group" aria-label="도움 받기">
-          {/* 대화 진입 둘은 화면 위에 떠 있지 않고 머리 아래 한 줄에 둔다(작은 화면에서 탭·입력칸을 가리지 않는다). */}
-          {guild !== DEMO ? <OperatorChatWidget guild={guild} guildLabel={gameLabel} role={role} roleHint={one(query.role) || ""} hasSheet={hasBound} /> : null}
-          <ChatLauncher
-            action={`/g/${guild}/chat`}
-            role={role}
-            area={view.area}
-            tab={view.tab}
-            period={view.period}
-            reply={reply}
-            event={one(query.event)}
-            defaultOpen={Boolean(reply)}
-            screenName={AREAS[view.area]?.label || ""}
-          />
-        </div>
         <main>
           {extras?.showcase ? <ShowcaseBanner role={role} /> : null}
           {notice ? <p id="notice" className="notice">{notice}</p> : null}
-          {emptyFrame ? <p id="empty-frame">시트가 없어도 같은 틀이에요.</p> : null}
           {fresh && view.area !== "intake" ? (
             <FreshBanner href={role === "operator" ? faceHref(guild, { ...state, area: "intake", tab: "", sort: "" }) : null} />
           ) : null}
@@ -316,6 +297,17 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
           ) : null}
         </main>
       </div>
+      {/* D109: one AI chat modal for every role, fixed at the bottom-right. The scope comes from the session's role. */}
+      {guild !== DEMO ? (
+        <AssistantChat
+          guild={guild}
+          guildLabel={gameLabel}
+          role={role}
+          roleHint={one(query.role) || ""}
+          period={view.period || ""}
+          hasSheet={hasBound}
+        />
+      ) : null}
     </div>
   );
 }

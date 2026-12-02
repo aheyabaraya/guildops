@@ -365,10 +365,18 @@
         },
         {
           "actor": "operator",
-          "label": "올리기: 1 MiB 조각으로 보내며 진행 줄(052, begin → chunk × n → finish에서 크기·sha256·zip 한도 확인) → 작업 대기열(깨울 작업 서버 이름을 적음)·작업 서버 깨우기(작업 서버가 있을 때, 승인자도)",
+          "label": "구글 시트 링크 붙여 넣기(D108, 068): docs.google.com/spreadsheets/d/<id> 링크만 받고, 작업 서버가 xlsx 내보내기를 가져와 052 조각 경로로 넣은 뒤 작업 서버 깨우기. 공유 안 된 시트는 「링크가 있는 사람 보기로 공유해 주세요」, 같은 내용이면 바뀌지 않음. 「다시 가져오기」는 남은 링크를 다시 가져옴",
+          "call": {
+            "route": "/g/[guild]/intake/sheet-link"
+          }
+        },
+        {
+          "actor": "operator",
+          "label": "파일로 올리기(접힌 칸): 1 MiB 조각으로 보내며 진행 줄(052, begin → chunk × n → finish에서 크기·sha256·zip 한도 확인) → 작업 대기열(깨울 작업 서버 이름을 적음)·작업 서버 깨우기(작업 서버가 있을 때, 총무만 D100)",
           "call": {
             "route": "/g/[guild]/intake/upload"
-          }
+          },
+          "alt": true
         },
         {
           "actor": "operator",
@@ -566,6 +574,56 @@
             "tab": "split"
           },
           "label": "정산 내역(승인된 결과)"
+        }
+      ]
+    },
+    {
+      "id": "assistant",
+      "title": "AI 대화창 하나 (세션 역할로 범위, D109)",
+      "decisions": [
+        "D92",
+        "D96",
+        "D100",
+        "D109"
+      ],
+      "steps": [
+        {
+          "actor": "member",
+          "screen": {
+            "area": "home"
+          },
+          "label": "오른쪽 아래 런처 → 내 현황 AI"
+        },
+        {
+          "actor": "member",
+          "label": "「내 은행 잔액은?」 → 세션으로 역할 확인 → 자기 내 현황으로 코드 답(모델 없음)",
+          "call": {
+            "route": "/g/[guild]/chat",
+            "method": "POST"
+          }
+        },
+        {
+          "actor": "operator",
+          "screen": {
+            "area": "guild",
+            "tab": "roster"
+          },
+          "label": "같은 런처 → 총무 AI(시트 첨부 가능)"
+        },
+        {
+          "actor": "operator",
+          "label": "질문 한 턴 → 작업 서버 대화(D92)",
+          "call": {
+            "route": "/g/[guild]/operator-chat/api/[id]/turn",
+            "method": "POST"
+          }
+        },
+        {
+          "actor": "approver",
+          "screen": {
+            "area": "approve"
+          },
+          "label": "같은 런처 → 승인자 AI(첨부 없음)"
         }
       ]
     }

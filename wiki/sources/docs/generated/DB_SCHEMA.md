@@ -4,7 +4,7 @@
 
 대상: Supabase 프로젝트 `ax-guildops`의 스키마 `guildops_v07`. `product/db/v07/*.sql`을 번호 순서로 읽은 **최종 상태**다(뒤 파일의 `alter`·`create or replace`가 앞을 덮는다). 저장소 SQL 기준이며 원격 적용 여부는 `STATUS.md`. 로컬 SQLite(`schema/draft`, `var/calc.sqlite`)와 public 표는 여기 없다. 설명은 `wiki/sources/docs/ARCHITECTURE.md`, `wiki/sources/docs/DB_TENANCY_v0.7.md`.
 
-표 62개 · 함수 140개(앱 역할 실행 78개) · 트리거 9개
+표 63개 · 함수 145개(앱 역할 실행 78개) · 트리거 9개
 
 ## 한눈에
 
@@ -21,7 +21,7 @@ flowchart LR
   d6["<b>시트 넣기·계산</b> · 표 8<br/><small>calc_definitions, calc_formulas, calc_input_log, calc_inputs 외 4</small>"]
   d7["<b>읽기 모델</b> · 표 5<br/><small>rm_character_bank, rm_character_day, rm_character_power, rm_guild_day 외 1</small>"]
   d8["<b>감사·사용량·검토</b> · 표 3<br/><small>audit_events, model_usage_logs, validation_issues</small>"]
-  d9["<b>기타</b> · 표 16<br/><small>auction_exclusions, binding_labels, calc_rules, combat_power_sheet_gaps 외 12</small>"]
+  d9["<b>기타</b> · 표 17<br/><small>auction_exclusions, binding_labels, calc_rules, combat_power_sheet_gaps 외 13</small>"]
   d0 -->|10| d1
   d0 -->|4| d2
   d0 -->|20| d3
@@ -30,7 +30,7 @@ flowchart LR
   d0 -->|2| d6
   d0 -->|2| d7
   d0 -->|5| d8
-  d0 -->|16| d9
+  d0 -->|17| d9
   d1 -->|2| d2
   d1 -->|6| d3
   d1 -->|2| d4
@@ -97,6 +97,7 @@ erDiagram
   guilds ||--o{ ingest_issues : "guild_id"
   ingest_jobs ||--o{ ingest_issues : "guild_id_job_id"
   guilds ||--o{ ingest_jobs : "guild_id"
+  guilds ||--o{ ingest_sheet_links : "guild_id"
   ingest_uploads ||--o{ ingest_upload_chunks : "guild_id_upload_id"
   guilds ||--o{ ingest_uploads : "guild_id"
   users ||--o{ invites : "created_by"
@@ -1162,6 +1163,22 @@ RLS · 처음 `027`
 
 정책: operator_approver_all (all → guildops_app)
 
+### `ingest_sheet_links`
+
+RLS · 처음 `068`
+
+| 열 | 타입 | 참조 | 추가 |
+| --- | --- | --- | --- |
+| `guild_id` (PK) | uuid | guilds |  |
+| `sheet_id` | text |  |  |
+| `added_by` | uuid |  |  |
+| `created_at` | timestamptz |  |  |
+| `fetched_by` | uuid |  |  |
+| `fetched_at` | timestamptz |  |  |
+| `last_sha256` | text |  |  |
+| `last_job_id` | uuid |  |  |
+| `last_result` | text |  |  |
+
 ### `ingest_upload_chunks`
 
 RLS · 처음 `052`
@@ -1189,6 +1206,7 @@ RLS · 처음 `052`
 | `chunk_bytes` | integer |  |  |
 | `created_at` | timestamptz |  |  |
 | `expires_at` | timestamptz |  |  |
+| `sheet_id` | text |  | `068` |
 
 ### `service_binding_items`
 
@@ -1355,6 +1373,11 @@ RLS · 처음 `045`
 | `ingest_job_store_binding` | p_job uuid, p_payload jsonb | jsonb | definer |  | `064` |
 | `ingest_job_store_power` | p_job uuid, p_power jsonb | jsonb | definer |  | `054` |
 | `ingest_requeue_stale` | p_minutes integer | integer | definer |  | `044` |
+| `ingest_sheet_link_begin` | p_guild text, p_operator uuid, p_sheet text, p_size integer, p_sha256 text | jsonb | definer |  | `068` |
+| `ingest_sheet_link_chunk` | p_upload uuid, p_operator uuid, p_seq integer, p_b64 text | jsonb | definer |  | `068` |
+| `ingest_sheet_link_finish` | p_upload uuid, p_operator uuid, p_runner text | jsonb | definer |  | `068` |
+| `ingest_sheet_link_prepare` | p_guild text, p_operator uuid, p_sheet text | jsonb | definer |  | `068` |
+| `ingest_sheet_link_read` | p_guild text | jsonb | definer |  | `068` |
 | `ingest_upload_abort` | p_upload uuid, p_actor uuid | void | definer |  | `052` |
 | `ingest_upload_begin` | p_guild text, p_actor uuid, p_size integer, p_sha256 text | jsonb | definer |  | `063` |
 | `ingest_upload_chunk` | p_upload uuid, p_actor uuid, p_seq integer, p_b64 text | jsonb | definer |  | `052` |

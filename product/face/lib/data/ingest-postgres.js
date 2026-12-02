@@ -296,6 +296,15 @@ export function ingestPostgresMethods(asUser, runBatch = null) {
         return rows[0] || null;
       });
     },
+    // 068 (D108): the guild's kept Google Sheets link for 시트 넣기, the operator only: when it was last fetched and how that
+    // ended. Never the sheet id. null when there is none, or for anyone but the operator.
+    async sheetLinkRead({ guildId, userId }) {
+      return asUser(userId, async (tx) => {
+        const rows = await tx`select guildops_v07.ingest_sheet_link_read(${guildId}) as r`;
+        const raw = rows[0]?.r;
+        return raw ? parseJson(raw) : null;
+      });
+    },
     async latestIngestJob({ guildId, userId }) {
       return (await methods.ingestJobs({ guildId, userId, limit: 1 })).job;
     },

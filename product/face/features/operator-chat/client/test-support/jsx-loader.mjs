@@ -17,6 +17,10 @@ export async function resolve(specifier, context, nextResolve) {
     if (!/\.[cm]?[jt]sx?$|\.css$|\.json$/.test(path) && existsSync(`${path}.js`)) {
       return { url: pathToFileURL(`${path}.js`).href, shortCircuit: true };
     }
+    // A folder import ("../../components/ui") is its index.js, as the Next bundler reads it.
+    if (!/\.[cm]?[jt]sx?$|\.css$|\.json$/.test(path) && existsSync(`${path}/index.js`)) {
+      return { url: pathToFileURL(`${path}/index.js`).href, shortCircuit: true };
+    }
   }
   if (/^next\/[a-z-]+$/.test(specifier)) {
     // next's CJS entries (next/link, next/navigation) have no "exports" map; Node ESM needs the .js name.

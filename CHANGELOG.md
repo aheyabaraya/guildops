@@ -5,6 +5,19 @@
 - min "블랙화면도 풀고, 세련되고 깔끔하며, 군더더기 없이 … 한눈에 사용자가 뭘 해야할지". 운영 `/try` 세 역할(데스크톱·375px)과 min 캡처 6장, 이전 걷기 캡처를 보고 화면·기능별 개선안을 썼다: `goals/ui-ux-redesign-2026-12-03.md`(총무·길드원·승인자가 오는 이유, 화면마다 지금 문제·먼저 보일 것·뺄 것·배치·상태, 밝은 테마 토큰과 한국어 글자, P0/P1/P2 구현 목록과 세션 분할, L1·L2와의 순서, min이 정할 것 8개).
 - 정적 프로토타입 `goals/streams/ui-ux-redesign-2026-12-03.html`(합성, 밝은 기본·어두움 선택, 데스크톱·375px): 총무 시트 링크 → 확인 → 명단 후보 → 보상 등록 → 승인자 반영 → 구성원 내 현황·은행·원본 보기.
 - 앱 코드·SQL·계약·기계 버전은 그대로다.
+## 2026-12-03 — 시트 넣기를 구글 시트 링크로 (D108, SQL 068)
+- min "총무가 파일 올릴 때, 구글 시트 링크로도 올릴 수 있게 해주실래요? 어차피 구글 시트 링크로만 받을 수 있게 하면 되잖아." 시트 넣기 패널의 첫 입력이 「구글 시트 링크」 칸이 됐고(「구글 시트 링크를 붙여 넣어요 · 링크가 있는 사람 보기 공유」), 파일 올리기는 「파일로 올리기」로 접어 남겼다(링크만 받으려면 한 줄짜리 후속).
+- 면: `POST /g/[guild]/intake/sheet-link`(총무만, 같은 출처, `{url}`·`{refetch:true}`), `lib/intake/sheet-link.js`(링크 읽기·작업 서버 호출·거절 문장), 패널의 「마지막으로 가져온 때」·「다시 가져오기」, 375px.
+- 작업 서버: `POST /intake/sheet-link`(`ax-agent/jobserver/sheet_link.py`, 토큰): `docs.google.com/spreadsheets/d/<id>/export?format=xlsx`만 가져옴(넘겨주기는 `docs.google.com`·`*.googleusercontent.com`만), 공유 안 됨·없음·10MB·zip 한도 거절, 052 조각으로 저장, 같은 내용이면 `unchanged`. 로그에는 id 해시 12자만(`joblog` `sheet_link`). `PsqlRunner.rows_with_text`(조각 base64를 stdin으로).
+- SQL 068: `ingest_sheet_links`, `ingest_uploads.sheet_id`, 일꾼 함수 넷(052·063 함수를 그 총무로 부름), 앱 읽기 하나. 원격 미적용.
+- 시험(고치기 전 실패): `ax-agent/jobserver/test_sheet_link.py` 21개(로컬 Postgres 001–068에서 3개 포함), `product/face/lib/intake/sheet-link.test.mjs` 9개. 진짜 구글은 부르지 않는다(가짜 fetch).
+## 2026-12-03 — AI 대화 진입 하나, 설명 문장 정리, UI/UX 목록 (D109, 브랜치 claude/epic-chatelet-400b32)
+- min "총무 AI는 우측 최하단 모달 형식으로 두고 … 챗봇 AI 공통 모달로 인증 세션에 따라서 관리". 오른쪽에서 나오던 「질문」 서랍(`components/ChatLauncher.js`, 정해진 합성 문장으로 답함)과 「왜 이 숫자예요?」 칩, 내 현황 줄마다의 「이 줄로 물어요」(`components/AskRow.js`), 머리 아래 대화 한 줄(`#helper-row`)을 없앴다.
+- 새 창 `product/face/features/assistant/client/AssistantChat.js`(옛 `OperatorChatWidget`과 `widget-state.js`를 옮김): 모든 길드 화면 오른쪽 아래 고정 둥근 런처(56px, 760px 이하는 아래 탭 막대 위 `var(--touch) + 12px + 안전 영역`), 창은 오른쪽 아래 400×640(크게 보기 가운데), 760px 이하는 화면 높이의 아래 시트. 세션 역할이 고른다(`features/assistant/scope.js`): 총무 「총무 AI」(작업 서버 대화, 첨부), 승인자 「승인자 AI」(같은 대화, 첨부 없음), 구성원 「내 현황 AI」.
+- 구성원 질문 `POST /g/<길드>/chat`(`features/assistant/server.js`): 같은 출처, `resolveWriteAccess`로 세션 역할을 정하고 요청의 `role`은 보지 않는다. 구성원이면 그 세션의 `face_read`(내 현황, 자기 줄만 D96)로 `member-answer.js`가 답을 만든다(잔액·몫·참여·반영 전 기록·입찰·전투력, 승인·원장·병합 거절). 모델 호출 없음. 총무·승인자는 409 `use_operator_chat`. 옛 `replyCode`·`replyText`·`rowFact`(픽스처 숫자)와 `reply`·`event` 질의는 지웠다.
+- 할 일을 말하지 않는 설명 문장 20곳을 뺐다(목록은 PR 본문). 「반영된 줄만 있어요.」 빈 상태는 「은행 줄이 아직 없어요.」로.
+- UI/UX 목록 `goals/ui-ux-2026-12-03.md`(고친 것과 min에게 남기는 제안).
+- 시험(고치기 전 실패): `product/face/features/assistant/d109.test.mjs` 10개(세 역할 화면에 런처 하나·서랍 없음, 구성원 세션이 `role=operator`를 보내도 구성원 답·총무 대화 403, 뺀 문장이 안 그려짐, 375px 창 폭), `assistant.test.mjs`(옛 `widget.test.mjs`, 구성원도 런처). 시험 로더가 폴더 import(`components/ui`)를 `index.js`로 찾는다. R308–R312.
 
 ## 2026-12-02 — 샘플 길드 시드가 원격 DB에 쓰도록 (`--yes`)
 

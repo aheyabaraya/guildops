@@ -321,6 +321,21 @@ flowchart LR
 
 시트 넣기 패널은 조각 경로(052)를 먼저 쓴다. 조각 하나가 요청 하나·문장 하나라 풀러를 몇 분씩 붙잡는 문장이 없고, 요청 본문은 Vercel 한도(약 4.5 MB) 안이다. finish가 DB 안에서 조각을 이어 붙여 `ingest_enqueue_upload`에 넘기므로 그 뒤(파일·작업 줄, 작업 서버 읽기)는 같다.
 
+### 구글 시트 링크 → 작업 서버가 가져옴 → 같은 조각 업로드 (D108, SQL 068)
+
+```mermaid
+flowchart LR
+  L["시트 넣기 패널: 구글 시트 링크<br/>parseSheetLink (docs.google.com/spreadsheets/d/id 만)"] --> F["POST /g/[guild]/intake/sheet-link<br/>같은 출처 · 총무만(D100) · 샘플 길드 하루 횟수(D107)"]
+  F -->|"토큰 · 길드 · 총무 id · 링크 또는 refetch · max_bytes"| J["작업 서버 POST /intake/sheet-link<br/>링크 다시 읽기"]
+  J --> P["068 ingest_sheet_link_prepare<br/>총무 · 데모 아님 · 진행 중 작업 없음 · 보관 5 미만<br/>refetch면 남은 링크"]
+  P --> G["GET docs.google.com/spreadsheets/d/id/export?format=xlsx<br/>넘겨주기는 docs.google.com · *.googleusercontent.com만 · 5번<br/>로그인·401·403·HTML = not_shared · 10MB · zip 한도"]
+  G --> B["068 begin (같은 내용이면 unchanged, 끝)<br/>chunk × n (1 MiB, stdin) · finish<br/>= 052 ingest_upload_begin/chunk/finish를 그 총무로"]
+  B --> Q["ingest_enqueue_upload (063)<br/>ingest_files + ingest_jobs queued<br/>ingest_sheet_links (길드에 하나)"]
+  Q --> W["면: POST /jobs/wake (업로드와 같음)"]
+```
+
+면은 시트를 가져오지 않는다(Vercel 함수의 본문·시간 한도). 작업 서버가 고정 호스트에서 가져와 052의 조각 함수로 넣으므로, 그 뒤(파일·작업 줄, 같은 내용 다시 올리기의 `unchanged`, 작업 서버 읽기)는 파일 업로드와 같다. 068의 일꾼 함수 넷(`prepare`·`begin`·`chunk`·`finish`)은 `guildops_worker`에만 열려 있고, 자기 트랜잭션에서 `app.user_id`를 그 총무로 두고 052·063 함수를 부르므로 역할 검사·잠금·한도가 하나다. 면은 `ingest_sheet_link_read`(앱 역할, 총무만)로 마지막 가져온 때만 읽고 시트 id는 받지 않는다. 조각은 1.4 MB base64라 psql `-v` 인자 한도(128 KB) 대신 stdin의 달러 인용 글자로 간다(`PsqlRunner.rows_with_text`).
+
 왕복(2026-12-01): postgres.js는 `prepare: false`(트랜잭션 풀러)에서 인자 있는 문장마다 Parse+Describe, 기다림, Bind+Execute로 왕복 둘을 쓰고 뒤 문장이 따라가지 못한다. 그래서 업로드 단계는 인자 없는 문장 묶음 하나(`set local role` → 세션 사용자 → 행위자 식을 넣은 052·044 함수)로 왕복 한 번이고, 값은 `lib/data/sql-literal.js`의 글자 집합만 지난다. `asUser`의 설정 두 문장도 인자 없이 본문 첫 문장과 함께 나간다.
 
 작업 서버 둘(Modal `modal`, 로컬 `guildops-remote-run`의 `local`)이 같은 대기열을 본다(044, G4). 면은 `GUILDOPS_JOB_RUNNER`(없으면 Vercel `modal`·그 밖 `local`)를 작업 줄 `runner`에 적고, 작업 서버는 `ingest_claim_job(일꾼, runner)`·`ingest_requeue_stale(분, runner)`로 자기 이름과 이름 없는 작업만 가져가고 되돌린다(깨우기 비우기·일꾼 폴링 모두). 이름 없는 작업은 044 전의 줄이고 어느 서버든 가져간다. 한 인자 함수(다시 배포하지 않은 서버)는 이름 없는 작업만 본다. 적용 순서는 044 → 작업 서버 다시 배포 → 면이다.
@@ -399,4 +414,4 @@ flowchart LR
   RS --> VOL[작업 서버 chat_store.py<br/>Modal Volume /data/operator-chat/server/store]
 ```
 
-모델 호출은 작업 서버 안에서만 한다(D92). 첨부한 시트가 없는 대화는 그 길드의 최근 확정 작업 id(`sheet_job_id`)를 같이 보내고, 작업 서버가 길드로 다시 읽어 확정 여부·가린 탭 id·개수만 맥락에 넣는다(2026-12-01). 면은 가린 턴·구조 맥락·워크북 단어 해시를 넘기고, 작업 서버가 작업의 상태·이슈·`bundles.json`으로 맥락을 다시 만들어 규범 팩(`ax-agent/feature-context/features/operator-chat/`)과 함께 부른 뒤 답 전체를 검사하고 SSE로 돌려준다. 모델은 도구가 없고 글만 쓴다. 대화 문서는 작업 서버가 있으면 작업 서버 저장소(`chat_store.py`, 길드·세션 사용자별 폴더, 로컬 `var/operator-chat/server/store`, Modal Volume `/data/operator-chat/server/store`; PUT·DELETE 뒤에도 Volume을 커밋)에, 작업 서버가 없는 로컬에서만 면의 `var/operator-chat/`에 있다. Vercel 함수는 디스크에 쓰지 않는다(2026-12-01 `ENOENT mkdir /var/task/product/var` 500). 작업 서버로 가는 문서는 면이 다시 가린다(원래 탭 이름·머리글·파일 이름·경로 없음, 워크북 단어는 해시만). 사용량은 작업 서버가 `model_usage_logs`(`operator_chat`)에 쓴다. Next 라우트는 `features/operator-chat/server/routes.js`를 다시 내보내고 턴은 SSE로 흘린다. 화면은 `state` 이벤트로 카드를 다시 그린다. 첨부 분석은 작업 서버가 있으면 업로드 대기열로, 없으면 가짜 그래프다. 화면 쪽은 `useOperatorChat`(상태·서버 호출) 하나를 전체 화면과 플랫폼 셸의 떠 있는 창이 같이 쓰고, 창의 열림·접힘·빨간 점·포커스는 `widget-state.js`의 순수 함수다.
+모델 호출은 작업 서버 안에서만 한다(D92). 첨부한 시트가 없는 대화는 그 길드의 최근 확정 작업 id(`sheet_job_id`)를 같이 보내고, 작업 서버가 길드로 다시 읽어 확정 여부·가린 탭 id·개수만 맥락에 넣는다(2026-12-01). 면은 가린 턴·구조 맥락·워크북 단어 해시를 넘기고, 작업 서버가 작업의 상태·이슈·`bundles.json`으로 맥락을 다시 만들어 규범 팩(`ax-agent/feature-context/features/operator-chat/`)과 함께 부른 뒤 답 전체를 검사하고 SSE로 돌려준다. 모델은 도구가 없고 글만 쓴다. 대화 문서는 작업 서버가 있으면 작업 서버 저장소(`chat_store.py`, 길드·세션 사용자별 폴더, 로컬 `var/operator-chat/server/store`, Modal Volume `/data/operator-chat/server/store`; PUT·DELETE 뒤에도 Volume을 커밋)에, 작업 서버가 없는 로컬에서만 면의 `var/operator-chat/`에 있다. Vercel 함수는 디스크에 쓰지 않는다(2026-12-01 `ENOENT mkdir /var/task/product/var` 500). 작업 서버로 가는 문서는 면이 다시 가린다(원래 탭 이름·머리글·파일 이름·경로 없음, 워크북 단어는 해시만). 사용량은 작업 서버가 `model_usage_logs`(`operator_chat`)에 쓴다. Next 라우트는 `features/operator-chat/server/routes.js`를 다시 내보내고 턴은 SSE로 흘린다. 화면은 `state` 이벤트로 카드를 다시 그린다. 첨부 분석은 작업 서버가 있으면 업로드 대기열로, 없으면 가짜 그래프다. 화면 쪽은 `useOperatorChat`(상태·서버 호출) 하나를 전체 화면과 플랫폼 셸의 떠 있는 창이 같이 쓰고, 창의 열림·접힘·빨간 점·포커스는 `features/assistant/client/widget-state.js`의 순수 함수다. D109(2026-12-03)부터 그 창은 모든 역할의 오른쪽 아래 AI 창 하나(`features/assistant/client/AssistantChat.js`)이고, 페이지가 서버에서 받은 세션 역할로 대화를 고른다: 총무·승인자는 이 총무 대화, 구성원은 `POST /g/<길드>/chat`(`features/assistant/server.js`) → 세션으로 역할 확인(요청의 역할 값은 보지 않음) → 그 세션의 `face_read` 내 현황 → `member-answer.js`가 코드로 답(모델 없음).

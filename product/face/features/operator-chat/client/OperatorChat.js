@@ -384,7 +384,6 @@ function EmptyStart({ onNew, busy, compact, hasSheet = false, canAttach = true }
       <h1 className={styles.emptyTitle}>{hasSheet ? SHEET_IN_TITLE : canAttach ? "길드 시트를 넣어 시작해요" : "아직 확정된 시트가 없어요"}</h1>
       {hasSheet ? (
         <>
-          <p className={styles.muted}>이 길드의 시트는 확정돼 있어요. 이렇게 물어볼 수 있어요.</p>
           <ul className={styles.muted} id="operator-chat-suggestions">
             {SHEET_IN_QUESTIONS.map((question) => (
               <li key={question}>{`「${question}」`}</li>
@@ -396,7 +395,7 @@ function EmptyStart({ onNew, busy, compact, hasSheet = false, canAttach = true }
         <p className={styles.muted}>시트는 총무가 넣어요. 넣은 뒤에 여기서 물어볼 수 있어요.</p>
       ) : (
         <p className={styles.muted}>
-          엑셀(.xlsx)을 첨부하면 전수 조사 → 검사 → 계산 정의 → 분류 → 검토를 거쳐 공통 기준 세 묶음으로 나눠 드려요. 정하지 못한 탭은 대화로 물어볼게요.
+          엑셀(.xlsx)을 첨부해요. 정하지 못한 탭은 대화로 물어볼게요.
         </p>
       )}
       <div className={styles.csvRow}>
@@ -544,7 +543,7 @@ export function ChatThread({ chat, compact = false, hasSheet = false, canAttach 
                   <input ref={fileRef} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className={styles.fileInput} onChange={chat.pickFile} disabled={busy} />
                 </label>
               ) : null}
-              <span className={styles.muted}>금액 계산·승인은 하지 않아요</span>
+              <span className={styles.spacer} />
               {busy ? (
                 <button type="button" className={styles.sendBtn} data-stop onClick={chat.stop} aria-label="멈춤">
                   <StopIcon />

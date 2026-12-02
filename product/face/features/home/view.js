@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-import { AskRow } from "../../components/AskRow";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { MetricCard } from "../../components/ui/MetricCard";
 import { PowerColumnNote } from "../../components/PowerColumnNote";
@@ -63,7 +62,7 @@ export function HomeArea({ guild, role, state, data, emptyFrame, sheetPower }) {
   ];
   return (
     <section className="home-dashboard">
-      <PageHeader title="내 현황" description="반영된 금액만 숫자로 보여 줘요. 계산 중인 건 따로 표시해요." />
+      <PageHeader title="내 현황" />
       <p id="combat" className="combat">{combatLine(data.combat)}</p>
       <PowerColumnNote
         note={powerColumnNote(sheetPower, role)}
@@ -93,7 +92,7 @@ export function HomeArea({ guild, role, state, data, emptyFrame, sheetPower }) {
           <HomeRows
             id="my-bank"
             rows={data.bank_lines}
-            empty="반영된 줄만 있어요."
+            empty="은행 줄이 아직 없어요."
             renderRow={(row) => (
               <div className="row" key={`${row.date}-${row.label}`}>
                 <span className="main">{ledgerKindLabel(row.label)}</span>
@@ -112,9 +111,7 @@ export function HomeArea({ guild, role, state, data, emptyFrame, sheetPower }) {
           <div className="home-group-metric">
             <MetricCard id="home-metric-attend" className="home-participation" label="기간 내 참여" value={attend} />
           </div>
-          <h2>
-            최근 참여 <span>왜 이 숫자예요? 줄을 눌러요</span>
-          </h2>
+          <h2>최근 참여</h2>
           <HomeRows
             id="my-raids"
             rows={data.raids}
@@ -128,7 +125,6 @@ export function HomeArea({ guild, role, state, data, emptyFrame, sheetPower }) {
                   <span className="main">{row.boss}</span>
                   <StatusLabel status={label.status}>{label.text}</StatusLabel>
                   <span className="num">{posted ? figureMinor(row.share_minor) : "—"}</span>
-                  <AskRow event={row.boss} />
                 </div>
               );
             }}
