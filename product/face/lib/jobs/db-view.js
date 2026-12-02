@@ -124,14 +124,18 @@ export function bindingStoreView(raw) {
   return { status, code: code || null, constraint: constraint || null };
 }
 
-// The sheet was confirmed but the screens still show the earlier sheet: a plain 확정됨 would hide it (060).
+// The sheet was confirmed but the screens still show the earlier sheet: a plain 확정됨 would hide it (060). 064: the
+// same file uploaded again (unchanged) retries that store; its failure is shown the same way.
 export function bindingStoreFailed(job) {
-  return job?.status === "confirmed" && job?.binding_store?.status === "failed";
+  return (job?.status === "confirmed" || job?.status === "unchanged") && job?.binding_store?.status === "failed";
 }
 
-// The job's badge: 확정됨 says the screens were filled only when they were.
+// The job's badge: 확정됨 says the screens were filled only when they were. An unchanged job that stored the screens an
+// earlier store left out (064) says so.
 export function jobBadgeText(job) {
-  return bindingStoreFailed(job) ? "확정됨 · 화면에 못 실음" : jobStatusText(job?.status);
+  if (bindingStoreFailed(job)) return `${jobStatusText(job?.status)} · 화면에 못 실음`;
+  if (job?.status === "unchanged" && job?.binding_store?.status === "stored") return "변경 없음 · 화면에 다시 실음";
+  return jobStatusText(job?.status);
 }
 
 // The light read the panel polls while a job is queued or running (2026-12-01 hosted walkthrough: the panel stayed on

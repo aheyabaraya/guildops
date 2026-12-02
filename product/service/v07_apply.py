@@ -77,7 +77,9 @@ APPLY_FILES = (
     V07_DIR / "059_invite_character_link.sql",
     V07_DIR / "060_reupload_binding_store.sql",
     V07_DIR / "061_member_contribution_ledger_own.sql",
+    V07_DIR / "062_auction_balance_required.sql",  # 063-065 are other streams'
     V07_DIR / "063_operator_only_upload.sql",  # 062 is another stream's
+    V07_DIR / "064_job_write_guard_binding_retry.sql",
 )
 
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { ALL_NO_POWER, LEGACY_NO_WINNER, closedSummary } from "./closed-card.js";
+import { ALL_NO_POWER, LEGACY_NO_WINNER, closedSummary, paidLine, skippedLines } from "./closed-card.js";
 
 const base = { id: "a-1", startMinor: 2000, rule: "none", bids: [], results: [], excluded: [] };
 
@@ -38,7 +38,9 @@ test("reasons attach to their bidder once each, names replace ids", () => {
       { characterId: "c-a", name: "synthetic-a", min: 2000, max: 9000, withdrawn: false },
       { characterId: "c-b", name: "synthetic-b", min: 2000, max: 2100, withdrawn: false },
     ],
-    results: [{ id: 1, rank: 1, characterId: "c-b", price: 2000, decidedBy: "priority_power", cancelled: false }],
+    results: [
+      { id: 1, rank: 1, characterId: "c-b", price: 2000, decidedBy: "priority_power", cancelled: false, paidFromBank: true },
+    ],
     excluded: [
       { characterId: "c-a", reason: "no_power" },
       { characterId: "c-a", reason: "no_power" },
@@ -48,7 +50,7 @@ test("reasons attach to their bidder once each, names replace ids", () => {
   assert.deepEqual(summary.bids[1].reasons, []);
   assert.equal(summary.results[0].line, "synthetic-b · 2000 · 전투력 우선으로 낙찰했어요");
   assert.equal(summary.outcome, "sold");
-  assert.deepEqual(summary.notes, []);
+  assert.deepEqual(summary.notes, ["낙찰가는 synthetic-b의 길드 은행 잔액에서 빠졌어요 (−2000)."]);
 });
 
 test("every valid bidder without power → the general-auction note", () => {
@@ -62,7 +64,36 @@ test("every valid bidder without power → the general-auction note", () => {
       { characterId: "c-a", reason: "balance_short" },
     ],
   });
-  assert.deepEqual(summary.notes, [ALL_NO_POWER]);
+  assert.deepEqual(summary.notes, ["입찰 순서에서 은행 잔액이 낙찰가보다 적은 1명을 건너뛰었어요.", ALL_NO_POWER]);
   assert.equal(summary.outcome, "no_payable");
   assert.match(summary.results[0].line, /^미거래 · — · 입찰은 있었지만 은행 잔액이 낙찰가보다 적어 미거래예요$/);
+});
+
+// D99 (062): the card says plainly where the price went, and counts whom each rule skipped for balance.
+test("paid line: from the bank, given back on cancel, and an old close says it was not taken", () => {
+  const row = { characterId: "c-b", price: 2000, paidFromBank: true, cancelled: false };
+  assert.equal(paidLine(row, "synthetic-b"), "낙찰가는 synthetic-b의 길드 은행 잔액에서 빠졌어요 (−2000).");
+  assert.equal(
+    paidLine({ ...row, cancelled: true }, "synthetic-b"),
+    "낙찰이 취소돼서 낙찰가를 synthetic-b의 길드 은행에 돌려줬어요 (+2000).",
+  );
+  assert.match(paidLine({ ...row, paidFromBank: false }, "synthetic-b"), /전에 마감된 기록이라 낙찰가가 길드 은행에서 빠지지 않았어요/);
+  assert.equal(paidLine({ characterId: null, price: null, paidFromBank: false }, ""), "");
+});
+
+test("skipped lines count each rule's skipped bidders once", () => {
+  assert.deepEqual(
+    skippedLines([
+      { characterId: "c-a", reason: "balance_short_power" },
+      { characterId: "c-b", reason: "balance_short_power" },
+      { characterId: "c-b", reason: "balance_short_power" },
+      { characterId: "c-c", reason: "no_power" },
+      { characterId: "c-c", reason: "balance_short" },
+    ]),
+    [
+      "전투력 우선 순서에서 은행 잔액이 시작가보다 적은 2명을 건너뛰었어요.",
+      "입찰 순서에서 은행 잔액이 낙찰가보다 적은 1명을 건너뛰었어요.",
+    ],
+  );
+  assert.deepEqual(skippedLines([]), []);
 });

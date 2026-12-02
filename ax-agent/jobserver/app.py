@@ -6,8 +6,11 @@ import hmac
 import json
 import os
 import re
+import shutil
+import tempfile
 import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException
@@ -121,6 +124,30 @@ def build_store(settings: Settings):
 
 
 WRITE_METHODS = frozenset({"POST", "PUT", "DELETE"})  # requests after which a hosted work folder is persisted
+# The per-guild files a record write changes (calc store and its SQLite side files, the distribution policy). A write
+# refused after it ran (a job of the guild started meanwhile) puts exactly these back.
+GUILD_WRITE_FILES = ("calc.sqlite", "calc.sqlite-journal", "calc.sqlite-wal", "calc.sqlite-shm", "distribution_policy.json")
+
+
+def _snapshot(guild_dir: Path) -> tuple[Path, set[str]]:
+    """Copy the guild's write files to a container-local temp folder (never the work folder). Returns (folder, names)."""
+    keep = Path(tempfile.mkdtemp(prefix="guild-write-"))
+    names = set()
+    for name in GUILD_WRITE_FILES:
+        path = guild_dir / name
+        if path.is_file():
+            shutil.copy2(path, keep / name)
+            names.add(name)
+    return keep, names
+
+
+def _put_back(guild_dir: Path, keep: Path, names: set[str]) -> None:
+    for name in GUILD_WRITE_FILES:
+        path = guild_dir / name
+        if name in names:
+            shutil.copy2(keep / name, path)
+        elif path.exists():
+            path.unlink()  # a side file the refused write created
 
 
 def create_app(settings: Settings | None = None, store=None, on_change=None, chat_options: dict | None = None,
@@ -171,6 +198,55 @@ def create_app(settings: Settings | None = None, store=None, on_change=None, cha
                 except Exception:  # persisting must never turn an answered request into an error
                     pass
             return response
+
+    guild_locks: dict[str, threading.Lock] = {}
+    guild_locks_guard = threading.Lock()
+
+    @contextmanager
+    def guild_write(guild: str):
+        """NEXT 0 (2026-12-02): a guild record write never races a sheet job of the same guild. On Modal a job runs in
+        the job function and commits the work folder (Volume) when it ends; the web function commits after each write.
+        Volume files are last-commit-wins, so a write made while the job ran was overwritten by the job's commit (or
+        overwrote the job's new calc store). Refused with 409 instead:
+        - `job_running`: a job of this guild (this runner, or none) is running now. Nothing is written.
+        - `job_started`: a job was claimed or finished while this write ran (the mark changed). Its container read the
+          work folder before this write was committed, so the write is undone here (the files are put back from a
+          container-local copy) and not committed. The face says to write it again after the analysis.
+        Writes of one guild in this container run one at a time, so an undo never takes back another write. A store
+        without `guild_job_mark` (tests that pass none) is not checked."""
+        safe = _safe_guild(guild)
+        if not hasattr(store, "guild_job_mark"):
+            yield
+            return
+        with guild_locks_guard:
+            lock = guild_locks.setdefault(safe, threading.Lock())
+        with lock:
+            try:
+                before = store.guild_job_mark(safe, runner=settings.runner)
+            except Exception as exc:
+                code, cause = cause_of(exc)
+                joblog.log("worker_error", where="write_guard", runner=settings.runner, code=code[:60], cause=cause or None)
+                raise HTTPException(status_code=503, detail="store_unavailable") from exc
+            if before.get("running"):
+                joblog.log("write_refused", runner=settings.runner, reason="job_running")
+                raise HTTPException(status_code=409, detail="job_running")
+            guild_dir = Path(settings.work_dir) / safe
+            keep, names = _snapshot(guild_dir)
+            try:
+                yield
+                try:
+                    after = store.guild_job_mark(safe, runner=settings.runner)
+                except Exception as exc:  # cannot tell whether a job read the folder meanwhile: undo, nothing is claimed saved
+                    _put_back(guild_dir, keep, names)
+                    code, cause = cause_of(exc)
+                    joblog.log("worker_error", where="write_guard", runner=settings.runner, code=code[:60], cause=cause or None)
+                    raise HTTPException(status_code=503, detail="store_unavailable") from exc
+                if after.get("running") or after.get("mark") != before.get("mark"):
+                    _put_back(guild_dir, keep, names)
+                    joblog.log("write_refused", runner=settings.runner, reason="job_started")
+                    raise HTTPException(status_code=409, detail="job_started")
+            finally:
+                shutil.rmtree(keep, ignore_errors=True)
 
     def require_token(x_job_token: str = Header(default="")) -> None:
         if not settings.token:
@@ -264,24 +340,26 @@ def create_app(settings: Settings | None = None, store=None, on_change=None, cha
         input change (recalculation + input log). The platform decides who may call it and holds it for an
         approver before it reaches the bank (D16)."""
         changes = {row.key: row.pct for row in body.ratios}
-        try:
-            return policy_mod.apply_adjustment(settings.work_dir, _safe_guild(body.guild), changes, body.actor)
-        except policy_mod.PolicyError as exc:
-            code = str(exc)
-            raise HTTPException(status_code=404 if code in {"no_policy", "no_calc_store"} else 400, detail=code) from exc
+        with guild_write(body.guild):
+            try:
+                return policy_mod.apply_adjustment(settings.work_dir, _safe_guild(body.guild), changes, body.actor)
+            except policy_mod.PolicyError as exc:
+                code = str(exc)
+                raise HTTPException(status_code=404 if code in {"no_policy", "no_calc_store"} else 400, detail=code) from exc
 
     @app.post("/policy/lift", dependencies=[Depends(require_token)])
     def lift_policy(body: PolicyLiftIn) -> dict:
         """Give numbers written inside formulas their own input cells (D91 stays: the sheet is untouched). The
         approver must differ from the requester; `dry_run` shows the proof first. AI never calls this."""
-        try:
-            return policy_mod.apply_lift(
-                settings.work_dir, _safe_guild(body.guild), body.keys, body.actor, body.approved_by, dry_run=body.dry_run
-            )
-        except policy_mod.PolicyError as exc:
-            code = str(exc)
-            status = 404 if code in {"no_policy", "no_calc_store"} else 409 if code == "proof_diff" else 400
-            raise HTTPException(status_code=status, detail=code) from exc
+        with guild_write(body.guild):
+            try:
+                return policy_mod.apply_lift(
+                    settings.work_dir, _safe_guild(body.guild), body.keys, body.actor, body.approved_by, dry_run=body.dry_run
+                )
+            except policy_mod.PolicyError as exc:
+                code = str(exc)
+                status = 404 if code in {"no_policy", "no_calc_store"} else 409 if code == "proof_diff" else 400
+                raise HTTPException(status_code=status, detail=code) from exc
 
     @app.get("/records/layout/{guild}", dependencies=[Depends(require_token)])
     def records_layout(guild: str) -> dict:
@@ -313,17 +391,19 @@ def create_app(settings: Settings | None = None, store=None, on_change=None, cha
         (answer: `derived`, `remainder`). An unresolved record (no layout, group not chosen, a field the layout
         does not know, a name off the roster) comes back with ok=false, writes nothing and gets no equal split.
         After /policy/apply the shares use the new ratios: both go through the same calc store."""
-        return record_layout.apply(settings.work_dir, _safe_guild(body.guild), body.actor, body.record, body.roster)
+        with guild_write(body.guild):
+            return record_layout.apply(settings.work_dir, _safe_guild(body.guild), body.actor, body.record, body.roster)
 
     @app.post("/records/restore", dependencies=[Depends(require_token)])
     def records_restore(body: RecordRestoreIn) -> dict:
         """Put back what a rejected record replaced (the `restore` list /records/calc returned)."""
-        try:
-            restored = record_layout.restore(settings.work_dir, _safe_guild(body.guild), body.actor, body.restore)
-        except CalcRuntimeError as exc:
-            raise HTTPException(status_code=404 if str(exc) == "no_calc_store" else 400, detail=str(exc)) from exc
-        except KeyError as exc:
-            raise HTTPException(status_code=400, detail="bad_restore") from exc
+        with guild_write(body.guild):
+            try:
+                restored = record_layout.restore(settings.work_dir, _safe_guild(body.guild), body.actor, body.restore)
+            except CalcRuntimeError as exc:
+                raise HTTPException(status_code=404 if str(exc) == "no_calc_store" else 400, detail=str(exc)) from exc
+            except KeyError as exc:
+                raise HTTPException(status_code=400, detail="bad_restore") from exc
         return {"ok": True, "restored": restored}
 
     @app.post("/recalc", dependencies=[Depends(require_token)])
@@ -331,10 +411,11 @@ def create_app(settings: Settings | None = None, store=None, on_change=None, cha
         db = Path(settings.work_dir) / _safe_guild(body.guild) / "calc.sqlite"
         if not db.is_file():
             raise HTTPException(status_code=404, detail="missing_definition")
-        try:
-            text = cmd_set(body.guild, db, body.actor, body.tab, body.cell.upper(), body.value, clear=body.clear)
-        except CalcRuntimeError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        with guild_write(body.guild):
+            try:
+                text = cmd_set(body.guild, db, body.actor, body.tab, body.cell.upper(), body.value, clear=body.clear)
+            except CalcRuntimeError as exc:
+                raise HTTPException(status_code=400, detail=str(exc)) from exc
         return {"recomputed": int(text.split()[1]) if text.startswith("recomputed ") else 0}
 
     return app
