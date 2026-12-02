@@ -2,31 +2,31 @@
 
 # 코드 트리 (생성)
 
-파일 1045개 기준(`git ls-files`의 추적·새 파일, 무시 목록과 `var/` 제외). 맨 위 폴더가 곧 묶음이다(`product/` 제품, `ax-agent/` AX 에이전트, `examples/` 예시·합성 자료, `check/`·`.github/` 검사·CI, `wiki/` 문서, `goals/` 플랜). 폴더 설명과 순서는 `wiki/sources/docs/tree-notes.json`. 설명이 없거나 순서에 없는 맨 위 폴더가 생기면 CI가 실패한다. 괄호는 그 아래 파일 수.
+파일 1051개 기준(`git ls-files`의 추적·새 파일, 무시 목록과 `var/` 제외). 맨 위 폴더가 곧 묶음이다(`product/` 제품, `ax-agent/` AX 에이전트, `examples/` 예시·합성 자료, `check/`·`.github/` 검사·CI, `wiki/` 문서, `goals/` 플랜). 폴더 설명과 순서는 `wiki/sources/docs/tree-notes.json`. 설명이 없거나 순서에 없는 맨 위 폴더가 생기면 CI가 실패한다. 괄호는 그 아래 파일 수.
 
 ```text
 GuildOps
-├── product/ (559)  제품 — 사람이 쓰는 서비스(화면·Python 서비스·DB·실행 진입점)
+├── product/ (562)  제품 — 사람이 쓰는 서비스(화면·Python 서비스·DB·실행 진입점)
 │   ├── bin/ (19)  로컬 실행 진입점(serve, face, v07 적용, Grok 위임, Modal 배포 guildops-modal, 작업 서버 비밀 연결 guildops-wire-worker, 로컬 모델 경로 guildops-remote-run·guildops-local-env, 업로드 전송 시간 재기 guildops-upload-timing)
-│   ├── db/ (65)  DB: v0.7 테넌트 SQL과 외부 연결 메모
+│   ├── db/ (66)  DB: v0.7 테넌트 SQL과 외부 연결 메모
 │   │   ├── prisma/ (1)  원격 public 표 Prisma 스키마(DualConn 대조용)
 │   │   ├── supabase/ (2)  Supabase CLI 링크 메모(--workdir product/db)
-│   │   └── v07/ (62)  guildops_v07 테넌트 SQL(001부터 순서대로, 원격 적용은 검증자)
-│   ├── face/ (367)  Next 화면(로컬·Vercel 루트). 화면 계약 face_read, 픽스처·포스트그레스 데이터 층
+│   │   └── v07/ (63)  guildops_v07 테넌트 SQL(001부터 순서대로, 원격 적용은 검증자)
+│   ├── face/ (369)  Next 화면(로컬·Vercel 루트). 화면 계약 face_read, 픽스처·포스트그레스 데이터 층
 │   │   ├── app/ (45)  Next 경로: 페이지와 POST 경로
 │   │   ├── components/ (26)  공통 UI 컴포넌트(고정 레이아웃)
 │   │   ├── features/ (72)  영역별 화면(내 현황·길드관리·은행·메모·보상 등록·처리함·입찰·시트)
-│   │   ├── lib/ (216)  화면 로직: 데이터 층, 계약, 스크린샷 읽기, 입찰 규칙, 주 경계
+│   │   ├── lib/ (218)  화면 로직: 데이터 층, 계약, 스크린샷 읽기, 입찰 규칙, 주 경계
 │   │   └── scripts/ (1)  빌드 전 도구(prebuild): 면 밖 팩을 번들에 넣는 생성기(screenshot-read → lib/screenshot/pack.generated.js)
 │   └── service/ (107)  Python 서비스(패키지 product.service): 로컬 serve, 시트 전수 조사·검사기·계산 엔진·분류·정지점
 │       └── formula/ (8)  자체 수식 엔진(D78, 표준 라이브러리)
-├── ax-agent/ (161)  AX 에이전트 — 시트 분석 제작 그래프, 모델 컨텍스트, MCP, 스킬(갈래 A)
+├── ax-agent/ (163)  AX 에이전트 — 시트 분석 제작 그래프, 모델 컨텍스트, MCP, 스킬(갈래 A)
 │   ├── feature-context/ (23)  제품 기능 단위 모델 컨텍스트와 매핑 계약(노드 팩과 합치지 않는다)
 │   │   ├── contracts/ (8)  매핑 제안 계약 JSON(VERSION과 같아야 함)
 │   │   └── features/ (14)  기능별 모델 팩(스크린샷 읽기, 질문 답 등)
 │   ├── harness/ (13)  노드별 산출물 스키마(하네스)
 │   │   └── nodes/ (13)  노드 하나에 스키마 하나
-│   ├── jobserver/ (26)  작업 서버(FastAPI /jobs·/recalc·/records·/policy, 일꾼, 로컬 SQLite 또는 Postgres 대기열, Modal 호스팅 설정 modal_app.py — 배포는 min)
+│   ├── jobserver/ (28)  작업 서버(FastAPI /jobs·/recalc·/records·/policy, 일꾼, 로컬 SQLite 또는 Postgres 대기열, Modal 호스팅 설정 modal_app.py — 배포는 min)
 │   ├── mcp/ (1)  시트 MCP 설정
 │   ├── model-context/ (23)  그래프 노드·작업 단위 모델 컨텍스트 팩
 │   │   ├── applications/ (2)  적용 대상(guildops-service) 팩
@@ -38,16 +38,17 @@ GuildOps
 │   └── skills/ (2)  스킬
 │       ├── ax-workflow/ (1)  ax-workflow 스킬
 │       └── source-to-schema/ (1)  시트 → 스키마 매핑 스킬
-├── examples/ (61)  예시·합성 자료 — 검사기·엔진·어댑터가 읽는 합성 예시(실제 이름·금액 없음)
+├── examples/ (62)  예시·합성 자료 — 검사기·엔진·어댑터가 읽는 합성 예시(실제 이름·금액 없음)
 │   ├── adapters/ (11)  게임별 시트 어댑터(로컬 초안 슬라이스, 패키지 examples.adapters)
 │   │   ├── hit2/ (3)  히트2 시트 모양
 │   │   ├── lordsnine/ (3)  로드나인 시트 모양
 │   │   └── zeus/ (3)  제우스 시트 모양
-│   ├── ax-agent/ (35)  ax-agent 단위 예시
+│   ├── ax-agent/ (36)  ax-agent 단위 예시
 │   │   ├── fixtures/ (8)  노드 출력 검사기의 나쁜 경우·맞는 경우
 │   │   ├── operator-chat/ (1)  총무 대화창 인젝션 합성 세트(지시가 든 탭 이름·총무 글, 플랜 22)
 │   │   ├── oracle/ (10)  구글 시트가 계산한 합성 정답 벡터
 │   │   ├── ratio_cases/ (1)  길드 모양별 비율을 바꿨을 때 결과 칸 정답(합성)
+│   │   ├── screenshots/ (1)  합성 스크린샷 생성기(이미지는 커밋하지 않음): 보상·전투력 사진 `make_synthetic.py`, 표준 라이브러리 글꼴
 │   │   ├── sessions/ (10)  과거 세션 산출물 묶음
 │   │   └── workbooks/ (5)  합성 워크북 생성기(바이너리는 커밋하지 않음): g-zeus 모양 장비 점수 열 `zeus_power.py`(H1)
 │   ├── db/ (10)  DB 단위 예시

@@ -28,6 +28,8 @@
 
 ## 이력
 
+2026-12-02 배포 면 스크린샷 읽기(작업 서버 `POST /screenshot/read`, SQL 065): 기계 버전·매핑 계약은 그대로다. screenshot-read 팩(D65)은 바뀌지 않았고 작업 서버가 같은 파일을 읽는다(사용 기록 `context_hash`는 README·스키마·게임 프로필의 sha256).
+
 2026-12-02 실제 시트 미리보기 풀플로우(문서만): 기계 버전·계약은 그대로다. 원격 `guildops_v07` 001–061.
 
 2026-12-02 총무 AI 답 검사(길 안내 답 통과): 기계 버전·매핑 계약·SQL은 그대로다. 대화창 모델 팩은 `operator-chat-norms-v2` → `operator-chat-norms-v3`(`safe_sentence`에 몫·명단 화면). 면의 `boundary.json` 사본도 같다.

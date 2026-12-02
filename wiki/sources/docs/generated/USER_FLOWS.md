@@ -84,7 +84,7 @@ flowchart LR
   end
   subgraph operator["총무"]
     s1["1. 보상 등록에서 보탐 / 공성을 고르고 사진을 올린다<br/><small>보상 등록</small>"]
-    s2["2. 사진 읽기(참여 명단·아이템)<br/><small>POST /g/[guild]/screenshot</small>"]
+    s2["2. 사진 읽기(참여 명단·아이템). 배포 면은 작업 서버 POST /screenshot/read가 모델을 부른다<br/><small>POST /g/[guild]/screenshot</small>"]
     s3["3. 정리 결과·내판가 확인 → 명단(작성 중)과 분배 초안<br/><small>POST /g/[guild]/screenshot/confirm</small>"]
     s4["4. 또는 사진 없이 직접 적기. 참석자를 안 고르면 보상만 남고(엔빵·전투력·참여·전투력 비율) 초안은 명단을 저장할 때 생긴다. 승인된 참여·전투력 비율이 있으면 그 방식에서 시작한다(전투력은 시트의 장비 점수 또는 사진, 전투력 기록이 없는 참석자가 있으면 초안 없음)<br/><small>POST /g/[guild]/tonight</small>"]
     s5["5. 명단 기록에서 명단을 확인한다<br/><small>길드관리 · raids</small>"]
@@ -110,7 +110,7 @@ flowchart LR
 | # | 누가 | 화면·호출 | 하는 일 |
 | --- | --- | --- | --- |
 | 1 | 총무 | 화면 `raid` | 보상 등록에서 보탐 | 공성을 고르고 사진을 올린다 |
-| 2 | 총무 | `POST /g/[guild]/screenshot` | 사진 읽기(참여 명단·아이템) |
+| 2 | 총무 | `POST /g/[guild]/screenshot` | 사진 읽기(참여 명단·아이템). 배포 면은 작업 서버 POST /screenshot/read가 모델을 부른다 |
 | 3 | 총무 | `POST /g/[guild]/screenshot/confirm` | 정리 결과·내판가 확인 → 명단(작성 중)과 분배 초안 |
 | 4 (또는) | 총무 | `POST /g/[guild]/tonight` | 또는 사진 없이 직접 적기. 참석자를 안 고르면 보상만 남고(엔빵·전투력·참여·전투력 비율) 초안은 명단을 저장할 때 생긴다. 승인된 참여·전투력 비율이 있으면 그 방식에서 시작한다(전투력은 시트의 장비 점수 또는 사진, 전투력 기록이 없는 참석자가 있으면 초안 없음) |
 | 5 | 총무 | 화면 `guild` / `raids` | 명단 기록에서 명단을 확인한다 |

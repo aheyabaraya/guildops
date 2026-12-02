@@ -17,13 +17,13 @@
 1. **제우스 첫 실행 시간(모델 호출 포함).** 2026-12-02 재시험은 같은 시트라 Modal Volume의 모델 캐시를 써서 모델 호출 0이었다. 새 길드 또는 바뀐 시트로 한 번 더 올려 모델 노드(findings·structure·human_packet)를 포함한 시간과 비용(`model_usage_logs`)을 잰다.
 2. **글자 칸 상한.** `ax-agent/pipeline/sheet_labels.py`의 `MAX_CELLS = 50000`에 실제 히트2 시트가 걸렸다. 이번 구성원은 자기 줄이 보였지만 뒤쪽 범위의 이름 칸이 빠지면 그 범위의 구성원은 원본 보기에서 자기 줄을 못 본다(다른 사람 줄이 새는 쪽은 아님). 상한을 올리거나 이름 열만 모은다.
 3. **060 뒤 남은 것.** 저장이 이미 실패한 길드는 같은 파일을 다시 올리면 `unchanged`라 다시 저장하지 않는다(바뀐 시트를 올려야 화면이 바뀜) — `unchanged` 작업이 실패한 저장을 다시 할지. `test_binding_store.py`의 `test_one_approval_also_attaches_the_power_and_a_blank_cell_stays_open`과 `sheet-binding.live.test.mjs`, `postgres-calc.live.test.mjs` 둘은 main에서도 실패한다(`wiki/findings.md`).
-4. **화면에서 남은 작은 것.** 접수 「알아 둘 것」과 분배 비율의 비율 칸 설명이 같은지, 375px 화면 한 번 더. 스샷 업로드는 배포 면에서 아직 걷지 않았다(아래 API 크레딧 항목).
+4. **화면에서 남은 작은 것.** 접수 「알아 둘 것」과 분배 비율의 비율 칸 설명이 같은지, 375px 화면 한 번 더. 스샷 업로드는 배포 면에서 아직 걷지 않았다: 작업 서버 경로(브랜치 claude/strange-robinson-8312f6, SQL 065)를 병합·적용·배포한 뒤 합성 사진(`examples/ax-agent/screenshots/make_synthetic.py`)으로 보상 등록·전투력 올리기를 한 번씩 올리고, `model_usage_logs`에 `screenshot_read` 줄(토큰·ms)이 생겼는지 본다.
 
 **시작점(2026-11-30):** 남은 일은 경매 낙찰과 길드 은행 잔액(B11) 규칙, 서버 연결(배포 경로) 둘이다. 초안 PR 브랜치 `feat/balance-and-hosted-path`의 인계 `goals/plans/24-auction-balance-and-hosted-path.md`부터 읽는다. 시험은 `.claude/skills/guildops-walkthrough-qa/`(스킬)로 한다.
 
 1. **min이 정할 것**(아래 절). 특히 경매 B11: 전투력 우선 낙찰(시작가)에 길드 은행 잔액 검사가 없어 6차에서 잔액 62인 구성원이 2000에 낙찰했다. 경매 대금이 게임 재화인지 길드 은행인지에 따라 정한다.
 2. **min: 실제 길드 QA(로컬).** `guildops-remote-run`의 로컬 화면에 실제 길드 시트를 올려 업로드 → 분석 → 총무 확인 → 분배를 본다(실제 데이터라 min이 직접). 같이 볼 것: 히트2·로드나인 기록 배치, 큰 시트에서 제우스 lift 증명 시간(로컬 약 73초).
-3. **API 키·배포 경로(2026-12-02 확인).** 미리보기 → Modal → API로 분석·대화창이 화면에서 돈다(위 「지금」). 스샷 읽기는 아직 배포 면에서 안 봤다.
+3. **API 키·배포 경로(2026-12-02 확인).** 미리보기 → Modal → API로 분석·대화창이 화면에서 돈다(위 「지금」). 스샷 읽기는 작업 서버 경로 PR(SQL 065) 병합 뒤 본다: 065 원격 적용 → Modal 다시 배포 → Vercel `GUILDOPS_SCREENSHOT_BACKEND`(=off) 지우기 → Vercel 다시 배포.
 
 ## min이 정할 것
 
@@ -49,7 +49,7 @@
 - 사진 정리 크론: 만료 사진은 읽기에서 항상 거절되고 다음 저장 때 지워지지만, 업로드가 없으면 실제 삭제가 늦어진다. `vercel.json`의 `crons`와 `CRON_SECRET`으로 `/api/purge-images`를 돌릴지(D70).
 - 두 워크북이 참조하는 없는 탭(`var/missing-sheets.json`)이 원본 구글 시트에 있는지. 지금은 AI 후보로 고치되 결과가 그대로일 때만 쓴다.
 - 기타: 세 게임 주간 초기화 요일·시각(`product/face/lib/games/calendar.js`, 지금 월요일 00:00 KST 가정), 게임 프로필 세 개 실제 대조(`goals/plans/R02-verify-game-profiles.md`), Pretendard 글꼴(CSP에 `font-src`가 없어 시스템 글꼴로 대체됨: 자체 호스팅 또는 CSP 변경), `docs / check`를 필수 검사로 걸지와 Actions 봇 푸시 허용.
-- Anthropic API 크레딧이 들어오면 Vercel의 `GUILDOPS_SCREENSHOT_BACKEND`(=off)를 지우고 배포본 스샷 읽기(API 경로)를 한 번 실제로 돌린다. 그 전까지는 로컬 `claude -p`.
+- 배포본 스샷 읽기는 Vercel이 아니라 작업 서버가 키를 쓴다(2026-12-02 브랜치, SQL 065). 길드마다 분당 20장·하루 200만 토큰 한도(`GUILDOPS_SCREENSHOT_PER_MINUTE`·`GUILDOPS_SCREENSHOT_DAILY_TOKENS`)가 맞는지 실제 사용 뒤 정한다.
 
 ## 작은 남은 일
 

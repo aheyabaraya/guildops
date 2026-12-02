@@ -93,7 +93,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (726개 이름)
+## 테스트 목록 (732개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -1262,6 +1262,17 @@
 - the form's explicit pick is a character id, so a duplicate name can still be resolved by the operator
 - the operator can mark an exactly matching row as 모름(미확정): it is not linked and not proposed
 - a blank pick keeps the exact-name default; only the explicit 모름 choice overrides it
+
+</details>
+
+<details><summary><code>product/face/lib/screenshot/job-server.test.mjs</code> · 6</summary>
+
+- on Vercel with a job server the backend is job_server; off, local and the old API path stay as they were
+- the Vercel default posts the image, game, roster and user to /screenshot/read with the job token
+- three photos go side by side and each is one request
+- a refusal from the job server (another guild, not the operator) is an empty read with its code
+- a non-image or an oversized image never leaves the face
+- job server without a key says reading is off; no token, a timeout or a dead server is a coded failure
 
 </details>
 
