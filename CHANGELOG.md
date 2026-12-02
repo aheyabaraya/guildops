@@ -1,5 +1,16 @@
 # GuildOps changelog
 
+## 2026-12-03 — 테마는 시스템 설정, §4 토큰·Pretendard·숫자 쉼표 (D110, P0-1·P2-6, 브랜치 claude/recursing-wu-acc20f)
+
+- min "시스템 설정으로 따르고 나머지는 니가 말한대로 하세요" → D110(UI/UX 정비안 §6 여덟 답). 테마는 `prefers-color-scheme`을 따른다(밝으면 밝은, 어두우면 어두운 토큰, 고르는 메뉴 없음).
+- `product/face/app/globals.css`: 옛 토큰을 §4 토큰(색·글자 크기·굵기·줄 높이·간격·모서리·그림자)으로 바꿨다. 두 테마 모두 같은 이름을 정의하고, 옛 이름은 새 이름의 별칭으로 남아 정비 전 화면이 그대로 돈다. 대비를 맞추려 밝은 `--text-3`·`--wait`, 어두운 `--text-3`를 4.1 표에서 고쳤다(글자 짝 모두 4.5:1). 본문 14px·`keep-all`·`overflow-wrap: anywhere`, 숫자 칸 `tabular-nums`, 포커스 링, 목록 줄 제목 말줄임 없앰. 파일 안 글자 크기·굵기·모서리 숫자를 토큰으로 옮김. 토큰 이름은 `goals/ui-ux-redesign-2026-12-03.md` §4.5.
+- 글꼴: Pretendard Variable 1.3.9 동적 부분집합(woff2 92개, OFL 라이선스 함께)을 `product/face/public/fonts/pretendard/`에서 내준다(`app/pretendard.css`). CSP에 `font-src 'self'`를 적었다(전에는 `default-src 'self'`로만 허용). 합성 내 현황 한 화면이 받는 글꼴은 9개 약 56KB.
+- `app/layout.js`: `viewport`의 `colorScheme: "light dark"`, 두 테마의 `themeColor`.
+- `lib/display.js`: `formatNumber`(10500 → `10,500`, 음수 `−50`, 0, 정수 문자열 그대로 자릿수)·`formatSigned`(`+10,500`). `figureMinor`는 그대로(화면이 정비될 때 옮김).
+- 시험: `product/face/lib/theme-tokens.test.mjs` 7개(두 테마 토큰, 시스템 설정만, 대비 4.5:1과 낮은 대비·빠진 토큰을 실패시키는 경우, keep-all, 글꼴 url이 모두 `/fonts/`의 파일, CSP `font-src 'self'`), `lib/number-format.test.mjs` 5개, 대비 스크립트 `product/face/scripts/check-contrast.mjs`(80쌍). `test_next_face`의 토큰 검사를 새 값으로 바꾸고 별칭을 따라가게 했다.
+- 실제 브라우저(합성 픽스처 `g-zeus`, 데스크톱 1280·375px, 밝음·어두움): 계산된 토큰과 Pretendard 적용, 열 화면에서 4.5:1 아래 글자 없음, 본문 가로 스크롤 없음, CSP 머리, 콘솔 오류 없음.
+- 기계 버전·매핑 계약·SQL은 그대로다.
+
 ## 2026-12-03 — UI/UX 최종 정비 개선안 (문서·프로토타입만, 채택 전)
 
 - min "블랙화면도 풀고, 세련되고 깔끔하며, 군더더기 없이 … 한눈에 사용자가 뭘 해야할지". 운영 `/try` 세 역할(데스크톱·375px)과 min 캡처 6장, 이전 걷기 캡처를 보고 화면·기능별 개선안을 썼다: `goals/ui-ux-redesign-2026-12-03.md`(총무·길드원·승인자가 오는 이유, 화면마다 지금 문제·먼저 보일 것·뺄 것·배치·상태, 밝은 테마 토큰과 한국어 글자, P0/P1/P2 구현 목록과 세션 분할, L1·L2와의 순서, min이 정할 것 8개).
