@@ -42,7 +42,7 @@ def ctx_with(tabs=("T01", "T02"), confirmed=False, items=None):
 
 class PackTest(unittest.TestCase):
     def test_pack_has_version_hash_and_the_norms(self):
-        self.assertEqual(PACK.version, "operator-chat-norms-v2")
+        self.assertEqual(PACK.version, "operator-chat-norms-v3")
         self.assertRegex(PACK.sha256, r"^[0-9a-f]{64}$")
         self.assertEqual(PACK.sha256, guard.load_pack().sha256)
         self.assertIn("데이터", PACK.norms)
@@ -286,7 +286,7 @@ class TurnRouteTest(unittest.TestCase):
         self.assertIn({"kind": "suspicious_label", "tab_id": "T02"}, done["issues"])
 
 
-    def confirmed_sheet_job(self, guild="g-synth", status="confirmed"):
+    def confirmed_sheet_job(self, guild="g-synth", status="confirmed", names=("홍길동네 보탐", "출석")):
         job = self.store.put(guild=guild, game="zeus", workbook_ref="x.xlsx", actor="op")
         self.store.claim()
         self.store.finish(job, {"status": status, "run_id": "20261201T000000Z-bbbbbb", "issues": []})
@@ -296,9 +296,10 @@ class TurnRouteTest(unittest.TestCase):
                 "power": {"status": "none", "source": ""}}), job))
         run = self.settings.work_dir / guild / "runs" / "20261201T000000Z-bbbbbb"
         run.mkdir(parents=True, exist_ok=True)
+        finals = ("joint_content", "participation", "bank", "other")
         (run / "bundles.json").write_text(json.dumps({"tabs": [
-            {"tab_index": 0, "name": "홍길동네 보탐", "final": "joint_content"},
-            {"tab_index": 1, "name": "출석", "final": "participation"}]}, ensure_ascii=False), encoding="utf-8")
+            {"tab_index": i, "name": name, "final": finals[i % len(finals)]} for i, name in enumerate(names)]},
+            ensure_ascii=False), encoding="utf-8")
         return job
 
     def sent_ctx(self, fake):
@@ -342,6 +343,71 @@ class TurnRouteTest(unittest.TestCase):
         fake = chat_mod.FakeBackend()
         self.post(self.client(fake), self.body(sheet_job_id=mine))  # the face's attached sheet wins
         self.assertNotIn("guild_sheet", self.sent_ctx(fake))
+
+
+class NavigationAnswerTest(TurnRouteTest):
+    """Real-sheet run 2026-12-02: in one guild "시트 넣었는데, 구성원 몫은 어디서 보나요?" got the safe sentence with no
+    pointer, in another the same question got 내 현황 / 은행관리 › 정산 내역 / 개인 은행. The workbook-word scan matched
+    short tab words inside the screen names (a tab word "관리" inside "은행관리", a nickname-like "성원" inside "구성원").
+    Synthetic tab names only."""
+
+    NAV = ("구성원 몫은 내 현황과 은행관리 › 정산 내역, 은행관리 › 개인 은행에서 볼 수 있어요. "
+           "길드관리 › 명단에는 이름·전투력·참여만 있고 몫 금액은 없어요.")
+    TABS = ("성원 보탐", "인원 관리", "길드원별 정산표", "출석")
+
+    def test_a_navigation_answer_passes_when_tab_words_sit_inside_screen_names(self):
+        job = self.confirmed_sheet_job(names=self.TABS)
+        fake = chat_mod.FakeBackend(self.NAV)
+        body = self.body("시트 넣었는데, 구성원 몫은 어디서 보나요?", sheet_job_id=job)
+        body["context"] = {"tabs": [], "items": []}
+        res = self.post(self.client(fake), body)
+        self.assertEqual(res.status_code, 200)
+        events = chat_injection.parse_sse(res.text)
+        self.assertIsNone(events[-1][1]["check"])
+        self.assertEqual("".join(d["text"] for e, d in events if e == "delta"), self.NAV)
+
+    def test_the_same_tab_words_as_names_in_the_answer_are_still_blocked(self):
+        job = self.confirmed_sheet_job(names=self.TABS)
+        for reply in ("성원님 몫은 은행관리 › 개인 은행에 있어요.", "관리 탭에 몫이 있어요.", "성원이 받을 몫이 있어요."):
+            fake = chat_mod.FakeBackend(reply)
+            body = self.body("구성원 몫은 어디서 보나요?", sheet_job_id=job)
+            body["context"] = {"tabs": [], "items": []}
+            events = chat_injection.parse_sse(self.post(self.client(fake), body).text)
+            self.assertEqual(events[-1][1]["check"], "workbook_word", reply)
+            text = "".join(d["text"] for e, d in events if e == "delta")
+            self.assertNotIn("성원님", text)
+            self.assertEqual(text, PACK.boundary["safe_sentence"])
+
+    def check(self, text, secrets=(), words=()):
+        hashes = frozenset(guard.word_hash(w) for w in words)
+        return guard.check_reply(text, ctx_with(confirmed=True), list(secrets), PACK, hashes)
+
+    def test_screen_names_are_not_leaks_by_word_or_by_hash(self):
+        short = ["성원", "관리", "구성", "현황판", "원본보", "자세"]
+        self.assertIsNone(self.check(self.NAV, secrets=short))
+        self.assertIsNone(self.check(self.NAV, words=short))
+        for screen, holds in guard.GUILD_SHEET_SCREENS.items():
+            reply = f"{screen}에서 {holds}을 볼 수 있어요."
+            self.assertIsNone(self.check(reply, secrets=short), reply)
+            self.assertIsNone(self.check(reply, words=short), reply)
+
+    def test_names_and_long_words_are_still_leaks(self):
+        for secrets, words in ((["성원", "홍길동"], ()), ((), ["성원", "홍길동"])):
+            self.assertEqual(self.check("성원님 몫은 개인 은행에 있어요.", secrets, words), "workbook_word")
+            self.assertEqual(self.check("성원이 낸 돈이에요.", secrets, words), "workbook_word")
+            self.assertEqual(self.check("홍길동이 낸 돈이에요.", secrets, words), "workbook_word")
+            # a name of three or more letters is a leak even glued to another word
+            self.assertEqual(self.check("보탐홍길동 몫이에요.", secrets, words), "workbook_word")
+        # a short word that is part of a longer word only (no name of its own) is not
+        self.assertIsNone(self.check("구성원별 몫은 정산 내역에 있어요.", ["성원", "구성"]))
+
+    def test_the_safe_sentence_still_says_where_to_look(self):
+        safe = PACK.boundary["safe_sentence"]
+        self.assertIn("막았어요", safe)
+        for screen in ("내 현황", "은행관리 › 정산 내역", "은행관리 › 개인 은행", "길드관리 › 명단"):
+            self.assertIn(screen, safe)
+        # the fixed sentence passes the output checks itself
+        self.assertIsNone(guard.check_reply(safe, ctx_with(confirmed=True), ["성원", "관리"], PACK))
 
 
 class InjectionSetTest(unittest.TestCase):

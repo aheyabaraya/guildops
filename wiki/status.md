@@ -4,6 +4,7 @@
 
 ## 있는 것
 
+- 2026-12-02 총무 AI가 길 안내 답을 막지 않음(브랜치 `claude/happy-rhodes-dfb24d`, 병합 전, 새 SQL 없음, 배포 전): 답의 워크북 단어 검사가 낱말 단위(두 글자 단어는 낱말 시작에서만, 화면 지도 낱말은 제외), 막힐 때의 안전 문장이 몫·명단 화면을 말함(규범 팩 `operator-chat-norms-v3`).
 - 2026-12-02 큰 시트는 Modal 작업 함수에서(브랜치 `claude/gracious-elion-de1066`, 병합 전, 새 SQL 없음, 배포 전): 깨우기는 `run_job`(CPU 4·4096 MB·3600초)을 띄우고 바로 답함, 정체 창 70분(작업 한도보다 김)과 접수 패널의 「평소보다 오래」 문장, `implement`의 수식 그래프 한 번.
 - 2026-12-02 배포 면 보상 등록 500 고침(브랜치 `claude/busy-keller-f59491`, 병합 전, 면만): screenshot-read 팩이 실행 중 디스크 읽기 대신 빌드 전 생성 모듈 `product/face/lib/screenshot/pack.generated.js`로 번들에 들어감(팩이 원본, 다르면 시험 실패), 출시 면 코드의 저장소 파일 디스크 읽기를 시험이 막음.
 - 2026-12-02 같은 길드의 다음 업로드도 화면에 실음(브랜치 `claude/reupload-binding-dup-c89c84`, 병합 전, SQL 060 원격 미적용): 저장 묶음은 확정된 정의의 계산 줄만(셋째 업로드의 `calc_results` 키 실패 원인), 060은 같은 칸·항목 두 번을 `duplicate_cell`·`duplicate_item`으로 거절하고 실패 요약에 코드 전체와 제약 이름, 접수 패널은 「확정됨 · 화면에 못 실음」과 처리할 것 하나.

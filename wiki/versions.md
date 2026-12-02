@@ -28,6 +28,8 @@
 
 ## 이력
 
+2026-12-02 총무 AI 답 검사(길 안내 답 통과): 기계 버전·매핑 계약·SQL은 그대로다. 대화창 모델 팩은 `operator-chat-norms-v2` → `operator-chat-norms-v3`(`safe_sentence`에 몫·명단 화면). 면의 `boundary.json` 사본도 같다.
+
 2026-12-02 Modal 작업 함수(`run_job`, 정체 창 70분, implement 그래프 한 번): 기계 버전·매핑 계약·SQL은 그대로다. 작업 로그에 키 `dispatched`·`jobs`가 늘었다. 배포 설정(`deploy_config`)에 `job`·`cpu`·`memory`·`stale_minutes`가 늘었다.
 2026-12-02 배포 면 보상 등록 500(면만, 스크린샷 팩을 번들에): 기계 버전·계약은 그대로다.
 

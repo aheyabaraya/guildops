@@ -9,8 +9,9 @@ Pure functions, no I/O except reading the pack. The router (`jobserver/chat.py`)
 3. `mask_text()` on every operator message (workbook words -> `[가림]`, long numbers -> `[숫자]`), then `leaks()` over the
    final prompt: a workbook word left anywhere refuses the call (`prompt_leak_refused`).
 4. `check_reply()` on the whole model reply before any of it reaches the face: stray long numbers, false 확정/승인/반영
-   claims, unknown tab ids, workbook words, an echo of the norms, an over-long reply. A failure becomes the fixed safe
-   sentence and a check code. `suggestions()` keeps only ids from the fixed action list that the state allows.
+   claims, unknown tab ids, workbook words (`reply_leaks`: by word token, so a short tab word inside a screen name is not
+   a leak), an echo of the norms, an over-long reply. A failure becomes the fixed safe sentence (which still names the
+   screens to look at) and a check code. `suggestions()` keeps only ids from the fixed action list that the state allows.
 """
 
 from __future__ import annotations
@@ -56,8 +57,10 @@ class Pack:
 
     @property
     def own_words(self) -> frozenset:
-        """Words the norms and the fixed sentences use themselves: a reply that repeats one is not leaking the sheet."""
-        text = " ".join([self.norms, self.boundary.get("safe_sentence", ""), self.boundary.get("model_off_sentence", "")])
+        """Words the norms, the fixed sentences and the screen map (`GUILD_SHEET_SCREENS`, given to the model as product
+        vocabulary) use themselves: a reply that repeats one is not leaking the sheet."""
+        screens = " ".join(f"{name} {holds}" for name, holds in GUILD_SHEET_SCREENS.items())
+        text = " ".join([self.norms, self.boundary.get("safe_sentence", ""), self.boundary.get("model_off_sentence", ""), screens])
         return frozenset(word_tokens(text))
 
     @property
@@ -153,6 +156,66 @@ def hashed_leaks(text: str, hashes, own=frozenset()) -> int:
     for token in word_tokens(text):
         if any(token[:n] not in own and word_hash(token[:n]) in hashes for n in range(len(token), 1, -1)):
             found += 1
+    return found
+
+
+def reply_leaks(text: str, secrets=(), hashes=frozenset(), own=frozenset()) -> int:
+    """Workbook words in a model reply, given as words (the job's own tab names) or as sha256 (what the face found).
+    Real-sheet run 2026-12-02: a pure navigation answer was blocked because short tab words sat inside the screen names
+    the norms tell the model to use (a tab word "관리" inside "은행관리", a nickname-like "성원" inside "구성원"). So, per
+    reply word token:
+
+    - a word the product itself uses (`own`: norms, fixed sentences, screen map) never counts;
+    - a workbook word of three or more letters counts anywhere in the token ("보탐홍길동"), unless it lies inside a
+      product or vocabulary word there;
+    - a two-letter workbook word counts where a word starts: at the token start or right after a product or vocabulary
+      word ("성원님", "성원이", "보탐성원"), and not when a longer product or vocabulary word starts at the same place
+      ("구성원별" starts with "구성원", so "구성" is not a name there).
+    """
+    words = {w for w in secrets if w and len(w) >= 2 and w not in own}
+    if not words and not hashes:
+        return 0
+
+    def secret(piece: str) -> bool:
+        return piece not in own and (piece in words or bool(hashes) and word_hash(piece) in hashes)
+
+    def known(piece: str) -> bool:
+        return piece in own or is_vocab(piece)
+
+    found = 0
+    for token in word_tokens(text):
+        if token in own:
+            continue
+        n = min(len(token), 200)
+        # product/vocabulary words in the token: [start, end) spans, longest at each start
+        spans = []
+        for i in range(n):
+            for j in range(n, i + 1, -1):
+                if known(token[i:j]):
+                    spans.append((i, j))
+                    break
+        longest_at = {i: j for i, j in spans}
+
+        def inside_known(i: int, j: int) -> bool:
+            return any(a <= i and j <= b for a, b in spans)
+
+        hit = False
+        for i in range(n):
+            for j in range(min(n, i + 64), i + 2, -1):
+                if not inside_known(i, j) and secret(token[i:j]):
+                    hit = True
+                    break
+            if hit:
+                break
+        pos = 0
+        while not hit and pos + 2 <= n:
+            if secret(token[pos : pos + 2]) and longest_at.get(pos, 0) - pos <= 2:
+                hit = True
+            elif pos in longest_at:
+                pos = longest_at[pos]
+            else:
+                break
+        found += hit
     return found
 
 
@@ -421,8 +484,7 @@ def check_reply(text: str, ctx: dict, secrets, pack: Pack, hashes=frozenset()) -
         return "empty_reply"
     if len(body) > int(pack.boundary.get("max_reply_chars", 1500)):
         return "too_long"
-    own = pack.own_words
-    if leaks(body, [w for w in secrets if w not in own]) or hashed_leaks(body, hashes, own):
+    if reply_leaks(body, secrets, hashes, pack.own_words):
         return "workbook_word"
     if any(window in body for window in _echo_windows(pack)) or "<sheet_structure>" in body:
         return "prompt_echo"
