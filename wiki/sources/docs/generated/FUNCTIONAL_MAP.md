@@ -93,7 +93,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (719개 이름)
+## 테스트 목록 (726개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -476,7 +476,7 @@
 
 </details>
 
-<details><summary><code>product/face/lib/data/face-read.test.mjs</code> · 10</summary>
+<details><summary><code>product/face/lib/data/face-read.test.mjs</code> · 11</summary>
 
 - fixture faceRead payloads for every area/tab match the contract
 - member payload has no settlement_lines, draft fields, or non-posted amounts
@@ -488,6 +488,7 @@
 - D84: a raids row without content_kind fails the contract
 - fixture money figures are read from the ledger and move when a run is posted
 - a withdrawal lowers the balance chip but not the posted share
+- fixture member reads: no other character's name outside 명단, staff still see the guild
 
 </details>
 
@@ -547,6 +548,17 @@
 <details><summary><code>product/face/lib/data/live-payload.test.mjs</code> · 1</summary>
 
 - live memo notes carry date and source without amount
+
+</details>
+
+<details><summary><code>product/face/lib/data/member-privacy.live.test.mjs</code> · 6</summary>
+
+- member: no other character's name on any main area or tab (명단 aside)
+- member: 기여 is the member's own character only
+- member: 입출금 and 지원 carry only the member's own ledger lines
+- member: 명단 still lists the whole roster
+- operator and approver still see every character on 기여, 입출금 and 지원
+- a member without a character gets no 기여 rows and no ledger lines
 
 </details>
 

@@ -374,10 +374,12 @@ function buildGuildRaids(store, { guildId, period, role, characterId }) {
   };
 }
 
-function buildGuildContribution({ guildId, period }) {
+// Same rule as SQL face_read (061, D96): a member gets only their own character's row; staff get the whole guild.
+function buildGuildContribution({ guildId, period, role, characterId }) {
   void period;
+  const staff = role === "operator" || role === "approver";
   const rows = DISPLAY_GUILDS.has(guildId)
-    ? ROSTER.map((row) => ({
+    ? ROSTER.filter((row) => staff || (characterId && row.id === characterId)).map((row) => ({
         character_id: row.id,
         name: row.name,
         attend_n: parseRate(row.rate).n,
@@ -521,7 +523,12 @@ export async function buildFixtureFaceRead(store, opts = {}) {
       characterId: resolved.characterId,
     });
   }
-  else if (area === "guild" && tab === "contribution") data = buildGuildContribution({ guildId: opts.guild, period });
+  else if (area === "guild" && tab === "contribution") data = buildGuildContribution({
+      guildId: opts.guild,
+      period,
+      role: resolved.role,
+      characterId: resolved.characterId,
+    });
   else if (area === "guild" && tab === "source") data = buildGuildSource({ guildId: opts.guild });
   else if (area === "guild") data = buildGuildRoster(store, { guildId: opts.guild, period });
   else if (area === "bank") data = buildBank(store, { guildId: opts.guild, tab, period, role: resolved.role });
