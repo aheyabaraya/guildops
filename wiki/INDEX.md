@@ -32,7 +32,7 @@
 | 채택 | `wiki/decisions.md` | PR 마무리 때 확인. 채팅 한 줄은 결정이 아님 |
 | 조사 | `wiki/findings.md` | 채택 전 제안 |
 | 화면 설계 | `wiki/sources/docs/SCREEN_DESIGN.md`, `wiki/sources/references/screen-design-v0.7.html` | 2026-11-24 채택 |
-| 화면 업데이트 | `goals/ui-redesign-master.md`, `wiki/sources/references/ui-redesign/` | 합성 화면 기준선, 디자인 규격, 순차 구현 계획 |
+| 화면 업데이트 | `goals/ui-redesign-master.md`, `wiki/sources/references/ui-redesign/`, 2026-12-03 정비안 `goals/ui-ux-redesign-2026-12-03.md` | 합성 화면 기준선, 디자인 규격, 순차 구현 계획 |
 | 2차 시트 그대로 | `goals/v2-sheet-fidelity.md`, 인계 `goals/v2-handoff.md` | 전수 조사, 검사기, 길드별 계산 정의, 개인 은행·출금 요청, ax-agent 공통 적용 |
 | 디자인 후보 v0.8 | `wiki/sources/references/UX_REFERENCES_v0.8_candidates.md`, 비교 목업 `wiki/sources/references/token-drafts-v0.8.html` | Grok 조사 R01. 채택 안 함, 참고 기록(D66) |
 | 게임 프로필 | `ax-agent/feature-context/features/screenshot-read/games/*.json` | Grok 조사 R01. `unverified`. 로드나인 '장인' 오기는 2026-11-24 고침 |

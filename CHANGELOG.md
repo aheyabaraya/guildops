@@ -1,7 +1,11 @@
 # GuildOps changelog
 
-## 2026-12-03 — 시트 넣기를 구글 시트 링크로 (D108, SQL 068)
+## 2026-12-03 — UI/UX 최종 정비 개선안 (문서·프로토타입만, 채택 전)
 
+- min "블랙화면도 풀고, 세련되고 깔끔하며, 군더더기 없이 … 한눈에 사용자가 뭘 해야할지". 운영 `/try` 세 역할(데스크톱·375px)과 min 캡처 6장, 이전 걷기 캡처를 보고 화면·기능별 개선안을 썼다: `goals/ui-ux-redesign-2026-12-03.md`(총무·길드원·승인자가 오는 이유, 화면마다 지금 문제·먼저 보일 것·뺄 것·배치·상태, 밝은 테마 토큰과 한국어 글자, P0/P1/P2 구현 목록과 세션 분할, L1·L2와의 순서, min이 정할 것 8개).
+- 정적 프로토타입 `goals/streams/ui-ux-redesign-2026-12-03.html`(합성, 밝은 기본·어두움 선택, 데스크톱·375px): 총무 시트 링크 → 확인 → 명단 후보 → 보상 등록 → 승인자 반영 → 구성원 내 현황·은행·원본 보기.
+- 앱 코드·SQL·계약·기계 버전은 그대로다.
+## 2026-12-03 — 시트 넣기를 구글 시트 링크로 (D108, SQL 068)
 - min "총무가 파일 올릴 때, 구글 시트 링크로도 올릴 수 있게 해주실래요? 어차피 구글 시트 링크로만 받을 수 있게 하면 되잖아." 시트 넣기 패널의 첫 입력이 「구글 시트 링크」 칸이 됐고(「구글 시트 링크를 붙여 넣어요 · 링크가 있는 사람 보기 공유」), 파일 올리기는 「파일로 올리기」로 접어 남겼다(링크만 받으려면 한 줄짜리 후속).
 - 면: `POST /g/[guild]/intake/sheet-link`(총무만, 같은 출처, `{url}`·`{refetch:true}`), `lib/intake/sheet-link.js`(링크 읽기·작업 서버 호출·거절 문장), 패널의 「마지막으로 가져온 때」·「다시 가져오기」, 375px.
 - 작업 서버: `POST /intake/sheet-link`(`ax-agent/jobserver/sheet_link.py`, 토큰): `docs.google.com/spreadsheets/d/<id>/export?format=xlsx`만 가져옴(넘겨주기는 `docs.google.com`·`*.googleusercontent.com`만), 공유 안 됨·없음·10MB·zip 한도 거절, 052 조각으로 저장, 같은 내용이면 `unchanged`. 로그에는 id 해시 12자만(`joblog` `sheet_link`). `PsqlRunner.rows_with_text`(조각 base64를 stdin으로).
