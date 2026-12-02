@@ -195,10 +195,10 @@ class FaceBidsTest(NextFaceTest):
         for amount in ("2500", "2600", "3000", "3100", "3200"):
             self.assertNotIn(amount, op_open)
 
-    def _open_manual(self, item: str, category: str) -> str:
+    def _open_manual(self, item: str, category: str, start: str = "2000") -> str:
         self.post(
             "/g/g-zeus/auctions",
-            {"role": "operator", "action": "open", "item": item, "category": category, "qty": "1", "start_minor": "2000"},
+            {"role": "operator", "action": "open", "item": item, "category": category, "qty": "1", "start_minor": start},
         )
         page = _visible(self.get("/g/g-zeus?role=operator&area=bid"))
         ids = _auction_ids_for_item(page, item)
@@ -237,17 +237,36 @@ class FaceBidsTest(NextFaceTest):
             self.assertEqual((live.get("result") or {}).get("decided_by"), "no_payable")
 
     def test_ui_closed_auction_skill_item_with_power(self):
-        # 전투력 우선 with combat power: the fixture gives c-alpha power 100; the winner pays the start price.
-        auction_id = self._open_manual("synthetic-r4-skill-item", "스킬류")
+        # 전투력 우선 with combat power: the fixture gives c-alpha power 100 and a posted bank balance of 333.
+        # D99 (062): the winner pays the start price from the guild bank, and the card says so. A small price keeps
+        # the shared fixture's balance at three digits for the home-page test.
+        auction_id = self._open_manual("synthetic-r4-skill-item", "스킬류", start="100")
+        self.post(
+            "/g/g-zeus/bids",
+            {"role": "member", "action": "place", "auction_id": auction_id, "character_id": "c-alpha", "min_minor": "100", "max_minor": "200"},
+        )
+        self.post("/g/g-zeus/auctions", {"role": "operator", "action": "close", "auction_id": auction_id})
+        card = _chunk(_visible(self.get("/g/g-zeus?role=member&area=bid")), f"auction-{auction_id}")
+        self.assertIn("전투력 우선", card)
+        self.assertIn("synthetic-alpha · 100 · 전투력 우선으로 낙찰했어요", card)
+        self.assertIn("낙찰가는 synthetic-alpha의 길드 은행 잔액에서 빠졌어요 (−100)", card)
+        self.assertNotIn("입찰이 없어", card)
+
+    def test_ui_closed_auction_skill_item_power_but_short_balance(self):
+        # D99 (062, min 2026-12-02 "B11 필수"): before, the highest power won a 2000 item whatever the bank held
+        # (QA 2026-11-30 run 6). Now c-alpha (balance below 2000) is skipped and nobody else with power bid.
+        auction_id = self._open_manual("synthetic-d99-skill-item", "스킬류")
         self.post(
             "/g/g-zeus/bids",
             {"role": "member", "action": "place", "auction_id": auction_id, "character_id": "c-alpha", "min_minor": "2100", "max_minor": "2500"},
         )
         self.post("/g/g-zeus/auctions", {"role": "operator", "action": "close", "auction_id": auction_id})
         card = _chunk(_visible(self.get("/g/g-zeus?role=member&area=bid")), f"auction-{auction_id}")
-        self.assertIn("전투력 우선", card)
-        self.assertIn("synthetic-alpha · 2000 · 전투력 우선으로 낙찰했어요", card)
-        self.assertNotIn("입찰이 없어", card)
+        self.assertIn('data-decided-by="no_payable"', card)
+        self.assertIn('data-excluded="balance_short_power"', card)
+        self.assertIn("전투력 우선 순서에서 은행 잔액이 시작가보다 적은 1명을 건너뛰었어요", card)
+        self.assertNotIn("전투력 우선으로 낙찰했어요", card)
+        self.assertNotIn("길드 은행 잔액에서 빠졌어요", card)
 
     def test_fold375_present_in_shipped_css(self):
         css = CSS.read_text(encoding="utf-8")
