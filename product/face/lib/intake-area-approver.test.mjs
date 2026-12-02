@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { AREAS, MAIN_AREAS, faceHref, resolveView } from "./query.js";
+import { faceHref, menuFor, resolveView } from "./query.js";
 
-// What the nav lists for a role (features/shell/AreaNav.js extrasForRole: JSX, so it cannot load under node:test).
+// What the nav lists for a role beyond the four areas (D110: 「＋ 기록하기」 and 「할 일」, lib/query.js menuFor).
 function extrasForRole(role) {
-  return Object.entries(AREAS).filter(([id, meta]) => !MAIN_AREAS.includes(id) && meta.roles.includes(role));
+  const menu = menuFor(role);
+  return [...menu.record, ...(menu.todo ? [menu.todo] : [])];
 }
 
 // D100 (min 2026-12-02 "승인자라는 건 제외합니다"): the approver does not put sheets in. 시트 넣기 is the operator's

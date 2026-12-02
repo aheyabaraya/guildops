@@ -56,7 +56,8 @@ export async function invitePost(request) {
     return clearInviteCookie(inviteRefusal(redeemed?.reason));
   }
   // 같은 출처 경로만 쓴다(redirectFace와 같은 이유). request.url의 호스트를 옮기지 않는다.
-  const response = new Response(null, { status: 303, headers: { Location: `/g/${redeemed.guildId}` } });
+  // D110 (P2-5): welcome=1 shows the one-time "…로 들어왔어요" line on 내 현황; the page drops it from the address.
+  const response = new Response(null, { status: 303, headers: { Location: `/g/${redeemed.guildId}?welcome=1` } });
   attachSessionCookie(response, redeemed.sessionToken);
   return clearInviteCookie(response);
 }

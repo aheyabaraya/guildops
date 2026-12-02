@@ -1,0 +1,224 @@
+/* D110 shell (S-E): 할 일 badge, 「＋ 기록하기」, one-line top bar, invite sheet, first-visit hint.
+   Colours come from the theme tokens in app/globals.css (S-A); fallbacks only keep the layout readable. */
+
+/* ---------- side menu ---------- */
+.record {
+  margin: 4px 0 8px;
+}
+.record > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--r-ctl, 8px);
+  background: var(--cta, #46678f);
+  color: var(--cta-ink, #fff);
+  font-weight: 600;
+  cursor: pointer;
+}
+.record > summary::-webkit-details-marker {
+  display: none;
+}
+.record[data-current="true"] > summary {
+  box-shadow: 0 0 0 2px var(--accent-soft, #e6ecf5);
+}
+.recordList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+}
+.todo {
+  font-weight: 600;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  margin-left: 6px;
+  border-radius: 999px;
+  background: var(--cta, #46678f);
+  color: var(--cta-ink, #fff);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* ---------- top bar: one line (guild · period · 나가기) ---------- */
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+:global(.shell-head) .bar.bar {
+  flex-wrap: nowrap;
+  border-bottom: 1px solid var(--line, #e3e6eb);
+}
+.place {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13px;
+}
+.place b {
+  font-weight: 600;
+}
+.period {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+.range {
+  font-size: 12px;
+  color: var(--muted, #6a717d);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.leave {
+  flex: 0 0 auto;
+}
+.leave button {
+  white-space: nowrap;
+}
+
+/* ---------- 할 일 screen: 「＋ 기록하기」 at the top on phones ---------- */
+.recordTop {
+  display: none;
+}
+
+/* ---------- invite sheet (명단 머리 「초대」) ---------- */
+.inviteSlot {
+  display: flex;
+  justify-content: flex-end;
+  margin: 8px 0 -4px;
+}
+.sheet {
+  margin: 0 0 0 auto;
+  inset: 0 0 0 auto;
+  width: min(420px, 100vw);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  padding: 20px;
+  border: 0;
+  border-left: 1px solid var(--line, #e3e6eb);
+  background: var(--surface, #fff);
+  color: var(--text, #1e2229);
+  box-shadow: 0 8px 24px rgba(16, 24, 40, 0.12);
+  overflow-y: auto;
+}
+.sheet::backdrop {
+  background: rgba(20, 24, 32, 0.35);
+}
+.sheetHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.sheetHead h2 {
+  margin: 0;
+  font-size: 18px;
+}
+/* In the sheet the invite form is one column: role, character, button, the one-use line. */
+.sheet :global(.invite-form) {
+  flex-direction: column;
+  align-items: stretch;
+  flex-wrap: nowrap;
+  gap: 12px;
+  margin: 0;
+}
+.sheet :global(.invite-form) select,
+.sheet :global(.invite-form) input[type="search"] {
+  width: 100%;
+}
+.sheet :global(.invite-form .btn) {
+  align-self: flex-start;
+}
+.sheetNote {
+  margin: 0 0 12px;
+  color: var(--muted, #6a717d);
+  font-size: 13px;
+}
+
+/* ---------- first visit after an invite ---------- */
+.welcome {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 10px 12px;
+  border-radius: var(--r-ctl, 8px);
+  background: var(--accent-soft, #e6ecf5);
+  color: var(--text, #1e2229);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.welcomeClose {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.welcome p {
+  flex: 1 1 auto;
+  margin: 0;
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  :global(.shell-head) .bar.bar {
+    height: 52px;
+    min-height: 52px;
+    max-height: 52px;
+    padding: 0;
+    flex-wrap: nowrap;
+  }
+  .range,
+  .placeArea {
+    display: none;
+  }
+  /* 할 일 is the fifth bottom tab on a phone (D110), after the four areas. */
+  :global(.area-nav) .todo.todo {
+    order: 5;
+  }
+  .badge {
+    margin-left: 4px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    font-size: 11px;
+  }
+  .recordTop {
+    display: block;
+    margin: 12px 0;
+  }
+  .recordTop > summary {
+    min-height: var(--touch, 44px);
+  }
+  .inviteSlot {
+    margin-top: 12px;
+  }
+  /* A sheet that comes up from the bottom on a phone. */
+  .sheet {
+    inset: auto 0 0 0;
+    margin: auto 0 0 0;
+    width: 100vw;
+    height: auto;
+    max-height: 85dvh;
+    border-left: 0;
+    border-top: 1px solid var(--line, #e3e6eb);
+    border-radius: 14px 14px 0 0;
+    padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+}

@@ -114,15 +114,9 @@ class FaceBidsTest(NextFaceTest):
                 any(tag == "button" for tag, _, parents in tree.seen if any(a.get("id") == "auction-open" for _, a in parents)),
                 "the open button belongs to the auction form",
             )
-            invite_attr, invite_parents = tree.find("form", cls="invite-form")
-            ids = [a.get("id") for _, a in invite_parents]
-            self.assertNotIn("bid-area", ids, "the invite form must not live inside the bid area")
-            self.assertNotIn("auction-open", ids)
-            self.assertNotIn("auction-open-manual", ids)
-            fold_attr, _ = tree.find("details", id="invite-fold")
-            self.assertNotIn("open", fold_attr, "the invite form is a folded extra, not a bare button under the bid area")
-            self.assertIn("invite-fold", fold_attr.get("class", ""))
-            self.assertIn("invite-fold", ids, "the invite form sits inside its own fold")
+            # D110 (P0-6): the invite form is not under the bid area at all; it lives in 명단's 「초대」 sheet.
+            self.assertFalse([1 for tag, attr, _ in tree.seen if "invite-form" in (attr.get("class") or "")])
+            self.assertFalse([1 for tag, attr, _ in tree.seen if attr.get("id") == "invite-fold"])
         member = _Ancestry()
         member.feed(self.get("/g/g-zeus?role=member&area=bid"))
         self.assertFalse([1 for tag, attr, _ in member.seen if "invite-form" in (attr.get("class") or "")])

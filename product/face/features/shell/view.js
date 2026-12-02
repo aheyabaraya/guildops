@@ -1,5 +1,4 @@
 import { ShowcaseBanner } from "./ShowcaseBanner";
-import Link from "next/link";
 
 import { AssistantChat } from "../assistant/client/AssistantChat";
 import { DEMO } from "../../lib/data/fixture";
@@ -24,8 +23,11 @@ import { BidArea } from "../bid/server";
 import { IntakeArea } from "../intake/view";
 import { ApproveArea, PlaceholderArea, PowerArea, RaidArea } from "../staff/view";
 import { PostConfirm, TasksArea } from "../tasks/view";
-import { AreaNav, extraGroupLabel, extrasForRole } from "./AreaNav";
+import { AreaNav, RecordMenu } from "./AreaNav";
 import { InviteForm } from "./InviteForm";
+import { InviteSheet } from "./InviteSheet";
+import { WelcomeHint } from "./WelcomeHint";
+import s from "./shell.module.css";
 import { PeriodNav } from "./PeriodNav";
 import { BoundSheets } from "./BoundSheets";
 import { JobsPanel } from "../intake/JobsPanel";
@@ -35,73 +37,30 @@ import { guildGate } from "../../lib/fresh-guild.js";
 
 export { InviteForm };
 
-function ExtraLinks({ guild, state, extras }) {
-  return extras.map(([id, meta]) => (
-    <Link
-      key={id}
-      className="pill"
-      href={faceHref(guild, { ...state, area: id, tab: "", sort: "" })}
-      data-nav="area"
-      aria-current={state.area === id ? "page" : undefined}
-    >
-      {meta.label}
-    </Link>
-  ));
-}
-
-function LocationBar({ guild, role, state, gameLabel, character, signedIn }) {
-  const extras = extrasForRole(role);
-  const extraLabel = extraGroupLabel(role);
+// D110 (P1-1): one line at every width — where you are · period · 나가기. On a phone the place is the guild name and
+// the date range is dropped (the period buttons stay); the role and character sit in the side menu on a desktop.
+function LocationBar({ guild, role, state, gameLabel, rangeText, signedIn }) {
   const areaLabel = AREAS[state.area]?.label || "";
   return (
-    <header className="topbar" id="topbar">
-      <p className="loc-text">
-        {gameLabel}
-        {areaLabel ? ` / ${areaLabel}` : ""}
+    <header className={`topbar ${s.bar}`} id="topbar">
+      <p className={s.place} id="loc">
+        <b>{gameLabel}</b>
+        <span className={s.placeArea}>{areaLabel ? ` / ${areaLabel}` : ""}</span>
       </p>
-      <span className="loc-mobile">
-        <span className="pill">
-          길드 <b>{gameLabel}</b>
+      <div className={`viewbar-inline ${s.period}`} id="viewbar">
+        <PeriodNav guild={guild} state={state} />
+        <span className={s.range} id="range">
+          {rangeText}
         </span>
-        <span className="pill">
-          내 캐릭터 <b>{character}</b>
-        </span>
-        <span className="pill">{ROLE_LABEL[role]}</span>
-      </span>
-      {extras.length ? (
-        extraLabel ? (
-          <details className="top-extra">
-            <summary>{extraLabel}</summary>
-            <div className="top-extra-list">
-              <ExtraLinks guild={guild} state={state} extras={extras} />
-            </div>
-          </details>
-        ) : (
-          <span className="top-extra">
-            <ExtraLinks guild={guild} state={state} extras={extras} />
-          </span>
-        )
-      ) : null}
-      <span className="spacer" />
+      </div>
       {signedIn ? (
-        <form method="post" action="/logout">
-          <button className="pill" type="submit">
+        <form className={s.leave} method="post" action="/logout">
+          <button className="pill" type="submit" aria-label="나가기">
             나가기
           </button>
         </form>
       ) : null}
     </header>
-  );
-}
-
-function ViewBar({ guild, state, rangeText }) {
-  return (
-    <div className="viewbar" id="viewbar">
-      <PeriodNav guild={guild} state={state} />
-      <span className="pill" id="range">
-        {rangeText}
-      </span>
-    </div>
   );
 }
 
@@ -142,12 +101,28 @@ function EmptyGuild() {
 
 function WorkBody({ guild, role, game, view, state, data, frame, extras, emptyFrame, people, noticeCode, auctionFailed, recordEvent }) {
   if (view.area === "guild") {
-    return <GuildArea guild={guild} role={role} state={state} data={data} tab={view.tab} people={people} ratio={extras?.ratio} ratioResults={extras?.ratioResults} openEvent={recordEvent} bound={extras?.bound} sheetPower={extras?.sheetPower} memberLinks={extras?.memberLinks ?? null} />;
+    return (
+      <>
+        {/* D110 (P0-6) interim slot: 「초대」 above 명단 until S-B's 명단 header renders <InviteSheet> itself. */}
+        {view.tab === "roster" ? (
+          <InviteSheet guild={guild} role={role} isAdmin={Boolean(extras?.isAdmin)} characters={extras?.memberLinks?.unowned ?? null} />
+        ) : null}
+        <GuildArea guild={guild} role={role} state={state} data={data} tab={view.tab} people={people} ratio={extras?.ratio} ratioResults={extras?.ratioResults} openEvent={recordEvent} bound={extras?.bound} sheetPower={extras?.sheetPower} memberLinks={extras?.memberLinks ?? null} />
+      </>
+    );
   }
   if (view.area === "bank") {
     return <BankArea guild={guild} role={role} game={game} state={state} data={data} tab={view.tab} frame={frame} />;
   }
-  if (view.area === "tasks") return <TasksArea guild={guild} role={role} state={state} live={Boolean(frame)} />;
+  if (view.area === "tasks") {
+    return (
+      <>
+        {/* D110: on a phone 「＋ 기록하기」 sits at the top of 할 일 (no floating button next to the AI modal, L2). */}
+        <RecordMenu guild={guild} role={role} state={state} id="record-top" className={s.recordTop} />
+        <TasksArea guild={guild} role={role} state={state} live={Boolean(frame)} />
+      </>
+    );
+  }
   if (view.area === "memo") return <MemoArea data={data} role={role} />;
   if (view.area === "raid") return <RaidArea guild={guild} role={role} people={people} extras={{ ...extras, period: state.period, notice: noticeCode, auctionFailed, recordEvent }} />;
   if (view.area === "intake") return <IntakeArea guild={guild} role={role} job={extras?.jobs} sheetLink={extras?.sheetLink ?? null} linkEnabled={Boolean(extras?.rerunEnabled)} />;
@@ -221,7 +196,16 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
 
   return (
     <div className="app">
-      <AreaNav guild={guild} role={role} state={state} gameLabel={gameLabel} character={character} />
+      <AreaNav
+        guild={guild}
+        role={role}
+        state={state}
+        gameLabel={gameLabel}
+        character={character}
+        pendingRuns={extras?.pendingRuns ?? null}
+        candidates={Array.isArray(data?.sheet_candidates) ? data.sheet_candidates : null}
+        live={live}
+      />
       <div className="workspace">
         <div className="shell-head">
           <LocationBar
@@ -229,13 +213,15 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
             role={role}
             state={state}
             gameLabel={gameLabel}
-            character={character}
+            rangeText={formatRange(payload.range)}
             signedIn={signedIn}
           />
-          <ViewBar guild={guild} state={state} rangeText={formatRange(payload.range)} />
         </div>
         <main>
           {extras?.showcase ? <ShowcaseBanner role={role} /> : null}
+          {one(query.welcome) === "1" && view.area === "home" ? (
+            <WelcomeHint character={payload.me?.name || ""} guildName={gameLabel} role={role} />
+          ) : null}
           {notice ? <p id="notice" className="notice">{notice}</p> : null}
           {fresh && view.area !== "intake" ? (
             <FreshBanner href={role === "operator" ? faceHref(guild, { ...state, area: "intake", tab: "", sort: "" }) : null} />
@@ -288,12 +274,6 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
               memberScope={memberSource ? null : extras.bound.memberScope || null}
               screen={screenKey(view)}
             />
-          ) : null}
-          {role === "operator" ? (
-            <details className="ui-fold invite-fold" id="invite-fold">
-              <summary>초대 링크 만들기</summary>
-              <InviteForm guild={guild} role={role} isAdmin={Boolean(extras?.isAdmin)} characters={extras?.memberLinks?.unowned ?? null} />
-            </details>
           ) : null}
         </main>
       </div>

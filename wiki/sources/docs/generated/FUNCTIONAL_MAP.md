@@ -13,12 +13,12 @@
 | `bank` | 은행관리 | ○ | ○ | ○ |
 | `memo` | 기타메모 | ○ | ○ | ○ |
 | `raid` | 보상 등록 |  | ○ |  |
-| `tasks` | 처리함 |  | ○ |  |
+| `tasks` | 할 일 |  | ○ |  |
 | `intake` | 시트 넣기 |  | ○ |  |
 | `rules` | 길드 규칙 |  | ○ |  |
 | `power` | 전투력 올리기 |  | ○ |  |
 | `bid` | 입찰 | ○ | ○ | ○ |
-| `approve` | 반영 대기 |  |  | ○ |
+| `approve` | 할 일 |  |  | ○ |
 
 주 영역(모든 역할): `home`, `guild`, `bank`, `memo`
 
@@ -96,7 +96,7 @@
 | `/try/enter` | GET, POST | — | — | — |
 | `/try` | GET | — | — | — |
 
-## 테스트 목록 (794개 이름)
+## 테스트 목록 (795개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -263,7 +263,7 @@
 
 </details>
 
-<details><summary><code>product/service/test_next_face.py</code> · 72</summary>
+<details><summary><code>product/service/test_next_face.py</code> · 73</summary>
 
 - test_static_url_digits_are_ignored_and_payload_digits_remain
 - test_entry_lists_roles_without_amounts
@@ -317,6 +317,7 @@
 - test_security_headers_and_period_prefetch
 - test_shipped_css_uses_v07_tokens
 - test_ui_tokens_and_focus_states
+- test_d110_menu_invite_sheet_and_old_links
 - test_ui_shell_navigation_preserves_period_and_role
 - test_ui_home_missing_value_not_zero_and_no_draft
 - test_ui_home_groups_bundle_metric_and_list

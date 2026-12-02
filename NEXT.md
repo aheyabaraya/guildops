@@ -14,6 +14,7 @@
 
 ## 다음 손
 
+- **D110 UI 정비 1차 S-E 뒤(메뉴·초대).** 이 PR이 메뉴 「할 일」·「＋ 기록하기」와 명단 「초대」 시트를 넣었다. 남은 손: (a) S-B(`features/guild/view.js`)가 명단 머리에 `features/shell/InviteSheet.js`를 그리고 껍질의 임시 자리(`features/shell/view.js` 명단 위)를 지운다. 캐릭터 줄의 「연결 안 됨」 칩은 `selected`로 그 캐릭터를 고른 채 연다. (b) 2차 S-F가 할 일 화면 내용(카드 목록·승인 카드)을 만든다. 지금 할 일은 옛 처리함·반영 대기 화면이다. (c) 초대 확인 화면에 길드·역할·캐릭터를 미리 쓰려면 초대를 쓰기 전 읽는 SQL 함수가 필요하다(지금은 들어간 뒤 첫 화면 한 줄). (d) `product.service.test_next_face`의 D108·D109 문구 기대 9개가 main에서부터 실패한다(뺀 문장 「이 줄로 물어요」「파일을 올리면 탭을 읽어요」 등). 이 PR은 껍질에 닿는 4개만 맞췄다.
 - **UI/UX 최종 정비(2026-12-03 개선안, 채택 전).** `goals/ui-ux-redesign-2026-12-03.md` §6의 질문 8개에 min이 답하면 §5의 P0(S-A 밝은 테마·토큰 → S-B 원본 보기 격자·조각 카드 제거, S-C 내 현황, S-D 경매 카드, S-E 초대 자리)부터 세션별로 구현한다. S-C 내 현황(P0-4)은 PR로 올라감(병합 전): 병합 뒤 #121의 `formatNumber`·`formatSigned`로 `features/home/ledger.js`의 `won`·`signedWon`을 바꾸고, 운영 `/try`에서 세 역할로 줄 펼침을 본다. 줄의 승인자 이름은 구성원이 읽는 응답에 없어 SQL 읽기를 더해야 한다(개선안은 SQL 범위 밖이라 min이 정함). `product/service/test_next_face.py`의 낡은 내 현황·D109 기대를 정리하는 일도 남음. 시트 넣기(P1-6)는 L1(Google 시트 링크 접수) 병합 뒤, 「이 줄로 물어요」 대체는 L2(AI 모달 하나) 병합 뒤. 보는 프로토타입 `goals/streams/ui-ux-redesign-2026-12-03.html`.
 - **UI 개선 웨이브 2 — 은행 화면의 시트 카드(P0-3 은행 부분, P1-3).** 길드 화면은 시트 결과 카드를 뺐다(`BoundSheets`의 `sheetCardsShown`). 은행 화면도 같은 방식으로: 카드 대신 서비스 숫자 + `features/guild/SourceLinks.js`(`screenSourceLinks(bound, "bank/split")`)로 원본 보기 칸 링크. 그다음 `BoundSheets`를 지운다.
 - **보상 등록의 「보상 없이 참여만」(P1-5).** 생기면 참여 기록 맨 아래 「보상 없이 참여만 기록」 접힘(`features/guild/participation.js` `RosterForm`)을 지운다.

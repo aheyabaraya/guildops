@@ -1,7 +1,36 @@
 import { createElement as h } from "react";
 
 import { CharacterPicker } from "../shell/CharacterPicker.js";
+import { InviteForm } from "../shell/InviteForm.js";
 import { memberLabel, roleLabel } from "../../lib/member-link.js";
+
+export const INVITE_SHEET_ID = "invite-sheet";
+
+// D110 (P0-6): 명단 머리 「초대」 → a sheet with the invite form (role + character, D98/D100 rules unchanged). Operator
+// only; the approver and member get nothing here and POST /invites still answers 403 for them. No script: the button
+// opens the sheet with the popover attribute, so it works before the page hydrates. `selected` opens it on one
+// character (명단's 「연결 안 됨」 chip). `classes` come from the caller's CSS module (features/shell/InviteSheet.js).
+export function RosterInvite({ guild, role, isAdmin = false, characters = null, selected = "", classes = {} }) {
+  if (role !== "operator") return null;
+  const id = INVITE_SHEET_ID;
+  return h(
+    "div",
+    { className: classes.slot || undefined, id: "roster-invite" },
+    h("button", { className: "btn ghost", type: "button", popoverTarget: id, id: "invite-open", "aria-haspopup": "dialog" }, "초대"),
+    h(
+      "div",
+      { id, popover: "auto", role: "dialog", "aria-labelledby": `${id}-title`, className: classes.sheet || undefined },
+      h(
+        "div",
+        { className: classes.head || undefined },
+        h("h2", { id: `${id}-title` }, "초대"),
+        h("button", { className: "btn ghost", type: "button", popoverTarget: id, popoverTargetAction: "hide" }, "닫기"),
+      ),
+      h("p", { className: classes.note || undefined }, "링크를 만들어 들어올 사람에게 보내요."),
+      h(InviteForm, { guild, role, isAdmin, characters, selected }),
+    ),
+  );
+}
 
 // 059 명단 › 구성원 연결 (operator only). A member sees their own share, bank and sheet rows only once linked to a roster
 // character. The operator picks the member and the character; nothing is matched or linked by name (D93). One
