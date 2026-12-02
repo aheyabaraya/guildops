@@ -1,0 +1,224 @@
+/* 내 현황 (P0-4, D110 §3.1). Tokens are app/globals.css's; this file adds no colour of its own.
+   Names wrap; nothing here truncates text (no ellipsis, no nowrap on a name). */
+
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+  margin-bottom: var(--space-4);
+  min-width: 0;
+}
+
+.primary,
+.side {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow);
+  padding: var(--space-4);
+  min-width: 0;
+}
+
+.k {
+  margin: 0 0 var(--space-2);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.balance {
+  margin: 0;
+  font-size: 36px;
+  line-height: 1.15;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.note {
+  margin: var(--space-1) 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.line {
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+
+.line:first-child {
+  border-top: 0;
+}
+
+.fold > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto 16px;
+  grid-template-areas: "date title state amount chev";
+  align-items: center;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+  min-height: var(--touch);
+  padding: var(--space-2) 0;
+}
+
+.fold > summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--r-ctl);
+}
+
+.date {
+  grid-area: date;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.title {
+  grid-area: title;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.state {
+  grid-area: state;
+}
+
+.amount {
+  grid-area: amount;
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.chevron {
+  grid-area: chev;
+  color: var(--muted);
+  text-align: center;
+  transition: transform var(--move);
+}
+
+.fold[open] .chevron {
+  transform: rotate(90deg);
+}
+
+.detail {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--r-ctl);
+  background: var(--surface2);
+  font-size: 14px;
+}
+
+.detail p {
+  margin: 0;
+}
+
+.detail p + p {
+  margin-top: var(--space-1);
+}
+
+.formula {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.empty {
+  margin: 0;
+  color: var(--muted);
+}
+
+.more > summary {
+  cursor: pointer;
+  min-height: var(--touch);
+  display: flex;
+  align-items: center;
+  color: var(--accent-ink);
+}
+
+.fact {
+  margin: 0;
+}
+
+.fact + .fact {
+  margin-top: var(--space-1);
+}
+
+.items {
+  list-style: none;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+}
+
+.items li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  overflow-wrap: anywhere;
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch);
+  padding: 0 var(--space-4);
+  border-radius: var(--r-ctl);
+  background: var(--cta);
+  color: var(--cta-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.cta:hover {
+  background: var(--cta-hover);
+}
+
+@media (max-width: 760px) {
+  .board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .balance {
+    font-size: 32px;
+  }
+  .head {
+    grid-template-columns: auto minmax(0, 1fr) auto 16px;
+    grid-template-areas:
+      "date title amount chev"
+      ". state state .";
+  }
+  .state {
+    justify-self: start;
+  }
+}

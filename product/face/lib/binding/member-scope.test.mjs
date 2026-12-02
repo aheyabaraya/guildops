@@ -41,12 +41,14 @@ test("a member whose tables here were kept back reads why, with no table drawn",
 });
 
 test("a member without a character gets only the note, on every screen that had a table", () => {
-  const scope = cleanMemberScope({ character: false, hidden_screens: ["bank/split", "guild/source"] });
-  for (const screen of ["bank/split", "guild/source"]) {
+  const scope = cleanMemberScope({ character: false, hidden_screens: ["bank/split", "bank/ledger"] });
+  for (const screen of ["bank/split", "bank/ledger"]) {
     const html = renderToStaticMarkup(h(BoundSheets, { blocks: [], screen, memberScope: scope }));
     assert.match(text(html), /내 캐릭터가 아직 연결되지 않아 시트 표를 보여 주지 않아요/);
     assert.doesNotMatch(html, /<table/);
   }
+  // 길드관리 screens draw no sheet cards at all (UI redesign P0-3); 원본 보기 says it (components/SourceTabs.js)
+  assert.equal(renderToStaticMarkup(h(BoundSheets, { blocks: [], screen: "guild/source", memberScope: scope })), "");
   // a screen that had no table stays quiet
   assert.equal(renderToStaticMarkup(h(BoundSheets, { blocks: [], screen: "memo", memberScope: scope })), "");
 });

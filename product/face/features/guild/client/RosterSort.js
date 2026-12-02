@@ -17,6 +17,8 @@ import {
 } from "../../../lib/roster-filter";
 import { formatMeasuredAt } from "../../../lib/display";
 import { powerCaption, powerSourceHint } from "../../../lib/roster-power";
+import { PowerSource } from "../../../components/PowerColumnNote";
+import styles from "./RosterSort.module.css";
 
 function AttendCell({ row }) {
   const text = attendDisplay(row);
@@ -33,15 +35,27 @@ function AttendCell({ row }) {
   );
 }
 
-// 046: the power and, under it, where it came from (시트 tab!cell, 사진) or why the newest sheet left it open.
-function PowerCell({ row }) {
-  const note = row.power_gap || row.power_source || "";
+// 046: the power; where it came from (시트 tab!cell, 사진) or why the newest sheet left it open sits behind the number
+// (P2-1 popover), not on a line under every row.
+function PowerCell({ row, sourceHref }) {
   return (
     <div className="roster-power">
-      <span>{powerDisplay(row)}</span>
-      {note ? <span className="roster-power-source">{note}</span> : null}
+      <PowerSource
+        rowKey={row.character_id || row.name}
+        display={powerDisplay(row)}
+        source={row.power_source || ""}
+        gap={row.power_gap || ""}
+        hint={powerSourceHint(row.power_source)}
+        measured={formatMeasuredAt(row.measured_at) ? `${formatMeasuredAt(row.measured_at)} 기준` : ""}
+        sourceHref={sourceHref}
+      />
     </div>
   );
+}
+
+// P2-1: a column whose every value is empty (클래스·역할 all "—") is not drawn.
+export function rosterHasClass(rows) {
+  return (rows || []).some((row) => Boolean(row?.class || row?.role));
 }
 
 function RosterDetail({ row }) {
@@ -77,7 +91,7 @@ function RosterDetail({ row }) {
   );
 }
 
-export function RosterTable({ rows, sort: initialSort }) {
+export function RosterTable({ rows, sort: initialSort, sourceHref = "" }) {
   const [sort, setSort] = useState(initialSort || "");
   const [query, setQuery] = useState("");
   const [selectedClass, setSelectedClass] = useState("");
@@ -132,39 +146,58 @@ export function RosterTable({ rows, sort: initialSort }) {
         </button>
       ),
     },
-    {
-      key: "class",
-      label: "클래스·역할",
-      hideOnMobile: true,
-      render: (row) => classDisplay(row),
-    },
+    ...(rosterHasClass(rows)
+      ? [
+          {
+            key: "class",
+            label: "클래스·역할",
+            hideOnMobile: true,
+            render: (row) => classDisplay(row),
+          },
+        ]
+      : []),
     {
       key: "power",
       label: "전투력",
       align: "end",
-      render: (row) => <PowerCell row={row} />,
+      className: "roster-col-power",
+      render: (row) => <PowerCell row={row} sourceHref={sourceHref} />,
     },
     {
       key: "attend",
-      label: "기간 참여율",
+      label: "이번 기간 참여",
       align: "end",
+      className: "roster-col-attend",
       render: (row) => <AttendCell row={row} />,
     },
   ];
 
   return (
-    <div id="roster-panel">
+    <div id="roster-panel" className={styles.panel} data-class-column={rosterHasClass(rows) ? "true" : "false"}>
+      <div className={styles.head}>
+        <h2 id="roster-count">{`명단 ${rows?.length || 0}명`}</h2>
+        <nav className={`tabs ${styles.sort}`} id="sort-nav" aria-label="정렬">
+          <button type="button" onClick={() => setSort("power")} aria-current={sort === "power" ? "true" : undefined}>
+            전투력순
+          </button>
+          <button type="button" onClick={() => setSort("attend")} aria-current={sort === "attend" ? "true" : undefined}>
+            참여율순
+          </button>
+        </nav>
+      </div>
       <div className="roster-toolbar">
-        <Field label="지금 이 화면에 있는 이름만 찾아요">
+        <label className="ui-field">
+          <span className="sr-only">이름 찾기</span>
           <input
             id="roster-query"
             type="search"
+            placeholder="이름 찾기"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             autoComplete="off"
             spellCheck="false"
           />
-        </Field>
+        </label>
         {classes.length ? (
           <Field label="클래스">
             <select
@@ -182,21 +215,13 @@ export function RosterTable({ rows, sort: initialSort }) {
           </Field>
         ) : null}
       </div>
-      <nav className="tabs" id="sort-nav">
-        <button type="button" onClick={() => setSort("power")} aria-current={sort === "power" ? "true" : undefined}>
-          전투력순
-        </button>
-        <button type="button" onClick={() => setSort("attend")} aria-current={sort === "attend" ? "true" : undefined}>
-          참여율순
-        </button>
-      </nav>
       {powerCaption(rows) ? <p className="sub" id="roster-power-caption">{powerCaption(rows)}</p> : null}
       <DataTable
         id="roster-table"
         columns={columns}
         rows={visible}
         empty="이 조건에 맞는 이름이 없어요."
-        wrapClassName="roster-table-wrap"
+        wrapClassName={`roster-table-wrap ${styles.cards}`}
       />
       <dialog
         id="roster-detail"

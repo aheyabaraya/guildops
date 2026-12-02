@@ -96,7 +96,7 @@
 | `/try/enter` | GET, POST | — | — | — |
 | `/try` | GET | — | — | — |
 
-## 테스트 목록 (782개 이름)
+## 테스트 목록 (794개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -431,11 +431,11 @@
 
 <details><summary><code>product/face/lib/binding/member-source.test.mjs</code> · 6</summary>
 
-- a member with own rows sees the tab, the D96 note and their own row on 원본 보기
+- a member with own rows sees the tab as a grid with their own row, once (P0-2, D96)
 - a member with no own row, or without a character, gets the note instead of the empty line
-- staff keep the binding list and the empty line when nothing is confirmed
+- staff get the empty line, and the operator the 시트 넣기 link, when nothing is confirmed
 - the synthetic fixture binding gives a member the 051 shape (own rows and member_scope)
-- a member's 근거 shows only their own cells and no other member
+- a member's grid shows only their own cells and no other member (058)
 - staff keep the item's cells in the 근거; own is true only when the database says so
 
 </details>
@@ -1067,6 +1067,16 @@
 
 </details>
 
+<details><summary><code>product/face/lib/number-format.test.mjs</code> · 5</summary>
+
+- formatNumber groups thousands
+- formatNumber shows negatives with the minus sign and zero without a sign
+- formatNumber keeps bigint strings exact and leaves non-numbers alone
+- formatSigned adds + to positive amounts only
+- figureMinor is unchanged (screens move to formatNumber as they are restyled)
+
+</details>
+
 <details><summary><code>product/face/lib/participation.test.mjs</code> · 6</summary>
 
 - ratioText shows n/of and never invents a zero
@@ -1465,6 +1475,18 @@
 - pageshow unlocks every pending form, from the back/forward cache or not
 - a client-side route change resets the lock; unmount removes the listeners
 - redirectFace answers the lock's fetch with the path and the notice, and a plain form with the 303
+
+</details>
+
+<details><summary><code>product/face/lib/theme-tokens.test.mjs</code> · 7</summary>
+
+- light and dark schemes both define every §4 token and the older names still resolve
+- the theme follows the system: no manual toggle, color-scheme set per scheme
+- every text pair is 4.5:1 or more and UI pairs 3:1 in both schemes
+- the contrast check fails a low-contrast token and a missing one
+- body text: Korean keeps words together, long names wrap, numbers are tabular
+- Pretendard is self-hosted: every @font-face url is a file under /fonts/, with the OFL license
+- the CSP allows fonts from this origin only
 
 </details>
 

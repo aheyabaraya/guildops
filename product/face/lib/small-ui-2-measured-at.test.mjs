@@ -21,10 +21,10 @@ const { RosterTable } = await import("../features/guild/client/RosterSort.js");
 test("a raw ISO timestamp never reaches a screen: 내 현황 전투력 줄", () => {
   const line = combatLine({ value: 1000, measured_at: "2026-11-30T09:45:26.666563+00:00" });
   assert.doesNotMatch(line, RAW_ISO);
-  assert.equal(line, "전투력 · 1000 · 2026-11-30 18:45 기준");
+  assert.equal(line, "전투력 · 1,000 · 2026-11-30 18:45 기준");
   // date-only values stay; unreadable ones are dropped, never printed
-  assert.equal(combatLine({ value: 1000, measured_at: "2026-11-30" }), "전투력 · 1000 · 2026-11-30 기준");
-  assert.equal(combatLine({ value: 1000, measured_at: "not a time" }), "전투력 · 1000");
+  assert.equal(combatLine({ value: 1000, measured_at: "2026-11-30" }), "전투력 · 1,000 · 2026-11-30 기준");
+  assert.equal(combatLine({ value: 1000, measured_at: "not a time" }), "전투력 · 1,000");
   assert.equal(combatLine({ value: null, measured_at: "2026-11-30T09:45:26+00:00" }), "전투력 · 아직 연결 전");
 });
 

@@ -31,10 +31,18 @@ function Evidence({ block }) {
   );
 }
 
+// UI redesign 2026-12-03 P0-2/P0-3 (D110): the 길드관리 screens (명단, 참여 기록, 기여, 원본 보기) draw no sheet-result
+// cards. 원본 보기 shows each tab as one sheet grid (components/SourceTabs.js) and the other screens link to it
+// (「원본에서 보기」). The bank screens keep their cards until wave 2 moves them the same way.
+export function sheetCardsShown(screen) {
+  return !(typeof screen === "string" && (screen === "guild" || screen.startsWith("guild/")));
+}
+
 // Sheet results drawn under the fixed area content (B3). Same markup for every guild; only data differs.
 // memberScope (D96, SQL 051): null for staff; for a member, the database already sent only their own rows, and the
 // note says so (or that no character is linked yet).
 export function BoundSheets({ blocks, screen, sourceOnly = [], memberScope = null }) {
+  if (!sheetCardsShown(screen)) return null;
   const mine = blocksForScreen(blocks, screen);
   const note = memberNote(memberScope, screen, mine.length);
   if (!mine.length && !sourceOnly.length && !note) return null;

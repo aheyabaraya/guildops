@@ -12,6 +12,7 @@ import { enterFaceTiming } from "../../../lib/data/timing";
 import { one } from "../../../lib/fixture";
 import { applySheetDefault } from "../../../lib/ratio/work-server";
 import { runIdsOf, withRunBasis } from "../../../lib/ratio/reward.js";
+import { loadHomeBasis, withHomeBasis } from "../../../features/home/basis.js";
 import { unmatchedPowerRows, withRosterPower } from "../../../lib/roster-power.js";
 import { loadFrame } from "../../../lib/frame";
 import { loadBoundBlocks } from "../../../lib/binding/live";
@@ -92,6 +93,19 @@ export default async function GuildPage({ params, searchParams }) {
       const bases = await store.runBases({ guildId: guild, userId: viewer.userId, runIds: ids });
       shownPayload = { ...payload, data: { ...payload.data, rows: withRunBasis(payload.data.rows, bases) } };
     }
+  }
+  // P0-4 (D110): 내 현황 opens each line to its calculation (budget ÷ head count, method). The parts come from reads the
+  // same viewer already has; the cached home payload is not changed.
+  if (requested.area === "home" && payload.data?.kind === "home") {
+    const basis = await loadHomeBasis({
+      read: async (area, tab) =>
+        (await faceRead({ cookieValue, guild, area, tab, period: requested.period, roleHint, store })).payload,
+      bases:
+        viewer?.userId && typeof store.runBases === "function"
+          ? (runIds) => store.runBases({ guildId: guild, userId: viewer.userId, runIds })
+          : null,
+    });
+    shownPayload = withHomeBasis(shownPayload, basis);
   }
   // 046: 명단 says where each power came from (시트 tab!cell, 사진) and what the newest sheet left open.
   if (requested.area === "guild" && requested.tab === "roster" && Array.isArray(shownPayload.data?.rows) && viewer?.userId && typeof store.rosterPower === "function") {

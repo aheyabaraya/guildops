@@ -25,37 +25,42 @@ const OWN = {
   truncated: false,
 };
 
+const { sheetGrids } = await import("../../features/guild/sheet-grid.js");
+
 function source(memberScope, blocks) {
-  const tabs = bindingSourceTabs({ blocks }).map((row) => ({ tab: row.tab, kind: row.kind, places: [{ label: "아래 표", here: true }] }));
-  return text(renderToStaticMarkup(h(SourceTabs, { guild: "g-syn", tabs: [], bindingTabs: tabs, memberScope })));
+  const grids = sheetGrids({ blocks, memberScope }, { staff: !memberScope });
+  return text(renderToStaticMarkup(h(SourceTabs, { guild: "g-syn", tabs: [], grids, memberScope })));
 }
 
-test("a member with own rows sees the tab, the D96 note and their own row on 원본 보기", () => {
+test("a member with own rows sees the tab as a grid with their own row, once (P0-2, D96)", () => {
   const scope = cleanMemberScope({ character: true, hidden_screens: [] });
-  const head = source(scope, [OWN]);
-  assert.doesNotMatch(head, /열린 시트가 아직 없어요/);
-  assert.match(head, /시트 표는 내 캐릭터 줄만 보여요\. 아래는 내 줄이 있는 탭이에요\./);
+  const own = { ...OWN, cells: "A11:B11", own: true };
+  const head = source(scope, [own, own]);
+  assert.doesNotMatch(head, /아직 넣은 시트가 없어요/);
+  assert.match(head, /검사 통과 칸만 보여요 · 원본 칸은 바꾸지 않아요 · 내 줄만/);
   assert.match(head, /합성 1주차/);
-  const below = text(renderToStaticMarkup(h(BoundSheets, { blocks: memberSourceBlocks([OWN, OWN]), screen: "guild/source" })));
-  assert.match(below, /synthetic-week-delta/);
-  assert.equal(below.match(/synthetic-week-delta/g).length, 1, "one table per block id");
-  assert.doesNotMatch(below, /내 캐릭터 줄만/, "the note is drawn once, above");
+  assert.equal(head.match(/synthetic-week-delta/g).length, 1, "one grid per tab, the same block drawn once");
+  assert.match(head, /1–10 다른 길드원 줄은 운영진만 봐요/);
+  // the cards below are gone on 원본 보기
+  assert.equal(renderToStaticMarkup(h(BoundSheets, { blocks: memberSourceBlocks([own]), screen: "guild/source" })), "");
 });
 
 test("a member with no own row, or without a character, gets the note instead of the empty line", () => {
   const kept = source(cleanMemberScope({ character: true, hidden_screens: ["bank/split"] }), []);
-  assert.doesNotMatch(kept, /열린 시트가 아직 없어요/);
+  assert.doesNotMatch(kept, /아직 넣은 시트가 없어요/);
   assert.match(kept, /내 캐릭터 줄을 아직 찾지 못했어요\. 다른 길드원 줄만 있거나 잠정 계산인 표는 운영진만 봐요\./);
   const none = source(cleanMemberScope({ character: false, hidden_screens: ["bank/split"] }), []);
-  assert.doesNotMatch(none, /열린 시트가 아직 없어요/);
+  assert.doesNotMatch(none, /아직 넣은 시트가 없어요/);
   assert.match(none, /내 캐릭터가 아직 연결되지 않아 시트 표를 보여 주지 않아요/);
   assert.equal(sourceListMode([], [], cleanMemberScope({ character: false })), "member_note");
 });
 
-test("staff keep the binding list and the empty line when nothing is confirmed", () => {
+test("staff get the empty line, and the operator the 시트 넣기 link, when nothing is confirmed", () => {
   assert.equal(sourceListMode([], [{ tab: "x" }], null), "binding");
-  const empty = text(renderToStaticMarkup(h(SourceTabs, { guild: "g-syn", tabs: [], bindingTabs: [], memberScope: null })));
-  assert.match(empty, /열린 시트가 아직 없어요/);
+  const empty = renderToStaticMarkup(h(SourceTabs, { guild: "g-syn", tabs: [], grids: [], memberScope: null, intakeHref: "/g/g-syn?area=intake" }));
+  assert.match(text(empty), /아직 넣은 시트가 없어요/);
+  assert.match(empty, /href="\/g\/g-syn\?area=intake"/);
+  assert.doesNotMatch(renderToStaticMarkup(h(SourceTabs, { guild: "g-syn", tabs: [], grids: [], memberScope: null })), /<a /);
 });
 
 test("the synthetic fixture binding gives a member the 051 shape (own rows and member_scope)", async () => {
@@ -82,17 +87,21 @@ const PARTY = {
   own: true,
 };
 
-test("a member's 근거 shows only their own cells and no other member", async () => {
+test("a member's grid shows only their own cells and no other member (058)", async () => {
   const { cleanBlock } = await import("./blocks.js");
-  const html = text(renderToStaticMarkup(h(BoundSheets, { blocks: memberSourceBlocks([cleanBlock(PARTY)]), screen: "guild/source" })));
-  assert.match(html, /근거 원본 탭 합성 공명방 편성 , 내 칸 C11:D11 \. 내 캐릭터 칸만 보여요\. 다른 길드원 칸은 보여 주지 않아요\./);
-  assert.doesNotMatch(html, /synthetic-party[234]/);
-  // a stored item that carried names never reaches the 근거, for members or staff
-  const named = cleanBlock({ ...PARTY, cells: "synthetic-party2-a, synthetic-party3-f" });
-  const leak = text(renderToStaticMarkup(h(BoundSheets, { blocks: [named], screen: "guild/roster" })));
+  const grid = source(cleanMemberScope({ character: true, hidden_screens: [] }), [cleanBlock(PARTY)]);
+  assert.match(grid, /synthetic-party1-f/);
+  assert.match(grid, /머리 캐릭터명 스펙\(공명방\)/);
+  assert.doesNotMatch(grid, /synthetic-party[234]/);
+  // a block the read did not mark as the member's own never reaches their grid
+  const notOwn = source(cleanMemberScope({ character: true, hidden_screens: [] }), [cleanBlock({ ...PARTY, own: false, rows: [["synthetic-party2-a", 1]] })]);
+  assert.doesNotMatch(notOwn, /synthetic-party2-a/);
+  // a stored item that carried names never reaches the 근거 of a bank card, for members or staff
+  const named = cleanBlock({ ...PARTY, screen: "bank/split", cells: "synthetic-party2-a, synthetic-party3-f" });
+  const leak = text(renderToStaticMarkup(h(BoundSheets, { blocks: [named], screen: "bank/split" })));
   assert.doesNotMatch(leak, /synthetic-party[234]/);
   assert.match(leak, /원본 탭 합성 공명방 편성 \. 내 캐릭터 칸만 보여요/);
-  const staffNamed = text(renderToStaticMarkup(h(BoundSheets, { blocks: [cleanBlock({ ...PARTY, own: false, cells: "synthetic-party2-a" })], screen: "guild/roster" })));
+  const staffNamed = text(renderToStaticMarkup(h(BoundSheets, { blocks: [cleanBlock({ ...PARTY, screen: "bank/split", own: false, cells: "synthetic-party2-a" })], screen: "bank/split" })));
   assert.doesNotMatch(staffNamed, /synthetic-party2-a/);
 });
 

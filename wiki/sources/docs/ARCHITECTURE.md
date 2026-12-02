@@ -232,7 +232,7 @@ flowchart LR
 
 페이지 배치는 `SCREEN_DESIGN.md`다. Next 화면의 공통 제목, 지표, 상태, 빈 목록과 버튼은 `product/face/components/ui/`에서 렌더한다. 테마와 포커스, 모바일 터치 높이는 `product/face/app/globals.css`에서 적용한다. `product/face/features/shell/`은 서버에서 받은 역할과 조회 조건으로 위치 줄, 기간 줄, 탐색 링크를 구성한다. 펼침 메뉴는 기본 HTML `details`를 사용한다. D47 캡처 구역은 철회다. 공개 URL은 없다. Vercel 프로젝트는 플랜 15에서 만든다.
 
-내 현황의 `HomeArea`는 서버의 `data.chips`와 활동 목록을 렌더한다. 셸이 넘긴 조회 조건으로 기존 `faceHref`를 써서 입찰 주소를 만든다.
+내 현황의 `HomeArea`는 서버의 `data.chips`와 활동 목록을 렌더한다. 셸이 넘긴 조회 조건으로 기존 `faceHref`를 써서 입찰 주소를 만든다. P0-4(2026-12-03): 페이지(`app/g/[guild]/page.js`)는 `area=home`일 때 같은 세션·기간으로 `face_read` guild/raids와 bank/split을 함께 읽고(캐시 경로 그대로) `settlement_run_basis`로 방식 이름을 붙여, 복사한 응답의 `data.line_basis`에 둔다(`features/home/basis.js`). `features/home/ledger.js`가 행사·원장 줄을 한 목록으로 합치고 줄마다 계산(보상 ÷ 인원)을 만든다. 금액은 모두 반영된 값이고 화면은 금액을 만들지 않는다.
 
 길드관리 서버 화면은 표시용 명단 필드를 골라 `RosterTable`에 전달한다. 이름·클래스 필터, 정렬, 상세 선택은 브라우저의 현재 명단에 적용한다. `SourceTabs`는 기존 읽기 전용 시트 GET을 사용한다.
 
@@ -283,6 +283,8 @@ flowchart LR
 수식 의존 그래프(2026-12-02): 수식 칸마다 `collect_read_refs` → `_clip_ref_spans`(탭 크기로 자름, 모든 탭 참조는 탭마다) → `RangeGraph.add_range`(열마다 정렬된 수식 줄의 구간, 자기 칸은 `finish`에서 구간을 둘로 나눠 뺌) / `add_single`(펼침·배열 기준 칸) → 걷기는 열마다 세그먼트 트리(`_cover`: 구간 하나 = O(log n) 노드, 노드는 두 반쪽에 기댐): `topo`(먼저 준비된 칸 먼저 = 평가 순서, `sort_key` = 정의의 최소 힙 순서; 트리 노드는 마지막 대기 칸이 끝나는 순간 풀림), `down`(읽는 칸 모두: 미지원 전파, `dependents_of_input`, `blocked_families`, `repoint_impact`), `up`(읽히는 칸 모두: `calc_plan._closure`), `direct_dependents`. `deps`·`reverse`는 `DepsView`·`ReverseView`(칸 하나의 집합을 그때 만듦). 쓰는 곳: `sheet_fidelity._compute_workbook`(결과의 `graph`), `workbook.formula_graph`, `workbook.build_calc_definition`(`edge_count`, `topo(sort_key=)`).
 
 구성원 읽기의 묶음(058, D96): `binding_screen_read`(보안 정의자) 구성원 쪽 → 이름 열(056) → 첫 이름 줄 위 라벨 줄(`binding_text_cells`, 같은 라벨이 두 열 이상) → 있으면 묶음(이름 라벨 열들 + 같은 자리 같은 라벨 값 열) → 자기 이름 자리마다 그 묶음 칸만(`binding_cell_value`) → 근거 `binding_cell_range`·`binding_own_refs`(칸 주소만); 없으면 보이는 다른 열의 아는 이름 검사 → 056 자기 줄·합계 줄. 묶음을 못 가르면 `hidden_screens`. 면 `cleanBlock`(`own`) → `BoundSheets` `Evidence`(`evidenceCells`).
+
+원본 보기 격자(2026-12-03, UI P0-2·P0-3, 새 SQL 없음): `page.js`의 `bindingScreens`(028/058 `binding_screen_read`) → `cleanBlock` → `GuildArea` → `features/guild/sheet-grid.js` `sheetGrids`(같은 탭 블록을 `cells` 칸 주소로 한 격자에; 구성원은 `own` 블록만, 줄은 058 칸 주소에) → `components/SourceTabs.js`(클라이언트, 탭 고르기·`#sheet=…&range=…` 해시) → `components/SheetGrid.js`. 명단·참여 기록·기여는 `screenSourceLinks` → `SourceLinks`로 그 해시 링크만 그리고, `BoundSheets`는 `guild/*` 화면에서 아무것도 그리지 않는다(`sheetCardsShown`). 은행 화면은 아직 `BoundSheets` 카드다.
 
 구성원 읽기의 기여·원장(061, D96): 면 `app/g/[guild]/page.js` → `lib/data/read.js` `faceRead` → `guildops_v07.face_read`(보안 호출자) → `guild_contribution`은 `characters.owner_user_id = 세션 사용자`인 줄만, 은행 `ledger`(`credit`)·`support`(`adjustment`)는 그 캐릭터 줄과 `character_id`가 없는 길드 줄만(총무·승인자는 `v_can_draft`로 전부). 명단(`guild_roster`)·합계·길드창고는 그대로. 픽스처 저장소 `face-read-fixture.js` `buildGuildContribution`도 같은 규칙.
 

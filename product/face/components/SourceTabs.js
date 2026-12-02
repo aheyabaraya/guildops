@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 
-import { memberSourceNote, sourceListMode } from "../lib/binding/blocks.js";
-import styles from "./IntakeScreen.module.css";
+import { memberSourceNote, screenLabel, sourceListMode } from "../lib/binding/blocks.js";
+import { gridFromIntakeCells, parseSourceHash, sourceHash } from "../features/guild/sheet-grid.js";
+import { SheetGrid } from "./SheetGrid";
+import styles from "./SourceTabs.module.css";
 
 const AREA_LABEL = {
   guild: "길드관리",
@@ -12,27 +14,9 @@ const AREA_LABEL = {
   source: "원본 보기",
 };
 
-const ROLE_LABEL = {
-  input: "입력",
-  result: "검산",
-  ledger: "원장",
-  none: "무관",
-};
-
 function roleQuery() {
   if (typeof window === "undefined") return "";
   return new URLSearchParams(window.location.search).get("role") || "";
-}
-
-function CellView({ cell }) {
-  if (cell?.f) {
-    return (
-      <span>
-        {cell.f} <span className={styles.chip}>수식</span>
-      </span>
-    );
-  }
-  return <span>{cell?.v ?? ""}</span>;
 }
 
 function publicSourceTabs(tabs) {
@@ -46,109 +30,154 @@ function publicSourceTabs(tabs) {
     .filter((tab) => tab.id != null && tab.tabName);
 }
 
-function publicSourceGrid(tab) {
-  if (!tab) return null;
-  return {
-    id: tab.id,
-    tabName: tab.tabName ?? tab.name,
-    area: tab.area,
-    calcRole: tab.calcRole ?? tab.calc_role,
-    cells: Array.isArray(tab.cells) ? tab.cells : [],
-  };
+function usedBy(grid) {
+  if (grid.sourceOnly) return "원본 보기만";
+  const labels = (grid.screens || []).map((screen) => screenLabel(screen).split(" › ").pop()).filter(Boolean);
+  return labels.length ? `→ ${labels.join(", ")}에 쓰임` : "";
 }
 
-// bindingTabs: the confirmed binding's tabs (lib/binding/blocks.js bindingSourceTabs) with where each is drawn,
-// [{tab, kind, places: [{label, href, here}]}]. Shown only when the guild has no intake tabs (011).
-// memberScope (D96): null for staff; for a member, bindingTabs are only the tabs holding their own rows.
-export function SourceTabs({ guild, tabs: initialTabs = [], bindingTabs = [], memberScope = null }) {
+function TabPick({ items, current, onPick }) {
+  return (
+    <div className={styles.tabs} role="tablist" aria-label="시트 탭" id="source-tab-list">
+      {items.map((item) => (
+        <button
+          key={item.key}
+          type="button"
+          role="tab"
+          className={styles.tab}
+          aria-selected={item.key === current ? "true" : "false"}
+          data-sheet={item.key}
+          onClick={() => onPick(item)}
+        >
+          <b>{item.name}</b>
+          {item.sub ? <small>{item.sub}</small> : null}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// 원본 보기 (UI redesign 2026-12-03 P0-2): pick a tab, see it as one sheet grid. The grids come from the page's own
+// confirmed-binding read (features/guild/sheet-grid.js); a member's grids hold only their own rows (D96).
+// The old intake tabs (011) still open through `?view=tab` and draw on the same grid.
+// 「원본에서 보기」 links from the other screens open this one at a cell: `#sheet=<tab>&range=C2`.
+export function SourceTabs({ guild, tabs: initialTabs = [], grids = [], memberScope = null, intakeHref = "" }) {
   const [tabs, setTabs] = useState(() => publicSourceTabs(initialTabs));
-  const [current, setCurrent] = useState(null);
+  const [intakeGrid, setIntakeGrid] = useState(null);
+  const [current, setCurrent] = useState(() => grids[0]?.tab || "");
+  const [target, setTarget] = useState("");
 
   useEffect(() => {
+    if (grids.length) return undefined;
     const role = roleQuery();
     const url = `/g/${guild}/intake?view=source${role ? `&role=${encodeURIComponent(role)}` : ""}`;
+    let alive = true;
     fetch(url, { credentials: "same-origin" })
       .then((res) => res.json())
       .then((body) => {
         const next = publicSourceTabs(body?.ok ? body.tabs : []);
-        if (next.length) setTabs(next);
+        if (alive && next.length) setTabs(next);
       })
       .catch(() => {});
-  }, [guild]);
+    return () => {
+      alive = false;
+    };
+  }, [guild, grids.length]);
 
-  async function openTab(tab) {
+  useEffect(() => {
+    function fromHash() {
+      const { sheet, range } = parseSourceHash(window.location.hash);
+      if (sheet && grids.some((grid) => grid.tab === sheet)) {
+        setCurrent(sheet);
+        setTarget(range);
+      }
+    }
+    fromHash();
+    window.addEventListener("hashchange", fromHash);
+    return () => window.removeEventListener("hashchange", fromHash);
+  }, [grids]);
+
+  useEffect(() => {
+    if (!target) return;
+    const cell = document.querySelector('#source-grid [data-target="true"]');
+    if (cell && typeof cell.scrollIntoView === "function") cell.scrollIntoView({ block: "center", inline: "center" });
+  }, [current, target]);
+
+  async function openIntakeTab(tab) {
     const role = roleQuery();
     const url = `/g/${guild}/intake?view=tab&tab_id=${tab.id}${role ? `&role=${encodeURIComponent(role)}` : ""}`;
     const res = await fetch(url, { credentials: "same-origin" });
     const body = await res.json();
-    if (body?.ok) setCurrent(publicSourceGrid(body.tab));
+    if (body?.ok && body.tab) setIntakeGrid(gridFromIntakeCells(body.tab.tabName ?? body.tab.name, body.tab.cells));
   }
 
-  const mode = sourceListMode(tabs, bindingTabs, memberScope);
+  function pick(item) {
+    setCurrent(item.key);
+    setTarget("");
+    if (typeof window !== "undefined" && window.history?.replaceState) {
+      window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${sourceHash(item.key)}`);
+    }
+  }
+
+  const mode = grids.length ? "grid" : sourceListMode(tabs, [], memberScope);
+  const kept = memberScope?.hiddenScreens?.length ? "다른 길드원 줄만 있거나 잠정 계산인 표는 운영진만 봐요." : "";
+
+  if (mode === "grid") {
+    const shown = grids.find((grid) => grid.tab === current) || grids[0];
+    return (
+      <div id="source-sheets" className={styles.wrap}>
+        {memberScope && kept ? <p className={styles.note} id="source-member-note">{kept}</p> : null}
+        <div className={styles.split}>
+          <TabPick
+            items={grids.map((grid) => ({ key: grid.tab, name: grid.tab, sub: usedBy(grid) }))}
+            current={shown.tab}
+            onPick={pick}
+          />
+          <div className={styles.pane} role="tabpanel" aria-label={shown.tab}>
+            {shown.sourceOnly ? (
+              <p className={styles.note}>이 탭은 화면 계산에 쓰지 않아 칸을 가져오지 않았어요. 칸은 원본 시트에서 봐요.</p>
+            ) : shown.empty ? (
+              <p className={styles.note}>{memberScope ? "이 탭에는 내 줄이 없어요." : "이 탭에서 보여 줄 칸이 없어요."}</p>
+            ) : (
+              <SheetGrid grid={shown} target={shown.tab === current ? target : ""} />
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (mode === "intake") {
+    return (
+      <div id="source-sheets" className={styles.wrap}>
+        <div className={styles.split}>
+          <TabPick
+            items={tabs.map((tab) => ({ key: String(tab.id), name: tab.tabName, sub: AREA_LABEL[tab.area] || tab.area || "", tab }))}
+            current={intakeGrid ? String(tabs.find((tab) => tab.tabName === intakeGrid.tab)?.id ?? "") : ""}
+            onPick={(item) => openIntakeTab(item.tab)}
+          />
+          <div className={styles.pane}>
+            {intakeGrid ? <SheetGrid grid={intakeGrid} /> : <p className={styles.note}>탭을 고르면 칸을 보여 줘요.</p>}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div id="source-sheets" className={styles.wrap}>
-      {mode === "member_note" ? (
-        <p className="sub bound-member-note" id="source-member-note">{memberSourceNote(memberScope, 0)}</p>
-      ) : mode === "binding" || mode === "member" ? (
-        <>
-          {mode === "member" ? (
-            <p className="sub bound-member-note" id="source-member-note">
-              {memberSourceNote(memberScope, bindingTabs.length)}
-            </p>
-          ) : null}
-          <ul className={styles.tabList} id="source-binding-tabs">
-            {bindingTabs.map((row) => (
-              <li key={row.tab} className={styles.tabRow} data-kind={row.kind}>
-                <strong>{row.tab}</strong>
-                {row.kind === "source_only" ? <span className={styles.chip}>원본 보기만</span> : null}
-                {(row.places || []).map((place) =>
-                  place.here ? (
-                    <span key={place.label} className={styles.chip}>아래 표</span>
-                  ) : (
-                    <a key={place.label} className={styles.chip} href={place.href}>
-                      {place.label}
-                    </a>
-                  ),
-                )}
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : mode === "intake" ? (
-        <ul className={styles.tabList}>
-          {tabs.map((tab) => (
-            <li key={tab.id} className={styles.tabRow}>
-              <button type="button" className="text-button" onClick={() => openTab(tab)}>
-                {tab.tabName}
-              </button>
-              <span className={styles.chip}>{AREA_LABEL[tab.area] || tab.area}</span>
-              {tab.calcRole ? (
-                <span className={styles.roleChip}>{ROLE_LABEL[tab.calcRole] || tab.calcRole}</span>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+      {memberScope ? (
+        <p className={styles.note} id="source-member-note">{memberSourceNote(memberScope, 0)}</p>
       ) : (
-        <p className="sub">열린 시트가 아직 없어요.</p>
-      )}
-      {current ? (
-        <div id="source-grid" className={styles.gridBox} tabIndex={0} aria-label="원본 칸">
-          {current.tabName ? <p className="sub">{current.tabName}</p> : null}
-          <table>
-            <tbody>
-              {(current.cells || []).map((row, rowIndex) => (
-                <tr key={rowIndex}>
-                  {(row || []).map((cell, colIndex) => (
-                    <td key={colIndex}>
-                      <CellView cell={cell} />
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className={styles.empty} id="source-empty">
+          <p>아직 넣은 시트가 없어요.</p>
+          {intakeHref ? (
+            <a className="btn" href={intakeHref}>
+              시트 넣기
+            </a>
+          ) : null}
         </div>
-      ) : null}
+      )}
     </div>
   );
 }

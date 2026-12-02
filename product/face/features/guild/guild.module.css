@@ -1,0 +1,75 @@
+/* 길드관리 screens (UI redesign 2026-12-03 P0-3, P2-1, P2-2, P2-3). Tokens from app/globals.css. */
+.sourceLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 16px 12px;
+  min-width: 0;
+}
+
+.sourceLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--accent-ink, var(--accent));
+  font-size: 13px;
+  text-decoration: none;
+  max-width: 100%;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.sourceLink:hover {
+  background: var(--accent-soft);
+}
+
+.sourceWhere {
+  color: var(--text-3, var(--muted));
+  font-size: 12px;
+}
+
+.emptyLine {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 16px;
+}
+
+.emptyLine p {
+  margin: 0;
+}
+
+.listHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px 4px;
+}
+
+.listHead h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.listMeta {
+  color: var(--text-3, var(--muted));
+  font-size: 12px;
+}
+
+.meChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-ink, var(--accent));
+  font-size: 12px;
+  font-weight: 600;
+}
