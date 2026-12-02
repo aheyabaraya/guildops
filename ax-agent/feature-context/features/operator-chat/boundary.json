@@ -1,11 +1,11 @@
 {
   "kind": "operator_chat_boundary",
-  "version": "operator-chat-norms-v2",
+  "version": "operator-chat-norms-v3",
   "model": "claude-haiku-5-5",
   "max_history": 20,
   "max_user_chars": 4000,
   "max_reply_chars": 900,
-  "safe_sentence": "이 답은 보여 드릴 수 없어서 막았어요. 시트를 공통 기준으로 옮기는 일, 미정 탭 고르기, 확정 전 확인을 도와드릴 수 있어요.",
+  "safe_sentence": "이 답은 보여 드릴 수 없어서 막았어요. 구성원 몫은 내 현황과 은행관리 › 정산 내역, 은행관리 › 개인 은행에서 보고, 이름·전투력·참여는 길드관리 › 명단에서 봐요. 시트를 공통 기준으로 옮기는 일, 미정 탭 고르기, 확정 전 확인도 도와드릴 수 있어요.",
   "model_off_sentence": "모델이 아직 꺼져 있어요. 첨부·질문 답·확정·CSV는 그대로 돼요.",
   "actions": {
     "open_stages": "run",
