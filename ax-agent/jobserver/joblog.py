@@ -36,6 +36,7 @@ FIELDS = {
     "runner": "code",
     "where": "code",
     "code": "code",
+    "constraint": "code",  # 060: the broken constraint's name (a schema identifier, never a value)
     "cause": "text",
     "draining": "bool",
     "fresh": "bool",

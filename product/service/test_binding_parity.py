@@ -53,12 +53,16 @@ def _make_folder(root: Path) -> None:
     db = sqlite3.connect(root / FOLDER / "calc.sqlite")
     db.executescript(
         """
-        create table calc_results (tab text, row integer, col integer, kind text, num real, txt text, status text);
-        create table calc_inputs (tab text, row integer, col integer, kind text, num real, txt text);
+        create table calc_definitions (id integer primary key, definition_hash text unique not null);
+        create table calc_results (definition_id integer not null, tab text, row integer, col integer, kind text, num real, txt text, status text);
+        create table calc_inputs (definition_id integer not null, tab text, row integer, col integer, kind text, num real, txt text);
         """
     )
+    # the real shape (calc_store.py): rows belong to a definition; another definition's rows on the same cells never show
+    db.execute("insert into calc_definitions (id, definition_hash) values (1, ?), (2, ?)", ("d" * 64, "0" * 64))
+    db.execute("insert into calc_results values (2, 'T', 1, 1, 'text', null, 'another upload', 'match')")
     db.executemany(
-        "insert into calc_results values (?,?,?,?,?,?,?)",
+        "insert into calc_results values (1,?,?,?,?,?,?,?)",
         [
             ("T", 1, 1, "text", None, "h1", "match"), ("T", 1, 2, "text", None, "h2", "match"),
             ("T", 2, 1, "text", None, MEMBER_NAME, "match"), ("T", 2, 2, "number", 5, None, "match"),
@@ -75,7 +79,7 @@ def _make_folder(root: Path) -> None:
             ("G", 4, 4, "number", 11, None, "match"), ("G", 4, 7, "number", 21, None, "match"),
         ],
     )
-    db.executemany("insert into calc_inputs values (?,?,?,?,?,?)", [("T", 2, 3, "bool", 1, None)])
+    db.executemany("insert into calc_inputs values (1,?,?,?,?,?,?)", [("T", 2, 3, "bool", 1, None)])
     db.commit()
     db.close()
     labels = [

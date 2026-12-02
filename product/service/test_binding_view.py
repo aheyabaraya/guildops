@@ -33,12 +33,16 @@ def _make_guild(root: Path, items: list[dict], results: list[tuple], inputs: lis
     db = sqlite3.connect(root / GUILD / "calc.sqlite")
     db.executescript(
         """
-        create table calc_results (tab text, row integer, col integer, kind text, num real, txt text, status text);
-        create table calc_inputs (tab text, row integer, col integer, kind text, num real, txt text);
+        create table calc_definitions (id integer primary key, definition_hash text unique not null);
+        create table calc_results (definition_id integer not null, tab text, row integer, col integer, kind text, num real, txt text, status text);
+        create table calc_inputs (definition_id integer not null, tab text, row integer, col integer, kind text, num real, txt text);
         """
     )
-    db.executemany("insert into calc_results values (?,?,?,?,?,?,?)", results)
-    db.executemany("insert into calc_inputs values (?,?,?,?,?,?)", inputs)
+    # the real shape (calc_store.py): rows belong to a definition; another definition's rows on the same cells never show
+    db.execute("insert into calc_definitions (id, definition_hash) values (1, ?), (2, ?)", ("b" * 64, "0" * 64))
+    db.execute("insert into calc_results values (2, 'T', 1, 1, 'text', null, 'another upload', 'match')")
+    db.executemany("insert into calc_results values (1,?,?,?,?,?,?,?)", results)
+    db.executemany("insert into calc_inputs values (1,?,?,?,?,?,?)", inputs)
     db.commit()
     db.close()
     return root
@@ -75,6 +79,16 @@ class BindingViewTest(unittest.TestCase):
             self.assertEqual([b["screen"] for b in out["blocks"]], ["guild/roster"], role)
             self.assertEqual(out["blocks"][0]["header"], ["h1", "h2"])
             self.assertEqual(out["blocks"][0]["rows"], [["synthetic-alpha", 5]])
+
+    def test_only_the_confirmed_definitions_cells_show(self):
+        """2026-12-02 (060): the folder's calc.sqlite keeps an earlier upload's definition (the fixture puts
+        'another upload' on T!A1 under it). The confirmed definition has no A1: the header cell stays blank."""
+        items = [_item(id="k1", slot="guild.roster", tab="T", cells="A1:B2")]
+        results = [("T", 1, 2, "text", None, "h2", "match"), ("T", 2, 1, "text", None, "synthetic-alpha", "match"),
+                   ("T", 2, 2, "number", 5, None, "match")]
+        out = self._build(items, results, role="operator")
+        self.assertEqual(out["blocks"][0]["header"], ["", "h2"])
+        self.assertNotIn("another upload", json.dumps(out, ensure_ascii=False))
 
     def test_members_never_see_input_calc_or_staff_only_parts(self):
         items = [

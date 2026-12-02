@@ -48,6 +48,9 @@ LOST_RE = re.compile(
     r"could not send data to server|terminating connection due to administrator command|no connection to the server)",
     re.IGNORECASE,
 )
+# 060: the name of the constraint a statement broke (a schema identifier such as calc_results_definition_id_tab_row_col_key,
+# never a value). clean_line drops every quoted word, so the job log and the job summary lost which key it was.
+CONSTRAINT_RE = re.compile(r'violates (?:unique|foreign key|check|not-null|exclusion) constraint "([a-z0-9_]{1,63})"')
 STARTUP_PREFIX = "psql: error:"  # psql prints this before a failure to open the connection (no statement ran)
 BACKOFF = (0.5, 1.5, 4.0)  # three retries after the first try (four tries, at most 6 s of waiting per call)
 
@@ -103,10 +106,11 @@ class DbError(Exception):
     """`message`: the sanitized stderr (refusal codes stay in it, callers match them). `kind`, `code`, `line`: see
     `classify`. A DbError the store raises itself (a refusal code such as `file_hash_mismatch`) has code = that code."""
 
-    def __init__(self, message: str, *, kind: str = "refusal", code: str = "", line: str = ""):
+    def __init__(self, message: str, *, kind: str = "refusal", code: str = "", line: str = "", constraint: str = ""):
         super().__init__(message)
         self.message = message
         self.kind = kind
+        self.constraint = constraint if re.fullmatch(r"[a-z0-9_]{1,63}", constraint or "") else ""
         self.code = code or (message if re.fullmatch(r"[a-z_]{1,40}", message or "") else "db_error")
         self.line = line or clean_line(message)
 
@@ -157,7 +161,9 @@ class PsqlRunner:
             kind, code, line = classify(stderr)
             kept = [row for row in stderr.strip().splitlines() if row.strip() and not row.lstrip().startswith("DETAIL:")]
             message = " | ".join(clean_line(row) for row in kept if clean_line(row))[:400] or "psql_failed"
-            raise DbError(message, kind=kind, code=code, line=line)  # the error text only (no values, no DSN or host)
+            found = CONSTRAINT_RE.search(stderr) if kind == "sql" else None
+            raise DbError(message, kind=kind, code=code, line=line,  # the error text only (no values, no DSN or host)
+                          constraint=found.group(1) if found else "")
         return done.stdout
 
     def _run(self, sql: str, params: dict, idempotent: bool = False) -> str:
@@ -292,7 +298,8 @@ class PostgresJobStore:
                 idempotent=True,  # the same binding again replaces its rows; names already pending are skipped (048, 053)
             )
         except DbError as exc:
-            for code in ("unknown_job", "job_not_confirmed", "actor_not_staff", "hash_mismatch", "bad_payload"):
+            for code in ("unknown_job", "job_not_confirmed", "actor_not_staff", "hash_mismatch", "bad_payload",
+                         "duplicate_cell", "duplicate_item"):  # 060: one cell or item id twice in the payload
                 if code in exc.message:
                     raise DbError(code) from exc
             raise
@@ -314,11 +321,22 @@ class PostgresJobStore:
             raise
         return rows[0] if rows else {}
 
-    def binding_failed(self, job_id: str, code: str) -> None:
-        """`ingest_job_binding_failed` (048): the job row's summary says the store failed (the job stays confirmed)."""
-        code = re.sub(r"[^a-z_]", "_", str(code or "").lower())[:40].strip("_") or "store_failed"
-        self.db.execute("select guildops_v07.ingest_job_binding_failed(:'job'::uuid, :'code');", job=job_id, code=code,
-                        idempotent=True)  # sets one summary key
+    def binding_failed(self, job_id: str, code: str, constraint: str = "") -> None:
+        """`ingest_job_binding_failed` (048, 060): the job row's summary says the store failed (the job stays confirmed),
+        with the whole code (060: up to 80 of `a-z 0-9 _ : . -`, such as db_sql:duplicate_key_value_violates_unique_constraint)
+        and the broken constraint's name. A database without 060 gets 048's short form, so the panel still says failed."""
+        full = re.sub(r"[^a-z0-9_:.-]", "_", str(code or "").lower())[:80].strip("_") or "store_failed"
+        constraint = constraint if re.fullmatch(r"[a-z0-9_]{1,63}", constraint or "") else ""
+        try:
+            self.db.execute("select guildops_v07.ingest_job_binding_failed(:'job'::uuid, :'code', nullif(:'con', ''));",
+                            job=job_id, code=full, con=constraint, idempotent=True)  # sets one summary key
+            return
+        except DbError as exc:
+            if exc.kind != "sql":
+                raise
+        short = re.sub(r"[^a-z_]", "_", full)[:40].strip("_") or "store_failed"  # 048's form (before 060)
+        self.db.execute("select guildops_v07.ingest_job_binding_failed(:'job'::uuid, :'code');", job=job_id, code=short,
+                        idempotent=True)
 
     def rerun(self, job_id: str, actor: str, runner: str | None = None) -> str:
         """Queue a fresh model classification of a job waiting for review, for `runner` (this server). Raises DbError(code) on refusal."""

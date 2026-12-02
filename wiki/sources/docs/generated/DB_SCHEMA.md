@@ -1312,7 +1312,7 @@ RLS · 처음 `045`
 | `ingest_claim_job` | p_worker text | table | definer |  | `044` |
 | `ingest_enqueue_upload` | p_guild text, p_actor uuid, p_bytes bytea | jsonb | definer |  | `044` |
 | `ingest_files_expire` | — | integer | definer |  | `052` |
-| `ingest_job_binding_failed` | p_job uuid, p_code text | void | definer |  | `048` |
+| `ingest_job_binding_failed` | p_job uuid, p_code text | void | definer |  | `060` |
 | `ingest_job_file` | p_job uuid | table | definer |  | `030` |
 | `ingest_job_finish` | p_job uuid, p_status text, p_run_id text, p_workbook_sha256 text, p_confirmed_hash text, p_summary jsonb, p_issues jsonb | void | definer |  | `030` |
 | `ingest_job_read` | p_job uuid | jsonb | definer |  | `044` |
@@ -1320,7 +1320,7 @@ RLS · 처음 `045`
 | `ingest_job_record_model_calls` | p_job uuid, p_calls jsonb | jsonb | definer |  | `057` |
 | `ingest_job_rerun` | p_job uuid, p_requested_by text | uuid | definer |  | `044` |
 | `ingest_job_step` | p_job uuid, p_step text | void | definer |  | `030` |
-| `ingest_job_store_binding` | p_job uuid, p_payload jsonb | jsonb | definer |  | `056` |
+| `ingest_job_store_binding` | p_job uuid, p_payload jsonb | jsonb | definer |  | `060` |
 | `ingest_job_store_power` | p_job uuid, p_power jsonb | jsonb | definer |  | `054` |
 | `ingest_requeue_stale` | p_minutes integer | integer | definer |  | `044` |
 | `ingest_upload_abort` | p_upload uuid, p_actor uuid | void | definer |  | `052` |
