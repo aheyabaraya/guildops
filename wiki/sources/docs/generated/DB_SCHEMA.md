@@ -4,7 +4,7 @@
 
 대상: Supabase 프로젝트 `ax-guildops`의 스키마 `guildops_v07`. `product/db/v07/*.sql`을 번호 순서로 읽은 **최종 상태**다(뒤 파일의 `alter`·`create or replace`가 앞을 덮는다). 저장소 SQL 기준이며 원격 적용 여부는 `STATUS.md`. 로컬 SQLite(`schema/draft`, `var/calc.sqlite`)와 public 표는 여기 없다. 설명은 `wiki/sources/docs/ARCHITECTURE.md`, `wiki/sources/docs/DB_TENANCY_v0.7.md`.
 
-표 60개 · 함수 120개(앱 역할 실행 73개) · 트리거 8개
+표 60개 · 함수 123개(앱 역할 실행 73개) · 트리거 8개
 
 ## 한눈에
 
@@ -1279,9 +1279,12 @@ RLS · 처음 `045`
 | `auction_photo_ids` | p_guild text, p_actor uuid | table | definer | ○ | `029` |
 | `bank_personal_read` | p_guild text, p_actor uuid | jsonb | definer | ○ | `025` |
 | `bank_role` | p_guild uuid, p_user uuid | text | definer |  | `025` |
+| `binding_cell_range` | p_row int, p_c1 int, p_c2 int | text | invoker |  | `058` |
 | `binding_cell_value` | p_def uuid, p_guild uuid, p_tab text, p_row int, p_col int | jsonb | invoker | ○ | `056` |
+| `binding_col_letters` | p_col int | text | invoker |  | `058` |
+| `binding_own_refs` | p_refs text[] | text | invoker |  | `058` |
 | `binding_provisional_text` | p_text text | boolean | invoker |  | `051` |
-| `binding_screen_read` | p_guild text, p_actor uuid, p_screen text | jsonb | definer | ○ | `056` |
+| `binding_screen_read` | p_guild text, p_actor uuid, p_screen text | jsonb | definer | ○ | `058` |
 | `binding_text_cells` | p_def uuid, p_guild uuid, p_tab text, p_r1 int, p_c1 int, p_r2 int, p_c2 int | table | invoker |  | `056` |
 | `binding_total_label` | p_text text | boolean | invoker |  | `051` |
 | `cancel_auction_result` | p_result bigint, p_reason text, p_actor uuid | void | definer | ○ | `019` |

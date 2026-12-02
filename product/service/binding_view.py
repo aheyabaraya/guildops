@@ -23,6 +23,14 @@ Rules (D81, D82, D91):
   character gets no table. Kept tables are counted by screen in member_scope.hidden_screens.
 - names compare exactly after trimming (056); nothing is matched by similar names; unplaced slots and features are
   counted, not drawn.
+- side-by-side groups (058, D96): when a row above the first named row repeats a label across the tab (a party table:
+  `캐릭터명 | 스펙` four times in one header row), the groups are the columns under the name column's label, each with
+  the value columns whose label repeats at the same offset in every group. A member gets one row per place their
+  name sits in a group, with that group's cells only, under the group's labels; no total rows. A repeated label row
+  whose name label is not repeated, or a name label that is itself a known name, keeps the table from them. Without
+  a repeated label row, a table whose other shown columns hold a known name is kept from them too.
+- a member's block says `own: true`, and its `cells` (the 근거) are the cells it shows, written from the geometry
+  (never the stored text), so the 근거 holds no other member's name or value.
 Standard library only. Synthetic data in tests; real data stays under var/.
 """
 
@@ -197,11 +205,86 @@ def _texts(tab_values: dict, r1: int, c1: int, r2: int, c2: int) -> list[tuple[i
     return out
 
 
+def col_letters(col: int) -> str:
+    out = ""
+    while col > 0:
+        col, rest = divmod(col - 1, 26)
+        out = chr(65 + rest) + out
+    return out
+
+
+MAX_REFS = 10
+
+
+def own_refs(places: list[tuple[int, list[int]]]) -> str:
+    """058: the 근거 of a member's block, from geometry only: 'C11:D11, A14:J14' (row, shown columns), at most ten."""
+    refs = []
+    for r, cols in places:
+        if not cols:
+            continue
+        lo, hi = min(cols), max(cols)
+        refs.append(f"{col_letters(lo)}{r}" if lo == hi else f"{col_letters(lo)}{r}:{col_letters(hi)}{r}")
+    text = ", ".join(refs[:MAX_REFS])
+    return text + (f" 외 {len(refs) - MAX_REFS}곳" if len(refs) > MAX_REFS else "")
+
+
+def _label_row(tab_values: dict, top: int, bottom: int, known: set) -> int | None:
+    """058: the lowest row in [top, bottom] where one label (not a known name) sits in two or more columns of the tab."""
+    for h in range(bottom, top - 1, -1):
+        seen: dict[str, set] = {}
+        for _r, c, txt in _texts(tab_values, h, 1, h, 10**6):
+            text = txt.strip()
+            if text and text not in known:
+                seen.setdefault(text, set()).add(c)
+        if any(len(cols) > 1 for cols in seen.values()):
+            return h
+    return None
+
+
+def _side_by_side(
+    tab: str, tab_values: dict, checkbox_cols: set, rng: tuple[int, int, int, int], last_c: int,
+    label_row: int, header_row: int | None, name_col: int, name: str, known: set,
+) -> tuple[list, list[list], bool, str] | None:
+    """058: a member's own group cells of a side-by-side table. None when the groups cannot be told apart."""
+    r1, c1, r2, _c2 = rng
+    labels = {c: txt.strip() for _r, c, txt in _texts(tab_values, label_row, 1, label_row, 10**6) if txt.strip()}
+    name_label = labels.get(name_col, "")
+    if not name_label or name_label in known:
+        return None
+    starts = sorted(c for c, text in labels.items() if text == name_label)
+    if len(starts) < 2:
+        return None
+    gap = min(b - a for a, b in zip(starts, starts[1:]))
+    offsets = [0] + [
+        j for j in range(1, gap)
+        if labels.get(starts[0] + j) and all(labels.get(s + j) == labels.get(starts[0] + j) for s in starts)
+    ]
+    places: list[tuple[int, int, list[int]]] = []
+    for r in range(r1, r2 + 1):
+        if r in (label_row, header_row):
+            continue
+        for s in starts:
+            cell = tab_values.get((r, s))
+            if not cell or cell[0] != "text" or (cell[2] or "").strip() != name:
+                continue
+            shown = [j for j in offsets if c1 <= s + j <= last_c]
+            if shown:
+                places.append((r, s, shown))
+    if not places:
+        return None
+    first = places[0][2]
+    places = [p for p in places if p[2] == first]
+    header = [labels[starts[0] + j] for j in first]
+    rows = [[_line(tab, tab_values, checkbox_cols, r, s + j, s + j)[0] for j in first] for r, s, _shown in places[:MAX_ROWS]]
+    refs = own_refs([(r, [s + j for j in first]) for r, s, _shown in places[:MAX_ROWS]])
+    return header, rows, len(places) > MAX_ROWS, refs
+
+
 def _member_rows(
     tab: str, tab_values: dict, checkbox_cols: set, rng: tuple[int, int, int, int],
     header: list, header_row: int | None, name: str, known: set,
-) -> tuple[list, list[list], bool] | None:
-    """A member's view of one table (D96). None when the table is kept from them."""
+) -> tuple[list, list[list], bool, str] | None:
+    """A member's view of one table (D96): (header, rows, truncated, 근거 cells). None when the table is kept from them."""
     r1, c1, r2, c2 = rng
     last_c = min(c2, c1 + MAX_COLS - 1)
     if not name or PROVISIONAL_RE.search(tab):
@@ -223,10 +306,18 @@ def _member_rows(
         name_col = name_column([(r, c, t) for r, c, t in _texts(tab_values, r1, 1, r2, 16384) if r != header_row])
     if name_col is None:
         return None
+    # 058: side-by-side groups, told apart by a label row above the first named row of the name column.
+    first = min(r for r, c, txt in _texts(tab_values, r1, name_col, r2, name_col) if txt.strip() in known and r != header_row)
+    label_row = _label_row(tab_values, max(1, r1 - 3), first - 1, known)
+    if label_row is not None:
+        return _side_by_side(tab, tab_values, checkbox_cols, rng, last_c, label_row, header_row, name_col, name, known)
     cells = [
         (r, c, txt) for r, c, txt in _texts(tab_values, r1, min(c1, name_col), r2, max(last_c, name_col))
         if r != header_row and (c1 <= c <= last_c or c == name_col)
     ]
+    # 058: another shown column with a known name (a seller and a buyer, groups with no label row): kept from them.
+    if any(c != name_col and txt.strip() in known for _r, c, txt in cells):
+        return None
     own = {r for r, c, txt in cells if c == name_col and txt.strip() == name}
     if not own:
         return None
@@ -234,7 +325,8 @@ def _member_rows(
     totals = {r for r, _c, txt in cells if TOTAL_RE.match(txt.strip(" ")) and r not in named_rows}
     picked = sorted(own | totals)
     rows = [_line(tab, tab_values, checkbox_cols, r, c1, last_c) for r in picked[:MAX_ROWS]]
-    return header, rows, (c2 - c1 + 1) > MAX_COLS or len(picked) > MAX_ROWS
+    refs = own_refs([(r, list(range(c1, last_c + 1))) for r in picked[:MAX_ROWS]])
+    return header, rows, (c2 - c1 + 1) > MAX_COLS or len(picked) > MAX_ROWS, refs
 
 
 def build(
@@ -320,22 +412,23 @@ def build(
                 if screen not in hidden:
                     hidden.append(screen)
                 continue
-            header, body, truncated = mine
-        blocks.append(
-            {
-                "id": item.get("id"),
-                "screen": screen,
-                "decision": decision,
-                "slot": item.get("slot"),
-                "feature": item.get("feature"),
-                "part": item.get("part"),
-                "tab": tab,
-                "cells": item.get("cells"),
-                "header": header,
-                "rows": body,
-                "truncated": truncated,
-            }
-        )
+            header, body, truncated, own_cells = mine
+        block = {
+            "id": item.get("id"),
+            "screen": screen,
+            "decision": decision,
+            "slot": item.get("slot"),
+            "feature": item.get("feature"),
+            "part": item.get("part"),
+            "tab": tab,
+            "cells": item.get("cells") if staff else own_cells,
+            "header": header,
+            "rows": body,
+            "truncated": truncated,
+        }
+        if not staff:
+            block["own"] = True
+        blocks.append(block)
     screens = sorted({block["screen"] for block in blocks})
     return {
         "binding": {"hash": confirmed.get("definition_hash"), "items": len(confirmed.get("items", []))},

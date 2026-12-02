@@ -201,10 +201,14 @@ class BindingStoreTest(unittest.TestCase):
         self.assertIn(ALPHA, shown)
         for other in (BRAVO, CHARLIE, ECHO):
             self.assertNotIn(other, shown)
-        # the distribution result columns (분배 B2:B5, C2:C5) hold numbers only: one row each, alpha's (row 2)
+        # the distribution result columns (분배 B2:B5, C2:C5) hold numbers only: one row each, alpha's (row 2); the
+        # 근거 (058) is alpha's own cell of each, never the item's whole range
         results = {b["cells"]: b["rows"] for b in member["blocks"] if b["part"] == "result"}
-        self.assertEqual(set(results), {"B2:B5", "C2:C5"})
+        self.assertEqual(set(results), {"B2", "C2"})
+        self.assertTrue(all(b.get("own") is True for b in member["blocks"]))
         staff = {b["id"]: b for b in self.screens(self.op)["blocks"]}
+        self.assertEqual({b["cells"] for b in staff.values() if b["part"] == "result"}, {"B2:B5", "C2:C5"})
+        self.assertFalse(any("own" in b for b in staff.values()))
         for block in member["blocks"]:
             if block["part"] == "result":
                 self.assertEqual(block["rows"], [staff[block["id"]]["rows"][0]])  # alpha is the first member row
@@ -223,35 +227,48 @@ class BindingStoreTest(unittest.TestCase):
         """The weekly distribution tab of power_shapes, bound as a settlement table (A10:J18, keep) with its share column
         (G11:G18, combine result) and a participation input (I11:I18, combine input), stored through
         ingest_job_store_binding with the labels sheet_labels.collect reads from the book."""
+        tab = power_shapes.WEEKLY_TAB
+        items = [
+            {"id": "keep-week", "type": "input_range", "decision": "keep", "tab": tab, "cells": "A10:J18", "slot": "bank.settlements"},
+            {"id": "fam-share", "type": "family", "decision": "combine", "tab": tab, "cells": "G11:G18", "feature": "distribution", "part": "result"},
+            {"id": "in-part", "type": "input_range", "decision": "combine", "tab": tab, "cells": "I11:I18", "feature": "distribution", "part": "input"},
+        ]
+        definition_hash = definition_hash or hashlib.sha256(json.dumps(members, ensure_ascii=False).encode()).hexdigest()
+        return self.store_sheet(power_shapes.zeus_weekly(members), items, definition_hash)
+
+    def store_sheet(self, book: list[dict], items: list[dict], definition_hash: str) -> tuple[str, dict]:
+        """A synthetic book bound by `items` (each may carry its own `screen`, default bank/split), stored through
+        ingest_job_store_binding as the worker stores it: numbers as results (formulas) or inputs, text as labels."""
         from pipeline import sheet_labels
         from product.service import binding_load
         from product.service.formula.workbook import load_prepared
         from product.service.test_sheet_inventory import write_xlsx
 
-        path = self.dir / "week.xlsx"
-        write_xlsx(path, power_shapes.zeus_weekly(members))
+        path = self.dir / f"book-{definition_hash[:8]}.xlsx"
+        write_xlsx(path, book)
         _raw, prepared = load_prepared(path)
-        tab = next(t for t in prepared if t["name"] == power_shapes.WEEKLY_TAB)
-        definition_hash = definition_hash or hashlib.sha256(json.dumps(members, ensure_ascii=False).encode()).hexdigest()
-        items = [
-            {"id": "keep-week", "type": "input_range", "decision": "keep", "tab": tab["name"], "cells": "A10:J18", "slot": "bank.settlements"},
-            {"id": "fam-share", "type": "family", "decision": "combine", "tab": tab["name"], "cells": "G11:G18", "feature": "distribution", "part": "result"},
-            {"id": "in-part", "type": "input_range", "decision": "combine", "tab": tab["name"], "cells": "I11:I18", "feature": "distribution", "part": "input"},
-        ]
         binding = {"definition_hash": definition_hash, "items": items}
+        bound_tabs = {i["tab"] for i in items}
         results, inputs = [], []
-        for cell in tab["cells"].values():
-            if cell.get("cache_kind") != "number":
+        for tab in prepared:
+            if tab["name"] not in bound_tabs:
                 continue
-            row = [tab["name"], int(cell["row"]), int(cell["col"]), "number", float(cell["cache"]), None]
-            (results if cell.get("has_formula") else inputs).append(row + ["match"] if cell.get("has_formula") else row)
+            for cell in tab["cells"].values():
+                if cell.get("cache_kind") != "number":
+                    continue
+                row = [tab["name"], int(cell["row"]), int(cell["col"]), "number", float(cell["cache"]), None]
+                (results if cell.get("has_formula") else inputs).append(row + ["match"] if cell.get("has_formula") else row)
         stored = {(t, r, c) for t, r, c, *_ in results + inputs}
+
+        def geometry(item: dict) -> tuple:
+            return (None,) * 4 if item.get("type") == "tab" else binding_load.bv.parse_range(item["cells"])
+
         payload = {
             "binding_hash": definition_hash, "definition_hash": definition_hash, "item_count": len(items), "unplaced": 0,
             "results": results, "inputs": inputs,
-            "items": [{**i, "r1": r1, "c1": c1, "r2": r2, "c2": c2, "screen": "bank/split", "slot": i.get("slot"),
-                       "feature": i.get("feature"), "part": i.get("part")}
-                      for i in items for r1, c1, r2, c2 in [binding_load.bv.parse_range(i["cells"])]],
+            "items": [{**i, "r1": r1, "c1": c1, "r2": r2, "c2": c2, "screen": i.get("screen", "bank/split"),
+                       "slot": i.get("slot"), "feature": i.get("feature"), "part": i.get("part")}
+                      for i in items for r1, c1, r2, c2 in [geometry(i)]],
             "labels": binding_load.label_rows(sheet_labels.collect(binding, prepared), definition_hash, stored),
             "roster": None,
         }
@@ -287,6 +304,9 @@ class BindingStoreTest(unittest.TestCase):
         self.assertEqual(set(mine), {"keep-week", "fam-share"})  # the participation input stays staff only
         self.assertEqual(mine["keep-week"]["rows"], [echo_row])
         self.assertEqual(mine["keep-week"]["header"], staff["keep-week"]["header"])
+        echo_sheet_row = power_shapes.ZEUS_FIRST + names.index(echo)
+        self.assertEqual(mine["keep-week"]["cells"], f"A{echo_sheet_row}:J{echo_sheet_row}")  # 058: own 근거
+        self.assertEqual(staff["keep-week"]["cells"], "A10:J18")
         share_row = names.index(echo)
         self.assertEqual(mine["fam-share"]["rows"], [staff["fam-share"]["rows"][share_row]])  # beside its name (056)
         shown = json.dumps(list(mine.values()), ensure_ascii=False)
@@ -296,6 +316,113 @@ class BindingStoreTest(unittest.TestCase):
         theirs = {b["id"]: b for b in self.screens(other)["blocks"]}
         self.assertEqual([r[0] for r in theirs["keep-week"]["rows"]], [alpha])
         self.assertNotIn(echo, json.dumps(list(theirs.values()), ensure_ascii=False))
+
+    # -- 058: side-by-side groups (power_shapes.hit2_parties) and the 근거 -------------------------------------------------
+
+    def add_characters(self, names) -> None:
+        for name in names:
+            RUN.execute("insert into guildops_v07.characters (game_id, guild_id, name) values (:'game'::uuid, :'g'::uuid, :'n');",
+                        game=ZEUS_GAME, g=self.guild, n=name)
+
+    def store_parties(self, book=None) -> tuple[str, dict]:
+        """The party tab as the hosted preview bound it (2026-12-01): the whole tab on 명단, its party range on 명단 too,
+        party 2's 스펙 column as a result, and the boss log on 참여 기록."""
+        party, records = power_shapes.PARTY_TAB, power_shapes.RECORDS_TAB
+        items = [
+            {"id": "tab-party", "type": "tab", "decision": "keep", "tab": party, "cells": "", "slot": "guild.roster", "screen": "guild/roster"},
+            {"id": "keep-party", "type": "input_range", "decision": "keep", "tab": party, "cells": "C6:N13", "slot": "guild.roster", "screen": "guild/roster"},
+            {"id": "spec-2", "type": "family", "decision": "combine", "tab": party, "cells": "G6:G13", "feature": "distribution", "part": "result"},
+            {"id": "keep-records", "type": "input_range", "decision": "keep", "tab": records, "cells": "A1:D25", "slot": "guild.participation", "screen": "guild/raids"},
+        ]
+        book = book or power_shapes.hit2_parties(filled=True)
+        return self.store_sheet(book, items, hashlib.sha256(json.dumps(book, ensure_ascii=False).encode()).hexdigest())
+
+    def test_a_side_by_side_party_member_gets_only_their_group_cells(self):
+        """Hosted preview 2026-12-01: one sheet row holds four parties' members; the member's row also showed the other
+        three. Party 1 are characters (모두 추가), parties 2-4 are not yet: a known-name test alone cannot see them."""
+        parties = power_shapes.party_members()
+        everyone = [name for members in parties for name, _spec in members]
+        self.add_characters(name for name, _spec in parties[0])
+        _job, out = self.store_parties()
+        self.assertGreater(out["labels"], 0)
+        me, my_spec = parties[0][5]  # synthetic-party1-f, sheet row 11
+        self.own(self.users["member"], me)
+        member = self.screens(self.users["member"])
+        mine = {b["id"]: b for b in member["blocks"]}
+        self.assertEqual(set(mine), {"tab-party", "keep-party", "keep-records"})
+        for block_id in ("tab-party", "keep-party"):
+            self.assertEqual(mine[block_id]["header"], [power_shapes.PARTY_NAME_HEADER, power_shapes.HIT2_HEADER])
+            self.assertEqual(mine[block_id]["rows"], [[me, my_spec]])
+        self.assertEqual([r[2] for r in mine["keep-records"]["rows"]], [me] * 4)  # the boss log: own rows (single name column)
+        # party 2's 스펙 column is another group's cells: kept from party 1's member, counted
+        self.assertIn("bank/split", member["member_scope"]["hidden_screens"])
+        shown = json.dumps(member["blocks"], ensure_ascii=False)
+        for name in everyone:
+            if name != me:
+                self.assertNotIn(name, shown)
+        row11 = {spec for members in parties[1:] for name, spec in members if name.endswith("-f")}
+        for value in row11:  # the other parties' 스펙 on the same sheet row
+            self.assertNotIn(value, [cell for b in member["blocks"] for row in b["rows"] for cell in row])
+        # staff unchanged: every party, every row
+        staff = {b["id"]: b for b in self.screens(self.op)["blocks"]}
+        staff_text = json.dumps(list(staff.values()), ensure_ascii=False)
+        for name in everyone:
+            self.assertIn(name, staff_text)
+        self.assertEqual(len(staff["keep-party"]["rows"]), 8)
+        self.assertEqual(staff["spec-2"]["cells"], "G6:G13")
+
+    def test_a_member_of_another_party_gets_their_own_party_cells_when_everyone_is_known(self):
+        parties = power_shapes.party_members()
+        self.add_characters(name for members in parties for name, _spec in members)
+        self.store_parties()
+        me, my_spec = parties[1][2]  # synthetic-party2-c, row 8, columns F/G
+        self.own(self.users["member"], me)
+        mine = {b["id"]: b for b in self.screens(self.users["member"])["blocks"]}
+        self.assertEqual(mine["keep-party"]["rows"], [[me, my_spec]])
+        self.assertEqual(mine["keep-party"]["cells"], "F8:G8")
+        self.assertEqual(mine["spec-2"]["rows"], [[my_spec]])  # their own party's 스펙 result: only their cell
+        self.assertEqual(mine["spec-2"]["cells"], "G8")
+        self.assertNotIn("keep-records", mine)  # party 2 is not in the boss log
+
+    def test_the_evidence_of_a_member_names_no_one_else(self):
+        parties = power_shapes.party_members()
+        everyone = [name for members in parties for name, _spec in members]
+        self.add_characters(name for name, _spec in parties[0])
+        self.store_parties()
+        me = parties[0][5][0]
+        self.own(self.users["member"], me)
+        blocks = {b["id"]: b for b in self.screens(self.users["member"])["blocks"]}
+        self.assertEqual({k: b["cells"] for k, b in blocks.items()},
+                         {"tab-party": "C11:D11", "keep-party": "C11:D11", "keep-records": "A7:D7, A13:D13, A19:D19, A25:D25"})
+        self.assertTrue(all(b["own"] is True for b in blocks.values()))
+        evidence = " ".join(b["cells"] for b in blocks.values())
+        for name in everyone:
+            self.assertNotIn(name, evidence)
+        self.assertRegex(evidence, r"^[A-Z0-9:, ]+$")  # cell references only, never stored text
+
+    def test_a_table_whose_groups_cannot_be_told_apart_is_kept_from_members(self):
+        parties = power_shapes.party_members()
+        self.add_characters(name for members in parties for name, _spec in members)
+        # party 1's name header differs from the other three: the header repeats, the name groups cannot be paired
+        book = power_shapes.hit2_parties(filled=True)
+        party = next(t for t in book if t["name"] == power_shapes.PARTY_TAB)
+        party["cells"] = [{**c, "v": "이름"} if c["r"] == f"C{power_shapes.PARTY_HEADER_ROW}" else c for c in party["cells"]]
+        # a seller and a buyer on one row, no repeated label: two name columns, no groups
+        trades = [{"r": "A1", "t": "str", "v": "판매자"}, {"r": "B1", "t": "str", "v": "구매자"}, {"r": "C1", "t": "str", "v": "금액"},
+                  {"r": "A2", "t": "str", "v": parties[0][5][0]}, {"r": "B2", "t": "str", "v": parties[1][0][0]}, {"r": "C2", "v": "500"}]
+        book.append({"name": "합성 거래", "cells": trades})
+        items = [
+            {"id": "keep-party", "type": "input_range", "decision": "keep", "tab": power_shapes.PARTY_TAB, "cells": "C6:N13", "slot": "guild.roster", "screen": "guild/roster"},
+            {"id": "keep-trades", "type": "input_range", "decision": "keep", "tab": "합성 거래", "cells": "A1:C2", "slot": "bank.guild_balance", "screen": "bank/ledger"},
+        ]
+        self.store_sheet(book, items, "a" * 64)
+        self.own(self.users["member"], parties[0][5][0])
+        member = self.screens(self.users["member"])
+        self.assertEqual(member["blocks"], [])
+        self.assertEqual(sorted(member["member_scope"]["hidden_screens"]), ["bank/ledger", "guild/roster"])
+        self.assertNotIn(parties[1][0][0], json.dumps(member, ensure_ascii=False))
+        staff = {b["id"] for b in self.screens(self.op)["blocks"]}
+        self.assertEqual(staff, {"keep-party", "keep-trades"})  # staff unchanged
 
     def test_names_match_after_trimming_and_never_by_similarity(self):
         members = tuple((f"  {n}  " if n == "synthetic-week-echo" else n, p, c) for n, p, c in power_shapes.ZEUS_MEMBERS)

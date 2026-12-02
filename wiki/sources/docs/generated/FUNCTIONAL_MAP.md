@@ -92,7 +92,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (684개 이름)
+## 테스트 목록 (686개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -400,12 +400,14 @@
 
 </details>
 
-<details><summary><code>product/face/lib/binding/member-source.test.mjs</code> · 4</summary>
+<details><summary><code>product/face/lib/binding/member-source.test.mjs</code> · 6</summary>
 
 - a member with own rows sees the tab, the D96 note and their own row on 원본 보기
 - a member with no own row, or without a character, gets the note instead of the empty line
 - staff keep the binding list and the empty line when nothing is confirmed
 - the synthetic fixture binding gives a member the 051 shape (own rows and member_scope)
+- a member's 근거 shows only their own cells and no other member
+- staff keep the item's cells in the 근거; own is true only when the database says so
 
 </details>
 

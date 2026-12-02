@@ -9,7 +9,7 @@ export function syntheticBinding(role = "operator", memberCase = process.env.GUI
     return {
       binding: { hash: "0".repeat(64), items: 3 },
       blocks: own
-        ? [{ id: "s1", screen: "bank/split", decision: "keep", tab: "합성 보탐 분배", cells: "A1:C6", header: ["이름", "참여", "몫"], rows: [["synthetic-alpha", 3, 100], ["합계", 8, 400]], truncated: false }]
+        ? [{ id: "s1", screen: "bank/split", decision: "keep", tab: "합성 보탐 분배", cells: "A2:C2, A6:C6", header: ["이름", "참여", "몫"], rows: [["synthetic-alpha", 3, 100], ["합계", 8, 400]], truncated: false, own: true }]
         : [],
       source_only_tabs: [],
       unplaced: 0,
