@@ -5,6 +5,8 @@ import { listedLoot, ruleBadgeLabel } from "../../lib/bids/auto-open";
 import { bidEligibilityOf, bidRuleText } from "../../lib/bids/eligibility";
 import styles from "../../components/BidArea.module.css";
 import { BidLive } from "./client/BidLive";
+import { CopyValue } from "./client/CopyValue";
+import { resultSentence, shortHash, skipSentences } from "./result-line";
 
 const HOWTO_LINES = [
   "최대값이 가장 높은 사람이 사요. 값은 2등보다 한 단위 위까지만 내요.",
@@ -19,21 +21,47 @@ function startOf(row) {
   return Number.isFinite(n) && n > 0 ? String(n) : "0";
 }
 
-// Public draw record. Rendered only for closed auctions: drawVerification returns null while open,
-// so neither the seed nor its hash is ever in the HTML before the close.
+// Public draw record (D54), shown only when the close used the public draw. An auction decided without a draw shows
+// no box at all (P0-5). drawVerification returns null while open, so neither the seed nor its hash is ever in the
+// HTML before the close. Folded: the summary line carries only the first 8 hash characters and the check result;
+// the full hash, seed and auction number sit inside the fold, with a copy button for the hash (D110).
 function DrawRecord({ auction }) {
   const record = drawVerification(auction);
-  if (!record || (!record.seed && !record.seedHash)) return null;
+  if (!record || !record.drawn || (!record.seed && !record.seedHash)) return null;
+  const check = record.hashOk === true ? "✓ 일치" : record.hashOk === false ? "⚠ 불일치" : "";
   return (
-    <div className={styles.draw} id="draw-block" data-drawn={record.drawn ? "yes" : "no"}>
-      <p>{record.drawn ? "공개 추첨 기록" : "추첨 기록 · 이 경매는 추첨 없이 정해졌어요"}</p>
-      <p>{`경매 번호 ${record.auctionId}`}</p>
-      {record.seedHash ? <p>{`시드 해시 ${record.seedHash}`}</p> : null}
-      {record.seed ? <p>{`시드 ${record.seed}`}</p> : null}
-      {record.hashOk === true ? <p data-hash-check="ok">시드의 SHA-256이 마감 때 기록한 해시와 같아요.</p> : null}
-      {record.hashOk === false ? <p data-hash-check="bad">시드의 SHA-256이 기록한 해시와 달라요. 총무에게 알려 주세요.</p> : null}
-      {record.drawn ? (
-        <details className={styles.fold} id="draw-recompute">
+    <details className={`${styles.fold} ${styles.draw}`} id={`draw-block-${auction.id}`} data-draw-block data-drawn="yes">
+      <summary>
+        <span>추첨 검증</span>
+        {record.seedHash ? (
+          <code className={styles.hashShort} data-hash-short>
+            {`해시 ${shortHash(record.seedHash)}…`}
+          </code>
+        ) : null}
+        {check ? <span data-hash-check-summary={record.hashOk ? "ok" : "bad"}>{check}</span> : null}
+      </summary>
+      <div className={styles.drawFull} data-draw-full>
+        {record.seedHash ? (
+          <div className={styles.drawValue}>
+            <span>시드 해시</span>
+            <code data-full-hash>{record.seedHash}</code>
+            <CopyValue value={record.seedHash} className={`btn ghost ${styles.copy}`} />
+          </div>
+        ) : null}
+        {record.seed ? (
+          <div className={styles.drawValue}>
+            <span>시드</span>
+            <code data-full-seed>{record.seed}</code>
+            <CopyValue value={record.seed} className={`btn ghost ${styles.copy}`} />
+          </div>
+        ) : null}
+        <div className={styles.drawValue}>
+          <span>경매 번호</span>
+          <code>{record.auctionId}</code>
+        </div>
+        {record.hashOk === true ? <p data-hash-check="ok">시드의 SHA-256이 마감 때 기록한 해시와 같아요.</p> : null}
+        {record.hashOk === false ? <p data-hash-check="bad">시드의 SHA-256이 기록한 해시와 달라요. 총무에게 알려 주세요.</p> : null}
+        <details className={styles.fold} id={`draw-recompute-${auction.id}`}>
           <summary>직접 다시 계산해요</summary>
           {record.recipe.map((line) => (
             <p key={line} className={styles.howtoLine}>
@@ -48,44 +76,86 @@ function DrawRecord({ auction }) {
             <p className="sub">공개 입찰만으로는 후보를 다시 만들 수 없는 추첨이에요(전투력·클래스 우선 규칙 등). 위 세 줄 방법은 같아요.</p>
           )}
         </details>
-      ) : null}
+      </div>
+    </details>
+  );
+}
+
+// The result of a closed auction: one sentence first (P0-5), then who B11 skipped and why (D99), then the revealed
+// bids and decision lines folded. Every folded line comes from closedSummary (tested): names instead of ids, why a
+// bidder was left out (no combat power at a 전투력 우선 item, B11 balance), and the reason nobody won.
+function ClosedResult({ auction }) {
+  const summary = closedSummary(auction);
+  const skips = skipSentences(auction);
+  return (
+    <div id={`auction-result-${auction.id}`} data-result={summary.outcome}>
+      <p className={styles.result} data-result-sentence>
+        {resultSentence(auction)}
+      </p>
+      {skips.map((skip) => (
+        <p key={skip.reason} className={styles.skip} data-skip-sentence={skip.reason}>
+          {skip.text}
+        </p>
+      ))}
+      <details className={styles.fold} data-bid-detail>
+        <summary>{summary.bids.length ? `입찰 내역 ${summary.bids.length}건` : "입찰 내역"}</summary>
+        <h3 className={styles.subhead}>입찰 공개</h3>
+        {summary.bids.length ? (
+          summary.bids.map((bid) => (
+            <div key={bid.key} data-bidder={bid.characterId}>
+              <p className="sub">{bid.line}</p>
+              {bid.reasons.map((reason) => (
+                <p key={reason.code} className="sub" data-excluded={reason.code}>
+                  {reason.text}
+                </p>
+              ))}
+            </div>
+          ))
+        ) : (
+          <p className="sub">공개된 입찰이 없어요.</p>
+        )}
+        <h3 className={styles.subhead}>낙찰</h3>
+        {summary.results.map((row) => (
+          <p key={row.key} className="sub" data-decided-by={row.decidedBy}>
+            {row.line}
+          </p>
+        ))}
+        {summary.notes.map((note) => (
+          <p key={note} className="sub" data-result-note>
+            {note}
+          </p>
+        ))}
+      </details>
     </div>
   );
 }
 
-// The result of a closed auction. Every line comes from closedSummary (tested): names instead of ids, why a
-// bidder was left out (no combat power at a 전투력 우선 item, B11 balance), and the reason nobody won.
-function ClosedResult({ auction }) {
-  const summary = closedSummary(auction);
+// 「⋯」 menu on a closed card (operator only): the correction form is not on the card until the menu is opened.
+function MoreMenu({ auction, guild, role, state }) {
+  const rows = (auction.results || []).filter((row) => !row.cancelled);
+  if (!rows.length) return null;
   return (
-    <div id={`auction-result-${auction.id}`} data-result={summary.outcome}>
-      <h2>입찰 공개</h2>
-      {summary.bids.length ? (
-        summary.bids.map((bid) => (
-          <div key={bid.key} data-bidder={bid.characterId}>
-            <p className="sub">{bid.line}</p>
-            {bid.reasons.map((reason) => (
-              <p key={reason.code} className="sub" data-excluded={reason.code}>
-                {reason.text}
-              </p>
-            ))}
-          </div>
-        ))
-      ) : (
-        <p className="sub">공개된 입찰이 없어요.</p>
-      )}
-      <h2>낙찰</h2>
-      {summary.results.map((row) => (
-        <p key={row.key} className="sub" data-decided-by={row.decidedBy}>
-          {row.line}
-        </p>
-      ))}
-      {summary.notes.map((note) => (
-        <p key={note} className="sub" data-result-note>
-          {note}
-        </p>
-      ))}
-    </div>
+    <details className={styles.more} id={`auction-more-${auction.id}`} data-more-menu>
+      <summary aria-label="더 보기 · 낙찰 정정">⋯</summary>
+      <div className={styles.moreBody}>
+        <p className={styles.moreTitle}>낙찰 정정</p>
+        {rows.map((row) => (
+          <form data-refusal-form key={`cancel-${row.id}`} method="post" action={`/g/${guild}/auctions`}>
+            <input type="hidden" name="role" value={role} />
+            <input type="hidden" name="action" value="cancel" />
+            <input type="hidden" name="result_id" value={row.id} />
+            <label>
+              사유 (선택)
+              <input type="text" name="reason" maxLength={200} placeholder="비워 둬도 돼요" />
+            </label>
+            <input type="hidden" name="period" value={state.period || "7d"} />
+            <button className="btn" type="submit">
+              낙찰을 정정해요
+            </button>
+          </form>
+        ))}
+      </div>
+    </details>
   );
 }
 
@@ -186,7 +256,7 @@ export function BidView({ guild, role, state, auctions, loot, characterId, bidEl
                       {auction.grade ? <span className={styles.badge}>{auction.grade}</span> : null}
                       <h2>{auction.item}</h2>
                     </div>
-                    <p className={styles.kind}>{auction.category || "—"}</p>
+                    {auction.category ? <p className={styles.kind}>{auction.category}</p> : null}
                   </div>
                   {auction.photoId ? (
                     <img className="item-photo" src={`/g/${guild}/images/${auction.photoId}`} alt="아이템 사진" width={56} height={56} loading="lazy" />
@@ -325,25 +395,7 @@ export function BidView({ guild, role, state, auctions, loot, characterId, bidEl
                     </div>
                   </details>
                 ) : null}
-                {operator && closed
-                  ? auction.results
-                      .filter((row) => !row.cancelled)
-                      .map((row) => (
-                        <form data-refusal-form key={`cancel-${row.id}`} method="post" action={`/g/${guild}/auctions`}>
-                          <input type="hidden" name="role" value={role} />
-                          <input type="hidden" name="action" value="cancel" />
-                          <input type="hidden" name="result_id" value={row.id} />
-                          <label>
-                            사유 (선택)
-                            <input type="text" name="reason" maxLength={200} placeholder="비워 둬도 돼요" />
-                          </label>
-                          <input type="hidden" name="period" value={state.period || "7d"} />
-                          <button className="btn" type="submit">
-                            낙찰을 정정해요
-                          </button>
-                        </form>
-                      ))
-                  : null}
+                {operator && closed ? <MoreMenu auction={auction} guild={guild} role={role} state={state} /> : null}
               </article>
             );
           })

@@ -207,12 +207,135 @@
   max-width: 100%;
 }
 
+/* P0-5: folded draw proof. The summary line shows only the first 8 hash characters; the full values wrap inside. */
 .draw {
   background: var(--surface2);
   border-radius: var(--r-ctl);
-  padding: 8px;
+  padding: 0 8px;
+  margin-top: 8px;
+  min-width: 0;
+}
+
+.draw > summary {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hashShort {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.drawFull {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 8px;
+  min-width: 0;
+}
+
+.drawValue {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  align-items: center;
+  min-width: 0;
+}
+
+.drawValue span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.drawValue code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  min-width: 0;
   overflow-wrap: anywhere;
   word-break: break-all;
+}
+
+.copy {
+  min-height: 36px;
+  white-space: nowrap;
+}
+
+/* P0-5: one result sentence on a closed card, then the B11 skip sentence (D99). */
+.result {
+  margin: 8px 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.skip {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.subhead {
+  margin: 4px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* 「⋯」 menu: the correction form stays off the card until the operator opens it. */
+.more {
+  margin-top: 8px;
+  min-width: 0;
+}
+
+.more > summary {
+  list-style: none;
+  cursor: pointer;
+  margin-left: auto;
+  width: 44px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-ctl);
+  font-size: 18px;
+  color: var(--muted);
+}
+
+.more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.more[open] > summary {
+  background: var(--surface2);
+}
+
+.moreBody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  padding: 8px;
+  min-width: 0;
+}
+
+.moreBody form,
+.moreBody label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.moreBody input[type="text"] {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+}
+
+.moreTitle {
+  margin: 0;
+  font-weight: 600;
 }
 
 @media (max-width: 760px) {
@@ -261,6 +384,12 @@
   }
   .card {
     overflow-x: hidden;
+  }
+  .drawValue {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .drawValue span {
+    grid-column: 1 / -1;
   }
 }
 
