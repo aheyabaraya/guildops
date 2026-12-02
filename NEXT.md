@@ -14,6 +14,9 @@
 
 ## 다음 손
 
+- **UI 개선 웨이브 2 — 은행 화면의 시트 카드(P0-3 은행 부분, P1-3).** 길드 화면은 시트 결과 카드를 뺐다(`BoundSheets`의 `sheetCardsShown`). 은행 화면도 같은 방식으로: 카드 대신 서비스 숫자 + `features/guild/SourceLinks.js`(`screenSourceLinks(bound, "bank/split")`)로 원본 보기 칸 링크. 그다음 `BoundSheets`를 지운다.
+- **보상 등록의 「보상 없이 참여만」(P1-5).** 생기면 참여 기록 맨 아래 「보상 없이 참여만 기록」 접힘(`features/guild/participation.js` `RosterForm`)을 지운다.
+- **원본 보기 줄 번호 어림.** SQL이 빈 줄을 버려 범위 줄 수와 받은 줄 수가 다른 블록은 줄 번호가 어림이다(격자 위 한 줄로 알림). 정확히 하려면 `binding_screen_read`가 줄 번호를 같이 보내야 한다(새 SQL, 계약 v2 밖 필드) — 필요해지면 min에게.
 - **UI/UX 최종 정비(2026-12-03 개선안, 채택 전).** `goals/ui-ux-redesign-2026-12-03.md` §6의 질문 8개에 min이 답하면 §5의 P0(S-A 밝은 테마·토큰 → S-B 원본 보기 격자·조각 카드 제거, S-C 내 현황, S-D 경매 카드, S-E 초대 자리)부터 세션별로 구현한다. 시트 넣기(P1-6)는 L1(Google 시트 링크 접수) 병합 뒤, 「이 줄로 물어요」 대체는 L2(AI 모달 하나) 병합 뒤. 보는 프로토타입 `goals/streams/ui-ux-redesign-2026-12-03.html`.
 0. **시트 넣기 구글 시트 링크 열기(D108, 이 PR 병합 뒤 감독 세션).** SQL 068 원격 적용(052·063·064 뒤) → Modal 작업 서버 배포(`POST /intake/sheet-link`) → Vercel 운영·미리보기 배포. 확인: 합성 시트를 「링크가 있는 사람 보기」로 공유하고 총무로 붙여 넣기 → 접수 작업이 돌고 확정, 「다시 가져오기」 → 「바뀌지 않았어요」, 공유를 끄고 다시 → 공유 안내, 375px. min이 링크만 받기로 하면 패널의 「파일로 올리기」 접힌 칸을 지우는 한 줄 후속.
 0. **공개 샘플 길드 열기(D107, 이 PR 병합 뒤 감독 세션).** SQL 067 원격 적용 → Modal 작업 서버 배포(`POST /showcase/reset`) → Vercel 운영·미리보기 배포 → `GUILDOPS_JOB_URL`·`GUILDOPS_JOB_TOKEN`을 셸에 두고 `product/bin/guildops-showcase-seed https://guildops-gray.vercel.app` → 운영 `/try`에서 세 역할 375px 확인 → min에게 포트폴리오 링크 `https://guildops-gray.vercel.app/try`. 시드가 시트 확정에서 멈추면(`needs_review`) 그 결과를 보고 다시 돌린다(초기화가 먼저라 되풀이해도 된다).
