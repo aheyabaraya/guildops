@@ -1,5 +1,9 @@
 # GuildOps changelog
 
+## 2026-12-02 — 샘플 길드 시드가 원격 DB에 쓰도록 (`--yes`)
+
+- 운영에서 `guildops-showcase-seed`가 1단계 `sql_failed`로 멈췄다: Supabase CLI 3.4는 원격 쿼리에 `--yes`가 없으면 거절한다(`apply-sql.sh`와 같은 원인, #91). `showcase_seed.Sql`의 `supabase` 경로에 `--yes`를 붙였다. 시험 `test_the_linked_database_call_confirms_the_remote_write`(고치기 전 실패).
+
 ## 2026-12-02 — 채용담당자용 공개 샘플 길드 (D107, 브랜치 claude/musing-benz-997e9a, SQL 067)
 
 - min "채용담당자들에게 보내야할 것들 이 사람들이 포폴보고 들어올 수 있어야할것들", "해보기보다 결과물들도 같이 있는 것으로 둬야함". 운영 홈의 「데모 길드 둘러보기」는 운영 DB에 없는 픽스처 `/g/g-demo`로 가서 401이었다. 이제 「샘플 길드 들어가기」 → `/try`(포트폴리오에 거는 고정 주소) → 「총무로 보기」「승인자로 보기」「구성원으로 보기」(같은 출처 POST `/try/enter`) → 초대 없이 합성 길드 `g-showcase`의 고정 사용자 세션(두 시간, provider `showcase`). 샘플 사용자는 `g-showcase` 구성원뿐이라 다른 길드는 401/403. 실제 길드는 초대로만(D56).

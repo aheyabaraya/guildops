@@ -217,6 +217,18 @@ class ShowcaseSeedTest(unittest.TestCase):
                       job_url=base if job else "", job_token="job-token" if job else "")
         return s, statements, lines
 
+    def test_the_linked_database_call_confirms_the_remote_write(self):
+        # Supabase CLI 3.4 refuses a hosted query without --yes; the 2026-12-02 production seed stopped at step 1 (sql_failed).
+        seen: list[list[str]] = []
+
+        def runner(argv, _path):
+            seen.append(argv)
+            return subprocess.CompletedProcess(argv, 0, "", "")
+
+        seed.Sql("supabase", runner=runner).run("select 1")
+        self.assertIn("--linked", seen[0])
+        self.assertIn("--yes", seen[0])
+
     def test_every_step_is_reached_in_order(self):
         face = FakeFace()
         s, statements, lines = self.run_seed(face)
