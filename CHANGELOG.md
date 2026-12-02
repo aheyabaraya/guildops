@@ -9,7 +9,14 @@
 - 적용 순서: 병합 → SQL 066 원격 적용 → Modal 작업 서버 배포. 면은 문장 하나(`labels_capped`)라 다음 Vercel 배포에 같이 간다.
 ## 2026-12-02 — 경매 낙찰가는 모두 길드 은행에서 (B11 필수, SQL 062, D99)
 ## 2026-12-02 — min의 답 D100–D105: 시트 넣기는 총무만, 몫은 재화 1 단위 (브랜치 claude/busy-nash-f62cf8, SQL 063)
+## 2026-12-02 — 배포 면의 스크린샷 읽기는 작업 서버에서 (브랜치 claude/strange-robinson-8312f6, SQL 065)
 
+- 전: 미리보기(Vercel)는 `GUILDOPS_SCREENSHOT_BACKEND=off`라 보상 등록·전투력 올리기 사진을 읽지 않았다. 면의 기본 `anthropic_api`는 Vercel에 키가 있어야 하는데, 키는 Modal 작업 서버 Secret에만 있다(시트 분석·총무 대화창이 거기서 모델을 부른다, D90·D92).
+- 이제: Vercel에 `GUILDOPS_JOB_URL`이 있으면 면의 백엔드는 `job_server`다(`limits.js` `screenshotBackend`). 면은 세션·총무 확인·명단·D70 임시 사진 저장·`validateOutput`을 그대로 하고, 사진 한 장마다 작업 서버 `POST /screenshot/read`(새 `ax-agent/jobserver/screenshot.py`, 대화창과 같은 토큰)에 길드·게임·종류 힌트·명단 이름·사용자 id·이미지를 보낸다. 작업 서버는 길드(065 `screenshot_read_admit_worker`: 있는 길드, 같은 게임, 그 길드 총무 또는 관리자)와 이미지 한도(면과 같은 5 MiB·4096px·1600만 화소, 매직 바이트)를 모델 전에 보고, screenshot-read 팩(디스크의 원본, D65)으로 Haiku 5.5를 Anthropic API 구조화 출력으로 부르고, 호출마다 `model_usage_logs`(feature `screenshot_read`, 입력·캐시·출력 토큰과 ms, 팩 해시, 065 `screenshot_usage_record_worker`)를 쓴다. 이미지는 작업 서버 디스크·Volume에 쓰지 않는다. 길드마다 분당 20장·하루 200만 토큰. 로컬 `claude_cli`·`off`·`fake`는 그대로.
+- 합성 사진: `examples/ax-agent/screenshots/make_synthetic.py OUT_DIR`가 보상 사진과 전투력 사진(가짜 이름·숫자, 표준 라이브러리 5x7 글꼴)을 만든다. 실제 스크린샷은 쓰지 않았다.
+- 시험(고치기 전 실패): `ax-agent/jobserver/test_screenshot.py` 18개(로컬 Postgres 1개: 001–065를 적용한 일회용 클러스터에서 작업 서버 역할로 총무는 읽고 한 줄, 승인자·다른 게임·없는 길드·없는 사용자는 모델 전 거절. `product/service/v07_apply.py` 목록에 065를 더함. 토큰 없음·틀림, 슬러그·게임·종류, DB의 없는 길드·다른 게임·총무 아님은 모델 전 거절, 사진 아님·큰 파일·큰 치수, 가짜 모델의 답과 사용 기록 한 줄·이름과 이미지 없음, DB 경로 065 호출, 실패 호출도 기록, 키 없으면 읽기 꺼짐, 팩 프롬프트·작업 폴더에 이미지 없음, 분당 한도, API 요청 모양·거절·JSON 아님, 팩이 Modal 마운트와 면 번들에 있음), 면 `lib/screenshot/job-server.test.mjs` 6개. REQUIREMENTS R265–R269.
+- 적용 순서(병합 뒤 감독): 065 원격 적용 → Modal 다시 배포 → Vercel `GUILDOPS_SCREENSHOT_BACKEND`(=off) 지우기 → Vercel 다시 배포. 계약·`VERSION`은 그대로다.
+## 2026-12-02 — min의 답 D100–D105: 시트 넣기는 총무만, 몫은 재화 1 단위 (브랜치 claude/busy-nash-f62cf8, SQL 063)
 - min의 2026-12-02 답을 `wiki/decisions.md` D100–D105로 올렸다(D99는 경매 B11 갈래 몫). `NEXT.md` 「min이 정할 것」에서 답한 질문(승인자 업로드, 원본 보기 탭 이름, 전투력 출처 H1, 분배 비율 G3, 품목 판매·히트2 N, 몫이 안 떨어질 때)을 지웠다.
 - D100 시트 넣기는 총무만: 면의 조각 업로드(`/intake/upload`, begin·chunk·finish·whole)·한 번 업로드·접수 작업 다시 돌리기가 승인자에게 403, 메뉴 `시트 넣기`(영역 `intake`)는 총무만, 새 길드 안내 줄은 승인자에게 링크 없이, 총무 AI 대화창은 승인자에게 첨부 버튼 없음·파일은 403 `attachment_role_refused`. 조각 업로드 묶음의 행위자 검사는 `m.role = 'operator'`. SQL `063_operator_only_upload.sql`이 `ingest_enqueue_upload`·`ingest_upload_begin`·`ingest_upload_owned`를 본문 그대로 다시 만들고 역할 검사만 총무로 바꿨다.
 - D105 몫은 게임 재화 1 단위: 시트 공식 초안(보상 기록·명단 바꿀 때 다시 계산, fixture 저장소도)이 엔진의 소수 몫을 줄마다 버림하고 나머지는 길드 잔여 줄(D15). 분배 금액이 1 단위가 아니면 지금처럼 `amount_not_whole`, 문장은 "원 단위" → "재화 1 단위".

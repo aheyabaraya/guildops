@@ -20,7 +20,7 @@
         },
         {
           "actor": "operator",
-          "label": "사진 읽기(참여 명단·아이템)",
+          "label": "사진 읽기(참여 명단·아이템). 배포 면은 작업 서버 POST /screenshot/read가 모델을 부른다",
           "call": {
             "route": "/g/[guild]/screenshot"
           }

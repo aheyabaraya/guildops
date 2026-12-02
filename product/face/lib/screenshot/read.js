@@ -12,6 +12,7 @@ import {
   assertUpload,
   screenshotBackend,
 } from "./limits.js";
+import { readViaJobServer } from "./job-server.js";
 import { buildPrompt, loadGameProfile, schemaJson } from "./profile.js";
 import { fakeReadResult, validateOutput } from "./validate.js";
 
@@ -169,6 +170,45 @@ async function removeTemp(tmp) {
   }
 }
 
+// Backend job_server: the job server calls the model and writes the usage row (065); this face only checks the image
+// before sending it and the answer after (validateOutput), so it records no second row.
+async function readThroughJobServer({ bytes, game, profile, names, kindHint, guildId, userId, jobServer }) {
+  const sniffed = assertUpload({ bytes, count: 1 });
+  const res = await readViaJobServer({
+    bytes,
+    mediaType: sniffed.mediaType,
+    game: profile.game || game,
+    rosterNames: names,
+    kindHint,
+    guildId,
+    userId,
+    ...(jobServer || {}),
+  });
+  if (res.readDisabled) {
+    return { ...emptyResult(profile), usage: null, loginRequired: false, readDisabled: true, errorKind: "read_disabled" };
+  }
+  const output = res.ok && res.output ? validateOutput(res.output, { profile, rosterNames: names }) : emptyResult(profile);
+  const usage = res.usage
+    ? {
+        feature: "screenshot_read",
+        backend: res.usage.backend || "anthropic_api",
+        model: res.usage.model || SCREENSHOT_MODEL,
+        guildId,
+        userId,
+        inputTokens: Number(res.usage.input_tokens) || 0,
+        outputTokens: Number(res.usage.output_tokens) || 0,
+        cacheReadTokens: Number(res.usage.cache_read_tokens) || 0,
+        cacheWriteTokens: Number(res.usage.cache_write_tokens) || 0,
+        costUsd: res.usage.cost_usd ?? null,
+        latencyMs: res.usage.latency_ms ?? null,
+        ok: Boolean(res.usage.ok),
+        errorKind: res.usage.error_kind || null,
+        loggedBy: "job_server",
+      }
+    : null;
+  return { ...output, usage, loginRequired: false, errorKind: res.errorKind || null };
+}
+
 export async function readScreenshot({
   bytes,
   mediaType: mediaTypeHint,
@@ -180,6 +220,7 @@ export async function readScreenshot({
   userId,
   runner,
   backend,
+  jobServer,
 } = {}) {
   const started = Date.now();
   const chosen = backend || screenshotBackend();
@@ -191,6 +232,9 @@ export async function readScreenshot({
     const sniffedOff = assertUpload({ bytes, count: 1 });
     mediaType = sniffedOff.mediaType;
     return { ...emptyResult(profile), usage: null, loginRequired: false, readDisabled: true, errorKind: "read_disabled" };
+  }
+  if (chosen === "job_server") {
+    return readThroughJobServer({ bytes, game, profile, names, kindHint, guildId, userId, jobServer });
   }
   const prompt = buildPrompt({ profile, rosterNames: names, tmpPath: null, kindHint });
   let tmp = null;
@@ -304,7 +348,7 @@ export async function readScreenshot({
   };
 }
 
-export async function readScreenshots({ files, game, rosterNames, kindHint, store, guildId, userId, runner, backend }) {
+export async function readScreenshots({ files, game, rosterNames, kindHint, store, guildId, userId, runner, backend, jobServer }) {
   const list = Array.isArray(files) ? files : [];
   if (!list.length) {
     throw new UploadRejected("image_empty", "사진을 올려 주세요");
@@ -313,8 +357,9 @@ export async function readScreenshots({ files, game, rosterNames, kindHint, stor
     throw new UploadRejected("too_many_images", "사진은 한 번에 세 장까지예요");
   }
   const merged = { kind: "unknown", game, boss_guess: null, rows: [], usage: [], loginRequired: false, errorKind: null };
-  for (const file of list) {
-    const result = await readScreenshot({
+  const chosen = backend || screenshotBackend();
+  const readOne = (file) =>
+    readScreenshot({
       bytes: file.bytes,
       mediaType: file.mediaType,
       game,
@@ -324,8 +369,13 @@ export async function readScreenshots({ files, game, rosterNames, kindHint, stor
       guildId,
       userId,
       runner,
-      backend,
+      backend: chosen,
+      jobServer,
     });
+  // The job server reads the photos of one upload side by side (the route has 60 s); a local claude -p runs one at a time.
+  const results = chosen === "job_server" ? await Promise.all(list.map(readOne)) : [];
+  for (const [index, file] of list.entries()) {
+    const result = chosen === "job_server" ? results[index] : await readOne(file);
     if (result.kind && result.kind !== "unknown") merged.kind = result.kind;
     if (result.boss_guess) merged.boss_guess = result.boss_guess;
     merged.game = result.game || merged.game;

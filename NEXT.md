@@ -24,7 +24,7 @@
 
 1. **SQL 062 적용과 경매 미리보기 QA(D99, 이 PR 병합 뒤 감독).** `.claude/skills/guildops-walkthrough-qa/scripts/apply-sql.sh 062` 뒤 면 다시 배포. 합성 `g-zeus`에서 총무가 스킬류 경매를 열고, 구성원 둘이 입찰한다(하나는 전투력이 높고 은행 잔액이 시작가보다 적음). 마감하면 전투력이 낮아도 잔액이 되는 쪽이 「앞 순위의 은행 잔액이 부족해 다음 전투력 순으로 낙찰했어요」로 낙찰하고, 카드에 「전투력 우선 순서에서 … 1명을 건너뛰었어요」와 「낙찰가는 …의 길드 은행 잔액에서 빠졌어요 (−시작가)」, 낙찰자의 개인 은행 기록에 「경매 낙찰가」 줄이 보인다. 062 전에 마감된 낙찰은 은행에서 빠지지 않았다고 적힌다(소급 차감 없음).
 2. **min: 실제 길드 QA(로컬).** `guildops-remote-run`의 로컬 화면에 실제 길드 시트를 올려 업로드 → 분석 → 총무 확인 → 분배를 본다(실제 데이터라 min이 직접). 같이 볼 것: 히트2·로드나인 기록 배치, 큰 시트에서 제우스 lift 증명 시간(로컬 약 73초).
-3. **API 키·배포 경로(2026-12-02 확인).** 미리보기 → Modal → API로 분석·대화창이 화면에서 돈다(위 「지금」). 스샷 읽기는 아직 배포 면에서 안 봤다.
+3. **API 키·배포 경로(2026-12-02 확인).** 미리보기 → Modal → API로 분석·대화창이 화면에서 돈다(위 「지금」). 스샷 읽기는 작업 서버 경로 PR(SQL 065) 병합 뒤 본다: 065 원격 적용 → Modal 다시 배포 → Vercel `GUILDOPS_SCREENSHOT_BACKEND`(=off) 지우기 → Vercel 다시 배포.
 
 ## min이 정할 것
 
@@ -45,7 +45,7 @@
 - 사진 정리 크론: 만료 사진은 읽기에서 항상 거절되고 다음 저장 때 지워지지만, 업로드가 없으면 실제 삭제가 늦어진다. `vercel.json`의 `crons`와 `CRON_SECRET`으로 `/api/purge-images`를 돌릴지(D70).
 - 두 워크북이 참조하는 없는 탭(`var/missing-sheets.json`)이 원본 구글 시트에 있는지. 지금은 AI 후보로 고치되 결과가 그대로일 때만 쓴다.
 - 기타: 세 게임 주간 초기화 요일·시각(`product/face/lib/games/calendar.js`, 지금 월요일 00:00 KST 가정), 게임 프로필 세 개 실제 대조(`goals/plans/R02-verify-game-profiles.md`), Pretendard 글꼴(CSP에 `font-src`가 없어 시스템 글꼴로 대체됨: 자체 호스팅 또는 CSP 변경), `docs / check`를 필수 검사로 걸지와 Actions 봇 푸시 허용.
-- Anthropic API 크레딧이 들어오면 Vercel의 `GUILDOPS_SCREENSHOT_BACKEND`(=off)를 지우고 배포본 스샷 읽기(API 경로)를 한 번 실제로 돌린다. 그 전까지는 로컬 `claude -p`.
+- 배포본 스샷 읽기는 Vercel이 아니라 작업 서버가 키를 쓴다(2026-12-02 브랜치, SQL 065). 길드마다 분당 20장·하루 200만 토큰 한도(`GUILDOPS_SCREENSHOT_PER_MINUTE`·`GUILDOPS_SCREENSHOT_DAILY_TOKENS`)가 맞는지 실제 사용 뒤 정한다.
 
 ## 작은 남은 일
 
