@@ -5,7 +5,7 @@
 - min "총무 AI는 우측 최하단 모달 형식으로 두고 … 챗봇 AI 공통 모달로 인증 세션에 따라서 관리". 오른쪽에서 나오던 「질문」 서랍(`components/ChatLauncher.js`, 정해진 합성 문장으로 답함)과 「왜 이 숫자예요?」 칩, 내 현황 줄마다의 「이 줄로 물어요」(`components/AskRow.js`), 머리 아래 대화 한 줄(`#helper-row`)을 없앴다.
 - 새 창 `product/face/features/assistant/client/AssistantChat.js`(옛 `OperatorChatWidget`과 `widget-state.js`를 옮김): 모든 길드 화면 오른쪽 아래 고정 둥근 런처(56px, 760px 이하는 아래 탭 막대 위 `var(--touch) + 12px + 안전 영역`), 창은 오른쪽 아래 400×640(크게 보기 가운데), 760px 이하는 화면 높이의 아래 시트. 세션 역할이 고른다(`features/assistant/scope.js`): 총무 「총무 AI」(작업 서버 대화, 첨부), 승인자 「승인자 AI」(같은 대화, 첨부 없음), 구성원 「내 현황 AI」.
 - 구성원 질문 `POST /g/<길드>/chat`(`features/assistant/server.js`): 같은 출처, `resolveWriteAccess`로 세션 역할을 정하고 요청의 `role`은 보지 않는다. 구성원이면 그 세션의 `face_read`(내 현황, 자기 줄만 D96)로 `member-answer.js`가 답을 만든다(잔액·몫·참여·반영 전 기록·입찰·전투력, 승인·원장·병합 거절). 모델 호출 없음. 총무·승인자는 409 `use_operator_chat`. 옛 `replyCode`·`replyText`·`rowFact`(픽스처 숫자)와 `reply`·`event` 질의는 지웠다.
-- 할 일을 말하지 않는 설명 문장 19곳을 뺐다(목록은 PR 본문). 「반영된 줄만 있어요.」 빈 상태는 「은행 줄이 아직 없어요.」로.
+- 할 일을 말하지 않는 설명 문장 20곳을 뺐다(목록은 PR 본문). 「반영된 줄만 있어요.」 빈 상태는 「은행 줄이 아직 없어요.」로.
 - UI/UX 목록 `goals/ui-ux-2026-12-03.md`(고친 것과 min에게 남기는 제안).
 - 시험(고치기 전 실패): `product/face/features/assistant/d109.test.mjs` 10개(세 역할 화면에 런처 하나·서랍 없음, 구성원 세션이 `role=operator`를 보내도 구성원 답·총무 대화 403, 뺀 문장이 안 그려짐, 375px 창 폭), `assistant.test.mjs`(옛 `widget.test.mjs`, 구성원도 런처). 시험 로더가 폴더 import(`components/ui`)를 `index.js`로 찾는다. R308–R312.
 
