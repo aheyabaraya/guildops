@@ -11,6 +11,11 @@ export function widgetVisibleFor(role) {
   return WIDGET_ROLES.includes(role);
 }
 
+// D100: only the operator gets the attach control (the route refuses a file from anyone else).
+export function attachAllowedFor(role) {
+  return role === "operator";
+}
+
 export function isPanelShown(view) {
   return view === "open" || view === "expanded";
 }

@@ -13,6 +13,7 @@ from jobserver import joblog
 from jobserver.pgstore import DbError, cause_of
 from pipeline import DEFAULT_MODEL_CACHE, DEFAULT_REVIEW_STORE, DEFAULT_WORK_DIR, ROOT, run_pipeline
 from pipeline import call_log
+from pipeline import history as history_mod
 from pipeline import power_column as power_mod
 from pipeline import roster_names as roster_mod
 from pipeline import sheet_labels as labels_mod
@@ -157,11 +158,20 @@ def step_logger(store, job_id: str, *, clock=time.monotonic):
     return on_step, (order[0] if order else ""), start
 
 
-def process_next(store, settings: Settings) -> dict | None:
+def process_next(store, settings: Settings, after_claim=None) -> dict | None:
+    """Claim one queued job and run it. `after_claim` (the Modal job function: a Volume reload, 064) runs right after
+    the claim and before the run reads the work folder: a guild record write committed before the claim is seen, and
+    one still running then is refused by the web function (the claim changes the guild's job mark, jobserver/app.py
+    guild_write). A reload before the claim would leave a window where such a write is neither seen nor refused."""
     job = store.claim(runner=settings.runner)  # only jobs for this server, or with no runner (044)
     if job is None:
         return None
     job_id = job["id"]
+    if after_claim is not None:
+        try:
+            after_claim()
+        except Exception as exc:  # a reload that fails (an open file) must not lose the job: the run reads the last view
+            joblog.log("worker_error", job=str(job_id), runner=settings.runner, where="reload", code=type(exc).__name__[:60])
     joblog.log("job_claimed", job=str(job_id), runner=settings.runner, game=job.get("game"), model=settings.model,
                fresh=bool(job.get("fresh_classify")), rerun_of=str(job.get("rerun_of") or "") or None)
     incoming: Path | None = None
@@ -216,7 +226,7 @@ def process_next(store, settings: Settings) -> dict | None:
     result["ran_on"] = settings.runner  # the job row says which server ran it (several servers can share one queue)
     store.finish(job_id, result)
     store_power(store, settings, job, result)
-    store_binding(store, settings, job, result)
+    store_binding(store, settings, job, result, retry=result.get("status") == "unchanged")
     record_model_calls(store, settings, job, calls)
     summary = result.get("issue_summary") or {}
     joblog.log("job_finished", job=str(job_id), runner=settings.runner, status=result.get("status"), fail_code=result.get("fail_code") or None,
@@ -277,21 +287,46 @@ def binding_payload(settings: Settings, job: dict, result: dict) -> dict:
     return payload
 
 
-def store_binding(store, settings: Settings, job: dict, result: dict) -> dict | None:
+def store_binding(store, settings: Settings, job: dict, result: dict, *, retry: bool = False) -> dict | None:
     """2026-12-01: a confirmed job fills the guild's screens and roster candidates. Right after the job row says
     confirmed (and after the power column, so an unknown name keeps its power for approval), the run's binding goes to
     `ingest_job_store_binding` (SQL 048) in one call, inside the worker, because a hosted container loses its run folder.
     It never changes the job's outcome: a failure is a `worker_error` line (where=binding) and the job row's
-    summary.binding_store says failed."""
-    if result.get("status") != "confirmed" or not hasattr(store, "store_binding"):
+    summary.binding_store says failed.
+
+    `retry` (064, an `unchanged` job): the same file uploaded again ends unchanged and runs no node, so a guild whose
+    store failed (or ran before 048/060) could not fix its screens without changing the sheet. Now, when the guild has
+    no binding of the job's confirmed hash (`ingest_job_binding_missing`), the binding of the last confirmed run is
+    stored again: its confirmed packet and the guild's calc store, with the text and names of that run's folder (the
+    unchanged run has none). No model call, no re-analysis. A guild whose binding is stored is left alone."""
+    if not hasattr(store, "store_binding"):
+        return None
+    if retry:
+        if result.get("status") != "unchanged" or not hasattr(store, "binding_missing"):
+            return None
+        try:
+            if not store.binding_missing(str(job["id"])):
+                return None
+        except Exception as exc:
+            code, cause = cause_of(exc) if isinstance(exc, DbError) else (type(exc).__name__, "")
+            joblog.log("worker_error", job=str(job["id"]), runner=settings.runner, where="binding", code=code[:80], cause=cause or None)
+            return None
+        last = history_mod.load_last(str(settings.work_dir), str(job["guild"])) or {}
+        if last.get("confirmed_hash") != result.get("confirmed_hash"):
+            result = dict(result, run_id="")  # never another run's labels; the payload still refuses a missing packet
+        else:
+            result = dict(result, run_id=str(last.get("run_id") or ""))
+    elif result.get("status") != "confirmed":
         return None
     try:
         out = store.store_binding(str(job["id"]), binding_payload(settings, job, result))
         joblog.log("binding_stored", job=str(job["id"]), runner=settings.runner, items=int(out.get("items") or 0),
                    unplaced=int(out.get("unplaced") or 0), candidates=int(out.get("candidates") or 0),
-                   labels=int(out.get("labels") or 0))
+                   labels=int(out.get("labels") or 0), retry=True if retry else None)
         return out
     except Exception as exc:  # the job stays confirmed; the panel says the screens were not filled
+        if retry and isinstance(exc, DbError) and exc.message == "binding_present":
+            return None  # stored meanwhile (or by a first try whose answer was lost): nothing failed
         # 060: the whole short code (db_sql:<the refusal words> or a refusal code such as duplicate_cell), the
         # sanitized first line, and the broken constraint's name. Before, the raw message was logged as the code
         # (spaces: dropped by joblog) and the summary kept its first 40 characters (`..._violates_uniq`).

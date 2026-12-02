@@ -8,7 +8,7 @@ const JOB_ID = /^[A-Za-z0-9-]{8,64}$/;
 
 export async function POST(request, context) {
   const { guild, id } = await context.params;
-  const gated = await gateWrite(request, guild, ["operator", "approver"]);
+  const gated = await gateWrite(request, guild, ["operator"]); // D100: rerunning a sheet analysis is part of 시트 넣기
   if (gated.error) return gated.error;
   const { access } = gated;
   const back = `/g/${guild}?area=intake`;

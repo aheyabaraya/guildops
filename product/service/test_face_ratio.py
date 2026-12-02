@@ -1,9 +1,10 @@
-"""Distribution ratio face (B ratio): A's ratio rows, the operator proposes adjustments, a different
-approver approves, members read the approved version without source cells. Subclasses NextFaceTest.
+"""Distribution ratio face (B ratio): A's ratio rows, the operator reviews and applies them alone (D95, SQL 050: no
+second approver for ratios), members read the applied version without source cells. Subclasses NextFaceTest.
 Synthetic fixture only (the seeded version lives in lib/data/ratio-fixture.js).
 
-Bad cases pinned here: a guild without sheet ratios has no draft control, an amount in the address, a sum of 99% is refused, a member cannot propose or approve, the operator cannot
-approve, a member's page shows no source cell, no draft and no history.
+Bad cases pinned here: a guild without sheet ratios has no draft control, an amount in the address, a sum of 99% is
+refused, a member cannot propose or apply, an approver cannot apply (D95), a member's page shows no source cell, no
+draft and no history. Money keeps its second approver (lib/ratio/handle.test.mjs pins that side of D95).
 """
 
 from __future__ import annotations
@@ -33,10 +34,11 @@ class FaceRatioTest(NextFaceTest):
         self.assertIn("비율의 합이 90%예요", body)
         code, _ = self.post_status("/g/g-lords/ratio", {"role": "operator", "action": "propose", "ratio_method": "combat_power"})
         self.assertEqual(code, 200)
-        code, _ = self.post_status("/g/g-lords/ratio", {"role": "operator", "action": "approve"})
-        self.assertEqual(code, 403, "the author cannot approve")
-        code, _ = self.post_status("/g/g-lords/ratio", {"role": "approver", "action": "approve"})
-        self.assertEqual(code, 200)
+        # D95: an approver never applies ratios; the operator applies the own draft alone.
+        code, _ = self.post_status("/g/g-lords/ratio", {"role": "approver", "action": "apply"})
+        self.assertEqual(code, 403, "an approver cannot apply ratios (D95)")
+        code, _ = self.post_status("/g/g-lords/ratio", {"role": "operator", "action": "apply"})
+        self.assertEqual(code, 200, "the operator applies the own draft (D95)")
         member = self.get("/g/g-lords?role=member&area=guild&tab=ratio")
         self.assertIn("전투력", member)
         self.assertIn("기본 방식", member)
@@ -53,9 +55,14 @@ class FaceRatioTest(NextFaceTest):
         self.assertIn("비율의 합이 99%예요", body)
         self.assertIn('href="/g/g-zeus?area=guild&amp;tab=ratio"', body)
 
-    def test_operator_cannot_approve(self):
-        code, _ = self.post_status("/g/g-zeus/ratio", {"role": "operator", "action": "approve"})
-        self.assertEqual(code, 403)
+    def test_approver_cannot_apply_ratios(self):
+        # D95 (SQL 050): ratios have no second approver; the approver neither applies nor (old action) approves them,
+        # and the refused press leaves no draft behind.
+        for action in ("apply", "approve"):
+            code, _ = self.post_status("/g/g-zeus/ratio", {"role": "approver", "action": action, "pct_w1": "70", "pct_w2": "30"})
+            self.assertEqual(code, 403, action)
+        staff = self.get("/g/g-zeus?role=operator&area=guild&tab=ratio")
+        self.assertNotIn('id="ratio-draft-table"', staff, "a refused press stores nothing")
 
     def test_ratio_tab_is_on_the_guild_area_with_the_right_parts_for_each_role(self):
         staff = self.get("/g/g-zeus?role=operator&area=guild&tab=ratio")
@@ -82,14 +89,21 @@ class FaceRatioTest(NextFaceTest):
         member = self.get("/g/g-zeus?role=member&area=guild&tab=ratio")
         self.assertNotIn('id="ratio-sheet-default"', member)
 
-    def test_propose_then_a_different_approver_applies_the_adjustment(self):
+    def test_propose_then_the_operator_applies_the_adjustment_alone(self):
+        # D95 (SQL 050): the operator applies the own draft; the approver sees it but has no apply control.
         code, _ = self.post_status("/g/g-zeus/ratio", {"role": "operator", "action": "propose", "pct_w1": "60", "pct_w2": "40", "note": "합성 메모"})
         self.assertEqual(code, 200)
         draft_page = self.get("/g/g-zeus?role=operator&area=guild&tab=ratio")
         self.assertIn('id="ratio-draft-table"', draft_page)
-        approver_page = self.get("/g/g-zeus?role=approver&area=guild&tab=ratio")
-        self.assertIn('name="action" value="approve"', approver_page)
+        self.assertIn('name="action" value="apply"', draft_page.split('id="ratio-approve-row"', 1)[1])
+        approver_page = self.get("/g/g-zeus?role=approver&area=guild&tab=ratio").split('id="ratio-panel"', 1)[1]
+        self.assertIn('id="ratio-draft-table"', approver_page)
+        self.assertNotIn('name="action" value="apply"', approver_page)
+        self.assertNotIn('name="action" value="approve"', approver_page)
+        self.assertIn("분배 비율은 총무가 적용해요.", approver_page)
         code, _ = self.post_status("/g/g-zeus/ratio", {"role": "approver", "action": "approve"})
+        self.assertEqual(code, 403, "an approver cannot apply ratios (D95)")
+        code, _ = self.post_status("/g/g-zeus/ratio", {"role": "operator", "action": "apply"})
         self.assertEqual(code, 200)
         member = self.get("/g/g-zeus?role=member&area=guild&tab=ratio")
         self.assertIn("버전 2", member)

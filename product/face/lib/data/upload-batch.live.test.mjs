@@ -118,7 +118,7 @@ test("a one-piece file is queued in one batch for the session's operator, stored
   assert.deepEqual({ ...job }, { status: "queued", runner: "local", actor: g.users.operator });
 });
 
-test("pieces go in with the session's hash and are stored byte for byte; an approver cannot fill the operator's upload", { skip: SKIP }, async () => {
+test("pieces go in with the session's hash and are stored byte for byte; the approver cannot touch it (D100, 063)", { skip: SKIP }, async () => {
   const store = await setup();
   const g = await freshGuild();
   const bytes = await syntheticBook(3 * MiB);
@@ -128,7 +128,8 @@ test("pieces go in with the session's hash and are stored byte for byte; an appr
     await store.putUploadChunkAs({ tokenHash: op, guildId: g.slug, uploadId: up.uploadId, seq, bytes: bytes.subarray(seq * MiB, (seq + 1) * MiB) });
   }
   const other = await session(g.users.approver);
-  await assert.rejects(store.finishUploadAs({ tokenHash: other, guildId: g.slug, uploadId: up.uploadId, inspectTail: inspectQueuedZipTail, runner: "local" }), { code: "upload_unknown" });
+  await assert.rejects(store.finishUploadAs({ tokenHash: other, guildId: g.slug, uploadId: up.uploadId, inspectTail: inspectQueuedZipTail, runner: "local" }), { code: "not_member" });
+  await assert.rejects(store.beginUploadAs({ tokenHash: other, guildId: g.slug, size: bytes.length, sha256: sha(bytes) }), { code: "not_member" });
   const queued = await store.finishUploadAs({ tokenHash: op, guildId: g.slug, uploadId: up.uploadId, inspectTail: inspectQueuedZipTail, runner: "local" });
   const [file] = await admin`select bytes from guildops_v07.ingest_files where id = ${queued.fileId}::uuid`;
   assert.ok(Buffer.from(file.bytes).equals(bytes));

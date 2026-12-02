@@ -194,10 +194,12 @@ class UploadQueueFaceTest(unittest.TestCase):
         self.assertEqual(self.wake_calls(), 1)
         self.assertNotIn(TOKEN, body)
 
-    def test_approver_upload_queues(self):
-        code, body = self.upload("zeus_approver")
-        self.assertEqual(code, 202, body)
-        self.assertEqual(self.counts(), (1, 1))
+    def test_approver_upload_is_403_and_stores_nothing(self):
+        # D100 (min 2026-12-02 "승인자라는 건 제외합니다"): only the operator puts sheets in (face route and SQL 063)
+        code, _ = self.upload("zeus_approver")
+        self.assertEqual(code, 403)
+        self.assertEqual(self.counts(), (0, 0))
+        self.assertEqual(self.wake_calls(), 0)
 
     def test_member_upload_is_403_and_stores_nothing(self):
         code, _ = self.upload("zeus_member")
@@ -228,7 +230,7 @@ class UploadQueueFaceTest(unittest.TestCase):
 
     def test_second_upload_while_active_is_409(self):
         self.assertEqual(self.upload("zeus_operator")[0], 202)
-        code, body = self.upload("zeus_approver")
+        code, body = self.upload("zeus_operator")
         self.assertEqual(code, 409, body)
         self.assertIn("intake_job_active", body)
         self.assertEqual(self.counts(), (1, 1))
@@ -329,7 +331,7 @@ class UploadQueueFaceTest(unittest.TestCase):
     def test_job_list_is_this_guilds_newest_first_and_opens_an_older_job(self):
         older = json.loads(self.upload("zeus_operator")[1])["job"]["id"]
         self.finish(older, "confirmed", {"ran_on": "local", "guide": {"headline": "합성 첫 작업 안내", "next_steps": []}}, [])
-        newer = json.loads(self.upload("zeus_approver")[1])["job"]["id"]
+        newer = json.loads(self.upload("zeus_operator")[1])["job"]["id"]
         open_rows = [{"kind": "unresolved_item", "node": "human_packet", "severity": "block", "guild_apply": "pending", "retry": False,
                       "message": "m", "code": "", "tab_index": 2, "cells": [], "count": 1}]
         self.finish(newer, "needs_review", {"ran_on": "local", "guide": {"headline": "합성 둘째 작업 안내", "next_steps": []}}, open_rows)

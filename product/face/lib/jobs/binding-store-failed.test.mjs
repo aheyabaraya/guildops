@@ -51,6 +51,17 @@ test("a stored binding (or a job that stored nothing) keeps the plain state and 
   }
 });
 
+test("064: the same file again after a failed store says whether the retry filled the screens", () => {
+  const retried = dbJobView(ROW("unchanged", { status: "stored", items: 10 }));
+  assert.equal(jobBadgeText(retried), "변경 없음 · 화면에 다시 실음");
+  assert.equal(jobItems(retried, {}).length, 0);
+  const failedAgain = dbJobView(ROW("unchanged", FAILED));
+  assert.equal(jobBadgeText(failedAgain), "변경 없음 · 화면에 못 실음");  // bad case: never a plain 변경 없음
+  const [item] = jobItems(failedAgain, { guild: "g-syn", role: "operator" });
+  assert.equal(item.kind, "binding_store_failed");
+  assert.match(panel(failedAgain), /화면에 싣지 못했어요/);
+});
+
 test("a malformed stored code is not shown, the item still is", () => {
   const job = dbJobView(ROW("confirmed", { status: "failed", code: "ERROR: <script>", constraint: "x\"y" }));
   assert.deepEqual(job.binding_store, { status: "failed", code: null, constraint: null });

@@ -111,10 +111,18 @@ test("a confirmed upload fills a fresh guild's screens, and only the operator tu
 
     const { stored } = await confirmedUpload(guild);
     assert.equal(stored.candidates, 2);
+    const staffBound = await store.bindingScreens({ guildId: slug, userId: users.operator });
+    assert.ok(staffBound.blocks.length > 0, "the confirmed sheet reaches the staff screens");
+    assert.equal(staffBound.member_scope, null, "staff keep every row");
+    assert.equal(guildGate({ guild: slug, role: "operator", live: false, hasBound: Boolean(staffBound.blocks.length) }), "ready"); // the banner goes
+    // D96 (SQL 051): this member has no character yet, so no sheet table reaches them; the kept tables are only counted
+    // by screen, which still tells the page a sheet is confirmed (features/shell/view.js hasBound), not the empty notice.
     const bound = await store.bindingScreens({ guildId: slug, userId: users.member });
-    assert.ok(bound.blocks.length > 0, "the confirmed sheet reaches the screens");
-    assert.equal(guildGate({ guild: slug, role: "member", live: false, hasBound: Boolean(bound.blocks.length) }), "ready");
-    assert.equal(guildGate({ guild: slug, role: "operator", live: false, hasBound: true }), "ready"); // the banner goes
+    assert.equal(bound.blocks.length, 0, "a member without a character gets no sheet table (D96)");
+    assert.equal(JSON.stringify(bound).includes("합성-"), false, "no sheet name reaches the member");
+    assert.equal(bound.member_scope.character, false);
+    assert.ok(bound.member_scope.hidden_screens.includes("guild/roster"), "the kept table is counted by screen");
+    assert.equal(guildGate({ guild: slug, role: "member", live: false, hasBound: Boolean(bound.member_scope.hidden_screens.length) }), "ready");
 
     // 명단: staff see the sheet names; nothing is a character yet (D93).
     const names = await store.sheetCandidates({ guildId: slug, userId: users.approver });

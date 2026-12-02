@@ -375,13 +375,13 @@ function Message({ message, conv, busy, onAnswer, onConfirm, onRetry, csvHref, i
 export const SHEET_IN_TITLE = "시트가 들어와 있어요";
 export const SHEET_IN_QUESTIONS = ["구성원 몫은 어디서 보나요?", "처리할 것이 남았나요?", "전투력이 비어 있는 이유가 뭐예요?"];
 
-function EmptyStart({ onNew, busy, compact, hasSheet = false }) {
+function EmptyStart({ onNew, busy, compact, hasSheet = false, canAttach = true }) {
   return (
     <div className={styles.empty} data-compact={compact || undefined} data-sheet={hasSheet ? "in" : undefined}>
       <span className={styles.emptyMark} aria-hidden="true">
         G
       </span>
-      <h1 className={styles.emptyTitle}>{hasSheet ? SHEET_IN_TITLE : "길드 시트를 넣어 시작해요"}</h1>
+      <h1 className={styles.emptyTitle}>{hasSheet ? SHEET_IN_TITLE : canAttach ? "길드 시트를 넣어 시작해요" : "아직 확정된 시트가 없어요"}</h1>
       {hasSheet ? (
         <>
           <p className={styles.muted}>이 길드의 시트는 확정돼 있어요. 이렇게 물어볼 수 있어요.</p>
@@ -391,6 +391,9 @@ function EmptyStart({ onNew, busy, compact, hasSheet = false }) {
             ))}
           </ul>
         </>
+      ) : !canAttach ? (
+        // D100: the approver does not put sheets in.
+        <p className={styles.muted}>시트는 총무가 넣어요. 넣은 뒤에 여기서 물어볼 수 있어요.</p>
       ) : (
         <p className={styles.muted}>
           엑셀(.xlsx)을 첨부하면 전수 조사 → 검사 → 계산 정의 → 분류 → 검토를 거쳐 공통 기준 세 묶음으로 나눠 드려요. 정하지 못한 탭은 대화로 물어볼게요.
@@ -442,7 +445,7 @@ export function ConversationList({ chat, onPicked }) {
 }
 
 // 대화 본문과 입력창. compact는 떠 있는 창 크기(여백·빈 화면을 줄인다).
-export function ChatThread({ chat, compact = false, hasSheet = false }) {
+export function ChatThread({ chat, compact = false, hasSheet = false, canAttach = true }) {
   const { conv, text, setText, file, notice, busy, fileRef, csvHref } = chat;
   const listRef = useRef(null);
   const textRef = useRef(null);
@@ -479,7 +482,7 @@ export function ChatThread({ chat, compact = false, hasSheet = false }) {
     <div className={styles.thread} data-compact={compact || undefined}>
       <div className={styles.messages} ref={listRef} aria-live="polite">
         <div className={styles.column}>
-          {!conv || conv.messages.length === 0 ? <EmptyStart onNew={chat.startNew} busy={busy} compact={compact} hasSheet={hasSheet} /> : null}
+          {!conv || conv.messages.length === 0 ? <EmptyStart onNew={chat.startNew} busy={busy} compact={compact} hasSheet={hasSheet} canAttach={canAttach} /> : null}
           {conv?.messages.map((m) => (
             <Message
               key={m.id}
@@ -524,17 +527,23 @@ export function ChatThread({ chat, compact = false, hasSheet = false }) {
               rows={1}
               value={text}
               maxLength={4000}
-              placeholder={compact ? "시트를 첨부하거나 물어보세요" : "시트를 첨부하거나 물어보세요 (Enter 보내기, Shift+Enter 줄바꿈)"}
+              placeholder={
+                canAttach
+                  ? compact ? "시트를 첨부하거나 물어보세요" : "시트를 첨부하거나 물어보세요 (Enter 보내기, Shift+Enter 줄바꿈)"
+                  : compact ? "물어보세요" : "물어보세요 (Enter 보내기, Shift+Enter 줄바꿈)"
+              }
               aria-label="메시지"
               data-chat-input
               onChange={(e) => setText(e.target.value)}
               onKeyDown={onKeyDown}
             />
             <div className={styles.composerBar}>
-              <label className={styles.iconBtn} aria-label="엑셀 첨부" title="엑셀 첨부 (.xlsx, 20MB)">
-                <PaperclipIcon />
-                <input ref={fileRef} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className={styles.fileInput} onChange={chat.pickFile} disabled={busy} />
-              </label>
+              {canAttach ? (
+                <label className={styles.iconBtn} aria-label="엑셀 첨부" title="엑셀 첨부 (.xlsx, 20MB)">
+                  <PaperclipIcon />
+                  <input ref={fileRef} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className={styles.fileInput} onChange={chat.pickFile} disabled={busy} />
+                </label>
+              ) : null}
               <span className={styles.muted}>금액 계산·승인은 하지 않아요</span>
               {busy ? (
                 <button type="button" className={styles.sendBtn} data-stop onClick={chat.stop} aria-label="멈춤">
@@ -555,7 +564,7 @@ export function ChatThread({ chat, compact = false, hasSheet = false }) {
 
 export { CsvLinks };
 
-export function OperatorChat({ guild, guildLabel, roleHint, initialConversations, hasSheet = false }) {
+export function OperatorChat({ guild, guildLabel, roleHint, initialConversations, hasSheet = false, canAttach = true }) {
   const chat = useOperatorChat({ guild, roleHint, initialConversations });
   const [drawer, setDrawer] = useState(false);
   const { conv, csvHref } = chat;
@@ -585,7 +594,7 @@ export function OperatorChat({ guild, guildLabel, roleHint, initialConversations
           <span className={styles.topTitle}>{conv?.title || "총무 AI 대화"}</span>
           {conv?.confirmed ? <CsvLinks csvHref={csvHref} /> : null}
         </header>
-        <ChatThread chat={chat} hasSheet={hasSheet} />
+        <ChatThread chat={chat} hasSheet={hasSheet} canAttach={canAttach} />
       </main>
     </div>
   );

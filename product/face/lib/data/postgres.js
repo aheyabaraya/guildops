@@ -19,6 +19,7 @@ import { rewardWithoutRoster } from "../reward-terms.js";
 import { RATIO_METHOD, approvedWeights } from "../ratio/reward.js";
 import { callRecordCalc, callRecordRestore, engineBase, readRecordLayout } from "../record/engine-client.js";
 import { buildEngineRecord } from "../record/engine-record.js";
+import { floorLines, wholeBudget } from "../record/whole-shares.js";
 
 // 036+: the sheet formula is computed by the work server's record engine. The engine is on when the work server
 // is configured (GUILDOPS_JOB_URL and GUILDOPS_JOB_TOKEN); no flag.
@@ -358,7 +359,8 @@ async function recalcCalcTx(tx, { guildId, actorId, budget, ids, params }) {
   const lines = out.lines
     .map((line) => ({ character_id: members.find((member) => member.name === line.name)?.id, amount: Number(line.amount) }))
     .filter((line) => line.character_id && ids.includes(line.character_id));
-  return { lines, record, restore: out.restore, oldRecord: params.record, members };
+  // D105: whole units, the floored rest to the guild remainder (the draft keeps its budget).
+  return { lines: floorLines(lines), record, restore: out.restore, oldRecord: params.record, members };
 }
 
 // The sale price is whole minor units or nothing (a blank or a bad value stays empty, never 0).
@@ -858,18 +860,23 @@ export function createPostgresStore() {
             .map((line) => ({ character_id: members.find((member) => member.name === line.name)?.id, amount: Number(line.amount) }))
             .filter((line) => line.character_id && ids.includes(line.character_id));
           // A row-based group has no budget cell: the draft's budget is the amount the engine gave.
-          const draftBudget = built.group.acceptsTotal
-            ? Number(built.record.total)
-            : built.group.shape === "rate_rows"
-              ? lines.reduce((sum, line) => sum + line.amount, 0)
-              : Number(saleMinor) || 0;
-          // The draft's amounts are whole minor units: a fixed number that gives a fraction is refused, not rounded.
-          if (!Number.isInteger(draftBudget) || lines.some((line) => !Number.isInteger(line.amount))) {
+          const draftBudget = wholeBudget(
+            built.group.acceptsTotal
+              ? Number(built.record.total)
+              : built.group.shape === "rate_rows"
+                ? lines.reduce((sum, line) => sum + line.amount, 0)
+                : Number(saleMinor) || 0,
+          );
+          // D105: amounts are in-game currency in whole units. A budget that is not whole is refused; a member's
+          // fraction is floored and what that leaves goes to the guild remainder line (create_calc_draft writes
+          // remainder = budget − lines), so lines + remainder equal the budget.
+          if (draftBudget === null) {
             return { ok: true, eventId: String(eventId), loot: recordedLoot, calcUnresolved: ["amount_not_whole"] };
           }
+          const wholeLines = floorLines(lines);
           const made = await tx`
             select guildops_v07.create_calc_draft(
-              ${eventId}::uuid, ${draftBudget}::bigint, ${actorId || null}::uuid, ${tx.json(lines)}::jsonb,
+              ${eventId}::uuid, ${draftBudget}::bigint, ${actorId || null}::uuid, ${tx.json(wholeLines)}::jsonb,
               ${tx.json({ record, restore: out.restore })}::jsonb
             ) as id
           `;

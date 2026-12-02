@@ -86,6 +86,8 @@ export function bidsPostgresMethods(asUser) {
           `;
           const resultRows = await tx`
             select r.id, r.character_id, r.price_minor, r.rank, r.decided_by, r.cancelled, r.cancel_reason,
+              -- 062 adds paid_from_bank; read through to_jsonb so a face deployed before the SQL still works.
+              coalesce((to_jsonb(r) ->> 'paid_from_bank')::boolean, false) as paid_from_bank,
               ch.name as character_name
             from guildops_v07.auction_results r
             left join guildops_v07.characters ch on ch.id = r.character_id
@@ -129,6 +131,7 @@ export function bidsPostgresMethods(asUser) {
                 decidedBy: item.decided_by,
                 cancelled: Boolean(item.cancelled),
                 cancelReason: item.cancel_reason || "",
+                paidFromBank: Boolean(item.paid_from_bank),
               })),
               drawRows[0]
                 ? {

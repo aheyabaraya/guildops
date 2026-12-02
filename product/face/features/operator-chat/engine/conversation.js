@@ -44,6 +44,7 @@ export class TurnRejected extends Error {
 export const MESSAGES = {
   attachment_too_large: "파일이 너무 커요. 20MB 이하 .xlsx만 받을 수 있어요.",
   attachment_type_refused: ".xlsx 파일만 받을 수 있어요.",
+  attachment_role_refused: "시트는 총무만 넣을 수 있어요. 승인자는 대화로 물어볼 수 있어요.",
   attachment_unreadable: "엑셀 파일을 읽지 못했어요. 다른 이름으로 저장한 .xlsx를 올려 주세요.",
   attachment_zip_limit: "압축을 푼 크기가 안전 한도(시트 하나 96MB, 합계 192MB, 압축률 100배)를 넘어 읽지 않았어요.",
   text_too_long: `메시지는 ${MAX_TEXT_CHARS}자까지예요.`,
