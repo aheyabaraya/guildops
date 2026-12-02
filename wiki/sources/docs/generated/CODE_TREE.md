@@ -2,7 +2,7 @@
 
 # 코드 트리 (생성)
 
-파일 1044개 기준(`git ls-files`의 추적·새 파일, 무시 목록과 `var/` 제외). 맨 위 폴더가 곧 묶음이다(`product/` 제품, `ax-agent/` AX 에이전트, `examples/` 예시·합성 자료, `check/`·`.github/` 검사·CI, `wiki/` 문서, `goals/` 플랜). 폴더 설명과 순서는 `wiki/sources/docs/tree-notes.json`. 설명이 없거나 순서에 없는 맨 위 폴더가 생기면 CI가 실패한다. 괄호는 그 아래 파일 수.
+파일 1045개 기준(`git ls-files`의 추적·새 파일, 무시 목록과 `var/` 제외). 맨 위 폴더가 곧 묶음이다(`product/` 제품, `ax-agent/` AX 에이전트, `examples/` 예시·합성 자료, `check/`·`.github/` 검사·CI, `wiki/` 문서, `goals/` 플랜). 폴더 설명과 순서는 `wiki/sources/docs/tree-notes.json`. 설명이 없거나 순서에 없는 맨 위 폴더가 생기면 CI가 실패한다. 괄호는 그 아래 파일 수.
 
 ```text
 GuildOps
@@ -70,11 +70,11 @@ GuildOps
 │       ├── origin/ (2)  기원 대화
 │       ├── references/ (27)  외부 레퍼런스·UI 규격
 │       └── vision/ (3)  목적 원고
-└── goals/ (159)  플랜 — 플랜·인계·보고서. 끝난 것은 archive
+└── goals/ (160)  플랜 — 플랜·인계·보고서. 끝난 것은 archive
     ├── archive/ (83)  끝난 플랜과 목표 원문
     ├── plans/ (5)  실행 플랜(NN-*, ui-*, v2-*, v3-b*)
     ├── reports/ (2)  점검 보고서
-    └── streams/ (63)  세 갈래 인계 문서(D85)
+    └── streams/ (64)  세 갈래 인계 문서(D85)
 ```
 
 ## 루트 파일
