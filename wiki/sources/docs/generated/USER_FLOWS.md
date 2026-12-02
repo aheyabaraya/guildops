@@ -56,7 +56,7 @@ flowchart TB
   end
   subgraph f6["시트 넣기"]
     direction LR
-    f6s0["<b>총무</b><br/>시트 넣기 → upload → 길드관리/명단 → roster approve_sheet_all → roster restore_candidate …"]:::operator
+    f6s0["<b>총무</b><br/>시트 넣기 → sheet-link → 길드관리/명단 → roster approve_sheet_all → roster restore_candidate …"]:::operator
     f6s1["<b>구성원</b><br/>길드관리/원본 보기"]:::member
     f6s0 --> f6s1
   end
@@ -299,48 +299,51 @@ flowchart LR
 ```mermaid
 flowchart LR
   subgraph member["구성원"]
-    s12["12. 원본 보기<br/><small>길드관리 · source</small>"]
+    s13["13. 원본 보기<br/><small>길드관리 · source</small>"]
   end
   subgraph operator["총무"]
     s1["1. 시트 넣기<br/><small>시트 넣기</small>"]
-    s2["2. 올리기: 1 MiB 조각으로 보내며 진행 줄(052, begin → chunk × n → finish에서 크기·sha256·zip 한도 확인) → 작업 대기열(깨울 작업 서버 이름을 적음)·작업 서버 깨우기(작업 서버가 있을 때, 승인자도)<br/><small>POST /g/[guild]/intake/upload</small>"]
-    s3["3. 한 요청 올리기(조각 경로가 없을 때: fixture·작업 서버 없음·Web Crypto 없음)<br/><small>POST /g/[guild]/intake</small>"]
-    s4["4. 접수 작업 패널: 상태·단계·이슈<br/><small>시트 넣기</small>"]
-    s5["5. 첫 분석(structure)이 전투력 열을 답한다(D94: 분배 수식의 전투력 비중 열, 없으면 장비점수·스펙 같은 머리글). 못 찾으면 접수 패널 「처리할 것」에 power_unresolved(049). 작업이 확정되면 그 열이 캐릭터별 전투력이 된다(046). 명단에서 전투력과 출처(시트 탭!칸, 사진)·열린 칸(빈칸, 명단에 없는 이름)을 본다<br/><small>길드관리 · roster</small>"]
-    s6["6. 작업이 확정되면 작업 서버가 확정 결과를 화면 칸에 넣고 시트의 이름을 명단 후보로 올린다(048). 명단에서 모두 추가·추가·제외(총무만, AI는 사람을 만들지 않음 D93). 추가된 사람에게 시트 전투력이 붙는다. 표의 이름·머리글 글자 칸도 같이 넣어 구성원이 원본 보기에서 자기 줄을 찾는다(056). 글자 칸이 한도(40만 칸·16 MB)를 넘으면 버리지 않고 「처리할 것」에 labels_capped(066)<br/><small>POST /g/[guild]/roster approve_sheet_all</small>"]
-    s7["7. 제외한 시트 이름은 다음 확정 업로드에서도 후보로 올라오지 않는다(053 skipped_excluded, D97). 명단의 「제외한 이름 N」에서 「다시 후보로」(총무만, 캐릭터는 만들지 않음)<br/><small>POST /g/[guild]/roster restore_candidate</small>"]
-    s8["8. 원본 보기는 옛 시트 넣기 탭이 없으면 확정된 바인딩의 탭과 그 탭이 그려지는 화면 링크를 보인다(R182)<br/><small>길드관리 · source</small>"]
-    s9["9. 최근 확정 작업에 전투력 열이 없으면 명단·내 현황이 그 사실과 전투력 올리기 링크를 보인다(050 sheet_power_status, 구성원은 안내만)<br/><small>길드관리 · roster</small>"]
-    s10["10. 탭 자리 정하기(작업 서버가 없을 때의 예전 Node 읽기)<br/><small>POST /g/[guild]/intake place</small>"]
-    s11["11. 넣기(원본 칸은 바꾸지 않음)<br/><small>POST /g/[guild]/intake commit</small>"]
+    s2["2. 구글 시트 링크 붙여 넣기(D108, 068): docs.google.com/spreadsheets/d/<id> 링크만 받고, 작업 서버가 xlsx 내보내기를 가져와 052 조각 경로로 넣은 뒤 작업 서버 깨우기. 공유 안 된 시트는 「링크가 있는 사람 보기로 공유해 주세요」, 같은 내용이면 바뀌지 않음. 「다시 가져오기」는 남은 링크를 다시 가져옴<br/><small>POST /g/[guild]/intake/sheet-link</small>"]
+    s3["3. 파일로 올리기(접힌 칸): 1 MiB 조각으로 보내며 진행 줄(052, begin → chunk × n → finish에서 크기·sha256·zip 한도 확인) → 작업 대기열(깨울 작업 서버 이름을 적음)·작업 서버 깨우기(작업 서버가 있을 때, 총무만 D100)<br/><small>POST /g/[guild]/intake/upload</small>"]
+    s4["4. 한 요청 올리기(조각 경로가 없을 때: fixture·작업 서버 없음·Web Crypto 없음)<br/><small>POST /g/[guild]/intake</small>"]
+    s5["5. 접수 작업 패널: 상태·단계·이슈<br/><small>시트 넣기</small>"]
+    s6["6. 첫 분석(structure)이 전투력 열을 답한다(D94: 분배 수식의 전투력 비중 열, 없으면 장비점수·스펙 같은 머리글). 못 찾으면 접수 패널 「처리할 것」에 power_unresolved(049). 작업이 확정되면 그 열이 캐릭터별 전투력이 된다(046). 명단에서 전투력과 출처(시트 탭!칸, 사진)·열린 칸(빈칸, 명단에 없는 이름)을 본다<br/><small>길드관리 · roster</small>"]
+    s7["7. 작업이 확정되면 작업 서버가 확정 결과를 화면 칸에 넣고 시트의 이름을 명단 후보로 올린다(048). 명단에서 모두 추가·추가·제외(총무만, AI는 사람을 만들지 않음 D93). 추가된 사람에게 시트 전투력이 붙는다. 표의 이름·머리글 글자 칸도 같이 넣어 구성원이 원본 보기에서 자기 줄을 찾는다(056). 글자 칸이 한도(40만 칸·16 MB)를 넘으면 버리지 않고 「처리할 것」에 labels_capped(066)<br/><small>POST /g/[guild]/roster approve_sheet_all</small>"]
+    s8["8. 제외한 시트 이름은 다음 확정 업로드에서도 후보로 올라오지 않는다(053 skipped_excluded, D97). 명단의 「제외한 이름 N」에서 「다시 후보로」(총무만, 캐릭터는 만들지 않음)<br/><small>POST /g/[guild]/roster restore_candidate</small>"]
+    s9["9. 원본 보기는 옛 시트 넣기 탭이 없으면 확정된 바인딩의 탭과 그 탭이 그려지는 화면 링크를 보인다(R182)<br/><small>길드관리 · source</small>"]
+    s10["10. 최근 확정 작업에 전투력 열이 없으면 명단·내 현황이 그 사실과 전투력 올리기 링크를 보인다(050 sheet_power_status, 구성원은 안내만)<br/><small>길드관리 · roster</small>"]
+    s11["11. 탭 자리 정하기(작업 서버가 없을 때의 예전 Node 읽기)<br/><small>POST /g/[guild]/intake place</small>"]
+    s12["12. 넣기(원본 칸은 바꾸지 않음)<br/><small>POST /g/[guild]/intake commit</small>"]
   end
   s1 --> s2
   s1 -.->|또는| s3
-  s2 --> s4
-  s4 --> s5
+  s1 -.->|또는| s4
+  s2 --> s5
   s5 --> s6
   s6 --> s7
   s7 --> s8
   s8 --> s9
-  s8 -.->|또는| s10
-  s9 --> s11
-  s11 --> s12
+  s9 --> s10
+  s9 -.->|또는| s11
+  s10 --> s12
+  s12 --> s13
 ```
 
 | # | 누가 | 화면·호출 | 하는 일 |
 | --- | --- | --- | --- |
 | 1 | 총무 | 화면 `intake` | 시트 넣기 |
-| 2 | 총무 | `POST /g/[guild]/intake/upload` | 올리기: 1 MiB 조각으로 보내며 진행 줄(052, begin → chunk × n → finish에서 크기·sha256·zip 한도 확인) → 작업 대기열(깨울 작업 서버 이름을 적음)·작업 서버 깨우기(작업 서버가 있을 때, 승인자도) |
-| 3 (또는) | 총무 | `POST /g/[guild]/intake` | 한 요청 올리기(조각 경로가 없을 때: fixture·작업 서버 없음·Web Crypto 없음) |
-| 4 | 총무 | 화면 `intake` | 접수 작업 패널: 상태·단계·이슈 |
-| 5 | 총무 | 화면 `guild` / `roster` | 첫 분석(structure)이 전투력 열을 답한다(D94: 분배 수식의 전투력 비중 열, 없으면 장비점수·스펙 같은 머리글). 못 찾으면 접수 패널 「처리할 것」에 power_unresolved(049). 작업이 확정되면 그 열이 캐릭터별 전투력이 된다(046). 명단에서 전투력과 출처(시트 탭!칸, 사진)·열린 칸(빈칸, 명단에 없는 이름)을 본다 |
-| 6 | 총무 | `POST /g/[guild]/roster` `action=approve_sheet_all` | 작업이 확정되면 작업 서버가 확정 결과를 화면 칸에 넣고 시트의 이름을 명단 후보로 올린다(048). 명단에서 모두 추가·추가·제외(총무만, AI는 사람을 만들지 않음 D93). 추가된 사람에게 시트 전투력이 붙는다. 표의 이름·머리글 글자 칸도 같이 넣어 구성원이 원본 보기에서 자기 줄을 찾는다(056). 글자 칸이 한도(40만 칸·16 MB)를 넘으면 버리지 않고 「처리할 것」에 labels_capped(066) |
-| 7 | 총무 | `POST /g/[guild]/roster` `action=restore_candidate` | 제외한 시트 이름은 다음 확정 업로드에서도 후보로 올라오지 않는다(053 skipped_excluded, D97). 명단의 「제외한 이름 N」에서 「다시 후보로」(총무만, 캐릭터는 만들지 않음) |
-| 8 | 총무 | 화면 `guild` / `source` | 원본 보기는 옛 시트 넣기 탭이 없으면 확정된 바인딩의 탭과 그 탭이 그려지는 화면 링크를 보인다(R182) |
-| 9 | 총무 | 화면 `guild` / `roster` | 최근 확정 작업에 전투력 열이 없으면 명단·내 현황이 그 사실과 전투력 올리기 링크를 보인다(050 sheet_power_status, 구성원은 안내만) |
-| 10 (또는) | 총무 | `POST /g/[guild]/intake` `action=place` | 탭 자리 정하기(작업 서버가 없을 때의 예전 Node 읽기) |
-| 11 | 총무 | `POST /g/[guild]/intake` `action=commit` | 넣기(원본 칸은 바꾸지 않음) |
-| 12 | 구성원 | 화면 `guild` / `source` | 원본 보기 |
+| 2 | 총무 | `POST /g/[guild]/intake/sheet-link` | 구글 시트 링크 붙여 넣기(D108, 068): docs.google.com/spreadsheets/d/<id> 링크만 받고, 작업 서버가 xlsx 내보내기를 가져와 052 조각 경로로 넣은 뒤 작업 서버 깨우기. 공유 안 된 시트는 「링크가 있는 사람 보기로 공유해 주세요」, 같은 내용이면 바뀌지 않음. 「다시 가져오기」는 남은 링크를 다시 가져옴 |
+| 3 (또는) | 총무 | `POST /g/[guild]/intake/upload` | 파일로 올리기(접힌 칸): 1 MiB 조각으로 보내며 진행 줄(052, begin → chunk × n → finish에서 크기·sha256·zip 한도 확인) → 작업 대기열(깨울 작업 서버 이름을 적음)·작업 서버 깨우기(작업 서버가 있을 때, 총무만 D100) |
+| 4 (또는) | 총무 | `POST /g/[guild]/intake` | 한 요청 올리기(조각 경로가 없을 때: fixture·작업 서버 없음·Web Crypto 없음) |
+| 5 | 총무 | 화면 `intake` | 접수 작업 패널: 상태·단계·이슈 |
+| 6 | 총무 | 화면 `guild` / `roster` | 첫 분석(structure)이 전투력 열을 답한다(D94: 분배 수식의 전투력 비중 열, 없으면 장비점수·스펙 같은 머리글). 못 찾으면 접수 패널 「처리할 것」에 power_unresolved(049). 작업이 확정되면 그 열이 캐릭터별 전투력이 된다(046). 명단에서 전투력과 출처(시트 탭!칸, 사진)·열린 칸(빈칸, 명단에 없는 이름)을 본다 |
+| 7 | 총무 | `POST /g/[guild]/roster` `action=approve_sheet_all` | 작업이 확정되면 작업 서버가 확정 결과를 화면 칸에 넣고 시트의 이름을 명단 후보로 올린다(048). 명단에서 모두 추가·추가·제외(총무만, AI는 사람을 만들지 않음 D93). 추가된 사람에게 시트 전투력이 붙는다. 표의 이름·머리글 글자 칸도 같이 넣어 구성원이 원본 보기에서 자기 줄을 찾는다(056). 글자 칸이 한도(40만 칸·16 MB)를 넘으면 버리지 않고 「처리할 것」에 labels_capped(066) |
+| 8 | 총무 | `POST /g/[guild]/roster` `action=restore_candidate` | 제외한 시트 이름은 다음 확정 업로드에서도 후보로 올라오지 않는다(053 skipped_excluded, D97). 명단의 「제외한 이름 N」에서 「다시 후보로」(총무만, 캐릭터는 만들지 않음) |
+| 9 | 총무 | 화면 `guild` / `source` | 원본 보기는 옛 시트 넣기 탭이 없으면 확정된 바인딩의 탭과 그 탭이 그려지는 화면 링크를 보인다(R182) |
+| 10 | 총무 | 화면 `guild` / `roster` | 최근 확정 작업에 전투력 열이 없으면 명단·내 현황이 그 사실과 전투력 올리기 링크를 보인다(050 sheet_power_status, 구성원은 안내만) |
+| 11 (또는) | 총무 | `POST /g/[guild]/intake` `action=place` | 탭 자리 정하기(작업 서버가 없을 때의 예전 Node 읽기) |
+| 12 | 총무 | `POST /g/[guild]/intake` `action=commit` | 넣기(원본 칸은 바꾸지 않음) |
+| 13 | 구성원 | 화면 `guild` / `source` | 원본 보기 |
 
 ## 초대와 입장
 

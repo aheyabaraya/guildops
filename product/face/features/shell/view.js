@@ -150,7 +150,7 @@ function WorkBody({ guild, role, game, view, state, data, frame, extras, emptyFr
   if (view.area === "tasks") return <TasksArea guild={guild} role={role} state={state} live={Boolean(frame)} />;
   if (view.area === "memo") return <MemoArea data={data} role={role} />;
   if (view.area === "raid") return <RaidArea guild={guild} role={role} people={people} extras={{ ...extras, period: state.period, notice: noticeCode, auctionFailed, recordEvent }} />;
-  if (view.area === "intake") return <IntakeArea guild={guild} role={role} job={extras?.jobs} />;
+  if (view.area === "intake") return <IntakeArea guild={guild} role={role} job={extras?.jobs} sheetLink={extras?.sheetLink ?? null} linkEnabled={Boolean(extras?.rerunEnabled)} />;
   if (view.area === "rules") return <PlaceholderArea title="길드 규칙" />;
   if (view.area === "power") return <PowerArea guild={guild} role={role} extras={{ ...extras, period: state.period }} />;
   if (view.area === "approve") {

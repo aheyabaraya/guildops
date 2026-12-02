@@ -65,6 +65,7 @@
 | `/g/[guild]/export` | GET | 구성원, 총무, 승인자 | — | CSV download (B5). Members get their own rows; operators and approvers get the guild. Five thousand rows at most; more sets X-Truncated: 1 and the screen says so. |
 | `/g/[guild]/images/[id]` | GET | 구성원, 총무, 승인자 | — | 임시 사진 보기 (D70). A signed-in member only. The store decides who may see which image, and an expired or hidden image is the same 404 (no hint which one it was). |
 | `/g/[guild]/intake` | GET, POST | 총무 | `commit`; `decide`; `place`; `template` | — |
+| `/g/[guild]/intake/sheet-link` | POST | — | — | 시트 넣기 by Google Sheets link (D108, min 2026-12-03; SQL 068). The operator only (D100). POST JSON {url}          -> 202 {queued, job, wake} (the same answer as a file upload), or 200 {unchanged, job} POST JSON {refetch:true} -> the same, for the guild's kept link (다시 가져오기) Same origin, a session cook |
 | `/g/[guild]/intake/upload` | POST | — | — | Chunked workbook upload for 시트 넣기 (052): begin, one 1 MiB piece per request, finish; the same 202 answer as the one-request upload. The operator only (D100, 2026-12-02: the approver does not upload sheets), and only the person who began an upload fills and finishes it. POST ?step=begin   JSON {name, |
 | `/g/[guild]/invites` | POST | 총무 | — | 총무 초대 링크. 구성원 초대는 주인 없는 명단 캐릭터 하나를 실을 수 있다(059, D98, 비우면 나중에 연결). 관리자만 승인자·총무 초대. 본문은 lib/member-link-routes.js(invitesPost). |
 | `/g/[guild]/jobs/[id]/rerun` | POST | 총무 | — | 다시 분류 (A19). Staff only. The job server answers 202 (queued), 409 (with a detail word), 404. The job server URL and token come from the environment only; they are never rendered. |
@@ -95,7 +96,7 @@
 | `/try/enter` | GET, POST | — | — | — |
 | `/try` | GET | — | — | — |
 
-## 테스트 목록 (773개 이름)
+## 테스트 목록 (782개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -887,6 +888,20 @@
 - a queued workbook with one 57MB sheet passes; the in-Node limits still refuse it
 - the queue path still refuses a 1GB declared entry and a 100x+ ratio
 - a chunked upload's zip check reads the central directory from the last pieces only (052)
+
+</details>
+
+<details><summary><code>product/face/lib/intake/sheet-link.test.mjs</code> · 9</summary>
+
+- a Google Sheets link gives its id and a link without gid/usp; anything else is null
+- non-Google, malformed and other-host links are refused before anything is sent
+- an approver or a member cannot use it, and a cross-site post is refused
+- the operator's link goes to the job server without gid/usp, with the token, and the job is woken
+- 다시 가져오기 sends refetch and no link, even if the request carries one
+- the same content again answers unchanged and wakes nothing
+- a private sheet becomes the share sentence; other refusals keep their meaning
+- no job server: 409 intake_sheet_link_off after the role check (the file upload still works)
+- the panel: the link field is the main input, the file upload is folded under 파일로 올리기, 다시 가져오기 needs a kept link
 
 </details>
 

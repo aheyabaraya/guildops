@@ -321,6 +321,21 @@ flowchart LR
 
 시트 넣기 패널은 조각 경로(052)를 먼저 쓴다. 조각 하나가 요청 하나·문장 하나라 풀러를 몇 분씩 붙잡는 문장이 없고, 요청 본문은 Vercel 한도(약 4.5 MB) 안이다. finish가 DB 안에서 조각을 이어 붙여 `ingest_enqueue_upload`에 넘기므로 그 뒤(파일·작업 줄, 작업 서버 읽기)는 같다.
 
+### 구글 시트 링크 → 작업 서버가 가져옴 → 같은 조각 업로드 (D108, SQL 068)
+
+```mermaid
+flowchart LR
+  L["시트 넣기 패널: 구글 시트 링크<br/>parseSheetLink (docs.google.com/spreadsheets/d/id 만)"] --> F["POST /g/[guild]/intake/sheet-link<br/>같은 출처 · 총무만(D100) · 샘플 길드 하루 횟수(D107)"]
+  F -->|"토큰 · 길드 · 총무 id · 링크 또는 refetch · max_bytes"| J["작업 서버 POST /intake/sheet-link<br/>링크 다시 읽기"]
+  J --> P["068 ingest_sheet_link_prepare<br/>총무 · 데모 아님 · 진행 중 작업 없음 · 보관 5 미만<br/>refetch면 남은 링크"]
+  P --> G["GET docs.google.com/spreadsheets/d/id/export?format=xlsx<br/>넘겨주기는 docs.google.com · *.googleusercontent.com만 · 5번<br/>로그인·401·403·HTML = not_shared · 10MB · zip 한도"]
+  G --> B["068 begin (같은 내용이면 unchanged, 끝)<br/>chunk × n (1 MiB, stdin) · finish<br/>= 052 ingest_upload_begin/chunk/finish를 그 총무로"]
+  B --> Q["ingest_enqueue_upload (063)<br/>ingest_files + ingest_jobs queued<br/>ingest_sheet_links (길드에 하나)"]
+  Q --> W["면: POST /jobs/wake (업로드와 같음)"]
+```
+
+면은 시트를 가져오지 않는다(Vercel 함수의 본문·시간 한도). 작업 서버가 고정 호스트에서 가져와 052의 조각 함수로 넣으므로, 그 뒤(파일·작업 줄, 같은 내용 다시 올리기의 `unchanged`, 작업 서버 읽기)는 파일 업로드와 같다. 068의 일꾼 함수 넷(`prepare`·`begin`·`chunk`·`finish`)은 `guildops_worker`에만 열려 있고, 자기 트랜잭션에서 `app.user_id`를 그 총무로 두고 052·063 함수를 부르므로 역할 검사·잠금·한도가 하나다. 면은 `ingest_sheet_link_read`(앱 역할, 총무만)로 마지막 가져온 때만 읽고 시트 id는 받지 않는다. 조각은 1.4 MB base64라 psql `-v` 인자 한도(128 KB) 대신 stdin의 달러 인용 글자로 간다(`PsqlRunner.rows_with_text`).
+
 왕복(2026-12-01): postgres.js는 `prepare: false`(트랜잭션 풀러)에서 인자 있는 문장마다 Parse+Describe, 기다림, Bind+Execute로 왕복 둘을 쓰고 뒤 문장이 따라가지 못한다. 그래서 업로드 단계는 인자 없는 문장 묶음 하나(`set local role` → 세션 사용자 → 행위자 식을 넣은 052·044 함수)로 왕복 한 번이고, 값은 `lib/data/sql-literal.js`의 글자 집합만 지난다. `asUser`의 설정 두 문장도 인자 없이 본문 첫 문장과 함께 나간다.
 
 작업 서버 둘(Modal `modal`, 로컬 `guildops-remote-run`의 `local`)이 같은 대기열을 본다(044, G4). 면은 `GUILDOPS_JOB_RUNNER`(없으면 Vercel `modal`·그 밖 `local`)를 작업 줄 `runner`에 적고, 작업 서버는 `ingest_claim_job(일꾼, runner)`·`ingest_requeue_stale(분, runner)`로 자기 이름과 이름 없는 작업만 가져가고 되돌린다(깨우기 비우기·일꾼 폴링 모두). 이름 없는 작업은 044 전의 줄이고 어느 서버든 가져간다. 한 인자 함수(다시 배포하지 않은 서버)는 이름 없는 작업만 본다. 적용 순서는 044 → 작업 서버 다시 배포 → 면이다.
