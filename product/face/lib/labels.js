@@ -10,6 +10,8 @@ export const LEDGER_KIND_LABEL = {
   withdrawal: "출금",
   opening: "시작 잔액",
   payment: "지급",
+  auction_payment: "경매 낙찰가",
+  auction_refund: "경매 취소 환불",
 };
 
 export const ITEM_STATUS_LABEL = {
