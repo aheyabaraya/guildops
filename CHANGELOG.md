@@ -1,5 +1,11 @@
 # GuildOps changelog
 
+## 2026-12-03 — 원본 보기 격자, 길드 화면의 시트 조각 카드 제거 (UI 개선 P0-2·P0-3 길드·P2-1–3, 브랜치 claude/amazing-spence-02c81f)
+- min 승인(2026-12-03, "나머지는 니가 말한대로"). 원본 보기는 확정 바인딩의 탭마다 시트 격자 하나(열 글자·줄 번호·쓰는 칸 색, 375px은 탭 칩 줄과 격자 안 가로 스크롤). 같은 탭의 조각 블록은 칸 주소로 한 격자에 놓이고 같은 표는 한 번. 구성원은 자기 블록만, 사이 줄은 줄 번호로 접힘(D96).
+- 명단·참여 기록·기여·원본 보기에서 시트 결과 카드(`BoundSheets`)를 뺐다. 대신 「원본에서 보기」 링크(`#sheet=…&range=…`)가 원본 보기를 그 칸에서 연다. 은행 카드는 그대로(웨이브 2).
+- 명단: 「명단 N명」 머리, 「이름 찾기」, 빈 열 숨김, 전투력 출처 팝오버, 760px 이하 줄 카드. 참여 기록: 목록 먼저, 「＋ 보상 등록」, 입력 폼은 맨 아래 접힘, 구성원 `나` 칩. 기여: 시트에 기여 칸이 있을 때만 탭, 「포인트」라 잘못 부르던 열을 「반영된 몫」으로.
+- 새 파일: `features/guild/sheet-grid.js`, `features/guild/SourceLinks.js`, `components/SheetGrid.js`, CSS 모듈 넷. `face_read` 계약 v2·SQL·기계 버전 그대로.
+- 시험(고치기 전 실패 8개): `product/face/features/guild/sheet-grid.test.mjs`. 옛 카드를 확인하던 `lib/binding/member-source.test.mjs`·`member-scope.test.mjs`와 `test_next_face`의 기여·명단 검색 두 줄을 새 동작으로 바꿈.
 ## 2026-12-03 — 테마는 시스템 설정, §4 토큰·Pretendard·숫자 쉼표 (D110, P0-1·P2-6, 브랜치 claude/recursing-wu-acc20f)
 
 - min "시스템 설정으로 따르고 나머지는 니가 말한대로 하세요" → D110(UI/UX 정비안 §6 여덟 답). 테마는 `prefers-color-scheme`을 따른다(밝으면 밝은, 어두우면 어두운 토큰, 고르는 메뉴 없음).

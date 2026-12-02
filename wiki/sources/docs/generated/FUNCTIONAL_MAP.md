@@ -431,11 +431,11 @@
 
 <details><summary><code>product/face/lib/binding/member-source.test.mjs</code> · 6</summary>
 
-- a member with own rows sees the tab, the D96 note and their own row on 원본 보기
+- a member with own rows sees the tab as a grid with their own row, once (P0-2, D96)
 - a member with no own row, or without a character, gets the note instead of the empty line
-- staff keep the binding list and the empty line when nothing is confirmed
+- staff get the empty line, and the operator the 시트 넣기 link, when nothing is confirmed
 - the synthetic fixture binding gives a member the 051 shape (own rows and member_scope)
-- a member's 근거 shows only their own cells and no other member
+- a member's grid shows only their own cells and no other member (058)
 - staff keep the item's cells in the 근거; own is true only when the database says so
 
 </details>

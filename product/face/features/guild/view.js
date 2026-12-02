@@ -4,13 +4,15 @@ import { powerColumnNote, withSheetPowerStatus, withoutExcludedNames } from "../
 import { DataTable } from "../../components/ui/DataTable";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { publicRosterRows } from "../../lib/roster-filter";
-import { bindingSourceTabs, screenLabel } from "../../lib/binding/blocks.js";
 import { PERIODS, faceHref, guildTabsFor } from "../../lib/query";
 import { Candidates, MemberParticipation, StaffRoster } from "./participation";
 import { TabNav } from "../shell/TabNav";
 import { RosterTable } from "./client/RosterSort";
 import { RatioPanel } from "./RatioPanel";
 import { MemberLinks } from "./MemberLinks.js";
+import { SourceLinks } from "./SourceLinks.js";
+import { screenSourceLinks, sheetGrids, sheetHasScreen } from "./sheet-grid.js";
+import styles from "./guild.module.css";
 
 function sourceTabList(tabs) {
   return (tabs || []).map((row) => ({
@@ -38,20 +40,47 @@ function UnmatchedPower({ rows }) {
   );
 }
 
-// The confirmed binding's tabs for 원본 보기, each with the screens that draw it (links; this screen is "아래 표").
-// A member's own rows are drawn below on this screen too (D96, QA 2026-12-01 #2), so every tab is "아래 표" for them.
-// Only with a member scope (the database read, 051): the local packet path has none and draws per screen as before.
-function bindingTabList(guild, state, bound, staff) {
-  const own = !staff && Boolean(bound?.memberScope);
-  return bindingSourceTabs(bound, { staff }).map((row) => {
-    const places = row.screens
-      .filter((screen) => !own || screen !== "guild/source")
-      .map((screen) => {
-        const [area, tab = ""] = screen.split("/");
-        return { label: screenLabel(screen), here: screen === "guild/source", href: faceHref(guild, { ...state, area, tab, sort: "" }) };
-      });
-    return { tab: row.tab, kind: row.kind, places: own ? [{ label: "아래 표", here: true }, ...places] : places };
-  });
+// P2-3: 기여 is a tab only when the confirmed sheet has a points/contribution column (a block for guild/contribution,
+// or one kept from a member, D96). Its numbers are the service's (참여, 반영된 몫); the sheet's own column opens in
+// 원본 보기. The old 「포인트」 column showed the posted share under the wrong name.
+function Contribution({ rows, links, sourceHref, shown, rosterHref }) {
+  if (!shown) {
+    return (
+      <div className={styles.emptyLine} id="contribution-none">
+        <p>이 길드 시트에는 기여·포인트 열이 없어요.</p>
+        <a href={rosterHref}>명단으로</a>
+      </div>
+    );
+  }
+  return (
+    <>
+      <DataTable
+        id="contribution-table"
+        columns={[
+          { key: "name", label: "캐릭터" },
+          {
+            key: "attend_n",
+            label: "이 기간 참여",
+            align: "end",
+            render: (row) => (row.attend_n == null ? "—" : `${row.attend_n}회`),
+          },
+          {
+            key: "share_minor",
+            label: "반영된 몫",
+            align: "end",
+            render: (row) => (row.share_minor ? Number(row.share_minor).toLocaleString("ko-KR") : "—"),
+          },
+        ]}
+        rows={(rows || []).map((row) => ({
+          character_id: row.character_id,
+          name: row.name,
+          attend_n: row.attend_n,
+          share_minor: row.share_minor,
+        }))}
+      />
+      <SourceLinks id="contribution-source-links" links={links} sourceHref={sourceHref} />
+    </>
+  );
 }
 
 export function GuildArea({ guild, role, state, data, tab, people, ratio, ratioResults, openEvent, bound, sheetPower, memberLinks = null }) {
@@ -59,15 +88,22 @@ export function GuildArea({ guild, role, state, data, tab, people, ratio, ratioR
   const staff = role === "operator" || role === "approver";
   const unmatched = withoutExcludedNames(data.power_unmatched, data.excluded_sheet_names);
   const periodLabel = PERIODS[state?.period]?.label || "7일";
+  const sourceHref = faceHref(guild, { ...state, area: "guild", tab: "source", sort: "" });
+  const contributionShown = sheetHasScreen(bound, "guild/contribution");
+  const raidLinks = <SourceLinks id="raids-source-links" links={screenSourceLinks(bound, "guild/raids")} sourceHref={sourceHref} />;
+  const tabs = guildTabsFor(role).filter(([id]) => id !== "contribution" || contributionShown);
   return (
     <section>
       <PageHeader title="길드관리" />
       <div className="card">
-        <TabNav guild={guild} state={state} tabs={guildTabsFor(role)} current={tab} />
+        <TabNav guild={guild} state={state} tabs={tabs} current={tab} />
         {tab === "roster" ? (
           <PowerColumnNote note={powerColumnNote(sheetPower, role)} href={faceHref(guild, { ...state, area: "power", tab: "", sort: "" })} />
         ) : null}
-        {tab === "roster" ? <RosterTable rows={withSheetPowerStatus(publicRosterRows(data.rows), sheetPower)} sort={state.sort} /> : null}
+        {tab === "roster" ? (
+          <RosterTable rows={withSheetPowerStatus(publicRosterRows(data.rows), sheetPower)} sort={state.sort} sourceHref={sourceHref} />
+        ) : null}
+        {tab === "roster" ? <SourceLinks id="roster-source-links" links={screenSourceLinks(bound, "guild/roster")} sourceHref={sourceHref} /> : null}
         {tab === "roster" && staff ? (
           <Candidates guild={guild} role={role} state={state} candidates={data.sheet_candidates} excluded={data.excluded_sheet_names} back="roster" sheet />
         ) : null}
@@ -75,36 +111,27 @@ export function GuildArea({ guild, role, state, data, tab, people, ratio, ratioR
         {tab === "roster" ? <MemberLinks guild={guild} role={role} state={state} links={memberLinks} /> : null}
         {tab === "raids" ? (
           staff ? (
-            <StaffRoster guild={guild} role={role} state={state} data={data} people={people} periodLabel={periodLabel} openEvent={openEvent} />
+            <StaffRoster guild={guild} role={role} state={state} data={data} people={people} periodLabel={periodLabel} openEvent={openEvent} sourceLinks={raidLinks} />
           ) : (
-            <MemberParticipation data={data} periodLabel={periodLabel} />
+            <MemberParticipation data={data} periodLabel={periodLabel} sourceLinks={raidLinks} />
           )
         ) : null}
         {tab === "contribution" ? (
-          <DataTable
-            id="contribution-table"
-            columns={[
-              { key: "name", label: "이름" },
-              {
-                key: "share_minor",
-                label: "포인트",
-                align: "end",
-                render: (row) => (row.share_minor ? String(row.share_minor) : "—"),
-              },
-            ]}
-            rows={(data.rows || []).map((row) => ({
-              character_id: row.character_id,
-              name: row.name,
-              share_minor: row.share_minor,
-            }))}
+          <Contribution
+            rows={data.rows}
+            links={screenSourceLinks(bound, "guild/contribution")}
+            sourceHref={sourceHref}
+            shown={contributionShown}
+            rosterHref={faceHref(guild, { ...state, area: "guild", tab: "roster" })}
           />
         ) : null}
         {tab === "source" ? (
           <SourceTabs
             guild={guild}
             tabs={sourceTabs}
-            bindingTabs={bindingTabList(guild, state, bound, staff)}
+            grids={sheetGrids(bound, { staff })}
             memberScope={staff ? null : bound?.memberScope || null}
+            intakeHref={role === "operator" ? faceHref(guild, { ...state, area: "intake", tab: "", sort: "" }) : ""}
           />
         ) : null}
       </div>
