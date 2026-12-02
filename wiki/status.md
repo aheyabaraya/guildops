@@ -4,6 +4,7 @@
 
 ## 있는 것
 
+- 2026-12-02 수식 의존 그래프의 범위 노드와 글자 칸 한도(브랜치 `claude/strange-pare-0e2611`, 병합 전, SQL 066 원격 미적용): 범위 읽기는 열의 수식 줄 구간과 세그먼트 트리 노드(`product/service/formula/depgraph.py`), 자기 칸이 든 범위·범위 순환은 전처럼 `circular`, 합성 묶음·`big_shape` 해시 같음(R280–R281). 원본 보기 글자 칸은 40만 칸·16 MB까지, 넘으면 `labels_capped`(R282).
 - 2026-12-02 배포 면 스크린샷 읽기는 작업 서버에서(브랜치 claude/strange-robinson-8312f6, 병합 전, SQL 065 원격 미적용): Vercel 면이 사진을 작업 서버 `POST /screenshot/read`로 보내고, 작업 서버가 길드·이미지를 보고 screenshot-read 팩으로 Haiku 5.5를 부르며 `model_usage_logs`(`screenshot_read`)를 쓴다. 합성 사진 생성기 `examples/ax-agent/screenshots/make_synthetic.py`.
 - 2026-12-02 min의 답 D100–D105(브랜치 `claude/busy-nash-f62cf8`, 병합 전, SQL 063 원격 미적용): 시트 넣기는 총무만(승인자는 업로드·다시 돌리기·대화 첨부 403, 메뉴에 `시트 넣기` 없음, 063이 SQL에서도 거절). 시트 공식 초안은 몫을 재화 1 단위로 버림하고 나머지를 길드 잔여로(줄 + 잔여 = 금액, 금액이 1 단위가 아니면 `amount_not_whole`). 원본 보기 탭 제목·전투력 출처·분배 비율 해석·품목 판매/히트2 N은 지금 동작을 채택으로 닫음(D101–D104).
 - 2026-12-02 경매 낙찰가는 모두 길드 은행에서(병합 전, SQL 062 원격 미적용, D99): 전투력 우선 낙찰도 B11 잔액 검사(다음 전투력, 아무도 못 내면 `no_payable`), 낙찰가는 원장 `auction_payment`로 낙찰자 은행에서 빠지고 취소는 `auction_refund`, 마감 카드가 은행에서 빠졌다고 적음. 플랜 24 보관.

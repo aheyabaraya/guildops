@@ -4,13 +4,12 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-from bisect import bisect_left, bisect_right
 from dataclasses import replace
 import io
 import json
 import sys
 import zipfile
-from collections import Counter, defaultdict, deque
+from collections import Counter, defaultdict
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -24,6 +23,7 @@ from product.service.formula.evaluate import (
     normalize_result,
 )
 from product.service.formula.functions import DISPLAY_SET, SUPPORTED_SET
+from product.service.formula.depgraph import DepsView, RangeGraph, ReverseView
 from product.service.formula.parser import ParseError, collect_names, collect_refs, parse_formula, shift_node
 from product.service.formula.references import (
     collect_read_refs,
@@ -670,11 +670,12 @@ def _kept_reason(reason: str) -> str:
     return "depends_on_unsupported"
 
 
-def _clip_ref_cells(ref, sheet: str, dims: dict, formula_by_col: dict):
+def _clip_ref_spans(ref, sheet: str, dims: dict) -> list[tuple[str, int, int, int, int]]:
+    """(tab, c1, c2, r1, r2) a reference covers, clipped to each tab's extent (an all-sheets ref: one per tab)."""
     if is_all_sheets(ref):
         found = []
         for target in dims:
-            found.extend(_clip_ref_cells(replace(ref, sheet=target), target, dims, formula_by_col))
+            found.extend(_clip_ref_spans(replace(ref, sheet=target), target, dims))
         return found
     if ref.sheet is None:
         target = sheet
@@ -696,16 +697,14 @@ def _clip_ref_cells(ref, sheet: str, dims: dict, formula_by_col: dict):
         c1, c2 = c2, c1
     if r1 > r2:
         r1, r2 = r2, r1
-    found = []
-    for col in range(c1, c2 + 1):
-        rows = formula_by_col.get((target, col))
-        if not rows:
-            continue
-        # rows are sorted (_compute_workbook): the slice r1..r2, not a scan of the whole column per reference
-        # (a column of 4800 formulas each reading its own row was 23M comparisons, 2026-12-01)
-        for row in rows[bisect_left(rows, r1) : bisect_right(rows, r2)]:
-            found.append((target, col, row))
-    return found
+    return [(target, c1, c2, r1, r2)]
+
+
+def add_ref_reads(graph, key, ast, names, dims: dict) -> None:
+    """The reads of one formula into a RangeGraph: one interval per column a reference covers, never a cell each."""
+    for ref in collect_read_refs(ast, names):
+        for target, c1, c2, r1, r2 in _clip_ref_spans(ref, key[0], dims):
+            graph.add_range(key, target, c1, c2, r1, r2)
 
 
 def _inherent_reason(info: dict, known_sheets=None) -> tuple[str, str] | None:
@@ -816,69 +815,44 @@ def _compute_workbook(
         info["anchor_addr"] = anchor_addr
         status[key] = "spill_of"
 
-    deps = {key: set() for key in work_by_key}
+    # 2026-12-02 (NEXT 0b): a range read is an interval, not one edge per cell (product/service/formula/depgraph.py).
+    graph = RangeGraph(formula_by_col, work_by_key)
     for key, (_tab, info) in work_by_key.items():
         if key in status and status[key] in {"unsupported", "display_only"}:
             continue
         if info["kind"] == "spill" and info.get("anchor_addr"):
             item = _tab["work"][info["anchor_addr"]]["item"]
-            deps[key].add((_tab["name"], item["col"], item["row"]))
+            graph.add_single(key, (_tab["name"], item["col"], item["row"]))
             continue
         child = info.get("array_child")
         if child:
             anchor = _tab["cells"][child["anchor"]]
-            deps[key].add((_tab["name"], anchor["col"], anchor["row"]))
+            graph.add_single(key, (_tab["name"], anchor["col"], anchor["row"]))
             continue
         ast = info["ast"]
         if ast is None:
             continue
-        for ref in collect_read_refs(ast, names_by_sheet.get(key[0])):
-            for dep in _clip_ref_cells(ref, key[0], dims, formula_by_col):
-                if dep != key:
-                    deps[key].add(dep)
+        add_ref_reads(graph, key, ast, names_by_sheet.get(key[0]), dims)
+    graph.finish()
+    deps = DepsView(graph)
+    reverse = ReverseView(graph)
 
-    reverse = defaultdict(set)
-    for key, depset in deps.items():
-        for dep in depset:
-            reverse[dep].add(key)
+    # A cell that reads an unsupported or display-only cell, directly or through others, is unsupported too.
+    bad_status = {"unsupported", "display_only"}
+    sources = [key for key in work_by_key if status.get(key) in bad_status]
 
-    changed = True
-    while changed:
-        changed = False
-        for key, depset in deps.items():
-            if only is not None and key not in only:
-                continue
-            if key in status and status[key] in {"unsupported", "display_only"}:
-                continue
-            for dep in depset:
-                if dep in status and status[dep] in {"unsupported", "display_only"}:
-                    if key not in status or status[key] not in {"unsupported", "display_only"}:
-                        status[key] = "unsupported"
-                        reasons[key] = "depends_on_unsupported"
-                        computed[key] = Unsupported("depends_on_unsupported")
-                        changed = True
-                    break
+    def can_mark(key) -> bool:
+        return (only is None or key in only) and status.get(key) not in bad_status
+
+    for key in graph.down(sources, allow=can_mark):
+        status[key] = "unsupported"
+        reasons[key] = "depends_on_unsupported"
+        computed[key] = Unsupported("depends_on_unsupported")
 
     eval_keys = [key for key in work_by_key if key not in status or status[key] == "spill_of"]
     if only is not None:
         eval_keys = [key for key in eval_keys if key in only]
-    # Sets for membership: a list here made the sort quadratic in the formula count (real book 2026-12-01).
-    eval_set = set(eval_keys)
-    indeg = {}
-    for key in eval_keys:
-        indeg[key] = sum(1 for dep in deps[key] if dep in eval_set and dep in work_by_key)
-    queue = deque([key for key, n in indeg.items() if n == 0])
-    order = []
-    while queue:
-        key = queue.popleft()
-        order.append(key)
-        for nxt in reverse[key]:
-            if nxt in indeg:
-                indeg[nxt] -= 1
-                if indeg[nxt] == 0:
-                    queue.append(nxt)
-    ordered = set(order)
-    leftover = [key for key in eval_keys if key not in ordered]
+    order, leftover = graph.topo(eval_keys)
     for key in leftover:
         if key not in status or status[key] == "spill_of":
             status[key] = "unsupported"
@@ -886,7 +860,7 @@ def _compute_workbook(
             computed[key] = Unsupported("circular")
     leftover_set = set(leftover)
     for key in leftover:
-        for nxt in reverse[key]:
+        for nxt in graph.direct_dependents(key):
             if only is not None and nxt not in only:
                 continue
             if nxt not in status or status.get(nxt) not in {"unsupported", "display_only"}:
@@ -1032,6 +1006,7 @@ def _compute_workbook(
         "computed": computed,
         "deps": deps,
         "reverse": reverse,
+        "graph": graph,
         "full": full,
         "dims": dims,
     }

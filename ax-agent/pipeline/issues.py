@@ -160,6 +160,12 @@ CATALOG: dict[str, dict] = {
         "retry": False,
         "message": "지시문처럼 보이는 탭 이름이나 머리글이 있습니다. 그 글은 가리고 AI에게 보내지 않았습니다. 원본은 그대로 두니 총무가 확인해 주세요.",
     },
+    "labels_capped": {
+        "severity": "warn",
+        "guild_apply": "applied",
+        "retry": False,
+        "message": "원본 보기에 쓸 시트 글자 칸(이름·머리글)이 한도를 넘어 일부를 저장하지 않았습니다. 계산과 분배는 적용했지만, 빠진 줄의 구성원은 원본 보기에서 자기 줄을 못 찾을 수 있습니다. 쓰지 않는 탭이나 줄을 줄여 다시 올려 주세요.",
+    },
     "unknown": {
         "severity": "block",
         "guild_apply": "blocked",

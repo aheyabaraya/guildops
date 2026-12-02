@@ -99,6 +99,7 @@ drop schema guildops_v07 cascade;
 - `063_operator_only_upload.sql` (D100, 2026-12-02 min "승인자라는 건 제외합니다": 시트 넣기는 총무만. `ingest_enqueue_upload`(044 네 인자, 038 세 인자 판은 이것을 부름)·`ingest_upload_begin`·`ingest_upload_owned`(052, 조각·끝·취소가 거침)를 본문 그대로 다시 만들고 역할 검사만 `operator`로 바꿨다. 승인자는 `not_staff`(면은 403). 돈의 다른 승인자 규칙과 승인자의 읽기는 그대로. 표·권한·서명 변경 없음. 062는 다른 갈래 몫)
 - `064_job_write_guard_binding_retry.sql` (2026-12-02 NEXT 0·3: 작업 서버 전용 `ingest_guild_job_mark`(길드 slug·runner → 그 길드에 도는 작업이 있는지와 작업이 잡히거나 끝날 때마다 바뀌는 표지, 기록 쓰기 409 판정용)와 `ingest_job_binding_missing`(확정·`unchanged` 작업의 확정 해시 바인딩이 길드에 없는지). `ingest_job_store_binding`은 060 본문에 더해 `unchanged` 작업을 그 해시 바인딩이 없을 때만 받고(있으면 `binding_present`), `ingest_job_binding_failed`는 `unchanged` 작업에도 실패 메모를 남긴다. 062·063은 다른 갈래 몫. 면 다시 배포 불필요, 작업 서버 다시 배포 필요)
 - `065_screenshot_read_worker.sql` (2026-12-02, D53·D61·D64·D65·D70: 배포 면의 스크린샷 읽기를 작업 서버가 한다. 작업 서버 전용 `screenshot_read_admit_worker`(없는 길드·다른 게임·그 길드 총무도 관리자도 아닌 사용자를 모델 호출 전에 거절)와 `screenshot_usage_record_worker`(feature `screenshot_read` 고정, 사용자는 그 길드 구성원일 때만, 개수와 코드만). 039 `model_usage_record_worker`는 `operator_chat`만 그대로. 표·RLS 변경 없음. Modal 배포 전에 적용한다)
+- `066_labels_capped_issue.sql` (2026-12-02, NEXT 2: `ingest_issues` 종류에 `labels_capped`를 더함. 확정 시트의 글자 칸이 한도(40만 칸·16 MB)를 넘으면 조용히 버리지 않고 「처리할 것」에 알림. 049 목록 + 이 종류만, 표·함수 변경 없음. 062–065는 다른 갈래 몫. Modal 작업 서버 배포 전에 적용)
 
 ## 로컬 Postgres로 먼저 확인
 

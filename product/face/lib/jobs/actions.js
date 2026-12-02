@@ -37,6 +37,7 @@ export const KIND_TEXT = {
   reupload_unchanged: ["지난번에 확정한 시트와 같아요. 다시 적용하지 않았어요.", "none"],
   service_input_drift: ["서비스에서 바꾼 입력이 새 시트와 달라 서비스 값을 따랐어요.", "place"],
   suspicious_label: ["지시문처럼 보이는 탭 이름이나 머리글이 있어 AI에게 보내지 않았어요. 원본은 그대로예요.", "source"],
+  labels_capped: ["원본 보기용 이름·머리글 칸이 한도를 넘어 일부를 저장하지 않았어요. 빠진 줄의 구성원은 원본 보기에서 자기 줄을 못 찾을 수 있어요. 쓰지 않는 탭을 줄여 다시 올려 주세요.", "upload"],
   unknown: ["분류되지 않은 오류가 났어요. 적용하지 않았어요.", "upload"],
 };
 

@@ -1,5 +1,14 @@
 # GuildOps changelog
 
+## 2026-12-02 — 수식 의존 그래프의 범위 노드, 원본 보기 글자 칸 한도 (브랜치 claude/strange-pare-0e2611, SQL 066)
+
+- 열 전체를 줄마다 읽는 수식(`COUNTIF($E$2:$E$4801,E2)`, 열 전체 SUMIF)이 의존 그래프에 줄 × 줄 간선을 만들어 합성 `big_shape.py --lookups` 1.0이 45분 넘게 끝나지 않았다(NEXT 0b). 고침: `product/service/formula/depgraph.py` `RangeGraph` — 범위 읽기는 열의 정렬된 수식 줄 구간, 걷기는 세그먼트 트리 노드(범위 하나 = O(log n)). `_compute_workbook`(미지원 전파·평가 순서·순환), `formula_graph`, `dependents_of_input`, `build_calc_definition`(간선 수·순서 해시), `calc_plan`(`_closure`·`blocked_families`·`repoint_impact`)이 같은 그래프를 걷는다. 뜻은 칸마다 집합과 같다(자기 칸이 든 범위·범위 순환은 `circular`).
+- 증명(합성만, 모델 none, 합성 리뷰로 확정): `speed_golden.py` 묶음 24권(새로 열 전체 읽기 두 권·자기 범위 한 권)의 의존 집합·상태·값·정의 해시가 고치기 전과 같다. 그래프 실행의 패킷·확정·정의 해시는 `big_shape` 1.0, `--lookups` 0.1·0.2·0.5에서 같다. `--lookups` 0.5 전체 285.1 → 10.2초, 1.0은 45분 넘게 → 32.2초(고치기 전 코드로는 1.0을 다시 돌리지 않아 비교 해시는 없음). 자세한 시간은 `wiki/findings.md`.
+- 원본 보기 글자 칸(056)이 5만 칸에서 조용히 끊겨 뒤쪽 범위의 구성원이 자기 줄을 못 찾았다(NEXT 2, 실제 히트2 시트). 고침: 한도 40만 칸·16 MB, 넘으면 이슈 `labels_capped`(warn, 적용)를 「처리할 것」에 올림. SQL 066는 이슈 종류 목록만 넓힌다.
+- 시험: `product/service/test_range_graph.py`(자기 범위·범위 순환 판정, 3000줄 열 전체 읽기의 간선 수와 그래프 크기, 무작위 300개 그래프에서 칸마다 집합·순서·걷기 같음), `ax-agent/pipeline/test_sheet_labels.py`(5.4만 칸 합성 시트의 마지막 구성원 줄, 옛 한도면 빠짐, 노드가 `labels_capped`).
+- 적용 순서: 병합 → SQL 066 원격 적용 → Modal 작업 서버 배포. 면은 문장 하나(`labels_capped`)라 다음 Vercel 배포에 같이 간다.
+## 2026-12-02 — 경매 낙찰가는 모두 길드 은행에서 (B11 필수, SQL 062, D99)
+## 2026-12-02 — min의 답 D100–D105: 시트 넣기는 총무만, 몫은 재화 1 단위 (브랜치 claude/busy-nash-f62cf8, SQL 063)
 ## 2026-12-02 — 배포 면의 스크린샷 읽기는 작업 서버에서 (브랜치 claude/strange-robinson-8312f6, SQL 065)
 
 - 전: 미리보기(Vercel)는 `GUILDOPS_SCREENSHOT_BACKEND=off`라 보상 등록·전투력 올리기 사진을 읽지 않았다. 면의 기본 `anthropic_api`는 Vercel에 키가 있어야 하는데, 키는 Modal 작업 서버 Secret에만 있다(시트 분석·총무 대화창이 거기서 모델을 부른다, D90·D92).
