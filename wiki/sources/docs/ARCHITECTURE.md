@@ -266,6 +266,8 @@ flowchart LR
 
 구성원 읽기의 묶음(058, D96): `binding_screen_read`(보안 정의자) 구성원 쪽 → 이름 열(056) → 첫 이름 줄 위 라벨 줄(`binding_text_cells`, 같은 라벨이 두 열 이상) → 있으면 묶음(이름 라벨 열들 + 같은 자리 같은 라벨 값 열) → 자기 이름 자리마다 그 묶음 칸만(`binding_cell_value`) → 근거 `binding_cell_range`·`binding_own_refs`(칸 주소만); 없으면 보이는 다른 열의 아는 이름 검사 → 056 자기 줄·합계 줄. 묶음을 못 가르면 `hidden_screens`. 면 `cleanBlock`(`own`) → `BoundSheets` `Evidence`(`evidenceCells`).
 
+구성원 읽기의 기여·원장(061, D96): 면 `app/g/[guild]/page.js` → `lib/data/read.js` `faceRead` → `guildops_v07.face_read`(보안 호출자) → `guild_contribution`은 `characters.owner_user_id = 세션 사용자`인 줄만, 은행 `ledger`(`credit`)·`support`(`adjustment`)는 그 캐릭터 줄과 `character_id`가 없는 길드 줄만(총무·승인자는 `v_can_draft`로 전부). 명단(`guild_roster`)·합계·길드창고는 그대로. 픽스처 저장소 `face-read-fixture.js` `buildGuildContribution`도 같은 규칙.
+
 시트 분석 모델 호출 기록(057, D64): `worker.process_next` → `call_log.collect()` 안에서 `run_pipeline` → 노드마다 `timed`가 `call_log.set_node` → 러너(`AnthropicJsonRunner._log`·`guarded_local_runner`)의 `UsageMeter.add` → `call_log.add`(backend·모델·토큰·비용·지연·ok·코드만) → 작업 행 뒤 `worker.record_model_calls` → `PostgresJobStore.record_model_calls`(stdin JSON) → `ingest_job_record_model_calls`(작업 서버 역할, 작업의 길드·작업자, feature `mapping`, `(job_id, call_index)` 유일) → `model_usage_logs` → 면 `/admin/usage`. 실패는 `worker_error` where=usage, 작업 결과는 그대로.
 
 ## 2차 갈래 A — 시트 분석 그래프
