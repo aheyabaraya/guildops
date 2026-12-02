@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GuildOps 화면 정비안</title>
+<meta name="description" content="2026-12-03 UI/UX 개선안 프로토타입. 합성 데이터, 밝은 테마. 앱 코드가 아니다.">
+<style>
+:root{
+  --bg:#F6F7F9; --surface:#FFFFFF; --surface-2:#F1F3F6; --line:#E4E7EC;
+  --text:#171A1F; --text-2:#5B6270; --text-3:#8A919C;
+  --accent:#3E63A8; --accent-soft:#EAF0FA; --on-accent:#FFFFFF;
+  --ok:#2F7A55; --ok-bg:#E7F4EC; --wait:#9A6B1F; --wait-bg:#FBF1DE;
+  --calc:#5B6270; --calc-bg:#EEF0F3; --risk:#B04A4A; --risk-bg:#FBEAEA;
+  --r-card:14px; --r-ctl:10px; --shadow:0 1px 2px rgba(16,24,40,.04); --shadow-pop:0 8px 24px rgba(16,24,40,.12);
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#14161A; --surface:#1C1F24; --surface-2:#23272E; --line:#2E333B;
+  --text:#ECEEF2; --text-2:#A3A9B4; --text-3:#7C838F;
+  --accent:#8AA8DD; --accent-soft:#253248; --on-accent:#10131A;
+  --ok:#6CC193; --ok-bg:#1E3328; --wait:#E0B46A; --wait-bg:#3A2F1C;
+  --calc:#A3A9B4; --calc-bg:#2A2E35; --risk:#E58C8C; --risk-bg:#3A2324;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:14px/1.55 Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
+
+/* prototype chrome (not part of the proposal) */
+.proto{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 16px;background:#20242B;color:#DCE1E8;font-size:12px}
+.proto b{font-weight:600;color:#fff;margin-right:4px}
+.proto .seg{display:inline-flex;background:#2C313A;border-radius:8px;padding:2px}
+.proto .seg button{border:0;background:none;padding:4px 10px;border-radius:6px;color:#C3C9D3}
+.proto .seg button[aria-pressed="true"]{background:#fff;color:#20242B}
+.proto .note{color:#9AA3AF;margin-left:auto}
+.stage{display:flex;justify-content:center;padding:16px}
+.stage[data-vp="m"] .device{width:375px;height:760px;border-radius:28px;border:8px solid #20242B;overflow:hidden}
+.device{width:100%;max-width:1200px;background:var(--bg);border-radius:12px;border:1px solid var(--line);position:relative;overflow:hidden;min-height:760px;display:flex;flex-direction:column}
+
+/* showcase strip */
+.strip{display:flex;align-items:center;gap:8px;height:36px;padding:0 16px;background:var(--wait-bg);color:var(--wait);font-size:12px;font-weight:600;flex:none}
+.strip .rseg{margin-left:auto;display:inline-flex;background:var(--surface);border-radius:999px;padding:2px;border:1px solid var(--line)}
+.strip .rseg button{border:0;background:none;padding:2px 10px;border-radius:999px;color:var(--text-2);font-weight:600;font-size:12px}
+.strip .rseg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+
+.app{flex:1;display:flex;min-height:0}
+.side{width:216px;flex:none;border-right:1px solid var(--line);background:var(--surface);padding:16px 12px;display:flex;flex-direction:column;gap:2px}
+.brand{font-weight:700;font-size:15px;padding:4px 8px 2px}
+.guild{font-size:12px;color:var(--text-2);padding:0 8px 12px}
+.nav{display:flex;align-items:center;gap:8px;border:0;background:none;text-align:left;padding:8px 10px;border-radius:var(--r-ctl);color:var(--text-2);font-weight:600}
+.nav:hover{background:var(--surface-2)}
+.nav[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
+.nav .cnt{margin-left:auto;background:var(--accent);color:var(--on-accent);font-size:11px;border-radius:999px;padding:0 7px;line-height:18px}
+.side hr{border:0;border-top:1px solid var(--line);margin:10px 4px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;border-radius:var(--r-ctl);border:1px solid var(--line);background:var(--surface);font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.ghost{border-color:transparent;background:none;color:var(--accent);padding:0 8px}
+.btn.sm{min-height:32px;padding:0 12px;font-size:13px}
+.btn[disabled]{opacity:.45;cursor:default}
+.side .btn.primary{margin:4px 0 8px;width:100%}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:12px;padding:12px 24px;border-bottom:1px solid var(--line);background:var(--surface);flex:none}
+.top h1{font-size:20px;margin:0;font-weight:700}
+.period{margin-left:auto;display:inline-flex;background:var(--surface-2);border-radius:999px;padding:2px}
+.period button{border:0;background:none;padding:2px 10px;border-radius:999px;font-size:12px;color:var(--text-2);font-weight:600}
+.period button[aria-pressed="true"]{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+.range{font-size:12px;color:var(--text-3)}
+.iconbtn{border:1px solid var(--line);background:var(--surface);border-radius:999px;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;color:var(--text-2)}
+.content{flex:1;overflow:auto;padding:24px}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow)}
+.card .hd{display:flex;align-items:center;gap:8px;padding:14px 20px;border-bottom:1px solid var(--line)}
+.card .hd h2{font-size:14px;margin:0;font-weight:700}
+.card .hd .r{margin-left:auto}
+.pad{padding:20px}
+.stack>*+*{margin-top:16px}
+.label{font-size:12px;color:var(--text-2);font-weight:600}
+.big{font-size:36px;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:4px 0 6px}
+.sub{color:var(--text-2)}
+.meta{color:var(--text-3);font-size:12px}
+.chip{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.chip.ok{background:var(--ok-bg);color:var(--ok)} .chip.wait{background:var(--wait-bg);color:var(--wait)}
+.chip.calc{background:var(--calc-bg);color:var(--calc)} .chip.risk{background:var(--risk-bg);color:var(--risk)}
+.chip.plain::before{display:none} .chip.plain{background:var(--surface-2);color:var(--text-2)}
+.rows{list-style:none;margin:0;padding:0}
+.row{border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row>button{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;text-align:left;padding:12px 20px;min-height:52px}
+.row>button:hover{background:var(--surface-2)}
+.row .when{color:var(--text-3);font-size:12px;width:40px;flex:none}
+.row .what{flex:1;min-width:0;font-weight:600}
+.row .amt{font-weight:700;min-width:72px;text-align:right}
+.row .car{color:var(--text-3);transition:transform .15s}
+.row[aria-expanded="true"] .car{transform:rotate(90deg)}
+.detail{display:none;padding:0 20px 16px 72px;color:var(--text-2)}
+.row[aria-expanded="true"] .detail{display:block}
+.calc{background:var(--surface-2);border-radius:var(--r-ctl);padding:10px 12px;color:var(--text);font-weight:600}
+.links{display:flex;gap:4px;margin-top:8px;flex-wrap:wrap}
+.band{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--wait-bg);color:var(--text);border-radius:var(--r-card);padding:12px 16px}
+.band b{color:var(--wait)}
+.band .r{margin-left:auto;display:flex;gap:8px}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:10px 20px;border-top:1px solid var(--line);height:40px}
+th{font-size:12px;color:var(--text-2);font-weight:600;background:var(--surface-2);border-top:0}
+td.n,th.n{text-align:right}
+.bar{height:6px;border-radius:999px;background:var(--surface-2);width:72px;display:inline-block;vertical-align:middle;margin-right:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.dotted{border-bottom:1px dotted var(--text-3);cursor:help}
+.steps{display:flex;gap:8px;flex-wrap:wrap}
+.step{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-3);font-weight:600}
+.step i{font-style:normal;width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--surface-2)}
+.step.on{color:var(--accent)} .step.on i{background:var(--accent);color:var(--on-accent)}
+.step.done{color:var(--ok)} .step.done i{background:var(--ok-bg)}
+.input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:var(--r-ctl);padding:0 12px;background:var(--surface);font:inherit;color:var(--text)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding:0 12px}
+.tabs button{border:0;background:none;padding:10px 8px;font-weight:600;color:var(--text-2);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected="true"]{color:var(--text);border-color:var(--accent)}
+.filters{display:flex;gap:6px;flex-wrap:wrap;padding:12px 20px;border-bottom:1px solid var(--line)}
+.filters button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:2px 12px;font-size:12px;font-weight:600;color:var(--text-2)}
+.filters button[aria-pressed="true"]{background:var(--text);border-color:var(--text);color:var(--surface)}
+.weekhd{display:flex;justify-content:space-between;padding:8px 20px;background:var(--surface-2);font-size:12px;color:var(--text-2);font-weight:600}
+.map{display:grid;grid-template-columns:1fr auto;gap:8px 16px;align-items:center}
+.map .tab{font-weight:600}
+.selectchip{border:1px solid var(--line);border-radius:999px;padding:2px 12px;background:var(--surface);font-size:12px;font-weight:600}
+.selectchip.sel{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.progress{height:6px;border-radius:999px;background:var(--surface-2);overflow:hidden}
+.progress i{display:block;height:100%;width:62%;background:var(--accent)}
+.sheet{width:100%;border:1px solid var(--line);border-radius:var(--r-ctl);overflow:auto}
+.sheet table th,.sheet table td{padding:6px 10px;height:32px;border:1px solid var(--line);font-size:13px;white-space:nowrap}
+.sheet table th{background:var(--surface-2);text-align:center;color:var(--text-3);font-weight:500}
+.sheet td.rn{background:var(--surface-2);color:var(--text-3);text-align:center;width:36px}
+.sheet tr.mine td{background:var(--accent-soft)}
+.sheet tr.hdr td{font-weight:700}
+.sheet td.hl{outline:2px solid var(--wait);outline-offset:-2px}
+.hidden-rows td{color:var(--text-3);font-size:12px;text-align:left;background:var(--surface)}
+.srctabs{display:flex;flex-direction:column;gap:2px}
+.srctabs button{border:0;background:none;text-align:left;padding:8px 10px;border-radius:var(--r-ctl)}
+.srctabs button[aria-pressed="true"]{background:var(--accent-soft)}
+.srctabs small{display:block;color:var(--text-3);font-size:12px}
+.approve{border:1px solid var(--line);border-radius:var(--r-card);padding:16px 20px;background:var(--surface)}
+.approve h3{margin:0 0 2px;font-size:15px}
+.people{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
+.people span{background:var(--surface-2);border-radius:999px;padding:2px 10px;font-size:12px}
+.task{display:flex;align-items:center;gap:12px;padding:14px 20px;border-top:1px solid var(--line)}
+.task:first-child{border-top:0}
+.task .t{flex:1;min-width:0}
+.task .t b{display:block}
+.fold{border-top:1px solid var(--line);padding:10px 20px}
+.fold summary{cursor:pointer;color:var(--text-2);font-size:12px;font-weight:600}
+.fold code{font-size:12px;color:var(--text-3)}
+.pane{position:absolute;inset:0 0 0 auto;width:380px;max-width:100%;background:var(--surface);box-shadow:var(--shadow-pop);z-index:20;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .18s}
+.pane.open{transform:none}
+.pane:not(.open){visibility:hidden;transition:transform .18s,visibility 0s .18s}
+.pane .hd{display:flex;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
+.pane .hd h2{font-size:16px;margin:0}
+.pane .bd{padding:20px;flex:1;overflow:auto}
+.scrim{position:absolute;inset:0;background:rgba(16,24,40,.25);z-index:15;display:none}
+.scrim.open{display:block}
+.toast{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);background:var(--text);color:var(--surface);padding:8px 14px;border-radius:999px;font-size:13px;font-weight:600;z-index:30;display:none}
+.ai{position:absolute;right:20px;bottom:20px;z-index:10;border:0;background:var(--text);color:var(--surface);border-radius:999px;padding:10px 16px;font-weight:700;box-shadow:var(--shadow-pop)}
+.methods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.method{border:1px solid var(--line);border-radius:var(--r-ctl);padding:12px;text-align:left;background:var(--surface)}
+.method[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.method b{display:block}
+.lines .ln{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-ctl);margin-top:6px}
+.lines .ln.unsure{border-color:var(--wait);background:var(--wait-bg)}
+.lines .ln .who{flex:1;font-weight:600}
+.unknown{border:1px dashed var(--text-3);border-radius:999px;padding:0 8px;font-size:12px;color:var(--text-2)}
+.tabbar{display:none}
+.empty{padding:28px 20px;text-align:center;color:var(--text-2)}
+
+/* 375px */
+.stage[data-vp="m"] .side{display:none}
+.stage[data-vp="m"] .top{padding:10px 16px;gap:8px}
+.stage[data-vp="m"] .top h1{font-size:17px}
+.stage[data-vp="m"] .range{display:none}
+.stage[data-vp="m"] .content{padding:16px 16px 88px}
+.stage[data-vp="m"] .grid{grid-template-columns:1fr}
+.stage[data-vp="m"] .big{font-size:28px}
+.stage[data-vp="m"] .pad{padding:16px}
+.stage[data-vp="m"] .card .hd{padding:12px 16px}
+.stage[data-vp="m"] .row>button{padding:12px 16px}
+.stage[data-vp="m"] .detail{padding:0 16px 14px}
+.stage[data-vp="m"] .row .when{width:36px}
+.stage[data-vp="m"] th,.stage[data-vp="m"] td{padding:10px 12px}
+.stage[data-vp="m"] .hide-m{display:none}
+.stage[data-vp="m"] .srcwrap{grid-template-columns:1fr!important}
+.stage[data-vp="m"] .srctabs{flex-direction:row;overflow-x:auto}
+.stage[data-vp="m"] .srctabs button{white-space:nowrap}
+.stage[data-vp="m"] .pane{inset:auto 0 0 0;width:100%;height:78%;border-radius:18px 18px 0 0;transform:translateY(100%)}
+.stage[data-vp="m"] .pane.open{transform:none}
+.stage[data-vp="m"] .ai{bottom:72px;right:16px;padding:10px 14px}
+.stage[data-vp="m"] .methods{grid-template-columns:1fr}
+.stage[data-vp="m"] .tabbar{display:flex;flex:none;border-top:1px solid var(--line);background:var(--surface);height:56px}
+.tabbar button{flex:1;border:0;background:none;font-size:11px;font-weight:600;color:var(--text-3);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative}
+.tabbar button[aria-current="page"]{color:var(--accent)}
+.tabbar .dot{position:absolute;top:8px;right:calc(50% - 18px);background:var(--accent);color:var(--on-accent);font-size:10px;border-radius:999px;padding:0 5px;line-height:15px}
+.only-m{display:none}
+.stage[data-vp="m"] .only-m{display:inline-flex}
+@media (max-width:720px){
+  .stage{padding:0}
+  .stage[data-vp="m"] .device{width:100%;height:100vh;border:0;border-radius:0}
+  .proto .note{display:none}
+}
+</style>
+</head>
+<body>
+<div class="proto" role="toolbar" aria-label="프로토타입 조작">
+  <b>정비안 프로토타입</b>
+  <span class="seg" aria-label="화면 폭"><button data-vp="d" aria-pressed="true">데스크톱</button><button data-vp="m" aria-pressed="false">375px</button></span>
+  <span class="seg" aria-label="테마"><button data-th="light" aria-pressed="true">밝음</button><button data-th="dark" aria-pressed="false">어두움(선택)</button></span>
+  <span class="seg" aria-label="흐름"><button data-flow="op">총무 흐름 처음부터</button><button data-flow="mem">구성원 보기</button></span>
+  <span class="note">합성 데이터 · 앱 코드 아님 · 문서 goals/ui-ux-redesign-2026-12-03.md</span>
+</div>
+<div class="stage" id="stage" data-vp="d">
+  <div class="device" id="device">
+    <div class="strip">샘플 길드 · 합성 데이터
+      <span class="rseg" id="roleSeg"><button data-role="op">총무</button><button data-role="ap">승인자</button><button data-role="mem">구성원</button></span>
+    </div>
+    <div class="app">
+      <nav class="side" id="side" aria-label="메뉴"></nav>
+      <div class="main">
+        <header class="top">
+          <h1 id="title">내 현황</h1>
+          <span class="range num">11/27 – 12/03</span>
+          <span class="period"><button aria-pressed="false">1일</button><button aria-pressed="true">7일</button><button aria-pressed="false">1달</button></span>
+        </header>
+        <main class="content" id="content"></main>
+      </div>
+    </div>
+    <nav class="tabbar" id="tabbar" aria-label="아래 탭"></nav>
+    <button class="ai" id="ai" type="button">AI에게 물어요</button>
+    <div class="scrim" id="scrim"></div>
+    <aside class="pane" id="pane" aria-hidden="true"><div class="hd"><h2 id="paneTitle"></h2><button class="iconbtn" id="paneClose" style="margin-left:auto" aria-label="닫기">✕</button></div><div class="bd" id="paneBody"></div></aside>
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+</div>
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const fmt=n=>(n<0?'−':'')+Math.abs(n).toLocaleString('ko-KR');
+const S={role:'op',view:'todo',intake:'empty',candidates:true,roster:false,raid:1,raidDone:false,approved:false,bank:'mine',filter:'all',srcTab:'roster',open:{}};
+const PEOPLE=['alpha','bravo','charlie','echo'];
+const POWER={alpha:1000,bravo:3000,charlie:6000,echo:2000};
+
+function ledger(){
+  const l=[
+    {id:'a',d:'12-02',what:'합성 보스 A',kind:'분배',st:'ok',amt:7500,calc:'30,000 ÷ 4명 (엔빵) = 7,500',who:'alpha · bravo · charlie · echo',src:'정산 #12 · 승인 approver-a',cell:'C2'},
+    {id:'b',d:'12-02',what:'합성 보스 B',kind:'분배',st:'ok',amt:3000,calc:'12,000 ÷ 4명 (엔빵) = 3,000',who:'alpha · bravo · charlie · echo',src:'정산 #13 · 승인 approver-a',cell:'C3'},
+  ];
+  if(S.raidDone) l.unshift({id:'c',d:'12-03',what:'합성 보스 C',kind:'분배',st:S.approved?'ok':'calc',amt:S.approved?2500:null,calc:'10,001 ÷ 4명 (엔빵) = 2,500 · 남은 1은 길드 잔여',who:'alpha · bravo · charlie · echo',src:S.approved?'정산 #14 · 승인 approver-a':'승인 전',cell:'C4'});
+  return l;
+}
+const balance=()=>ledger().reduce((s,x)=>s+(x.st==='ok'?x.amt:0),0);
+function todos(){
+  const t=[];
+  if(S.role==='op'){
+    if(S.intake!=='done') t.push({k:'intake',b:'시트를 넣어 길드를 시작해요',s:'Google 시트 링크나 xlsx 파일',btn:'시트 넣기',go:'intake'});
+    if(S.intake==='done'&&S.candidates) t.push({k:'cand',b:'시트에서 온 명단 후보 4명',s:'확인하면 캐릭터가 생겨요',btn:'확인하기',go:'roster'});
+    t.push({k:'give',b:'합성 스킬북 → bravo',s:'게임 안에서 아이템을 건넨 뒤 눌러요',btn:'전달했어요',act:'give'});
+  }
+  if(S.role==='ap'&&S.raidDone&&!S.approved) t.push({k:'appr'});
+  return t;
+}
+
+const NAV={
+  op:[['todo','할 일'],['home','내 현황'],['roster','길드'],['bank','은행'],['memo','메모']],
+  ap:[['todo','할 일'],['home','내 현황'],['roster','길드'],['bank','은행'],['memo','메모']],
+  mem:[['home','내 현황'],['roster','길드'],['bank','은행'],['memo','메모']]
+};
+const TITLES={todo:'할 일',home:'내 현황',roster:'길드',bank:'은행',memo:'메모',intake:'시트 넣기',raid:'보상 등록',source:'길드 · 원본 보기',ratio:'길드 · 분배 방식'};
+const area=v=>({intake:'todo',raid:'todo',source:'roster',ratio:'roster'}[v]||v);
+
+function renderNav(){
+  const cnt=todos().length;
+  let h='<div class="brand">GuildOps</div><div class="guild">샘플 길드 (합성)</div>';
+  if(S.role==='op') h+='<button class="btn primary" data-act="record">＋ 기록하기</button>';
+  NAV[S.role].forEach(([v,l])=>{h+=`<button class="nav" data-go="${v}" ${area(S.view)===v?'aria-current="page"':''}>${l}${v==='todo'&&cnt?`<span class="cnt">${cnt}</span>`:''}</button>`});
+  h+='<hr><button class="nav" data-act="theme">테마 바꾸기</button><button class="nav">나가기</button>';
+  $('#side').innerHTML=h;
+  let t='';NAV[S.role].forEach(([v,l])=>{t+=`<button data-go="${v}" ${area(S.view)===v?'aria-current="page"':''}>${l}${v==='todo'&&cnt?`<span class="dot">${cnt}</span>`:''}</button>`});
+  $('#tabbar').innerHTML=t;
+  document.querySelectorAll('#roleSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.role===S.role));
+}
+
+/* ---------- views ---------- */
+function vHome(){
+  const L=ledger(),bal=balance(),week=bal;
+  const rows=L.map(x=>`<li class="row" data-row="${x.id}" aria-expanded="${!!S.open[x.id]}">
+    <button><span class="when num">${x.d}</span><span class="what">${x.what}<span class="meta" style="display:block;font-weight:400">${x.kind}</span></span>
+    <span class="chip ${x.st}">${x.st==='ok'?'반영됨':'계산됨 · 승인 전'}</span>
+    <span class="amt num">${x.amt==null?'—':'+'+fmt(x.amt)}</span><span class="car">›</span></button>
+    <div class="detail"><div class="calc num">${x.calc}</div><div style="margin-top:8px">참여: ${x.who}</div><div class="meta">${x.src}</div>
+    <div class="links"><button class="btn ghost sm" data-go="source" data-cell="${x.cell}">원본에서 보기</button><button class="btn ghost sm" data-act="ask" data-q="${x.what}">AI에게 물어요</button></div></div></li>`).join('');
+  const bid=`<div class="card"><div class="hd"><h2>열린 입찰</h2><span class="chip wait r">마감 5시간</span></div><div class="pad"><b>합성 반지</b><div class="meta">영웅 · 시작가 500 · 전투력 우선</div><div style="margin-top:12px"><button class="btn primary" data-act="bid">입찰해요</button></div></div></div>`;
+  const staff=S.role!=='mem'&&todos().length?`<div class="band" style="margin-bottom:16px;background:var(--accent-soft)"><span>할 일 <b style="color:var(--accent)">${todos().length}</b></span><span class="r"><button class="btn sm primary" data-go="todo">할 일 보기</button></span></div>`:'';
+  return staff+`<div class="grid"><div class="stack">
+   <div class="card"><div class="pad"><div class="label">내 잔액 · alpha</div><div class="big num">${fmt(bal)}</div>
+   <div class="sub num">이번 주 +${fmt(week)} · 출금 요청 0</div><div style="margin-top:14px"><button class="btn sm" data-act="withdraw">출금 요청</button></div></div></div>
+   <div class="card"><div class="hd"><h2>이번 주 들어온 것</h2></div><ul class="rows">${rows}</ul></div></div>
+   <div class="stack">${bid}<div class="card"><div class="pad"><div class="label">내 캐릭터</div><div style="font-weight:700;margin-top:4px">synthetic-alpha</div><div class="sub num">전투력 1,000 · 이번 주 참여 2/2</div></div></div></div></div>`;
+}
+
+function vTodo(){
+  if(S.role==='ap'){
+    if(!S.raidDone||S.approved) return `<div class="card"><div class="empty">확인할 초안이 없어요</div></div>`+(S.approved?`<p class="meta" style="margin-top:12px">반영한 초안은 구성원 내 현황에 바로 보여요. 위 띠에서 「구성원」을 눌러 확인해요.</p>`:'');
+    return `<div class="approve"><div class="meta">12-03 · 총무 operator-a가 만듦</div><h3>합성 보스 C 보상</h3>
+      <div class="num" style="font-weight:600;margin-top:6px">10,001 → 4명 각 2,500 · 엔빵 · 길드 잔여 1</div>
+      <div class="people num">${PEOPLE.map(p=>`<span>${p} 2,500</span>`).join('')}<span>길드 잔여 1</span></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="approve">은행에 반영해요</button><button class="btn" data-act="reject">돌려보내요</button></div></div>`;
+  }
+  const t=todos();
+  const raidWait=S.raidDone&&!S.approved?`<div class="band" style="margin-top:16px"><span><b>승인 대기</b> 합성 보스 C · 10,001 — 승인자가 반영하면 은행에 들어가요</span></div>`:'';
+  if(!t.length) return `<div class="card"><div class="empty">할 일이 없어요<div style="margin-top:12px"><button class="btn primary" data-act="record">＋ 기록하기</button></div></div></div>`+raidWait;
+  return `<div class="card">${t.map(x=>`<div class="task"><div class="t"><b>${x.b}</b><span class="meta">${x.s}</span></div><button class="btn sm ${x.go?'primary':''}" ${x.go?`data-go="${x.go}"`:`data-act="${x.act}"`}>${x.btn}</button></div>`).join('')}</div>`+raidWait+
+  `<div class="only-m" style="margin-top:16px"><button class="btn primary" data-act="record">＋ 기록하기</button></div>`;
+}
+
+function steps(list,cur){return `<div class="steps">${list.map((s,i)=>`<span class="step ${i+1<cur?'done':i+1===cur?'on':''}"><i>${i+1<cur?'✓':i+1}</i>${s}</span>`).join('')}</div>`}
+
+function vIntake(){
+  const st={empty:1,reading:2,confirm:3,done:4}[S.intake];
+  let body='';
+  if(S.intake==='empty') body=`<div class="tabs" role="tablist"><button role="tab" aria-selected="true">Google 시트 링크</button><button role="tab" aria-selected="false">파일 올리기</button></div>
+    <div class="pad stack"><input class="input" value="https://docs.google.com/spreadsheets/d/synthetic-guild-sheet" aria-label="시트 링크">
+    <div><button class="btn primary" data-act="read">읽어요</button></div><div class="meta">원본 칸은 바꾸지 않아요.</div></div>`;
+  if(S.intake==='reading') body=`<div class="pad stack"><div style="font-weight:600">표 찾는 중 <span class="meta num">· 38초</span></div><div class="progress"><i></i></div>
+    <div class="meta">다 되면 할 일에 올라와요. 이 화면을 떠나도 돼요.</div><div><button class="btn sm" data-act="readdone">(프로토타입) 바로 끝내기</button></div></div>`;
+  if(S.intake==='confirm') body=`<div class="pad stack"><div class="band" style="background:var(--ok-bg)"><span>자리 없는 탭 <b style="color:var(--ok)">0</b> · 탭 3개를 읽었어요</span></div>
+    <div class="map">${[['길드원','명단'],['보스참여','참여 기록'],['분배','정산']].map(([a,b])=>`<span class="tab">${a}</span><span>${['명단','참여 기록','정산','원본만'].map(c=>`<button class="selectchip ${c===b?'sel':''}">${c}</button>`).join(' ')}</span>`).join('')}</div>
+    <div><button class="btn primary" data-act="confirm">이대로 넣어요</button></div></div>`;
+  if(S.intake==='done') body=`<div class="pad stack"><div style="font-size:16px;font-weight:700">명단 후보 4명이 생겼어요</div>
+    <div class="sub">시트에 바꿀 수 있는 비율 칸이 없어요. 분배는 시트 계산 그대로예요.</div>
+    <div><button class="btn primary" data-go="roster">명단에서 확인</button></div></div>
+    <details class="fold"><summary>기록</summary><code>작업 7f3a · 확정 12-03 10:41 · 단계 frame → … → handoff · 돌린 곳 modal</code></details>`;
+  return `<div class="card"><div class="hd">${steps(['넣기','읽는 중','확인','결과'],st)}</div>${body}</div>`;
+}
+
+function vRoster(){
+  const staff=S.role!=='mem';
+  let band='';
+  if(staff&&S.intake==='done'&&S.candidates) band=`<div class="band" style="margin-bottom:16px"><span><b>시트에서 온 후보 4명</b> · ${PEOPLE.join(' · ')}</span><span class="r">${S.role==='op'?`<button class="btn sm">하나씩 보기</button><button class="btn sm primary" data-act="addall">모두 추가</button>`:''}</span></div>`;
+  const list=(S.roster||S.role!=='op')?PEOPLE:[];
+  const rows=list.map(p=>`<tr><td style="font-weight:600">synthetic-${p}${p==='alpha'&&S.role==='mem'?' <span class="chip plain">나</span>':''}</td><td class="n num"><span class="dotted" title="시트 길드원 탭 C${PEOPLE.indexOf(p)+2} · 12-02 17:42">${fmt(POWER[p])}</span></td><td><span class="bar"><i style="width:100%"></i></span><span class="num">2/2</span></td>${staff?`<td class="hide-m">${p==='echo'?`<button class="btn ghost sm" data-act="invite">연결 안 됨 · 초대</button>`:'<span class="meta">연결됨</span>'}</td>`:''}</tr>`).join('');
+  const tbl=list.length?`<table><thead><tr><th>캐릭터</th><th class="n">전투력</th><th>이번 기간 참여</th>${staff?'<th class="hide-m">구성원</th>':''}</tr></thead><tbody>${rows}</tbody></table>`:`<div class="empty">명단이 비어 있어요</div>`;
+  return band+`<div class="card"><div class="tabs"><button aria-selected="true">명단</button><button aria-selected="false">참여 기록</button><button aria-selected="false" data-go="ratio">분배 방식</button><button aria-selected="false" data-go="source">원본 보기</button></div>
+  <div class="hd" style="border-bottom:1px solid var(--line)"><h2>명단 ${list.length}명</h2><span class="period" style="margin-left:12px"><button aria-pressed="true">전투력</button><button aria-pressed="false">참여</button></span>${S.role==='op'?'<span class="r"><button class="btn sm" data-act="invite">초대</button></span>':''}</div>${tbl}</div>`;
+}
+
+function vRatio(){
+  const m=S.method||'엔빵';
+  const pv={엔빵:[2500,2500,2500,2500],'전투력':[833,2500,5000,1666],'참여·전투력 비율':[1666,2750,4250,1333]}[m]||[2500,2500,2500,2500];
+  const edit=S.role==='op';
+  return `<div class="card"><div class="tabs"><button aria-selected="false" data-go="roster">명단</button><button aria-selected="false">참여 기록</button><button aria-selected="true">분배 방식</button><button aria-selected="false" data-go="source">원본 보기</button></div>
+  <div class="pad stack"><div style="font-size:16px;font-weight:700">이 길드는 <span style="color:var(--accent)">${m}</span>으로 나눠요</div>
+  ${edit?`<div class="methods">${[['엔빵','참여한 사람 수로 똑같이'],['전투력','마지막 전투력에 비례'],['참여·전투력 비율','두 몫을 섞어요']].map(([a,b])=>`<button class="method" data-method="${a}" aria-pressed="${a===m}"><b>${a}</b><span class="meta">${b}</span></button>`).join('')}</div>`:''}
+  <div><div class="label">미리보기 · 보상 10,000 · 참여 4명</div>
+  <table style="margin-top:6px"><tbody>${PEOPLE.map((p,i)=>`<tr><td>synthetic-${p}</td><td class="n num" style="font-weight:700">${fmt(pv[i])}</td></tr>`).join('')}<tr><td class="meta">길드 잔여</td><td class="n num meta">${fmt(10000-pv.reduce((a,b)=>a+b,0))}</td></tr></tbody></table></div>
+  ${edit?`<div><button class="btn primary" data-act="applyratio">이 방식으로 적용해요</button><div class="meta" style="margin-top:6px">다음 보상부터 이 방식이 먼저 골라져요.</div></div>`:''}</div>
+  <details class="fold"><summary>이력 1건 · 이 화면이 다루지 않는 것</summary><div class="meta">버전 1 엔빵 · 12-02 operator-a. 공성·포인트·세금은 시트 기준 그대로예요.</div></details></div>`;
+}
+
+function vSource(){
+  const mem=S.role==='mem';
+  const tabs=[['roster','길드원','명단에 쓰임'],['attend','보스참여','참여 기록에 쓰임'],['split','분배','정산에 쓰임']];
+  const data={
+    roster:{cols:['닉네임','직업','장비 점수'],rows:PEOPLE.map((p,i)=>['synthetic-'+p,'합성직업'+'ABCA'[i],fmt(POWER[p])])},
+    attend:{cols:['닉네임','합성보스1','합성보스2'],rows:PEOPLE.map((p,i)=>['synthetic-'+p,'1',i%2?'0':'1'])},
+    split:{cols:['닉네임','참여 횟수','분배금','','분배 총액','1,000'],rows:PEOPLE.map((p,i)=>['synthetic-'+p,i%2?'1':'2',i%2?'166':'333','','',''])}
+  }[S.srcTab];
+  const L='ABCDEF';
+  let body=`<tr><th></th>${data.cols.map((_,i)=>`<th>${L[i]}</th>`).join('')}</tr><tr class="hdr"><td class="rn">1</td>${data.cols.map(c=>`<td>${c}</td>`).join('')}</tr>`;
+  data.rows.forEach((r,i)=>{
+    if(mem&&i>0) return;
+    body+=`<tr class="${mem||S.hlRow===i?'mine':''}"><td class="rn">${i+2}</td>${r.map((c,j)=>`<td class="${S.hlCell&&j===2&&i===S.hlRow?'hl':''} ${j>0&&/\d/.test(c)?'num':''}">${c}</td>`).join('')}</tr>`;
+  });
+  if(mem) body+=`<tr class="hidden-rows"><td class="rn">3–5</td><td colspan="${data.cols.length}">다른 길드원 줄 3개는 운영진만 봐요</td></tr>`;
+  return `<div class="card"><div class="tabs"><button aria-selected="false" data-go="roster">명단</button><button aria-selected="false">참여 기록</button><button aria-selected="false" data-go="ratio">분배 방식</button><button aria-selected="true">원본 보기</button></div>
+  <div class="pad"><div class="srcwrap" style="display:grid;grid-template-columns:180px minmax(0,1fr);gap:16px">
+  <div class="srctabs">${tabs.map(([k,a,b])=>`<button data-src="${k}" aria-pressed="${S.srcTab===k}"><b>${a}</b><small>${b}</small></button>`).join('')}</div>
+  <div><div class="meta" style="margin-bottom:8px">검사 통과 칸만 보여요 · 원본 칸은 바꾸지 않아요${mem?' · 내 줄만':''}</div><div class="sheet"><table>${body}</table></div></div></div></div></div>`;
+}
+
+function vBank(){
+  const L=ledger();
+  const guild=[
+    ...L.map(x=>({...x,amt:x.amt==null?null:x.amt*4,label:x.what+' 보상'})),
+    {id:'g1',d:'12-02',what:'합성 스킬북 낙찰 · bravo',kind:'경매',st:'ok',amt:-50,label:'합성 스킬북 낙찰 · bravo'}
+  ];
+  const tabsH=`<div class="tabs"><button data-bank="mine" aria-selected="${S.bank==='mine'}">내 은행</button><button data-bank="guild" aria-selected="${S.bank==='guild'}">길드 은행</button></div>`;
+  if(S.bank==='mine') return `<div class="card">${tabsH}<div class="pad"><div class="label">내 잔액 · alpha</div><div class="big num">${fmt(balance())}</div><button class="btn sm" data-act="withdraw">출금 요청</button></div>
+    <div class="weekhd"><span>11/30 – 12/06</span><span class="num">+${fmt(balance())}</span></div>
+    <ul class="rows">${L.map(x=>`<li class="row"><button><span class="when num">${x.d}</span><span class="what">${x.what}<span class="meta" style="display:block;font-weight:400">${x.kind}</span></span><span class="chip ${x.st}">${x.st==='ok'?'반영됨':'계산됨'}</span><span class="amt num">${x.amt==null?'—':'+'+fmt(x.amt)}</span></button></li>`).join('')}</ul></div>`;
+  const f=S.filter;const list=guild.filter(x=>f==='all'||x.kind===f);
+  const gb=guild.reduce((s,x)=>s+(x.st==='ok'&&x.amt?x.amt:0),0);
+  return `<div class="card">${tabsH}<div class="pad" style="display:flex;gap:32px;flex-wrap:wrap"><div><div class="label">길드 보유금</div><div class="big num">${fmt(gb)}</div></div><div><div class="label">길드 잔여</div><div class="big num" style="color:var(--text-2)">${S.approved?1:0}</div></div></div>
+  <div class="filters">${['all','분배','경매','입출금','지원'].map(k=>`<button data-filter="${k}" aria-pressed="${f===k}">${k==='all'?'전체':k}</button>`).join('')}<span style="margin-left:auto" class="meta">주 시작 월 00:00 ⓘ</span></div>
+  <div class="weekhd"><span>11/30 – 12/06</span><span class="num">${list.length}줄</span></div>
+  <ul class="rows">${list.length?list.map(x=>`<li class="row"><button data-act="ledger" data-id="${x.id}"><span class="when num">${x.d}</span><span class="what">${x.label}<span class="meta" style="display:block;font-weight:400">${x.kind}</span></span><span class="chip ${x.st}">${x.st==='ok'?'반영됨':'승인 대기'}</span><span class="amt num">${x.amt==null?'—':(x.amt>0?'+':'')+fmt(x.amt)}</span><span class="car">›</span></button></li>`).join(''):'<li class="empty">이 종류의 줄이 없어요</li>'}</ul></div>`;
+}
+
+function vMemo(){return `<div class="card"><div class="empty">메모와 검토할 것이 없어요</div></div>`}
+
+function vRaid(){
+  const n=S.raid;
+  let b='';
+  if(n===1) b=`<div class="pad stack"><div style="font-size:16px;font-weight:700">무엇으로 기록해요?</div><div class="methods"><button class="method" aria-pressed="true"><b>사진으로</b><span class="meta">참여·아이템 화면 사진을 읽어요</span></button><button class="method" aria-pressed="false"><b>직접 적기</b><span class="meta">보스·참석자·내판가를 적어요</span></button></div>
+    <div style="border:1px dashed var(--line);border-radius:var(--r-card);padding:28px;text-align:center" class="sub">참여 사진 · 아이템 사진을 끌어다 놓거나 붙여넣어요<div style="margin-top:10px"><button class="btn primary" data-act="raidnext">(합성) 사진 2장 넣기</button></div></div></div>`;
+  if(n===2) b=`<div class="pad stack"><div style="font-weight:700">읽은 참석자 4명 · 확인할 줄 1개</div><div class="lines">
+    ${['alpha','bravo','charlie'].map(p=>`<div class="ln"><span class="who">synthetic-${p}</span><span class="chip ok">확실</span></div>`).join('')}
+    <div class="ln unsure"><span class="who">synthetic-ech0 <span class="meta">→ synthetic-echo?</span></span><button class="btn sm">맞아요</button><span class="unknown">누구인지 몰라요</span></div></div>
+    <div><button class="btn primary" data-act="raidnext">다음</button></div></div>`;
+  if(n===3) b=`<div class="pad stack"><div style="font-weight:700">합성 보스 C · 아이템 1개</div><div class="map"><span class="tab">합성 반지</span><span style="display:flex;gap:8px"><button class="selectchip sel">영웅</button><input class="input num" style="width:120px;min-height:36px" value="10,001" aria-label="내판가"></span></div>
+    <div class="meta">분배 방식: 엔빵 (길드 기본)</div><div><button class="btn primary" data-act="raidnext">다음</button></div></div>`;
+  if(n===4) b=`<div class="pad stack"><div style="font-size:16px;font-weight:700" class="num">10,001 → 4명 각 2,500 · 길드 잔여 1</div><div class="people num">${PEOPLE.map(p=>`<span>${p} 2,500</span>`).join('')}</div>
+    <div><button class="btn primary" data-act="raidsubmit">승인 요청해요</button><div class="meta" style="margin-top:6px">은행 반영은 승인자가 해요.</div></div></div>`;
+  return `<div class="card"><div class="hd">${steps(['사진','확인','등급·내판가','결과'],n)}</div>${b}</div>`;
+}
+
+const VIEWS={home:vHome,todo:vTodo,intake:vIntake,roster:vRoster,ratio:vRatio,source:vSource,bank:vBank,memo:vMemo,raid:vRaid};
+function render(){
+  if(S.role==='mem'&&['todo','intake','raid'].includes(S.view)) S.view='home';
+  $('#title').textContent=TITLES[S.view];
+  $('#content').innerHTML=VIEWS[S.view]();
+  renderNav();
+}
+
+/* ---------- pane / toast ---------- */
+function pane(title,html){$('#paneTitle').textContent=title;$('#paneBody').innerHTML=html;$('#pane').classList.add('open');$('#scrim').classList.add('open');$('#pane').setAttribute('aria-hidden','false')}
+function closePane(){$('#pane').classList.remove('open');$('#scrim').classList.remove('open');$('#pane').setAttribute('aria-hidden','true')}
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',1800)}
+
+const ACT={
+  record:()=>pane('무엇을 기록해요?',`<div class="stack">${[['raid','보상 등록','보탐·공성 사진이나 직접 적기'],['intake','시트 넣기','Google 시트 링크나 xlsx'],['', '전투력 올리기','시트에 전투력이 없을 때'],['','입찰 열기','아이템을 경매에 올려요']].map(([g,a,b])=>`<button class="method" style="width:100%" ${g?`data-go="${g}"`:''}><b>${a}</b><span class="meta">${b}</span></button>`).join('')}</div>`),
+  read:()=>{S.intake='reading';render()},
+  readdone:()=>{S.intake='confirm';render()},
+  confirm:()=>{S.intake='done';render();toast('시트를 넣었어요')},
+  addall:()=>{S.candidates=false;S.roster=true;render();toast('4명을 명단에 넣었어요')},
+  give:()=>{toast('전달했어요로 기록했어요')},
+  invite:()=>pane('초대',`<div class="stack"><div><div class="label">역할</div><div style="display:flex;gap:6px;margin-top:6px"><button class="selectchip sel">구성원</button><button class="selectchip">승인자</button></div></div>
+    <div><div class="label">연결할 캐릭터</div><div style="margin-top:6px"><button class="selectchip sel">synthetic-echo</button></div></div>
+    <button class="btn primary" data-act="mkinvite">링크 만들기</button><div id="inv"></div></div>`),
+  mkinvite:()=>{document.getElementById('inv').innerHTML=`<input class="input" value="https://example.invalid/invite/synthetic" readonly><div class="meta" style="margin-top:6px">한 번만 들어올 수 있어요.</div>`},
+  raidnext:()=>{S.raid++;render()},
+  raidsubmit:()=>{S.raidDone=true;S.raid=1;S.view='todo';render();toast('승인을 요청했어요. 위 띠에서 「승인자」로 바꿔 보세요')},
+  approve:()=>{S.approved=true;render();toast('은행에 반영했어요')},
+  reject:()=>toast('(프로토타입) 사유를 적어 총무에게 돌려보내요'),
+  applyratio:()=>toast('적용했어요 · 버전 2'),
+  withdraw:()=>pane('출금 요청',`<div class="stack"><div class="label">얼마 받을까요?</div><input class="input num" value="2,000"><div class="meta">내 잔액 ${fmt(balance())} · 총무가 게임 안에서 준 뒤 처리해요.</div><button class="btn primary" data-act="close">요청해요</button></div>`),
+  bid:()=>pane('합성 반지 입찰',`<div class="stack"><div class="chip wait">전투력 우선 · 같은 값이면 전투력 높은 사람</div>
+    <div><div class="label">이 값 아래로는 안 사요</div><input class="input num" value="500"></div><div><div class="label">여기까지 쓸게요</div><input class="input num" value="1,200"></div>
+    <div class="meta">내 잔액 ${fmt(balance())}. 넘으면 낙찰돼도 다음 순위로 가요.</div><button class="btn primary" data-act="close">입찰해요</button>
+    <details class="fold" style="padding:10px 0"><summary>규칙</summary><div class="meta">최대값이 가장 높은 사람이 사요. 값은 2등보다 한 단위 위까지만 내요. 같으면 공개 추첨해요. 마감 전에는 남의 입찰이 안 보여요.</div></details>
+    <div class="card" style="margin-top:8px"><div class="pad"><div class="label">지난 경매</div><div style="font-weight:700;margin-top:4px">bravo가 합성 스킬북을 50에 샀어요</div><div class="meta">전투력 우선 · 추첨 없음</div></div></div></div>`),
+  ask:(el)=>pane('AI에게 물어요',`<div class="stack"><div class="calc">「${el.dataset.q}」 줄을 붙였어요</div><input class="input" placeholder="무엇이 궁금해요?"><div class="meta">이 창의 모양과 문구는 L2(오른쪽 아래 AI 창 하나)가 정해요.</div></div>`),
+  ledger:(el)=>{const x=[...ledger()].find(r=>r.id===el.dataset.id);if(!x){pane('경매',`<div class="stack"><div style="font-weight:700">bravo가 합성 스킬북을 50에 샀어요</div><div class="meta">전투력 우선 · bravo 길드 은행에서 −50</div><details class="fold" style="padding:10px 0"><summary>추첨 검증</summary><code>추첨 없음</code></details></div>`);return}
+    pane(x.what+' 보상',`<div class="stack"><div class="calc num">${x.calc}</div><table><tbody>${PEOPLE.map(p=>`<tr><td>synthetic-${p}</td><td class="n num">${x.amt==null?'—':fmt(x.amt)}</td></tr>`).join('')}</tbody></table><div class="meta">${x.src}</div><button class="btn ghost sm" data-go="source" data-cell="${x.cell}">원본에서 보기</button></div>`)},
+  theme:()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'),
+  close:()=>{closePane();toast('(프로토타입) 보냈어요')}
+};
+function setTheme(t){document.documentElement.dataset.theme=t;document.querySelectorAll('[data-th]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.th===t))}
+
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-go],[data-act],[data-role],[data-row],[data-vp],[data-th],[data-flow],[data-bank],[data-filter],[data-src],[data-method]');
+  if(!el) return;
+  const d=el.dataset;
+  if(d.vp){$('#stage').dataset.vp=d.vp;document.querySelectorAll('[data-vp]').forEach(b=>b.getAttribute('aria-pressed')!==null&&b.setAttribute('aria-pressed',b.dataset.vp===d.vp));return}
+  if(d.th){setTheme(d.th);return}
+  if(d.flow){Object.assign(S,{role:d.flow,view:d.flow==='op'?'todo':'home',intake:'empty',candidates:true,roster:false,raid:1,raidDone:false,approved:false,open:{}});closePane();render();return}
+  if(d.role&&el.closest('#roleSeg')){S.role=d.role;S.view=d.role==='mem'?'home':'todo';closePane();render();return}
+  if(d.bank){S.bank=d.bank;render();return}
+  if(d.filter){S.filter=d.filter;render();return}
+  if(d.src){S.srcTab=d.src;S.hlCell=false;render();return}
+  if(d.method){S.method=d.method;render();return}
+  if(d.go){closePane();if(d.cell){S.srcTab='attend';S.hlCell=true;S.hlRow=0}else S.hlCell=false;S.view=d.go;if(d.go==='bank')S.bank=S.role==='mem'?'mine':S.bank;render();$('#content').scrollTop=0;return}
+  if(d.act){ACT[d.act]&&ACT[d.act](el);return}
+  if(el.closest('[data-row]')&&e.target.closest('.row>button')){const id=el.dataset.row;S.open[id]=!S.open[id];el.setAttribute('aria-expanded',S.open[id]);return}
+});
+$('#scrim').onclick=closePane;$('#paneClose').onclick=closePane;
+$('#ai').onclick=()=>ACT.ask({dataset:{q:'이 화면'}});
+render();
+})();
+</script>
+</body>
+</html>

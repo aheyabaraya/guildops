@@ -1,5 +1,11 @@
 # GuildOps changelog
 
+## 2026-12-03 — UI/UX 최종 정비 개선안 (문서·프로토타입만, 채택 전)
+
+- min "블랙화면도 풀고, 세련되고 깔끔하며, 군더더기 없이 … 한눈에 사용자가 뭘 해야할지". 운영 `/try` 세 역할(데스크톱·375px)과 min 캡처 6장, 이전 걷기 캡처를 보고 화면·기능별 개선안을 썼다: `goals/ui-ux-redesign-2026-12-03.md`(총무·길드원·승인자가 오는 이유, 화면마다 지금 문제·먼저 보일 것·뺄 것·배치·상태, 밝은 테마 토큰과 한국어 글자, P0/P1/P2 구현 목록과 세션 분할, L1·L2와의 순서, min이 정할 것 8개).
+- 정적 프로토타입 `goals/streams/ui-ux-redesign-2026-12-03.html`(합성, 밝은 기본·어두움 선택, 데스크톱·375px): 총무 시트 링크 → 확인 → 명단 후보 → 보상 등록 → 승인자 반영 → 구성원 내 현황·은행·원본 보기.
+- 앱 코드·SQL·계약·기계 버전은 그대로다.
+
 ## 2026-12-02 — 샘플 길드 시드가 원격 DB에 쓰도록 (`--yes`)
 
 - 운영에서 `guildops-showcase-seed`가 1단계 `sql_failed`로 멈췄다: Supabase CLI 3.4는 원격 쿼리에 `--yes`가 없으면 거절한다(`apply-sql.sh`와 같은 원인, #91). `showcase_seed.Sql`의 `supabase` 경로에 `--yes`를 붙였다. 시험 `test_the_linked_database_call_confirms_the_remote_write`(고치기 전 실패).
