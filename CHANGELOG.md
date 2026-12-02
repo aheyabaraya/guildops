@@ -7,6 +7,21 @@
 - 픽스처: 내 현황 읽기가 SQL처럼 기록된 행사와 그 캐릭터의 원장을 읽고(이전엔 고정 합성 줄), 정산 내역에 기록된 행사의 실행이 보인다. 그래서 보상 등록 → 명단 확정 → 승인 뒤 줄 합이 잔액과 같다.
 - 시험(고치기 전 실패): `product/face/features/home/home.test.mjs` 15개(잔액 한 번·쉼표, 「왜 이 숫자예요」·「이 줄로 물어요」 없음, 한 목록·중복 없음, 줄 펼침 계산식·나머지, 나눗셈을 주장하지 않는 경우, 승인 전 금액 없음, 이름 말줄임 없음, 0건 입찰 카드 없음, 375px 한 열, 구성원 HTML에 다른 구성원 이름 없음, 픽스처 흐름 세 역할 줄 합 = 잔액). `lib/labels.test.mjs`·`lib/small-ui-2-measured-at.test.mjs`는 새 문구로. R325–R329.
 - `product/service/test_next_face.py`의 내 현황 기대(`#my-chips`·「이 줄로 물어요」 등)는 main에서 이미 낡아 있었고 이 PR도 고치지 않았다.
+## 2026-12-03 — 원본 보기 격자, 길드 화면의 시트 조각 카드 제거 (UI 개선 P0-2·P0-3 길드·P2-1–3, 브랜치 claude/amazing-spence-02c81f)
+- min 승인(2026-12-03, "나머지는 니가 말한대로"). 원본 보기는 확정 바인딩의 탭마다 시트 격자 하나(열 글자·줄 번호·쓰는 칸 색, 375px은 탭 칩 줄과 격자 안 가로 스크롤). 같은 탭의 조각 블록은 칸 주소로 한 격자에 놓이고 같은 표는 한 번. 구성원은 자기 블록만, 사이 줄은 줄 번호로 접힘(D96).
+- 명단·참여 기록·기여·원본 보기에서 시트 결과 카드(`BoundSheets`)를 뺐다. 대신 「원본에서 보기」 링크(`#sheet=…&range=…`)가 원본 보기를 그 칸에서 연다. 은행 카드는 그대로(웨이브 2).
+- 명단: 「명단 N명」 머리, 「이름 찾기」, 빈 열 숨김, 전투력 출처 팝오버, 760px 이하 줄 카드. 참여 기록: 목록 먼저, 「＋ 보상 등록」, 입력 폼은 맨 아래 접힘, 구성원 `나` 칩. 기여: 시트에 기여 칸이 있을 때만 탭, 「포인트」라 잘못 부르던 열을 「반영된 몫」으로.
+- 새 파일: `features/guild/sheet-grid.js`, `features/guild/SourceLinks.js`, `components/SheetGrid.js`, CSS 모듈 넷. `face_read` 계약 v2·SQL·기계 버전 그대로.
+- 시험(고치기 전 실패 8개): `product/face/features/guild/sheet-grid.test.mjs`. 옛 카드를 확인하던 `lib/binding/member-source.test.mjs`·`member-scope.test.mjs`와 `test_next_face`의 기여·명단 검색 두 줄을 새 동작으로 바꿈.
+## 2026-12-03 — 테마는 시스템 설정, §4 토큰·Pretendard·숫자 쉼표 (D110, P0-1·P2-6, 브랜치 claude/recursing-wu-acc20f)
+- min "시스템 설정으로 따르고 나머지는 니가 말한대로 하세요" → D110(UI/UX 정비안 §6 여덟 답). 테마는 `prefers-color-scheme`을 따른다(밝으면 밝은, 어두우면 어두운 토큰, 고르는 메뉴 없음).
+- `product/face/app/globals.css`: 옛 토큰을 §4 토큰(색·글자 크기·굵기·줄 높이·간격·모서리·그림자)으로 바꿨다. 두 테마 모두 같은 이름을 정의하고, 옛 이름은 새 이름의 별칭으로 남아 정비 전 화면이 그대로 돈다. 대비를 맞추려 밝은 `--text-3`·`--wait`, 어두운 `--text-3`를 4.1 표에서 고쳤다(글자 짝 모두 4.5:1). 본문 14px·`keep-all`·`overflow-wrap: anywhere`, 숫자 칸 `tabular-nums`, 포커스 링, 목록 줄 제목 말줄임 없앰. 파일 안 글자 크기·굵기·모서리 숫자를 토큰으로 옮김. 토큰 이름은 `goals/ui-ux-redesign-2026-12-03.md` §4.5.
+- 글꼴: Pretendard Variable 1.3.9 동적 부분집합(woff2 92개, OFL 라이선스 함께)을 `product/face/public/fonts/pretendard/`에서 내준다(`app/pretendard.css`). CSP에 `font-src 'self'`를 적었다(전에는 `default-src 'self'`로만 허용). 합성 내 현황 한 화면이 받는 글꼴은 9개 약 56KB.
+- `app/layout.js`: `viewport`의 `colorScheme: "light dark"`, 두 테마의 `themeColor`.
+- `lib/display.js`: `formatNumber`(10500 → `10,500`, 음수 `−50`, 0, 정수 문자열 그대로 자릿수)·`formatSigned`(`+10,500`). `figureMinor`는 그대로(화면이 정비될 때 옮김).
+- 시험: `product/face/lib/theme-tokens.test.mjs` 7개(두 테마 토큰, 시스템 설정만, 대비 4.5:1과 낮은 대비·빠진 토큰을 실패시키는 경우, keep-all, 글꼴 url이 모두 `/fonts/`의 파일, CSP `font-src 'self'`), `lib/number-format.test.mjs` 5개, 대비 스크립트 `product/face/scripts/check-contrast.mjs`(80쌍). `test_next_face`의 토큰 검사를 새 값으로 바꾸고 별칭을 따라가게 했다.
+- 실제 브라우저(합성 픽스처 `g-zeus`, 데스크톱 1280·375px, 밝음·어두움): 계산된 토큰과 Pretendard 적용, 열 화면에서 4.5:1 아래 글자 없음, 본문 가로 스크롤 없음, CSP 머리, 콘솔 오류 없음.
+- 기계 버전·매핑 계약·SQL은 그대로다.
 
 ## 2026-12-03 — UI/UX 최종 정비 개선안 (문서·프로토타입만, 채택 전)
 

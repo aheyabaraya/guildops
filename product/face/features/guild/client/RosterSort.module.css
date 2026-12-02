@@ -1,0 +1,86 @@
+/* 명단 (UI redesign 2026-12-03 P2-1): head with the count and the sort segment; at phone width each row is a card
+   (name and power on one line, the attendance bar under it). No horizontal scroll (D63). */
+.panel {
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 16px 0;
+}
+
+.head h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.sort {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+@media (max-width: 760px) {
+  .cards :global(#roster-table) {
+    display: block;
+    width: 100%;
+    table-layout: auto;
+  }
+  .cards :global(#roster-table thead) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .cards :global(#roster-table tbody) {
+    display: grid;
+    gap: 8px;
+    padding: 8px 12px 12px;
+  }
+  .cards :global(#roster-table tr) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-card, 12px);
+    background: var(--surface);
+  }
+  .cards :global(#roster-table td) {
+    display: block;
+    width: auto;
+    height: auto;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .cards :global(#roster-table td.ui-hide-mobile) {
+    display: none;
+  }
+  .cards :global(#roster-table td.roster-col-attend) {
+    grid-column: 1 / -1;
+  }
+  .cards :global(#roster-table td.roster-col-attend .attend-meter) {
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+  }
+  .cards :global(#roster-table td.roster-col-attend .attend-bar) {
+    flex: 1 1 auto;
+    width: auto;
+  }
+  .cards :global(#roster-table .roster-name) {
+    font-weight: 600;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+}
