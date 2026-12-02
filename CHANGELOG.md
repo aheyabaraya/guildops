@@ -1,5 +1,14 @@
 # GuildOps changelog
 
+## 2026-12-02 — 큰 시트는 Modal 작업 함수에서 끝까지 (브랜치 claude/gracious-elion-de1066, 새 SQL 없음)
+
+- 배포 미리보기(2026-12-02)에서 Zeus 크기 실제 워크북(7.8 MB, 계산 칸 약 2만5천)이 끝나지 않았다. 노드 시간 evidence 9.5초·findings 49.7초·structure 92.6초·human_packet 25.3초 뒤 `implement`가 시작했고(같은 시트 로컬 79초), 약 15분 뒤 Modal 컨테이너는 없는데 작업 줄은 `running/implement`였다. 원인: 그래프가 깨우기 요청 안에서 돌았고(`GUILDOPS_WAKE_DRAIN_SECONDS` 780, 요청 한도 900초) 함수에 `cpu`·`memory`가 없어 Modal 기본 몫(코어 일부)으로 돌았다. 요청이 900초에 끊기며 컨테이너가 내려갔다.
+- 고침: `modal_app.py`에 작업 함수 `run_job`(같은 이미지·Volume·Secret, 3600초, CPU 4, 메모리 4096 MB, 컨테이너 하나, 재시도 없음). 깨우기는 정리 뒤 `run_job.spawn()`하고 바로 답한다. 호출 하나 = Volume reload → 작업 하나(044 가져가기 그대로, 길드당 하나) → commit → 작업을 돌렸으면 다음 호출. 웹 함수는 일꾼 스레드를 띄우지 않고(CPU 1·2048 MB를 적음) 기록·정책 요청 앞에서 Volume을 reload한다. 로컬 서버는 그대로.
+- 정체 창: 10분 → 70분(`GUILDOPS_JOB_STALE_MINUTES`). 작업 한도(60분)보다 짧으면 배포 설정이 거절한다(살아 있는 작업을 되돌리지 않도록). 접수 패널은 같은 70분이 지나면 「평소보다 오래 걸리고 있어요 … 새로 고치면 다시 대기열」을 붙인다(`lib/jobs/db-view.js`).
+- `implement`: 수식 그래프를 세 번(서비스 계획·분배 정책·기록 배치) 만들던 것을 한 번으로. 확정 해시 같음. 합성 큰 시트 측정과 남은 제곱 부분은 `wiki/findings.md` 2026-12-02 「implement 시간」.
+- 합성 생성기 `examples/ax-agent/workbooks/big_shape.py --lookups`: 줄마다 열 전체를 읽는 COUNTIF/SUMIF 열(기본은 꺼짐, 기존 출력 그대로).
+- 시험: `jobserver/test_modal_app.py` 새 9개(작업 함수 cpu·memory·한도, 요청 안에서 30초 작업이 돌지 않음, 띄우기 실패 503, reload 경로, 작업 하나·commit·다음 호출, 정체 창 > 한도·설정, 면과 같은 창, 창 안의 작업은 되돌리지 않음), `pipeline/test_speed.py`(implement 그래프 한 번, 고치기 전 3번으로 실패), 면 `live-poll.test.mjs`·`db-view.test.mjs`. REQUIREMENTS R252–R255.
+
 ## 2026-12-02 — 같은 길드의 다음 업로드도 화면에 싣는다 (브랜치 claude/reupload-binding-dup-c89c84, SQL 060)
 
 - 배포 프리뷰(Modal, 2026-12-02)에서 합성 길드 `g-syn-web3`에 합성 워크북 셋을 차례로 올렸더니 셋째가 확정됐는데 화면 저장이 실패했다(요약 `binding_store.code` `error__duplicate_key_value_violates_uniq`, 40자에서 잘림; 작업 로그는 code를 버림). 접수 패널은 그대로 「확정됨」이어서 총무는 화면이 앞 시트 그대로인 줄 몰랐다.

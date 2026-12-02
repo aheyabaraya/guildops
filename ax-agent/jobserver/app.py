@@ -17,6 +17,7 @@ from jobserver import joblog
 from jobserver.chat import chat_dir_for, chat_router
 from jobserver.chat_store import chat_store_router
 from jobserver.store import SqliteJobStore
+from jobserver.pgstore import cause_of
 from jobserver.worker import RerunRefused, Settings, drain, rerun_classify
 from pipeline import policy as policy_mod
 from pipeline import ROOT
@@ -91,6 +92,8 @@ def settings_from_env() -> Settings:
         settings.poll_seconds = max(1.0, float(os.environ["GUILDOPS_WORKER_POLL_SECONDS"]))
     if os.environ.get("GUILDOPS_WAKE_DRAIN_SECONDS"):
         settings.wake_drain_seconds = max(0.0, min(840.0, float(os.environ["GUILDOPS_WAKE_DRAIN_SECONDS"])))
+    if os.environ.get("GUILDOPS_JOB_STALE_MINUTES"):
+        settings.stale_minutes = max(1, int(os.environ["GUILDOPS_JOB_STALE_MINUTES"]))
     if os.environ.get("GUILDOPS_PIPELINE_WORK_DIR"):
         settings.work_dir = Path(os.environ["GUILDOPS_PIPELINE_WORK_DIR"])
     # separate model answers and stored reviews (a demo or a test that must call the model for real)
@@ -120,9 +123,15 @@ def build_store(settings: Settings):
 WRITE_METHODS = frozenset({"POST", "PUT", "DELETE"})  # requests after which a hosted work folder is persisted
 
 
-def create_app(settings: Settings | None = None, store=None, on_change=None, chat_options: dict | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, store=None, on_change=None, chat_options: dict | None = None,
+               dispatch=None, refresh=None, refresh_prefixes: tuple[str, ...] = ()) -> FastAPI:
     """`chat_options` (tests) go to `chat_router` (backend, pack, limits, env). `on_change` (optional) is called after every successful write request (a hosted work folder persists its files
-    there, e.g. a Modal Volume commit). It never changes an answer: an error in it is swallowed."""
+    there, e.g. a Modal Volume commit). It never changes an answer: an error in it is swallowed.
+
+    `dispatch` (optional, 2026-12-02): the wake hands queued jobs to it (Modal: spawn the job function) instead of
+    running them inside the request, and answers at once. `refresh` (optional): called before every request whose path
+    starts with one of `refresh_prefixes` (Modal: a Volume reload, so the record routes see what a job committed in
+    another container); an error in it is swallowed and the request reads what this container has."""
     settings = settings or settings_from_env()
     if store is None:
         store = build_store(settings)
@@ -131,6 +140,24 @@ def create_app(settings: Settings | None = None, store=None, on_change=None, cha
     app.state.store = store
     app.state.job_lock = threading.Lock()  # one job at a time: the wake drain and the background Worker share it
     app.state.wake_lock = threading.Lock()  # one draining wake at a time; other wakes return at once (request slots stay free)
+
+    refresh_lock = threading.Lock()
+
+    if refresh is not None and refresh_prefixes:
+        @app.middleware("http")
+        async def refresh_before_guild_files(request, call_next):
+            if request.url.path.startswith(tuple(refresh_prefixes)):
+                def reload_once() -> None:
+                    with refresh_lock:  # one reload at a time; a reload with a file open elsewhere fails and is skipped
+                        refresh()
+
+                try:
+                    from starlette.concurrency import run_in_threadpool
+
+                    await run_in_threadpool(reload_once)
+                except Exception:
+                    pass
+            return await call_next(request)
 
     if on_change is not None:
         @app.middleware("http")
@@ -174,16 +201,27 @@ def create_app(settings: Settings | None = None, store=None, on_change=None, cha
     @app.post("/jobs/wake", dependencies=[Depends(require_token)])
     def wake() -> dict:
         """The platform calls this once after it queues an upload (plan 23), and again when someone opens the intake
-        panel of an unfinished job. Housekeeping first: running jobs that stopped moving (a container stopped mid-run)
-        go back to the queue, expired uploads are deleted. Then the queue is drained inside this request, up to
-        `wake_drain_seconds`, so a scale-to-zero host counts the run as an active request. The caller does not wait
-        for the answer; a job that is still queued when this ends is picked up by the next wake or the worker."""
+        panel of an unfinished job. Housekeeping first: running jobs that stopped moving for `stale_minutes` (a
+        container stopped mid-run) go back to the queue, expired uploads are deleted. Then, with `dispatch` (Modal),
+        the queue is handed to the job function and this answers at once; without it (the local server) the queue is
+        drained inside this request, up to `wake_drain_seconds`. The caller does not wait for the answer; a job that
+        is still queued when this ends is picked up by the next wake or the worker."""
         try:
             # only this server's stale jobs (or ones with no runner): another server's job is that server's to requeue (044)
             requeued = store.requeue_stale(settings.stale_minutes, runner=settings.runner) if hasattr(store, "requeue_stale") else 0
             expired = store.expire_files() if hasattr(store, "expire_files") else 0
         except Exception as exc:
             raise HTTPException(status_code=503, detail="store_unavailable") from exc
+        if dispatch is not None:
+            # the job function runs the queue in its own container with its own timeout and CPU; nothing runs here
+            try:
+                dispatch()
+            except Exception as exc:  # the jobs stay queued; the next wake tries again
+                code, cause = cause_of(exc)
+                joblog.log("worker_error", where="dispatch", runner=settings.runner, code=code[:60], cause=cause or None)
+                raise HTTPException(status_code=503, detail="dispatch_failed") from exc
+            joblog.log("wake", runner=settings.runner, requeued=int(requeued or 0), expired=int(expired or 0), dispatched=True)
+            return {"ok": True, "requeued": requeued, "expired": expired, "ran": [], "draining": False, "dispatched": True}
         if not app.state.wake_lock.acquire(blocking=False):
             # another wake is already draining (and keeps the host alive); holding this request too would only use up
             # request slots (Modal max_inputs) that the record routes need

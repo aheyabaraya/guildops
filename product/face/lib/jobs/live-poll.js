@@ -1,7 +1,7 @@
 // How the 접수 작업 panel follows a job that is queued or running (2026-12-01 hosted walkthrough: the panel stayed on
 // "대기 중 · 돌린 곳 아직 없음" until the tester reloaded). Pure: the client component
 // (features/intake/JobLive.js) only adds timers and fetch around these rules.
-import { elapsedText, stepClockSeconds } from "./db-view.js";
+import { STALE_STEP_NOTE, elapsedText, isStaleStep, stepClockSeconds } from "./db-view.js";
 
 export const POLL_FIRST_MS = 3000; // the first read after the page was drawn, and after anything changed
 export const POLL_MAX_MS = 15000; // the slowest it ever polls when nothing changes
@@ -24,10 +24,13 @@ export function pollAction(shownStatus, read) {
 }
 
 // The panel line for a job that is not finished. A step not yet written (just claimed) says so instead of staying silent.
+// A running step that has not moved for the stale window (db-view.js JOB_STALE_MINUTES) says it is taking longer than
+// usual and how a stopped job is restarted, instead of a counter that only grows (2026-12-02).
 export function liveLineText({ status, step, seconds }) {
   const elapsed = elapsedText(seconds);
   if (status === "queued") return `작업 서버가 가져가기를 기다려요${elapsed ? ` · ${elapsed}` : ""}. 이 화면을 열어 두면 알아서 바뀌어요.`;
-  return `지금 단계: ${[step || "시작하는 중", elapsed].filter(Boolean).join(" · ")}`;
+  const line = `지금 단계: ${[step || "시작하는 중", elapsed].filter(Boolean).join(" · ")}`;
+  return isStaleStep(status, seconds) ? `${line} — ${STALE_STEP_NOTE}` : line;
 }
 
 // The line the page draws at this moment. The seconds come from the moment the job (queued) or its current step

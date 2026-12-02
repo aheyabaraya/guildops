@@ -125,7 +125,9 @@ def distribution_families(binding: dict) -> set[str]:
     }
 
 
-def extract_policy(definition: dict, binding: dict, prepared: list[dict], *, guild: str = "", game: str = "") -> dict:
+def extract_policy(definition: dict, binding: dict, prepared: list[dict], *, guild: str = "", game: str = "",
+                   graph: tuple | None = None) -> dict:
+    """graph: `formula_graph(prepared)` already built for this same `prepared` (the implement node shares one; read only)."""
     positions = {tab["name"]: int(tab.get("position") or i) for i, tab in enumerate(prepared, start=1)}
     by_name = {tab["name"]: tab for tab in prepared}
     fam_of = cell_family_map(definition)
@@ -142,7 +144,7 @@ def extract_policy(definition: dict, binding: dict, prepared: list[dict], *, gui
         for pid in ids
         if str(pid).startswith("fam:")
     }
-    work_by_key, _deps, _reverse, _dims = formula_graph(prepared)
+    work_by_key, _deps, _reverse, _dims = graph if graph is not None else formula_graph(prepared)
     keys = sorted(k for k in work_by_key if fam_of.get((k[0], a1(k[1], k[2]))) in dist_fams)
 
     # 1. weight cells: absolute single-cell numeric inputs in (0, 1] that sit together in a formula and sum to 1

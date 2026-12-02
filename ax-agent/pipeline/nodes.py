@@ -599,6 +599,22 @@ def _computed(state: PipelineState) -> tuple[dict, str]:
     return memo["computed"], memo.get("dialect") or "excel"
 
 
+def _graph(state: PipelineState) -> tuple:
+    """`formula_graph` of this run's prepared tabs, built once per run and shared by the store plan, the record layout
+    and the distribution policy of the implement node (2026-12-02: it was built three times; on a sheet whose rows each
+    read a whole column the graph has one edge per (row, cell of that column), so each build was the slow part). The
+    graph is only read by those steps. Held with the prepared list it was built from, so another list rebuilds it."""
+    from product.service.formula.workbook import formula_graph
+
+    memo = _memo(state)
+    prepared = _prepared(state)
+    held = memo.get("graph")
+    if held is None or held[0] is not prepared:
+        held = (prepared, formula_graph(prepared))
+        memo["graph"] = held
+    return held[1]
+
+
 def _blocked_scope(state: PipelineState) -> dict | None:
     """Only when the whole-workbook strict check fails: which families block, and what reads them."""
     if state.get("strict_pass"):
@@ -665,7 +681,10 @@ def implement(state: PipelineState) -> dict:
         artifacts["review_log"] = {"path": str(review_log), "sha256": sha256_file(review_log)}
     update = {"confirmed_hash": confirmed, "artifacts": artifacts}
     if binding_path.is_file():
-        update.update(_store_plan(state, json.loads(binding_path.read_text(encoding="utf-8")), artifacts, new_issues))
+        try:
+            update.update(_store_plan(state, json.loads(binding_path.read_text(encoding="utf-8")), artifacts, new_issues))
+        finally:
+            _memo(state).pop("graph", None)  # the shared graph is for this node only; later nodes do not hold its memory
     return update
 
 
@@ -674,7 +693,8 @@ def _store_plan(state: PipelineState, binding: dict, artifacts: dict, new_issues
     computed, dialect = _computed(state)
     prepared = _prepared(state)
     definition = _definition(state)
-    plan, rows = plan_mod.build_plan(definition, binding, prepared, computed, dialect, repairs=_memo(state).get("repairs"))
+    plan, rows = plan_mod.build_plan(definition, binding, prepared, computed, dialect, repairs=_memo(state).get("repairs"),
+                                     graph=_graph(state))
     for row in plan.get("repairs") or []:
         count = row["changed_results"] if row["status"] == "needs_approval" else row["cells"]
         new_issues.append(
@@ -762,14 +782,16 @@ def _explain_rates(state: PipelineState, definition: dict, binding: dict, new_is
     replacement; a group nothing explains is told to the operator through the usual issue rows."""
     prepared = _prepared(state)
     prior = layout_mod.load_prior(state["work_dir"], state["guild"])
-    proposal = layout_mod.propose_layout(definition, binding, prepared, guild=state["guild"], game=state["game"], prior=prior)
+    graph = _graph(state)
+    proposal = layout_mod.propose_layout(definition, binding, prepared, guild=state["guild"], game=state["game"], prior=prior, graph=graph)
     cost = None
     if (state.get("model") or "none") != "none" and rate_hypothesis_mod.enabled() and rate_hypothesis_mod.asked_groups(proposal):
         hints, cost, codes = rate_hypothesis_mod.choose(state, proposal, prepared, dict(base_cost or state.get("cost") or {}))
         for kind, code, count in codes:
             new_issues.append(issue_mod.make_issue(kind, "implement", code=code, count=count))
         if hints:
-            proposal = layout_mod.propose_layout(definition, binding, prepared, guild=state["guild"], game=state["game"], prior=prior, hints=hints)
+            proposal = layout_mod.propose_layout(definition, binding, prepared, guild=state["guild"], game=state["game"], prior=prior, hints=hints,
+                                                 graph=graph)
             adopted = sum(1 for g in (proposal.get("layout") or {}).get("groups") or [] if (g.get("derived") or {}).get("source") == "model_hypothesis")
             proposal["rate_hypothesis"] = {"pointers": len(hints), "adopted": adopted, "dropped": len(hints) - adopted}
             if len(hints) > adopted:
@@ -810,7 +832,7 @@ def _propose_policy(state: PipelineState, binding: dict, definition: dict, new_i
     """The guild's distribution policy as the sheet has it (proposal), proven equal to what was just stored."""
     prior_path = policy_mod.current_path(state["work_dir"], state["guild"])
     _memo(state)["prior_policy"] = json.loads(prior_path.read_text(encoding="utf-8")) if prior_path.is_file() else None
-    policy = policy_mod.extract_policy(definition, binding, _prepared(state), guild=state["guild"], game=state["game"])
+    policy = policy_mod.extract_policy(definition, binding, _prepared(state), guild=state["guild"], game=state["game"], graph=_graph(state))
     policy["proof"] = policy_mod.prove_default(policy, _stored_ratio_inputs(state, policy))
     bad = policy_mod.policy_reasons(policy)
     if bad:

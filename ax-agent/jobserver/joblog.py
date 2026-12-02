@@ -1,10 +1,11 @@
 """Structured job log: one JSON line per event on stderr (`var/remote-run/job.log` locally, the Modal log when hosted).
 
-Events: `server_start` (model, store kind, runner), `wake` (requeued, expired, or `draining` when another wake already
-runs the queue), `wake_done` (how many jobs this wake ran), `job_claimed`, `node_start`, `node_end` (seconds = wall time of the
+Events: `server_start` (model, store kind, runner, `jobs`: thread when this server runs jobs itself, spawn when the Modal
+job function does), `wake` (requeued, expired, or `draining` when another wake already runs the queue, or `dispatched`
+when it handed the queue to the job function), `wake_done` (how many jobs this wake ran), `job_claimed`, `node_start`, `node_end` (seconds = wall time of the
 node from its start line, store_seconds = the step write after it, skipped, model_calls),
 `job_finished` (status, fail_code, model calls, issue count), `binding_stored` (048: items, unplaced, candidates),
-`worker_error` (where: poll | wake | power | binding | step | read | job, the exception class or refusal code, and for a
+`worker_error` (where: poll | wake | power | binding | step | read | job | dispatch | reload | commit, the exception class or refusal code, and for a
 database error `cause`: its first line with no DSN, host, user or values, pgstore.clean_line).
 Every job a server runs, from a wake or from the polling worker, writes claimed -> node lines -> finished, tagged with the
 server's `runner` (local | modal), so a job that left no lines here ran on another server sharing the queue.
@@ -39,6 +40,8 @@ FIELDS = {
     "constraint": "code",  # 060: the broken constraint's name (a schema identifier, never a value)
     "cause": "text",
     "draining": "bool",
+    "dispatched": "bool",  # 2026-12-02: the wake handed the queue to the Modal job function
+    "jobs": "code",  # server_start: thread | spawn
     "fresh": "bool",
     "ok": "bool",
     "seconds": "num",

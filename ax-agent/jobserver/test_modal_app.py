@@ -11,6 +11,12 @@ started in a subprocess, with a real synthetic workbook).
 Bad cases that must fail: a secret value in the module, a second container, a work folder outside the Volume, a start
 without a secret key, a failed or read request that commits, a failing commit that breaks a response, a worker that dies on
 a store error, and a mount list that misses a file the server imports.
+
+2026-12-02 (a Zeus-size real sheet never finished on Modal: the graph ran inside the wake request on the default CPU and
+the container went down at the 900 s request limit mid-`implement`). Bad cases that must fail now: a job function with
+no explicit cpu/memory or a short timeout, a graph run inside the wake request on Modal, a web container that also runs
+jobs, a stale window not longer than the job timeout (a live job requeued under itself), a face whose stale window
+differs from the server's, a job function that does not persist the work folder or does not hand on the next job.
 """
 
 from __future__ import annotations
@@ -42,6 +48,7 @@ except ModuleNotFoundError:
 from jobserver import modal_app  # noqa: E402
 from jobserver.app import create_app  # noqa: E402
 from jobserver.store import SqliteJobStore  # noqa: E402
+from jobserver import worker as worker_mod  # noqa: E402
 from jobserver.worker import Settings, Worker  # noqa: E402
 from product.service.test_sheet_inventory import write_xlsx  # noqa: E402
 
@@ -129,8 +136,9 @@ class ModalConfigTest(unittest.TestCase):
         fake.Secret.from_name.assert_called_once_with("guildops-ax-agent")
         fake.Volume.from_name.assert_called_once_with("guildops-ax-agent-work", create_if_missing=True)
         fake.Image.debian_slim.assert_called_once_with(python_version=modal_app.PYTHON_VERSION)
-        options = fake.App.return_value.function.call_args.kwargs
+        options = fake.App.return_value.function.call_args.kwargs  # the web function (defined second)
         self.assertEqual((options["max_containers"], options["min_containers"], options["region"], options["timeout"]), (1, 0, "ap-southeast", modal_app.REQUEST_TIMEOUT_SECONDS))
+        self.assertEqual((options["cpu"], options["memory"]), (modal_app.WEB_CPU, modal_app.WEB_MEMORY_MB))
         self.assertEqual(list(options["volumes"]), ["/data"])
         self.assertEqual(options["secrets"], [fake.Secret.from_name.return_value])
         fake.asgi_app.assert_called_once_with()
@@ -139,6 +147,79 @@ class ModalConfigTest(unittest.TestCase):
         self.assertEqual(web_fn.__qualname__, "serve")  # Modal refuses a function whose name has <locals> (first deploy, 2026-11-30)
         modal_app.build(fake2 := mock.MagicMock(), env={"GUILDOPS_MODAL_REGION": ""})
         self.assertNotIn("region", fake2.App.return_value.function.call_args.kwargs)
+
+    def test_the_job_function_has_its_own_cpu_memory_and_a_timeout_far_longer_than_a_request(self):
+        # 2026-12-02: no cpu/memory meant Modal's small default share, and the run lived inside a 900 s request
+        cfg = modal_app.deploy_config({})
+        job = cfg["job"]
+        self.assertGreaterEqual(job["timeout"], 3600)
+        self.assertGreater(job["timeout"], cfg["timeout"])  # longer than any web request
+        self.assertGreaterEqual(job["cpu"], 2.0)
+        self.assertGreaterEqual(job["memory"], 4096)
+        self.assertEqual((job["max_containers"], job["min_containers"], job["retries"]), (1, 0, 0))  # one job at a time; no double run
+        self.assertIsInstance(cfg["cpu"], float)
+        self.assertGreaterEqual(cfg["memory"], 1024)
+        fake = mock.MagicMock()
+        _app, _web, job_fn = modal_app.build(fake, env={})
+        calls = fake.App.return_value.function.call_args_list
+        self.assertEqual(len(calls), 2)  # the job function and the web function, nothing else
+        job_options, web_options = calls[0].kwargs, calls[1].kwargs
+        for key in ("timeout", "cpu", "memory", "max_containers", "min_containers", "scaledown_window", "retries"):
+            self.assertEqual(job_options[key], job[key], key)
+        self.assertEqual(job_options["image"], web_options["image"])  # the same image, secret, Volume and region
+        self.assertEqual(job_options["secrets"], web_options["secrets"])
+        self.assertEqual(job_options["volumes"], web_options["volumes"])
+        self.assertEqual(job_options["region"], web_options["region"])
+        decorated = fake.App.return_value.function.return_value.call_args_list[0].args[0]
+        self.assertEqual(decorated.__qualname__, "run_job")  # module-level name Modal can import
+        self.assertIs(job_fn, fake.App.return_value.function.return_value.return_value)
+
+    def test_the_stale_window_is_longer_than_the_job_timeout_and_configurable(self):
+        cfg = modal_app.deploy_config({})
+        self.assertGreater(cfg["stale_minutes"] * 60, cfg["job"]["timeout"])
+        self.assertEqual(cfg["env"]["GUILDOPS_JOB_STALE_MINUTES"], str(cfg["stale_minutes"]))
+        self.assertEqual(modal_app.deploy_config({"GUILDOPS_JOB_STALE_MINUTES": "90"})["env"]["GUILDOPS_JOB_STALE_MINUTES"], "90")
+        for bad in ("60", "10", "1"):  # not longer than the 60 min job: a live job would be requeued under itself
+            with self.assertRaises(ValueError):
+                modal_app.deploy_config({"GUILDOPS_JOB_STALE_MINUTES": bad})
+        self.assertEqual(Settings().stale_minutes, worker_mod.STALE_MINUTES)
+        self.assertGreater(worker_mod.STALE_MINUTES * 60, modal_app.JOB_TIMEOUT_SECONDS)
+        self.assertEqual(modal_app.DEFAULT_STALE_MINUTES, worker_mod.STALE_MINUTES)
+        from jobserver.app import settings_from_env
+
+        with mock.patch.dict(os.environ, {"GUILDOPS_JOB_STALE_MINUTES": "95"}):
+            self.assertEqual(settings_from_env().stale_minutes, 95)
+
+    def test_the_face_says_a_job_is_stale_after_the_same_window_the_server_requeues_by(self):
+        text = (ROOT / "product" / "face" / "lib" / "jobs" / "db-view.js").read_text(encoding="utf-8")
+        found = re.search(r"export const JOB_STALE_MINUTES = (\d+);", text)
+        self.assertIsNotNone(found)
+        self.assertEqual(int(found.group(1)), worker_mod.STALE_MINUTES)
+        source = (HERE / "modal_app.py").read_text(encoding="utf-8")
+        self.assertIn(f"DEFAULT_STALE_MINUTES = {worker_mod.STALE_MINUTES}", source)  # the fallback without the requirements
+
+    def test_the_job_function_persists_and_hands_on_the_next_job_only_after_it_ran_one(self):
+        fake = mock.MagicMock()
+        modal_app.build(fake, env={})
+        decorator = fake.App.return_value.function.return_value
+        run_job = decorator.call_args_list[0].args[0]
+        spawned = decorator.return_value.spawn
+        volume = fake.Volume.from_name.return_value
+        with mock.patch.object(modal_app, "run_one", return_value={"status": "confirmed", "fail_code": ""}) as one:
+            self.assertEqual(run_job(), {"status": "confirmed", "fail_code": ""})
+        self.assertEqual(one.call_args.kwargs, {"commit": volume.commit, "refresh": volume.reload})
+        self.assertEqual(spawned.call_count, 1)  # the next queued job gets its own call
+        with mock.patch.object(modal_app, "run_one", return_value=None):
+            self.assertIsNone(run_job())
+        self.assertEqual(spawned.call_count, 1)  # an empty queue ends the chain
+        # the web function hands the queue to the job function and reloads the Volume before guild-file requests
+        web_fn = fake.asgi_app.return_value.call_args.args[0]
+        with mock.patch.object(modal_app, "make_asgi") as make:
+            web_fn()
+        kwargs = make.call_args.kwargs
+        self.assertIs(kwargs["refresh"], volume.reload)
+        kwargs["dispatch"]()
+        self.assertEqual(spawned.call_count, 2)
 
     def test_the_repo_root_is_the_checkout_on_deploy_and_app_inside_the_container(self):
         self.assertEqual(modal_app.repo_root(HERE / "modal_app.py"), ROOT)
@@ -218,6 +299,125 @@ class PersistHooksTest(unittest.TestCase):
         worker.stop()
         self.assertEqual(committed, [1])
         self.assertTrue(alive)  # the store error of the first poll did not end the worker
+
+
+class JobOutsideTheRequestTest(unittest.TestCase):
+    """On Modal the wake answers at once and the graph runs in the job function (2026-12-02)."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="ax-modal-job-"))
+        self.uploads = self.tmp / "uploads"
+        self.uploads.mkdir()
+        self.book = self.uploads / "book.xlsx"
+        write_xlsx(self.book, [{"name": "SynthXYZ", "cells": [
+            {"r": "A1", "t": "str", "v": "분배"}, {"r": "A2", "v": "10"}, {"r": "A3", "v": "20"},
+            {"r": "B2", "f": "SUM(A2:A3)", "v": "30"}, {"r": "C2", "f": "TRUNC(B2/3)", "v": "10"}]}])
+        self.env = {
+            "GUILDOPS_JOB_TOKEN": TOKEN, "GUILDOPS_PIPELINE_MODEL": "none",
+            "GUILDOPS_PIPELINE_WORK_DIR": str(self.tmp / "work"), "GUILDOPS_PIPELINE_MODEL_CACHE": str(self.tmp / "mc"),
+            "GUILDOPS_PIPELINE_REVIEW_STORE": str(self.tmp / "rs"), "GUILDOPS_UPLOAD_ROOT": str(self.uploads),
+        }
+        self.secret = {**self.env, "GUILDOPS_JOB_DB_DSN": "unused-here"}  # the store is SQLite: os.environ has no DSN
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_a_long_job_is_not_run_inside_the_wake_request_on_modal(self):
+        dispatched = []
+        started = []
+
+        def slow_pipeline(*_args, **_kwargs):  # a run far longer than any request may last
+            started.append(1)
+            time.sleep(30)
+            return {"status": "confirmed"}
+
+        with mock.patch.dict(os.environ, self.env, clear=False), mock.patch.object(worker_mod, "run_pipeline", slow_pipeline):
+            os.environ.pop("GUILDOPS_JOB_DB_DSN", None)
+            app = modal_app.make_asgi(commit=lambda: None, env=self.secret, dispatch=lambda: dispatched.append(1), refresh=lambda: None)
+            self.assertFalse(hasattr(app.state, "worker"))  # no job thread in the web container
+            client = TestClient(app)
+            h = {"x-job-token": TOKEN}
+            put = client.post("/jobs", headers=h, json={"guild": "synth-guild", "game": "zeus", "workbook_ref": str(self.book), "actor": "a"})
+            began = time.monotonic()
+            woke = client.post("/jobs/wake", headers=h)
+            took = time.monotonic() - began
+            job = client.get("/jobs/" + put.json()["job_id"], headers=h).json()
+        self.assertEqual(woke.status_code, 200)
+        self.assertLess(took, 5.0)
+        self.assertEqual(woke.json()["ran"], [])
+        self.assertTrue(woke.json()["dispatched"])
+        self.assertEqual(dispatched, [1])
+        self.assertEqual(started, [])  # the graph never started inside the request
+        self.assertEqual(job["status"], "queued")  # it waits for the job function
+
+    def test_a_dispatch_that_fails_answers_503_and_the_job_stays_queued(self):
+        def broken():
+            raise RuntimeError("spawn refused")
+
+        with mock.patch.dict(os.environ, self.env, clear=False):
+            os.environ.pop("GUILDOPS_JOB_DB_DSN", None)
+            client = TestClient(modal_app.make_asgi(env=self.secret, dispatch=broken))
+            h = {"x-job-token": TOKEN}
+            put = client.post("/jobs", headers=h, json={"guild": "synth-guild", "game": "zeus", "workbook_ref": str(self.book), "actor": "a"})
+            woke = client.post("/jobs/wake", headers=h)
+            job = client.get("/jobs/" + put.json()["job_id"], headers=h).json()
+        self.assertEqual((woke.status_code, woke.json()["detail"]), (503, "dispatch_failed"))
+        self.assertEqual(job["status"], "queued")
+
+    def test_the_web_function_reloads_the_volume_before_guild_file_requests_only(self):
+        reloads = []
+        with mock.patch.dict(os.environ, self.env, clear=False):
+            os.environ.pop("GUILDOPS_JOB_DB_DSN", None)
+            client = TestClient(modal_app.make_asgi(env=self.secret, dispatch=lambda: None, refresh=lambda: reloads.append(1)))
+            h = {"x-job-token": TOKEN}
+            client.get("/health")
+            client.get("/jobs/00000000-0000-0000-0000-000000000000", headers=h)
+            self.assertEqual(reloads, [])
+            self.assertEqual(client.get("/records/layout/synth-guild", headers=h).status_code, 404)
+            self.assertEqual(client.get("/policy/synth-guild", headers=h).status_code, 404)
+            self.assertEqual(len(reloads), 2)
+            client2 = TestClient(modal_app.make_asgi(env=self.secret, dispatch=lambda: None, refresh=lambda: (_ for _ in ()).throw(OSError("open file"))))
+            self.assertEqual(client2.get("/policy/synth-guild", headers=h).status_code, 404)  # a failed reload never breaks the answer
+
+    def test_the_job_function_runs_one_queued_job_and_persists_the_work_folder(self):
+        from jobserver.store import SqliteJobStore
+
+        with mock.patch.dict(os.environ, self.env, clear=False):
+            os.environ.pop("GUILDOPS_JOB_DB_DSN", None)
+            store = SqliteJobStore(self.tmp / "work" / "jobs.sqlite")
+            job_id = store.put(guild="synth-guild", game="zeus", workbook_ref=str(self.book), actor="a")
+            commits, reloads = [], []
+            out = modal_app.run_one(commit=lambda: commits.append(1), refresh=lambda: reloads.append(1), env=self.secret)
+            again = modal_app.run_one(commit=lambda: commits.append(1), refresh=lambda: reloads.append(1), env=self.secret)
+        self.assertIn(out["status"], {"confirmed", "needs_review"}, out)
+        self.assertIsNone(again)  # nothing queued: the chain of calls ends
+        self.assertEqual((len(commits), len(reloads)), (1, 2))  # reload before each call, commit after a job only
+        self.assertEqual(store.get(job_id)["status"], out["status"])
+
+    def test_a_running_job_is_requeued_only_after_the_stale_window_not_while_it_may_still_run(self):
+        from datetime import datetime, timedelta, timezone
+
+        from jobserver.store import SqliteJobStore
+
+        store = SqliteJobStore(self.tmp / "stale.sqlite")
+        job_id = store.put(guild="g", game="zeus", workbook_ref=str(self.book), actor="a")
+        self.assertEqual(store.claim()["id"], job_id)
+
+        def age(minutes):
+            at = (datetime.now(timezone.utc) - timedelta(minutes=minutes)).isoformat()
+            with store.lock, store._conn() as conn:
+                conn.execute("UPDATE ingest_jobs SET updated_at = ? WHERE id = ?", (at, job_id))
+
+        settings = Settings(token=TOKEN, upload_roots=[self.uploads], work_dir=self.tmp / "w", model_cache_dir=self.tmp / "c",
+                            review_store=self.tmp / "r", model="none")
+        client = TestClient(create_app(settings, store, dispatch=lambda: None))
+        h = {"x-job-token": TOKEN}
+        age(modal_app.JOB_TIMEOUT_SECONDS // 60 - 1)  # a job still inside its timeout, between two steps
+        self.assertEqual(client.post("/jobs/wake", headers=h).json()["requeued"], 0)
+        self.assertEqual(store.get(job_id)["status"], "running")
+        age(worker_mod.STALE_MINUTES + 1)  # past the window: its container is gone
+        self.assertEqual(client.post("/jobs/wake", headers=h).json()["requeued"], 1)
+        self.assertEqual(store.get(job_id)["status"], "queued")
 
 
 class MountedFilesTest(unittest.TestCase):

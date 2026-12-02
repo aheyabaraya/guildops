@@ -99,12 +99,15 @@ def wide_tab(height: int, width: int) -> str:
     return _sheet_xml(rows, f"A1:{last}{height}")
 
 
-def record_tab(seed: int, n: int) -> tuple[str, dict]:
-    """Header + n rows: A name, B..D numbers, E=SUM(B:D), F=E*설정!$B$1, G=IF(E>설정!$B$2,"상","하"), H=TRUNC(F/(seed+2))."""
-    head = ["닉네임", "점수1", "점수2", "점수3", "합계", "배율합", "등급", "몫"]
+def record_tab(seed: int, n: int, lookups: bool = False) -> tuple[str, dict]:
+    """Header + n rows: A name, B..D numbers, E=SUM(B:D), F=E*설정!$B$1, G=IF(E>설정!$B$2,"상","하"), H=TRUNC(F/(seed+2)).
+    `lookups` (2026-12-02, implement timing) adds the per-row whole-column pattern guild sheets use for counts and
+    shares: I=COUNTIF($E$2:$E$last,E{r}) and J=SUMIF($G$2:$G$last,G{r},$H$2:$H$last), so each row reads the whole column."""
+    head = ["닉네임", "점수1", "점수2", "점수3", "합계", "배율합", "등급", "몫"] + (["같은합계", "등급몫합"] if lookups else [])
     rows = [f'<row r="1">{"".join(c_str(f"{col_letter(i + 1)}1", h) for i, h in enumerate(head))}</row>']
     data = {}
     div = seed + 2
+    last = n + 1
     for r in range(2, n + 2):
         b, c, d = (_value(seed, r, k) for k in (2, 3, 4))
         e = b + c + d
@@ -113,6 +116,18 @@ def record_tab(seed: int, n: int) -> tuple[str, dict]:
         h = math.trunc(f / div)
         name = f"합성{seed:02d}-{r - 1:05d}"
         data[r] = (name, e, f, g, h)
+    same_e: dict = {}
+    grade_h: dict = {}
+    for _name, e, _f, g, h in data.values():
+        same_e[e] = same_e.get(e, 0) + 1
+        grade_h[g] = grade_h.get(g, 0) + h
+    for r in range(2, n + 2):
+        name, e, f, g, h = data[r]
+        b, c, d = (_value(seed, r, k) for k in (2, 3, 4))
+        extra = (
+            c_formula(f"I{r}", f"COUNTIF($E$2:$E${last},E{r})", same_e[e])
+            + c_formula(f"J{r}", f"SUMIF($G$2:$G${last},G{r},$H$2:$H${last})", grade_h[g])
+        ) if lookups else ""
         rows.append(
             f'<row r="{r}">'
             + c_str(f"A{r}", name)
@@ -123,6 +138,7 @@ def record_tab(seed: int, n: int) -> tuple[str, dict]:
             + c_formula(f"F{r}", f"E{r}*설정!$B$1", f)
             + c_formula(f"G{r}", f'IF(E{r}>설정!$B$2,"상","하")', g)
             + c_formula(f"H{r}", f"TRUNC(F{r}/{div})", h)
+            + extra
             + "</row>"
         )
     return _sheet_xml(rows), data
@@ -166,7 +182,9 @@ def memo_tab(seed: int, n: int) -> str:
     return _sheet_xml(rows)
 
 
-def build(out: Path, scale: float = 1.0) -> dict:
+def build(out: Path, scale: float = 1.0, lookups: bool = False) -> dict:
+    """`lookups`: the record tabs also carry the per-row whole-column COUNTIF/SUMIF columns (see record_tab)."""
+
     def s(n: int) -> int:
         return max(4, int(n * scale))
 
@@ -174,7 +192,7 @@ def build(out: Path, scale: float = 1.0) -> dict:
     records: dict[str, tuple[int, dict]] = {}
     for seed, n in enumerate((4800, 1500, 600, 400), start=1):
         name = f"기록{seed:02d}"
-        xml, data = record_tab(seed, s(n))
+        xml, data = record_tab(seed, s(n), lookups)
         records[name] = (s(n), data)
         sheets.append((name, xml))
     sheets.append(("요약", summary_tab(records, max(8, int(117 * min(1.0, scale))))))
@@ -207,8 +225,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", required=True)
     parser.add_argument("--scale", type=float, default=1.0, help="row-count scale (1.0 = the real book's shape)")
+    parser.add_argument("--lookups", action="store_true", help="add per-row whole-column COUNTIF/SUMIF columns to the record tabs")
     args = parser.parse_args(argv)
-    info = build(Path(args.out), args.scale)
+    info = build(Path(args.out), args.scale, args.lookups)
     biggest = max(info["xml_bytes"].values())
     print(f"{args.out}: {info['tabs']} tabs, {info['file_bytes'] / 1e6:.1f} MB zipped, biggest sheet XML {biggest / 1e6:.1f} MB")
     return 0

@@ -9,7 +9,7 @@ register("../../features/operator-chat/client/test-support/jsx-loader.mjs", impo
 const { createElement: h } = await import("react");
 const { renderToStaticMarkup } = await import("react-dom/server");
 const { dbJobView, jobStatusView } = await import("./db-view.js");
-const { POLL_FIRST_MS, POLL_MAX_MS, liveLineText, nextPollDelay, pollAction, pollUrl, startJobPoll } = await import("./live-poll.js");
+const { POLL_FIRST_MS, POLL_MAX_MS, liveClockText, liveLineText, nextPollDelay, pollAction, pollUrl, startJobPoll } = await import("./live-poll.js");
 const { jobStatusAnswer } = await import("./status-read.js");
 const { JobsPanel } = await import("../../features/intake/JobsPanel.js");
 const text = (html) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
@@ -48,6 +48,29 @@ test("the panel line shows the wait or the step with seconds, not a frozen sente
   assert.doesNotMatch(liveLineText({ status: "queued", step: null, seconds: 6 }), /새로 고/);
   assert.equal(liveLineText({ status: "running", step: "evidence", seconds: 125 }), "지금 단계: evidence · 2분 5초째");
   assert.equal(liveLineText({ status: "running", step: null, seconds: 3 }), "지금 단계: 시작하는 중 · 3초째");
+});
+
+// 2026-12-02: a Zeus-size job stayed `running · implement` after the job server's container was gone, and the line only
+// counted on. Past the stale window (the one the next wake requeues by) it must say so; before it, it must not.
+test("a running step that stood still past the stale window says it is taking longer than usual, not a frozen counter", async () => {
+  const { JOB_STALE_MINUTES } = await import("./db-view.js");
+  const window = JOB_STALE_MINUTES * 60;
+  const stale = liveLineText({ status: "running", step: "implement", seconds: window + 5 });
+  assert.match(stale, /^지금 단계: implement · \d+분 5초째 — /);
+  assert.match(stale, /평소보다 오래 걸리고 있어요/);
+  assert.match(stale, /다시 대기열/);
+  for (const seconds of [window - 1, 125, 3]) {
+    assert.doesNotMatch(liveLineText({ status: "running", step: "implement", seconds }), /오래 걸리고/);
+  }
+  // a queued job is not "stale running", however long it waited
+  assert.doesNotMatch(liveLineText({ status: "queued", step: null, seconds: window * 2 }), /오래 걸리고/);
+  // the clock drawn on the page reaches the same line once the step began longer ago than the window
+  const now = Date.parse("2026-12-02T05:00:00Z");
+  const startedAt = new Date(now - (window + 60) * 1000).toISOString();
+  assert.match(liveClockText({ status: "running", step: "implement", startedAt, now }), /평소보다 오래 걸리고 있어요/);
+  assert.doesNotMatch(liveClockText({ status: "running", step: "implement", startedAt: new Date(now - 600_000).toISOString(), now }), /오래 걸리고/);
+  // longer than the job function's limit (60 min), so a live job never reaches it
+  assert.ok(JOB_STALE_MINUTES > 60);
 });
 
 test("the poll address is this guild's job status read", () => {

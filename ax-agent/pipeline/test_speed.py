@@ -68,5 +68,44 @@ class FindingsReusesEvidenceTest(unittest.TestCase):
         self.assertEqual(self._report(drop_memo=False), self._report(drop_memo=True))
 
 
+class ImplementBuildsTheGraphOnceTest(unittest.TestCase):
+    """2026-12-02 (a Zeus-size sheet's implement hung on Modal): the implement node built the same formula graph three
+    times (store plan, distribution policy, record layout). On a sheet whose rows each read a whole column the graph has
+    one edge per (row, cell of that column), so each build was a large share of the node. Bad case that must fail: a
+    second build inside implement. The outputs stay the same (the confirmed hash is checked by the graph tests)."""
+
+    setUp = tg.GraphTest.setUp
+    tearDown = tg.GraphTest.tearDown
+    request = tg.GraphTest.request
+
+    def test_the_implement_node_builds_the_formula_graph_once_and_confirms_the_same(self):
+        from pipeline import policy as policy_mod
+        from pipeline import record_layout as layout_mod
+        from product.service import calc_plan
+        from product.service.formula import workbook as workbook_mod
+
+        real = workbook_mod.formula_graph
+        calls: list[int] = []
+        now = {"node": ""}
+
+        def counting(prepared):
+            if now["node"] == "implement":
+                calls.append(1)
+            return real(prepared)
+
+        def on_step(node, _summary):
+            # on_step fires when a node ends; the node after human_packet is implement
+            now["node"] = "implement" if node == "human_packet" else ""
+
+        book = tg.simple_book(self.dir / "book.xlsx")
+        with mock.patch.object(workbook_mod, "formula_graph", counting), mock.patch.object(calc_plan, "formula_graph", counting), \
+                mock.patch.object(policy_mod, "formula_graph", counting), mock.patch.object(layout_mod, "formula_graph", counting):
+            result = run_pipeline(self.request(book), on_step=on_step)
+        self.assertEqual(result["status"], "confirmed", result["issue_summary"])
+        self.assertEqual(len(calls), 1, "implement built the formula graph more than once")
+        plain = run_pipeline({**self.request(book), "work_dir": str(self.dir / "work2")})
+        self.assertEqual(plain["confirmed_hash"], result["confirmed_hash"])
+
+
 if __name__ == "__main__":
     unittest.main()
