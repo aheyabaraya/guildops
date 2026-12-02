@@ -68,6 +68,14 @@ flowchart TB
     f7s0 --> f7s1
     f7s1 --> f7s2
   end
+  subgraph f8["공개 샘플 길드 (채용담당자, D107)"]
+    direction LR
+    f8s0["<b>구성원</b><br/>try → enter → 내 현황"]:::member
+    f8s1["<b>총무</b><br/>enter → 길드관리/명단"]:::operator
+    f8s2["<b>승인자</b><br/>enter → 은행관리/정산 내역"]:::approver
+    f8s0 --> f8s1
+    f8s1 --> f8s2
+  end
   classDef member fill:#E6ECF4,stroke:#46678F,color:#1E2229
   classDef operator fill:#F5EDE0,stroke:#87632C,color:#1E2229
   classDef approver fill:#E5F0EA,stroke:#367253,color:#1E2229
@@ -357,4 +365,41 @@ flowchart LR
 | 4 | 구성원 | 화면 `home` | 내 현황 |
 | 5 | 총무 | 화면 `guild` / `roster` | 명단 › 구성원 연결 |
 | 6 | 총무 | `POST /g/[guild]/members` `action=link` | 캐릭터 없는 구성원 연결(끊기는 확인 뒤) |
+
+## 공개 샘플 길드 (채용담당자, D107)
+
+근거: D56, D107
+
+```mermaid
+flowchart LR
+  subgraph member["구성원"]
+    s1["1. /try에서 역할 고르기(총무·승인자·구성원)<br/><small>GET /try</small>"]
+    s2["2. 구성원으로 보기 → g-showcase 두 시간 세션(IP·하루 한도)<br/><small>POST /try/enter</small>"]
+    s3["3. 내 현황(배너 · 역할 바꾸기)<br/><small>내 현황</small>"]
+  end
+  subgraph operator["총무"]
+    s4["4. 총무로 보기<br/><small>POST /try/enter</small>"]
+    s5["5. 명단과 전투력(시드가 만든 결과)<br/><small>길드관리 · roster</small>"]
+  end
+  subgraph approver["승인자"]
+    s6["6. 승인자로 보기<br/><small>POST /try/enter</small>"]
+    s7["7. 정산 내역(승인된 결과)<br/><small>은행관리 · split</small>"]
+  end
+  s1 --> s2
+  s2 --> s3
+  s3 --> s4
+  s4 --> s5
+  s5 --> s6
+  s6 --> s7
+```
+
+| # | 누가 | 화면·호출 | 하는 일 |
+| --- | --- | --- | --- |
+| 1 | 구성원 | `GET /try` | /try에서 역할 고르기(총무·승인자·구성원) |
+| 2 | 구성원 | `POST /try/enter` | 구성원으로 보기 → g-showcase 두 시간 세션(IP·하루 한도) |
+| 3 | 구성원 | 화면 `home` | 내 현황(배너 · 역할 바꾸기) |
+| 4 | 총무 | `POST /try/enter` | 총무로 보기 |
+| 5 | 총무 | 화면 `guild` / `roster` | 명단과 전투력(시드가 만든 결과) |
+| 6 | 승인자 | `POST /try/enter` | 승인자로 보기 |
+| 7 | 승인자 | 화면 `bank` / `split` | 정산 내역(승인된 결과) |
 

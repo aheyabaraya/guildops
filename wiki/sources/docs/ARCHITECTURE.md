@@ -205,7 +205,7 @@ Discord OAuth, 봇, OCR, 공식 게임 API 클라이언트, 공개 URL, 측정 �
 
 LIVE 결과 흐름(로컬): `var/ax-pipeline/<길드>/packets/<길드>/CURRENT`가 가리키는 확정 분류와 `calc.sqlite`를 `product.service.binding_view`가 읽어 JSON으로 낸다. `page.js`가 `lib/binding/live.js`로 부르고, `BoundSheets`가 화면 자리(`screen-map.json`)에 맞는 표만 그린다. 접수 작업은 `jobs_view`가 가장 새 `runs/`의 `run.json`을 읽는다. 두 경로 모두 환경 `GUILDOPS_FACE_LIVE=1`에서만 돈다. 포스트그레스 쪽은 같은 규칙을 028 함수로 가진다. `binding_load`가 var의 확정 결과를 localhost 데이터베이스에 쓰고, `binding_screen_read`와 `export_rows`가 행위자와 멤버십을 먼저 본 뒤 거른다. 051부터 `binding_screen_read`는 구성원에게 표마다 이름 열(`binding_text_cells`로 찾음)이 내 캐릭터 이름과 같은 줄·머리글·합계 줄만 내고, 이름 열이 없거나 잠정 계산인 표는 `member_scope.hidden_screens`로만 센다. 면은 `cleanMemberScope` → `BoundSheets`의 안내로 그린다. 파이썬 경로와 SQL 경로의 블록 대조는 `test_binding_parity`가 한다. 임시 사진은 `temp_images` 표를 함수로만 쓴다(029). 분배 비율은 `distribution_policy_versions`(029b)가 승인 기록을 쓰고, A의 작업 서버 `POST /policy/apply`가 값을 바꾼 뒤에만 승인이 기록된다. 저장소 쪽 `guild_policies`는 승인된 판의 거울이다. 초안의 시작점은 041 `propose_ratio_draft`가 정한다(승인된 시트 판 → 앱 서버가 읽은 작업 서버 시트 정책 → 기본 방식). 기본 방식 초안은 작업 서버를 거치지 않고, 승인된 방식이 다음 보상 초안의 기본 방식이 된다.
 
-배포 쿠키 `__Host-go_session`(로컬 `go_session`, 14일)은 sha256 해시로 `sessions`를 찾고, `requireGuildRole`이 멤버십 역할을 판정한다. `GET /invite/[token]`은 확인만 하고, `POST /invite`가 `redeem_invite_create_session`으로 세션을 만든다. 앱은 `insert_session`을 부르지 않는다. 다른 길드 멤버의 길드 읽기는 404다. 데모 길드는 세션 없이 읽는다. 서비스 관리자(`users.is_admin`)만 `/admin/usage`를 본다. 길드 역할은 404다. 데이터 층 `getStore()`는 `GUILDOPS_DATABASE_URL`이 있으면 `postgres`(`guildops_v07`, 트랜잭션마다 `set local role guildops_app`와 `app.user_id`), 없으면 `fixture`다.
+배포 쿠키 `__Host-go_session`(로컬 `go_session`, 14일)은 sha256 해시로 `sessions`를 찾고, `requireGuildRole`이 멤버십 역할을 판정한다. `GET /invite/[token]`은 확인만 하고, `POST /invite`가 `redeem_invite_create_session`으로 세션을 만든다. 앱은 `insert_session`을 부르지 않는다. 다른 길드 멤버의 길드 읽기는 404다. 데모 길드는 세션 없이 읽는다(픽스처만, 운영 DB에는 없다). 공개 샘플 길드 `g-showcase`는 `/try`의 짧은 세션으로 들어간다(D107, 아래 「공개 샘플 길드」). 서비스 관리자(`users.is_admin`)만 `/admin/usage`를 본다. 길드 역할은 404다. 데이터 층 `getStore()`는 `GUILDOPS_DATABASE_URL`이 있으면 `postgres`(`guildops_v07`, 트랜잭션마다 `set local role guildops_app`와 `app.user_id`), 없으면 `fixture`다.
 
 ```mermaid
 flowchart LR
@@ -247,6 +247,22 @@ flowchart LR
 ### 쓰기 한 번 (G2)
 
 브라우저: 제출 → `lib/submit-lock.js`(문서에 한 번, `RefusalGuard`의 `mountSubmitLock`) → 폼 잠금 → `fetch` POST(`data-refusal-form`, 헤더 `x-guildops-submit: 1`) 또는 브라우저 POST → 라우트 → `redirectFace`: 잠금의 요청이면 200 `{location, notice}`, 아니면 303 → 결과 문장 표시 → `location.assign(location)` 한 번(12초 안에 화면이 안 바뀌면 잠금 풀고 링크). 잠금 해제: 거절·오류·45초 시간 초과·`pageshow`·화면 안 경로 변경. 라우트: 경매 열기 → `guildops_v07.open_auction_once` → (60초 안 같은 열린 경매면 그것, 아니면) `open_auction`. 출금 요청 → `request_withdrawal_once` → `request_withdrawal`. 보상 적기 → `claim_reward_record(폼 키)` → `recordAttendance` → 실패면 `release_reward_record`. 감싼 함수는 `write_guards`(RLS, 앱 권한 없음)에 남기고 길드·사람·작업마다 트랜잭션 잠금을 잡는다(SQL 045).
+
+### 공개 샘플 길드 (D107, SQL 067)
+
+`/try` → 역할 버튼(같은 출처 POST `/try/enter`) → `lib/showcase-flow.js` → `createShowcaseSession` → `guildops_v07.showcase_create_session`(advisory 잠금, IP별·하루 `auth_attempts` kind `showcase`, 만료 두 시간으로 자름, provider `showcase`) → 세션 쿠키(Max-Age 7200) → `/g/g-showcase`. 그다음은 보통 세션과 같다: `requireGuildRole`이 멤버십을 보고, 샘플 사용자 셋(`showcase_users`)은 `g-showcase` 구성원뿐이다. 페이지는 `store.getGuild`의 `isShowcase`(067 `guilds.is_showcase`, 검사 제약으로 슬러그 `g-showcase`에만)로 배너를 그린다. 모델 호출 앞(조각 업로드 begin·whole, 한 번 업로드, 총무 AI 메시지·첨부, 스크린샷 읽기)에 `showcaseModelGate`가 `g-showcase` 참조일 때만 `showcase_quota_take`(길드·KST 날짜·종류마다 한 줄, 한도 아래일 때만 +1)를 부른다. 시드는 소유자 함수 `showcase_reset`(`guild_id` 칸이 있는 표를 FK 순서가 맞을 때까지 되풀이해 지움, 확정 명단을 먼저 엶)·`showcase_seed_session`·`showcase_link_characters`·`showcase_usage_clear`와 작업 서버 `POST /showcase/reset`(토큰, 고정 참조 두 개의 작업 폴더·대화 폴더만, Modal에서는 볼륨을 다시 읽고 지운 뒤 커밋)을 쓰고, 나머지는 면의 HTTP 경로로 한다.
+
+```mermaid
+flowchart LR
+  visitor["채용담당자"] --> tryPage["/try 역할 고르기"]
+  tryPage -->|"POST /try/enter"| create["showcase_create_session<br/>IP·하루 한도, 2시간"]
+  create --> face["/g/g-showcase<br/>배너 · 역할 바꾸기"]
+  face -->|"모델 호출 앞"| quota["showcase_quota_take<br/>시트·AI·스샷 하루 횟수"]
+  quota --> job["작업 서버(Modal)"]
+  seed["guildops-showcase-seed"] -->|"SQL 067 reset"| db["ax-guildops"]
+  seed -->|"POST /showcase/reset"| job
+  seed -->|"앱 경로 그대로"| face
+```
 
 ## 2차 시트 그대로 (F0)
 

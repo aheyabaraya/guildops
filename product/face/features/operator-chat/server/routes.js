@@ -17,6 +17,7 @@ import { checksCsv, classificationCsv } from "../engine/csv.js";
 import { createModel } from "../engine/model.js";
 import { ChatStoreError, createJobServerStore, createOffStore } from "../engine/remote-store.js";
 import { createFileStore } from "../engine/store.js";
+import { SHOWCASE_REFUSALS, showcaseModelGate } from "../../../lib/showcase.js";
 
 export const CHAT_ROLES = ["operator", "approver"];
 // D100 (min 2026-12-02 "승인자라는 건 제외합니다"): putting a sheet in is the operator's alone.
@@ -209,6 +210,14 @@ export async function postTurn(request, { guild, id }, deps = {}) {
   const pre = precheckTurn(input);
   if (pre) return fail(pre.code, pre.status);
   if ((input.action === "message" || input.action === "retry") && !admitTurn(guild, deps.turnLimit)) return fail("chat_rate_limited", 429);
+  // D107: the public showcase guild has a daily count of operator-AI turns and of attached sheets (no-op elsewhere).
+  if (input.action === "message" || input.action === "retry" || input.file) {
+    const showcaseStore = gate.access.store;
+    let refused = null;
+    if (input.file) refused = await showcaseModelGate(showcaseStore, { guildId: guild, session: gate.access.session, kind: "sheet", size: input.file.size });
+    if (!refused && input.action !== "file") refused = await showcaseModelGate(showcaseStore, { guildId: guild, session: gate.access.session, kind: "chat" });
+    if (refused) return fail(`showcase_${refused}`, SHOWCASE_REFUSALS[refused].status);
+  }
   const store = deps.store || getChatStore();
   let exists = null;
   try {

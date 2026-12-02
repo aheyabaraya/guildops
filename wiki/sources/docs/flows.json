@@ -506,6 +506,68 @@
           }
         }
       ]
+    },
+    {
+      "id": "showcase",
+      "title": "공개 샘플 길드 (채용담당자, D107)",
+      "decisions": [
+        "D56",
+        "D107"
+      ],
+      "steps": [
+        {
+          "actor": "member",
+          "label": "/try에서 역할 고르기(총무·승인자·구성원)",
+          "call": {
+            "route": "/try",
+            "method": "GET"
+          }
+        },
+        {
+          "actor": "member",
+          "label": "구성원으로 보기 → g-showcase 두 시간 세션(IP·하루 한도)",
+          "call": {
+            "route": "/try/enter"
+          }
+        },
+        {
+          "actor": "member",
+          "screen": {
+            "area": "home"
+          },
+          "label": "내 현황(배너 · 역할 바꾸기)"
+        },
+        {
+          "actor": "operator",
+          "label": "총무로 보기",
+          "call": {
+            "route": "/try/enter"
+          }
+        },
+        {
+          "actor": "operator",
+          "screen": {
+            "area": "guild",
+            "tab": "roster"
+          },
+          "label": "명단과 전투력(시드가 만든 결과)"
+        },
+        {
+          "actor": "approver",
+          "label": "승인자로 보기",
+          "call": {
+            "route": "/try/enter"
+          }
+        },
+        {
+          "actor": "approver",
+          "screen": {
+            "area": "bank",
+            "tab": "split"
+          },
+          "label": "정산 내역(승인된 결과)"
+        }
+      ]
     }
   ]
 }

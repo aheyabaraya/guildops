@@ -2,6 +2,7 @@ import { invalidateGuild } from "./cache.js";
 import { ROLES } from "./fixture.js";
 import { inviteRoleAllowed } from "./invite-roles.js";
 import { INVITE_CHARACTER_REFUSALS, LINK_NOTICE_BY_CODE, inviteCharacterCheck } from "./member-link.js";
+import { showcaseBlocks, SHOWCASE_REFUSALS } from "./showcase.js";
 import { badRequestResponse, deniedResponse, gateWrite, inviteCreatedResponse, redirectFace, refusalResponse } from "./http.js";
 
 // POST /g/[guild]/invites. 059: a member invite may carry one roster character with no owner yet (empty = 나중에
@@ -12,6 +13,8 @@ export async function invitesPost(request, context, { roles = ["operator"] } = {
   const gated = await gateWrite(request, guild, roles);
   if (gated.error) return gated.error;
   const { access, fields } = gated;
+  // D107: nobody joins the shared showcase guild by invite (067 refuses it in SQL too).
+  if (showcaseBlocks(access.guild, "invite")) return refusalResponse(SHOWCASE_REFUSALS.blocked.status, SHOWCASE_REFUSALS.blocked.message, `/g/${guild}`);
   const role = ROLES.includes(fields.invite_role) ? fields.invite_role : "member";
   const isAdmin = Boolean(access.session?.userId) && (await access.store.isAdmin(access.session.userId));
   if (!inviteRoleAllowed(role, isAdmin)) {
@@ -55,6 +58,10 @@ export async function membersPost(request, context, { roles = ["operator"], acti
   const { access, fields } = gated;
   const action = String(fields.action || "");
   if (!actions.has(action)) return badRequestResponse("알 수 없는 작업이에요.");
+  // D107: the showcase member's character link is shared by every visitor; it is not changed from the screen.
+  if (showcaseBlocks(access.guild, action === "unlink" ? "member_unlink" : "member_link")) {
+    return refusalResponse(SHOWCASE_REFUSALS.blocked.status, SHOWCASE_REFUSALS.blocked.message, `/g/${guild}`);
+  }
   const back = (notice) =>
     redirectFace(request, guild, { role: access.role, area: "guild", tab: "roster", period: fields.period, notice });
   const characterId = String(fields.character_id || "").trim();

@@ -1,4 +1,3 @@
-import { DEMO } from "../lib/data/fixture";
 import { ENTER_LABEL, GAMES, ROLES } from "../lib/fixture";
 import { allowDevRoleOverride } from "../lib/data/session";
 
@@ -16,13 +15,13 @@ export default function EntryPage() {
       </p>
       <p className="landing-note">Discord 로그인은 없어요.</p>
       <p className="landing-note">
-        데모 길드는 로그인 없이 둘러볼 수 있어요. 실제 길드는 총무가 보낸 링크로 들어가고, 한 번 더 확인한 뒤에 세션이 생겨요.
+        샘플 길드는 초대 없이 들어가 볼 수 있어요(합성 데이터). 실제 길드는 총무가 보낸 링크로 들어가고, 한 번 더 확인한 뒤에 세션이 생겨요.
       </p>
-      <section className="landing-guild">
-        <strong>데모 길드</strong>
-        <p className="landing-copy">세션 없이 구성원 화면만 봐요. 쓰기는 막혀 있어요.</p>
+      <section className="landing-guild" id="showcase-entry">
+        <strong>샘플 길드</strong>
+        <p className="landing-copy">결과가 이미 들어 있는 합성 길드를 총무, 승인자, 구성원으로 열어 봐요. 직접 눌러 볼 수도 있어요.</p>
         <span>
-          <a href={`/g/${DEMO}`}>데모 길드 둘러보기</a>
+          <a href="/try">샘플 길드 들어가기</a>
         </span>
       </section>
       {devRoles ? (

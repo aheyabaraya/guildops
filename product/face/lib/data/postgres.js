@@ -376,6 +376,8 @@ function asGuild(row) {
     id: String(row.id),
     label: row.name,
     isDemo: Boolean(row.is_demo),
+    // 067 (D107): the public showcase guild. Read through to_jsonb so a database without 067 still answers.
+    isShowcase: Boolean(row.is_showcase),
     gameId: row.game_id ? String(row.game_id) : "",
     game: row.game_slug || row.slug || "",
   };
@@ -531,7 +533,7 @@ export function createPostgresStore() {
     async listGuildsForUser(userId) {
       return asUser(userId, async (tx) => {
         const rows = await tx`
-          select g.id, g.name, g.game_id, g.is_demo, gm.slug as game_slug
+          select g.id, g.name, g.game_id, g.is_demo, coalesce((to_jsonb(g) ->> 'is_showcase')::boolean, false) as is_showcase, gm.slug as game_slug
           from guildops_v07.guilds g
           join guildops_v07.games gm on gm.id = g.game_id
         `;
@@ -541,7 +543,7 @@ export function createPostgresStore() {
     async getGuild(guildId, userId) {
       return asUser(userId || "", async (tx) => {
         const rows = await tx`
-          select g.id, g.name, g.game_id, g.is_demo, gm.slug as game_slug
+          select g.id, g.name, g.game_id, g.is_demo, coalesce((to_jsonb(g) ->> 'is_showcase')::boolean, false) as is_showcase, gm.slug as game_slug
           from guildops_v07.guilds g
           join guildops_v07.games gm on gm.id = g.game_id
           where g.id = guildops_v07.guild_uuid(${guildId})
@@ -555,7 +557,7 @@ export function createPostgresStore() {
           void characterId;
           void period;
           const guildRows = await tx`
-            select g.id, g.name, g.game_id, g.is_demo, gm.slug as game_slug
+            select g.id, g.name, g.game_id, g.is_demo, coalesce((to_jsonb(g) ->> 'is_showcase')::boolean, false) as is_showcase, gm.slug as game_slug
             from guildops_v07.guilds g
             join guildops_v07.games gm on gm.id = g.game_id
             where g.id = guildops_v07.guild_uuid(${guildId})
@@ -1230,6 +1232,38 @@ export function createPostgresStore() {
       return asUser(actorId, async (tx) => {
         await tx`select guildops_v07.unlink_member_character(${guildId}, ${actorId}::uuid, ${characterId}::uuid)`;
         return { ok: true };
+      });
+    },
+    // 067 (D107): a visitor's session for the fixed showcase user of one role (per-IP and per-day caps in SQL).
+    async createShowcaseSession({ role, sessionHash, expiresAt, ipHash, ipDayLimit, dayLimit }) {
+      try {
+        return await asUser("", async (tx) => {
+          const rows = await tx`
+            select guild_slug, user_id, expires_at
+            from guildops_v07.showcase_create_session(
+              ${role}, ${sessionHash}, ${expiresAt}, ${ipHash}, ${ipDayLimit}::int, ${dayLimit}::int
+            )
+          `;
+          const row = rows[0];
+          if (!row?.user_id) return { ok: false, reason: "showcase_off" };
+          return { ok: true, guildId: String(row.guild_slug), userId: String(row.user_id), expiresAt: row.expires_at };
+        });
+      } catch (err) {
+        const code = String(err?.code || err?.cause?.message || err?.message || "");
+        for (const reason of ["rate_limited", "showcase_full", "showcase_role", "showcase_off"]) {
+          if (code.includes(reason)) return { ok: false, reason };
+        }
+        if (err?.cause?.code === "42883" || code.includes("42883")) return { ok: false, reason: "showcase_off" };
+        throw err;
+      }
+    },
+    // 067: one model call in the showcase guild (other guilds: ok, nothing counted).
+    async showcaseQuotaTake({ guildId, userId, kind, limit }) {
+      return asUser(userId || "", async (tx) => {
+        const rows = await tx`select guildops_v07.showcase_quota_take(${guildId}, ${kind}, ${limit}::int) as r`;
+        const raw = rows[0]?.r;
+        const out = typeof raw === "string" ? JSON.parse(raw) : raw || {};
+        return { ok: Boolean(out.ok), showcase: Boolean(out.showcase), used: out.used ?? null, limit: out.limit ?? limit };
       });
     },
     async findSession(tokenHash) {

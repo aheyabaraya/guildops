@@ -28,6 +28,9 @@ import { rewardWithoutRoster } from "../reward-terms.js";
 import { RATIO_METHOD, approvedWeights } from "../ratio/reward.js";
 
 export const DEMO = "g-demo";
+// 067 (D107): the public showcase guild and its three fixed users (synthetic only).
+export const SHOWCASE_GUILD = "g-showcase";
+export const SHOWCASE_USERS = { operator: "u-show-op", approver: "u-show-ap", member: "u-show-mem" };
 export const ADMIN_USER = "u-admin";
 export { USAGE_FIXTURE };
 
@@ -72,7 +75,7 @@ function sameHash(left, right) {
 }
 
 function modelFor(guildId, period) {
-  if (guildId !== ZEUS && guildId !== DEMO) return null;
+  if (guildId !== ZEUS && guildId !== DEMO && guildId !== SHOWCASE_GUILD) return null;
   return fixtureModel({ period: period || "7d", sort: "", area: "home", tab: "" });
 }
 
@@ -88,14 +91,21 @@ function seedState() {
     { id: "u-hit-op", displayName: "synthetic-hit-operator", isAdmin: false },
     { id: "u-hit-ap", displayName: "synthetic-hit-approver", isAdmin: false },
     { id: ADMIN_USER, displayName: "synthetic-admin", isAdmin: true },
+    { id: SHOWCASE_USERS.operator, displayName: "showcase-operator", isAdmin: false },
+    { id: SHOWCASE_USERS.approver, displayName: "showcase-approver", isAdmin: false },
+    { id: SHOWCASE_USERS.member, displayName: "showcase-member", isAdmin: false },
   ];
   const guilds = [
     { id: "g-zeus", label: "제우스", isDemo: false, game: "zeus" },
     { id: "g-lords", label: "로드나인", isDemo: false, game: "lordsnine" },
     { id: "g-hit", label: "히트2", isDemo: false, game: "hit2" },
     { id: DEMO, label: "데모", isDemo: true, game: "zeus" },
+    { id: SHOWCASE_GUILD, label: "샘플 길드 (합성)", isDemo: false, isShowcase: true, game: "zeus" },
   ];
   const memberships = [
+    { userId: SHOWCASE_USERS.member, guildId: SHOWCASE_GUILD, role: "member", characterId: "c-show-alpha" },
+    { userId: SHOWCASE_USERS.operator, guildId: SHOWCASE_GUILD, role: "operator", characterId: null },
+    { userId: SHOWCASE_USERS.approver, guildId: SHOWCASE_GUILD, role: "approver", characterId: null },
     { userId: ACTOR.member, guildId: "g-zeus", role: "member", characterId: "c-alpha" },
     { userId: ACTOR.operator, guildId: "g-zeus", role: "operator", characterId: "c-bravo" },
     { userId: ACTOR.approver, guildId: "g-zeus", role: "approver", characterId: "c-charlie" },
@@ -125,6 +135,8 @@ function seedState() {
       { id: "c-hit-alpha", guildId: "g-hit", name: "synthetic-hit-alpha" },
       { id: "c-hit-bravo", guildId: "g-hit", name: "synthetic-hit-bravo" },
       { id: "c-hit-charlie", guildId: "g-hit", name: "synthetic-hit-charlie" },
+      { id: "c-show-alpha", guildId: SHOWCASE_GUILD, name: "synthetic-show-alpha" },
+      { id: "c-show-bravo", guildId: SHOWCASE_GUILD, name: "synthetic-show-bravo" },
     ],
     usageLogs: USAGE_FIXTURE.map((row, index) => ({ id: index + 1, ...clone(row) })),
     policies: {
@@ -132,6 +144,7 @@ function seedState() {
       "g-lords": { splitMethod: "equal_split", params: {} },
       "g-hit": { splitMethod: "equal_split", params: {} },
       [DEMO]: { splitMethod: "equal_split", params: { w_participation: 0.5, w_power: 0.5 } },
+      [SHOWCASE_GUILD]: { splitMethod: "equal_split", params: {} },
     },
     powers: {
       "c-alpha": 100,
@@ -1013,6 +1026,35 @@ export function createFixtureStore() {
       audit(guildId, actorId, "character_unlinked", characterId, `member ${member.userId}`);
       bump();
       return { ok: true };
+    },
+    // 067 (D107): same rules as showcase_create_session — per-IP and per-day caps, at most two hours.
+    async createShowcaseSession({ role, sessionHash, expiresAt, ipHash, ipDayLimit, dayLimit }) {
+      const userId = SHOWCASE_USERS[role];
+      if (!userId) return { ok: false, reason: "showcase_role" };
+      const dayAgo = Date.now() - 864e5;
+      state.showcaseAttempts = (state.showcaseAttempts || []).filter((row) => row.at > dayAgo);
+      const ipCap = Math.min(Math.max(Number.isInteger(ipDayLimit) ? ipDayLimit : 20, 0), 200);
+      const dayCap = Math.min(Math.max(Number.isInteger(dayLimit) ? dayLimit : 500, 0), 5000);
+      if (state.showcaseAttempts.filter((row) => sameHash(row.ipHash, ipHash)).length >= ipCap) return { ok: false, reason: "rate_limited" };
+      if (state.showcaseAttempts.length >= dayCap) return { ok: false, reason: "showcase_full" };
+      const cap = new Date(Date.now() + 2 * 3600 * 1000);
+      const expires = expiresAt instanceof Date && expiresAt < cap ? expiresAt : cap;
+      state.sessions.push({ id: randomUUID(), userId, tokenHash: sessionHash, provider: "showcase", createdAt: new Date(), expiresAt: expires, revokedAt: null });
+      state.showcaseAttempts.push({ ipHash, at: Date.now() });
+      return { ok: true, guildId: SHOWCASE_GUILD, userId, expiresAt: expires };
+    },
+    async showcaseQuotaTake({ guildId, userId, kind, limit }) {
+      const guild = state.guilds.find((row) => row.id === guildId);
+      if (!guild?.isShowcase) return { ok: true, showcase: false };
+      if (!["sheet", "chat", "screenshot"].includes(kind)) throw fixtureError("showcase_kind");
+      if (!state.memberships.some((row) => row.userId === userId && row.guildId === guildId)) throw fixtureError("not_member");
+      const key = `${guildId}|${new Date().toISOString().slice(0, 10)}|${kind}`;
+      state.showcaseUsage = state.showcaseUsage || {};
+      const used = state.showcaseUsage[key] || 0;
+      const cap = Math.min(Math.max(Number(limit) || 0, 0), 1000);
+      if (used >= cap) return { ok: false, showcase: true, limit: cap };
+      state.showcaseUsage[key] = used + 1;
+      return { ok: true, showcase: true, used: used + 1, limit: cap };
     },
     async findSession(tokenHash) {
       const row = state.sessions.find((item) => sameHash(item.tokenHash, tokenHash));

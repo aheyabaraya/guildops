@@ -42,6 +42,9 @@ export class TurnRejected extends Error {
 }
 
 export const MESSAGES = {
+  // D107 showcase caps (lib/showcase.js)
+  showcase_quota: "샘플 길드에서 오늘 쓸 수 있는 AI 횟수를 다 썼어요. 이미 만든 대화와 결과는 그대로 볼 수 있어요.",
+  showcase_sheet_too_big: "샘플 길드에는 1MB 이하 시트만 넣을 수 있어요.",
   attachment_too_large: "파일이 너무 커요. 20MB 이하 .xlsx만 받을 수 있어요.",
   attachment_type_refused: ".xlsx 파일만 받을 수 있어요.",
   attachment_role_refused: "시트는 총무만 넣을 수 있어요. 승인자는 대화로 물어볼 수 있어요.",

@@ -1,4 +1,4 @@
-"""FastAPI surface: POST /chat/turn (jobserver/chat.py), POST /screenshot/read and GET /screenshot/info (jobserver/screenshot.py), GET/POST /chat/conversations, GET/PUT/DELETE /chat/conversations/{id}, GET/PUT /chat/conversations/{id}/words (jobserver/chat_store.py), POST /jobs, POST /jobs/wake, GET /jobs/{id}, POST /jobs/{id}/rerun-classify, GET /policy/{guild}, POST /policy/apply, POST /policy/lift, GET /records/layout/{guild}, POST /records/calc, POST /records/restore, POST /recalc, GET /health. Server-to-server only."""
+"""FastAPI surface: POST /chat/turn (jobserver/chat.py), POST /screenshot/read and GET /screenshot/info (jobserver/screenshot.py), GET/POST /chat/conversations, GET/PUT/DELETE /chat/conversations/{id}, GET/PUT /chat/conversations/{id}/words (jobserver/chat_store.py), POST /jobs, POST /jobs/wake, GET /jobs/{id}, POST /jobs/{id}/rerun-classify, GET /policy/{guild}, POST /policy/apply, POST /policy/lift, GET /records/layout/{guild}, POST /records/calc, POST /records/restore, POST /recalc, POST /showcase/reset (D107), GET /health. Server-to-server only."""
 
 from __future__ import annotations
 
@@ -123,6 +123,9 @@ def build_store(settings: Settings):
         return PostgresJobStore(PsqlRunner(dsn, local_only=os.environ.get("GUILDOPS_JOB_DB_LOCAL_ONLY") == "1"))
     return SqliteJobStore(Path(settings.work_dir) / "jobs.sqlite")
 
+
+# D107: the public showcase guild (SQL 067), by slug and by id. The only refs POST /showcase/reset touches.
+SHOWCASE_REFS = ("g-showcase", "bbbbbbbb-0001-4000-8000-0000000000a1")
 
 WRITE_METHODS = frozenset({"POST", "PUT", "DELETE"})  # requests after which a hosted work folder is persisted
 # The per-guild files a record write changes (calc store and its SQLite side files, the distribution policy). A write
@@ -265,6 +268,30 @@ def create_app(settings: Settings | None = None, store=None, on_change=None, cha
     @app.get("/health")
     def health() -> dict:
         return {"ok": True}
+
+    @app.post("/showcase/reset", dependencies=[Depends(require_token)])
+    def showcase_reset() -> dict:
+        """D107 (2026-12-02): empty the public showcase guild's files on this server (work folder, chat conversations and
+        transcripts) for product/bin/guildops-showcase-seed, after SQL 067 showcase_reset. Only the fixed showcase refs;
+        no guild is taken from the request, so no other guild's folder can be named. Refused while a job of it runs."""
+        if hasattr(store, "guild_job_mark"):
+            for ref in SHOWCASE_REFS:
+                try:
+                    if store.guild_job_mark(ref, runner=settings.runner).get("running"):
+                        raise HTTPException(status_code=409, detail="job_running")
+                except HTTPException:
+                    raise
+                except Exception:
+                    pass
+        chat_dir = chat_dir_for(settings, (chat_options or {}).get("env"))
+        removed = 0
+        for ref in SHOWCASE_REFS:
+            for folder in (Path(settings.work_dir) / ref, chat_dir / "store" / ref, chat_dir / "conversations" / ref):
+                if folder.is_dir():
+                    shutil.rmtree(folder, ignore_errors=True)
+                    removed += 1
+        joblog.log("showcase_reset", runner=settings.runner, folders=removed)
+        return {"ok": True, "folders": removed}
 
     @app.post("/jobs", status_code=202, dependencies=[Depends(require_token)])
     def put_job(body: JobIn) -> dict:

@@ -24,6 +24,7 @@ import { cookieValue, csrfRejected, deniedResponse, unauthorizedResponse } from 
 import { inspectQueuedWorkbook, inspectQueuedZipTail, rejectUpload } from "../../../../../lib/intake/parse";
 import { queueRefusal } from "../../../../../lib/intake/queue-refusals";
 import { jobServerConfigured, wakeJobServerSoon } from "../../../../../lib/jobs/wake";
+import { SHOWCASE_REFUSALS, showcaseModelGate } from "../../../../../lib/showcase";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -75,7 +76,15 @@ async function queuedAnswer(guild, queued) {
 }
 
 // One step, one transaction with the session check inside (Postgres store with a job server).
-async function sessionStep(request, guild, url, store, tokenHash) {
+// D107: the showcase guild caps sheet analyses per day and the file size (no-op for every other guild).
+async function showcaseRefused(store, guild, cookie, size) {
+  const reason = await showcaseModelGate(store, { guildId: guild, cookie, readSessionFn: readSession, kind: "sheet", size });
+  if (!reason) return null;
+  const entry = SHOWCASE_REFUSALS[reason];
+  return json({ ok: false, code: `showcase_${reason}`, message: entry.message }, entry.status);
+}
+
+async function sessionStep(request, guild, url, store, tokenHash, cookie) {
   const step = url.searchParams.get("step") || "";
   if (!isGuildRef(guild)) return deniedResponse(); // not a slug or uuid: no guild this person can be staff of
   const who = { tokenHash, guildId: guild };
@@ -86,6 +95,8 @@ async function sessionStep(request, guild, url, store, tokenHash) {
       const size = Number(body.size);
       const rejected = rejectUpload({ name: body.name, size });
       if (rejected || !Number.isInteger(size) || size <= 0) return fail("intake_file_rejected");
+      const showcase = await showcaseRefused(store, guild, cookie, size);
+      if (showcase) return showcase;
       const upload = await store.beginUploadAs({ ...who, size, sha256: String(body.sha256 || "").toLowerCase() });
       return json({ ok: true, upload: { id: upload.uploadId, chunkBytes: upload.chunkBytes, chunkCount: upload.chunkCount, size: upload.size } });
     }
@@ -121,6 +132,8 @@ async function sessionStep(request, guild, url, store, tokenHash) {
       } catch {
         return fail("intake_file_rejected");
       }
+      const showcase = await showcaseRefused(store, guild, cookie, piece.length);
+      if (showcase) return showcase;
       const queued = await store.queueUploadAs({ ...who, bytes: piece });
       return queuedAnswer(guild, queued);
     }
@@ -140,7 +153,7 @@ export async function POST(request, context) {
   if (sessionPath(store)) {
     const cookie = cookieValue(request);
     if (!cookie) return unauthorizedResponse();
-    return sessionStep(request, guild, url, store, hash(cookie));
+    return sessionStep(request, guild, url, store, hash(cookie), cookie);
   }
   // No chunked path here (fixture backend, previews, no job server): the same session and role answers as before,
   // then 409 intake_chunks_off and the panel posts the file whole.

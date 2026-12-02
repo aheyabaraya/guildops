@@ -10,6 +10,7 @@ import { classifyCalcRoles } from "../../../../lib/intake/calc_graph";
 import { MAX_REQUEST_BYTES, MAX_UPLOAD_BYTES, inspectQueuedWorkbook, parseWorkbook, rejectUpload, workbookHash } from "../../../../lib/intake/parse";
 import { queueRefusal } from "../../../../lib/intake/queue-refusals";
 import { jobServerConfigured, wakeJobServer } from "../../../../lib/jobs/wake";
+import { SHOWCASE_REFUSALS, showcaseModelGate } from "../../../../lib/showcase";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -208,7 +209,12 @@ export async function POST(request, context) {
     if (!file || typeof file === "string") return fail("intake_file_rejected");
     const rejected = rejectUpload({ name: file.name, size: file.size });
     if (rejected) return fail(rejected);
-    if (queued) return await queueUpload(access, guild, file);
+    if (queued) {
+      // D107: the showcase guild caps sheet analyses per day and the file size (no-op for every other guild).
+      const showcase = await showcaseModelGate(access.store, { guildId: guild, session: access.session, kind: "sheet", size: file.size });
+      if (showcase) return json({ ok: false, code: `showcase_${showcase}`, message: SHOWCASE_REFUSALS[showcase].message }, SHOWCASE_REFUSALS[showcase].status);
+      return await queueUpload(access, guild, file);
+    }
     const buffer = Buffer.from(await file.arrayBuffer());
     if (buffer.length > 10 * 1024 * 1024) return fail("intake_file_rejected");
     const parsed = await parseWorkbook(buffer);

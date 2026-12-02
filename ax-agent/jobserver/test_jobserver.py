@@ -60,6 +60,32 @@ class JobServerTest(unittest.TestCase):
         self.assertEqual(response.status_code, 202, response.text)
         return response.json()["job_id"]
 
+    def test_showcase_reset_empties_only_the_showcase_folders_and_needs_the_token(self):
+        # D107: the seed resets g-showcase's work folder and chat documents; other guilds' folders stay.
+        from jobserver.chat import chat_dir_for
+
+        chat_dir = chat_dir_for(self.settings, {})
+        made = [
+            Path(self.settings.work_dir) / "g-showcase" / "distribution_policy.json",
+            Path(self.settings.work_dir) / "bbbbbbbb-0001-4000-8000-0000000000a1" / "calc.sqlite",
+            chat_dir / "store" / "g-showcase" / "owner" / "c.json",
+            chat_dir / "conversations" / "g-showcase" / "c.jsonl",
+        ]
+        kept = [Path(self.settings.work_dir) / "g-hit2" / "distribution_policy.json", chat_dir / "store" / "g-hit2" / "o" / "c.json"]
+        for path in made + kept:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("{}", encoding="utf-8")
+        self.assertEqual(self.client.post("/showcase/reset").status_code, 401)
+        self.assertEqual(self.client.post("/showcase/reset", headers={"X-Job-Token": "wrong"}).status_code, 401)
+        response = self.client.post("/showcase/reset", headers=self.headers, json={"guild": "g-hit2"})
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json(), {"ok": True, "folders": 4})
+        for path in made:
+            self.assertFalse(path.exists(), path)
+        for path in kept:
+            self.assertTrue(path.exists(), path)
+        self.assertEqual(self.client.post("/showcase/reset", headers=self.headers).json(), {"ok": True, "folders": 0})
+
     def test_health_is_open_and_jobs_need_the_token(self):
         self.assertEqual(self.client.get("/health").status_code, 200)
         self.assertEqual(self.client.post("/jobs", json={}).status_code, 401)

@@ -2526,3 +2526,38 @@ textarea {
 /* 판매 합계 칸(뗄 비율이 있는 그룹): 375px에서 한 열, 입력은 44px. */
 .raid-total{display:grid;gap:6px;margin:8px 0}
 .raid-total input{min-height:44px;width:100%;min-width:0}
+
+/* D107 showcase: the /try role pick and the banner inside g-showcase (375px: buttons wrap, no side scroll) */
+.showcase-pick-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 8px 0; }
+.showcase-pick-row .landing-copy { margin: 0; flex: 1 1 14em; min-width: 0; word-break: keep-all; }
+.showcase-role-form { display: inline; margin: 0; }
+.showcase-role {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: var(--cta);
+  color: var(--cta-ink);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.showcase-role:hover:not([disabled]) { background: var(--cta-hover); }
+.showcase-role[disabled] { background: var(--surface); color: var(--text); border: 1px solid var(--line); cursor: default; }
+.showcase-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  background: var(--wait-soft);
+  color: var(--wait-ink);
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.showcase-banner p { margin: 0; flex: 1 1 16em; min-width: 0; word-break: keep-all; }
+.showcase-switch { display: flex; flex-wrap: wrap; gap: 6px; }
+.showcase-switch .showcase-role { min-height: 36px; padding: 6px 10px; }
