@@ -13,9 +13,8 @@
 ## 다음 손
 
 0. **작업이 도는 동안 기록 쓰기(Modal Volume).** #104 뒤 분석은 `run_job`에서 돌고 끝에 Volume을 commit한다. 그동안 같은 길드의 기록 쓰기(`/records/calc`, `/policy/apply`)가 그 commit에 덮이는지(파일마다 마지막 commit) 본다. 덮이면 길드에 도는 작업이 있을 때 기록 쓰기를 409로 막는다. 같이: 작업 서버가 다른 작업 중일 때 분배 비율 화면이 "작업 서버에 연결하지 못해"로 막히던 것(2026-12-02 #104 전, 정책 읽기 3초 제한)이 웹 컨테이너가 작업을 돌리지 않게 된 뒤 사라졌는지 다시 본다.
-0b. **줄마다 열 전체를 읽는 수식의 제곱 그래프.** `COUNTIF($E$2:$E$4801,E2)`처럼 줄마다 같은 열 전체를 읽는 열은 의존 그래프에 (줄 × 열 칸) 간선을 만든다(`sheet_fidelity._compute_workbook`, `workbook.formula_graph`, 위상 정렬). 합성 `big_shape.py --lookups`의 0.5 크기(2400줄)에서 implement 48초(남은 시간은 prove 47초·formula_graph 20초)이고, 1.0 크기는 45분 넘게 끝나지 않았다(`wiki/findings.md` 2026-12-02). 범위 하나를 노드 하나로 두는 고침은 순환·자기 참조 판정을 바꿀 수 있어 증명(해시 같음)과 같이 따로 한다. 실제 Zeus 시트에 이 꼴이 있는지는 구조만(열 수·범위 크기) 세어 본다.
 1. **제우스 첫 실행 시간(모델 호출 포함).** 2026-12-02 재시험은 같은 시트라 Modal Volume의 모델 캐시를 써서 모델 호출 0이었다. 새 길드 또는 바뀐 시트로 한 번 더 올려 모델 노드(findings·structure·human_packet)를 포함한 시간과 비용(`model_usage_logs`)을 잰다.
-2. **글자 칸 상한.** `ax-agent/pipeline/sheet_labels.py`의 `MAX_CELLS = 50000`에 실제 히트2 시트가 걸렸다. 이번 구성원은 자기 줄이 보였지만 뒤쪽 범위의 이름 칸이 빠지면 그 범위의 구성원은 원본 보기에서 자기 줄을 못 본다(다른 사람 줄이 새는 쪽은 아님). 상한을 올리거나 이름 열만 모은다.
+2. **열 전체 읽기 고침 뒤 남은 것(2026-12-02, 범위 노드 PR).** 병합 뒤 SQL 065 원격 적용, 그다음 Modal 작업 서버 배포(순서 중요: 065 전에 배포하면 글자 칸 한도를 넘는 시트에서 이슈 저장이 거절된다). 합성 `big_shape.py --lookups` 1.0은 이제 끝나지만(부하 걸린 머신에서 전체 약 80초) implement가 아직 40초 남짓이라 다음 프로파일 대상이다(`wiki/findings.md` 2026-12-02 범위 노드). 실제 Zeus 시트에 열 전체를 줄마다 읽는 열이 얼마나 있는지는 이제 알 필요가 줄었다.
 3. **060 뒤 남은 것.** 저장이 이미 실패한 길드는 같은 파일을 다시 올리면 `unchanged`라 다시 저장하지 않는다(바뀐 시트를 올려야 화면이 바뀜) — `unchanged` 작업이 실패한 저장을 다시 할지. `test_binding_store.py`의 `test_one_approval_also_attaches_the_power_and_a_blank_cell_stays_open`과 `sheet-binding.live.test.mjs`, `postgres-calc.live.test.mjs` 둘은 main에서도 실패한다(`wiki/findings.md`).
 4. **화면에서 남은 작은 것.** 접수 「알아 둘 것」과 분배 비율의 비율 칸 설명이 같은지, 375px 화면 한 번 더. 스샷 업로드는 배포 면에서 아직 걷지 않았다(아래 API 크레딧 항목).
 

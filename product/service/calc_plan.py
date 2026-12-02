@@ -137,14 +137,7 @@ def blocked_families(definition: dict, prepared: list[dict], computed: dict, ext
         fam = fam_of.get((key[0], a1(key[1], key[2])))
         if not fam:
             continue
-        seen = {key}
-        queue = [key]
-        while queue:
-            cur = queue.pop()
-            for nxt in reverse.get(cur) or []:
-                if nxt not in seen:
-                    seen.add(nxt)
-                    queue.append(nxt)
+        seen = {key} | reverse.graph.down([key])
         down = blocked.setdefault(fam, set())
         for cell in seen:
             other = fam_of.get((cell[0], a1(cell[1], cell[2])))
@@ -486,6 +479,9 @@ def build_plan(
 
 
 def _closure(seeds: set, deps: dict, work_by_key: dict, external: dict) -> set:
+    graph = getattr(deps, "graph", None)
+    if graph is not None:  # range reads walked as intervals (2026-12-02, NEXT 0b); the same set as the loop below
+        return graph.up(seeds, stop=lambda key: key in external, keep=lambda key: key in work_by_key)
     kept: set = set()
     queue = list(seeds)
     while queue:
@@ -689,14 +685,7 @@ def repoint_impact(prepared: list[dict], computed: dict, dialect: str, cells: se
             if key in cells and info.get("ast") is not None:
                 work[addr] = dict(info, ast=repoint_ast(info["ast"], missing, target))
         changed_prepared.append(dict(tab, work=work))
-    affected = set(cells)
-    queue = list(cells)
-    while queue:
-        cur = queue.pop()
-        for nxt in reverse.get(cur) or []:
-            if nxt not in affected:
-                affected.add(nxt)
-                queue.append(nxt)
+    affected = set(cells) | reverse.graph.down(cells)
     status = computed.get("status") or {}
     values = computed.get("computed") or {}
     preset = {key: {"value": values.get(key), "status": status.get(key, "unsupported")} for key in work_by_key if key not in affected}

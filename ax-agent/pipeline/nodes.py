@@ -706,7 +706,7 @@ def _store_plan(state: PipelineState, binding: dict, artifacts: dict, new_issues
     power, power_cost = _power_column(state, binding, artifacts, new_issues)
     plan["feature_inputs"] = [power_mod.plan_entry(power)]  # H1: combat power is read from this column of the sheet
     roster = _roster_names(state, binding, power, artifacts)
-    _sheet_labels(state, binding, artifacts)
+    _sheet_labels(state, binding, artifacts, new_issues)
     out = _run_dir(state) / "service_plan.json"
     artifacts["service_plan"] = {"path": str(out), "sha256": _write_json(out, plan)}
     _memo(state)["plan"] = plan
@@ -765,11 +765,14 @@ def _roster_names(state: PipelineState, binding: dict, power: dict, artifacts: d
     return doc
 
 
-def _sheet_labels(state: PipelineState, binding: dict, artifacts: dict) -> dict:
+def _sheet_labels(state: PipelineState, binding: dict, artifacts: dict, new_issues: list[dict] | None = None) -> dict:
     """The text cells of the rows the confirmed binding shows (names, headers, totals, provisional notes; SQL 056), so
     the screens show a table's names and a member finds their own row (D96). Only to the run folder and the guild
     folder (the newest, for the local loader and view); the worker stores them for a confirmed job."""
     doc = labels_mod.collect(binding, _prepared(state))
+    capped = labels_mod.capped_issue(doc)  # text past the budget is told to the operator, never dropped silently
+    if capped is not None and new_issues is not None:
+        new_issues.append(capped)
     path = _run_dir(state) / labels_mod.FILE
     artifacts["sheet_labels"] = {"path": str(path), "sha256": _write_json(path, doc)}
     _write_json(_guild_dir(state) / labels_mod.FILE, doc)

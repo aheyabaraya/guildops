@@ -60,6 +60,13 @@ EDGE = {
                          '<row r="2"><c r="A2"><f>A1+COUNTA(A1:Z40)</f><v>4</v></c><c r="Z40" s="9"/></row>'),
                    ("B", '<row r="1"><c r="A1"><f>SUM(A!A:A)+COUNTIF(A!B1:Z40,"")</f><v>7</v></c></row>'
                          '<row r="3"><c r="B3" s="2"/><c r="C3" s="2"/></row><row r="4"><c r="B4" s="2"/><c r="C4" s="2"/></row>')],
+    # range reads as intervals (2026-12-02, NEXT 0b): a range holding its own cell, every row reading the whole column
+    # with itself inside, a cycle through a range and its reader, a cell inside the cycle's range but not on it
+    "self_range": [("A", '<row r="1"><c r="A1"><v>1</v></c><c r="B1"><f>SUM($B$1:$B$3)+A1</f><v>0</v></c><c r="C1"><f>SUM(D1:D3)</f><v>3</v></c>'
+                         '<c r="D1"><f>A1</f><v>1</v></c><c r="E1"><f>C1*2</f><v>6</v></c></row>'
+                         '<row r="2"><c r="A2"><v>2</v></c><c r="B2"><f>SUM($B$1:$B$3)+A2</f><v>0</v></c><c r="D2"><f>C1+1</f><v>2</v></c></row>'
+                         '<row r="3"><c r="A3"><v>3</v></c><c r="B3"><f>SUM($B$1:$B$3)+A3</f><v>0</v></c><c r="D3"><f>COUNTIF(A1:A3,"&gt;1")</f><v>2</v></c></row>'
+                         '<row r="4"><c r="A4"><f>SUM(A1:A5)</f><v>6</v></c></row>')],
 }
 
 
@@ -82,6 +89,10 @@ def build_corpus(out: Path) -> list[tuple[str, Path, str]]:
     for scale in (0.02, 0.05, 0.1):
         path = out / f"big-{scale}.xlsx"
         path.exists() or big.build(path, scale)
+        books.append((path.name, path, "zeus"))
+    for scale in (0.02, 0.05):  # every row reads the whole column (COUNTIF/SUMIF, 2026-12-02)
+        path = out / f"big-lookups-{scale}.xlsx"
+        path.exists() or big.build(path, scale, True)
         books.append((path.name, path, "zeus"))
     zp = load("zeus_power")
     path = out / "zeus-power.xlsx"

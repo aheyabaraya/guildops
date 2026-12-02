@@ -46,9 +46,10 @@ from product.service.formula.values import (
     parse_a1,
     resolve_sheet_name,
 )
+from product.service.formula.depgraph import DepsView, RangeGraph, ReverseView
 from product.service.sheet_fidelity import (
-    _clip_ref_cells,
     _nearest_anchor,
+    add_ref_reads,
     expand_ref,
     prepare_tab,
     read_xlsx,
@@ -766,11 +767,17 @@ def build_calc_definition(
     for family in families:
         results.append({"tab": family["tab"], "cells": family["cells"], "family": family["id"]})
 
-    formula_deps = {key: set(depset) for key, depset in deps.items()}
-    for key in work_by_key:
-        formula_deps.setdefault(key, set())
-    edges = sum(len(depset) for depset in formula_deps.values())
-    order = _topo_order(formula_deps, tab_index)
+    graph = getattr(deps, "graph", None)
+    if graph is not None and set(work_by_key) <= graph.keyset:
+        # 2026-12-02 (NEXT 0b): the same edge count and order as the per-cell sets below, without building them.
+        edges = graph.edge_count()
+        order, _left = graph.topo(graph.keys, sort_key=lambda item: (tab_index.get(item[0], 10**9), item[1], item[2], item[0]))
+    else:
+        formula_deps = {key: set(depset) for key, depset in deps.items()}
+        for key in work_by_key:
+            formula_deps.setdefault(key, set())
+        edges = sum(len(depset) for depset in formula_deps.values())
+        order = _topo_order(formula_deps, tab_index)
     order_addrs = [f"{sheet}!{a1(col, row)}" for sheet, col, row in order]
     order_hash = hashlib.sha256(
         json.dumps(order_addrs, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
@@ -813,30 +820,27 @@ def formula_graph(prepared: list[dict]) -> tuple[dict, dict, dict, dict]:
             formula_by_col[(sheet, item["col"])].append(item["row"])
     for rows in formula_by_col.values():
         rows.sort()
-    deps = {key: set() for key in work_by_key}
+    graph = RangeGraph(formula_by_col, work_by_key)
     for key, (tab, info) in work_by_key.items():
         if info["kind"] == "spill":
             anchor_addr = info.get("anchor_addr") or _nearest_anchor(tab["work"], key[1], key[2])
             if anchor_addr:
                 item = tab["work"][anchor_addr]["item"]
-                deps[key].add((tab["name"], item["col"], item["row"]))
+                graph.add_single(key, (tab["name"], item["col"], item["row"]))
             continue
         child = info.get("array_child")
         if child:
             anchor = tab["cells"][child["anchor"]]
-            deps[key].add((tab["name"], anchor["col"], anchor["row"]))
+            graph.add_single(key, (tab["name"], anchor["col"], anchor["row"]))
             continue
         ast = info.get("ast")
         if ast is None:
             continue
-        for ref in collect_read_refs(ast, names_by_sheet.get(key[0])):
-            for dep in _clip_ref_cells(ref, key[0], dims, formula_by_col):
-                if dep != key:
-                    deps[key].add(dep)
-    reverse: dict = defaultdict(set)
-    for key, depset in deps.items():
-        for dep in depset:
-            reverse[dep].add(key)
+        add_ref_reads(graph, key, ast, names_by_sheet.get(key[0]), dims)
+    graph.finish()
+    # Read-only views with the old dict shapes; transitive walks use .graph (down/up) instead of expanding ranges.
+    deps = DepsView(graph)
+    reverse = ReverseView(graph)
     return work_by_key, deps, reverse, dims
 
 
@@ -868,15 +872,7 @@ def dependents_of_input(prepared: list[dict], sheet: str, col: int, row: int) ->
                 c1, c2 = 1, max(max_col, 1)
             if min(c1, c2) <= col <= max(c1, c2) and min(r1, r2) <= row <= max(r1, r2):
                 affected.add(key)
-    queue = list(affected)
-    seen = set(affected)
-    while queue:
-        key = queue.pop()
-        for nxt in reverse.get(key) or []:
-            if nxt not in seen:
-                seen.add(nxt)
-                queue.append(nxt)
-    return seen
+    return set(affected) | reverse.graph.down(affected)
 
 
 def cell_family_map(definition: dict) -> dict[tuple[str, str], str]:
