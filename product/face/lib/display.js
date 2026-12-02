@@ -16,6 +16,47 @@ export function raidStateLabel(state) {
   return { status: "분배 전", text: "분배 전" };
 }
 
+// Numbers on screen always carry thousands commas (§4.2, D110): 10500 -> "10,500". Negative numbers use the
+// minus sign U+2212 ("−50"), the same width as "+" in tabular figures. Integer strings of any length (postgres
+// bigint arrives as a string) are grouped without going through Number, so they never lose digits. A value that
+// is not a plain number is shown as given; null, undefined and "" become "—" like figureMinor.
+const MINUS = "\u2212";
+
+function numberParts(value) {
+  let text;
+  if (typeof value === "bigint") text = value.toString();
+  else if (typeof value === "number") {
+    if (!Number.isFinite(value)) return null;
+    text = Number.isInteger(value) && Math.abs(value) >= 1e21 ? BigInt(value).toString() : String(value);
+  } else text = String(value).trim().replace(/,/g, "");
+  const match = /^([+\-\u2212]?)(\d+)(\.\d+)?$/.exec(text);
+  if (!match) return null;
+  const whole = match[2].replace(/^0+(?=\d)/, "");
+  const fraction = match[3] || "";
+  const zero = /^0+$/.test(whole) && !/[1-9]/.test(fraction);
+  const negative = !zero && (match[1] === "-" || match[1] === MINUS);
+  return { negative, zero, grouped: whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",") + fraction };
+}
+
+export function formatNumber(value) {
+  if (value === null || value === undefined || value === "") return "—";
+  if (typeof value === "number" && !Number.isFinite(value)) return "—";
+  const parts = numberParts(value);
+  if (!parts) return String(value);
+  return `${parts.negative ? MINUS : ""}${parts.grouped}`;
+}
+
+// Same as formatNumber with an explicit "+" on positive amounts ("+10,500", "−50", "0"): ledger lines and
+// "이번 주 +10,500". Sign and weight carry the meaning; color stays for states only (§4.1).
+export function formatSigned(value) {
+  if (value === null || value === undefined || value === "") return "—";
+  if (typeof value === "number" && !Number.isFinite(value)) return "—";
+  const parts = numberParts(value);
+  if (!parts) return String(value);
+  if (parts.zero) return parts.grouped;
+  return `${parts.negative ? MINUS : "+"}${parts.grouped}`;
+}
+
 export function figureMinor(value) {
   if (value === null || value === undefined) return "—";
   return String(value);

@@ -1,6 +1,6 @@
 # UI/UX 최종 정비 개선안 (2026-12-03)
 
-상태: **제안. 채택 전.** 앱 코드는 바꾸지 않았다. min이 아래 「정할 것」에 답하면 P0부터 세션으로 나눠 구현한다. 보는 프로토타입: [`goals/streams/ui-ux-redesign-2026-12-03.html`](streams/ui-ux-redesign-2026-12-03.html)(합성 값, 밝은 테마, 데스크톱·375px).
+상태: **채택(D110, 2026-12-03).** min이 §6 여덟 질문에 답했다: "시스템 설정으로 따르고 나머지는 니가 말한대로 하세요". 1번(테마)만 바뀌어 **테마는 시스템 설정을 따른다**. 나머지는 이 안대로다. P0부터 세션으로 나눠 구현한다(S-A 테마·토큰은 §4.5). 보는 프로토타입: [`goals/streams/ui-ux-redesign-2026-12-03.html`](streams/ui-ux-redesign-2026-12-03.html)(합성 값, 밝은 테마, 데스크톱·375px).
 
 min 요청(2026-12-03, 감독 세션 전달, 원문 일부): "우리가 의도한 사용자 흐름 및 해결하려는 문제 기반으로 … 실제 총무 / 길드원들에게 보여야하는 화면들을 기준으로 uiux 개선", "블랙화면도 풀고, 세련되고 깔끔하며, 군더더기 없이, 한눈에 사용자가 뭘 해야할지 확실하게 설명하지 않아도 되는 uiux".
 
@@ -232,11 +232,11 @@ L2가 오른쪽 서랍과 「왜 이 숫자예요?」·「총무 AI」 두 버�
 
 ## 4. 시각 체계 (밝은 테마 기본)
 
-SCREEN_DESIGN §3 토큰을 이어받아 밝은 쪽을 기본으로 고정하고 대비를 올린다. 어두운 테마는 사용자 선택(시스템 설정을 따르지 않고 위 막대 메뉴에서 켬). 지금 `app/globals.css`는 `prefers-color-scheme: dark`를 따라가서 macOS 어두운 모드 사용자에게 늘 검은 화면이다(min 캡처 전부).
+SCREEN_DESIGN §3 토큰을 이어받아 대비를 올린다. **테마는 시스템 설정을 따른다(D110, min 답 1번).** 시스템이 밝으면 아래 밝은 열, 어두우면 어두운 열이다. 고르는 메뉴(`data-theme`)는 두지 않는다. 처음 안은 "밝은 쪽 기본, 어두움은 위 막대 메뉴에서 선택"이었다. min 캡처의 검은 화면은 macOS 어두운 모드의 옛 어두운 토큰이었고, 이제 어두운 쪽도 §4 토큰과 4.5:1 대비로 다시 만든다.
 
 ### 4.1 색
 
-| 토큰 | 밝음(기본) | 어두움(선택) | 쓰는 곳 |
+| 토큰 | 밝음 | 어두움 | 쓰는 곳 |
 |---|---|---|---|
 | `--bg` | `#F6F7F9` | `#14161A` | 바탕 |
 | `--surface` | `#FFFFFF` | `#1C1F24` | 카드·표 |
@@ -273,6 +273,32 @@ SCREEN_DESIGN §3 토큰을 이어받아 밝은 쪽을 기본으로 고정하고
 
 해요체(D35) 그대로. 버튼은 다음에 일어날 일("은행에 반영해요"). 화면 위 설명 문장은 원칙적으로 없다 — 필요한 규칙은 그 버튼 바로 아래 한 줄. 같은 문장을 한 화면에 두 번 쓰지 않는다. 기술 단어(작업 서버, 단계 이름, uuid, `sql_failed`)는 「기록」 접힘 밖에 쓰지 않는다.
 
+
+### 4.5 토큰 이름 (구현본, S-A, D110)
+
+`product/face/app/globals.css`의 `:root`(밝음)와 `@media (prefers-color-scheme: dark) { :root }`(어두움)에 있다. 다른 세션(S-B…S-J)은 자기 `*.module.css`에서 **이 이름만** 쓴다. 값을 새로 적지 않는다. 대비는 `node product/face/scripts/check-contrast.mjs`가 두 테마 모두 본다(글자 4.5:1, 포커스·입력 테두리 3:1).
+
+| 묶음 | 이름 | 밝음 → 어두움 |
+|---|---|---|
+| 바탕 | `--bg` · `--surface` · `--surface-2` | `#F6F7F9`·`#FFFFFF`·`#F1F3F6` → `#14161A`·`#1C1F24`·`#23272E` |
+| 선 | `--line` · `--line-strong`(입력 테두리, 3:1) | `#E4E7EC`·`#767C86` → `#2E333B`·`#8A919C` |
+| 글자 | `--text` · `--text-2`(보조) · `--text-3`(메타) | `#171A1F`·`#5B6270`·`#666D7A` → `#ECEEF2`·`#A3A9B4`·`#8A919C` |
+| 강조 | `--accent` · `--accent-hover` · `--accent-soft` · `--on-accent`(강조 위 글자) · `--focus` | `#3E63A8`·`#34558F`·`#EAF0FA`·`#FFFFFF`·`#3E63A8` → `#8AA8DD`·`#A0B9E4`·`#253248`·`#10131A`·`#A8BDD8` |
+| 상태 | `--ok`/`--ok-bg` 반영됨 · `--wait`/`--wait-bg` 승인 대기 · `--calc`/`--calc-bg` 계산됨 · `--risk`/`--risk-bg` 확인 필요 | 위 4.1 표, 단 밝은 `--wait`는 `#87601A`(4.1 표의 `#9A6B1F`는 바탕 위 4.17:1이라 고침) |
+| 덮개 | `--scrim` | 대화상자 뒤 |
+| 글꼴 | `--font-sans`("Pretendard Variable" → 시스템 글꼴) | |
+| 크기 | `--fs-meta` 12 · `--fs-body` 14 · `--fs-strong` 16 · `--fs-title` 20 · `--fs-figure` 28(761px 이상 36) | |
+| 굵기·줄 | `--fw-regular` 400 · `--fw-strong` 600 · `--fw-bold` 700 · `--lh-body` 1.55 · `--lh-tight` 1.3 · `--lh-figure` 1.1 · `--ls-body` −0.01em · `--ls-figure` −0.02em | |
+| 간격 | `--space-1`…`--space-6` = 4·8·12·16·24·32 · `--pad-card` 16(761px 이상 20) · `--gap-card` 12(16) | |
+| 모서리 | `--r-card` 14 · `--r-ctl` 10 · `--r-chip` 999 | |
+| 그림자 | `--shadow`(카드) · `--shadow-panel`(패널·시트) | |
+| 크기 | `--touch` 44 · `--row-h` 44(761px 이상 40) · `--tabbar-h` 56 · `--move` 160ms | |
+
+- 밝은 `--text-3`는 4.1 표의 `#8A919C`(흰 바탕 3.18:1)를 `#666D7A`(4.5:1 이상)로, 어두운 `--text-3`는 `#7C838F`(3.93:1)를 `#8A919C`로 올렸다. 메타 글자도 4.5:1이다(P2-6).
+- 옛 이름은 별칭으로 남는다(새 코드에 쓰지 않음): `--surface2`→`--surface-2`, `--muted`→`--text-2`, `--nav`→`--surface`, `--accent-ink`·`--cta`→`--accent`, `--cta-ink`→`--on-accent`, `--cta-hover`→`--accent-hover`, `--ok-soft`·`--wait-soft`·`--calc-soft`→`--*-bg`, `--ok-ink`·`--wait-ink`·`--calc-ink`→상태 글자색, `--warn`·`--warn-ink`→`--risk`, `--warn-soft`→`--risk-bg`.
+- 숫자: `formatNumber(10500)` → `10,500`, 음수 `−50`(U+2212), 0은 `0`. `formatSigned`는 `+10,500`. `lib/display.js`.
+- 전역 기본: 본문 `--fs-body`/`--lh-body`/`--font-sans`, `word-break: keep-all; overflow-wrap: anywhere`, 표·`.num`·`.v`는 `tabular-nums`, `:focus-visible` 2px `--focus`. `globals.css` 안의 글자 크기·굵기(500·650 → 600)·모서리 숫자는 위 토큰으로 옮겼다.
+
 ---
 
 ## 5. 구현 목록 (P0 / P1 / P2)
@@ -289,7 +315,7 @@ SCREEN_DESIGN §3 토큰을 이어받아 밝은 쪽을 기본으로 고정하고
 
 | # | 일 | 파일 | 세션 | 의존 |
 |---|---|---|---|---|
-| P0-1 | 밝은 테마 기본·토큰 교체(§4), 어두움은 선택(위 막대 메뉴, `data-theme`), Pretendard 자체 호스팅, `keep-all`, 숫자 쉼표 헬퍼 | `app/globals.css`, `app/layout.js`, `lib/display.js`(숫자 쉼표), `public/fonts/`(새) | S-A | 없음 |
+| P0-1 | 토큰 교체(§4), 테마는 시스템 설정을 따름(D110, 메뉴 없음), Pretendard 자체 호스팅, `keep-all`, 숫자 쉼표 헬퍼 | `app/globals.css`, `app/layout.js`, `lib/display.js`(숫자 쉼표), `public/fonts/`(새) | S-A | 없음 |
 | P0-2 | 원본 보기를 탭별 시트 격자 하나로(조각 카드 제거, 열 글자·줄 번호, 구성원 내 줄만·나머지 접힘), 「원본에서 보기」 칸 이동 | `components/SourceTabs.js`, `features/shell/BoundSheets.js`, `features/guild/view.js`(원본 탭 부분만) | S-B | 데이터: `face_read`의 묶음이 탭·칸 주소를 이미 갖는지 확인. 없으면 새 SQL 대신 면에서 같은 탭 조각을 칸 주소로 합침 |
 | P0-3 | 명단·참여 기록·은행 정산 화면에서 시트 결과 카드 제거(원본 보기로만) | `features/guild/view.js`, `features/bank/view.js`, `features/shell/BoundSheets.js` 호출부 | S-B | P0-2 |
 | P0-4 | 내 현황 재배치(잔액 하나, 같은 숫자 두 번 제거, 원장 한 목록, 줄 펼침 계산식, 0건 입찰 카드 숨김, 이름 말줄임 제거) | `features/home/view.js`, `features/home/client/HomeGroupTabs.js`, `components/ui/MetricCard.js` | S-C | P0-1. 「AI에게 물어요」 링크는 L2 뒤 |
@@ -328,7 +354,9 @@ SCREEN_DESIGN §3 토큰을 이어받아 밝은 쪽을 기본으로 고정하고
 
 ---
 
-## 6. min이 정할 것 (구현 전)
+## 6. min이 정할 것 (구현 전) — 답함(D110)
+
+2026-12-03 min "시스템 설정으로 따르고 나머지는 니가 말한대로 하세요". 1번은 "시스템 설정을 따른다"로 바뀌었고 2–8번은 아래 제안대로다(`wiki/decisions.md` D110).
 
 1. **밝은 테마 기본**, 어두움은 사용자가 켜는 선택(시스템 설정 안 따름) — 이대로?
 2. **메뉴**: 처리함·반영 대기·명단 후보를 「할 일」 하나로, 보상 등록·시트 넣기·전투력 올리기·입찰 열기를 「＋ 기록하기」 하나로, 「입찰」 메뉴와 아직 안 열린 「길드 규칙」은 메뉴에서 뺌 — 이대로?

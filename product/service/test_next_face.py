@@ -48,6 +48,9 @@ _TEXT_PAIRS = (
     ("--text", "--surface", 4.5),
     ("--muted", "--bg", 4.5),
     ("--muted", "--surface", 4.5),
+    ("--text-3", "--bg", 4.5),
+    ("--text-3", "--surface", 4.5),
+    ("--text-3", "--surface-2", 4.5),
     ("--ok-ink", "--ok-soft", 4.5),
     ("--wait-ink", "--wait-soft", 4.5),
     ("--warn-ink", "--warn-soft", 4.5),
@@ -74,6 +77,23 @@ def _parse_css_vars(block: str) -> dict[str, str]:
     out: dict[str, str] = {}
     for match in re.finditer(r"--([a-z0-9-]+):([^;}]+)", block, re.I):
         out[f"--{match.group(1).lower()}"] = match.group(2).strip().rstrip(";").lower()
+    return out
+
+
+def _resolve_css_vars(table: dict[str, str]) -> dict[str, str]:
+    """Older token names are var() aliases of the §4 names (D110); follow them to the color."""
+    out: dict[str, str] = {}
+    for name, value in table.items():
+        seen = {name}
+        while value is not None and value.startswith("var("):
+            ref = value[4:-1].strip()
+            if ref in seen:
+                value = None
+                break
+            seen.add(ref)
+            value = table.get(ref)
+        if value is not None:
+            out[name] = value
     return out
 
 
@@ -129,7 +149,7 @@ def _theme_vars(css: str) -> tuple[dict[str, str], dict[str, str]]:
     dark_media = _css_brace_block(compact, "@media(prefers-color-scheme:dark)")
     dark = dict(light)
     dark.update(_parse_css_vars(_css_brace_block(dark_media, ":root") if dark_media else ""))
-    return light, dark
+    return _resolve_css_vars(light), _resolve_css_vars(dark)
 
 
 def _has_before(compact: str, selector: str) -> bool:
@@ -1574,8 +1594,8 @@ class NextFaceTest(unittest.TestCase):
         self.assertTrue(hrefs)
         css = "".join(self.get(href) for href in hrefs)
         compact = css.replace(" ", "").lower()
-        self.assertIn("--r-card:12px", compact)
-        self.assertIn("--accent:#5c7ba8", compact)
+        self.assertIn("--r-card:14px", compact)
+        self.assertIn("--accent:#3e63a8", compact)
         self.assertNotIn("#1f8f45", compact)
         self.assertNotIn("#d64545", compact)
         self.assertNotRegex(css, r"\.plate[\s,{:]")
@@ -1591,13 +1611,16 @@ class NextFaceTest(unittest.TestCase):
         self.assertTrue(hrefs)
         css = "".join(self.get(href) for href in hrefs)
         compact = _compact_css(css)
-        self.assertIn("--token-lock:#5c7ba8", compact)
-        self.assertIn("--accent:#5c7ba8", compact)
-        self.assertIn("--accent-ink:#46678f", compact)
-        self.assertIn("--ok-ink:#367253", compact)
-        self.assertIn("--wait-ink:#87632c", compact)
-        self.assertIn("--warn-ink:#a2474c", compact)
-        self.assertIn("--calc-ink:#5b6470", compact)
+        # §4 tokens (D110): the theme follows prefers-color-scheme; older names are aliases of the §4 names.
+        self.assertIn("--token-lock:#3e63a8", compact)
+        self.assertIn("--accent:#3e63a8", compact)
+        self.assertIn("--accent-ink:var(--accent)", compact)
+        self.assertIn("--ok:#2f7a55", compact)
+        self.assertIn("--wait:#87601a", compact)
+        self.assertIn("--risk:#b04a4a", compact)
+        self.assertIn("--calc:#5b6270", compact)
+        self.assertIn("--text-3:#666d7a", compact)
+        self.assertIn("pretendardvariable", compact)
         self.assertIn("focus-visible", compact)
         self.assertIn("prefers-reduced-motion", compact)
         self.assertIn("overflow-x:hidden", compact)
@@ -1610,14 +1633,14 @@ class NextFaceTest(unittest.TestCase):
         self.assertTrue(_has_before(compact, ".b-calc"))
         dark_media = _css_brace_block(compact, "@media(prefers-color-scheme:dark)")
         self.assertTrue(dark_media)
-        self.assertIn("--ok-ink:#7db396", dark_media)
-        self.assertIn("--wait-ink:#d1ac6e", dark_media)
-        self.assertIn("--warn-ink:#d08c8c", dark_media)
-        self.assertIn("--calc-ink:#9aa1ac", dark_media)
-        self.assertIn("--accent-ink:#88a2c8", dark_media)
-        self.assertIn("--cta-ink:#15171b", dark_media)
+        self.assertIn("--ok:#6cc193", dark_media)
+        self.assertIn("--wait:#e0b46a", dark_media)
+        self.assertIn("--risk:#e58c8c", dark_media)
+        self.assertIn("--calc:#a3a9b4", dark_media)
+        self.assertIn("--accent:#8aa8dd", dark_media)
+        self.assertIn("--on-accent:#10131a", dark_media)
         light, dark = _theme_vars(css)
-        self.assertEqual(_hex_expand(dark["--token-lock"]), "#5c7ba8")
+        self.assertEqual(_hex_expand(dark["--token-lock"]), "#3e63a8")
         for theme_name, theme in (("light", light), ("dark", dark)):
             for foreground, background, minimum in _TEXT_PAIRS + _UI_PAIRS:
                 self.assertIn(foreground, theme, f"{theme_name} {foreground}")
