@@ -93,7 +93,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (732개 이름)
+## 테스트 목록 (733개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -115,7 +115,7 @@
 
 </details>
 
-<details><summary><code>product/service/test_face_bids.py</code> · 15</summary>
+<details><summary><code>product/service/test_face_bids.py</code> · 16</summary>
 
 - test_member_sees_bid_form_without_operator_controls
 - test_operator_sees_open_and_close
@@ -125,6 +125,7 @@
 - test_ui_bid_sealed_before_close
 - test_ui_closed_auction_says_why_and_drops_open_controls
 - test_ui_closed_auction_skill_item_with_power
+- test_ui_closed_auction_skill_item_power_but_short_balance
 - test_fold375_present_in_shipped_css
 - test_ui_bid_card_has_no_explanatory_text
 - test_ui_raid_confirm_auto_opens_auction_for_graded_items
