@@ -1,7 +1,5 @@
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-
-const SCHEMA_URL = new URL("../contract/face_read.schema.json", import.meta.url);
+// Static JSON import so the bundler builds the schema in (no runtime disk read off the module URL).
+import schema from "../contract/face_read.schema.json" with { type: "json" };
 
 let validator = null;
 
@@ -17,8 +15,7 @@ async function loadValidator() {
   const addFormats = (await import("ajv-formats")).default;
   const ajv = new Ajv({ allErrors: true, strict: false });
   addFormats(ajv);
-  const schema = JSON.parse(readFileSync(fileURLToPath(SCHEMA_URL), "utf8"));
-  validator = ajv.compile(schema);
+  validator = ajv.compile(structuredClone(schema));
   return validator;
 }
 
