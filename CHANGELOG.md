@@ -1,5 +1,13 @@
 # GuildOps changelog
 
+## 2026-12-02 — 구성원의 기여·입출금·지원은 자기 줄만 (브랜치 claude/youthful-lichterman-8f4b82, SQL 061, D96)
+
+- 실제 시트 프리뷰(제우스, 캐릭터 하나가 연결된 구성원, 서버 HTML의 개수만): 길드관리 › 기여에 명단 전원(다른 이름 76)의 이름·포인트, 은행관리 › 입출금에 반영된 보상의 다른 참석자 이름(표 안 버튼과 RSC). 나머지 화면(내 현황, 분배 비율, 원본 보기 칸, 은행 분배·개인·판매·지원·검산·창고, 메모, 입찰)은 0.
+- 고침: `product/db/v07/061_member_contribution_ledger_own.sql`이 `face_read`(029 본문 그대로)를 다시 만들어 구성원에게 기여는 자기가 주인인 캐릭터 줄만, 입출금·지원은 자기 캐릭터 줄과 캐릭터 없는 길드 줄만 준다. 지원(`adjustment`)도 같은 모양이라 같이 막았다. 총무·승인자, 명단, 합계, 길드창고는 그대로. 로컬 픽스처 저장소의 기여도 같은 규칙.
+- 시험(고치기 전 실패): `product/face/lib/data/member-privacy.live.test.mjs`(로컬 Postgres, 합성 길드 캐릭터 다섯·참석자 다섯의 반영된 보상, `lib/query.js`의 모든 메인 영역·탭과 `binding_screen_read`·`export_rows`를 훑음), `face-read.test.mjs`의 픽스처 훑기. R259–R261.
+- 관찰만(바꾸지 않음): 원본 보기의 탭 이름 목록은 시트 탭 제목 그대로라 구성원 닉네임이 들어 있을 수 있다.
+- 적용 순서: 061 원격 적용(면 다시 배포는 필요 없음, 읽기 함수만). 061 전의 면은 그대로 돈다.
+
 ## 2026-12-02 — 큰 시트는 Modal 작업 함수에서 끝까지 (브랜치 claude/gracious-elion-de1066, 새 SQL 없음)
 
 - 배포 미리보기(2026-12-02)에서 Zeus 크기 실제 워크북(7.8 MB, 계산 칸 약 2만5천)이 끝나지 않았다. 노드 시간 evidence 9.5초·findings 49.7초·structure 92.6초·human_packet 25.3초 뒤 `implement`가 시작했고(같은 시트 로컬 79초), 약 15분 뒤 Modal 컨테이너는 없는데 작업 줄은 `running/implement`였다. 원인: 그래프가 깨우기 요청 안에서 돌았고(`GUILDOPS_WAKE_DRAIN_SECONDS` 780, 요청 한도 900초) 함수에 `cpu`·`memory`가 없어 Modal 기본 몫(코어 일부)으로 돌았다. 요청이 900초에 끊기며 컨테이너가 내려갔다.

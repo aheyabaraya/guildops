@@ -76,6 +76,7 @@ APPLY_FILES = (
     V07_DIR / "058_member_side_by_side_groups.sql",
     V07_DIR / "059_invite_character_link.sql",
     V07_DIR / "060_reupload_binding_store.sql",
+    V07_DIR / "061_member_contribution_ledger_own.sql",
 )
 
 

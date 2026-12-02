@@ -254,3 +254,30 @@ test("a withdrawal lowers the balance chip but not the posted share", async () =
   assert.equal(payload.data.chips.bank_minor, 283);
   assert.equal(payload.data.chips.share_minor, 333);
 });
+
+// D96 (SQL 061): a member's reads carry no other character's name; only 명단 (guild_roster) lists the whole roster.
+// The live twin on a real database is member-privacy.live.test.mjs.
+test("fixture member reads: no other character's name outside 명단, staff still see the guild", async () => {
+  const { ROSTER } = await import("../fixture.js");
+  const { BANK_TABS_ALL, GUILD_TABS, MAIN_AREAS } = await import("../query.js");
+  const store = createFixtureStore();
+  const read = async (role, area, tab) =>
+    (await faceRead({ store, guild: "g-zeus", area, tab, period: "30d", roleHint: role })).payload;
+  const mine = (await read("member", "home", null)).me.name;
+  const others = ROSTER.map((row) => row.name).filter((name) => name !== mine);
+  assert.ok(others.length >= 2);
+  for (const area of MAIN_AREAS) {
+    const tabs = area === "guild" ? GUILD_TABS.map(([id]) => id) : area === "bank" ? BANK_TABS_ALL.map(([id]) => id) : [null];
+    for (const tab of tabs) {
+      const payload = await read("member", area, tab);
+      if (payload.data?.kind === "guild_roster") continue;
+      const text = JSON.stringify(payload);
+      assert.deepEqual(others.filter((name) => text.includes(name)), [], `${area}/${tab}`);
+    }
+  }
+  assert.deepEqual((await read("member", "guild", "contribution")).data.rows.map((row) => row.name), [mine]);
+  for (const role of ["operator", "approver"]) {
+    const rows = (await read(role, "guild", "contribution")).data.rows.map((row) => row.name);
+    assert.deepEqual(rows.sort(), ROSTER.map((row) => row.name).sort(), role);
+  }
+});
