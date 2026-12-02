@@ -1,5 +1,9 @@
 # GuildOps changelog
 
+## 2026-12-02 — 마무리 회차 문서 (감독 세션)
+
+- 세션 노트 `goals/streams/QA-2026-12-02.md`에 마무리 회차(#108–#113, SQL 062–066, 계약 1.0.0)와 미리보기 재시험 결과를 더하고, `NEXT.md` 「지금」·「다음 손」을 병합·적용·배포 뒤 상태로 다시 썼다(끝난 항목 지움, 답한 B11·H1 질문 지움). 문서만.
+
 ## 2026-12-02 — 매핑 계약 1.0.0 승인(D106), 입찰 자격 거절이 이유를 말함 (브랜치 claude/lucid-shirley-64b2a4)
 
 - 매핑 계약: min "이번 수정 다 마치고 테스트 다 통과시 계약 업데이트합니다". 마무리 라운드(#102–#112, SQL 060–066)가 병합·적용·미리보기 재시험 통과라 계약을 `0.1.0-unapproved`에서 `1.0.0`(`approved`)으로 올렸다. 새 파일 `ax-agent/feature-context/contracts/mapping-proposal.foundation-0.4.0.json`, 파운데이션 `0.3.1` → `0.4.0`, 컨텍스트 번들 `guildops-context-v1.0.0`, 스킬 `source-to-schema-v1.0.0`. 이전 세 계약 파일은 그대로 둔다. `wiki/decisions.md` D106.
