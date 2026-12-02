@@ -590,6 +590,89 @@ class BindingStoreTest(unittest.TestCase):
         self.assertEqual(self.job_summary(first)["binding_store"]["status"], "stored")
         self.assertTrue(self.screens(self.op)["blocks"])
 
+    # -- 064: the same file again after a failed store (NEXT 3) -------------------------------------------------------
+
+    def same_file_again(self, first: str) -> tuple[str, dict, str]:
+        same = q("select encode(f.bytes, 'base64') b from guildops_v07.ingest_files f join guildops_v07.ingest_jobs j"
+                 " on j.workbook_ref = 'ingest_files:' || f.id where j.id = :'j'::uuid", j=first)[0]["b"]
+        job = self.queue(base64.b64decode(same))
+        stream = io.StringIO()
+        joblog.set_stream(stream)
+        try:
+            with redirect_stderr(io.StringIO()):
+                result = process_next(self.store, self.settings)
+        finally:
+            joblog.set_stream(None)
+        return job, result, stream.getvalue()
+
+    def test_the_same_file_after_a_failed_store_stores_the_binding_without_re_analysis(self):
+        """The bug: a guild whose store failed got `unchanged` for the same file and its screens stayed empty until the
+        sheet itself changed. Now the unchanged job stores the last confirmed run's binding (no node runs again)."""
+        with mock.patch.object(worker_mod, "binding_payload", side_effect=ValueError("binding_missing")):
+            first, _ = self.run_job()
+        self.assertEqual(self.job_summary(first)["binding_store"], {"status": "failed", "code": "binding_missing"})
+        self.assertEqual(self.screens(self.op)["blocks"], [])
+        self.assertTrue(self.store.binding_missing(first))
+        job, result, log = self.same_file_again(first)
+        self.assertEqual(result["status"], "unchanged")
+        self.assertEqual(self.job_summary(job)["binding_store"]["status"], "stored", self.job_summary(job))
+        self.assertIn('"retry": true', log)
+        self.assertNotIn("worker_error", log)
+        skipped = {row["node"] for row in result["node_log"] if row.get("skipped")}
+        self.assertTrue({"evidence", "findings", "structure", "implement"} <= skipped, result["node_log"])  # no re-analysis
+        self.assertEqual(int((result.get("cost") or {}).get("calls") or 0), 0)
+        self.assertEqual(self.newest_binding()["binding_hash"], result["confirmed_hash"])
+        self.assertIn("bank/split", {b["screen"] for b in self.screens(self.op)["blocks"]})
+        got = self.candidates()  # the last confirmed run's names: the unchanged run folder has none of its own
+        self.assertEqual((got[CHARLIE]["source"], got[ECHO]["source"]), ("sheet", "sheet"))
+        self.assertFalse(self.store.binding_missing(job))
+        # a third upload of the same file finds the binding stored and leaves it alone
+        third, again, log3 = self.same_file_again(first)
+        self.assertEqual(again["status"], "unchanged")
+        self.assertNotIn("binding_store", self.job_summary(third))
+        self.assertNotIn("binding_stored", log3)
+        self.assertEqual(q("select count(*) n from guildops_v07.service_bindings where guild_id = :'g'::uuid", g=self.guild)[0]["n"], 1)
+
+    def test_an_unchanged_job_is_stored_only_while_its_binding_is_missing(self):
+        first, result = self.run_job()
+        job, _again, _log = self.same_file_again(first)
+        payload = binding_payload(self.settings, {"id": first, "guild": self.slug}, result)
+        with self.assertRaises(DbError) as present:  # already stored: an unchanged job never stores it twice
+            self.store.store_binding(job, payload)
+        self.assertEqual(present.exception.message, "binding_present")
+        RUN.execute("delete from guildops_v07.service_bindings where guild_id = :'g'::uuid;", g=self.guild)
+        self.assertTrue(self.store.binding_missing(job))
+        self.assertEqual(self.store.store_binding(job, payload)["status"], "stored")
+        RUN.execute("update guildops_v07.ingest_jobs set status = 'failed' where id = :'j'::uuid;", j=first)
+        self.assertFalse(self.store.binding_missing(first))  # a failed job has nothing to store
+        self.assertFalse(self.store.binding_missing(str(uuid.uuid4())))
+        # a failed retry is noted on the unchanged job too, and the job stays unchanged
+        self.store.binding_failed(job, "db_sql:synthetic_refusal", "")
+        row = q("select status, summary from guildops_v07.ingest_jobs where id = :'j'::uuid", j=job)[0]
+        self.assertEqual((row["status"], row["summary"]["binding_store"]), ("unchanged", {"status": "failed", "code": "db_sql:synthetic_refusal"}))
+
+    def test_the_guild_job_mark_says_running_and_changes_when_a_job_is_claimed_or_finished(self):
+        empty = self.store.guild_job_mark(self.slug, runner="local")
+        self.assertEqual(empty, {"running": False, "mark": "0:-"})
+        job = self.queue()
+        self.assertEqual(self.store.guild_job_mark(self.slug, runner="local"), empty)  # queued is not running yet
+        self.assertEqual(self.store.claim(runner="local")["id"], job)
+        running = self.store.guild_job_mark(self.slug, runner="local")
+        self.assertTrue(running["running"])
+        self.assertNotEqual(running["mark"], empty["mark"])
+        self.store.finish(job, {"status": "failed", "issues": []})
+        done = self.store.guild_job_mark(self.slug, runner="local")
+        self.assertFalse(done["running"])
+        self.assertNotEqual(done["mark"], running["mark"])
+        # another server's job (044 runner) works on another folder: it does not hold this server's writes
+        other = self.queue()
+        RUN.execute("update guildops_v07.ingest_jobs set runner = 'modal', status = 'running' where id = :'j'::uuid;", j=other)
+        self.assertEqual(self.store.guild_job_mark(self.slug, runner="local"), done)
+        self.assertTrue(self.store.guild_job_mark(self.slug, runner="modal")["running"])
+        self.assertEqual(self.store.guild_job_mark("g-no-such-guild", runner="local"), {"running": False, "mark": "none"})
+        with self.assertRaises(DbError):
+            self.store.guild_job_mark(self.slug, runner="Bad Runner")
+
     def test_a_changed_version_after_the_same_book_stores_and_replaces_the_screens(self):
         self.run_job()
         self.run_job(blank=(ECHO,))  # the same structure, one power cell emptied: the same definition, other values
@@ -677,9 +760,13 @@ class BindingStoreTest(unittest.TestCase):
         self.assertEqual(audit, [{"detail": "approved 2 skipped 0 power 2"}])
 
     def test_one_approval_also_attaches_the_power_and_a_blank_cell_stays_open(self):
-        self.run_job(blank=(ECHO,))
+        # A sheet row with no number for the member is not proposed as a candidate (D94, pipeline/roster_names.py,
+        # 2026-12-01): a blank power cell is tried on bravo, the name the operator typed in by hand (a pending manual
+        # candidate). Before, this blanked echo and expected echo's sheet candidate, which D94 no longer makes.
+        self.run_job(blank=(BRAVO,))
         ids = {r["name"]: r["id"] for r in q("select id, name from guildops_v07.roster_candidates where guild_id = :'g'::uuid", g=self.guild)}
-        char = as_user(self.op, "guildops_v07.decide_roster_candidate(:'s', :'u'::uuid, :'c'::bigint, true)", s=self.slug, c=str(ids[ECHO]))
+        self.assertNotIn(BRAVO, {n for n, r in self.candidates().items() if r["source"] == "sheet"})
+        char = as_user(self.op, "guildops_v07.decide_roster_candidate(:'s', :'u'::uuid, :'c'::bigint, true)", s=self.slug, c=str(ids[BRAVO]))
         snaps = q("select value from guildops_v07.combat_power_snapshots where character_id = :'c'::uuid", c=char)
         self.assertEqual(snaps, [])  # never 0
         gaps = q("select reason from guildops_v07.combat_power_sheet_gaps where character_id = :'c'::uuid", c=char)

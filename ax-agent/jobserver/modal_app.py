@@ -22,7 +22,11 @@ Why the work folder is shared, and how: the per-guild calc stores (SQLite files)
 record layout live in the work folder, a Modal Volume (`/data`). The job function writes them (a sheet upload) and the
 web function's record routes (`/records/calc`, `/policy/*`, `/recalc`) read and write them. The job function reloads
 the Volume before each job and commits after it; the web function commits after every successful write request and
-reloads before every guild-file request (`GUILD_FILE_ROUTES`), so each side sees what the other committed. The jobs
+reloads before every guild-file request (`GUILD_FILE_ROUTES`), so each side sees what the other committed.
+Volume files are last-commit-wins, so a record write must not overlap a job of its guild (NEXT 0, 064): the job
+function reloads right after it claims a job, and the web function refuses a guild record write with 409 while a job
+of that guild runs (`job_running`), or undoes it and answers 409 when a job was claimed or finished during the write
+(`job_started`, jobserver/app.py guild_write). Reads (`GET /policy`, `/records/layout`) are never held by a job. The jobs
 themselves are not in a container: they are rows in `ingest_jobs` of the GuildOps database (030, the platform queues
 them) and the uploaded workbook is read from `ingest_files`, so a restart loses no job.
 
@@ -218,18 +222,16 @@ def make_asgi(commit=None, env=None, dispatch=None, refresh=None):
 
 def run_one(commit=None, refresh=None, env=None) -> dict | None:
     """The body of the job function: claim one queued job of this runner, run the graph, persist the work folder.
-    `refresh` (a Volume reload) runs first so the run sees what the web function committed. Returns a short line for
-    the finished job, or None when nothing was queued (the chain of `run_job` calls ends there)."""
+    `refresh` (a Volume reload) runs right after the claim so the run sees what the web function committed (064: not
+    before the claim; a write committed between a reload and the claim would be overwritten by this job's commit).
+    Returns a short line for the finished job, or None when nothing was queued (the chain of `run_job` calls ends)."""
     from jobserver import joblog
     from jobserver.worker import process_next
 
-    if refresh is not None:
-        try:
-            refresh()
-        except Exception as exc:  # a reload that fails (an open file) must not lose the job: the run reads the last view
-            joblog.log("worker_error", where="reload", code=type(exc).__name__[:60])
     settings, store = _settings_and_store(env)
-    result = process_next(store, settings)
+    # 064: the Volume is reloaded right after the claim (process_next after_claim), not before it, so a guild record
+    # write the web function committed before the claim is in this run, and one still running then is refused (409).
+    result = process_next(store, settings, after_claim=refresh)
     if result is None:
         return None
     if commit is not None:

@@ -5,7 +5,8 @@
 import { withdrawalKey } from "../write-once.js";
 import { recentGuard, rememberGuard } from "./once-fixture.js";
 
-const BALANCE_KINDS = new Set(["credit", "adjustment", "withdrawal", "opening"]);
+// D99 (062): an auction price comes out of the bank (auction_payment) and a cancelled award puts it back.
+const BALANCE_KINDS = new Set(["credit", "adjustment", "withdrawal", "opening", "auction_payment", "auction_refund"]);
 
 function fail(code) {
   const err = new Error(code);

@@ -290,6 +290,7 @@ function packAuction(state, auction, userId) {
       decidedBy: row.decidedBy,
       cancelled: row.cancelled,
       cancelReason: row.cancelReason || "",
+      paidFromBank: Boolean(row.paidFromBank),
     })),
     excluded: excluded.map((row) => ({
       characterId: row.characterId,
@@ -443,8 +444,11 @@ export function bidsFixtureMethods(state) {
       auction.status = "closed";
       auction.closedAt = new Date().toISOString();
       for (const winner of decision.winners) {
+        const id = state.resultSeq++;
+        // D99 (062): the winner pays the price from the guild bank: one negative auction_payment ledger row.
+        const paid = Boolean(winner.c) && Number(winner.price) > 0;
         state.auctionResults.push({
-          id: state.resultSeq++,
+          id,
           guildId: auction.guildId,
           auctionId: auction.id,
           characterId: winner.c,
@@ -452,15 +456,27 @@ export function bidsFixtureMethods(state) {
           rank: winner.rank,
           decidedBy: winner.decidedBy,
           cancelled: false,
+          paidFromBank: paid,
         });
+        if (paid) {
+          state.ledger.push({
+            guildId: auction.guildId,
+            characterId: winner.c,
+            amount: -Number(winner.price),
+            kind: "auction_payment",
+            auctionResultId: id,
+            at: new Date().toISOString(),
+          });
+        }
       }
-      if (decision.draw) {
+      if (decision.draw && decision.winners.some((row) => row.c)) {
         state.draws.push({
           guildId: auction.guildId,
           auctionId: auction.id,
           seedCommit: auction.seedHash,
           seedReveal: auction.seed,
-          winnerCharacterId: decision.winners[0]?.c,
+          // Same as close_auction: the draw's own pick, which B11 may have skipped afterwards.
+          winnerCharacterId: decision.draw.winner ?? decision.winners[0]?.c,
           drawnAt: new Date().toISOString(),
         });
       }
@@ -488,6 +504,12 @@ export function bidsFixtureMethods(state) {
       const cancelled = applyCancel(state.auctionResults, resultId, reason);
       state.auctionResults = cancelled.results;
       state.corrections.push(cancelled.correction);
+      // D99 (062): a cancelled award gives the price back to the winner's bank, once.
+      const charge = state.ledger.find((item) => item.kind === "auction_payment" && String(item.auctionResultId) === String(resultId));
+      const refunded = state.ledger.some((item) => item.kind === "auction_refund" && String(item.auctionResultId) === String(resultId));
+      if (charge && !refunded) {
+        state.ledger.push({ ...charge, amount: -Number(charge.amount), kind: "auction_refund", at: new Date().toISOString() });
+      }
       return { ok: true };
     },
   };

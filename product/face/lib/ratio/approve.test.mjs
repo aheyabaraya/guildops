@@ -116,6 +116,20 @@ test("a failed apply after a good lift is reported at the apply stage, with the 
   assert.deepEqual([got.ok, got.stage, got.status, got.message], [false, "apply", 400, APPROVE_MESSAGES.pct_not_100]);
 });
 
+test("bad case: a sheet job of the guild running on the work server (409, 064) says to try after the analysis", async () => {
+  for (const [stage, routes] of [
+    ["apply", { "GET /policy/g-test": ok200(POLICY_PLAIN), "POST /policy/apply": fail(409, "job_running") }],
+    ["apply", { "GET /policy/g-test": ok200(POLICY_PLAIN), "POST /policy/apply": fail(409, "job_started") }],
+    ["lift", { "GET /policy/g-test": ok200(POLICY_DERIVED), "POST /policy/lift": fail(409, "job_running") }],
+  ]) {
+    const f = fakeServer(routes);
+    const got = await applyDraftOnServer({ guild: "g-test", actorId: OPERATOR, ratios: RATIOS, env: ENV, fetchImpl: f });
+    assert.deepEqual([got.ok, got.stage, got.status], [false, stage, 409]);
+    assert.match(got.message, /분석이 끝난 뒤 다시/);
+    assert.ok(!keysOfCalls(f).includes("POST /policy/apply") || stage === "apply");
+  }
+});
+
 test("the server off, unreachable, or without a policy file refuses before any change", async () => {
   const off = await applyDraftOnServer({ guild: "g-test", actorId: OPERATOR, ratios: RATIOS, env: {}, fetchImpl: fakeServer({}) });
   assert.deepEqual([off.ok, off.stage], [false, "off"]);

@@ -4,7 +4,7 @@
 
 대상: Supabase 프로젝트 `ax-guildops`의 스키마 `guildops_v07`. `product/db/v07/*.sql`을 번호 순서로 읽은 **최종 상태**다(뒤 파일의 `alter`·`create or replace`가 앞을 덮는다). 저장소 SQL 기준이며 원격 적용 여부는 `STATUS.md`. 로컬 SQLite(`schema/draft`, `var/calc.sqlite`)와 public 표는 여기 없다. 설명은 `wiki/sources/docs/ARCHITECTURE.md`, `wiki/sources/docs/DB_TENANCY_v0.7.md`.
 
-표 60개 · 함수 127개(앱 역할 실행 76개) · 트리거 8개
+표 60개 · 함수 130개(앱 역할 실행 76개) · 트리거 8개
 
 ## 한눈에
 
@@ -467,6 +467,7 @@ RLS · 처음 `001`
 | `withdrawal_id` | bigint |  | `025` |
 | `opening_batch_id` | bigint |  | `025` |
 | `created_by` | uuid | users | `025` |
+| `auction_result_id` | bigint |  | `062` |
 
 복합 외래키: (guild_id,character_id) → characters, (guild_id,run_id) → settlement_runs
 
@@ -631,6 +632,7 @@ RLS · 처음 `010`
 | `cancelled` | boolean |  |  |
 | `cancel_reason` | text |  |  |
 | `created_at` | timestamptz |  |  |
+| `paid_from_bank` | boolean |  | `062` |
 
 복합 외래키: (guild_id,auction_id) → auctions
 
@@ -1274,10 +1276,11 @@ RLS · 처음 `045`
 | `attach_sheet_power` | p_guild uuid, p_char uuid, p_name text, p_decided_by uuid | boolean | definer |  | `048` |
 | `attach_temp_image_to_auction` | p_image uuid, p_auction uuid, p_actor uuid | timestamptz | definer | ○ | `029` |
 | `auction_bid_count` | p_auction uuid | int | definer | ○ | `010` |
+| `auction_charge_winners` | p_auction uuid, p_actor uuid | int | definer |  | `062` |
 | `auction_draw_index` | p_seed bytea, p_auction uuid, p_n int | int | invoker | ○ | `010` |
 | `auction_live` | p_token_hash bytea, p_guild text, p_auction uuid | jsonb | invoker | ○ | `019` |
 | `auction_photo_ids` | p_guild text, p_actor uuid | table | definer | ○ | `029` |
-| `bank_personal_read` | p_guild text, p_actor uuid | jsonb | definer | ○ | `025` |
+| `bank_personal_read` | p_guild text, p_actor uuid | jsonb | definer | ○ | `062` |
 | `bank_role` | p_guild uuid, p_user uuid | text | definer |  | `025` |
 | `binding_cell_range` | p_row int, p_c1 int, p_c2 int | text | invoker |  | `058` |
 | `binding_cell_value` | p_def uuid, p_guild uuid, p_tab text, p_row int, p_col int | jsonb | invoker | ○ | `056` |
@@ -1287,10 +1290,10 @@ RLS · 처음 `045`
 | `binding_screen_read` | p_guild text, p_actor uuid, p_screen text | jsonb | definer | ○ | `058` |
 | `binding_text_cells` | p_def uuid, p_guild uuid, p_tab text, p_r1 int, p_c1 int, p_r2 int, p_c2 int | table | invoker |  | `056` |
 | `binding_total_label` | p_text text | boolean | invoker |  | `051` |
-| `cancel_auction_result` | p_result bigint, p_reason text, p_actor uuid | void | definer | ○ | `019` |
+| `cancel_auction_result` | p_result bigint, p_reason text, p_actor uuid | void | definer | ○ | `062` |
 | `cancel_withdrawal` | p_guild text, p_actor uuid, p_id bigint | void | definer | ○ | `025` |
 | `claim_reward_record` | p_guild text, p_actor uuid, p_terms jsonb | boolean | definer | ○ | `045` |
-| `close_auction` | p_auction uuid, p_actor uuid | int | definer | ○ | `042` |
+| `close_auction` | p_auction uuid, p_actor uuid | int | definer | ○ | `062` |
 | `combat_power_roster` | p_guild text, p_actor uuid | jsonb | definer | ○ | `055` |
 | `confirm_item_delivery` | p_guild text, p_actor uuid, p_delivery bigint | void | definer | ○ | `025` |
 | `confirm_roster` | p_guild text, p_actor uuid, p_event uuid | void | definer | ○ | `040` |
@@ -1304,7 +1307,7 @@ RLS · 처음 `045`
 | `decide_roster_candidate` | p_guild text, p_actor uuid, p_candidate bigint, p_approve boolean | uuid | definer | ○ | `048` |
 | `distribution_policy_read` | p_guild text, p_actor uuid | jsonb | definer | ○ | `041` |
 | `excluded_sheet_names` | p_guild text, p_actor uuid | jsonb | definer | ○ | `053` |
-| `export_rows` | p_guild text, p_actor uuid, p_kind text, p_period text | jsonb | definer | ○ | `033` |
+| `export_rows` | p_guild text, p_actor uuid, p_kind text, p_period text | jsonb | definer | ○ | `062` |
 | `extend_auction` | p_auction uuid, p_hours int, p_actor uuid | timestamptz | definer | ○ | `019` |
 | `face_read` | p_token_hash bytea, p_guild text, p_area text, p_tab text, p_period text, p_today date | jsonb | invoker | ○ | `061` |
 | `find_session` | p_token_hash bytea | table | definer | ○ | `019` |
@@ -1312,7 +1315,9 @@ RLS · 처음 `045`
 | `ingest_claim_job` | p_worker text | table | definer |  | `044` |
 | `ingest_enqueue_upload` | p_guild text, p_actor uuid, p_bytes bytea | jsonb | definer |  | `044` |
 | `ingest_files_expire` | — | integer | definer |  | `052` |
-| `ingest_job_binding_failed` | p_job uuid, p_code text | void | definer |  | `060` |
+| `ingest_guild_job_mark` | p_guild text, p_runner text | jsonb | definer |  | `064` |
+| `ingest_job_binding_failed` | p_job uuid, p_code text, p_constraint text | void | definer |  | `064` |
+| `ingest_job_binding_missing` | p_job uuid | boolean | definer |  | `064` |
 | `ingest_job_file` | p_job uuid | table | definer |  | `030` |
 | `ingest_job_finish` | p_job uuid, p_status text, p_run_id text, p_workbook_sha256 text, p_confirmed_hash text, p_summary jsonb, p_issues jsonb | void | definer |  | `030` |
 | `ingest_job_read` | p_job uuid | jsonb | definer |  | `044` |
@@ -1320,7 +1325,7 @@ RLS · 처음 `045`
 | `ingest_job_record_model_calls` | p_job uuid, p_calls jsonb | jsonb | definer |  | `057` |
 | `ingest_job_rerun` | p_job uuid, p_requested_by text | uuid | definer |  | `044` |
 | `ingest_job_step` | p_job uuid, p_step text | void | definer |  | `030` |
-| `ingest_job_store_binding` | p_job uuid, p_payload jsonb | jsonb | definer |  | `060` |
+| `ingest_job_store_binding` | p_job uuid, p_payload jsonb | jsonb | definer |  | `064` |
 | `ingest_job_store_power` | p_job uuid, p_power jsonb | jsonb | definer |  | `054` |
 | `ingest_requeue_stale` | p_minutes integer | integer | definer |  | `044` |
 | `ingest_upload_abort` | p_upload uuid, p_actor uuid | void | definer |  | `052` |
@@ -1364,7 +1369,7 @@ RLS · 처음 `045`
 | `revoke_all_sessions` | — | void | definer | ○ | `019` |
 | `revoke_session` | p_id uuid | void | definer | ○ | `019` |
 | `rm_bump_version` | p_guild uuid | void | definer |  | `016` |
-| `rm_ledger_char_bank` | p_kind text, p_amount bigint | bigint | definer |  | `025` |
+| `rm_ledger_char_bank` | p_kind text, p_amount bigint | bigint | definer |  | `062` |
 | `rm_ledger_remainder` | p_kind text, p_amount bigint | bigint | definer |  | `016` |
 | `rm_ledger_share` | p_kind text, p_amount bigint | bigint | definer |  | `016` |
 | `rm_refresh_character_power` | p_guild uuid, p_character uuid | void | definer |  | `016` |

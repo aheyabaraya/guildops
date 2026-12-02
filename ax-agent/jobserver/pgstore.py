@@ -299,7 +299,8 @@ class PostgresJobStore:
             )
         except DbError as exc:
             for code in ("unknown_job", "job_not_confirmed", "actor_not_staff", "hash_mismatch", "bad_payload",
-                         "duplicate_cell", "duplicate_item"):  # 060: one cell or item id twice in the payload
+                         "duplicate_cell", "duplicate_item",  # 060: one cell or item id twice in the payload
+                         "binding_present"):  # 064: an unchanged job whose binding is already stored
                 if code in exc.message:
                     raise DbError(code) from exc
             raise
@@ -351,6 +352,24 @@ class PostgresJobStore:
                     raise DbError(code) from exc
             raise
         return str(rows[0])
+
+    def guild_job_mark(self, guild: str, runner: str | None = None) -> dict:
+        """`ingest_guild_job_mark` (064): {running, mark} for the guild's jobs of `runner` (or with no runner). `running`
+        is true while such a job runs; `mark` changes whenever one is claimed or finished. A guild record write checks it
+        before and after (jobserver/app.py guild_write)."""
+        rows = self.db.rows(
+            "select coalesce(json_agg(guildops_v07.ingest_guild_job_mark(:'guild', nullif(:'runner', ''))), '[]')",
+            guild=guild, runner=runner or "", idempotent=True,  # a read
+        )
+        row = rows[0] if rows and isinstance(rows[0], dict) else {}
+        return {"running": bool(row.get("running")), "mark": str(row.get("mark") or "")}
+
+    def binding_missing(self, job_id: str) -> bool:
+        """`ingest_job_binding_missing` (064): the job's confirmed binding is not stored for its guild (the earlier store
+        failed or never ran). An unchanged re-upload stores it again (worker.retry_binding_store)."""
+        rows = self.db.rows("select coalesce(json_agg(guildops_v07.ingest_job_binding_missing(:'job'::uuid)), '[]')",
+                            job=job_id, idempotent=True)  # a read
+        return bool(rows and rows[0] is True)
 
     def requeue_stale(self, minutes: int, runner: str | None = None) -> int:
         """`ingest_requeue_stale` (030, 044): running jobs for `runner` (or with no runner) that have not moved for `minutes`

@@ -134,6 +134,10 @@ def _setup_sql(vector: dict) -> str:
         "insert into guildops_v07.characters (id, game_id, guild_id, name, owner_user_id) values",
         f"  ({_sql_str(CHAR['A-alt'])}, {_sql_str(GAME)}, {_sql_str(GUILD)}, 'synthetic-zeus-alpha-alt', {_sql_str(MEMBER)})",
         "on conflict (id) do nothing;",
+        # The balance B11 reads is the whole bank (062): start each vector from only its own ledger rows, whatever
+        # other tests left on these synthetic characters. Rolled back with the rest.
+        "delete from guildops_v07.ledger_entries where guild_id = "
+        f"{_sql_str(GUILD)}::uuid and character_id in ({', '.join(_sql_str(v) + '::uuid' for v in CHAR.values())});",
         "insert into run_ids (id) values (gen_random_uuid());",
         "insert into guildops_v07.settlement_runs",
         "  (id, guild_id, event_id, status, method, budget_minor, remainder_minor, created_by)",
@@ -525,6 +529,115 @@ rollback;
 """
         rows = _rows(_run(sql))
         self.assertTrue(rows)
+
+    # D99 (062, min 2026-12-02 "B11 필수"): every award, the priority award too, is paid from the winner's guild bank.
+    def _close_with_ledger(self, vector: dict, then: str = "") -> list:
+        body = (
+            _setup_sql(vector)
+            + "\n"
+            + _place_sql(vector)
+            + "\nset local role guildops_app;\n"
+            + f"select set_config('app.user_id', {_sql_str(OPERATOR)}, true);\n"
+            + f"select guildops_v07.close_auction((select id from ids), {_sql_str(OPERATOR)}::uuid);\n"
+            + then
+            + "reset role;\n"
+            + "select "
+            + "(select coalesce(json_agg(json_build_object('c', r.character_id::text, 'price', r.price_minor, "
+            + "'decided_by', r.decided_by, 'paid', r.paid_from_bank) order by r.rank), '[]'::json) "
+            + "from guildops_v07.auction_results r where r.auction_id = (select id from ids)) as results, "
+            + "(select coalesce(json_agg(json_build_object('c', le.character_id::text, 'amount', le.amount_minor, "
+            + "'kind', le.kind) order by le.id), '[]'::json) "
+            + "from guildops_v07.ledger_entries le join guildops_v07.auction_results r on r.id = le.auction_result_id "
+            + "where r.auction_id = (select id from ids)) as charges, "
+            + "(select coalesce(json_object_agg(c.name, guildops_v07.personal_balance(c.guild_id, c.id)), '{}'::json) "
+            + f"from guildops_v07.characters c where c.id in ({', '.join(_sql_str(v) for v in CHAR.values())})) as balances, "
+            + "(select coalesce(json_agg(json_build_object('c', e.character_id::text, 'reason', e.reason) order by e.id), '[]'::json) "
+            + "from guildops_v07.auction_exclusions e where e.auction_id = (select id from ids)) as excluded;\n"
+            + "rollback;"
+        )
+        rows = _rows(_run(body))
+        self.assertTrue(rows)
+        row = rows[0]
+        return [json.loads(row[k]) if isinstance(row[k], str) else row[k] for k in ("results", "charges", "excluded")]
+
+    def _vector(self, name: str) -> dict:
+        return next(v for v in _load_vectors() if v["name"] == name)
+
+    def test_priority_short_winner_skipped_and_only_the_real_winner_pays(self):
+        results, charges, excluded = self._close_with_ledger(self._vector("D99 priority winner short → next power who can pay"))
+        self.assertEqual(
+            [(r["c"], int(r["price"]), r["decided_by"], got_flag(r["paid"])) for r in results],
+            [(CHAR["B"], 2000, "fallback_power", True)],
+        )
+        self.assertEqual([(e["c"], e["reason"]) for e in excluded], [(CHAR["A"], "balance_short_power")])
+        self.assertEqual([(c["c"], int(c["amount"]), c["kind"]) for c in charges], [(CHAR["B"], -2000, "auction_payment")])
+
+    def test_priority_nobody_can_pay_is_no_payable_and_charges_nobody(self):
+        results, charges, excluded = self._close_with_ledger(
+            self._vector("D99 priority nobody with power can pay → no_payable (no-power bidder stays out)")
+        )
+        self.assertEqual([(r["c"], r["decided_by"], got_flag(r["paid"])) for r in results], [(None, "no_payable", False)])
+        self.assertEqual(charges, [])
+        self.assertEqual(
+            sorted((e["c"], e["reason"]) for e in excluded),
+            sorted([(CHAR["C"], "no_power"), (CHAR["A"], "balance_short_power"), (CHAR["B"], "balance_short_power")]),
+        )
+
+    def test_ordinary_award_keeps_b11_and_charges_the_own_price(self):
+        results, charges, _ = self._close_with_ledger(self._vector("B11 balance fallback"))
+        self.assertEqual([(r["c"], int(r["price"]), r["decided_by"]) for r in results], [(CHAR["B"], 2600, "fallback_balance")])
+        self.assertEqual([(c["c"], int(c["amount"]), c["kind"]) for c in charges], [(CHAR["B"], -2600, "auction_payment")])
+
+    def test_cancel_gives_the_price_back_once(self):
+        vector = self._vector("D99 priority winner whose balance equals the start price wins")
+        cancel = (
+            "select guildops_v07.cancel_auction_result("
+            "(select id from guildops_v07.auction_results where auction_id = (select id from ids) order by id limit 1), "
+            f"'synthetic-cancel', {_sql_str(OPERATOR)}::uuid);\n"
+        )
+        results, charges, _ = self._close_with_ledger(vector, then=cancel + cancel)
+        self.assertEqual([(r["c"], r["decided_by"]) for r in results], [(CHAR["A"], "priority_power")])
+        self.assertEqual(
+            [(c["c"], int(c["amount"]), c["kind"]) for c in charges],
+            [(CHAR["A"], -2000, "auction_payment"), (CHAR["A"], 2000, "auction_refund")],
+        )
+
+    def test_one_balance_can_not_pay_two_awards(self):
+        # B wins the first ordinary auction at 2600 out of 3000; a second 2000 auction then finds 400 and no sale.
+        vector = dict(self._vector("B11 balance fallback"))
+        vector["balances"] = {"A": 1000, "B": 3000}
+        second = (
+            "insert into ids select guildops_v07.open_auction("
+            f"{_sql_str(GUILD)}::uuid, {_sql_str(EVENT)}::uuid, null, 'synthetic-item-2', 'synthetic-cat', 1, 2000, "
+            f"{_sql_str(OPERATOR)}::uuid);\n"
+            "create temp table second_id on commit drop as select id from ids where id <> "
+            "(select a.id from guildops_v07.auctions a join ids on ids.id = a.id where a.closed_at is not null);\n"
+            f"select guildops_v07.place_bid((select id from second_id), {_sql_str(CHAR['B'])}::uuid, 2000, 2500, {_sql_str(OPERATOR)}::uuid);\n"
+            f"select guildops_v07.close_auction((select id from second_id), {_sql_str(OPERATOR)}::uuid);\n"
+            "delete from ids where id in (select id from second_id);\n"
+            "reset role;\n"
+            "create temp table second_result on commit drop as "
+            "select decided_by, character_id from guildops_v07.auction_results where auction_id = (select id from second_id);\n"
+            "grant select on second_result to guildops_app;\n"
+            "set local role guildops_app;\n"
+        )
+        body = (
+            _setup_sql(vector)
+            + "\n"
+            + _place_sql(vector)
+            + "\nset local role guildops_app;\n"
+            + f"select set_config('app.user_id', {_sql_str(OPERATOR)}, true);\n"
+            + f"select guildops_v07.close_auction((select id from ids), {_sql_str(OPERATOR)}::uuid);\n"
+            + second
+            + "reset role;\n"
+            + "select (select decided_by from second_result) as second_decided, "
+            + f"guildops_v07.personal_balance({_sql_str(GUILD)}::uuid, {_sql_str(CHAR['B'])}::uuid) as b_balance;\n"
+            + "rollback;"
+        )
+        rows = _rows(_run(body))
+        self.assertTrue(rows)
+        self.assertEqual(rows[0]["second_decided"], "no_payable")
+        self.assertEqual(int(rows[0]["b_balance"]), 400)
 
 
 def got_flag(value) -> bool:
