@@ -92,7 +92,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (684개 이름)
+## 테스트 목록 (691개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -861,6 +861,17 @@
 
 </details>
 
+<details><summary><code>product/face/lib/jobs/intake-line-live.test.mjs</code> · 6</summary>
+
+- a running job's visible line names the current step and the seconds on it
+- a running job whose first step is not written yet says it is starting, with seconds
+- a queued job's visible line says it waits for the job server, with the seconds waited
+- a finished job draws no live line
+- the clock moves: the same job read a second later reads one second more, and a poll's step replaces the first paint's
+- the 시트 넣기 screen hands the line its guild and role (the status read is polled with them)
+
+</details>
+
 <details><summary><code>product/face/lib/jobs/live-poll.test.mjs</code> · 12</summary>
 
 - a queued page that reads 'running' must reload its data; the same status must not
@@ -886,11 +897,12 @@
 
 </details>
 
-<details><summary><code>product/face/lib/jobs/ratio-note.test.mjs</code> · 5</summary>
+<details><summary><code>product/face/lib/jobs/ratio-note.test.mjs</code> · 6</summary>
 
 - before the operator applies the ratio, the item says it is not applied and links to 분배 비율
 - after the operator applied the ratio, the item says so and no longer says it is waiting
 - when the state is not known the item claims neither
+- the item and 분배 비율 say the same fact in the same words, once, and point to each other
 - the header count line is the same whatever the ratio state
 - ratioAppliedOf: the sheet's own version is not 'applied'; a later approved version is
 
