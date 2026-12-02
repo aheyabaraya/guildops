@@ -4,7 +4,7 @@
 
 대상: Supabase 프로젝트 `ax-guildops`의 스키마 `guildops_v07`. `product/db/v07/*.sql`을 번호 순서로 읽은 **최종 상태**다(뒤 파일의 `alter`·`create or replace`가 앞을 덮는다). 저장소 SQL 기준이며 원격 적용 여부는 `STATUS.md`. 로컬 SQLite(`schema/draft`, `var/calc.sqlite`)와 public 표는 여기 없다. 설명은 `wiki/sources/docs/ARCHITECTURE.md`, `wiki/sources/docs/DB_TENANCY_v0.7.md`.
 
-표 60개 · 함수 127개(앱 역할 실행 76개) · 트리거 8개
+표 60개 · 함수 129개(앱 역할 실행 76개) · 트리거 8개
 
 ## 한눈에
 
@@ -1312,7 +1312,9 @@ RLS · 처음 `045`
 | `ingest_claim_job` | p_worker text | table | definer |  | `044` |
 | `ingest_enqueue_upload` | p_guild text, p_actor uuid, p_bytes bytea | jsonb | definer |  | `044` |
 | `ingest_files_expire` | — | integer | definer |  | `052` |
-| `ingest_job_binding_failed` | p_job uuid, p_code text | void | definer |  | `060` |
+| `ingest_guild_job_mark` | p_guild text, p_runner text | jsonb | definer |  | `064` |
+| `ingest_job_binding_failed` | p_job uuid, p_code text, p_constraint text | void | definer |  | `064` |
+| `ingest_job_binding_missing` | p_job uuid | boolean | definer |  | `064` |
 | `ingest_job_file` | p_job uuid | table | definer |  | `030` |
 | `ingest_job_finish` | p_job uuid, p_status text, p_run_id text, p_workbook_sha256 text, p_confirmed_hash text, p_summary jsonb, p_issues jsonb | void | definer |  | `030` |
 | `ingest_job_read` | p_job uuid | jsonb | definer |  | `044` |
@@ -1320,7 +1322,7 @@ RLS · 처음 `045`
 | `ingest_job_record_model_calls` | p_job uuid, p_calls jsonb | jsonb | definer |  | `057` |
 | `ingest_job_rerun` | p_job uuid, p_requested_by text | uuid | definer |  | `044` |
 | `ingest_job_step` | p_job uuid, p_step text | void | definer |  | `030` |
-| `ingest_job_store_binding` | p_job uuid, p_payload jsonb | jsonb | definer |  | `060` |
+| `ingest_job_store_binding` | p_job uuid, p_payload jsonb | jsonb | definer |  | `064` |
 | `ingest_job_store_power` | p_job uuid, p_power jsonb | jsonb | definer |  | `054` |
 | `ingest_requeue_stale` | p_minutes integer | integer | definer |  | `044` |
 | `ingest_upload_abort` | p_upload uuid, p_actor uuid | void | definer |  | `052` |

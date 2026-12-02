@@ -88,6 +88,18 @@ class SqliteJobStore:
             row = conn.execute("SELECT 1 FROM ingest_jobs WHERE guild = ? AND status IN ('queued', 'running') LIMIT 1", (guild,)).fetchone()
         return row is not None
 
+    def guild_job_mark(self, guild: str, runner: str | None = None) -> dict:
+        """The same answer as `ingest_guild_job_mark` (064) for the local jobs file: {running, mark}. `mark` changes
+        whenever a job of the guild is claimed or finished (`runner` is unused: the file belongs to one server)."""
+        with self._conn() as conn:
+            row = conn.execute(
+                "SELECT COALESCE(MAX(status = 'running'), 0) AS running, "
+                "SUM(CASE WHEN status <> 'queued' THEN 1 ELSE 0 END) AS done, "
+                "MAX(CASE WHEN status <> 'queued' THEN updated_at END) AS last FROM ingest_jobs WHERE guild = ?",
+                (guild,),
+            ).fetchone()
+        return {"running": bool(row["running"]), "mark": f"{int(row['done'] or 0)}:{row['last'] or '-'}"}
+
     def claim(self, runner: str | None = None) -> dict | None:
         """Take the oldest queued job (queued -> running). One worker per job. `runner` is accepted for the worker's sake and
         not used: a SQLite jobs file belongs to one server, so no other server can take its jobs (044 is for Postgres)."""

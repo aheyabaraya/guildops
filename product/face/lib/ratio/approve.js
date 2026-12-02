@@ -26,6 +26,9 @@ export const APPROVE_MESSAGES = {
   no_calc_store: "작업 서버에 계산 정의가 없어요. 시트를 먼저 넣어 주세요.",
   no_change: "바뀐 비율이 없어요.",
   apply_failed: "반영하지 못했어요.",
+  // 064: a sheet job of this guild runs on the work server (or started during the write, which was undone there)
+  job_running: "시트 분석이 도는 중이라 지금은 반영하지 않았어요. 분석이 끝난 뒤 다시 눌러 주세요.",
+  job_started: "시트 분석이 도는 중이라 지금은 반영하지 않았어요. 분석이 끝난 뒤 다시 눌러 주세요.",
 };
 
 function serverBase(env) {
@@ -117,7 +120,7 @@ export async function applyDraftOnServer({ guild, actorId, ratios, env = process
   }
   const applied = await call(fetchImpl, `${base}/policy/apply`, token, "POST", { guild, ratios, actor: actorId }, WRITE_TIMEOUT_MS);
   if (!applied.ok) {
-    const status = applied.status === 400 || applied.status === 404 ? applied.status : 503;
+    const status = applied.status === 400 || applied.status === 404 || applied.status === 409 ? applied.status : 503;
     return { ok: false, status, stage: "apply", message: sentence("apply", applied.detail) };
   }
   return { ok: true, lifted };

@@ -12,12 +12,11 @@
 
 ## 다음 손
 
-0. **작업이 도는 동안 기록 쓰기(Modal Volume).** #104 뒤 분석은 `run_job`에서 돌고 끝에 Volume을 commit한다. 그동안 같은 길드의 기록 쓰기(`/records/calc`, `/policy/apply`)가 그 commit에 덮이는지(파일마다 마지막 commit) 본다. 덮이면 길드에 도는 작업이 있을 때 기록 쓰기를 409로 막는다. 같이: 작업 서버가 다른 작업 중일 때 분배 비율 화면이 "작업 서버에 연결하지 못해"로 막히던 것(2026-12-02 #104 전, 정책 읽기 3초 제한)이 웹 컨테이너가 작업을 돌리지 않게 된 뒤 사라졌는지 다시 본다.
+0. **064 배포 뒤 확인(감독).** 이 PR(작업이 도는 동안 길드 기록·비율 쓰기 409, 같은 파일 다시 올리기가 실패한 화면 저장을 다시 함)을 병합하면 064 원격 적용 → `product/bin/guildops-modal deploy` → Vercel 다시 배포. 미리보기에서 한 길드의 큰 시트가 도는 동안 분배 비율 화면이 열리고 적용은 「분석이 끝난 뒤 다시」인지, 끝난 뒤 적용이 되는지 본다. 남은 창(뒤 검사와 commit 사이, 초 단위)을 닫으려면 쓰기와 작업 가져가기를 한 잠금으로 묶어야 한다(`wiki/findings.md` 2026-12-02 064 절).
 0b. **줄마다 열 전체를 읽는 수식의 제곱 그래프.** `COUNTIF($E$2:$E$4801,E2)`처럼 줄마다 같은 열 전체를 읽는 열은 의존 그래프에 (줄 × 열 칸) 간선을 만든다(`sheet_fidelity._compute_workbook`, `workbook.formula_graph`, 위상 정렬). 합성 `big_shape.py --lookups`의 0.5 크기(2400줄)에서 implement 48초(남은 시간은 prove 47초·formula_graph 20초)이고, 1.0 크기는 45분 넘게 끝나지 않았다(`wiki/findings.md` 2026-12-02). 범위 하나를 노드 하나로 두는 고침은 순환·자기 참조 판정을 바꿀 수 있어 증명(해시 같음)과 같이 따로 한다. 실제 Zeus 시트에 이 꼴이 있는지는 구조만(열 수·범위 크기) 세어 본다.
 1. **제우스 첫 실행 시간(모델 호출 포함).** 2026-12-02 재시험은 같은 시트라 Modal Volume의 모델 캐시를 써서 모델 호출 0이었다. 새 길드 또는 바뀐 시트로 한 번 더 올려 모델 노드(findings·structure·human_packet)를 포함한 시간과 비용(`model_usage_logs`)을 잰다.
 2. **글자 칸 상한.** `ax-agent/pipeline/sheet_labels.py`의 `MAX_CELLS = 50000`에 실제 히트2 시트가 걸렸다. 이번 구성원은 자기 줄이 보였지만 뒤쪽 범위의 이름 칸이 빠지면 그 범위의 구성원은 원본 보기에서 자기 줄을 못 본다(다른 사람 줄이 새는 쪽은 아님). 상한을 올리거나 이름 열만 모은다.
-3. **060 뒤 남은 것.** 저장이 이미 실패한 길드는 같은 파일을 다시 올리면 `unchanged`라 다시 저장하지 않는다(바뀐 시트를 올려야 화면이 바뀜) — `unchanged` 작업이 실패한 저장을 다시 할지. `test_binding_store.py`의 `test_one_approval_also_attaches_the_power_and_a_blank_cell_stays_open`과 `sheet-binding.live.test.mjs`, `postgres-calc.live.test.mjs` 둘은 main에서도 실패한다(`wiki/findings.md`).
-4. **화면에서 남은 작은 것.** 접수 「알아 둘 것」과 분배 비율의 비율 칸 설명이 같은지, 375px 화면 한 번 더. 스샷 업로드는 배포 면에서 아직 걷지 않았다(아래 API 크레딧 항목).
+3. **화면에서 남은 작은 것.** 접수 「알아 둘 것」과 분배 비율의 비율 칸 설명이 같은지, 375px 화면 한 번 더. 스샷 업로드는 배포 면에서 아직 걷지 않았다(아래 API 크레딧 항목).
 
 **시작점(2026-11-30):** 남은 일은 경매 낙찰과 길드 은행 잔액(B11) 규칙, 서버 연결(배포 경로) 둘이다. 초안 PR 브랜치 `feat/balance-and-hosted-path`의 인계 `goals/plans/24-auction-balance-and-hosted-path.md`부터 읽는다. 시험은 `.claude/skills/guildops-walkthrough-qa/`(스킬)로 한다.
 
@@ -56,7 +55,7 @@
 - **운영 규칙: 작업은 면이 보낸 작업 서버에서만 돈다(SQL 044, #63, 2026-11-30 원격 적용·확인).** 로컬 `guildops-remote-run`의 면과 작업 서버는 `GUILDOPS_JOB_RUNNER=local`이라 작업이 `local`로 쌓이고 Modal은 가져가지 않는다. Vercel 면이 쌓은 작업은 `modal`. 접수 작업 패널의 "작업 서버: 보낸 곳 · 돌린 곳"으로 확인한다. 로컬 면을 Modal 주소에 붙일 때는 `GUILDOPS_JOB_RUNNER=modal`을 같이 넣는다. 작업 서버 경로로 들어온 시트는 `sheet_tabs`를 채우지 않아 `길드관리 › 원본 보기`가 비어 있다(예전 Node 읽기 경로를 지울지와 같이 정한다).
 - `next dev`로 화면을 열면 `face_read` 계약 검증(`lib/data/validate.js`)이 `fileURLToPath(new URL(...))`에서 500이다(웹팩이 URL을 객체로 바꿈). `GUILDOPS_FACE_VALIDATE=0`으로 우회한다. 운영(`next start`)은 검증이 꺼져 있어 영향 없다.
 - 입찰 화면의 규칙 거절 화면, 전투력·클래스 우선 경매, 구성원 세션은 얼굴 Postgres·fixture 비교 시드에 아직 없다(`goals/streams/face-parity-fixture-postgres-2026-11-28.md` 끝 절).
-- 옛 실사 시험 둘(`postgres-calc.live.test.mjs`의 처음 두 개)은 엔진 이전 전의 `record_calc make-demo` 경로를 쓰고 작업 서버 없이는 실패한다. 작업 서버(가짜 fetch)로 바꾸거나 지운다.
+- `product/service/record_calc.py make-demo`는 이제 어떤 면 시험도 쓰지 않는다(2026-12-02 064 PR). 지울지 본다.
 - 구성원 화면 fixture의 정산 내역·홈 줄(`HISTORY`·`SPLITS`·`BANK_LINES`)은 아직 고정 줄이다. 숫자(내 은행·몫·보유금·잔여·기간 확정 분배)만 원장을 읽는다. 이번 세션에 반영한 분배는 숫자를 움직이지만 줄로는 나오지 않는다.
 - 히트2 명단 탭이 새 모델 호출에서 가끔 원본 보기로 간다(2번 중 1번, `wiki/findings.md`).
 - UI-11 반응형·회귀, UI-12 인계(`goals/ui-redesign-master.md`).

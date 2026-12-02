@@ -391,7 +391,8 @@ class JobOutsideTheRequestTest(unittest.TestCase):
             again = modal_app.run_one(commit=lambda: commits.append(1), refresh=lambda: reloads.append(1), env=self.secret)
         self.assertIn(out["status"], {"confirmed", "needs_review"}, out)
         self.assertIsNone(again)  # nothing queued: the chain of calls ends
-        self.assertEqual((len(commits), len(reloads)), (1, 2))  # reload before each call, commit after a job only
+        # 064: the reload comes right after a claim (never before it), the commit after a job only
+        self.assertEqual((len(commits), len(reloads)), (1, 1))
         self.assertEqual(store.get(job_id)["status"], out["status"])
 
     def test_a_running_job_is_requeued_only_after_the_stale_window_not_while_it_may_still_run(self):

@@ -15,13 +15,26 @@ ROOT = Path(__file__).resolve().parents[2]
 SQL = ROOT / "product" / "db" / "v07" / "027_ingest_jobs.sql"
 # A's 030 widens the issue kinds (stream A, feat/v3-a-lift). It is read when present.
 SQL_030 = ROOT / "product" / "db" / "v07" / "030_ingest_files_and_worker.sql"
-# 039 widens the list again (suspicious_label, operator chat, plan 22). The newest file's list is the one in force.
+# 039 widens the list again (suspicious_label, operator chat, plan 22), 049 again (power_unresolved, D94). The list in
+# force is the one in the last file of the apply order (product/service/v07_apply.py APPLY_FILES) that sets the check.
 SQL_039 = ROOT / "product" / "db" / "v07" / "039_operator_chat.sql"
+KIND_CHECK = re.compile(r"ingest_issues_kind_check check \(kind in \((.*?)\)\)", re.S)
 PENDING_030 = {"policy_unresolved", "policy_text_conflict", "sibling_slot_mismatch"}
 sys.path.insert(0, str(ROOT / "ax-agent"))
 
 from jobserver.store import STATUSES  # noqa: E402
 from pipeline.issues import CATALOG  # noqa: E402
+from product.service.v07_apply import APPLY_FILES  # noqa: E402
+
+
+def _kind_lists() -> list[tuple[str, set[str]]]:
+    """(file name, kinds) for each file in the apply order that sets ingest_issues_kind_check, oldest first."""
+    out = []
+    for path in APPLY_FILES:
+        match = KIND_CHECK.search(Path(path).read_text(encoding="utf-8"))
+        if match:
+            out.append((Path(path).name, set(re.findall(r"'([a-z_]+)'", match.group(1)))))
+    return out
 
 
 def _in_list(sql: str, column: str) -> set[str]:
@@ -45,11 +58,12 @@ class IngestContractTest(unittest.TestCase):
             kinds |= set(re.findall(r"'([a-z_]+)'", match.group(1)))
             latest = set(kinds)
             if SQL_039.exists():
-                match_039 = re.search(r"ingest_issues_kind_check check \(kind in \((.*?)\)\)", SQL_039.read_text(encoding="utf-8"), re.S)
-                self.assertIsNotNone(match_039, "039 has no issue kind list")
-                latest = set(re.findall(r"'([a-z_]+)'", match_039.group(1)))
-                self.assertTrue(kinds <= latest, "039 dropped a kind 027/030 allowed")
-            self.assertEqual(latest, set(CATALOG), "the newest SQL kind list drifted from ax-agent/pipeline/issues.py CATALOG")
+                self.assertIsNotNone(KIND_CHECK.search(SQL_039.read_text(encoding="utf-8")), "039 has no issue kind list")
+            newest = "027/030"
+            for name, listed in _kind_lists():
+                self.assertTrue(latest <= listed, f"{name} dropped a kind an earlier file allowed")
+                latest, newest = listed, name
+            self.assertEqual(latest, set(CATALOG), f"the newest SQL kind list ({newest}) drifted from ax-agent/pipeline/issues.py CATALOG")
         else:
             # Until 030 is on main, the catalog may name kinds that only 030 adds (stream A, lift branch).
             self.assertTrue(kinds <= set(CATALOG), "027 names a kind the catalog does not have")

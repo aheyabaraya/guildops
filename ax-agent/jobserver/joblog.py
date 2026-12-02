@@ -4,8 +4,10 @@ Events: `server_start` (model, store kind, runner, `jobs`: thread when this serv
 job function does), `wake` (requeued, expired, or `draining` when another wake already runs the queue, or `dispatched`
 when it handed the queue to the job function), `wake_done` (how many jobs this wake ran), `job_claimed`, `node_start`, `node_end` (seconds = wall time of the
 node from its start line, store_seconds = the step write after it, skipped, model_calls),
-`job_finished` (status, fail_code, model calls, issue count), `binding_stored` (048: items, unplaced, candidates),
-`worker_error` (where: poll | wake | power | binding | step | read | job | dispatch | reload | commit, the exception class or refusal code, and for a
+`job_finished` (status, fail_code, model calls, issue count), `binding_stored` (048: items, unplaced, candidates; `retry`
+when an unchanged re-upload stored the binding an earlier store left out, 064), `write_refused` (064: a guild record
+write refused with 409, `reason` job_running | job_started),
+`worker_error` (where: poll | wake | power | binding | step | read | job | dispatch | reload | commit | write_guard, the exception class or refusal code, and for a
 database error `cause`: its first line with no DSN, host, user or values, pgstore.clean_line).
 Every job a server runs, from a wake or from the polling worker, writes claimed -> node lines -> finished, tagged with the
 server's `runner` (local | modal), so a job that left no lines here ran on another server sharing the queue.
@@ -22,7 +24,7 @@ import threading
 from datetime import datetime, timezone
 
 EVENTS = frozenset({"job_claimed", "node_start", "node_end", "job_finished", "wake", "wake_done", "server_start", "worker_error", "binding_stored",
-                    "model_calls_logged"})
+                    "model_calls_logged", "write_refused"})
 # key -> kind: "code" (short identifier), "text" (a sanitized error line), "int", "num" (seconds), "bool"
 FIELDS = {
     "job": "code",
@@ -59,6 +61,8 @@ FIELDS = {
     "labels": "int",
     "logged": "int",
     "refused": "int",
+    "reason": "code",  # write_refused (064): job_running | job_started
+    "retry": "bool",  # binding_stored (064): an unchanged re-upload stored the binding its earlier store left out
 }
 CODE_RE = re.compile(r"^[A-Za-z0-9_.:-]{0,80}$")
 TEXT_RE = re.compile(r"^[A-Za-z0-9_ .:'|-]{0,160}$")  # a sanitized error line: words, no quotes, slashes or @

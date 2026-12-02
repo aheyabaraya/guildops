@@ -1,7 +1,8 @@
 // The face's client for the work server's record engine (POST /records/calc, POST /records/restore).
 // Contract (A, record_layout): response {ok, lines:[{name, amount}], totals, remainder?, sum_check?, group,
 // shape, restore, unresolved}. The client never writes; it only maps the answer. No server, no answer:
-// the caller must make no draft (engine_off / engine_unavailable / engine_missing).
+// the caller must make no draft (engine_off / engine_unavailable / engine_missing / job_running: a sheet job of the
+// guild is running on the work server, 064).
 const TIMEOUT_MS = 5000;
 
 export function engineBase(env = process.env) {
@@ -26,6 +27,9 @@ export async function callRecordCalc({ guild, record, roster, actor }, { env = p
   }
   // 404 before the endpoint exists on the server: the same as no engine, so no draft is made.
   if (res.status === 404) return { status: "engine_missing" };
+  // 409 (064): a sheet job of this guild runs (job_running) or started during the write (job_started, undone on the
+  // server). Nothing was written; the record is taken again after the analysis.
+  if (res.status === 409) return { status: "job_running" };
   if (res.status !== 200) return { status: "engine_failed" };
   let body;
   try {
@@ -61,7 +65,7 @@ export async function callRecordRestore({ guild, restore, actor }, { env = proce
       cache: "no-store",
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    return { ok: res.status === 200, reason: res.status === 200 ? "" : "engine_failed" };
+    return { ok: res.status === 200, reason: res.status === 200 ? "" : res.status === 409 ? "job_running" : "engine_failed" };
   } catch {
     return { ok: false, reason: "engine_unavailable" };
   }
