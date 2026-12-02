@@ -1,5 +1,12 @@
 # GuildOps changelog
 
+## 2026-12-02 — 초대로 구성원↔캐릭터 연결 (브랜치 claude/invite-links-character-e3bc9d, SQL 059, D98)
+
+- 구성원은 명단 캐릭터의 주인일 때만 자기 몫·은행·시트 자기 줄을 본다. 화면에서 만든 초대는 캐릭터를 싣지 않아 모든 구성원이 "내 캐릭터가 아직 연결되지 않았어요"였고 나중에 연결할 길도 없었다(걷기 시험은 초대 줄을 직접 넣어 가렸다).
+- 초대 폼: 구성원 초대에 「연결할 캐릭터」(주인 없는 캐릭터 · 전투력, 「나중에 연결」, 12개 넘으면 찾기 칸). 라우트와 `insert_invite`가 다른 길드·주인 있는 캐릭터를 거절한다. `redeem_invite_create_session`은 캐릭터를 잠그고 그사이 주인이 생겼으면 거절한다(409 "이 캐릭터는 이미 다른 사람과 연결됐어요. 총무에게 새 초대를 받아요."). 주인이 있는 캐릭터의 초대로 그 주인으로 들어가던 019 길을 없앴다.
+- 명단 › 「구성원 연결」(총무만): 캐릭터 없는 구성원을 주인 없는 캐릭터에 연결, 확인 칸 뒤 끊기(`POST /g/[guild]/members`, `link_member_character`·`unlink_member_character`, 감사 `character_linked`·`character_unlinked`). 이름으로 맞추지 않는다(D93).
+- 시험(059 없는 DB에서 실패): `product/face/lib/data/invite-character.live.test.mjs`(로컬 Postgres, 출시 라우트·저장소·`redeem_invite_create_session`), `product/face/lib/member-link.test.mjs`. R245–R248. 계약·`VERSION`은 그대로다. 원격 적용은 감독 세션이 병합 뒤 한다.
+
 ## 2026-12-02 — 배포 경로 시험 마무리 문서 (감독 세션)
 
 - 세션 노트 `goals/streams/QA-2026-12-01.md`에 배포 경로 시험(#85–#99에서 찾고 고친 것, 최종 확인)을 더하고, `NEXT.md`의 「지금」·「다음 손」을 병합 뒤 상태로 다시 썼다(min이 정할 것: 구성원 명단 공개 범위, D96 공백 다듬기). 문서만.

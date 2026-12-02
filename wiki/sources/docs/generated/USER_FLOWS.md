@@ -64,7 +64,9 @@ flowchart TB
     direction LR
     f7s0["<b>총무</b><br/>초대 링크"]:::operator
     f7s1["<b>구성원</b><br/>링크 열기 → 들어가기 → 내 현황"]:::member
+    f7s2["<b>총무</b><br/>길드관리/명단 → members link"]:::operator
     f7s0 --> f7s1
+    f7s1 --> f7s2
   end
   classDef member fill:#E6ECF4,stroke:#46678F,color:#1E2229
   classDef operator fill:#F5EDE0,stroke:#87632C,color:#1E2229
@@ -326,7 +328,7 @@ flowchart LR
 
 ## 초대와 입장
 
-근거: D62
+근거: D62, D98
 
 ```mermaid
 flowchart LR
@@ -336,17 +338,23 @@ flowchart LR
     s4["4. 내 현황<br/><small>내 현황</small>"]
   end
   subgraph operator["총무"]
-    s1["1. 초대 링크 만들기<br/><small>POST /g/[guild]/invites</small>"]
+    s1["1. 초대 링크 만들기(구성원은 주인 없는 캐릭터 하나, 또는 나중에 연결)<br/><small>POST /g/[guild]/invites</small>"]
+    s5["5. 명단 › 구성원 연결<br/><small>길드관리 · roster</small>"]
+    s6["6. 캐릭터 없는 구성원 연결(끊기는 확인 뒤)<br/><small>POST /g/[guild]/members link</small>"]
   end
   s1 --> s2
   s2 --> s3
   s3 --> s4
+  s4 --> s5
+  s5 --> s6
 ```
 
 | # | 누가 | 화면·호출 | 하는 일 |
 | --- | --- | --- | --- |
-| 1 | 총무 | `POST /g/[guild]/invites` | 초대 링크 만들기 |
+| 1 | 총무 | `POST /g/[guild]/invites` | 초대 링크 만들기(구성원은 주인 없는 캐릭터 하나, 또는 나중에 연결) |
 | 2 | 구성원 | `GET /invite/[token]` | 링크 열기(확인만) |
 | 3 | 구성원 | `POST /invite` | 들어가기 → 세션 |
 | 4 | 구성원 | 화면 `home` | 내 현황 |
+| 5 | 총무 | 화면 `guild` / `roster` | 명단 › 구성원 연결 |
+| 6 | 총무 | `POST /g/[guild]/members` `action=link` | 캐릭터 없는 구성원 연결(끊기는 확인 뒤) |
 

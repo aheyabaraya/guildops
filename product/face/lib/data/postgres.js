@@ -190,6 +190,14 @@ function wrapQueryError(err) {
       "invite_expired",
       "invite_invalid",
       "rate_limited",
+      // 059: an invite's character and the operator's link/unlink. Last so a longer code wins over not_member.
+      "invite_character_missing",
+      "invite_character_taken",
+      "link_not_member",
+      "link_member_has_character",
+      "link_character_missing",
+      "link_character_taken",
+      "link_character_unowned",
     ]) {
       if (text.includes(code)) wrapped.code = code;
     }
@@ -489,7 +497,31 @@ const INVITE_REFUSALS = {
   invite_expired: "expired",
   invite_invalid: "invalid",
   rate_limited: "rate_limited",
+  invite_character_taken: "character_taken",
 };
+
+// 059 member_link_read -> the shape both stores answer (lib/member-link.js draws it).
+function memberLinkView(raw) {
+  const out = raw || {};
+  return {
+    unowned: (out.unowned || []).map((row) => ({
+      characterId: String(row.character_id),
+      name: String(row.name || ""),
+      power: row.power === null || row.power === undefined ? null : Number(row.power),
+    })),
+    unlinked: (out.unlinked || []).map((row) => ({
+      userId: String(row.user_id),
+      role: String(row.role || "member"),
+      joinedAt: row.joined_at || null,
+    })),
+    linked: (out.linked || []).map((row) => ({
+      characterId: String(row.character_id),
+      name: String(row.name || ""),
+      userId: String(row.user_id),
+      role: String(row.role || "member"),
+    })),
+  };
+}
 
 export function createPostgresStore() {
   return {
@@ -1161,6 +1193,37 @@ export function createPostgresStore() {
         if (reason) return { ok: false, reason };
         throw err;
       }
+    },
+    // 059: the operator's lists for the invite form and 명단 › 구성원 연결. Characters without an owner, members
+    // without a character, members with one. null when 059 is not applied yet (the form then has no character select).
+    async memberLinkRead({ guildId, userId }) {
+      if (!userId) return null;
+      try {
+        return await asUser(userId, async (tx) => {
+          const rows = await tx`select guildops_v07.member_link_read(${guildId}, ${userId}::uuid) as r`;
+          const raw = rows[0]?.r;
+          return memberLinkView(typeof raw === "string" ? JSON.parse(raw) : raw);
+        });
+      } catch (err) {
+        if (err?.cause?.code === "42883" || err?.code === "not_operator") return null;
+        throw err;
+      }
+    },
+    // 059 연결: a member with no character gets one character with no owner (operator only, audited).
+    async linkMemberCharacter({ guildId, actorId, memberId, characterId }) {
+      return asUser(actorId, async (tx) => {
+        await tx`
+          select guildops_v07.link_member_character(${guildId}, ${actorId}::uuid, ${memberId}::uuid, ${characterId}::uuid)
+        `;
+        return { ok: true };
+      });
+    },
+    // 059 연결 끊기: the character has no owner again (operator only, audited).
+    async unlinkMemberCharacter({ guildId, actorId, characterId }) {
+      return asUser(actorId, async (tx) => {
+        await tx`select guildops_v07.unlink_member_character(${guildId}, ${actorId}::uuid, ${characterId}::uuid)`;
+        return { ok: true };
+      });
     },
     async findSession(tokenHash) {
       return asUser("", async (tx) => {

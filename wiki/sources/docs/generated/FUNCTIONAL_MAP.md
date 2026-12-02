@@ -66,9 +66,10 @@
 | `/g/[guild]/images/[id]` | GET | 구성원, 총무, 승인자 | — | 임시 사진 보기 (D70). A signed-in member only. The store decides who may see which image, and an expired or hidden image is the same 404 (no hint which one it was). |
 | `/g/[guild]/intake` | GET, POST | — | `commit`; `decide`; `place`; `template` | — |
 | `/g/[guild]/intake/upload` | POST | — | — | Chunked workbook upload for 시트 넣기 (052): begin, one 1 MiB piece per request, finish; the same 202 answer as the one-request upload. Operators and approvers only, and only the person who began an upload fills and finishes it. POST ?step=begin   JSON {name, size, sha256}        -> {upload: {id, chunkB |
-| `/g/[guild]/invites` | POST | 총무 | — | — |
+| `/g/[guild]/invites` | POST | 총무 | — | 총무 초대 링크. 구성원 초대는 주인 없는 명단 캐릭터 하나를 실을 수 있다(059, D98, 비우면 나중에 연결). 관리자만 승인자·총무 초대. 본문은 lib/member-link-routes.js(invitesPost). |
 | `/g/[guild]/jobs/[id]/rerun` | POST | 총무, 승인자 | — | 다시 분류 (A19). Staff only. The job server answers 202 (queued), 409 (with a detail word), 404. The job server URL and token come from the environment only; they are never rendered. |
 | `/g/[guild]/jobs/[id]/status` | GET | 총무, 승인자 | — | The 접수 작업 panel's light read while a job is queued or running. Staff only. It never wakes the job server (the page does that once when it opens) and carries no summary, issue or workbook text: state, step and two counters. |
+| `/g/[guild]/members` | POST | 총무 | `link` → 총무; `unlink` → 총무 | 명단 › 구성원 연결(059, D98, 총무만, 감사 줄). link: 캐릭터 없는 구성원 ↔ 주인 없는 캐릭터. unlink: 확인 칸(confirm_unlink=yes) 뒤 연결 끊기. 이름으로 맞추지 않는다(D93). 본문은 lib/member-link-routes.js(membersPost). |
 | `/g/[guild]/opening` | POST | — | `approve` → 승인자; `reject` → 승인자 | 시작 잔액 (sheet balances → ledger). approve/reject: an approver who did not propose it. |
 | `/g/[guild]/operator-chat/api/[id]/csv` | GET | — | — | — |
 | `/g/[guild]/operator-chat/api/[id]` | DELETE, GET | — | — | — |
@@ -92,7 +93,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (693개 이름)
+## 테스트 목록 (708개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -532,6 +533,17 @@
 
 </details>
 
+<details><summary><code>product/face/lib/data/invite-character.live.test.mjs</code> · 6</summary>
+
+- an invite made through the route with a character links the joining member to it
+- 나중에 연결: an invite with no character makes a member with no character (the note stays)
+- a character of another guild or one already owned is refused when the invite is made
+- redemption refuses when the character got an owner meanwhile, and nothing is taken over
+- the operator links and unlinks a member on 명단 (audited); unlink needs the confirm box
+- an approver or member cannot link or unlink, through the route or the database
+
+</details>
+
 <details><summary><code>product/face/lib/data/live-payload.test.mjs</code> · 1</summary>
 
 - live memo notes carry date and source without amount
@@ -949,6 +961,20 @@
 - 내 현황 with live-shaped rows prints Korean for ledger kinds and item states
 - roster checkboxes are named by the character, and an id never becomes the name
 - every checkbox in the screens has an aria-label (source guard)
+
+</details>
+
+<details><summary><code>product/face/lib/member-link.test.mjs</code> · 9</summary>
+
+- the invite form lists only characters with no owner, plus 나중에 연결
+- the character select is for member invites only: no list, no select; admin's staff roles hide it
+- a long list gets a search box; a short one does not
+- the page gives the lists to the operator only
+- route: an invite with a free character links the joining member; owned or other-guild characters are refused
+- redeem refuses when the invite's character got an owner meanwhile
+- route: an operator-made staff invite ignores a character; approver and member cannot link
+- 명단 › 구성원 연결: operator only; lists members without a character and the free characters
+- the shipped route files are these handlers
 
 </details>
 

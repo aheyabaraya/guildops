@@ -324,6 +324,14 @@ export function createFixtureStore() {
   function bump() {
     state.version = (Number(state.version) || 1) + 1;
   }
+  // 059: a character's owner is the membership that carries it (the fixture's owner_user_id).
+  function ownerOf(guildId, characterId) {
+    return state.memberships.find((row) => row.guildId === guildId && row.characterId === characterId)?.userId || null;
+  }
+  function audit(guildId, actorId, action, target, detail) {
+    state.auditEvents = state.auditEvents || [];
+    state.auditEvents.push({ guildId, actorId, action, target, detail, createdAt: new Date().toISOString() });
+  }
 
   const store = {
     name: "fixture",
@@ -880,6 +888,13 @@ export function createFixtureStore() {
       return { ok: true, characterId, addedToEvent: added };
     },
     async createInvite({ guildId, createdBy, role, characterId, expiresAt }) {
+      // 059: the invite's character is this guild's and has no owner yet.
+      if (characterId) {
+        if (!state.characters.some((item) => item.guildId === guildId && item.id === characterId)) {
+          throw fixtureError("invite_character_missing");
+        }
+        if (ownerOf(guildId, characterId)) throw fixtureError("invite_character_taken");
+      }
       const token = newToken();
       const row = {
         id: inviteSeq++,
@@ -922,6 +937,8 @@ export function createFixtureStore() {
       if (invite.usedAt) return { ok: false, reason: "used" };
       const expires = invite.expiresAt instanceof Date ? invite.expiresAt : new Date(invite.expiresAt);
       if (expires.getTime() <= Date.now()) return { ok: false, reason: "expired" };
+      // 059: someone was linked to this character after the invite was made. Never take it over.
+      if (invite.characterId && ownerOf(invite.guildId, invite.characterId)) return { ok: false, reason: "character_taken" };
       const userId = randomUUID();
       state.users.push({ id: userId, displayName: "synthetic-invitee", isAdmin: false });
       state.memberships.push({
@@ -944,6 +961,47 @@ export function createFixtureStore() {
       });
       bump();
       return { ok: true, userId, guildId: invite.guildId, role: invite.role, guild_slug: invite.guildId };
+    },
+    // 059: the operator's lists for the invite form and 명단 › 구성원 연결 (same shape as the postgres store).
+    async memberLinkRead({ guildId }) {
+      const members = state.memberships.filter((row) => row.guildId === guildId);
+      const nameOf = (id) => state.characters.find((item) => item.id === id)?.name || "";
+      return {
+        unowned: state.characters
+          .filter((item) => item.guildId === guildId && !ownerOf(guildId, item.id))
+          .map((item) => ({ characterId: item.id, name: item.name, power: state.powers[item.id] ?? null }))
+          .sort((a, b) => a.name.localeCompare(b.name)),
+        unlinked: members
+          .filter((row) => !row.characterId)
+          .map((row) => {
+            const used = state.invites.find((item) => item.guildId === guildId && item.usedBy === row.userId);
+            return { userId: row.userId, role: row.role, joinedAt: used?.usedAt ? new Date(used.usedAt).toISOString() : null };
+          }),
+        linked: members
+          .filter((row) => row.characterId)
+          .map((row) => ({ characterId: row.characterId, name: nameOf(row.characterId), userId: row.userId, role: row.role }))
+          .sort((a, b) => a.name.localeCompare(b.name)),
+      };
+    },
+    async linkMemberCharacter({ guildId, actorId, memberId, characterId }) {
+      const member = state.memberships.find((row) => row.guildId === guildId && row.userId === memberId);
+      if (!member) throw fixtureError("link_not_member");
+      if (member.characterId) throw fixtureError("link_member_has_character");
+      if (!state.characters.some((item) => item.guildId === guildId && item.id === characterId)) throw fixtureError("link_character_missing");
+      if (ownerOf(guildId, characterId)) throw fixtureError("link_character_taken");
+      member.characterId = characterId;
+      audit(guildId, actorId, "character_linked", characterId, `member ${memberId}`);
+      bump();
+      return { ok: true };
+    },
+    async unlinkMemberCharacter({ guildId, actorId, characterId }) {
+      if (!state.characters.some((item) => item.guildId === guildId && item.id === characterId)) throw fixtureError("link_character_missing");
+      const member = state.memberships.find((row) => row.guildId === guildId && row.characterId === characterId);
+      if (!member) throw fixtureError("link_character_unowned");
+      member.characterId = null;
+      audit(guildId, actorId, "character_unlinked", characterId, `member ${member.userId}`);
+      bump();
+      return { ok: true };
     },
     async findSession(tokenHash) {
       const row = state.sessions.find((item) => sameHash(item.tokenHash, tokenHash));
