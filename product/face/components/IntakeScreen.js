@@ -303,7 +303,7 @@ export function IntakeScreen({ guild, role, job }) {
       data-intake-status={preview?.status || "empty"}
     >
       <PageHeader title="시트 넣기" description="파일을 올리면 탭을 읽어요." />
-      <JobLine job={job} />
+      <JobLine job={job} guild={guild} role={role} />
       <StepIndicator steps={STEPS} current={step} />
       <form className={styles.fileRow} onSubmit={onUpload}>
         <Field label="xlsx 파일">

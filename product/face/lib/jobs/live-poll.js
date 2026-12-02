@@ -1,7 +1,7 @@
 // How the 접수 작업 panel follows a job that is queued or running (2026-12-01 hosted walkthrough: the panel stayed on
 // "대기 중 · 돌린 곳 아직 없음" until the tester reloaded). Pure: the client component
 // (features/intake/JobLive.js) only adds timers and fetch around these rules.
-import { elapsedText } from "./db-view.js";
+import { elapsedText, stepClockSeconds } from "./db-view.js";
 
 export const POLL_FIRST_MS = 3000; // the first read after the page was drawn, and after anything changed
 export const POLL_MAX_MS = 15000; // the slowest it ever polls when nothing changes
@@ -28,6 +28,16 @@ export function liveLineText({ status, step, seconds }) {
   const elapsed = elapsedText(seconds);
   if (status === "queued") return `작업 서버가 가져가기를 기다려요${elapsed ? ` · ${elapsed}` : ""}. 이 화면을 열어 두면 알아서 바뀌어요.`;
   return `지금 단계: ${[step || "시작하는 중", elapsed].filter(Boolean).join(" · ")}`;
+}
+
+// The line the page draws at this moment. The seconds come from the moment the job (queued) or its current step
+// (running) began, read against `now`, so the same job drawn a second later reads one second more. `seen` is what the last
+// poll said ({step, startedAt: ms}); before any poll the server's own moment (`startedAt`, ISO) and count are used.
+// 2026-12-01 re-test: the always-visible 접수 line stayed "분석 중" for 21 s with no step and no seconds.
+export function liveClockText({ status, step, startedAt, seen = null, now, initialSeconds = null }) {
+  const startedMs = seen?.startedAt ?? (startedAt ? Date.parse(startedAt) : null);
+  const clock = now == null || startedMs == null || Number.isNaN(startedMs) ? null : stepClockSeconds(new Date(startedMs).toISOString(), now);
+  return liveLineText({ status, step: seen ? seen.step : step, seconds: clock ?? initialSeconds });
 }
 
 // The URL the panel polls. The role is only a hint where the dev override is on; the session cookie decides.
