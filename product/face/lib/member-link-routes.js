@@ -42,7 +42,7 @@ export async function invitesPost(request, context, { roles = ["operator"] } = {
   }
   await invalidateGuild(guild);
   const link = new URL(created.path, request.url);
-  return inviteCreatedResponse(`${link.origin}${created.path}`);
+  return inviteCreatedResponse(`${link.origin}${created.path}`, `${back}?area=guild&tab=roster`);
 }
 
 // POST /g/[guild]/members — 059 명단 › 구성원 연결 (operator only, audited in the database).

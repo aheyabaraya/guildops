@@ -14,6 +14,7 @@
 
 ## 다음 손
 
+- **D110 UI 정비 1차 S-E 뒤(메뉴·초대).** 이 PR이 메뉴 「할 일」·「＋ 기록하기」와 명단 「초대」 시트를 넣었다. 남은 손: (a) S-B(`features/guild/view.js`)가 명단 머리에 `features/shell/InviteSheet.js`를 그리고 껍질의 임시 자리(`features/shell/view.js` 명단 위)를 지운다. 캐릭터 줄의 「연결 안 됨」 칩은 `selected`로 그 캐릭터를 고른 채 연다. (b) 2차 S-F가 할 일 화면 내용(카드 목록·승인 카드)을 만든다. 지금 할 일은 옛 처리함·반영 대기 화면이다. (c) 초대 확인 화면에 길드·역할·캐릭터를 미리 쓰려면 초대를 쓰기 전 읽는 SQL 함수가 필요하다(지금은 들어간 뒤 첫 화면 한 줄). (d) `product.service.test_next_face`의 D108·D109 문구 기대 9개가 main에서부터 실패한다(뺀 문장 「이 줄로 물어요」「파일을 올리면 탭을 읽어요」 등). 이 PR은 껍질에 닿는 4개만 맞췄다.
 - **UI/UX 최종 정비(2026-12-03 개선안, 채택 전).** `goals/ui-ux-redesign-2026-12-03.md` §6의 질문 8개에 min이 답하면 §5의 P0(S-A 밝은 테마·토큰 → S-B 원본 보기 격자·조각 카드 제거, S-C 내 현황, S-D 경매 카드, S-E 초대 자리)부터 세션별로 구현한다. 시트 넣기(P1-6)는 L1(Google 시트 링크 접수) 병합 뒤, 「이 줄로 물어요」 대체는 L2(AI 모달 하나) 병합 뒤. 보는 프로토타입 `goals/streams/ui-ux-redesign-2026-12-03.html`.
 0. **시트 넣기 구글 시트 링크 열기(D108, 이 PR 병합 뒤 감독 세션).** SQL 068 원격 적용(052·063·064 뒤) → Modal 작업 서버 배포(`POST /intake/sheet-link`) → Vercel 운영·미리보기 배포. 확인: 합성 시트를 「링크가 있는 사람 보기」로 공유하고 총무로 붙여 넣기 → 접수 작업이 돌고 확정, 「다시 가져오기」 → 「바뀌지 않았어요」, 공유를 끄고 다시 → 공유 안내, 375px. min이 링크만 받기로 하면 패널의 「파일로 올리기」 접힌 칸을 지우는 한 줄 후속.
 0. **공개 샘플 길드 열기(D107, 이 PR 병합 뒤 감독 세션).** SQL 067 원격 적용 → Modal 작업 서버 배포(`POST /showcase/reset`) → Vercel 운영·미리보기 배포 → `GUILDOPS_JOB_URL`·`GUILDOPS_JOB_TOKEN`을 셸에 두고 `product/bin/guildops-showcase-seed https://guildops-gray.vercel.app` → 운영 `/try`에서 세 역할 375px 확인 → min에게 포트폴리오 링크 `https://guildops-gray.vercel.app/try`. 시드가 시트 확정에서 멈추면(`needs_review`) 그 결과를 보고 다시 돌린다(초기화가 먼저라 되풀이해도 된다).

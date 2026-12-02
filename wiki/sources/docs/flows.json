@@ -70,7 +70,7 @@
           "screen": {
             "area": "approve"
           },
-          "label": "반영 대기에서 근거(분배 방식·비율 버전)를 본다"
+          "label": "할 일(반영 대기)에서 근거(분배 방식·비율 버전)를 본다"
         },
         {
           "actor": "approver",
@@ -209,11 +209,11 @@
           "screen": {
             "area": "tasks"
           },
-          "label": "처리함에서 요청을 본다"
+          "label": "할 일(처리함)에서 요청을 본다"
         },
         {
           "actor": "operator",
-          "label": "게임 안에서 준 뒤 처리함 → 음수 원장 줄",
+          "label": "게임 안에서 준 뒤 할 일에서 처리 → 음수 원장 줄",
           "call": {
             "route": "/g/[guild]/withdrawals",
             "action": "process"
@@ -233,7 +233,7 @@
           "screen": {
             "area": "approve"
           },
-          "label": "사후 확인 목록"
+          "label": "할 일의 사후 확인 목록"
         },
         {
           "actor": "approver",
@@ -262,7 +262,7 @@
       "steps": [
         {
           "actor": "operator",
-          "label": "경매 열기(등급 있는 아이템은 보상 등록 때 자동)",
+          "label": "＋ 기록하기 › 입찰 열기 → 경매 열기(등급 있는 아이템은 보상 등록 때 자동)",
           "call": {
             "route": "/g/[guild]/auctions",
             "action": "open"
@@ -273,7 +273,7 @@
           "screen": {
             "area": "bid"
           },
-          "label": "입찰 화면"
+          "label": "내 현황 입찰 카드 → 입찰 화면(메뉴 항목 없음, D110)"
         },
         {
           "actor": "member",
@@ -296,7 +296,7 @@
           "screen": {
             "area": "tasks"
           },
-          "label": "처리함의 아이템 전달"
+          "label": "할 일(처리함)의 아이템 전달"
         },
         {
           "actor": "operator",
@@ -328,7 +328,7 @@
           "screen": {
             "area": "approve"
           },
-          "label": "시작 잔액 초안을 본다"
+          "label": "할 일에서 시작 잔액 초안을 본다"
         },
         {
           "actor": "approver",
@@ -470,14 +470,14 @@
       "steps": [
         {
           "actor": "operator",
-          "label": "초대 링크 만들기(구성원은 주인 없는 캐릭터 하나, 또는 나중에 연결)",
+          "label": "명단 머리 「초대」 시트 → 초대 링크 만들기(구성원은 주인 없는 캐릭터 하나, 또는 나중에 연결)",
           "call": {
             "route": "/g/[guild]/invites"
           }
         },
         {
           "actor": "member",
-          "label": "링크 열기(확인만)",
+          "label": "링크 열기(세 줄 확인 화면, 초대를 쓰지 않음)",
           "call": {
             "route": "/invite/[token]",
             "method": "GET"
@@ -495,7 +495,7 @@
           "screen": {
             "area": "home"
           },
-          "label": "내 현황"
+          "label": "내 현황(한 번만 「○○로 들어왔어요」)"
         },
         {
           "actor": "operator",

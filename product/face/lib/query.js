@@ -30,17 +30,49 @@ export const AREAS = {
   bank: { label: "은행관리", short: "은행", roles: ["member", "operator", "approver"] },
   memo: { label: "기타메모", short: "메모", roles: ["member", "operator", "approver"] },
   raid: { label: "보상 등록", roles: ["operator"] },
-  tasks: { label: "처리함", roles: ["operator"] },
+  // D110 (P1-1): 처리함 and 반영 대기 are one 「할 일」 entry in the menu. The area ids stay (old links keep working):
+  // the operator's 할 일 is `tasks`, the approver's is `approve`, and each role's wrong one is mapped to its own.
+  tasks: { label: "할 일", roles: ["operator"] },
   // D100 (min 2026-12-02 "승인자라는 건 제외합니다"): only the operator puts sheets in. The approver keeps the read-only
   // areas; ?area=intake sends the approver home.
   intake: { label: "시트 넣기", roles: ["operator"] },
+  // Not open yet: reachable by its old link (placeholder), never listed in the menu (D110).
   rules: { label: "길드 규칙", roles: ["operator"] },
   power: { label: "전투력 올리기", roles: ["operator"] },
+  // No menu entry (D110): members reach auctions from 내 현황, the operator from 「＋ 기록하기 › 입찰 열기」 and 할 일.
   bid: { label: "입찰", roles: ["member", "operator", "approver"] },
-  approve: { label: "반영 대기", roles: ["approver"] },
+  approve: { label: "할 일", roles: ["approver"] },
 };
 
 export const MAIN_AREAS = ["home", "guild", "bank", "memo"];
+
+// D110 (P1-1) menu: 「할 일」 for staff (one entry, each role's own area), 「＋ 기록하기」 for the operator only.
+export const TODO_AREA = { operator: "tasks", approver: "approve" };
+export const TODO_AREAS = new Set(Object.values(TODO_AREA));
+export const RECORD_ENTRIES = [
+  ["raid", "보상 등록"],
+  ["intake", "시트 넣기"],
+  ["power", "전투력 올리기"],
+  ["bid", "입찰 열기"],
+];
+
+export function todoAreaFor(role) {
+  return TODO_AREA[role] || "";
+}
+
+export function recordEntriesFor(role) {
+  return role === "operator" ? RECORD_ENTRIES.filter(([id]) => roleOwns(role, id)) : [];
+}
+
+// Every entry the menu shows for a role, in order: [area id, label]. 입찰 and 길드 규칙 are never here.
+export function menuFor(role) {
+  const todo = todoAreaFor(role);
+  return {
+    record: recordEntriesFor(role),
+    todo: todo ? [todo, "할 일"] : null,
+    main: MAIN_AREAS.map((id) => [id, AREAS[id].label]),
+  };
+}
 
 export const GUILD_TABS = [
   ["roster", "명단"],
@@ -113,6 +145,9 @@ export function resolveView(query, role, frame) {
     else if (tab === "week") area = "home";
     else area = "home";
   }
+
+  // An old 처리함 / 반영 대기 link opens the viewer's own 할 일 (operator ↔ approver).
+  if (TODO_AREAS.has(area) && todoAreaFor(role)) area = todoAreaFor(role);
 
   if (!roleOwns(role, area)) {
     area = "home";

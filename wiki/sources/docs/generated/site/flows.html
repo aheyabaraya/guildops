@@ -20,7 +20,7 @@
   subgraph f0[&quot;공동 콘텐츠 보상: 보탐·공성 기록 → 분배 반영&quot;]
     direction LR
     f0s0[&quot;&lt;b&gt;총무&lt;/b&gt;&lt;br/&gt;보상 등록 → 사진 읽기 → 줄 확인·초안 → 길드관리/명단 기록 → 명단 고치기 …&quot;]:::operator
-    f0s1[&quot;&lt;b&gt;승인자&lt;/b&gt;&lt;br/&gt;반영 대기 → 은행 반영&quot;]:::approver
+    f0s1[&quot;&lt;b&gt;승인자&lt;/b&gt;&lt;br/&gt;할 일 → 은행 반영&quot;]:::approver
     f0s2[&quot;&lt;b&gt;구성원&lt;/b&gt;&lt;br/&gt;은행관리/정산 내역&quot;]:::member
     f0s0 --&gt; f0s1
     f0s1 --&gt; f0s2
@@ -38,8 +38,8 @@
   subgraph f3[&quot;개인 은행 출금: 요청 → 총무 처리 → 사후 확인&quot;]
     direction LR
     f3s0[&quot;&lt;b&gt;구성원&lt;/b&gt;&lt;br/&gt;은행관리/개인 은행 → 출금 요청&quot;]:::member
-    f3s1[&quot;&lt;b&gt;총무&lt;/b&gt;&lt;br/&gt;처리함 → 출금 처리&quot;]:::operator
-    f3s2[&quot;&lt;b&gt;승인자&lt;/b&gt;&lt;br/&gt;반영 대기 → 사후 확인&quot;]:::approver
+    f3s1[&quot;&lt;b&gt;총무&lt;/b&gt;&lt;br/&gt;할 일 → 출금 처리&quot;]:::operator
+    f3s2[&quot;&lt;b&gt;승인자&lt;/b&gt;&lt;br/&gt;할 일 → 사후 확인&quot;]:::approver
     f3s3[&quot;&lt;b&gt;구성원&lt;/b&gt;&lt;br/&gt;은행관리/개인 은행&quot;]:::member
     f3s0 --&gt; f3s1
     f3s1 --&gt; f3s2
@@ -49,7 +49,7 @@
     direction LR
     f4s0[&quot;&lt;b&gt;총무&lt;/b&gt;&lt;br/&gt;경매 열기&quot;]:::operator
     f4s1[&quot;&lt;b&gt;구성원&lt;/b&gt;&lt;br/&gt;입찰&quot;]:::member
-    f4s2[&quot;&lt;b&gt;총무&lt;/b&gt;&lt;br/&gt;경매 마감 → 처리함 → 전달함&quot;]:::operator
+    f4s2[&quot;&lt;b&gt;총무&lt;/b&gt;&lt;br/&gt;경매 마감 → 할 일 → 전달함&quot;]:::operator
     f4s3[&quot;&lt;b&gt;승인자&lt;/b&gt;&lt;br/&gt;전달 확인&quot;]:::approver
     f4s0 --&gt; f4s1
     f4s1 --&gt; f4s2
@@ -57,7 +57,7 @@
   end
   subgraph f5[&quot;시트의 기존 잔액 → 시작 잔액&quot;]
     direction LR
-    f5s0[&quot;&lt;b&gt;승인자&lt;/b&gt;&lt;br/&gt;반영 대기 → 시작 잔액 승인&quot;]:::approver
+    f5s0[&quot;&lt;b&gt;승인자&lt;/b&gt;&lt;br/&gt;할 일 → 시작 잔액 승인&quot;]:::approver
     f5s1[&quot;&lt;b&gt;구성원&lt;/b&gt;&lt;br/&gt;은행관리/개인 은행&quot;]:::member
     f5s0 --&gt; f5s1
   end
@@ -87,7 +87,7 @@
     direction LR
     f9s0[&quot;&lt;b&gt;구성원&lt;/b&gt;&lt;br/&gt;내 현황 → chat&quot;]:::member
     f9s1[&quot;&lt;b&gt;총무&lt;/b&gt;&lt;br/&gt;길드관리/명단 → turn&quot;]:::operator
-    f9s2[&quot;&lt;b&gt;승인자&lt;/b&gt;&lt;br/&gt;반영 대기&quot;]:::approver
+    f9s2[&quot;&lt;b&gt;승인자&lt;/b&gt;&lt;br/&gt;할 일&quot;]:::approver
     f9s0 --&gt; f9s1
     f9s1 --&gt; f9s2
   end
@@ -109,7 +109,7 @@
     s7[&quot;7. 명단 확정(잠김). 보상이 있는데 초안이 없으면 거절&lt;br/&gt;&lt;small&gt;POST /g/[guild]/roster confirm&lt;/small&gt;&quot;]
   end
   subgraph approver[&quot;승인자&quot;]
-    s8[&quot;8. 반영 대기에서 근거(분배 방식·비율 버전)를 본다&lt;br/&gt;&lt;small&gt;반영 대기&lt;/small&gt;&quot;]
+    s8[&quot;8. 할 일(반영 대기)에서 근거(분배 방식·비율 버전)를 본다&lt;br/&gt;&lt;small&gt;할 일&lt;/small&gt;&quot;]
     s9[&quot;9. 은행에 반영(초안 작성자와 다른 사람만)&lt;br/&gt;&lt;small&gt;POST /g/[guild]/approve&lt;/small&gt;&quot;]
   end
   s1 --&gt; s2
@@ -122,7 +122,7 @@
   s7 --&gt; s8
   s8 --&gt; s9
   s9 --&gt; s10
-</pre><div class="scroll"><table><thead><tr><th class="num">#</th><th>누가</th><th>화면·호출</th><th>하는 일</th></tr></thead><tbody><tr><td class="num">1</td><td><span class="pill op">총무</span></td><td>화면 <code>raid</code> 보상 등록</td><td>보상 등록에서 보탐 | 공성을 고르고 사진을 올린다</td></tr><tr><td class="num">2</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/screenshot</code></td><td>사진 읽기(참여 명단·아이템). 배포 면은 작업 서버 POST /screenshot/read가 모델을 부른다</td></tr><tr><td class="num">3</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/screenshot/confirm</code></td><td>정리 결과·내판가 확인 → 명단(작성 중)과 분배 초안</td></tr><tr><td class="num">4</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/tonight</code></td><td>또는 사진 없이 직접 적기. 참석자를 안 고르면 보상만 남고(엔빵·전투력·참여·전투력 비율) 초안은 명단을 저장할 때 생긴다. 승인된 참여·전투력 비율이 있으면 그 방식에서 시작한다(전투력은 시트의 장비 점수 또는 사진, 전투력 기록이 없는 참석자가 있으면 초안 없음) <span class="pill">또는</span></td></tr><tr><td class="num">5</td><td><span class="pill op">총무</span></td><td>화면 <code>guild</code> 길드관리 / <code>raids</code></td><td>명단 기록에서 명단을 확인한다</td></tr><tr><td class="num">6</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/roster</code> <code>action=set</code></td><td>명단을 저장·고친다(승인 전 초안 재계산, 기다리던 보상은 이때 초안이 된다) <span class="pill">선택</span></td></tr><tr><td class="num">7</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/roster</code> <code>action=confirm</code></td><td>명단 확정(잠김). 보상이 있는데 초안이 없으면 거절</td></tr><tr><td class="num">8</td><td><span class="pill ap">승인자</span></td><td>화면 <code>approve</code> 반영 대기</td><td>반영 대기에서 근거(분배 방식·비율 버전)를 본다</td></tr><tr><td class="num">9</td><td><span class="pill ap">승인자</span></td><td><code>POST /g/[guild]/approve</code></td><td>은행에 반영(초안 작성자와 다른 사람만)</td></tr><tr><td class="num">10</td><td><span class="pill">구성원</span></td><td>화면 <code>bank</code> 은행관리 / <code>split</code></td><td>정산 내역에서 반영된 분배와 근거(엔빵, 참여 60 / 전투력 40, 비율 버전 1)를 본다</td></tr></tbody></table></div></section><section class="box" id="roster_only"><h2>명단 기록(보상 없음) → 참여 내역</h2><p class="muted">근거 D84</p><pre class="mermaid">flowchart LR
+</pre><div class="scroll"><table><thead><tr><th class="num">#</th><th>누가</th><th>화면·호출</th><th>하는 일</th></tr></thead><tbody><tr><td class="num">1</td><td><span class="pill op">총무</span></td><td>화면 <code>raid</code> 보상 등록</td><td>보상 등록에서 보탐 | 공성을 고르고 사진을 올린다</td></tr><tr><td class="num">2</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/screenshot</code></td><td>사진 읽기(참여 명단·아이템). 배포 면은 작업 서버 POST /screenshot/read가 모델을 부른다</td></tr><tr><td class="num">3</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/screenshot/confirm</code></td><td>정리 결과·내판가 확인 → 명단(작성 중)과 분배 초안</td></tr><tr><td class="num">4</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/tonight</code></td><td>또는 사진 없이 직접 적기. 참석자를 안 고르면 보상만 남고(엔빵·전투력·참여·전투력 비율) 초안은 명단을 저장할 때 생긴다. 승인된 참여·전투력 비율이 있으면 그 방식에서 시작한다(전투력은 시트의 장비 점수 또는 사진, 전투력 기록이 없는 참석자가 있으면 초안 없음) <span class="pill">또는</span></td></tr><tr><td class="num">5</td><td><span class="pill op">총무</span></td><td>화면 <code>guild</code> 길드관리 / <code>raids</code></td><td>명단 기록에서 명단을 확인한다</td></tr><tr><td class="num">6</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/roster</code> <code>action=set</code></td><td>명단을 저장·고친다(승인 전 초안 재계산, 기다리던 보상은 이때 초안이 된다) <span class="pill">선택</span></td></tr><tr><td class="num">7</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/roster</code> <code>action=confirm</code></td><td>명단 확정(잠김). 보상이 있는데 초안이 없으면 거절</td></tr><tr><td class="num">8</td><td><span class="pill ap">승인자</span></td><td>화면 <code>approve</code> 할 일</td><td>할 일(반영 대기)에서 근거(분배 방식·비율 버전)를 본다</td></tr><tr><td class="num">9</td><td><span class="pill ap">승인자</span></td><td><code>POST /g/[guild]/approve</code></td><td>은행에 반영(초안 작성자와 다른 사람만)</td></tr><tr><td class="num">10</td><td><span class="pill">구성원</span></td><td>화면 <code>bank</code> 은행관리 / <code>split</code></td><td>정산 내역에서 반영된 분배와 근거(엔빵, 참여 60 / 전투력 40, 비율 버전 1)를 본다</td></tr></tbody></table></div></section><section class="box" id="roster_only"><h2>명단 기록(보상 없음) → 참여 내역</h2><p class="muted">근거 D84</p><pre class="mermaid">flowchart LR
   subgraph member[&quot;구성원&quot;]
     s4[&quot;4. 참여 내역: 이 기간·전체 누적 참여&lt;br/&gt;&lt;small&gt;길드관리 · raids&lt;/small&gt;&quot;]
   end
@@ -156,12 +156,12 @@
     s8[&quot;8. 내 요청 상태와 내역&lt;br/&gt;&lt;small&gt;은행관리 · personal&lt;/small&gt;&quot;]
   end
   subgraph operator[&quot;총무&quot;]
-    s3[&quot;3. 처리함에서 요청을 본다&lt;br/&gt;&lt;small&gt;처리함&lt;/small&gt;&quot;]
-    s4[&quot;4. 게임 안에서 준 뒤 처리함 → 음수 원장 줄&lt;br/&gt;&lt;small&gt;POST /g/[guild]/withdrawals process&lt;/small&gt;&quot;]
+    s3[&quot;3. 할 일(처리함)에서 요청을 본다&lt;br/&gt;&lt;small&gt;할 일&lt;/small&gt;&quot;]
+    s4[&quot;4. 게임 안에서 준 뒤 할 일에서 처리 → 음수 원장 줄&lt;br/&gt;&lt;small&gt;POST /g/[guild]/withdrawals process&lt;/small&gt;&quot;]
     s5[&quot;5. 또는 이유를 적고 거절&lt;br/&gt;&lt;small&gt;POST /g/[guild]/withdrawals reject&lt;/small&gt;&quot;]
   end
   subgraph approver[&quot;승인자&quot;]
-    s6[&quot;6. 사후 확인 목록&lt;br/&gt;&lt;small&gt;반영 대기&lt;/small&gt;&quot;]
+    s6[&quot;6. 할 일의 사후 확인 목록&lt;br/&gt;&lt;small&gt;할 일&lt;/small&gt;&quot;]
     s7[&quot;7. 확인(처리한 사람과 다른 사람). 그 전에는 미확인&lt;br/&gt;&lt;small&gt;POST /g/[guild]/withdrawals confirm&lt;/small&gt;&quot;]
   end
   s1 --&gt; s2
@@ -171,15 +171,15 @@
   s4 --&gt; s6
   s6 --&gt; s7
   s7 --&gt; s8
-</pre><div class="scroll"><table><thead><tr><th class="num">#</th><th>누가</th><th>화면·호출</th><th>하는 일</th></tr></thead><tbody><tr><td class="num">1</td><td><span class="pill">구성원</span></td><td>화면 <code>bank</code> 은행관리 / <code>personal</code></td><td>개인 은행에서 잔액을 보고 출금을 요청한다</td></tr><tr><td class="num">2</td><td><span class="pill">구성원</span></td><td><code>POST /g/[guild]/withdrawals</code> <code>action=request</code></td><td>요청(잔액 − 요청 중 합까지)</td></tr><tr><td class="num">3</td><td><span class="pill op">총무</span></td><td>화면 <code>tasks</code> 처리함</td><td>처리함에서 요청을 본다</td></tr><tr><td class="num">4</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/withdrawals</code> <code>action=process</code></td><td>게임 안에서 준 뒤 처리함 → 음수 원장 줄</td></tr><tr><td class="num">5</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/withdrawals</code> <code>action=reject</code></td><td>또는 이유를 적고 거절 <span class="pill">또는</span></td></tr><tr><td class="num">6</td><td><span class="pill ap">승인자</span></td><td>화면 <code>approve</code> 반영 대기</td><td>사후 확인 목록</td></tr><tr><td class="num">7</td><td><span class="pill ap">승인자</span></td><td><code>POST /g/[guild]/withdrawals</code> <code>action=confirm</code></td><td>확인(처리한 사람과 다른 사람). 그 전에는 미확인</td></tr><tr><td class="num">8</td><td><span class="pill">구성원</span></td><td>화면 <code>bank</code> 은행관리 / <code>personal</code></td><td>내 요청 상태와 내역</td></tr></tbody></table></div></section><section class="box" id="auction"><h2>입찰 → 마감 → 아이템 전달</h2><p class="muted">근거 D16</p><pre class="mermaid">flowchart LR
+</pre><div class="scroll"><table><thead><tr><th class="num">#</th><th>누가</th><th>화면·호출</th><th>하는 일</th></tr></thead><tbody><tr><td class="num">1</td><td><span class="pill">구성원</span></td><td>화면 <code>bank</code> 은행관리 / <code>personal</code></td><td>개인 은행에서 잔액을 보고 출금을 요청한다</td></tr><tr><td class="num">2</td><td><span class="pill">구성원</span></td><td><code>POST /g/[guild]/withdrawals</code> <code>action=request</code></td><td>요청(잔액 − 요청 중 합까지)</td></tr><tr><td class="num">3</td><td><span class="pill op">총무</span></td><td>화면 <code>tasks</code> 할 일</td><td>할 일(처리함)에서 요청을 본다</td></tr><tr><td class="num">4</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/withdrawals</code> <code>action=process</code></td><td>게임 안에서 준 뒤 할 일에서 처리 → 음수 원장 줄</td></tr><tr><td class="num">5</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/withdrawals</code> <code>action=reject</code></td><td>또는 이유를 적고 거절 <span class="pill">또는</span></td></tr><tr><td class="num">6</td><td><span class="pill ap">승인자</span></td><td>화면 <code>approve</code> 할 일</td><td>할 일의 사후 확인 목록</td></tr><tr><td class="num">7</td><td><span class="pill ap">승인자</span></td><td><code>POST /g/[guild]/withdrawals</code> <code>action=confirm</code></td><td>확인(처리한 사람과 다른 사람). 그 전에는 미확인</td></tr><tr><td class="num">8</td><td><span class="pill">구성원</span></td><td>화면 <code>bank</code> 은행관리 / <code>personal</code></td><td>내 요청 상태와 내역</td></tr></tbody></table></div></section><section class="box" id="auction"><h2>입찰 → 마감 → 아이템 전달</h2><p class="muted">근거 D16</p><pre class="mermaid">flowchart LR
   subgraph member[&quot;구성원&quot;]
-    s2[&quot;2. 입찰 화면&lt;br/&gt;&lt;small&gt;입찰&lt;/small&gt;&quot;]
+    s2[&quot;2. 내 현황 입찰 카드 → 입찰 화면(메뉴 항목 없음, D110)&lt;br/&gt;&lt;small&gt;입찰&lt;/small&gt;&quot;]
     s3[&quot;3. 봉인 범위 입찰&lt;br/&gt;&lt;small&gt;POST /g/[guild]/bids place&lt;/small&gt;&quot;]
   end
   subgraph operator[&quot;총무&quot;]
-    s1[&quot;1. 경매 열기(등급 있는 아이템은 보상 등록 때 자동)&lt;br/&gt;&lt;small&gt;POST /g/[guild]/auctions open&lt;/small&gt;&quot;]
+    s1[&quot;1. ＋ 기록하기 › 입찰 열기 → 경매 열기(등급 있는 아이템은 보상 등록 때 자동)&lt;br/&gt;&lt;small&gt;POST /g/[guild]/auctions open&lt;/small&gt;&quot;]
     s4[&quot;4. 마감과 결정&lt;br/&gt;&lt;small&gt;POST /g/[guild]/auctions close&lt;/small&gt;&quot;]
-    s5[&quot;5. 처리함의 아이템 전달&lt;br/&gt;&lt;small&gt;처리함&lt;/small&gt;&quot;]
+    s5[&quot;5. 할 일(처리함)의 아이템 전달&lt;br/&gt;&lt;small&gt;할 일&lt;/small&gt;&quot;]
     s6[&quot;6. 게임 안에서 준 뒤 전달함&lt;br/&gt;&lt;small&gt;POST /g/[guild]/deliveries done&lt;/small&gt;&quot;]
   end
   subgraph approver[&quot;승인자&quot;]
@@ -191,17 +191,17 @@
   s4 --&gt; s5
   s5 --&gt; s6
   s6 --&gt; s7
-</pre><div class="scroll"><table><thead><tr><th class="num">#</th><th>누가</th><th>화면·호출</th><th>하는 일</th></tr></thead><tbody><tr><td class="num">1</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/auctions</code> <code>action=open</code></td><td>경매 열기(등급 있는 아이템은 보상 등록 때 자동)</td></tr><tr><td class="num">2</td><td><span class="pill">구성원</span></td><td>화면 <code>bid</code> 입찰</td><td>입찰 화면</td></tr><tr><td class="num">3</td><td><span class="pill">구성원</span></td><td><code>POST /g/[guild]/bids</code> <code>action=place</code></td><td>봉인 범위 입찰</td></tr><tr><td class="num">4</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/auctions</code> <code>action=close</code></td><td>마감과 결정</td></tr><tr><td class="num">5</td><td><span class="pill op">총무</span></td><td>화면 <code>tasks</code> 처리함</td><td>처리함의 아이템 전달</td></tr><tr><td class="num">6</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/deliveries</code> <code>action=done</code></td><td>게임 안에서 준 뒤 전달함</td></tr><tr><td class="num">7</td><td><span class="pill ap">승인자</span></td><td><code>POST /g/[guild]/deliveries</code> <code>action=confirm</code></td><td>사후 확인</td></tr></tbody></table></div></section><section class="box" id="opening"><h2>시트의 기존 잔액 → 시작 잔액</h2><p class="muted">근거 D16</p><pre class="mermaid">flowchart LR
+</pre><div class="scroll"><table><thead><tr><th class="num">#</th><th>누가</th><th>화면·호출</th><th>하는 일</th></tr></thead><tbody><tr><td class="num">1</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/auctions</code> <code>action=open</code></td><td>＋ 기록하기 › 입찰 열기 → 경매 열기(등급 있는 아이템은 보상 등록 때 자동)</td></tr><tr><td class="num">2</td><td><span class="pill">구성원</span></td><td>화면 <code>bid</code> 입찰</td><td>내 현황 입찰 카드 → 입찰 화면(메뉴 항목 없음, D110)</td></tr><tr><td class="num">3</td><td><span class="pill">구성원</span></td><td><code>POST /g/[guild]/bids</code> <code>action=place</code></td><td>봉인 범위 입찰</td></tr><tr><td class="num">4</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/auctions</code> <code>action=close</code></td><td>마감과 결정</td></tr><tr><td class="num">5</td><td><span class="pill op">총무</span></td><td>화면 <code>tasks</code> 할 일</td><td>할 일(처리함)의 아이템 전달</td></tr><tr><td class="num">6</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/deliveries</code> <code>action=done</code></td><td>게임 안에서 준 뒤 전달함</td></tr><tr><td class="num">7</td><td><span class="pill ap">승인자</span></td><td><code>POST /g/[guild]/deliveries</code> <code>action=confirm</code></td><td>사후 확인</td></tr></tbody></table></div></section><section class="box" id="opening"><h2>시트의 기존 잔액 → 시작 잔액</h2><p class="muted">근거 D16</p><pre class="mermaid">flowchart LR
   subgraph member[&quot;구성원&quot;]
     s3[&quot;3. 내 잔액에 시작 잔액이 보인다&lt;br/&gt;&lt;small&gt;은행관리 · personal&lt;/small&gt;&quot;]
   end
   subgraph approver[&quot;승인자&quot;]
-    s1[&quot;1. 시작 잔액 초안을 본다&lt;br/&gt;&lt;small&gt;반영 대기&lt;/small&gt;&quot;]
+    s1[&quot;1. 할 일에서 시작 잔액 초안을 본다&lt;br/&gt;&lt;small&gt;할 일&lt;/small&gt;&quot;]
     s2[&quot;2. 만든 사람과 다른 승인자가 승인 → 원장&lt;br/&gt;&lt;small&gt;POST /g/[guild]/opening approve&lt;/small&gt;&quot;]
   end
   s1 --&gt; s2
   s2 --&gt; s3
-</pre><div class="scroll"><table><thead><tr><th class="num">#</th><th>누가</th><th>화면·호출</th><th>하는 일</th></tr></thead><tbody><tr><td class="num">1</td><td><span class="pill ap">승인자</span></td><td>화면 <code>approve</code> 반영 대기</td><td>시작 잔액 초안을 본다</td></tr><tr><td class="num">2</td><td><span class="pill ap">승인자</span></td><td><code>POST /g/[guild]/opening</code> <code>action=approve</code></td><td>만든 사람과 다른 승인자가 승인 → 원장</td></tr><tr><td class="num">3</td><td><span class="pill">구성원</span></td><td>화면 <code>bank</code> 은행관리 / <code>personal</code></td><td>내 잔액에 시작 잔액이 보인다</td></tr></tbody></table></div></section><section class="box" id="sheet_intake"><h2>시트 넣기</h2><p class="muted">근거 D75, D82</p><pre class="mermaid">flowchart LR
+</pre><div class="scroll"><table><thead><tr><th class="num">#</th><th>누가</th><th>화면·호출</th><th>하는 일</th></tr></thead><tbody><tr><td class="num">1</td><td><span class="pill ap">승인자</span></td><td>화면 <code>approve</code> 할 일</td><td>할 일에서 시작 잔액 초안을 본다</td></tr><tr><td class="num">2</td><td><span class="pill ap">승인자</span></td><td><code>POST /g/[guild]/opening</code> <code>action=approve</code></td><td>만든 사람과 다른 승인자가 승인 → 원장</td></tr><tr><td class="num">3</td><td><span class="pill">구성원</span></td><td>화면 <code>bank</code> 은행관리 / <code>personal</code></td><td>내 잔액에 시작 잔액이 보인다</td></tr></tbody></table></div></section><section class="box" id="sheet_intake"><h2>시트 넣기</h2><p class="muted">근거 D75, D82</p><pre class="mermaid">flowchart LR
   subgraph member[&quot;구성원&quot;]
     s13[&quot;13. 원본 보기&lt;br/&gt;&lt;small&gt;길드관리 · source&lt;/small&gt;&quot;]
   end
@@ -233,12 +233,12 @@
   s12 --&gt; s13
 </pre><div class="scroll"><table><thead><tr><th class="num">#</th><th>누가</th><th>화면·호출</th><th>하는 일</th></tr></thead><tbody><tr><td class="num">1</td><td><span class="pill op">총무</span></td><td>화면 <code>intake</code> 시트 넣기</td><td>시트 넣기</td></tr><tr><td class="num">2</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/intake/sheet-link</code></td><td>구글 시트 링크 붙여 넣기(D108, 068): docs.google.com/spreadsheets/d/&lt;id&gt; 링크만 받고, 작업 서버가 xlsx 내보내기를 가져와 052 조각 경로로 넣은 뒤 작업 서버 깨우기. 공유 안 된 시트는 「링크가 있는 사람 보기로 공유해 주세요」, 같은 내용이면 바뀌지 않음. 「다시 가져오기」는 남은 링크를 다시 가져옴</td></tr><tr><td class="num">3</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/intake/upload</code></td><td>파일로 올리기(접힌 칸): 1 MiB 조각으로 보내며 진행 줄(052, begin → chunk × n → finish에서 크기·sha256·zip 한도 확인) → 작업 대기열(깨울 작업 서버 이름을 적음)·작업 서버 깨우기(작업 서버가 있을 때, 총무만 D100) <span class="pill">또는</span></td></tr><tr><td class="num">4</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/intake</code></td><td>한 요청 올리기(조각 경로가 없을 때: fixture·작업 서버 없음·Web Crypto 없음) <span class="pill">또는</span></td></tr><tr><td class="num">5</td><td><span class="pill op">총무</span></td><td>화면 <code>intake</code> 시트 넣기</td><td>접수 작업 패널: 상태·단계·이슈</td></tr><tr><td class="num">6</td><td><span class="pill op">총무</span></td><td>화면 <code>guild</code> 길드관리 / <code>roster</code></td><td>첫 분석(structure)이 전투력 열을 답한다(D94: 분배 수식의 전투력 비중 열, 없으면 장비점수·스펙 같은 머리글). 못 찾으면 접수 패널 「처리할 것」에 power_unresolved(049). 작업이 확정되면 그 열이 캐릭터별 전투력이 된다(046). 명단에서 전투력과 출처(시트 탭!칸, 사진)·열린 칸(빈칸, 명단에 없는 이름)을 본다</td></tr><tr><td class="num">7</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/roster</code> <code>action=approve_sheet_all</code></td><td>작업이 확정되면 작업 서버가 확정 결과를 화면 칸에 넣고 시트의 이름을 명단 후보로 올린다(048). 명단에서 모두 추가·추가·제외(총무만, AI는 사람을 만들지 않음 D93). 추가된 사람에게 시트 전투력이 붙는다. 표의 이름·머리글 글자 칸도 같이 넣어 구성원이 원본 보기에서 자기 줄을 찾는다(056). 글자 칸이 한도(40만 칸·16 MB)를 넘으면 버리지 않고 「처리할 것」에 labels_capped(066)</td></tr><tr><td class="num">8</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/roster</code> <code>action=restore_candidate</code></td><td>제외한 시트 이름은 다음 확정 업로드에서도 후보로 올라오지 않는다(053 skipped_excluded, D97). 명단의 「제외한 이름 N」에서 「다시 후보로」(총무만, 캐릭터는 만들지 않음)</td></tr><tr><td class="num">9</td><td><span class="pill op">총무</span></td><td>화면 <code>guild</code> 길드관리 / <code>source</code></td><td>원본 보기는 옛 시트 넣기 탭이 없으면 확정된 바인딩의 탭과 그 탭이 그려지는 화면 링크를 보인다(R182)</td></tr><tr><td class="num">10</td><td><span class="pill op">총무</span></td><td>화면 <code>guild</code> 길드관리 / <code>roster</code></td><td>최근 확정 작업에 전투력 열이 없으면 명단·내 현황이 그 사실과 전투력 올리기 링크를 보인다(050 sheet_power_status, 구성원은 안내만)</td></tr><tr><td class="num">11</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/intake</code> <code>action=place</code></td><td>탭 자리 정하기(작업 서버가 없을 때의 예전 Node 읽기) <span class="pill">또는</span></td></tr><tr><td class="num">12</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/intake</code> <code>action=commit</code></td><td>넣기(원본 칸은 바꾸지 않음)</td></tr><tr><td class="num">13</td><td><span class="pill">구성원</span></td><td>화면 <code>guild</code> 길드관리 / <code>source</code></td><td>원본 보기</td></tr></tbody></table></div></section><section class="box" id="invite"><h2>초대와 입장</h2><p class="muted">근거 D62, D98</p><pre class="mermaid">flowchart LR
   subgraph member[&quot;구성원&quot;]
-    s2[&quot;2. 링크 열기(확인만)&lt;br/&gt;&lt;small&gt;GET /invite/[token]&lt;/small&gt;&quot;]
+    s2[&quot;2. 링크 열기(세 줄 확인 화면, 초대를 쓰지 않음)&lt;br/&gt;&lt;small&gt;GET /invite/[token]&lt;/small&gt;&quot;]
     s3[&quot;3. 들어가기 → 세션&lt;br/&gt;&lt;small&gt;POST /invite&lt;/small&gt;&quot;]
-    s4[&quot;4. 내 현황&lt;br/&gt;&lt;small&gt;내 현황&lt;/small&gt;&quot;]
+    s4[&quot;4. 내 현황(한 번만 「○○로 들어왔어요」)&lt;br/&gt;&lt;small&gt;내 현황&lt;/small&gt;&quot;]
   end
   subgraph operator[&quot;총무&quot;]
-    s1[&quot;1. 초대 링크 만들기(구성원은 주인 없는 캐릭터 하나, 또는 나중에 연결)&lt;br/&gt;&lt;small&gt;POST /g/[guild]/invites&lt;/small&gt;&quot;]
+    s1[&quot;1. 명단 머리 「초대」 시트 → 초대 링크 만들기(구성원은 주인 없는 캐릭터 하나, 또는 나중에 연결)&lt;br/&gt;&lt;small&gt;POST /g/[guild]/invites&lt;/small&gt;&quot;]
     s5[&quot;5. 명단 › 구성원 연결&lt;br/&gt;&lt;small&gt;길드관리 · roster&lt;/small&gt;&quot;]
     s6[&quot;6. 캐릭터 없는 구성원 연결(끊기는 확인 뒤)&lt;br/&gt;&lt;small&gt;POST /g/[guild]/members link&lt;/small&gt;&quot;]
   end
@@ -247,7 +247,7 @@
   s3 --&gt; s4
   s4 --&gt; s5
   s5 --&gt; s6
-</pre><div class="scroll"><table><thead><tr><th class="num">#</th><th>누가</th><th>화면·호출</th><th>하는 일</th></tr></thead><tbody><tr><td class="num">1</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/invites</code></td><td>초대 링크 만들기(구성원은 주인 없는 캐릭터 하나, 또는 나중에 연결)</td></tr><tr><td class="num">2</td><td><span class="pill">구성원</span></td><td><code>GET /invite/[token]</code></td><td>링크 열기(확인만)</td></tr><tr><td class="num">3</td><td><span class="pill">구성원</span></td><td><code>POST /invite</code></td><td>들어가기 → 세션</td></tr><tr><td class="num">4</td><td><span class="pill">구성원</span></td><td>화면 <code>home</code> 내 현황</td><td>내 현황</td></tr><tr><td class="num">5</td><td><span class="pill op">총무</span></td><td>화면 <code>guild</code> 길드관리 / <code>roster</code></td><td>명단 › 구성원 연결</td></tr><tr><td class="num">6</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/members</code> <code>action=link</code></td><td>캐릭터 없는 구성원 연결(끊기는 확인 뒤)</td></tr></tbody></table></div></section><section class="box" id="showcase"><h2>공개 샘플 길드 (채용담당자, D107)</h2><p class="muted">근거 D56, D107</p><pre class="mermaid">flowchart LR
+</pre><div class="scroll"><table><thead><tr><th class="num">#</th><th>누가</th><th>화면·호출</th><th>하는 일</th></tr></thead><tbody><tr><td class="num">1</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/invites</code></td><td>명단 머리 「초대」 시트 → 초대 링크 만들기(구성원은 주인 없는 캐릭터 하나, 또는 나중에 연결)</td></tr><tr><td class="num">2</td><td><span class="pill">구성원</span></td><td><code>GET /invite/[token]</code></td><td>링크 열기(세 줄 확인 화면, 초대를 쓰지 않음)</td></tr><tr><td class="num">3</td><td><span class="pill">구성원</span></td><td><code>POST /invite</code></td><td>들어가기 → 세션</td></tr><tr><td class="num">4</td><td><span class="pill">구성원</span></td><td>화면 <code>home</code> 내 현황</td><td>내 현황(한 번만 「○○로 들어왔어요」)</td></tr><tr><td class="num">5</td><td><span class="pill op">총무</span></td><td>화면 <code>guild</code> 길드관리 / <code>roster</code></td><td>명단 › 구성원 연결</td></tr><tr><td class="num">6</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/members</code> <code>action=link</code></td><td>캐릭터 없는 구성원 연결(끊기는 확인 뒤)</td></tr></tbody></table></div></section><section class="box" id="showcase"><h2>공개 샘플 길드 (채용담당자, D107)</h2><p class="muted">근거 D56, D107</p><pre class="mermaid">flowchart LR
   subgraph member[&quot;구성원&quot;]
     s1[&quot;1. /try에서 역할 고르기(총무·승인자·구성원)&lt;br/&gt;&lt;small&gt;GET /try&lt;/small&gt;&quot;]
     s2[&quot;2. 구성원으로 보기 → g-showcase 두 시간 세션(IP·하루 한도)&lt;br/&gt;&lt;small&gt;POST /try/enter&lt;/small&gt;&quot;]
@@ -277,13 +277,13 @@
     s4[&quot;4. 질문 한 턴 → 작업 서버 대화(D92)&lt;br/&gt;&lt;small&gt;POST /g/[guild]/operator-chat/api/[id]/turn&lt;/small&gt;&quot;]
   end
   subgraph approver[&quot;승인자&quot;]
-    s5[&quot;5. 같은 런처 → 승인자 AI(첨부 없음)&lt;br/&gt;&lt;small&gt;반영 대기&lt;/small&gt;&quot;]
+    s5[&quot;5. 같은 런처 → 승인자 AI(첨부 없음)&lt;br/&gt;&lt;small&gt;할 일&lt;/small&gt;&quot;]
   end
   s1 --&gt; s2
   s2 --&gt; s3
   s3 --&gt; s4
   s4 --&gt; s5
-</pre><div class="scroll"><table><thead><tr><th class="num">#</th><th>누가</th><th>화면·호출</th><th>하는 일</th></tr></thead><tbody><tr><td class="num">1</td><td><span class="pill">구성원</span></td><td>화면 <code>home</code> 내 현황</td><td>오른쪽 아래 런처 → 내 현황 AI</td></tr><tr><td class="num">2</td><td><span class="pill">구성원</span></td><td><code>POST /g/[guild]/chat</code></td><td>「내 은행 잔액은?」 → 세션으로 역할 확인 → 자기 내 현황으로 코드 답(모델 없음)</td></tr><tr><td class="num">3</td><td><span class="pill op">총무</span></td><td>화면 <code>guild</code> 길드관리 / <code>roster</code></td><td>같은 런처 → 총무 AI(시트 첨부 가능)</td></tr><tr><td class="num">4</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/operator-chat/api/[id]/turn</code></td><td>질문 한 턴 → 작업 서버 대화(D92)</td></tr><tr><td class="num">5</td><td><span class="pill ap">승인자</span></td><td>화면 <code>approve</code> 반영 대기</td><td>같은 런처 → 승인자 AI(첨부 없음)</td></tr></tbody></table></div></section>
+</pre><div class="scroll"><table><thead><tr><th class="num">#</th><th>누가</th><th>화면·호출</th><th>하는 일</th></tr></thead><tbody><tr><td class="num">1</td><td><span class="pill">구성원</span></td><td>화면 <code>home</code> 내 현황</td><td>오른쪽 아래 런처 → 내 현황 AI</td></tr><tr><td class="num">2</td><td><span class="pill">구성원</span></td><td><code>POST /g/[guild]/chat</code></td><td>「내 은행 잔액은?」 → 세션으로 역할 확인 → 자기 내 현황으로 코드 답(모델 없음)</td></tr><tr><td class="num">3</td><td><span class="pill op">총무</span></td><td>화면 <code>guild</code> 길드관리 / <code>roster</code></td><td>같은 런처 → 총무 AI(시트 첨부 가능)</td></tr><tr><td class="num">4</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/operator-chat/api/[id]/turn</code></td><td>질문 한 턴 → 작업 서버 대화(D92)</td></tr><tr><td class="num">5</td><td><span class="pill ap">승인자</span></td><td>화면 <code>approve</code> 할 일</td><td>같은 런처 → 승인자 AI(첨부 없음)</td></tr></tbody></table></div></section>
 
 </main>
 <script>(function(){function go(){var b=document.querySelectorAll('pre.mermaid');if(!b.length)return;var done=Array.prototype.some.call(b,function(e){return e.querySelector('svg');});if(done||window.mermaid)return;var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js';s.onload=function(){var dark=document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);window.mermaid.initialize({startOnLoad:false,theme:dark?'dark':'neutral',securityLevel:'strict'});window.mermaid.run({querySelector:'pre.mermaid'});};document.head.appendChild(s);}if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',function(){setTimeout(go,300);});}else{setTimeout(go,300);}})();</script>

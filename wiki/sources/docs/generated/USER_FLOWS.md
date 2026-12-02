@@ -13,7 +13,7 @@ flowchart TB
   subgraph f0["공동 콘텐츠 보상: 보탐·공성 기록 → 분배 반영"]
     direction LR
     f0s0["<b>총무</b><br/>보상 등록 → 사진 읽기 → 줄 확인·초안 → 길드관리/명단 기록 → 명단 고치기 …"]:::operator
-    f0s1["<b>승인자</b><br/>반영 대기 → 은행 반영"]:::approver
+    f0s1["<b>승인자</b><br/>할 일 → 은행 반영"]:::approver
     f0s2["<b>구성원</b><br/>은행관리/정산 내역"]:::member
     f0s0 --> f0s1
     f0s1 --> f0s2
@@ -31,8 +31,8 @@ flowchart TB
   subgraph f3["개인 은행 출금: 요청 → 총무 처리 → 사후 확인"]
     direction LR
     f3s0["<b>구성원</b><br/>은행관리/개인 은행 → 출금 요청"]:::member
-    f3s1["<b>총무</b><br/>처리함 → 출금 처리"]:::operator
-    f3s2["<b>승인자</b><br/>반영 대기 → 사후 확인"]:::approver
+    f3s1["<b>총무</b><br/>할 일 → 출금 처리"]:::operator
+    f3s2["<b>승인자</b><br/>할 일 → 사후 확인"]:::approver
     f3s3["<b>구성원</b><br/>은행관리/개인 은행"]:::member
     f3s0 --> f3s1
     f3s1 --> f3s2
@@ -42,7 +42,7 @@ flowchart TB
     direction LR
     f4s0["<b>총무</b><br/>경매 열기"]:::operator
     f4s1["<b>구성원</b><br/>입찰"]:::member
-    f4s2["<b>총무</b><br/>경매 마감 → 처리함 → 전달함"]:::operator
+    f4s2["<b>총무</b><br/>경매 마감 → 할 일 → 전달함"]:::operator
     f4s3["<b>승인자</b><br/>전달 확인"]:::approver
     f4s0 --> f4s1
     f4s1 --> f4s2
@@ -50,7 +50,7 @@ flowchart TB
   end
   subgraph f5["시트의 기존 잔액 → 시작 잔액"]
     direction LR
-    f5s0["<b>승인자</b><br/>반영 대기 → 시작 잔액 승인"]:::approver
+    f5s0["<b>승인자</b><br/>할 일 → 시작 잔액 승인"]:::approver
     f5s1["<b>구성원</b><br/>은행관리/개인 은행"]:::member
     f5s0 --> f5s1
   end
@@ -80,7 +80,7 @@ flowchart TB
     direction LR
     f9s0["<b>구성원</b><br/>내 현황 → chat"]:::member
     f9s1["<b>총무</b><br/>길드관리/명단 → turn"]:::operator
-    f9s2["<b>승인자</b><br/>반영 대기"]:::approver
+    f9s2["<b>승인자</b><br/>할 일"]:::approver
     f9s0 --> f9s1
     f9s1 --> f9s2
   end
@@ -108,7 +108,7 @@ flowchart LR
     s7["7. 명단 확정(잠김). 보상이 있는데 초안이 없으면 거절<br/><small>POST /g/[guild]/roster confirm</small>"]
   end
   subgraph approver["승인자"]
-    s8["8. 반영 대기에서 근거(분배 방식·비율 버전)를 본다<br/><small>반영 대기</small>"]
+    s8["8. 할 일(반영 대기)에서 근거(분배 방식·비율 버전)를 본다<br/><small>할 일</small>"]
     s9["9. 은행에 반영(초안 작성자와 다른 사람만)<br/><small>POST /g/[guild]/approve</small>"]
   end
   s1 --> s2
@@ -132,7 +132,7 @@ flowchart LR
 | 5 | 총무 | 화면 `guild` / `raids` | 명단 기록에서 명단을 확인한다 |
 | 6 (선택) | 총무 | `POST /g/[guild]/roster` `action=set` | 명단을 저장·고친다(승인 전 초안 재계산, 기다리던 보상은 이때 초안이 된다) |
 | 7 | 총무 | `POST /g/[guild]/roster` `action=confirm` | 명단 확정(잠김). 보상이 있는데 초안이 없으면 거절 |
-| 8 | 승인자 | 화면 `approve` | 반영 대기에서 근거(분배 방식·비율 버전)를 본다 |
+| 8 | 승인자 | 화면 `approve` | 할 일(반영 대기)에서 근거(분배 방식·비율 버전)를 본다 |
 | 9 | 승인자 | `POST /g/[guild]/approve` | 은행에 반영(초안 작성자와 다른 사람만) |
 | 10 | 구성원 | 화면 `bank` / `split` | 정산 내역에서 반영된 분배와 근거(엔빵, 참여 60 / 전투력 40, 비율 버전 1)를 본다 |
 
@@ -204,12 +204,12 @@ flowchart LR
     s8["8. 내 요청 상태와 내역<br/><small>은행관리 · personal</small>"]
   end
   subgraph operator["총무"]
-    s3["3. 처리함에서 요청을 본다<br/><small>처리함</small>"]
-    s4["4. 게임 안에서 준 뒤 처리함 → 음수 원장 줄<br/><small>POST /g/[guild]/withdrawals process</small>"]
+    s3["3. 할 일(처리함)에서 요청을 본다<br/><small>할 일</small>"]
+    s4["4. 게임 안에서 준 뒤 할 일에서 처리 → 음수 원장 줄<br/><small>POST /g/[guild]/withdrawals process</small>"]
     s5["5. 또는 이유를 적고 거절<br/><small>POST /g/[guild]/withdrawals reject</small>"]
   end
   subgraph approver["승인자"]
-    s6["6. 사후 확인 목록<br/><small>반영 대기</small>"]
+    s6["6. 할 일의 사후 확인 목록<br/><small>할 일</small>"]
     s7["7. 확인(처리한 사람과 다른 사람). 그 전에는 미확인<br/><small>POST /g/[guild]/withdrawals confirm</small>"]
   end
   s1 --> s2
@@ -225,10 +225,10 @@ flowchart LR
 | --- | --- | --- | --- |
 | 1 | 구성원 | 화면 `bank` / `personal` | 개인 은행에서 잔액을 보고 출금을 요청한다 |
 | 2 | 구성원 | `POST /g/[guild]/withdrawals` `action=request` | 요청(잔액 − 요청 중 합까지) |
-| 3 | 총무 | 화면 `tasks` | 처리함에서 요청을 본다 |
-| 4 | 총무 | `POST /g/[guild]/withdrawals` `action=process` | 게임 안에서 준 뒤 처리함 → 음수 원장 줄 |
+| 3 | 총무 | 화면 `tasks` | 할 일(처리함)에서 요청을 본다 |
+| 4 | 총무 | `POST /g/[guild]/withdrawals` `action=process` | 게임 안에서 준 뒤 할 일에서 처리 → 음수 원장 줄 |
 | 5 (또는) | 총무 | `POST /g/[guild]/withdrawals` `action=reject` | 또는 이유를 적고 거절 |
-| 6 | 승인자 | 화면 `approve` | 사후 확인 목록 |
+| 6 | 승인자 | 화면 `approve` | 할 일의 사후 확인 목록 |
 | 7 | 승인자 | `POST /g/[guild]/withdrawals` `action=confirm` | 확인(처리한 사람과 다른 사람). 그 전에는 미확인 |
 | 8 | 구성원 | 화면 `bank` / `personal` | 내 요청 상태와 내역 |
 
@@ -239,13 +239,13 @@ flowchart LR
 ```mermaid
 flowchart LR
   subgraph member["구성원"]
-    s2["2. 입찰 화면<br/><small>입찰</small>"]
+    s2["2. 내 현황 입찰 카드 → 입찰 화면(메뉴 항목 없음, D110)<br/><small>입찰</small>"]
     s3["3. 봉인 범위 입찰<br/><small>POST /g/[guild]/bids place</small>"]
   end
   subgraph operator["총무"]
-    s1["1. 경매 열기(등급 있는 아이템은 보상 등록 때 자동)<br/><small>POST /g/[guild]/auctions open</small>"]
+    s1["1. ＋ 기록하기 › 입찰 열기 → 경매 열기(등급 있는 아이템은 보상 등록 때 자동)<br/><small>POST /g/[guild]/auctions open</small>"]
     s4["4. 마감과 결정<br/><small>POST /g/[guild]/auctions close</small>"]
-    s5["5. 처리함의 아이템 전달<br/><small>처리함</small>"]
+    s5["5. 할 일(처리함)의 아이템 전달<br/><small>할 일</small>"]
     s6["6. 게임 안에서 준 뒤 전달함<br/><small>POST /g/[guild]/deliveries done</small>"]
   end
   subgraph approver["승인자"]
@@ -261,11 +261,11 @@ flowchart LR
 
 | # | 누가 | 화면·호출 | 하는 일 |
 | --- | --- | --- | --- |
-| 1 | 총무 | `POST /g/[guild]/auctions` `action=open` | 경매 열기(등급 있는 아이템은 보상 등록 때 자동) |
-| 2 | 구성원 | 화면 `bid` | 입찰 화면 |
+| 1 | 총무 | `POST /g/[guild]/auctions` `action=open` | ＋ 기록하기 › 입찰 열기 → 경매 열기(등급 있는 아이템은 보상 등록 때 자동) |
+| 2 | 구성원 | 화면 `bid` | 내 현황 입찰 카드 → 입찰 화면(메뉴 항목 없음, D110) |
 | 3 | 구성원 | `POST /g/[guild]/bids` `action=place` | 봉인 범위 입찰 |
 | 4 | 총무 | `POST /g/[guild]/auctions` `action=close` | 마감과 결정 |
-| 5 | 총무 | 화면 `tasks` | 처리함의 아이템 전달 |
+| 5 | 총무 | 화면 `tasks` | 할 일(처리함)의 아이템 전달 |
 | 6 | 총무 | `POST /g/[guild]/deliveries` `action=done` | 게임 안에서 준 뒤 전달함 |
 | 7 | 승인자 | `POST /g/[guild]/deliveries` `action=confirm` | 사후 확인 |
 
@@ -279,7 +279,7 @@ flowchart LR
     s3["3. 내 잔액에 시작 잔액이 보인다<br/><small>은행관리 · personal</small>"]
   end
   subgraph approver["승인자"]
-    s1["1. 시작 잔액 초안을 본다<br/><small>반영 대기</small>"]
+    s1["1. 할 일에서 시작 잔액 초안을 본다<br/><small>할 일</small>"]
     s2["2. 만든 사람과 다른 승인자가 승인 → 원장<br/><small>POST /g/[guild]/opening approve</small>"]
   end
   s1 --> s2
@@ -288,7 +288,7 @@ flowchart LR
 
 | # | 누가 | 화면·호출 | 하는 일 |
 | --- | --- | --- | --- |
-| 1 | 승인자 | 화면 `approve` | 시작 잔액 초안을 본다 |
+| 1 | 승인자 | 화면 `approve` | 할 일에서 시작 잔액 초안을 본다 |
 | 2 | 승인자 | `POST /g/[guild]/opening` `action=approve` | 만든 사람과 다른 승인자가 승인 → 원장 |
 | 3 | 구성원 | 화면 `bank` / `personal` | 내 잔액에 시작 잔액이 보인다 |
 
@@ -352,12 +352,12 @@ flowchart LR
 ```mermaid
 flowchart LR
   subgraph member["구성원"]
-    s2["2. 링크 열기(확인만)<br/><small>GET /invite/[token]</small>"]
+    s2["2. 링크 열기(세 줄 확인 화면, 초대를 쓰지 않음)<br/><small>GET /invite/[token]</small>"]
     s3["3. 들어가기 → 세션<br/><small>POST /invite</small>"]
-    s4["4. 내 현황<br/><small>내 현황</small>"]
+    s4["4. 내 현황(한 번만 「○○로 들어왔어요」)<br/><small>내 현황</small>"]
   end
   subgraph operator["총무"]
-    s1["1. 초대 링크 만들기(구성원은 주인 없는 캐릭터 하나, 또는 나중에 연결)<br/><small>POST /g/[guild]/invites</small>"]
+    s1["1. 명단 머리 「초대」 시트 → 초대 링크 만들기(구성원은 주인 없는 캐릭터 하나, 또는 나중에 연결)<br/><small>POST /g/[guild]/invites</small>"]
     s5["5. 명단 › 구성원 연결<br/><small>길드관리 · roster</small>"]
     s6["6. 캐릭터 없는 구성원 연결(끊기는 확인 뒤)<br/><small>POST /g/[guild]/members link</small>"]
   end
@@ -370,10 +370,10 @@ flowchart LR
 
 | # | 누가 | 화면·호출 | 하는 일 |
 | --- | --- | --- | --- |
-| 1 | 총무 | `POST /g/[guild]/invites` | 초대 링크 만들기(구성원은 주인 없는 캐릭터 하나, 또는 나중에 연결) |
-| 2 | 구성원 | `GET /invite/[token]` | 링크 열기(확인만) |
+| 1 | 총무 | `POST /g/[guild]/invites` | 명단 머리 「초대」 시트 → 초대 링크 만들기(구성원은 주인 없는 캐릭터 하나, 또는 나중에 연결) |
+| 2 | 구성원 | `GET /invite/[token]` | 링크 열기(세 줄 확인 화면, 초대를 쓰지 않음) |
 | 3 | 구성원 | `POST /invite` | 들어가기 → 세션 |
-| 4 | 구성원 | 화면 `home` | 내 현황 |
+| 4 | 구성원 | 화면 `home` | 내 현황(한 번만 「○○로 들어왔어요」) |
 | 5 | 총무 | 화면 `guild` / `roster` | 명단 › 구성원 연결 |
 | 6 | 총무 | `POST /g/[guild]/members` `action=link` | 캐릭터 없는 구성원 연결(끊기는 확인 뒤) |
 
@@ -429,7 +429,7 @@ flowchart LR
     s4["4. 질문 한 턴 → 작업 서버 대화(D92)<br/><small>POST /g/[guild]/operator-chat/api/[id]/turn</small>"]
   end
   subgraph approver["승인자"]
-    s5["5. 같은 런처 → 승인자 AI(첨부 없음)<br/><small>반영 대기</small>"]
+    s5["5. 같은 런처 → 승인자 AI(첨부 없음)<br/><small>할 일</small>"]
   end
   s1 --> s2
   s2 --> s3

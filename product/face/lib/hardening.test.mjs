@@ -61,7 +61,7 @@ test("GET /invite does not redeem and HTML has no token; POST needs the invite c
   const html = await getRes.text();
   assert.equal(getRes.status, 200);
   assert.equal(html.includes(created.token), false);
-  assert.match(html, /이 길드에 들어가요/);
+  assert.match(html, />들어가요<\/button>/);
   assert.equal(store.state.invites[0].usedAt, null);
   assert.ok(cookieHeader(getRes, "go_invite") || cookieHeader(getRes, "__Host-go_invite"));
 

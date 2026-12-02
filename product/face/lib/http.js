@@ -106,25 +106,33 @@ export function unauthorizedResponse() {
   );
 }
 
-export function inviteCreatedResponse(link) {
+// D110 (P0-6): the page the 명단 「초대」 sheet lands on. The link once, the one-use rule in one line, and the way back.
+export function inviteCreatedResponse(link, backHref = "") {
   return page(
     200,
     `<main class="invite-card" id="invite-card">
       <h1>초대 링크를 만들었어요</h1>
-      <p>이 화면에서만 한 번 보여 줘요. 주소창에 다시 남기지 마세요.</p>
       <p class="invite-link" id="invite-link">${escapeHtml(link)}</p>
+      <p><button class="btn" type="button" id="invite-copy" onclick="navigator.clipboard&&navigator.clipboard.writeText(document.getElementById('invite-link').textContent).then(()=>{this.textContent='복사했어요'})">복사</button></p>
+      <p>한 번만 들어올 수 있어요. 이 화면에서만 보여요.</p>
+      ${backHref ? `<p><a href="${escapeHtml(backHref)}">명단으로 돌아가요</a></p>` : ""}
     </main>`,
   );
 }
 
+// D110 (P2-5): the invite landing in three short lines and one button. The POST (not this GET) uses the invite, so a
+// link preview never spends it. Guild, role and character are named on the first screen after joining (WelcomeHint):
+// reading them here would need a read of the invite before it is used, which no SQL function offers yet.
 export function inviteConfirmPage() {
   const response = page(
     200,
     `<main class="invite-confirm" id="invite-confirm">
-      <h1>길드에 들어가요</h1>
-      <p>미리보기 화면이 초대를 쓰지 않게, 한 번 더 확인해요.</p>
+      <h1>길드 초대</h1>
+      <p>총무가 보낸 초대예요.</p>
+      <p>역할과 캐릭터는 총무가 정해 두었어요.</p>
+      <p>이 링크로는 한 번만 들어올 수 있어요.</p>
       <form method="post" action="/invite">
-        <button class="btn" type="submit">이 길드에 들어가요</button>
+        <button class="btn" type="submit">들어가요</button>
       </form>
     </main>`,
   );

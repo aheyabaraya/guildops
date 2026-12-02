@@ -1,5 +1,13 @@
 # GuildOps changelog
 
+## 2026-12-03 — UI 정비 1차 S-E: 메뉴 「할 일」·「＋ 기록하기」, 명단 「초대」 시트, 초대 첫 화면 (D110 P1-1·P0-6·P2-5)
+
+- min 2026-12-03 개선안 Q2·Q8 "이대로". 메뉴: 처리함·반영 대기 → 「할 일」 하나(총무 `area=tasks`, 승인자 `area=approve`, 서로의 옛 주소는 자기 할 일로), 옆에 지금 처리할 것의 수(`features/shell/todo-count.js`, 읽기 실패는 숫자 없음). 총무만 「＋ 기록하기」(보상 등록·시트 넣기·전투력 올리기·입찰 열기). 「입찰」·「길드 규칙」 메뉴 없음(주소는 그대로). 위 막대 한 줄(위치 · 기간 · 나가기), 375px은 길드 이름 · 기간 · 나가기, 「할 일」은 아래 탭 다섯째, 「＋ 기록하기」는 할 일 맨 위. 캐릭터 고르기의 찾기 칸 정리.
+- 초대: 모든 영역 아래 「초대 링크 만들기」 폼을 뺌. 명단 위 「초대」(총무만) → `popover` 시트(데스크톱 오른쪽, 375px 아래)에 같은 폼(D98·D100 그대로). S-B가 명단 머리로 옮길 수 있게 `features/shell/InviteSheet.js`. 링크 화면에 「복사」·"한 번만 들어올 수 있어요"·명단으로 돌아가기.
+- 초대 받은 사람: 확인 화면 세 줄 + 「들어가요」, 들어간 뒤 `?welcome=1`로 내 현황 위 한 번 "alpha로 들어왔어요 · 길드 · 역할"(주소에서 지움).
+- 시험(고치기 전 실패): `product/face/features/shell/d110-menu-invite.test.mjs` 13개, `product.service.test_next_face` `test_d110_menu_invite_sheet_and_old_links`. 옛 메뉴·초대 기대를 고친 곳: `test_ui_shell_navigation_preserves_period_and_role`, `test_ui_rules_placeholder_has_no_fake_save`, `test_face_bids`(R150), `lib/intake-area-approver.test.mjs`, `lib/hardening.test.mjs`, D109 런처 기대(`_assert_chrome`).
+- 앱 금액·권한·SQL·계약·기계 버전은 그대로다.
+
 ## 2026-12-03 — UI/UX 최종 정비 개선안 (문서·프로토타입만, 채택 전)
 
 - min "블랙화면도 풀고, 세련되고 깔끔하며, 군더더기 없이 … 한눈에 사용자가 뭘 해야할지". 운영 `/try` 세 역할(데스크톱·375px)과 min 캡처 6장, 이전 걷기 캡처를 보고 화면·기능별 개선안을 썼다: `goals/ui-ux-redesign-2026-12-03.md`(총무·길드원·승인자가 오는 이유, 화면마다 지금 문제·먼저 보일 것·뺄 것·배치·상태, 밝은 테마 토큰과 한국어 글자, P0/P1/P2 구현 목록과 세션 분할, L1·L2와의 순서, min이 정할 것 8개).

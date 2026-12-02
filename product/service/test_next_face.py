@@ -446,8 +446,9 @@ class NextFaceTest(unittest.TestCase):
         self.assertIn("7일", period)
         self.assertIn("1달", period)
         self.assertIn('id="range"', page)
-        self.assertIn('id="chat-launcher"', page)
-        self.assertIn("왜 이 숫자예요?", page)
+        # D109 (R308): one AI launcher bottom-right; the old 「왜 이 숫자예요?」 drawer is gone.
+        self.assertIn('id="assistant-launcher"', page)
+        self.assertNotIn('id="chat-launcher"', page)
 
     def _assert_member_safe(self, page: str):
         for token in MEMBER_FORBIDDEN:
@@ -861,7 +862,8 @@ class NextFaceTest(unittest.TestCase):
         self.assertNotIn("/rules", box)
         self.assertNotIn('id="tonight"', box)
         self.assertNotIn('name="sale_minor"', rules)
-        self.assertIn("invite-form", rules)
+        # D110: the invite form is not under every area any more (명단 「초대」 sheet only).
+        self.assertNotIn("invite-form", rules)
 
     def test_operator_power_has_screenshot_drop(self):
         power = self.get("/g/g-zeus?role=operator&area=power")
@@ -1490,7 +1492,7 @@ class NextFaceTest(unittest.TestCase):
         code, body = self.get_status("/invite/" + token)
         self.assertEqual(code, 200)
         self.assertNotIn(token, body)
-        self.assertIn("이 길드에 들어가요", body)
+        self.assertIn(">들어가요</button>", body)
         refused, refused_body = self.post_status("/invite", {})
         self.assertEqual(refused, 403)
         self.assertNotIn(token, refused_body)
@@ -1641,8 +1643,43 @@ class NextFaceTest(unittest.TestCase):
             bank[bank.find("bank-table") : bank.find("bank-table") + 800] if "bank-table" in bank else bank[:800],
         )
 
+    def test_d110_menu_invite_sheet_and_old_links(self):
+        # P1-1: 할 일 for staff, 「＋ 기록하기」 for the operator, nothing extra for a member.
+        for role, todo, record in (("operator", True, True), ("approver", True, False), ("member", False, False)):
+            page = _visible(self.get(f"/g/g-zeus?role={role}"))
+            nav = _chunk(page, "area-nav")
+            self.assertEqual(bool(_chunk(nav, "nav-todo")), todo, role)
+            self.assertEqual("＋ 기록하기" in nav, record, role)
+            for gone in ("길드 규칙", "처리함", "반영 대기", ">입찰<"):
+                self.assertNotIn(gone, nav, f"{role} {gone}")
+            badge = _chunk(page, "todo-badge")
+            if badge:
+                self.assertRegex(badge.strip(), r"^\d+\+?$")
+        # Old links: each staff role's 할 일, auctions still open by URL.
+        self.assertIn('id="approve-desk"', self.get("/g/g-zeus?role=approver&area=tasks"))
+        self.assertIn('id="tasks-area"', self.get("/g/g-zeus?role=operator&area=approve"))
+        self.assertIn('id="record-top"', self.get("/g/g-zeus?role=operator&area=tasks"))
+        for role in ("operator", "approver", "member"):
+            self.assertIn('id="bid-area"', self.get(f"/g/g-zeus?role={role}&area=bid"), role)
+        # P0-6: no invite form under any area; the operator's 명단 has 「초대」 with the form in its sheet.
+        for path in ("", "&area=bank", "&area=memo", "&area=raid", "&area=guild&tab=raids", "&area=tasks"):
+            self.assertNotIn("invite-form", self.get(f"/g/g-zeus?role=operator{path}"), path)
+        roster = _visible(self.get("/g/g-zeus?role=operator&area=guild&tab=roster"))
+        sheet = _chunk(roster, "invite-sheet")
+        self.assertIn('popover="auto"', roster)
+        self.assertIn('action="/g/g-zeus/invites"', sheet)
+        self.assertRegex(_chunk(roster, "roster-invite"), r'popoverTarget="invite-sheet"[^>]*>초대<')
+        for role in ("approver", "member"):
+            other = self.get(f"/g/g-zeus?role={role}&area=guild&tab=roster")
+            self.assertNotIn("invite-sheet", other, role)
+            self.assertNotIn("invite-form", other, role)
+        # P2-5: the first screen after an invite says once who you came in as.
+        welcome = _visible(self.get("/g/g-zeus?role=member&welcome=1"))
+        self.assertIn("들어왔어요", _chunk(welcome, "welcome-hint"))
+        self.assertNotIn('id="welcome-hint"', self.get("/g/g-zeus?role=member"))
+
     def test_ui_shell_navigation_preserves_period_and_role(self):
-        operator_only = ("보상 등록", "시트 넣기", "길드 규칙", "전투력 올리기", "반영 대기")
+        operator_only = ("보상 등록", "시트 넣기", "길드 규칙", "전투력 올리기", "반영 대기", "할 일", "기록하기")
         guild = _visible(self.get("/g/g-zeus?role=member&area=guild&tab=raids&period=1d"))
         self._assert_chrome(guild)
         nav = _chunk(guild, "area-nav")
@@ -1657,9 +1694,10 @@ class NextFaceTest(unittest.TestCase):
         self.assertEqual(_chunk(guild, "range").strip(), "2026-11-23")
         self.assertIn('id="period"', viewbar)
         self.assertIn('id="range"', viewbar)
-        self.assertNotIn('id="period"', topbar)
+        # D110: one top bar line — place · period · 나가기 (the period moved up from a second bar).
+        self.assertIn('id="period"', topbar)
         self.assertIn("길드관리", topbar)
-        self.assertIn("class=\"loc-text\"", guild)
+        self.assertIn('id="loc"', topbar)
         self.assertNotIn("<select", nav)
         self.assertNotIn("<select", topbar)
         self.assertNotIn('type="search"', nav)
@@ -1669,7 +1707,8 @@ class NextFaceTest(unittest.TestCase):
         self.assertNotIn("만들기", nav)
         for label in operator_only:
             self.assertNotIn(label, nav)
-        self.assertIn("입찰", nav)
+        # D110: 입찰 has no menu entry; a member opens auctions from 내 현황.
+        self.assertNotIn("입찰", nav)
         self.assertNotIn("invite-form", guild)
         first = _visible(self.get("/g/g-zeus?role=member&period=1d"))
         bank = _visible(self.get("/g/g-zeus?role=member&period=7d&area=bank"))
@@ -1696,21 +1735,26 @@ class NextFaceTest(unittest.TestCase):
         operator = _visible(self.get("/g/g-zeus?role=operator&area=raid&period=1d"))
         self._assert_chrome(operator)
         op_nav = _chunk(operator, "area-nav")
-        self.assertIn("보상 등록", op_nav)
-        self.assertIn("시트 넣기", op_nav)
-        self.assertIn("길드 규칙", op_nav)
-        self.assertIn("전투력 올리기", op_nav)
+        record = _chunk(op_nav, "record-menu")
+        self.assertIn("＋ 기록하기", record)
+        for label in ("보상 등록", "시트 넣기", "전투력 올리기", "입찰 열기"):
+            self.assertIn(label, record)
+        self.assertIn("할 일", _chunk(op_nav, "nav-todo"))
+        self.assertNotIn("길드 규칙", op_nav)
+        self.assertNotIn("처리함", op_nav)
         self.assertIn("period=1d", op_nav)
-        self.assertIn("invite-form", operator)
+        self.assertNotIn("invite-form", operator)
         self.assertIn("<details", operator)
-        self.assertIn("top-extra", operator)
-        self.assertIn("총무", _chunk(operator, "topbar"))
+        self.assertNotIn("top-extra", operator)
         self.assertIn("보상 등록", _chunk(operator, "topbar"))
         approver = _visible(self.get("/g/g-zeus?role=approver&area=approve&period=7d"))
         ap_nav = _chunk(approver, "area-nav")
-        self.assertIn("반영 대기", ap_nav)
+        self.assertIn("할 일", _chunk(ap_nav, "nav-todo"))
+        self.assertRegex(ap_nav, r'id="nav-todo"[^>]*aria-current="page"')
+        self.assertNotIn("반영 대기", ap_nav)
         self.assertNotIn("보상 등록", ap_nav)
-        self.assertIn("승인자", _chunk(approver, "topbar"))
+        self.assertNotIn("기록하기", ap_nav)
+        self.assertIn("할 일", _chunk(approver, "topbar"))
         member = self.get("/g/g-zeus?role=member")
         hrefs = re.findall(r'href="(/_next/static/[^"]+\.css)"', member)
         self.assertTrue(hrefs)
@@ -1729,14 +1773,14 @@ class NextFaceTest(unittest.TestCase):
         self.assertIn("display:none", mobile)
         self.assertIn("min-height:var(--touch)", mobile)
         self.assertIn("safe-area-inset-bottom", mobile)
-        self.assertIn(".chat-launcher", mobile)
+        # D109: the launcher is styled in features/assistant/client/AssistantChat.module.css, not globals.css.
         self.assertIn(".top-extra{display:flex", mobile)
         narrow = _css_brace_block(compact, "@media(max-width:375px)")
         self.assertTrue(narrow)
         self.assertIn(".nav-main", narrow)
         self.assertIn("min-height:44px", narrow)
-        self.assertIn("safe-area-inset-bottom", narrow)
-        self.assertIn(".chat-launcher", narrow)
+        # D109: the 375px safe-area rule went with .chat-launcher (now AssistantChat.module.css).
+        self.assertNotIn(".chat-launcher", narrow)
 
     def test_ui_home_missing_value_not_zero_and_no_draft(self):
         member = _visible(self.get("/g/g-zeus?role=member"))
