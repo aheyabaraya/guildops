@@ -36,7 +36,9 @@ const SENTENCES = {
   rate_search_limit: "근거를 찾는 범위를 넘었어요. 총무가 시트를 확인해 주세요.",
   rate_drift: "다시 올린 시트에서 이전 근거가 맞지 않아요. 확인 전까지 판매 합계 기록을 막아요.",
   rate_proof_diff: "근거로 다시 계산한 수가 시트의 수와 맞지 않아요. 총무가 시트를 확인해 주세요.",
-  amount_not_whole: "이 그룹의 몫이 원 단위로 떨어지지 않아 초안을 만들지 않았어요. 참석은 남아요. 총무가 시트를 확인해 주세요.",
+  // D105: shares are in-game currency. A member's fraction is floored and goes to the guild remainder; only a total
+  // that is not a whole unit is refused.
+  amount_not_whole: "이 그룹의 분배 금액이 재화 1 단위로 떨어지지 않아 초안을 만들지 않았어요. 참석은 남아요. 총무가 시트를 확인해 주세요.",
 };
 
 // The sentence for a formula-number issue the work server raised (ingest issue `code`), shown in the intake result.

@@ -8,9 +8,11 @@ function extrasForRole(role) {
   return Object.entries(AREAS).filter(([id, meta]) => !MAIN_AREAS.includes(id) && meta.roles.includes(role));
 }
 
-// QA 2026-12-01: an approver followed 시트 넣기 and landed on 내 현황 because the area was operator-only.
-test("an approver who opens ?area=intake gets the intake screen, not 내 현황", () => {
-  assert.equal(resolveView({ area: "intake" }, "approver", null).area, "intake");
+// D100 (min 2026-12-02 "승인자라는 건 제외합니다"): the approver does not put sheets in. 시트 넣기 is the operator's
+// alone; an approver who opens ?area=intake is sent home (the upload routes answer 403 too).
+test("an approver who opens ?area=intake is sent to 내 현황, not the upload screen", () => {
+  assert.equal(resolveView({ area: "intake" }, "approver", null).area, "home");
+  assert.equal(resolveView({ sheet: "off" }, "approver", null).area, "home");
 });
 
 test("the operator still gets it and a member is still sent home", () => {
@@ -18,12 +20,19 @@ test("the operator still gets it and a member is still sent home", () => {
   assert.equal(resolveView({ area: "intake" }, "member", null).area, "home");
 });
 
-test("every 시트 넣기 link the shell shows resolves to the screen it names, for each role", () => {
-  for (const role of ["operator", "approver"]) {
-    assert.ok(extrasForRole(role).some(([id]) => id === "intake"), `${role} nav lists 시트 넣기`);
-    const href = faceHref("g-zeus", { area: "intake" });
-    const area = new URL(href, "http://x").searchParams.get("area");
-    assert.equal(resolveView({ area }, role, null).area, "intake", `${role} follows ${href}`);
+test("only the operator's nav lists 시트 넣기, and its link resolves to the screen it names", () => {
+  assert.ok(extrasForRole("operator").some(([id]) => id === "intake"), "operator nav lists 시트 넣기");
+  const href = faceHref("g-zeus", { area: "intake" });
+  const area = new URL(href, "http://x").searchParams.get("area");
+  assert.equal(resolveView({ area }, "operator", null).area, "intake");
+  for (const role of ["approver", "member"]) {
+    assert.ok(!extrasForRole(role).some(([id]) => id === "intake"), `${role} nav has no 시트 넣기`);
+  }
+});
+
+test("the approver keeps the read-only areas", () => {
+  for (const area of ["home", "guild", "bank", "memo", "approve"]) {
+    assert.equal(resolveView({ area }, "approver", null).area, area, area);
   }
 });
 

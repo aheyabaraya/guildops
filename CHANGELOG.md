@@ -1,7 +1,12 @@
 # GuildOps changelog
 
-## 2026-12-02 — 경매 낙찰가는 모두 길드 은행에서 (B11 필수, SQL 062, D99)
+## 2026-12-02 — min의 답 D100–D105: 시트 넣기는 총무만, 몫은 재화 1 단위 (브랜치 claude/busy-nash-f62cf8, SQL 063)
 
+- min의 2026-12-02 답을 `wiki/decisions.md` D100–D105로 올렸다(D99는 경매 B11 갈래 몫). `NEXT.md` 「min이 정할 것」에서 답한 질문(승인자 업로드, 원본 보기 탭 이름, 전투력 출처 H1, 분배 비율 G3, 품목 판매·히트2 N, 몫이 안 떨어질 때)을 지웠다.
+- D100 시트 넣기는 총무만: 면의 조각 업로드(`/intake/upload`, begin·chunk·finish·whole)·한 번 업로드·접수 작업 다시 돌리기가 승인자에게 403, 메뉴 `시트 넣기`(영역 `intake`)는 총무만, 새 길드 안내 줄은 승인자에게 링크 없이, 총무 AI 대화창은 승인자에게 첨부 버튼 없음·파일은 403 `attachment_role_refused`. 조각 업로드 묶음의 행위자 검사는 `m.role = 'operator'`. SQL `063_operator_only_upload.sql`이 `ingest_enqueue_upload`·`ingest_upload_begin`·`ingest_upload_owned`를 본문 그대로 다시 만들고 역할 검사만 총무로 바꿨다.
+- D105 몫은 게임 재화 1 단위: 시트 공식 초안(보상 기록·명단 바꿀 때 다시 계산, fixture 저장소도)이 엔진의 소수 몫을 줄마다 버림하고 나머지는 길드 잔여 줄(D15). 분배 금액이 1 단위가 아니면 지금처럼 `amount_not_whole`, 문장은 "원 단위" → "재화 1 단위".
+- 시험: 새 `lib/approver-upload.test.mjs`(라우트·세션 묶음·메뉴), `lib/data/postgres-whole-shares.test.mjs`(Postgres 저장소 진입점, 가짜 SQL이 031처럼 bigint·잔여), 대화 라우트·창, 메뉴, 업로드 묶음 시험 보강. 새 나쁜 경우 시험은 옛 코드에서 실패한다. 로컬 버리는 Postgres(001–061, 063)에서 `test_v07_upload_queue_remote`·`test_face_upload_queue`·업로드 live 시험 통과(승인자 업로드를 기대하던 경우를 고침).
+## 2026-12-02 — 경매 낙찰가는 모두 길드 은행에서 (B11 필수, SQL 062, D99)
 - min 결정(2026-12-02, "B11 필수"): 낙찰가는 낙찰자의 길드 은행 잔액에서 낸다. 우선 룰 낙찰(스킬류 = 전투력 우선, 시작가)도 같다. 2026-11-30 QA 6차에서 잔액 62인 구성원이 전투력 우선으로 시작가 2000 아이템을 낙찰했고, 그 전에는 어떤 낙찰가도 은행에서 빠지지 않았다.
 - `product/db/v07/062_auction_balance_required.sql`: `close_auction`(042 본문)이 전투력 순(같으면 공개 추첨 순서)으로 시작가 이상 잔액인 첫 사람을 낙찰자로 정한다. 못 내는 사람은 `balance_short_power`로 빠지고 다음 사람은 `fallback_power`, 아무도 못 내면 `no_payable`. 일반 경매의 B11은 그대로. 잔액은 개인 은행과 같은 합(`personal_balance`: 분배·시작 잔액·출금·경매). 낙찰마다 원장 `auction_payment` 음수 줄과 `auction_results.paid_from_bank`, 취소(`cancel_auction_result`)는 `auction_refund` 한 줄. 마감은 경매 줄과 입찰자 캐릭터 줄을 잠가 한 잔액으로 두 번 내지 못한다. `bank_personal_read`·`export_rows`·`rm_ledger_char_bank`가 두 종류를 센다.
 - 면: `lib/bids/rules.js` 같은 규칙, 마감 카드(`closed-card.js`)가 「낙찰가는 …의 길드 은행 잔액에서 빠졌어요 (−가격)」, 취소면 돌려줬다는 줄, 062 전 마감이면 빠지지 않았다는 줄, 규칙별 건너뛴 사람 수를 적는다. 입찰 방법 접기에 은행에서 빠진다는 줄. 라벨 「경매 낙찰가」·「경매 취소 환불」. 픽스처 저장소도 같은 줄을 쓴다.
