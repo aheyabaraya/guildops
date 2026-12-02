@@ -1,5 +1,5 @@
 import { itemCountsLine } from "../../lib/jobs/actions.js";
-import { jobStatusText } from "../../lib/jobs/db-view.js";
+import { jobBadgeText } from "../../lib/jobs/db-view.js";
 import { JobLive } from "./JobLive.js";
 
 // The one line above the upload form: the newest job's state and its recorded lines split the way the 접수 작업
@@ -14,7 +14,7 @@ export function JobLine({ job, guild, role }) {
   return (
     <>
       <p id="intake-job-line" className="intake-job-line">
-        <span className="badge">{`접수 작업 · ${jobStatusText(job.status)}`}</span>
+        <span className="badge">{`접수 작업 · ${jobBadgeText(job)}`}</span>
         {counts ? ` ${counts}` : ""}
       </p>
       {unfinished && guild && job.job_id ? (

@@ -1,6 +1,6 @@
 import { canRerun } from "../../lib/jobs/rerun.js";
 import { decisionsLine, jobItems, splitItems } from "../../lib/jobs/actions.js";
-import { jobStatusText, runnerLine } from "../../lib/jobs/db-view.js";
+import { jobBadgeText, jobStatusText, runnerLine } from "../../lib/jobs/db-view.js";
 import { JobLive } from "./JobLive.js";
 import { CopyPrompt } from "./CopyPrompt.js";
 
@@ -100,11 +100,11 @@ export function JobsPanel({ guild, role, job, list = null, missing = false, reru
     <section className="card jobs-panel" id="jobs-panel" aria-label="접수 작업">
       <header className="bound-head">
         <h2>접수 작업</h2>
-        <span className="badge">{jobStatusText(job.status)}</span>
+        <span className="badge" data-binding-store={job.binding_store?.status || ""}>{jobBadgeText(job)}</span>
       </header>
       <JobList guild={guild} role={role} list={list} missing={missing} />
       {Array.isArray(list) && list.length ? (
-        <p className="sub" id="jobs-selected" data-job={job.job_id}>{`이 작업: ${job.at || "시각 없음"} · ${jobStatusText(job.status)}`}</p>
+        <p className="sub" id="jobs-selected" data-job={job.job_id}>{`이 작업: ${job.at || "시각 없음"} · ${jobBadgeText(job)}`}</p>
       ) : null}
       {job.guide?.headline ? (
         <div id="jobs-guide">

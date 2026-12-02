@@ -127,8 +127,8 @@ class BindingStoreTest(unittest.TestCase):
         )
         self.tmp.cleanup()
 
-    def queue(self, **book) -> str:
-        data = zeus_power.write(self.dir / f"zeus-{len(self.jobs)}.xlsx", **book).read_bytes()
+    def queue(self, data: bytes | None = None, **book) -> str:
+        data = data or zeus_power.write(self.dir / f"zeus-{len(self.jobs)}.xlsx", **book).read_bytes()
         RUN.execute(
             "insert into guildops_v07.ingest_files (guild_id, sha256, size_bytes, bytes, uploaded_by)"
             " values (:'g'::uuid, :'sha', :'n'::int, decode(:'b', 'base64'), :'a');",
@@ -533,6 +533,114 @@ class BindingStoreTest(unittest.TestCase):
         row = q("select status, summary from guildops_v07.ingest_jobs where id = :'j'::uuid", j=job)[0]
         self.assertEqual(row["status"], "confirmed")
         self.assertEqual(row["summary"]["binding_store"], {"status": "failed", "code": "binding_missing"})
+
+    # -- 060: a guild's later uploads (preview 2026-12-02, g-syn-web3: the third upload's store failed) ----------------
+
+    def newest_binding(self) -> dict:
+        return q("select binding_hash, definition_hash from guildops_v07.service_bindings where guild_id = :'g'::uuid"
+                 " order by confirmed_at desc, id desc limit 1", g=self.guild)[0]
+
+    def job_summary(self, job: str) -> dict:
+        return q("select summary from guildops_v07.ingest_jobs where id = :'j'::uuid", j=job)[0]["summary"]
+
+    def test_three_different_workbooks_in_a_row_all_store_and_the_screens_read_the_newest(self):
+        """The bug: the work folder's calc.sqlite keeps every definition it ran, and the payload read all of them. The
+        second upload already carried the first one's cells; once two definitions shared a tab, one payload held the same
+        cell twice and calc_results' key refused the store (binding_store failed, panel still 확정됨)."""
+        five = zeus_power.MEMBERS + (("synthetic-zeus-foxtrot", "합성직업B", 4000),)
+        three = zeus_power.MEMBERS[:3]
+        jobs = [self.run_job()[0], self.run_job(members=five)[0], self.run_job(members=three)[0]]
+        for job in jobs:
+            self.assertEqual(self.job_summary(job)["binding_store"]["status"], "stored", self.job_summary(job)["binding_store"])
+        defs = {self.job_summary(job)["definition_hash"] for job in jobs}
+        self.assertEqual(len(defs), 3)  # three definitions on the same three tabs
+        newest = self.newest_binding()
+        self.assertEqual(newest["binding_hash"], q("select confirmed_hash from guildops_v07.ingest_jobs where id = :'j'::uuid", j=jobs[-1])[0]["confirmed_hash"])
+        # the newest binding's calc rows are the third book's only: 분배 rows 2..4, never the five-member book's row 6
+        rows = q("select r.tab, r.row from guildops_v07.calc_results r join guildops_v07.calc_definitions d on d.id = r.definition_id"
+                 " where d.guild_id = :'g'::uuid and d.definition_hash = :'h'", g=self.guild, h=newest["definition_hash"])
+        self.assertEqual(max(r["row"] for r in rows), 4)
+        staff = self.screens(self.op)
+        split = next(b for b in staff["blocks"] if b["screen"] == "bank/split" and b["part"] == "result")
+        self.assertEqual(len(split["rows"]), 3)
+        shown = json.dumps(staff["blocks"], ensure_ascii=False)
+        self.assertNotIn("synthetic-zeus-foxtrot", shown)  # the second book's name is not in the newest screens
+        self.assertNotIn(ECHO, shown)
+        # nothing of the guild's identity was lost on the way: the hand-typed candidate, the character, the history
+        self.assertEqual(self.characters(), {ALPHA})
+        self.assertIn(BRAVO, self.candidates())
+        self.assertEqual(self.candidates()["synthetic-zeus-foxtrot"]["job_id"], jobs[1])
+        self.assertEqual(q("select count(*) n from guildops_v07.service_bindings where guild_id = :'g'::uuid", g=self.guild)[0]["n"], 3)
+
+    def test_the_same_workbook_twice_is_unchanged_without_an_error(self):
+        first, _ = self.run_job()
+        same = q("select encode(f.bytes, 'base64') b from guildops_v07.ingest_files f join guildops_v07.ingest_jobs j"
+                 " on j.workbook_ref = 'ingest_files:' || f.id where j.id = :'j'::uuid", j=first)[0]["b"]
+        job = self.queue(base64.b64decode(same))  # the very same bytes (two writes of the book may differ in zip times)
+        stream = io.StringIO()
+        joblog.set_stream(stream)
+        try:
+            with redirect_stderr(io.StringIO()):
+                result = process_next(self.store, self.settings)
+        finally:
+            joblog.set_stream(None)
+        self.assertEqual(result["status"], "unchanged")
+        self.assertNotIn("worker_error", stream.getvalue())
+        self.assertNotIn("binding_store", self.job_summary(job))  # nothing to store: the first job's binding stays
+        self.assertEqual(self.job_summary(first)["binding_store"]["status"], "stored")
+        self.assertTrue(self.screens(self.op)["blocks"])
+
+    def test_a_changed_version_after_the_same_book_stores_and_replaces_the_screens(self):
+        self.run_job()
+        self.run_job(blank=(ECHO,))  # the same structure, one power cell emptied: the same definition, other values
+        job, _ = self.run_job(members=zeus_power.MEMBERS + (("synthetic-zeus-golf", "합성직업C", 500),))
+        self.assertEqual(self.job_summary(job)["binding_store"]["status"], "stored")
+        self.assertIn("synthetic-zeus-golf", json.dumps(self.screens(self.op)["blocks"], ensure_ascii=False))
+
+    def test_a_payload_with_one_cell_twice_is_refused_by_name_and_writes_nothing(self):
+        """060 guard: a work server older than the fix sends two definitions mixed; the store refuses with
+        duplicate_cell before touching any row, and the job summary says so (never a bare unique violation)."""
+        job, result = self.run_job()
+        before = q("select (select count(*) from guildops_v07.service_bindings where guild_id = :'g'::uuid) b,"
+                   " (select count(*) from guildops_v07.calc_results where guild_id = :'g'::uuid) r", g=self.guild)[0]
+        payload = binding_payload(self.settings, {"id": job, "guild": self.slug}, result)
+        mixed = {**payload, "results": payload["results"] + [payload["results"][0]]}
+        with self.assertRaises(DbError) as refused:
+            self.store.store_binding(job, mixed)
+        self.assertEqual(refused.exception.message, "duplicate_cell")
+        twice = {**payload, "items": payload["items"] + [payload["items"][0]]}
+        with self.assertRaises(DbError) as items:
+            self.store.store_binding(job, twice)
+        self.assertEqual(items.exception.message, "duplicate_item")
+        after = q("select (select count(*) from guildops_v07.service_bindings where guild_id = :'g'::uuid) b,"
+                  " (select count(*) from guildops_v07.calc_results where guild_id = :'g'::uuid) r", g=self.guild)[0]
+        self.assertEqual(after, before)
+        with mock.patch.object(worker_mod, "binding_payload", return_value=mixed):
+            self.assertIsNone(store_binding(self.store, self.settings, {"id": job, "guild": self.slug}, result))
+        self.assertEqual(self.job_summary(job)["binding_store"], {"status": "failed", "code": "duplicate_cell"})
+
+    def test_a_database_refusal_keeps_its_whole_code_and_constraint_in_the_log_and_summary(self):
+        """Preview 2026-12-02: the summary said `error__duplicate_key_value_violates_uniq` and the log line dropped its
+        code. Now both keep db_sql:<the words> and the constraint's name (an identifier, never a value)."""
+        with self.assertRaises(DbError) as raw:
+            RUN.execute("create temp table synthetic_dup (x int constraint synthetic_dup_x_key unique);"
+                        " insert into synthetic_dup values (1), (1);")
+        self.assertEqual(raw.exception.constraint, "synthetic_dup_x_key")
+        job, result = self.run_job()
+        stream = io.StringIO()
+        joblog.set_stream(stream)
+        try:
+            with mock.patch.object(self.store, "store_binding", side_effect=raw.exception):
+                self.assertIsNone(store_binding(self.store, self.settings, {"id": job, "guild": self.slug}, result))
+        finally:
+            joblog.set_stream(None)
+        line = json.loads(next(row for row in stream.getvalue().splitlines() if '"worker_error"' in row))
+        self.assertEqual((line["where"], line["code"], line["constraint"]),
+                         ("binding", "db_sql:duplicate_key_value_violates_unique_constraint", "synthetic_dup_x_key"))
+        self.assertNotIn("dropped", line)
+        self.assertEqual(self.job_summary(job)["binding_store"], {
+            "status": "failed", "code": "db_sql:duplicate_key_value_violates_unique_constraint", "constraint": "synthetic_dup_x_key",
+        })
 
     # -- sheet names -> candidates -> characters ---------------------------------------------------------------------
 

@@ -147,17 +147,33 @@ def load_labels(guild_dir: Path, definition_hash: str = "") -> dict | None:
     return doc
 
 
-def _cells_by_tab(calc: sqlite3.Connection, labels: list | None = None) -> tuple[dict, dict, set]:
+def definition_cells(calc: sqlite3.Connection, definition_hash: str) -> tuple[list[tuple], list[tuple]]:
+    """(results [tab, row, col, kind, num, txt, status], inputs [tab, row, col, kind, num, txt]) of ONE definition of a
+    guild folder's calc.sqlite. 2026-12-02 (SQL 060): the folder keeps every definition it ran; reading the whole table
+    mixed an earlier upload's cells into a later one (the third upload's store broke calc_results' key). Raises
+    ValueError("definition_missing") when the folder never ran that definition: never another definition's rows."""
+    found = calc.execute("select id from calc_definitions where definition_hash = ?", (definition_hash,)).fetchone()
+    if found is None:
+        raise ValueError("definition_missing")
+    results = calc.execute(
+        "select tab, row, col, kind, num, txt, status from calc_results where definition_id = ? order by tab, row, col", (found[0],)
+    ).fetchall()
+    inputs = calc.execute(
+        "select tab, row, col, kind, num, txt from calc_inputs where definition_id = ? order by tab, row, col", (found[0],)
+    ).fetchall()
+    return results, inputs
+
+
+def _cells_by_tab(calc: sqlite3.Connection, labels: list | None = None, definition_hash: str = "") -> tuple[dict, dict, set]:
     """tab -> {(row, col): (kind, num, txt)} from inputs, then results over them, then (056) the labels where neither
     has the cell; tab -> status set; and the (tab, col) pairs that hold checkboxes. A7's store drops FALSE checkbox
-    cells, so a missing cell in a checkbox column reads as FALSE, not as blank."""
+    cells, so a missing cell in a checkbox column reads as FALSE, not as blank. Only `definition_hash`'s rows (060)."""
     values: dict[str, dict] = {}
     statuses: dict[str, set] = {}
     checkbox_cols: set = set()
-    for source in ("calc_inputs", "calc_results"):
-        for tab, row, col, kind, num, txt, *rest in calc.execute(
-            f"select tab, row, col, kind, num, txt, {'status' if source == 'calc_results' else 'null'} from {source}"
-        ):
+    results, inputs = definition_cells(calc, definition_hash)
+    for rows in ([(*row, None) for row in inputs], results):
+        for tab, row, col, kind, num, txt, *rest in rows:
             values.setdefault(tab, {})[(row, col)] = (kind, num, txt)
             if kind == "bool":
                 checkbox_cols.add((tab, col))
@@ -356,7 +372,9 @@ def build(
     labels = load_labels(guild_dir, str(confirmed.get("definition_hash") or ""))
     calc = sqlite3.connect(f"file:{calc_path}?mode=ro", uri=True)
     try:
-        values, statuses, checkbox_cols = _cells_by_tab(calc, (labels or {}).get("cells"))
+        values, statuses, checkbox_cols = _cells_by_tab(calc, (labels or {}).get("cells"), str(confirmed.get("definition_hash") or ""))
+    except ValueError:  # the folder never ran the confirmed definition: no table rather than another upload's cells
+        return {"binding": None, "blocks": [], "source_only_tabs": [], "unplaced": 0, "screens": [], "member_scope": scope}
     finally:
         calc.close()
     source_only = sorted(tab for tab, codes in statuses.items() if not codes <= DISPLAY_STATUSES)

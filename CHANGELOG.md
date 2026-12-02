@@ -1,5 +1,13 @@
 # GuildOps changelog
 
+## 2026-12-02 — 같은 길드의 다음 업로드도 화면에 싣는다 (브랜치 claude/reupload-binding-dup-c89c84, SQL 060)
+
+- 배포 프리뷰(Modal, 2026-12-02)에서 합성 길드 `g-syn-web3`에 합성 워크북 셋을 차례로 올렸더니 셋째가 확정됐는데 화면 저장이 실패했다(요약 `binding_store.code` `error__duplicate_key_value_violates_uniq`, 40자에서 잘림; 작업 로그는 code를 버림). 접수 패널은 그대로 「확정됨」이어서 총무는 화면이 앞 시트 그대로인 줄 몰랐다.
+- 원인: 길드 작업 폴더의 `calc.sqlite`는 그 폴더가 돌린 모든 정의를 남기는데 `binding_load.build_payload`가 정의를 가리지 않고 전부 읽었다. 둘째 저장에 이미 첫 시트의 칸이 섞여 들어갔고, 둘째와 셋째가 같은 탭을 쓰자 한 묶음에 같은 칸이 두 번 들어가 `calc_results`의 (정의, 탭, 행, 열) 키에서 통째로 거절됐다. 2026-12-01 기록은 "Modal처럼 폴더가 새로 시작하면 생기지 않는다"였지만 Modal도 폴더를 이어 썼다.
+- 고침: `build_payload`와 로컬 화면 읽기 `binding_view.py`가 확정된 정의의 줄만 읽는다(`definition_cells`, 없으면 `definition_missing`). 060 `ingest_job_store_binding`은 한 칸이 두 번(`duplicate_cell`)이나 같은 항목 id가 두 번(`duplicate_item`)이면 아무것도 쓰기 전에 이름으로 거절한다(고르지 않는다: 둘 중 하나가 다른 시트의 값일 수 있다). 다음 업로드는 길드의 가장 새 바인딩이 되고 화면은 그것을 읽는다. 명단 후보·제외한 이름·캐릭터·전투력 기록은 지우지 않는다.
+- 실패가 보인다: 060 `ingest_job_binding_failed`가 코드 전체(80자, 예 `db_sql:duplicate_key_value_violates_unique_constraint`)와 깨진 제약 이름(식별자, 값 아님)을 요약에 남긴다(060 없는 DB에는 048 짧은 꼴로 보낸다). 작업 로그 `worker_error where=binding`도 code·cause·`constraint`를 남긴다. 접수 패널은 `binding_store.status = failed`이면 「확정됨 · 화면에 못 실음」과 처리할 것 "시트는 확정됐지만 화면에 싣지 못했어요 … 다시 시도하거나 총무가 확인해 주세요"(오류 코드)를 보인다.
+- 시험(고치기 전 코드에서 실패): `ax-agent/jobserver/test_binding_store.py` 새 시험 5개(서로 다른 시트 셋 차례로 → 모두 저장·화면은 가장 새 것, 같은 시트 두 번 → `unchanged`·오류 없음, 바뀐 판, `duplicate_cell`·`duplicate_item` 거절, 코드·제약 이름), `product/service/test_binding_payload_definition.py`, `product/service/test_binding_view.py`(시험 틀을 실제 `calc.sqlite` 모양으로), `product/face/lib/jobs/binding-store-failed.test.mjs`. R249–R251. 계약·`VERSION`은 그대로다. 원격 적용은 감독 세션이 병합 뒤 한다.
+
 ## 2026-12-02 — 초대로 구성원↔캐릭터 연결 (브랜치 claude/invite-links-character-e3bc9d, SQL 059, D98)
 
 - 구성원은 명단 캐릭터의 주인일 때만 자기 몫·은행·시트 자기 줄을 본다. 화면에서 만든 초대는 캐릭터를 싣지 않아 모든 구성원이 "내 캐릭터가 아직 연결되지 않았어요"였고 나중에 연결할 길도 없었다(걷기 시험은 초대 줄을 직접 넣어 가렸다).

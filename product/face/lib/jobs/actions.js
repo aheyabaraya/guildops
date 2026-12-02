@@ -7,6 +7,7 @@ import { BANK_TABS_ALL, faceHref, guildTabsFor } from "../query.js";
 import { canRerun } from "./rerun.js";
 import { powerColumnText } from "../roster-power.js";
 import { NO_ADJUSTABLE_RATIO_CELLS } from "../ratio/sheet-fact.js";
+import { bindingStoreFailed } from "./db-view.js";
 
 // kind -> [what it means for the operator, the action kind]. Action kinds: rerun (when the contract allows it, else
 // upload), source (원본 보기), ratio (분배 비율), upload (fix the sheet and upload again), none.
@@ -176,9 +177,32 @@ function codeMeaning(issue) {
 }
 
 // Every issue row of the job -> one item with a plain sentence, where it is, its state and (when open) an action.
+// 060 (preview 2026-12-02): the job is confirmed but its sheet never reached the screens (binding_store failed). One
+// open item on top, so the panel does not stop at a plain 확정됨. The code is the work server's short code.
+export const BINDING_STORE_FAILED = "binding_store_failed";
+
+function bindingStoreItem(job) {
+  const store = job.binding_store || {};
+  const code = [store.code, store.constraint].filter(Boolean).join(" · ");
+  return {
+    key: BINDING_STORE_FAILED,
+    kind: BINDING_STORE_FAILED,
+    severity: "block",
+    meaning: "시트는 확정됐지만 화면에 싣지 못했어요. 화면은 그 전에 실은 시트 그대로예요.",
+    where: code ? `오류 코드 ${code}` : "",
+    group: "todo",
+    open: true,
+    stateText: "다시 시도하거나 총무가 확인해 주세요",
+    ratioPending: false,
+    prompt: "",
+    action: { type: "upload", label: "시트를 다시 올려요", href: "#intake-file" },
+  };
+}
+
 export function jobItems(job, { guild, role, rerunEnabled = false, ratioApplied = null } = {}) {
   if (!job || job.unfinished) return [];
-  return (job.issues || []).map((issue, index) => {
+  const head = bindingStoreFailed(job) ? [bindingStoreItem(job)] : [];
+  return head.concat((job.issues || []).map((issue, index) => {
     const [kindMeaning, kindAction] = KIND_TEXT[issue.kind] || KIND_TEXT.unknown;
     const meaning = codeMeaning(issue) || kindMeaning;
     const state = itemState(job, issue, ratioApplied);
@@ -204,7 +228,7 @@ export function jobItems(job, { guild, role, rerunEnabled = false, ratioApplied 
       prompt,
       action,
     };
-  });
+  }));
 }
 
 // The three groups of one job's items, from the same list (jobItems) the panel body is drawn from.

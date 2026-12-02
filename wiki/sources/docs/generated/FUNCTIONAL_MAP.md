@@ -93,7 +93,7 @@
 | `/logout-all` | POST | — | — | — |
 | `/` | GET | — | — | — |
 
-## 테스트 목록 (708개 이름)
+## 테스트 목록 (711개 이름)
 
 테스트는 출시된 진입점을 부르고 나쁜 경우를 실패시킨다(AGENTS 완료의 정의). 이름이 곧 지키는 동작이다.
 
@@ -857,6 +857,14 @@
 - an unfinished job has no items
 - the guide stored in the job row reaches the panel; a row without one is no guide
 - decisions read as proposal, then review changes, then the confirmed binding
+
+</details>
+
+<details><summary><code>product/face/lib/jobs/binding-store-failed.test.mjs</code> · 3</summary>
+
+- a confirmed job whose store failed is not a plain 확정됨: one open item says the screens were not filled
+- a stored binding (or a job that stored nothing) keeps the plain state and adds no item
+- a malformed stored code is not shown, the item still is
 
 </details>
 

@@ -75,6 +75,7 @@ APPLY_FILES = (
     V07_DIR / "057_pipeline_model_usage.sql",
     V07_DIR / "058_member_side_by_side_groups.sql",
     V07_DIR / "059_invite_character_link.sql",
+    V07_DIR / "060_reupload_binding_store.sql",
 )
 
 

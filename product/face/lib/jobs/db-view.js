@@ -109,7 +109,29 @@ export function dbJobView(row, { now = Date.now() } = {}) {
     unfinished: status === "queued" || status === "running",
     guide: guideView(summary.guide),
     decisions: decisionsView(summary.decisions),
+    binding_store: bindingStoreView(summary.binding_store),
   };
+}
+
+// 060 (preview 2026-12-02): the work server's store of a confirmed sheet into the screens (048 binding_store). Only
+// the state and the short failure code / constraint name (identifiers, never a value); null before a store ran.
+export function bindingStoreView(raw) {
+  const value = asObject(raw);
+  const status = value.status === "stored" || value.status === "failed" ? value.status : "";
+  if (!status) return null;
+  const code = typeof value.code === "string" && /^[a-z0-9_:.-]{1,80}$/.test(value.code) ? value.code : "";
+  const constraint = typeof value.constraint === "string" && /^[a-z0-9_]{1,63}$/.test(value.constraint) ? value.constraint : "";
+  return { status, code: code || null, constraint: constraint || null };
+}
+
+// The sheet was confirmed but the screens still show the earlier sheet: a plain 확정됨 would hide it (060).
+export function bindingStoreFailed(job) {
+  return job?.status === "confirmed" && job?.binding_store?.status === "failed";
+}
+
+// The job's badge: 확정됨 says the screens were filled only when they were.
+export function jobBadgeText(job) {
+  return bindingStoreFailed(job) ? "확정됨 · 화면에 못 실음" : jobStatusText(job?.status);
 }
 
 // The light read the panel polls while a job is queued or running (2026-12-01 hosted walkthrough: the panel stayed on

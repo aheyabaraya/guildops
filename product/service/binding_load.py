@@ -65,10 +65,11 @@ def build_payload(
         raise ValueError("bad_hash")
     if not Path(calc_path).exists():
         raise ValueError("no_confirmed_binding")
+    # 2026-12-02 (060): only this binding's definition (bv.definition_cells). Reading the whole calc.sqlite sent a later
+    # upload the earlier uploads' cells too, and the same tab twice broke calc_results' key on the third upload.
     calc = sqlite3.connect(f"file:{calc_path}?mode=ro", uri=True)
     try:
-        results = calc.execute("select tab, row, col, kind, num, txt, status from calc_results").fetchall()
-        inputs = calc.execute("select tab, row, col, kind, num, txt from calc_inputs").fetchall()
+        results, inputs = bv.definition_cells(calc, definition_hash)
     finally:
         calc.close()
 

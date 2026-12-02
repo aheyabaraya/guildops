@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from jobserver import joblog
-from jobserver.pgstore import cause_of
+from jobserver.pgstore import DbError, cause_of
 from pipeline import DEFAULT_MODEL_CACHE, DEFAULT_REVIEW_STORE, DEFAULT_WORK_DIR, ROOT, run_pipeline
 from pipeline import call_log
 from pipeline import power_column as power_mod
@@ -285,10 +285,15 @@ def store_binding(store, settings: Settings, job: dict, result: dict) -> dict | 
                    labels=int(out.get("labels") or 0))
         return out
     except Exception as exc:  # the job stays confirmed; the panel says the screens were not filled
-        code = getattr(exc, "message", "") or (str(exc) if isinstance(exc, ValueError) else "") or type(exc).__name__
-        joblog.log("worker_error", job=str(job["id"]), runner=settings.runner, where="binding", code=code[:60])
+        # 060: the whole short code (db_sql:<the refusal words> or a refusal code such as duplicate_cell), the
+        # sanitized first line, and the broken constraint's name. Before, the raw message was logged as the code
+        # (spaces: dropped by joblog) and the summary kept its first 40 characters (`..._violates_uniq`).
+        code, cause = cause_of(exc) if isinstance(exc, DbError) else ((str(exc) if isinstance(exc, ValueError) else "") or type(exc).__name__, "")
+        constraint = getattr(exc, "constraint", "") or ""
+        joblog.log("worker_error", job=str(job["id"]), runner=settings.runner, where="binding", code=code[:80],
+                   cause=cause or None, constraint=constraint or None)
         try:
-            store.binding_failed(str(job["id"]), code)
+            store.binding_failed(str(job["id"]), code, constraint)
         except Exception:
             pass
         return None

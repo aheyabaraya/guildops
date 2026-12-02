@@ -15,7 +15,7 @@
 0. **059 원격 적용(병합 뒤, 감독 세션).** `059_invite_character_link.sql` → 면 다시 배포 순서. 059 전의 면은 초대 폼에 캐릭터 칸이 없을 뿐 그대로 돈다(목록 읽기가 없으면 「나중에 연결」만). 적용 뒤 미리보기에서 구성원 초대를 캐릭터와 만들어 들어가 내 현황·은행에 내 몫이 보이는지, 명단 「구성원 연결」에서 연결·끊기를 한 번 본다. 이제 주인이 있는 캐릭터의 초대로 그 주인으로 다시 들어가는 길이 없다(019 동작 제거, D98): 새 기기 로그인은 따로 정해야 한다.
 1. **실제 길드 시트로 배포 경로.** 합성 길드로만 걸었다. 실제 제우스·히트2 시트를 미리보기에서 한 번 올려 시간·비용·화면을 본다(실제 데이터라 min이 보는 화면에서, 숫자는 개수만 기록). 제우스 분석은 #90 뒤 로컬 합성으로 227초→8초였고 실제 시트 원격 시간은 아직 안 쟀다.
 2. **화면에서 남은 작은 것.** 시험자 메모: 접수 「알아 둘 것」과 분배 비율의 비율 칸 설명이 같은지(#98 뒤 재확인), 375px 화면 한 번 더.
-3. **두 번째 업로드의 화면 저장(로컬 작업 폴더).** 같은 작업 폴더에서 같은 길드를 두 번째로 확정하면 앞 실행의 계산 줄이 그 길드의 `calc.sqlite`에 남아 저장이 `calc_results` 고유 키에서 실패한다(`binding_store: failed`, 화면은 앞 업로드의 것). Modal처럼 폴더가 새로 시작하면 생기지 않는다. 그리고 `test_binding_store.py`의 둘과 `sheet-binding.live.test.mjs`가 051 뒤 main에서도 실패한다(`wiki/findings.md` 2026-12-01 053 절). 053 병합 뒤 원격에 053을 적용한다.
+3. **060 원격 적용과 작업 서버 다시 배포(병합 뒤, 감독 세션).** `060_reupload_binding_store.sql` → Modal 작업 서버 다시 배포 → 면 다시 배포. 작업 서버만 바뀌어도 다음 업로드는 저장된다(원인은 `build_payload`). 060이 없으면 실패 요약은 048의 짧은 코드로 남는다. 그 뒤 프리뷰 `g-syn-web3`(또는 새 합성 길드)에 서로 다른 합성 시트 셋을 차례로 올려 셋 다 `binding_store: stored`인지 본다. 셋째가 실패로 남은 길드는 새 시트를 한 번 더 올려야 화면이 바뀐다: 같은 파일은 `unchanged`라 다시 저장하지 않는다(`unchanged` 작업이 실패한 저장을 다시 하는 것은 열린 일). `test_binding_store.py`의 둘(`test_a_confirmed_upload_fills_the_fresh_guilds_screens`의 구성원 화면, `test_one_approval_also_attaches_the_power_and_a_blank_cell_stays_open`)과 `sheet-binding.live.test.mjs`는 051 뒤 main에서도 실패한다(`wiki/findings.md` 2026-12-01 053 절).
 
 **시작점(2026-11-30):** 남은 일은 경매 낙찰과 길드 은행 잔액(B11) 규칙, 서버 연결(배포 경로) 둘이다. 초안 PR 브랜치 `feat/balance-and-hosted-path`의 인계 `goals/plans/24-auction-balance-and-hosted-path.md`부터 읽는다. 시험은 `.claude/skills/guildops-walkthrough-qa/`(스킬)로 한다.
 
