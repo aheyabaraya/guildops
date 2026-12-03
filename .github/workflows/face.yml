@@ -1,0 +1,37 @@
+# Face: Next screen unit tests and the shipped local face suite (product.service.test_next_face).
+# The Python suite builds the face and starts product/bin/guildops-face itself (fixture backend, no secrets).
+name: face
+
+on:
+  pull_request:
+  push:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: face-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: product/face/package-lock.json
+      - name: Face unit tests
+        working-directory: product/face
+        run: npm ci && npm test
+      - name: Next face suite
+        run: python3 -m unittest product.service.test_next_face
+      - name: Face server log
+        if: failure()
+        run: tail -200 /tmp/guildops-face-test.log

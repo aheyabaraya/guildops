@@ -2,7 +2,7 @@
 
 # 코드 트리 (생성)
 
-파일 1213개 기준(`git ls-files`의 추적·새 파일, 무시 목록과 `var/` 제외). 맨 위 폴더가 곧 묶음이다(`product/` 제품, `ax-agent/` AX 에이전트, `examples/` 예시·합성 자료, `check/`·`.github/` 검사·CI, `wiki/` 문서, `goals/` 플랜). 폴더 설명과 순서는 `wiki/sources/docs/tree-notes.json`. 설명이 없거나 순서에 없는 맨 위 폴더가 생기면 CI가 실패한다. 괄호는 그 아래 파일 수.
+파일 1215개 기준(`git ls-files`의 추적·새 파일, 무시 목록과 `var/` 제외). 맨 위 폴더가 곧 묶음이다(`product/` 제품, `ax-agent/` AX 에이전트, `examples/` 예시·합성 자료, `check/`·`.github/` 검사·CI, `wiki/` 문서, `goals/` 플랜). 폴더 설명과 순서는 `wiki/sources/docs/tree-notes.json`. 설명이 없거나 순서에 없는 맨 위 폴더가 생기면 CI가 실패한다. 괄호는 그 아래 파일 수.
 
 ```text
 GuildOps
@@ -59,8 +59,8 @@ GuildOps
 │   │   └── review/ (4)  public 표 적용 패킷(과거)
 │   └── mapping-proposal/ (4)  매핑 제안 계약 검사의 맞는 예·거절 예
 ├── check/ (20)  검사·CI — 검사기, 생성 문서(docgen·docsite), 폴더 이동 지도(relayout). PR 확인과 CI가 부른다.
-├── .github/ (1)  검사·CI — GitHub 설정
-│   └── workflows/ (1)  CI: 생성 문서·옛 경로 검사(PR·작업 브랜치), 통합 브랜치에서 자동 갱신(docs.yml)
+├── .github/ (2)  검사·CI — GitHub 설정
+│   └── workflows/ (2)  CI: 생성 문서·옛 경로 검사(PR·작업 브랜치), 통합 브랜치에서 자동 갱신(docs.yml)
 ├── .claude/ (9)  Claude Code 프로젝트 설정 — 저장소와 같이 버전 관리하는 스킬(세션 작업 폴더 `.claude/worktrees`는 git 밖)
 │   └── skills/ (9)  프로젝트 스킬. 세션이 이 저장소에서 반복하는 절차
 │       └── guildops-walkthrough-qa/ (9)  끝까지 QA 절차 스킬: Haiku 시험 세션이 합성 길드 g-zeus를 총무·승인자·구성원으로 밟고, 감독 세션이 업로드·수정 세션·병합·원격 SQL·보고서를 맡는다. scripts/(합성 초대·업로드·원격 SQL·병합 보조·스크린샷), assets/(보고서 예시, 합성)
@@ -72,8 +72,8 @@ GuildOps
 │       ├── origin/ (2)  기원 대화
 │       ├── references/ (27)  외부 레퍼런스·UI 규격
 │       └── vision/ (3)  목적 원고
-└── goals/ (166)  플랜 — 플랜·인계·보고서. 끝난 것은 archive
-    ├── archive/ (86)  끝난 플랜과 목표 원문
+└── goals/ (167)  플랜 — 플랜·인계·보고서. 끝난 것은 archive
+    ├── archive/ (87)  끝난 플랜과 목표 원문
     ├── plans/ (5)  실행 플랜(NN-*, ui-*, v2-*, v3-b*)
     ├── reports/ (2)  점검 보고서
     └── streams/ (65)  세 갈래 인계 문서(D85)
