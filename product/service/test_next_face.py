@@ -742,12 +742,14 @@ class NextFaceTest(unittest.TestCase):
         self.assertNotIn("자리 없는 탭이 있으면 넣지 않아요.", box)
         self.assertNotIn("자리는 길드관리, 은행관리, 기타메모, 원본 보기만 있어요.", box)
         self.assertIn("구글 시트 링크를 넣으면 탭을 읽어요.", box)
-        self.assertIn("자리 없는 탭 0개", box)
+        # ui-17 (D110 P1-6): the unplaced counter belongs to the 자리 확인 step, not the empty screen
+        self.assertNotIn("자리 없는 탭", box)
         self.assertIn("아직 연결 전", _chunk(intake, "intake-empty"))
         scripts = "".join(
             self.get(src) for src in re.findall(r'src="(/_next/static/[^"]+\.js)"', intake)
         )
         intake_copy = box + scripts
+        self.assertIn("자리 없는 탭 ", intake_copy)
         self.assertIn("이 파일은 xlsx가 아니거나 올리지 못해요.", intake_copy)
         self.assertIn("자리 없는 탭이 있어 넣지 못해요.", intake_copy)
         csv_code, csv_body = self.post_multipart_status(
@@ -2353,9 +2355,12 @@ writeFileSync(process.argv[1], Buffer.from(await workbook.xlsx.writeBuffer()));
         box = _chunk(page, "connect")
         self.assertTrue(box)
         self.assertIn("구글 시트 링크를 넣으면 탭을 읽어요.", box)
-        self.assertIn("자리 없는 탭 0개", box)
         self.assertIn("아직 연결 전", _chunk(page, "intake-empty"))
         self.assertIn('data-intake-step="0"', page)
+        # ui-17 (D110 P1-6): one step open at a time; the empty screen opens 가져오기 only
+        self.assertEqual(box.count('data-step-open="1"'), 1)
+        self.assertRegex(box, r'data-step="0" data-state="current"')
+        self.assertNotIn("자리 없는 탭", box)
         self.assertIn('data-intake-status="empty"', page)
         self.assertIn("파일로 올리기", box)
         self.assertIn("시트 목록", box)
@@ -2369,11 +2374,11 @@ writeFileSync(process.argv[1], Buffer.from(await workbook.xlsx.writeBuffer()));
         self.assertIn("은행관리", labels)
         self.assertIn("기타메모", labels)
         self.assertIn("원본 보기", labels)
-        self.assertIn('id="calc-used"', box)
-        self.assertIn('id="calc-result"', box)
-        self.assertIn('id="calc-unused"', box)
+        # ui-17: one tab list in 자리 확인 (no calc group headings); 넣어요 appears only in that step
+        self.assertNotIn('id="calc-used"', box)
         self.assertNotIn("이 묶음에 시트가 없어요.", box)
-        self.assertRegex(box, r'id="intake-commit"[^>]*disabled')
+        self.assertNotIn('id="intake-commit"', box)
+        self.assertIn("넣어요", scripts)
         self.assertRegex(box, r'id="intake-file"[^>]*accept="\.xlsx"')
         hrefs = re.findall(r'href="(/_next/static/[^"]+\.css)"', page)
         self.assertTrue(hrefs)

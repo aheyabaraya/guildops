@@ -1,6 +1,6 @@
 // 2026-12-01 preview re-test: the line above the upload form said "접수 작업 · 분석 중" for 21 s with no current step and
-// no seconds (the live line lived only inside the closed 「접수 작업 자세히 보기」 fold), and the 대기 중 wait was never
-// shown with seconds. The visible line now carries the step and a clock.
+// no seconds (the live line lived only inside the closed 「기록」 fold), and the 대기 중 wait was never
+// shown with seconds. The visible line now carries everyday words and a clock.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { register } from "node:module";
@@ -23,19 +23,18 @@ const line = (job) => renderToStaticMarkup(h(JobLine, { job, guild: "g-test", ro
 
 test("a running job's visible line names the current step and the seconds on it", () => {
   const out = text(line(view("running", { step: "evidence" })));
-  assert.match(out, /접수 작업 · 분석 중/);
-  assert.match(out, /지금 단계: evidence · 20초째/);
+  assert.match(out, /탭과 칸을 읽는 중 · 20초째/);
   assert.match(line(view("running", { step: "evidence" })), /id="intake-job-live"/);
+  assert.match(line(view("running", { step: "evidence" })), /data-seconds="20"/);
 });
 
 test("a running job whose first step is not written yet says it is starting, with seconds", () => {
-  assert.match(text(line(view("running"))), /지금 단계: 시작하는 중 · 20초째/);
+  assert.match(text(line(view("running"))), /읽는 중 · 20초째/);
 });
 
 test("a queued job's visible line says it waits for the job server, with the seconds waited", () => {
   const out = text(line(view("queued")));
-  assert.match(out, /접수 작업 · 대기 중/);
-  assert.match(out, /작업 서버가 가져가기를 기다려요 · 10초째/);
+  assert.match(out, /작업 서버를 기다리는 중 · 10초째/);
   assert.doesNotMatch(out, /새로 고/);
 });
 
@@ -43,7 +42,7 @@ test("a finished job draws no live line", () => {
   for (const status of ["confirmed", "needs_review", "failed", "unchanged"]) {
     const html = line(view(status));
     assert.doesNotMatch(html, /intake-job-live|지금 단계|기다려요/, status);
-    assert.match(text(html), /접수 작업 ·/);
+    assert.equal(html, "", status);
   }
   assert.equal(line(null), "");
 });
