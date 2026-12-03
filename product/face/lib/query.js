@@ -92,6 +92,20 @@ export const BANK_TABS_ALL = [
   ["warehouse", "길드창고"],
 ];
 
+// Screen tabs (UI-15, D110 P1-3): 내 은행 / 길드 은행. URL tab ids for 길드 은행 are the chips below.
+export const BANK_TABS = [
+  ["personal", "내 은행"],
+  ["split", "길드 은행"],
+];
+
+export const BANK_CHIPS = [
+  ["split", "분배"],
+  ["sales", "판매"],
+  ["ledger", "입출금"],
+  ["support", "지원"],
+  ["warehouse", "창고"],
+];
+
 // D84 ② 참여 기록: same tab id, label follows the viewer (명단 기록 / 참여 내역).
 export function guildTabsFor(role) {
   const staff = role === "operator" || role === "approver";
@@ -101,12 +115,20 @@ export function guildTabsFor(role) {
 const BANK_TAB_IDS = new Set(BANK_TABS_ALL.map(([id]) => id));
 const GUILD_TAB_IDS = new Set(GUILD_TABS.map(([id]) => id));
 
-export function bankTabsFor(frame) {
-  return BANK_TABS_ALL.filter(([id]) => {
+export function bankChipsFor(frame) {
+  return BANK_CHIPS.filter(([id]) => {
     if (id === "support" && frame?.game === "hit2") return false;
     if (id === "warehouse" && frame && frame.game !== "hit2") return false;
     return true;
   });
+}
+
+export function bankScreenTab(tab) {
+  return tab === "personal" ? "personal" : "split";
+}
+
+export function bankTabsFor(frame) {
+  return [BANK_TABS[0], ...bankChipsFor(frame)];
 }
 
 export function normalizePeriod(value) {
@@ -148,6 +170,12 @@ export function resolveView(query, role, frame) {
 
   // An old 처리함 / 반영 대기 link opens the viewer's own 할 일 (operator ↔ approver).
   if (TODO_AREAS.has(area) && todoAreaFor(role)) area = todoAreaFor(role);
+
+  // UI-15: 검산 is 기타메모 › 검토. Old bank?tab=checks (and tab=checks with no area) opens memo.
+  if (tab === "checks" && (area === "bank" || !one(query.area))) {
+    area = "memo";
+    tab = "";
+  }
 
   if (!roleOwns(role, area)) {
     area = "home";

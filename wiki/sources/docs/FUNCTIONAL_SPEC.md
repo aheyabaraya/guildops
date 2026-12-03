@@ -256,7 +256,7 @@ python3 ax-agent/context_for_node.py NODE guildops-service
 
 작업 화면은 `/g/[guild]` 하나다. 역할은 세션 멤버십의 `member`·`operator`·`approver`다. `area`는 `home`·`guild`·`bank`·`memo`와 총무 `raid`·`intake`·`rules`·`power`, 승인자 `approve`(기본 `home`), `tab`은 길드 `roster`·`raids`·`contribution`·`source`와 은행 `split`·`sales`·`ledger`·`support`·`checks`·`warehouse`, `period`는 `1d`·`7d`·`30d`(기본 `7d`)다. 역할이 갖지 않은 영역은 내 현황으로 떨어지고 폼을 그리지 않는다. `/g/[guild]/bank`는 `?area=bank`로, `/raid`는 `?area=guild&tab=raids`로 보낸다.
 
-모든 작업 화면에 `#topbar`, `#area-nav`(내 현황, 길드관리, 은행관리, 기타메모), `#period`(1일, 7일, 1달, 활성에 `aria-current`), `#range`, 오른쪽 아래 AI 런처 `#assistant-launcher`(D109)가 있다(로컬 데모 길드 `g-demo` 빼고). 내 현황(모든 역할)은 `#my-home` 안의 `#home-metric-bank`(내 잔액 `#home-balance`), 이 기간 줄 한 목록 `#my-ledger`(`#home-ledger` 카드), 열린 입찰이 있을 때만 `#home-bids`, `#home-character`(`#combat`, 이 기간 참여 N회), 항상 `#my-items`(비면 「아직 낙찰한 아이템이 없어요」)다(P0-4, ui-13). 전투력이 없으면 칸 문구는 정확히 “전투력 · 아직 연결 전”이고 0이 아니다. 길드관리는 `#roster-table`·`#raid-log`·`#contribution-table`·`#source-sheets`와 정렬 링크 투력순·참여율순이다. 명단 전투력 칸은 “아직 연결 전”이지 0이 아니다. 은행관리는 `#bank-table`(상태 배지 계산됨·승인 대기·반영됨)이고 검산 탭 `#checks`는 “검산은 원장이 아니에요”다. 기타메모는 `#memo-list`와 `#review`이고 검토에 금액이 없다. 메모는 시트별 묶음이고 줄마다 날짜와 출처를 보이며 묶음당 5줄 뒤는 `더 보기`로 접는다. ID처럼 생긴 제목은 `이름 없는 줄`이다. 홈과 은행은 한 응답에 `#bank-table`과 `#my-ledger`를 같이 두지 않는다.
+모든 작업 화면에 `#topbar`, `#area-nav`(내 현황, 길드관리, 은행관리, 기타메모), `#period`(1일, 7일, 1달, 활성에 `aria-current`), `#range`, 오른쪽 아래 AI 런처 `#assistant-launcher`(D109)가 있다(로컬 데모 길드 `g-demo` 빼고). 내 현황(모든 역할)은 `#my-home` 안의 `#home-metric-bank`(내 잔액 `#home-balance`), 이 기간 줄 한 목록 `#my-ledger`(`#home-ledger` 카드), 열린 입찰이 있을 때만 `#home-bids`, `#home-character`(`#combat`, 이 기간 참여 N회), 항상 `#my-items`(비면 「아직 낙찰한 아이템이 없어요」)다(P0-4, ui-13). 전투력이 없으면 칸 문구는 정확히 “전투력 · 아직 연결 전”이고 0이 아니다. 길드관리는 `#roster-table`·`#raid-log`·`#contribution-table`·`#source-sheets`와 정렬 링크 투력순·참여율순이다. 명단 전투력 칸은 “아직 연결 전”이지 0이 아니다. 은행관리는 탭 둘 「내 은행」·「길드 은행」이고 길드 은행 분배 칩이 `#bank-table`(상태 배지 계산됨·승인 대기·반영됨)이다. 검산 `#checks`(“검산은 원장이 아니에요”)는 기타메모 › 검토 안에 있고 총무·승인자만 본다(P1-3). 기타메모는 `#memo-list`와 `#review`이고 검토에 금액이 없다. 메모는 시트별 묶음이고 줄마다 날짜와 출처를 보이며 묶음당 5줄 뒤는 `더 보기`로 접는다. ID처럼 생긴 제목은 `이름 없는 줄`이다. 홈과 은행은 한 응답에 `#bank-table`과 `#my-ledger`를 같이 두지 않는다.
 
 구성원 응답(모든 area·tab·period)에 `#tonight`, `#connect`, `#approve-desk`, `name="sale_minor"`, 초안 금액, 내판가가 없다. 구성원 `POST /g/[guild]/tonight`·`/connect`·`/invites`·`/approve`는 403이고 금액 표가 없다.
 
@@ -409,6 +409,18 @@ min 2026-12-02 "채용담당자들에게 보내야할 것들 이 사람들이 �
 - **한도.** 같은 IP에서 하루 20 세션, 전체 하루 500 세션(넘으면 429 화면). 샘플 길드의 모델 호출은 KST 하루 횟수: 시트 분석 5회(파일 1MB 이하, 넘으면 413), 총무 AI 메시지 40회, 스크린샷 읽기 10회. 다 쓰면 429와 「오늘 쓸 수 있는 AI 횟수를 다 썼어요. 이미 만든 결과는 그대로 볼 수 있어요.」 숫자는 환경 변수(`GUILDOPS_SHOWCASE_*`)로 바꾼다. 다른 길드는 세지 않는다.
 - **막은 것.** 샘플 길드로의 초대 만들기(면 403, DB 트리거), 구성원 연결·끊기(403), 「모든 기기에서 나가기」는 그 세션만 끝낸다(같은 역할의 다른 방문자를 내보내지 않는다).
 - **결과는 실제 흐름으로.** `product/bin/guildops-showcase-seed <base-url>`가 SQL 067로 샘플 길드만 비우고(작업 서버 `POST /showcase/reset`으로 볼륨의 샘플 길드 폴더·대화도), 앱 경로로 합성 제우스 시트(`examples/ax-agent/workbooks/zeus_power.py`) 업로드 → 확정, 명단 넣기, 분배 비율 적용, 직접 입력 보상 둘(분배 비율·엔빵) → 명단 확정, 승인자 반영 둘, 스킬류 경매(입찰 둘, 마감 → B11 카드), 합성 스크린샷 읽기, 총무 AI 질문 둘, 한도 비우기, 구성원 홈 확인까지 돈다. 마지막 12단계(2026-12-03, D110 Q6)는 총무로 보상 하나(「합성 보스 C」, 엔빵, 앞 세 사람)를 더 기록·명단 확정하고 승인하지 않아, 승인자의 할 일(반영 대기)에 승인 대기 초안이 정확히 한 건 남는다. 이미 한 건이 있으면 새로 만들지 않고, 끝에 승인 대기가 한 건이 아니면 멈춘다. 단계·상태·개수만 찍는다. 작업 서버가 없는 로컬 스택에서는 시트가 면에서만 읽혀 명단 이름을 손 후보로 넣는다.
+
+## 은행관리 두 탭과 필터 칩 (2026-12-03, UI 정비 P1-3, D110)
+
+min 2026-12-03 개선안 Q4 "이대로"(`goals/ui-ux-redesign-2026-12-03.md` §3.10·§3.12). 새 SQL·`face_read` 계약 변경 없음.
+
+- **탭 둘.** 「내 은행」(`tab=personal`)과 「길드 은행」. 탭이 없으면 길드 은행 › 분배다(전과 같은 기본). 위 막대 아래 `#tab-nav`에 이 둘만 있다.
+- **필터 칩.** 길드 은행 안 `#bank-chips`: 분배(`split`) · 판매(`sales`) · 입출금(`ledger`) · 지원(`support`) · 창고(`warehouse`). 칩 값이 URL `tab`이고 `face_read` 계약 v2의 탭 그대로라, 칩을 누르면 그 탭 한 번만 읽는다. 히트2에는 지원 칩이 없고 창고 칩은 히트2(또는 픽스처)에만 있다(`lib/query.js` `bankChipsFor`). 옛 주소 `area=bank&tab=split|sales|ledger|support|warehouse|personal`은 그 탭·칩으로 열린다. 칩 위에 길드 보유금·길드 잔여·기간 확정 분배 카드, 아래에 칩 이름을 머리로 한 목록 카드(표 id는 칩별 `#bank-table`·`#sales-table`·`#ledger-table`·`#support-table`·`#warehouse-table`). 판매 칩은 서버가 준 경매 줄이다.
+- **줄 → 상세.** 줄의 항목을 누르면 오른쪽 상세 패널 `#bank-detail`(상태·날짜·항목·금액·분배 방식·근거, 375px은 전체 폭).
+- **ⓘ.** 분배 칩에서 게임의 주간 초기화 시각을 확인하지 못했으면 목록 머리 옆 ⓘ 접기(`#week-unverified`)를 펼쳐야 그 문장이 보인다.
+- **검산 → 기타메모.** 검산(확정 시트의 결과 탭 목록)은 은행 원장이 아니라 기타메모 › 검토 카드 안 `#checks`다. 총무·승인자만: 페이지가 같은 세션으로 `face_read` bank/checks를 한 번 더 읽어 메모 응답 사본에 붙이고(실패하면 검산 없이), 화면도 역할을 다시 본다. 구성원에게는 읽지도 그리지도 않는다. 옛 `tab=checks`(area가 은행이거나 없을 때)는 기타메모로 연다. 로컬 라이브 면은 프레임의 검산 줄을 메모에 싣는다.
+- **내 은행.** 첫 카드에 내 잔액·요청 중 출금과 「출금 요청」 버튼. 버튼이 시트 `#withdraw-sheet`(데스크톱 가운데, 760px 이하 아래에서 올라옴)를 열고 그 안이 전과 같은 폼 `#withdraw-form`이다(필드·POST `/g/[guild]/withdrawals` 그대로, 읽기 전용 세션은 버튼 없음). 이어서 내역, 내 출금 요청(요청 중이면 취소), 총무·승인자만 구성원 잔액 카드. 구성원은 자기 줄만(D96, 저장소가 거름).
+- **목록 접기·격자.** 은행 목록과 내 은행 카드 목록은 처음 5줄, 나머지는 카드 바닥 「더 보기 (n)」, 펼치면 「접기」. 데스크톱은 한 격자에 같은 줄 카드 높이가 같고 버튼은 카드 바닥이다. 760px 이하는 한 열이고 본문 가로 스크롤이 없다.
 
 ## 메뉴·할 일·초대 정리 (2026-12-03, D110 P1-1·P0-6·P2-5)
 
