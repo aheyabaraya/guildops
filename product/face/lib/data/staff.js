@@ -15,6 +15,9 @@ export async function extrasFromStaff(payload, { store, guild, userId = "" } = {
       status: run.state === "calculated" ? "approved" : "draft",
       method: run.method,
       createdBy: run.created_by_me ? "me" : "other",
+      createdByMe: Boolean(run.created_by_me),
+      authorName: run.author_name ?? run.authorName ?? null,
+      author_name: run.author_name ?? run.authorName ?? null,
       // Which record this is: without these the desk showed every draft as "침공" with no date or total (QA F2).
       boss: run.boss || "",
       date: run.date || "",

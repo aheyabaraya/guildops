@@ -244,6 +244,13 @@
                   "confirmed"
                 ],
                 "description": "명단 상태: draft 작성 중(고칠 수 있음), confirmed 확정(잠김). Approval needs confirmed."
+              },
+              "author_name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "069: first character name owned by settlement_runs.created_by in this guild, else null. Staff pending_runs only."
               }
             }
           }

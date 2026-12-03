@@ -1354,7 +1354,7 @@ RLS · 처음 `045`
 | `excluded_sheet_names` | p_guild text, p_actor uuid | jsonb | definer | ○ | `053` |
 | `export_rows` | p_guild text, p_actor uuid, p_kind text, p_period text | jsonb | definer | ○ | `062` |
 | `extend_auction` | p_auction uuid, p_hours int, p_actor uuid | timestamptz | definer | ○ | `019` |
-| `face_read` | p_token_hash bytea, p_guild text, p_area text, p_tab text, p_period text, p_today date | jsonb | invoker | ○ | `061` |
+| `face_read` | p_token_hash bytea, p_guild text, p_area text, p_tab text, p_period text, p_today date | jsonb | invoker | ○ | `069` |
 | `find_session` | p_token_hash bytea | table | definer | ○ | `019` |
 | `guild_uuid` | p_ref text | uuid | definer | ○ | `047` |
 | `ingest_claim_job` | p_worker text | table | definer |  | `044` |
