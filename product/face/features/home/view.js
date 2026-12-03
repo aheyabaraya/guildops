@@ -94,6 +94,19 @@ function LedgerLine({ line }) {
   );
 }
 
+function MoreRows({ rest, children }) {
+  if (!rest.length) return null;
+  return (
+    <details className={css.more}>
+      <summary className={css.foot}>
+        <span className={css.moreOpen}>더 보기 ({rest.length})</span>
+        <span className={css.moreClose}>접기</span>
+      </summary>
+      {children}
+    </details>
+  );
+}
+
 function Ledger({ lines }) {
   if (!lines.length) {
     return (
@@ -102,31 +115,61 @@ function Ledger({ lines }) {
       </p>
     );
   }
-  const { visible, rest } = splitVisibleRows(lines, 8);
+  const { visible, rest } = splitVisibleRows(lines, 5);
   return (
-    <div id="my-ledger">
+    <div id="my-ledger" className={css.body}>
       <ul className={css.lines}>
         {visible.map((line) => (
           <LedgerLine key={line.key} line={line} />
         ))}
       </ul>
-      {rest.length ? (
-        <details className={css.more}>
-          <summary>더 보기 ({rest.length})</summary>
-          <ul className={css.lines}>
-            {rest.map((line) => (
-              <LedgerLine key={line.key} line={line} />
-            ))}
-          </ul>
-        </details>
-      ) : null}
+      <MoreRows rest={rest}>
+        <ul className={css.lines}>
+          {rest.map((line) => (
+            <LedgerLine key={line.key} line={line} />
+          ))}
+        </ul>
+      </MoreRows>
     </div>
   );
 }
 
-// 내 현황 (P0-4, D110 §3.1): my balance once, one list of this period's lines (each opens to its calculation), an open
-// bids card only when I have one, and my character. Every role sees the same screen; a member's payload holds only
-// their own lines (D96, face_read).
+function ItemRow({ item }) {
+  return (
+    <li>
+      <span className={css.title}>{item.item}</span>
+      <span className={css.muted}>{itemStatusLabel(item.status)}</span>
+    </li>
+  );
+}
+
+function ItemList({ items }) {
+  if (!items.length) {
+    return <p className={css.empty}>아직 낙찰한 아이템이 없어요</p>;
+  }
+  const { visible, rest } = splitVisibleRows(items, 5);
+  return (
+    <div className={css.body}>
+      <ul className={css.items}>
+        {visible.map((item) => (
+          <ItemRow key={item.auction_id} item={item} />
+        ))}
+      </ul>
+      <MoreRows rest={rest}>
+        <ul className={css.items}>
+          {rest.map((item) => (
+            <ItemRow key={item.auction_id} item={item} />
+          ))}
+        </ul>
+      </MoreRows>
+    </div>
+  );
+}
+
+// 내 현황 (P0-4, D110 §3.1, ui-13): my balance once, one list of this period's lines (each opens to its calculation),
+// an open bids card only when I have one, my character, and my items (empty state kept so the second row's right cell
+// is never blank). Ledger and items show five rows then 「더 보기」. Every role sees the same screen; a member's payload
+// holds only their own lines (D96, face_read).
 export function HomeArea({ guild, role, state, data, emptyFrame, sheetPower }) {
   const chips = data?.chips || {};
   const bank = Number(chips.bank_minor) || 0;
@@ -147,72 +190,59 @@ export function HomeArea({ guild, role, state, data, emptyFrame, sheetPower }) {
         note={powerColumnNote(sheetPower, role)}
         href={guild && state ? faceHref(guild, { ...state, area: "power", tab: "", sort: "" }) : ""}
       />
-      <div id="my-home" className={css.board}>
-        <div className={css.primary}>
-          <article
-            id="home-metric-bank"
-            className={css.card}
-            data-balance-minor={unset ? "" : String(bank)}
-            data-share-minor={share === null ? "" : String(share)}
-          >
-            <h2 className={css.k}>내 잔액</h2>
-            <p id="home-balance" className={css.balance}>
-              {unset ? "아직 없어요" : won(bank)}
+      <div id="my-home" className={openBids > 0 ? `${css.board} ${css.withBids}` : css.board}>
+        <article
+          id="home-metric-bank"
+          className={`${css.card} ${css.bank}`}
+          data-balance-minor={unset ? "" : String(bank)}
+          data-share-minor={share === null ? "" : String(share)}
+        >
+          <h2 className={css.k}>내 잔액</h2>
+          <p id="home-balance" className={css.balance}>
+            {unset ? "아직 없어요" : won(bank)}
+          </p>
+          {note ? (
+            <p id="home-balance-note" className={css.note}>
+              {note}
             </p>
-            {note ? (
-              <p id="home-balance-note" className={css.note}>
-                {note}
-              </p>
-            ) : null}
-          </article>
-          <article className={css.card} aria-labelledby="home-ledger-title">
-            <h2 id="home-ledger-title" className={css.k}>
-              이 기간 내역
-            </h2>
-            <Ledger lines={lines} />
-          </article>
-        </div>
-        <aside className={css.side}>
-          {openBids > 0 ? (
-            <article id="home-bids" className={css.card}>
-              <h2 className={css.k}>열린 입찰 {openBids}건</h2>
-              {openItems.length ? (
-                <ul className={css.items}>
-                  {openItems.map((item) => (
-                    <li key={item.auction_id}>{item.item}</li>
-                  ))}
-                </ul>
-              ) : null}
-              {bidHref ? (
-                <Link className={css.cta} href={bidHref}>
-                  입찰해요
-                </Link>
-              ) : null}
-            </article>
           ) : null}
-          <article id="home-character" className={css.card}>
-            <h2 className={css.k}>내 캐릭터</h2>
-            <p id="combat" className={css.fact}>
-              {combatLine(data?.combat)}
-            </p>
-            <p id="home-attend" className={css.fact}>
-              이 기간 참여 {won(attend)}회
-            </p>
-          </article>
-          {doneItems.length ? (
-            <article id="my-items" className={css.card}>
-              <h2 className={css.k}>내 아이템</h2>
+        </article>
+        <article id="home-ledger" className={`${css.card} ${css.ledger}`} aria-labelledby="home-ledger-title">
+          <h2 id="home-ledger-title" className={css.k}>
+            이 기간 내역
+          </h2>
+          <Ledger lines={lines} />
+        </article>
+        {openBids > 0 ? (
+          <article id="home-bids" className={`${css.card} ${css.bids}`}>
+            <h2 className={css.k}>열린 입찰 {openBids}건</h2>
+            {openItems.length ? (
               <ul className={css.items}>
-                {doneItems.map((item) => (
-                  <li key={item.auction_id}>
-                    <span className={css.title}>{item.item}</span>
-                    <span className={css.muted}>{itemStatusLabel(item.status)}</span>
-                  </li>
+                {openItems.map((item) => (
+                  <li key={item.auction_id}>{item.item}</li>
                 ))}
               </ul>
-            </article>
-          ) : null}
-        </aside>
+            ) : null}
+            {bidHref ? (
+              <Link className={css.cta} href={bidHref}>
+                입찰해요
+              </Link>
+            ) : null}
+          </article>
+        ) : null}
+        <article id="home-character" className={`${css.card} ${css.character}`}>
+          <h2 className={css.k}>내 캐릭터</h2>
+          <p id="combat" className={css.fact}>
+            {combatLine(data?.combat)}
+          </p>
+          <p id="home-attend" className={css.fact}>
+            이 기간 참여 {won(attend)}회
+          </p>
+        </article>
+        <article id="my-items" className={`${css.card} ${css.mine}`}>
+          <h2 className={css.k}>내 아이템</h2>
+          <ItemList items={doneItems} />
+        </article>
       </div>
     </section>
   );

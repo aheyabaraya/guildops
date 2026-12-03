@@ -263,3 +263,197 @@ test("fixture flow: operator drafts 엔빵, roster confirmed, approver posts; ev
   assert.match(html, /30,002 ÷ 3명 = 10,000/);
   for (const other of ROSTER.filter((row) => row.id !== "c-alpha").map((row) => row.name)) assert.ok(!html.includes(other));
 });
+
+function manyRaids(n) {
+  const raids = [];
+  const events = [];
+  const runs = [];
+  const bank_lines = [];
+  for (let i = 1; i <= n; i += 1) {
+    const id = `e-row-${i}`;
+    const date = `2026-12-${String(10 + i).padStart(2, "0")}`;
+    const share = 1000 * i;
+    raids.push({
+      event_id: id,
+      date,
+      boss: `합성 보스 ${i}`,
+      attended: true,
+      state: "posted",
+      share_minor: share,
+    });
+    events.push({ event_id: id, attendees: 2 });
+    runs.push({
+      id: `r-row-${i}`,
+      date,
+      label: `합성 보스 ${i}`,
+      state: "posted",
+      amount_minor: share * 2,
+      method: "equal_split",
+    });
+    bank_lines.push({ date, label: "credit", amount_minor: share });
+  }
+  return { raids, bank_lines, line_basis: { events, runs } };
+}
+
+function wonItems(n) {
+  return Array.from({ length: n }, (_, i) => ({
+    auction_id: `a-won-${i + 1}`,
+    item: `합성 아이템 ${i + 1}`,
+    status: "won",
+    grade: null,
+    price_minor: null,
+  }));
+}
+
+function cardHtml(html, id) {
+  const start = html.indexOf(`id="${id}"`);
+  assert.ok(start >= 0, `missing ${id}`);
+  const from = html.lastIndexOf("<article", start);
+  const close = html.indexOf("</article>", start);
+  return html.slice(from, close + "</article>".length);
+}
+
+function firstUl(chunk) {
+  const start = chunk.indexOf("<ul");
+  const end = chunk.indexOf("</ul>", start);
+  assert.ok(start >= 0 && end >= 0, "missing list");
+  return chunk.slice(start, end + 5);
+}
+
+function moreDetails(chunk) {
+  const mark = chunk.indexOf("더 보기");
+  assert.ok(mark >= 0, "missing 더 보기");
+  const start = chunk.lastIndexOf("<details", mark);
+  let depth = 0;
+  const re = /<(\/)?details\b/g;
+  re.lastIndex = start;
+  let m;
+  while ((m = re.exec(chunk))) {
+    if (m[1]) {
+      depth -= 1;
+      if (depth === 0) return chunk.slice(start, m.index + "</details>".length);
+    } else {
+      depth += 1;
+    }
+  }
+  return chunk.slice(start);
+}
+
+const CARD_IDS = ["home-metric-bank", "home-ledger", "home-bids", "home-character", "my-items"];
+const VOID = new Set(["br", "img", "input", "meta", "link", "hr", "area", "source"]);
+
+function ancestors(html, id) {
+  const at = html.indexOf(`id="${id}"`);
+  const before = html.slice(0, at);
+  const stack = [];
+  const re = /<(\/)?([a-zA-Z][a-zA-Z0-9]*)([^>]*)>/g;
+  let m;
+  while ((m = re.exec(before))) {
+    const name = m[2].toLowerCase();
+    if (VOID.has(name) || (m[3] && m[3].trim().endsWith("/"))) continue;
+    if (m[1]) {
+      for (let i = stack.length - 1; i >= 0; i -= 1) {
+        if (stack[i].name === name) {
+          stack.length = i;
+          break;
+        }
+      }
+      continue;
+    }
+    const idMatch = m[3].match(/\sid="([^"]*)"/);
+    const classMatch = m[3].match(/\sclass="([^"]*)"/);
+    stack.push({ name, id: idMatch ? idMatch[1] : "", className: classMatch ? classMatch[1] : "" });
+  }
+  return stack;
+}
+
+test("ledger shows five lines then a more button", () => {
+  const html = render(homeData(manyRaids(7)));
+  const card = cardHtml(html, "home-ledger");
+  assert.equal(count(firstUl(card), "data-line="), 5);
+  assert.match(card, /더 보기 \(2\)/);
+  const folded = moreDetails(card);
+  assert.equal(count(folded, "data-line="), 2);
+  assert.match(folded, /접기/);
+});
+
+test("items show five then more", () => {
+  const html = render(homeData({ items: wonItems(6) }));
+  const card = cardHtml(html, "my-items");
+  assert.equal(count(firstUl(card), "<li"), 5);
+  assert.match(card, /더 보기 \(1\)/);
+  const folded = moreDetails(card);
+  assert.equal(count(folded, "<li"), 1);
+  assert.match(folded, /접기/);
+});
+
+test("items card is always present", () => {
+  const html = render(homeData({ items: [] }));
+  assert.match(html, /id="my-items"/);
+  assert.match(cardHtml(html, "my-items"), /아직 낙찰한 아이템이 없어요/);
+});
+
+test("cards sit in one grid in reading order", () => {
+  const none = render(homeData());
+  const noneIds = [...none.matchAll(/id="(home-metric-bank|home-ledger|home-bids|home-character|my-items)"/g)].map(
+    (m) => m[1],
+  );
+  assert.deepEqual(noneIds, ["home-metric-bank", "home-ledger", "home-character", "my-items"]);
+  const one = render(
+    homeData({
+      chips: { share_minor: 10500, bank_minor: 10500, attend_count: 2, open_bids: 1 },
+      items: [{ auction_id: "a-1", item: "합성 반지", status: "open", grade: null, price_minor: null }],
+    }),
+  );
+  const ids = [...one.matchAll(/id="(home-metric-bank|home-ledger|home-bids|home-character|my-items)"/g)].map((m) => m[1]);
+  assert.deepEqual(ids, CARD_IDS);
+  assert.doesNotMatch(one, /class="primary"|class="side"/);
+  for (const id of ids) {
+    const stack = ancestors(one, id);
+    const boardAt = stack.findIndex((node) => node.id === "my-home");
+    assert.ok(boardAt >= 0, `${id} is inside my-home`);
+    const wrappers = stack.slice(boardAt + 1);
+    assert.ok(wrappers.length <= 1, `${id} sits in at most one cell group`);
+    for (const wrap of wrappers) {
+      assert.ok(!CARD_IDS.includes(wrap.id), `${id} is not nested in ${wrap.id}`);
+    }
+  }
+});
+
+test("css: desktop grid stretches and footers stick to the bottom", () => {
+  const style = readFileSync(new URL("./Home.module.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const board = style.slice(style.indexOf(".board {"), style.indexOf(".board.withBids"));
+  assert.match(board, /repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(board, /align-items:\s*stretch/);
+  assert.match(style, /\.card\s*{[^}]*flex-direction:\s*column/);
+  assert.match(style, /margin-top:\s*auto/);
+  const mid = style.slice(style.indexOf("@media (max-width: 1023px)"));
+  assert.match(mid, /repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
+  const phone = style.slice(style.indexOf("@media (max-width: 760px)"));
+  assert.match(phone, /\.board\s*{\s*grid-template-columns:\s*minmax\(0, 1fr\);/);
+});
+
+function cssRuleBody(style, selector) {
+  const bodies = [];
+  const re = /([^{}]+)\{([^}]+)\}/g;
+  let m;
+  while ((m = re.exec(style))) {
+    const sel = m[1].replace(/\s+/g, " ").trim();
+    if (sel === selector) bodies.push(m[2]);
+  }
+  return bodies.join("\n");
+}
+
+test("more opens rows right under the fifth", () => {
+  const style = readFileSync(new URL("./Home.module.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const closed = cssRuleBody(style, ".more:not([open])");
+  assert.match(closed, /margin-top:\s*auto/, "closed .more sticks the bar to the card foot");
+  const opened = cssRuleBody(style, ".more[open]");
+  assert.ok(opened, "missing .more[open]");
+  assert.doesNotMatch(opened, /margin-top:\s*auto/, "open .more must not push extra rows to the foot");
+  assert.match(opened, /padding-top:\s*0/, "open .more has no extra gap above extra rows");
+  const summary = cssRuleBody(style, ".more[open] > summary");
+  assert.match(summary, /margin-top:\s*auto/, "open .more summary (접기) sticks to the card foot");
+  const moreFirst = cssRuleBody(style, ".more[open] .line:first-child");
+  assert.match(moreFirst, /border-top:\s*1px\s+solid\s+var\(--line\)/, "expanded first row keeps the divider");
+});

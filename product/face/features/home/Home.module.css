@@ -3,26 +3,60 @@
 
 .board {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas:
+    "bank bank character"
+    "ledger ledger mine";
+  grid-template-rows: auto 1fr;
   gap: var(--space-4);
-  align-items: start;
+  align-items: stretch;
   margin-bottom: var(--space-4);
   min-width: 0;
 }
 
-.primary,
-.side {
-  display: grid;
-  gap: var(--space-4);
-  min-width: 0;
+.board.withBids {
+  grid-template-areas:
+    "bank bank character"
+    "ledger ledger bids"
+    "ledger ledger mine";
+  grid-template-rows: auto auto 1fr;
+}
+
+.bank {
+  grid-area: bank;
+}
+
+.ledger {
+  grid-area: ledger;
+}
+
+.bids {
+  grid-area: bids;
+}
+
+.character {
+  grid-area: character;
+}
+
+.mine {
+  grid-area: mine;
 }
 
 .card {
+  display: flex;
+  flex-direction: column;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-card);
   box-shadow: var(--shadow);
   padding: var(--space-4);
+  min-width: 0;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
   min-width: 0;
 }
 
@@ -64,6 +98,10 @@
   border-top: 0;
 }
 
+.more[open] .line:first-child {
+  border-top: 1px solid var(--line);
+}
+
 .fold > summary {
   list-style: none;
   cursor: pointer;
@@ -98,11 +136,14 @@
 }
 
 .title {
-  grid-area: title;
   min-width: 0;
   white-space: normal;
   overflow-wrap: anywhere;
   word-break: keep-all;
+}
+
+.head .title {
+  grid-area: title;
 }
 
 .state {
@@ -157,12 +198,53 @@
   color: var(--muted);
 }
 
+.more:not([open]) {
+  margin-top: auto;
+  padding-top: var(--space-2);
+}
+
 .more > summary {
+  list-style: none;
   cursor: pointer;
   min-height: var(--touch);
   display: flex;
   align-items: center;
   color: var(--accent-ink);
+}
+
+.more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.moreClose {
+  display: none;
+}
+
+.more[open] > summary .moreOpen {
+  display: none;
+}
+
+.more[open] > summary .moreClose {
+  display: inline;
+}
+
+.more[open] {
+  margin-top: 0;
+  padding-top: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  max-height: none;
+  overflow: visible;
+}
+
+.more[open] > summary {
+  order: 1;
+  margin-top: auto;
+}
+
+.foot {
+  margin-top: auto;
 }
 
 .fact {
@@ -175,8 +257,12 @@
 
 .items {
   list-style: none;
-  margin: 0 0 var(--space-3);
+  margin: 0;
   padding: 0;
+}
+
+.bids .items {
+  margin-bottom: var(--space-3);
 }
 
 .items li {
@@ -192,6 +278,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  align-self: flex-start;
+  margin-top: auto;
   min-height: var(--touch);
   padding: 0 var(--space-4);
   border-radius: var(--r-ctl);
@@ -205,9 +293,40 @@
   background: var(--cta-hover);
 }
 
+@media (max-width: 1023px) {
+  .board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "bank character"
+      "ledger ledger"
+      "mine mine";
+    grid-template-rows: auto;
+  }
+  .board.withBids {
+    grid-template-areas:
+      "bank character"
+      "ledger ledger"
+      "bids mine";
+    grid-template-rows: auto;
+  }
+}
+
 @media (max-width: 760px) {
   .board {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: none;
+    grid-template-rows: none;
+  }
+  .board.withBids {
+    grid-template-areas: none;
+    grid-template-rows: none;
+  }
+  .bank,
+  .ledger,
+  .bids,
+  .character,
+  .mine {
+    grid-area: auto;
   }
   .balance {
     font-size: 32px;
