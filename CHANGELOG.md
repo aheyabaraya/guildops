@@ -1,6 +1,5 @@
 # GuildOps changelog
 
-<<<<<<< HEAD
 ## 2026-12-03 — 은행관리 두 탭 「내 은행」·「길드 은행」과 필터 칩, 검산은 기타메모 (UI 정비 P1-3, D110, 면만)
 
 - min 2026-12-03 개선안 Q4 "이대로"(D110 §3.10). 은행 탭 일곱(정산 내역·개인 은행·판매·입찰·입출금·지원·검산·길드창고)을 둘로: 「내 은행」(`tab=personal`)과 「길드 은행」. 길드 은행 안은 칩 분배·판매·입출금·지원·창고(히트2는 지원 없음, 창고는 전과 같은 규칙). 칩 값이 곧 `face_read` 계약 v2의 탭이라 서버·SQL은 그대로고 옛 주소 `area=bank&tab=split|sales|ledger|support|warehouse|personal`이 그대로 열린다. 탭이 없으면 전처럼 길드 은행 › 분배.
@@ -10,9 +9,7 @@
 - 바뀐 곳: `features/bank/*`(새 `Bank.module.css`, `client/Fold.js`, `client/WithdrawSheet.js`), `features/memo/view.js`, `lib/query.js`(은행 탭·칩 연결과 `tab=checks` → 기타메모만), `app/g/[guild]/page.js`(옛 검산 주소와 메모의 검산 읽기만), `lib/data/live-payload.js`(로컬 라이브 메모에 검산 줄). 플랜 `goals/archive/plans/ui-15-bank-two-tabs.md`(Grok 구현, D60).
 - 시험(고치기 전 실패): `product/face/features/bank/bank.test.mjs`(두 탭, 칩마다 거르기, 옛 주소 → 탭·칩, 검산은 메모의 운영진만, 구성원 내 은행에 남의 이름 없음, 5줄 넘으면 더 보기, 출금 시트, ⓘ, 375px 한 열). `product.service.test_next_face`의 은행·검산 세 함수를 새 자리로 고침(그 안의 낡은 내 현황 기대 `#my-raids`·「시트가 없어도 같은 틀이에요」도 `#my-home`으로).
 - 앱 금액·권한·SQL·계약·기계 버전은 그대로다.
-=======
 ## 2026-12-03 — 분배 방식 화면(UI 정비 P1-4)·원본 보기 장비 점수 칸 (ui-16, 면만)
-
 - min 2026-12-03 승인(D110 §3.6). 「분배 비율」 탭을 「분배 방식」으로: 머리 한 문장 「이 길드는 엔빵으로 나눠요」, 총무는 방식 카드(엔빵·전투력·참여·전투력 비율, 시트 기준 길드는 시트 공식 한 장), 가중치 방식만 슬라이더 하나(합 100), 맨 아래 「이 방식으로 적용해요」. 승인자·구성원은 문장과 미리보기만.
 - 미리보기: 이 기간 참여자(없으면 명단)와 전투력으로 금액을 사람마다 나눈다. `lib/data/splits.js`의 분배 함수를 그대로 부른다. 나머지는 길드 잔여, 전투력 기록이 없으면 0으로 치지 않고 나누지 않는다고 말함. 5줄 넘으면 「더 보기 (n)」. 구성원 미리보기에는 이름이 없음. 금액은 주소·POST에 가지 않음.
 - 뺀 것: 방식 설명 반복, 「비율 고치기」 안내, 「적용 전 초안 없음」, 「금액 미리 보기」 접힘. 공성·포인트·세금·잔여·기타 %는 맨 아래 접힘 하나.
@@ -31,7 +28,6 @@
 - `_assert_member_safe`가 내 현황 조각이 사라져 금액 검사를 조용히 건너뛰던 것을 `#my-home`·`#my-ledger`로 되살림. 늘 통과하던 `assertNotIn('id="my-chips"')`(헛것) 16곳을 `#my-home`·`#home-metric-bank`로. `assertNotIn` 312 → 359, 안전 단언 삭제 없음, `expectedFailure` 없음, 앱 코드·`data-*` 추가 없음.
 - CI: `.github/workflows/face.yml` 새로 — PR·push마다 `npm ci && npm test`(면) 뒤 `python3 -m unittest product.service.test_next_face`(스위트가 `next build`·`guildops-face start`를 스스로 띄움, fixture, 비밀 없음).
 - 구현은 Grok(D60, `goals/archive/plans/ui-19-next-face-tests.md`). R39 표식 문장 수정. 기계 버전·SQL·계약 그대로.
->>>>>>> origin/main
 
 ## 2026-12-03 — 내 현황 데스크톱 격자·5줄 더 보기 (ui-13, 면만)
 
