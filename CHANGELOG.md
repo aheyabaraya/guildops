@@ -1,5 +1,6 @@
 # GuildOps changelog
 
+<<<<<<< HEAD
 ## 2026-12-03 — 시트 넣기: 지금 쓰는 시트·네 단계 한 번에 하나·기록 접힘·경과 초 (ui-17, D110 P1-6·P2-4, 면만)
 
 - 시트 넣기 첫 카드: 남은 구글 시트 링크가 있으면 「지금 쓰는 시트」(마지막으로 가져온 때·바뀐 것 없음·「다시 가져오기」, 링크 칸은 「다른 시트 링크 넣기」 접힘), 없으면 링크 칸. 「파일로 올리기」 접힘 그대로.
@@ -9,6 +10,15 @@
 - 데스크톱 두 카드 한 줄 같은 높이, 탭 목록·최근 작업 5줄 뒤 「더 보기 (n)」/「접기」. 375px 넘침 없음(브라우저 확인).
 - 시험: `product/face/features/intake/intake-steps.test.mjs` 11개(고치기 전 실패), 기존 intake·jobs 시험은 새 위치로 단언 이동. R390–R394. 구현은 Grok(`goals/archive/plans/ui-17-intake-steps.md`).
 - 면만. 라우트·작업 서버·SQL·기계 버전 그대로. `product/service/test_next_face.py`의 intake 함수는 W2-K가 맞춤.
+=======
+## 2026-12-03 — 면 서버 시험을 지금 화면에 맞춤 (ui-19, 시험·CI만)
+
+- `product.service.test_next_face`가 main에서 73개 중 18개 실패했다. UI 정비(#117 D109, #120–#125 D110)가 지운 옛 표식(`#my-chips`·`#my-raids`·`#my-bank`, 내 현황 탭, `#chat-panel`·HTML 대화 답, 시트 넣기 파일 문구)을 찾다가 개인정보(D96)·구성원에게 숨긴 폼·데모 길드 읽기 전용·대화의 승인 거절 단언 앞에서 멈췄다.
+- 표식만 지금 화면으로 바꿈: `#my-home`·`#home-metric-bank`(`data-balance-minor`·`data-share-minor`로 잔액·몫 읽기)·`#my-ledger`·`#home-character`·`#home-bids`·`#assistant-launcher`. 대화 시험은 JSON 답으로 승인·원장 수정·병합 거절, 내 잔액, 남의 이름 없음, 총무는 409 `use_operator_chat`, 세션 없음은 401/403. 시트 넣기 문구는 D108 링크 문구.
+- `_assert_member_safe`가 내 현황 조각이 사라져 금액 검사를 조용히 건너뛰던 것을 `#my-home`·`#my-ledger`로 되살림. 늘 통과하던 `assertNotIn('id="my-chips"')`(헛것) 16곳을 `#my-home`·`#home-metric-bank`로. `assertNotIn` 312 → 359, 안전 단언 삭제 없음, `expectedFailure` 없음, 앱 코드·`data-*` 추가 없음.
+- CI: `.github/workflows/face.yml` 새로 — PR·push마다 `npm ci && npm test`(면) 뒤 `python3 -m unittest product.service.test_next_face`(스위트가 `next build`·`guildops-face start`를 스스로 띄움, fixture, 비밀 없음).
+- 구현은 Grok(D60, `goals/archive/plans/ui-19-next-face-tests.md`). R39 표식 문장 수정. 기계 버전·SQL·계약 그대로.
+>>>>>>> origin/main
 
 ## 2026-12-03 — 내 현황 데스크톱 격자·5줄 더 보기 (ui-13, 면만)
 
