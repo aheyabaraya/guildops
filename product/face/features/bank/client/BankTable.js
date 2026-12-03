@@ -15,6 +15,7 @@ import {
   publicBankRows,
 } from "../../../lib/bank-display";
 import { stateLabel } from "../../../lib/display";
+import css from "../Bank.module.css";
 
 function BankDetail({ row }) {
   if (!row) {
@@ -56,11 +57,14 @@ function BankDetail({ row }) {
   );
 }
 
-export function BankTable({ id, rows, empty, wrapClassName }) {
+export function BankTable({ id, rows, empty, wrapClassName, limit = 5 }) {
   const visible = publicBankRows(rows, { includeAmounts: true });
   const [selected, setSelected] = useState(null);
+  const [open, setOpen] = useState(false);
   const dialogRef = useRef(null);
   const openerRef = useRef(null);
+  const extra = visible.length - limit;
+  const folded = extra > 0 && !open;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -132,7 +136,7 @@ export function BankTable({ id, rows, empty, wrapClassName }) {
   ];
 
   return (
-    <div className="bank-table-panel">
+    <div className={`bank-table-panel ${css.panel}`} data-folded={folded ? "true" : undefined}>
       <DataTable
         id={id}
         columns={columns}
@@ -140,6 +144,11 @@ export function BankTable({ id, rows, empty, wrapClassName }) {
         empty={empty}
         wrapClassName={wrapClassName || "bank-table-wrap"}
       />
+      {extra > 0 ? (
+        <button type="button" className={css.more} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+          {open ? "접기" : `더 보기 (${extra})`}
+        </button>
+      ) : null}
       <dialog id="bank-detail" ref={dialogRef} className="ui-detail-drawer" aria-label="정산 상세">
         <DetailPanel
           title={selected?.label || "정산"}

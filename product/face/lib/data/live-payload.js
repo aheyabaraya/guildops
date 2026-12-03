@@ -126,6 +126,15 @@ export function liveAreaData(frame, view) {
         visibility: row.visibility === "운영진" || row.visibility === "staff" ? "staff" : "public",
       })),
       reviews: (model.gaps || []).map((title) => ({ title, severity: "info" })),
+      checks: (model.checks || []).map((row, index) => ({
+        id: `checks-${index}`,
+        date: row.date || "",
+        label: row.event || row.label || "",
+        state: row.status === "반영됨" || row.posted ? "posted" : "calculated",
+        amount_minor: null,
+        method: null,
+        note: row.sheet || null,
+      })),
     };
   }
   return {

@@ -39,8 +39,13 @@ function maybeLoadFrame(guild, query) {
 
 function contractAreaTab(query) {
   const rawArea = one(query.area);
+  const rawTab = one(query.tab);
+  // UI-15: 검산 moved to 기타메모. Old bank?tab=checks (and tab=checks with no area) opens memo.
+  if (rawTab === "checks" && (rawArea === "bank" || !rawArea)) {
+    return { area: "memo", tab: null, period: normalizePeriod(query.period) };
+  }
   const area = MAIN_AREAS.includes(rawArea) ? rawArea : "home";
-  let tab = one(query.tab) || null;
+  let tab = rawTab || null;
   if (area === "guild") {
     if (!["roster", "raids", "contribution", "ratio", "source"].includes(tab)) tab = "roster";
   } else if (area === "bank") {
@@ -87,6 +92,32 @@ export default async function GuildPage({ params, searchParams }) {
   // 043: 정산 내역 says which method and ratio version made each run ("참여 60 / 전투력 40, 비율 버전 1", "엔빵").
   // The cached payload is not changed; the page gets a copy with the labels.
   let shownPayload = payload;
+  // UI-15: 검산 rows stay on face_read bank/checks; staff 기타메모 gets a copy. The cached payload is unchanged.
+  if (
+    requested.area === "memo" &&
+    (payload.role === "operator" || payload.role === "approver") &&
+    payload.data?.kind === "memo"
+  ) {
+    try {
+      const extra = await faceRead({
+        cookieValue,
+        guild,
+        area: "bank",
+        tab: "checks",
+        period: requested.period,
+        roleHint,
+        store,
+      });
+      if (extra.payload?.ok && Array.isArray(extra.payload.data?.rows)) {
+        shownPayload = {
+          ...shownPayload,
+          data: { ...shownPayload.data, checks: extra.payload.data.rows },
+        };
+      }
+    } catch {
+      // 검산 줄을 못 붙이면 검토 카드만 그린다
+    }
+  }
   if (requested.area === "bank" && requested.tab === "split" && Array.isArray(payload.data?.rows) && viewer?.userId && typeof store.runBases === "function") {
     const ids = runIdsOf(payload.data.rows);
     if (ids.length) {

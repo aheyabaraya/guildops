@@ -1,21 +1,29 @@
-import { DataTable } from "../../components/ui/DataTable";
-import { EmptyState } from "../../components/ui/EmptyState";
+import Link from "next/link";
+
 import { MetricCard } from "../../components/ui/MetricCard";
 import { PageHeader } from "../../components/ui/PageHeader";
-import { StatusLabel } from "../../components/ui/StatusLabel";
-import { evidenceDisplay, fieldOrMissing, hasBankTotals, publicBankRows } from "../../lib/bank-display";
-import { figureMinor, stateLabel } from "../../lib/display";
-import { bankTabsFor } from "../../lib/query";
+import { figureMinor } from "../../lib/display";
+import { hasBankTotals, publicBankRows } from "../../lib/bank-display";
+import { BANK_CHIPS, BANK_TABS, bankChipsFor, bankScreenTab, faceHref } from "../../lib/query";
 import { TabNav } from "../shell/TabNav";
 import { BankTable } from "./client/BankTable";
 import { PersonalBank } from "./personal";
 import { weeklyResetFor } from "../../lib/games/calendar";
 import { WEEK_UNVERIFIED_NOTE, weekRange } from "../../lib/games/week";
+import css from "./Bank.module.css";
+
+const CHIP_TABLE = {
+  split: { id: "bank-table", empty: "정산 내역이 아직 없어요.", wrapId: null },
+  sales: { id: "sales-table", empty: "판매 내역이 아직 없어요.", wrapId: null },
+  ledger: { id: "ledger-table", empty: "입출금이 아직 없어요.", wrapId: "ledger" },
+  support: { id: "support-table", empty: "지원 시트가 아직 없어요.", wrapId: "support-list" },
+  warehouse: { id: "warehouse-table", empty: "길드창고 시트가 아직 없어요.", wrapId: "warehouse-list" },
+};
 
 function BankTotals({ totals }) {
   if (!hasBankTotals(totals)) return null;
   return (
-    <div id="bank-totals" className="chips">
+    <div id="bank-totals" className={`chips ${css.span}`}>
       <MetricCard
         id="bank-guild-balance"
         className="bank-balance"
@@ -41,42 +49,6 @@ function BankTotals({ totals }) {
   );
 }
 
-function ChecksPanel({ rows }) {
-  return (
-    <section id="checks">
-      <p className="note">검산은 원장이 아니에요</p>
-      <DataTable
-        wrapClassName="bank-check-wrap"
-        columns={[
-          {
-            key: "state",
-            label: "상태",
-            render: (row) => <StatusLabel status={stateLabel(row.state)} />,
-          },
-          {
-            key: "date",
-            label: "날짜",
-            hideOnMobile: true,
-            render: (row) => fieldOrMissing(row.date),
-          },
-          {
-            key: "label",
-            label: "항목",
-          },
-          {
-            key: "note",
-            label: "근거",
-            hideOnMobile: true,
-            render: (row) => evidenceDisplay(row),
-          },
-        ]}
-        rows={rows}
-        empty="검산 시트가 아직 없어요."
-      />
-    </section>
-  );
-}
-
 // 정산 내역: each row carries the week it falls in (game weekly reset, or Monday 00:00 KST).
 function withWeeks(rows, game) {
   const reset = weeklyResetFor(game);
@@ -90,47 +62,64 @@ function withWeeks(rows, game) {
   return { rows: out, unverified };
 }
 
-export function BankArea({ guild, role, game, state, data, tab, frame }) {
-  const tabs = bankTabsFor(frame);
-  const includeAmounts = tab !== "checks";
-  const base = publicBankRows(data.rows, { includeAmounts });
+function GuildBank({ guild, game, state, data, tab, frame }) {
+  const chips = bankChipsFor(frame);
+  const base = publicBankRows(data?.rows, { includeAmounts: true });
   const weekly = tab === "split" ? withWeeks(base, game) : { rows: base, unverified: false };
-  const rows = weekly.rows;
+  const spec = CHIP_TABLE[tab] || CHIP_TABLE.split;
+  const chipLabel = (BANK_CHIPS.find(([id]) => id === tab) || BANK_CHIPS[0])[1];
+  const table = <BankTable id={spec.id} rows={weekly.rows} empty={spec.empty} />;
+  const body = spec.wrapId ? (
+    <div id={spec.wrapId} className={css.body}>
+      {table}
+    </div>
+  ) : (
+    table
+  );
   return (
-    <section className="bank-area" id="bank-area">
-      <PageHeader title="은행관리" />
-      <BankTotals totals={data.totals} />
-      <div className="card">
-        <TabNav guild={guild} state={state} tabs={tabs} current={tab} />
-        {tab === "split" ? (
-          <>
-            {weekly.unverified ? (
-              <p className="note" id="week-unverified">
-                {WEEK_UNVERIFIED_NOTE}
-              </p>
+    <>
+      <nav id="bank-chips" className={css.chips} aria-label="은행 줄 종류">
+        {chips.map(([id, label]) => (
+          <Link
+            key={id}
+            href={faceHref(guild, { ...state, tab: id })}
+            prefetch={false}
+            data-nav="chip"
+            aria-current={tab === id ? "page" : undefined}
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+      <div className={`${css.board} ${css.guild}`}>
+        <BankTotals totals={data?.totals} />
+        <article className={css.card}>
+          <div className={css.titleRow}>
+            <h2 className={css.k}>{chipLabel}</h2>
+            {tab === "split" && weekly.unverified ? (
+              <details id="week-unverified" className={css.info}>
+                <summary>ⓘ</summary>
+                <p>{WEEK_UNVERIFIED_NOTE}</p>
+              </details>
             ) : null}
-            <BankTable id="bank-table" rows={rows} empty="정산 내역이 아직 없어요." />
-          </>
-        ) : null}
-        {tab === "personal" ? <PersonalBank guild={guild} role={role} state={state} live={Boolean(frame)} /> : null}
-        {tab === "sales" ? <EmptyState>판매·입찰은 다음 단계에서 열려요.</EmptyState> : null}
-        {tab === "ledger" ? (
-          <div id="ledger">
-            <BankTable id="ledger-table" rows={rows} empty="입출금이 아직 없어요." />
           </div>
-        ) : null}
-        {tab === "support" ? (
-          <div id="support-list">
-            <BankTable id="support-table" rows={rows} empty="지원 시트가 아직 없어요." />
-          </div>
-        ) : null}
-        {tab === "checks" ? <ChecksPanel rows={rows} /> : null}
-        {tab === "warehouse" ? (
-          <div id="warehouse-list">
-            <BankTable id="warehouse-table" rows={rows} empty="길드창고 시트가 아직 없어요." />
-          </div>
-        ) : null}
+          {body}
+        </article>
       </div>
+    </>
+  );
+}
+
+export function BankArea({ guild, role, game, state, data, tab, frame }) {
+  return (
+    <section className={`bank-area ${css.area}`} id="bank-area">
+      <PageHeader title="은행관리" />
+      <TabNav guild={guild} state={state} tabs={BANK_TABS} current={bankScreenTab(tab)} />
+      {tab === "personal" ? (
+        <PersonalBank guild={guild} role={role} state={state} live={Boolean(frame)} />
+      ) : (
+        <GuildBank guild={guild} game={game} state={state} data={data} tab={tab} frame={frame} />
+      )}
     </section>
   );
 }
