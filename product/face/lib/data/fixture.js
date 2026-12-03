@@ -629,6 +629,21 @@ export function createFixtureStore() {
         .filter((row) => row.guildId === guildId && wanted.has(String(row.id)) && (staff || row.status === "posted"))
         .map(fixtureBasis);
     },
+    async runLinesRead({ guildId, userId, runIds }) {
+      const role = state.memberships.find((row) => row.guildId === guildId && row.userId === userId)?.role;
+      if (role !== "operator" && role !== "approver") return [];
+      const wanted = new Set((runIds || []).map(String));
+      return state.runs
+        .filter((row) => row.guildId === guildId && wanted.has(String(row.id)) && (row.status === "draft" || row.status === "approved"))
+        .map((row) => ({
+          runId: row.id,
+          lines: (row.lines || []).map((line) => ({
+            characterId: line.characterId ?? null,
+            amount: line.amount,
+            kind: line.kind,
+          })),
+        }));
+    },
     async rejectDraft({ guildId, actorId, runId, reason }) {
       const run = state.runs.find((row) => row.id === runId && row.guildId === guildId);
       if (!run || run.status !== "draft") throw fixtureError("run_missing");

@@ -1,0 +1,50 @@
+/* Copied from features/home/Home.module.css .more / .moreOpen / .moreClose / .foot (D110). */
+
+.more:not([open]) {
+  margin-top: auto;
+  padding-top: var(--space-2);
+}
+
+.more > summary {
+  list-style: none;
+  cursor: pointer;
+  min-height: var(--touch);
+  display: flex;
+  align-items: center;
+  color: var(--accent-ink);
+}
+
+.more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.moreClose {
+  display: none;
+}
+
+.more[open] > summary .moreOpen {
+  display: none;
+}
+
+.more[open] > summary .moreClose {
+  display: inline;
+}
+
+.more[open] {
+  margin-top: 0;
+  padding-top: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  max-height: none;
+  overflow: visible;
+}
+
+.more[open] > summary {
+  order: 1;
+  margin-top: auto;
+}
+
+.foot {
+  margin-top: auto;
+}

@@ -17,6 +17,12 @@ import {
   setContentKind,
   toConfirmFields,
 } from "../../../lib/raid-wizard.js";
+import css from "../Staff.module.css";
+
+export function participantRowProps(row) {
+  if (row?.unknown) return { "data-unsure": "true", chip: "누구인지 몰라요" };
+  return {};
+}
 
 const MAX_IMAGES = 3;
 
@@ -270,15 +276,26 @@ export function RaidWizard({
             <section className="raid-wizard-group">
               <h2>참여자</h2>
               {state.participants.length ? (
-                state.participants.map((row) => (
-                  <div className="raid-wizard-row" key={row.id}>
+                <p data-read-summary="">
+                  {`읽은 참석자 ${state.participants.length}명 · 확인할 줄 ${state.participants.filter((row) => row.unknown).length}개`}
+                </p>
+              ) : null}
+              {state.participants.length ? (
+                state.participants.map((row) => {
+                  const unsure = participantRowProps(row);
+                  return (
+                  <div
+                    className={row.unknown ? `raid-wizard-row ${css.unsure}` : "raid-wizard-row"}
+                    data-unsure={unsure["data-unsure"]}
+                    key={row.id}
+                  >
                     <label>
                       이름
                       <select
                         value={row.unknown ? "" : row.name}
                         onChange={(event) => patchParticipant(row.id, { name: event.target.value, included: true })}
                       >
-                        <option value="">확인 필요</option>
+                        <option value="">누구인지 몰라요</option>
                         {(state.roster || []).map((person) => (
                           <option key={person.id} value={person.name}>
                             {person.name}
@@ -286,7 +303,7 @@ export function RaidWizard({
                         ))}
                       </select>
                     </label>
-                    {row.unknown ? <span className="unknown-chip">확인 필요</span> : null}
+                    {unsure.chip ? <span className={`unknown-chip ${css.unknownChip}`}>{unsure.chip}</span> : null}
                     <label>
                       <input
                         type="checkbox"
@@ -300,7 +317,8 @@ export function RaidWizard({
                       지우기
                     </SecondaryButton>
                   </div>
-                ))
+                  );
+                })
               ) : (
                 <p className="sub">읽은 줄이 없어요. 줄을 추가할 수 있어요.</p>
               )}
@@ -474,6 +492,7 @@ export function RaidWizard({
               </SecondaryButton>
               <PrimaryButton type="submit">분배 초안 만들기</PrimaryButton>
             </div>
+            <p className="dim">은행 반영은 승인자가 해요</p>
           </form>
         </div>
       ) : null}

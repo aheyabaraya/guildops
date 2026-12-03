@@ -687,6 +687,32 @@ export function createPostgresStore() {
         };
       });
     },
+    async runLinesRead({ guildId, userId, runIds }) {
+      const ids = (runIds || []).map(String).filter(Boolean);
+      if (!userId || !ids.length) return [];
+      return asUser(userId, async (tx) => {
+        const rows = await tx`
+          select sl.run_id, sl.character_id, sl.amount_minor, sl.kind
+          from guildops_v07.settlement_lines sl
+          join guildops_v07.settlement_runs sr on sr.id = sl.run_id
+          where sr.guild_id = guildops_v07.guild_uuid(${guildId})
+            and sr.status in ('draft', 'approved')
+            and sl.run_id = any(${ids}::uuid[])
+          order by sl.run_id, sl.kind, sl.amount_minor
+        `;
+        const by = new Map();
+        for (const row of rows) {
+          const id = String(row.run_id);
+          if (!by.has(id)) by.set(id, { runId: id, lines: [] });
+          by.get(id).lines.push({
+            characterId: row.character_id ? String(row.character_id) : null,
+            amount: Number(row.amount_minor),
+            kind: row.kind,
+          });
+        }
+        return [...by.values()];
+      });
+    },
     // 050: the newest confirmed sheet's power-column status word (found | none | ambiguous), for any member. Without
     // 050 the staff read the job row themselves (027 RLS: staff only), and a member gets null.
     async sheetPowerStatus({ guildId, userId }) {

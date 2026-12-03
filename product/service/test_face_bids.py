@@ -12,9 +12,6 @@ from product.service.test_next_face import ROOT, NextFaceTest, _chunk, _visible
 
 
 DELETED_CARD_LINES = (
-    "마감 전에는 남의 입찰이 안 보여요",
-    "같으면 공개 추첨해요",
-    "최대값이 가장 높은 사람이 사요",
     "이미 넣은 값은 이 칸에서 고쳐요",
     "이 보탐에 참석한 사람만 입찰할 수 있어요",
     "마감 시간이 아직 없어요",
@@ -84,8 +81,10 @@ class FaceBidsTest(NextFaceTest):
         self.assertIn('id="bid-form"', page)
         self.assertIn("최솟값", page)
         self.assertIn("최댓값", page)
-        howto = _chunk(page, "bid-howto")
-        self.assertIn("마감 전에는 남의 입찰이 안 보여요", howto)
+        opened = _chunk(page, "auction-a-open")
+        self.assertIn("data-bid-rules", opened)
+        self.assertIn("마감 전에는 남의 입찰이 안 보여요", opened)
+        self.assertNotIn('id="bid-howto"', page)
         self.assertNotIn('id="auction-open"', page)
         self.assertNotIn('id="auction-close"', page)
         self.assertNotIn("입찰을 열어요", page)
@@ -93,22 +92,23 @@ class FaceBidsTest(NextFaceTest):
 
     def test_operator_sees_open_and_close(self):
         page = self.get("/g/g-zeus?role=operator&area=bid")
-        self.assertIn('id="auction-open"', page)
+        self.assertNotIn('id="auction-open"', page)
         self.assertIn('id="auction-close"', page)
-        self.assertIn("입찰을 열어요", page)
         self.assertIn("마감해요", page)
         self.assertIn('id="bid-form"', page)
+        opened = self.get("/g/g-zeus?role=operator&area=bid&tab=open")
+        self.assertIn('id="auction-open"', opened)
+        self.assertIn("입찰을 열어요", opened)
+        self.assertNotIn("data-bid-state", opened)
 
     def test_operator_auction_form_is_open_and_not_mixed_with_invite_form(self):
         # 2026-11-30 walkthrough: in a guild with no auctions the form sat inside a closed <details>, the section
         # shrank to the summary line, and the invite button was the only control left under it.
-        for path in ("/g/g-zeus?role=operator&area=bid", "/g/g-zeus?role=operator&area=bid&period=30d"):
+        for path in ("/g/g-zeus?role=operator&area=bid&tab=open", "/g/g-zeus?role=operator&area=bid&tab=open&period=30d"):
             tree = _Ancestry()
             tree.feed(self.get(path))
             form_attr, form_parents = tree.find("form", id="auction-open")
-            manual_attr, _ = tree.find("details", id="auction-open-manual")
-            self.assertIn("open", manual_attr, "the open-auction form must not start folded")
-            self.assertIn("auction-open-manual", [a.get("id") for _, a in form_parents])
+            self.assertFalse(any(tag == "details" for tag, _ in form_parents), "the open form is not inside details")
             self.assertIn("bid-area", [a.get("id") for _, a in form_parents])
             self.assertTrue(
                 any(tag == "button" for tag, _, parents in tree.seen if any(a.get("id") == "auction-open" for _, a in parents)),
@@ -155,9 +155,9 @@ class FaceBidsTest(NextFaceTest):
         self.assertIn("최솟값", opened)
         self.assertIn("최댓값", opened)
         self.assertIn("시작가", opened)
-        howto = _chunk(member, "bid-howto")
-        self.assertIn("마감 전에는 남의 입찰이 안 보여요", howto)
-        self.assertNotIn("마감 전에는 남의 입찰이 안 보여요", opened)
+        self.assertIn("data-bid-rules", opened)
+        self.assertIn("마감 전에는 남의 입찰이 안 보여요", opened)
+        self.assertNotIn('id="bid-howto"', member)
         self.assertNotIn("입찰 공개", opened)
         self.assertNotIn("입찰 공개", sealed)
         for amount in ("2500", "2600", "3000", "3100", "3200"):
@@ -285,15 +285,16 @@ class FaceBidsTest(NextFaceTest):
         self.assertIn("최댓값", opened)
         self.assertIn("입찰해요", opened)
         self.assertNotIn("data-rule-badge", opened)
-        self.assertNotIn("전투력 우선", opened)
+        self.assertNotIn('data-rule-badge="combat_power"', opened)
         self.assertNotIn("클래스 우선", opened)
         for line in DELETED_CARD_LINES:
             self.assertNotIn(line, opened)
-        howto = _chunk(member, "bid-howto")
-        self.assertIn("입찰 방법", howto)
-        self.assertIn("최대값이 가장 높은 사람이 사요. 값은 2등보다 한 단위 위까지만 내요.", howto)
-        self.assertIn("같으면 공개 추첨해요. 기록은 모두 볼 수 있어요.", howto)
-        self.assertIn("마감 전에는 남의 입찰이 안 보여요.", howto)
+        self.assertNotIn('id="bid-howto"', member)
+        self.assertNotIn("입찰 방법", member)
+        self.assertIn("data-bid-rules", opened)
+        self.assertIn("최대값이 가장 높은 사람이 사요. 값은 2등보다 한 단위 위까지만 내요.", opened)
+        self.assertIn("같으면 공개 추첨해요. 기록은 모두 볼 수 있어요.", opened)
+        self.assertIn("마감 전에는 남의 입찰이 안 보여요.", opened)
         self.post(
             "/g/g-zeus/auctions",
             {
@@ -329,7 +330,7 @@ class FaceBidsTest(NextFaceTest):
         self.assertIn("클래스 우선", klass)
         self.assertIn('data-rule-badge="class"', klass)
         default = _chunk(after, "auction-a-open")
-        self.assertNotIn("전투력 우선", default)
+        self.assertNotIn('data-rule-badge="combat_power"', default)
         self.assertNotIn("클래스 우선", default)
 
     def test_ui_raid_confirm_auto_opens_auction_for_graded_items(self):
@@ -391,7 +392,9 @@ class FaceBidsTest(NextFaceTest):
         )
         page = _visible(self.get("/g/g-zeus?role=operator&area=bid"))
         self.assertEqual(_auction_ids_for_item(page, "synthetic-ungraded-ore"), [])
-        listed = _chunk(page, "listed-items")
+        self.assertIn('id="listed-hint"', page)
+        opened = _visible(self.get("/g/g-zeus?role=operator&area=bid&tab=open"))
+        listed = _chunk(opened, "listed-items")
         self.assertIn("올라온 아이템", listed)
         self.assertIn("synthetic-ungraded-ore", listed)
         self.assertIn("경매 열기", listed)
@@ -415,7 +418,8 @@ class FaceBidsTest(NextFaceTest):
         self.assertIn("경매를 열지 못한 아이템 1개", body)
         page = _visible(self.get("/g/g-zeus?role=operator&area=bid"))
         self.assertEqual(_auction_ids_for_item(page, "synthetic-fail-open"), [])
-        listed = _chunk(page, "listed-items")
+        opened = _visible(self.get("/g/g-zeus?role=operator&area=bid&tab=open"))
+        listed = _chunk(opened, "listed-items")
         self.assertIn("synthetic-fail-open", listed)
 
     def test_ui_bid_operator_listed_item_opens_one_auction(self):
@@ -433,7 +437,7 @@ class FaceBidsTest(NextFaceTest):
                 "boss_name": "침공",
             },
         )
-        page = _visible(self.get("/g/g-zeus?role=operator&area=bid"))
+        page = _visible(self.get("/g/g-zeus?role=operator&area=bid&tab=open"))
         listed = _chunk(page, "listed-items")
         self.assertIn("synthetic-listed-ore", listed)
         row_id = None
@@ -460,9 +464,10 @@ class FaceBidsTest(NextFaceTest):
         }
         self.post("/g/g-zeus/auctions", form)
         self.post("/g/g-zeus/auctions", form)
-        after = _visible(self.get("/g/g-zeus?role=operator&area=bid"))
-        after_listed = _chunk(after, "listed-items")
+        after_open = _visible(self.get("/g/g-zeus?role=operator&area=bid&tab=open"))
+        after_listed = _chunk(after_open, "listed-items")
         self.assertNotIn("synthetic-listed-ore", after_listed)
+        after = _visible(self.get("/g/g-zeus?role=operator&area=bid"))
         self.assertEqual(len(_auction_ids_for_item(after, "synthetic-listed-ore")), 1)
 
     def test_ui_bid_member_has_no_open_controls(self):

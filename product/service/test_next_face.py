@@ -837,11 +837,14 @@ class NextFaceTest(unittest.TestCase):
                 "participant": ["c-bravo", "c-charlie"],
             },
         )
-        tonight = _chunk(body, "tonight")
-        self.assertTrue(tonight)
         self.assertIn("계산됨 · 승인 전", body)
         self.assertIn("50", _chunk(body, "split-preview"))
         self.assertIn("은행에 넣지 않아요", body)
+        self.assertIn("새 보상 등록", body)
+        self.assertEqual(body.count('id="draft-note"'), 1)
+        self.assertNotIn('id="reward-entry"', body)
+        self.assertNotIn('id="tonight"', body)
+        self.assertNotIn('id="raid-wizard"', body)
 
     def test_reward_result_confirms_that_records_roster_inline(self):
         # H2 (QA 2026-11-30): after a reward the operator confirms its roster from the result, not by hunting
@@ -963,7 +966,9 @@ class NextFaceTest(unittest.TestCase):
             },
         )
         self.assertIn("확인한 줄만 남겼어요", confirmed)
-        self.assertIn("계산됨 · 승인 전", confirmed)
+        self.assertIn('id="reward-entry"', confirmed)
+        self.assertIn('id="raid-wizard"', confirmed)
+        self.assertNotIn('id="draft-note"', confirmed)
 
     def test_operator_combat_power_confirm_inserts_snapshots(self):
         first = self.post(
@@ -1184,8 +1189,11 @@ class NextFaceTest(unittest.TestCase):
         )
         self.assertIn("계산됨 · 승인 전", body)
         self.assertIn('id="draft-note"', body)
-        self.assertIn("다른 승인자가 승인하면 은행에 반영돼요", body)
-        self.assertIn("새 사진 올리기", body)
+        self.assertEqual(body.count('id="draft-note"'), 1)
+        self.assertIn("새 보상 등록", body)
+        self.assertNotIn('id="reward-entry"', body)
+        self.assertNotIn('id="tonight"', body)
+        self.assertNotIn('id="raid-wizard"', body)
         preview = _chunk(body, "split-preview")
         amounts = [int(value) for value in re.findall(r'class="num"[^>]*>([^<]+)', preview)]
         self.assertEqual(len(amounts), 2)
@@ -1375,8 +1383,10 @@ class NextFaceTest(unittest.TestCase):
         self._assert_chrome(approver)
         self.assertIn('id="approve-desk"', approver)
         self.assertIn("은행에 반영해요", approver)
-        self.assertIn("초안을 만든 사람은 승인할 수 없어요", approver)
-        self.assertIn("상태 초안", approver)
+        self.assertIn("돌려보내요", approver)
+        self.assertIn("총무가 만듦", approver)
+        self.assertNotIn("상태 초안", approver)
+        self.assertNotIn("한 건만 반영해요", approver)
         self.assertNotIn('id="tonight"', approver)
         self.assertNotIn('name="sale_minor"', approver)
         self.assertNotIn('name="participant"', approver)
@@ -1413,17 +1423,19 @@ class NextFaceTest(unittest.TestCase):
         desk = _chunk(approver, "approve-desk")
         self.assertTrue(desk)
         self.assertIn('id="approve-list"', desk)
-        self.assertIn('id="approve-evidence"', desk)
-        self.assertIn("승인 근거", desk)
         self.assertIn("은행에 반영해요", desk)
-        self.assertIn("초안을 만든 사람은 승인할 수 없어요", desk)
-        self.assertIn("상태 초안", desk)
+        self.assertIn("돌려보내요", desk)
+        self.assertIn("총무가 만듦", desk)
         self.assertIn('name="run_id"', desk)
-        self.assertIn("한 건만 반영해요", desk)
+        self.assertNotIn("상태 초안", desk)
+        self.assertNotIn("한 건만 반영해요", desk)
         self.assertNotIn("한번에", desk)
         self.assertNotIn("자동 승인", desk)
         self.assertNotIn("모두 승인", desk)
-        self.assertEqual(desk.count('action="/g/g-zeus/approve"'), 1)
+        apply_n = desk.count('action="/g/g-zeus/approve"')
+        self.assertEqual(apply_n, desk.count('class="approve-apply-form'))
+        self.assertGreaterEqual(apply_n, 1)
+        self.assertGreaterEqual(desk.count('class="approve-item'), apply_n)
         self.assertNotIn('id="tonight"', approver)
         operator = _visible(self.get("/g/g-zeus?role=operator&area=approve"))
         self.assertNotIn('id="approve-desk"', operator)
@@ -1743,7 +1755,7 @@ class NextFaceTest(unittest.TestCase):
             if badge:
                 self.assertRegex(badge.strip(), r"^\d+\+?$")
         # Old links: each staff role's 할 일, auctions still open by URL.
-        self.assertIn('id="approve-desk"', self.get("/g/g-zeus?role=approver&area=tasks"))
+        self.assertIn('id="tasks-area"', self.get("/g/g-zeus?role=approver&area=tasks"))
         self.assertIn('id="tasks-area"', self.get("/g/g-zeus?role=operator&area=approve"))
         self.assertIn('id="record-top"', self.get("/g/g-zeus?role=operator&area=tasks"))
         for role in ("operator", "approver", "member"):

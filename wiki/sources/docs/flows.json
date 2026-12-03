@@ -262,7 +262,15 @@
       "steps": [
         {
           "actor": "operator",
-          "label": "＋ 기록하기 › 입찰 열기 → 경매 열기(등급 있는 아이템은 보상 등록 때 자동)",
+          "screen": {
+            "area": "bid",
+            "tab": "open"
+          },
+          "label": "＋ 기록하기 › 입찰 열기 화면(올라온 아이템·열기 폼)"
+        },
+        {
+          "actor": "operator",
+          "label": "경매 열기(등급 있는 아이템은 보상 등록 때 자동)",
           "call": {
             "route": "/g/[guild]/auctions",
             "action": "open"

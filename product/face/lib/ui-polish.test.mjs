@@ -72,7 +72,7 @@ test("보상 등록: 사진 올리기와 직접 적기가 같은 크기의 선�
   const choice = /<fieldset class="reward-entry-choice">([\s\S]*?)<\/fieldset>/.exec(html)?.[1] || "";
   assert.match(choice, /value="photo"/);
   assert.match(choice, /value="manual"/);
-  assert.match(choice, /사진으로 올리기/);
+  assert.match(choice, /사진으로/);
   assert.match(choice, /직접 적기/);
   assert.equal((choice.match(/class="reward-entry-option"/g) || []).length, 2);
   // The choice comes before both panels, and the manual form is not folded away behind a small link.

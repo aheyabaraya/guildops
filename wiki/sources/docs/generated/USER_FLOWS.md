@@ -40,7 +40,7 @@ flowchart TB
   end
   subgraph f4["입찰 → 마감 → 아이템 전달"]
     direction LR
-    f4s0["<b>총무</b><br/>경매 열기"]:::operator
+    f4s0["<b>총무</b><br/>입찰/open → 경매 열기"]:::operator
     f4s1["<b>구성원</b><br/>입찰"]:::member
     f4s2["<b>총무</b><br/>경매 마감 → 할 일 → 전달함"]:::operator
     f4s3["<b>승인자</b><br/>전달 확인"]:::approver
@@ -239,17 +239,18 @@ flowchart LR
 ```mermaid
 flowchart LR
   subgraph member["구성원"]
-    s2["2. 내 현황 입찰 카드 → 입찰 화면(메뉴 항목 없음, D110)<br/><small>입찰</small>"]
-    s3["3. 봉인 범위 입찰<br/><small>POST /g/[guild]/bids place</small>"]
+    s3["3. 내 현황 입찰 카드 → 입찰 화면(메뉴 항목 없음, D110)<br/><small>입찰</small>"]
+    s4["4. 봉인 범위 입찰<br/><small>POST /g/[guild]/bids place</small>"]
   end
   subgraph operator["총무"]
-    s1["1. ＋ 기록하기 › 입찰 열기 → 경매 열기(등급 있는 아이템은 보상 등록 때 자동)<br/><small>POST /g/[guild]/auctions open</small>"]
-    s4["4. 마감과 결정<br/><small>POST /g/[guild]/auctions close</small>"]
-    s5["5. 할 일(처리함)의 아이템 전달<br/><small>할 일</small>"]
-    s6["6. 게임 안에서 준 뒤 전달함<br/><small>POST /g/[guild]/deliveries done</small>"]
+    s1["1. ＋ 기록하기 › 입찰 열기 화면(올라온 아이템·열기 폼)<br/><small>입찰 · open</small>"]
+    s2["2. 경매 열기(등급 있는 아이템은 보상 등록 때 자동)<br/><small>POST /g/[guild]/auctions open</small>"]
+    s5["5. 마감과 결정<br/><small>POST /g/[guild]/auctions close</small>"]
+    s6["6. 할 일(처리함)의 아이템 전달<br/><small>할 일</small>"]
+    s7["7. 게임 안에서 준 뒤 전달함<br/><small>POST /g/[guild]/deliveries done</small>"]
   end
   subgraph approver["승인자"]
-    s7["7. 사후 확인<br/><small>POST /g/[guild]/deliveries confirm</small>"]
+    s8["8. 사후 확인<br/><small>POST /g/[guild]/deliveries confirm</small>"]
   end
   s1 --> s2
   s2 --> s3
@@ -257,17 +258,19 @@ flowchart LR
   s4 --> s5
   s5 --> s6
   s6 --> s7
+  s7 --> s8
 ```
 
 | # | 누가 | 화면·호출 | 하는 일 |
 | --- | --- | --- | --- |
-| 1 | 총무 | `POST /g/[guild]/auctions` `action=open` | ＋ 기록하기 › 입찰 열기 → 경매 열기(등급 있는 아이템은 보상 등록 때 자동) |
-| 2 | 구성원 | 화면 `bid` | 내 현황 입찰 카드 → 입찰 화면(메뉴 항목 없음, D110) |
-| 3 | 구성원 | `POST /g/[guild]/bids` `action=place` | 봉인 범위 입찰 |
-| 4 | 총무 | `POST /g/[guild]/auctions` `action=close` | 마감과 결정 |
-| 5 | 총무 | 화면 `tasks` | 할 일(처리함)의 아이템 전달 |
-| 6 | 총무 | `POST /g/[guild]/deliveries` `action=done` | 게임 안에서 준 뒤 전달함 |
-| 7 | 승인자 | `POST /g/[guild]/deliveries` `action=confirm` | 사후 확인 |
+| 1 | 총무 | 화면 `bid` / `open` | ＋ 기록하기 › 입찰 열기 화면(올라온 아이템·열기 폼) |
+| 2 | 총무 | `POST /g/[guild]/auctions` `action=open` | 경매 열기(등급 있는 아이템은 보상 등록 때 자동) |
+| 3 | 구성원 | 화면 `bid` | 내 현황 입찰 카드 → 입찰 화면(메뉴 항목 없음, D110) |
+| 4 | 구성원 | `POST /g/[guild]/bids` `action=place` | 봉인 범위 입찰 |
+| 5 | 총무 | `POST /g/[guild]/auctions` `action=close` | 마감과 결정 |
+| 6 | 총무 | 화면 `tasks` | 할 일(처리함)의 아이템 전달 |
+| 7 | 총무 | `POST /g/[guild]/deliveries` `action=done` | 게임 안에서 준 뒤 전달함 |
+| 8 | 승인자 | `POST /g/[guild]/deliveries` `action=confirm` | 사후 확인 |
 
 ## 시트의 기존 잔액 → 시작 잔액
 

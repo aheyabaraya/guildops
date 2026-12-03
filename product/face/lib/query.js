@@ -53,7 +53,7 @@ export const RECORD_ENTRIES = [
   ["raid", "보상 등록"],
   ["intake", "시트 넣기"],
   ["power", "전투력 올리기"],
-  ["bid", "입찰 열기"],
+  ["bid", "입찰 열기", "open"],
 ];
 
 export function todoAreaFor(role) {
@@ -187,6 +187,8 @@ export function resolveView(query, role, frame) {
   } else if (area === "bank") {
     const allowed = new Set(bankTabsFor(frame).map(([id]) => id));
     if (!allowed.has(tab)) tab = "split";
+  } else if (area === "bid" && role === "operator" && tab === "open") {
+    tab = "open";
   } else {
     tab = "";
   }

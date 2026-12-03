@@ -14,17 +14,17 @@ const to = (guild, state, area) => faceHref(guild, { ...state, area, tab: "", so
 export function RecordMenu({ guild, role, state, id = "record-menu", className = "" }) {
   const entries = recordEntriesFor(role);
   if (!entries.length) return null;
-  const current = entries.some(([area]) => area === state.area);
+  const current = entries.some(([area, , tab]) => area === state.area && (!tab || tab === state.tab));
   return (
     <details className={`${s.record} ${className}`.trim()} id={id} data-current={current ? "true" : undefined}>
       <summary>＋ 기록하기</summary>
       <div className={s.recordList}>
-        {entries.map(([area, label]) => (
+        {entries.map(([area, label, tab]) => (
           <Link
             key={area}
-            href={to(guild, state, area)}
+            href={faceHref(guild, { ...state, area, tab: tab || "", sort: "" })}
             data-nav="record"
-            aria-current={state.area === area ? "page" : undefined}
+            aria-current={state.area === area && (!tab || state.tab === tab) ? "page" : undefined}
           >
             {label}
           </Link>

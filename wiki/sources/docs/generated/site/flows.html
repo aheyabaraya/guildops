@@ -47,7 +47,7 @@
   end
   subgraph f4[&quot;입찰 → 마감 → 아이템 전달&quot;]
     direction LR
-    f4s0[&quot;&lt;b&gt;총무&lt;/b&gt;&lt;br/&gt;경매 열기&quot;]:::operator
+    f4s0[&quot;&lt;b&gt;총무&lt;/b&gt;&lt;br/&gt;입찰/open → 경매 열기&quot;]:::operator
     f4s1[&quot;&lt;b&gt;구성원&lt;/b&gt;&lt;br/&gt;입찰&quot;]:::member
     f4s2[&quot;&lt;b&gt;총무&lt;/b&gt;&lt;br/&gt;경매 마감 → 할 일 → 전달함&quot;]:::operator
     f4s3[&quot;&lt;b&gt;승인자&lt;/b&gt;&lt;br/&gt;전달 확인&quot;]:::approver
@@ -173,17 +173,18 @@
   s7 --&gt; s8
 </pre><div class="scroll"><table><thead><tr><th class="num">#</th><th>누가</th><th>화면·호출</th><th>하는 일</th></tr></thead><tbody><tr><td class="num">1</td><td><span class="pill">구성원</span></td><td>화면 <code>bank</code> 은행관리 / <code>personal</code></td><td>내 은행에서 잔액을 보고 「출금 요청」 시트로 출금을 요청한다</td></tr><tr><td class="num">2</td><td><span class="pill">구성원</span></td><td><code>POST /g/[guild]/withdrawals</code> <code>action=request</code></td><td>요청(잔액 − 요청 중 합까지)</td></tr><tr><td class="num">3</td><td><span class="pill op">총무</span></td><td>화면 <code>tasks</code> 할 일</td><td>할 일(처리함)에서 요청을 본다</td></tr><tr><td class="num">4</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/withdrawals</code> <code>action=process</code></td><td>게임 안에서 준 뒤 할 일에서 처리 → 음수 원장 줄</td></tr><tr><td class="num">5</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/withdrawals</code> <code>action=reject</code></td><td>또는 이유를 적고 거절 <span class="pill">또는</span></td></tr><tr><td class="num">6</td><td><span class="pill ap">승인자</span></td><td>화면 <code>approve</code> 할 일</td><td>할 일의 사후 확인 목록</td></tr><tr><td class="num">7</td><td><span class="pill ap">승인자</span></td><td><code>POST /g/[guild]/withdrawals</code> <code>action=confirm</code></td><td>확인(처리한 사람과 다른 사람). 그 전에는 미확인</td></tr><tr><td class="num">8</td><td><span class="pill">구성원</span></td><td>화면 <code>bank</code> 은행관리 / <code>personal</code></td><td>내 요청 상태와 내역</td></tr></tbody></table></div></section><section class="box" id="auction"><h2>입찰 → 마감 → 아이템 전달</h2><p class="muted">근거 D16</p><pre class="mermaid">flowchart LR
   subgraph member[&quot;구성원&quot;]
-    s2[&quot;2. 내 현황 입찰 카드 → 입찰 화면(메뉴 항목 없음, D110)&lt;br/&gt;&lt;small&gt;입찰&lt;/small&gt;&quot;]
-    s3[&quot;3. 봉인 범위 입찰&lt;br/&gt;&lt;small&gt;POST /g/[guild]/bids place&lt;/small&gt;&quot;]
+    s3[&quot;3. 내 현황 입찰 카드 → 입찰 화면(메뉴 항목 없음, D110)&lt;br/&gt;&lt;small&gt;입찰&lt;/small&gt;&quot;]
+    s4[&quot;4. 봉인 범위 입찰&lt;br/&gt;&lt;small&gt;POST /g/[guild]/bids place&lt;/small&gt;&quot;]
   end
   subgraph operator[&quot;총무&quot;]
-    s1[&quot;1. ＋ 기록하기 › 입찰 열기 → 경매 열기(등급 있는 아이템은 보상 등록 때 자동)&lt;br/&gt;&lt;small&gt;POST /g/[guild]/auctions open&lt;/small&gt;&quot;]
-    s4[&quot;4. 마감과 결정&lt;br/&gt;&lt;small&gt;POST /g/[guild]/auctions close&lt;/small&gt;&quot;]
-    s5[&quot;5. 할 일(처리함)의 아이템 전달&lt;br/&gt;&lt;small&gt;할 일&lt;/small&gt;&quot;]
-    s6[&quot;6. 게임 안에서 준 뒤 전달함&lt;br/&gt;&lt;small&gt;POST /g/[guild]/deliveries done&lt;/small&gt;&quot;]
+    s1[&quot;1. ＋ 기록하기 › 입찰 열기 화면(올라온 아이템·열기 폼)&lt;br/&gt;&lt;small&gt;입찰 · open&lt;/small&gt;&quot;]
+    s2[&quot;2. 경매 열기(등급 있는 아이템은 보상 등록 때 자동)&lt;br/&gt;&lt;small&gt;POST /g/[guild]/auctions open&lt;/small&gt;&quot;]
+    s5[&quot;5. 마감과 결정&lt;br/&gt;&lt;small&gt;POST /g/[guild]/auctions close&lt;/small&gt;&quot;]
+    s6[&quot;6. 할 일(처리함)의 아이템 전달&lt;br/&gt;&lt;small&gt;할 일&lt;/small&gt;&quot;]
+    s7[&quot;7. 게임 안에서 준 뒤 전달함&lt;br/&gt;&lt;small&gt;POST /g/[guild]/deliveries done&lt;/small&gt;&quot;]
   end
   subgraph approver[&quot;승인자&quot;]
-    s7[&quot;7. 사후 확인&lt;br/&gt;&lt;small&gt;POST /g/[guild]/deliveries confirm&lt;/small&gt;&quot;]
+    s8[&quot;8. 사후 확인&lt;br/&gt;&lt;small&gt;POST /g/[guild]/deliveries confirm&lt;/small&gt;&quot;]
   end
   s1 --&gt; s2
   s2 --&gt; s3
@@ -191,7 +192,8 @@
   s4 --&gt; s5
   s5 --&gt; s6
   s6 --&gt; s7
-</pre><div class="scroll"><table><thead><tr><th class="num">#</th><th>누가</th><th>화면·호출</th><th>하는 일</th></tr></thead><tbody><tr><td class="num">1</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/auctions</code> <code>action=open</code></td><td>＋ 기록하기 › 입찰 열기 → 경매 열기(등급 있는 아이템은 보상 등록 때 자동)</td></tr><tr><td class="num">2</td><td><span class="pill">구성원</span></td><td>화면 <code>bid</code> 입찰</td><td>내 현황 입찰 카드 → 입찰 화면(메뉴 항목 없음, D110)</td></tr><tr><td class="num">3</td><td><span class="pill">구성원</span></td><td><code>POST /g/[guild]/bids</code> <code>action=place</code></td><td>봉인 범위 입찰</td></tr><tr><td class="num">4</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/auctions</code> <code>action=close</code></td><td>마감과 결정</td></tr><tr><td class="num">5</td><td><span class="pill op">총무</span></td><td>화면 <code>tasks</code> 할 일</td><td>할 일(처리함)의 아이템 전달</td></tr><tr><td class="num">6</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/deliveries</code> <code>action=done</code></td><td>게임 안에서 준 뒤 전달함</td></tr><tr><td class="num">7</td><td><span class="pill ap">승인자</span></td><td><code>POST /g/[guild]/deliveries</code> <code>action=confirm</code></td><td>사후 확인</td></tr></tbody></table></div></section><section class="box" id="opening"><h2>시트의 기존 잔액 → 시작 잔액</h2><p class="muted">근거 D16</p><pre class="mermaid">flowchart LR
+  s7 --&gt; s8
+</pre><div class="scroll"><table><thead><tr><th class="num">#</th><th>누가</th><th>화면·호출</th><th>하는 일</th></tr></thead><tbody><tr><td class="num">1</td><td><span class="pill op">총무</span></td><td>화면 <code>bid</code> 입찰 / <code>open</code></td><td>＋ 기록하기 › 입찰 열기 화면(올라온 아이템·열기 폼)</td></tr><tr><td class="num">2</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/auctions</code> <code>action=open</code></td><td>경매 열기(등급 있는 아이템은 보상 등록 때 자동)</td></tr><tr><td class="num">3</td><td><span class="pill">구성원</span></td><td>화면 <code>bid</code> 입찰</td><td>내 현황 입찰 카드 → 입찰 화면(메뉴 항목 없음, D110)</td></tr><tr><td class="num">4</td><td><span class="pill">구성원</span></td><td><code>POST /g/[guild]/bids</code> <code>action=place</code></td><td>봉인 범위 입찰</td></tr><tr><td class="num">5</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/auctions</code> <code>action=close</code></td><td>마감과 결정</td></tr><tr><td class="num">6</td><td><span class="pill op">총무</span></td><td>화면 <code>tasks</code> 할 일</td><td>할 일(처리함)의 아이템 전달</td></tr><tr><td class="num">7</td><td><span class="pill op">총무</span></td><td><code>POST /g/[guild]/deliveries</code> <code>action=done</code></td><td>게임 안에서 준 뒤 전달함</td></tr><tr><td class="num">8</td><td><span class="pill ap">승인자</span></td><td><code>POST /g/[guild]/deliveries</code> <code>action=confirm</code></td><td>사후 확인</td></tr></tbody></table></div></section><section class="box" id="opening"><h2>시트의 기존 잔액 → 시작 잔액</h2><p class="muted">근거 D16</p><pre class="mermaid">flowchart LR
   subgraph member[&quot;구성원&quot;]
     s3[&quot;3. 내 잔액에 시작 잔액이 보인다&lt;br/&gt;&lt;small&gt;은행관리 · personal&lt;/small&gt;&quot;]
   end
