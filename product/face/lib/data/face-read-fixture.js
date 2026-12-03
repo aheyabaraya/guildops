@@ -108,6 +108,22 @@ function rosterStatusOf(store, run) {
   return event?.rosterStatus === "draft" ? "draft" : "confirmed";
 }
 
+function authorNameOf(store, guildId, userId) {
+  if (!userId) return null;
+  const owned = (store.state.characters || [])
+    .filter((row) => row.guildId === guildId)
+    .filter((row) => {
+      if (row.ownerUserId) return row.ownerUserId === userId;
+      return (store.state.memberships || []).some(
+        (m) => m.guildId === guildId && m.userId === userId && m.characterId === row.id,
+      );
+    })
+    .map((row) => row.name)
+    .filter(Boolean)
+    .sort();
+  return owned[0] || null;
+}
+
 function buildStaff(store, { guildId, role, userId }) {
   if (role !== "operator" && role !== "approver") return null;
   const policy = store.state.policies[guildId] || { splitMethod: "equal_split" };
@@ -128,6 +144,7 @@ function buildStaff(store, { guildId, role, userId }) {
       total_minor: Number(row.budget) || 0,
       remainder_minor: Number(row.remainder) || 0,
       created_by_me: Boolean(userId) && row.createdBy === userId,
+      author_name: row.author_name ?? row.authorName ?? authorNameOf(store, guildId, row.createdBy),
     })),
   };
 }

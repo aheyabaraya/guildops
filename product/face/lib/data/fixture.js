@@ -162,6 +162,7 @@ function seedState() {
         budget: 100,
         remainder: 0,
         createdBy: ACTOR.operator,
+        author_name: "synthetic-bravo",
         approvedBy: null,
         postedIdemKey: null,
         ledgerCount: 0,

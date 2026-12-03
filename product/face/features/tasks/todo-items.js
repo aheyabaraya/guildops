@@ -30,8 +30,31 @@ export function characterName(roster, characterId) {
   return (roster || []).find((row) => String(row.id) === String(characterId))?.name || "확인 전 캐릭터";
 }
 
+const HANGUL_FIRST = 0xac00;
+const HANGUL_LAST = 0xd7a3;
+
+function authorNameOf(run) {
+  const raw = run?.authorName ?? run?.author_name;
+  if (raw == null) return "";
+  return String(raw).trim();
+}
+
+// Korean subject particle after a name: 이/가. Latin letters and digits take 가;
+// only a Hangul syllable with a final consonant takes 이.
+function hasFinalConsonant(word) {
+  const last = String(word || "").trim().slice(-1);
+  const code = last.charCodeAt(0);
+  if (!(code >= HANGUL_FIRST && code <= HANGUL_LAST)) return false;
+  return (code - HANGUL_FIRST) % 28 !== 0;
+}
+
+function subjectOf(word) {
+  return `${word}${hasFinalConsonant(word) ? "이" : "가"}`;
+}
+
 export function authorLine(run) {
-  const who = createdByMeOf(run) ? "내가 만든 초안" : "총무가 만듦";
+  const name = authorNameOf(run);
+  const who = createdByMeOf(run) ? "내가 만든 초안" : name ? `${subjectOf(name)} 만듦` : "총무가 만듦";
   return run?.date ? `${run.date} · ${who}` : who;
 }
 
