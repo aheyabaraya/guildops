@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { PrimaryButton, SecondaryButton } from "./ui/Button";
 import { EmptyState } from "./ui/EmptyState";
@@ -10,8 +10,12 @@ import { PageHeader } from "./ui/PageHeader";
 import { StepIndicator } from "./ui/StepIndicator";
 import styles from "./IntakeScreen.module.css";
 import { JobLine } from "../features/intake/JobLine";
+import { JobResult } from "../features/intake/JobResult";
+import { INTAKE_STEPS, intakeStep } from "../features/intake/steps";
 import { ONE_REQUEST_MAX, progressLabel, uploadInChunks } from "../features/intake/chunked-upload";
+import { splitVisibleRows } from "../lib/home-groups.js";
 import { fetchedAtLabel, parseSheetLink } from "../lib/intake/sheet-link.js";
+import { elapsedText } from "../lib/jobs/db-view.js";
 import { rosterProposalLabel } from "../lib/labels.js";
 import { wakeNotice } from "../lib/jobs/wake-notice.js";
 
@@ -36,8 +40,6 @@ const ROLE_LABEL = {
   ledger: "원장",
   none: "무관",
 };
-
-const STEPS = ["시트 가져오기", "시트 목록", "자리 확인", "넣기"];
 
 const NOTICE_TEXT = {
   intake_file_rejected: "이 파일은 xlsx가 아니거나 올리지 못해요.",
@@ -71,23 +73,15 @@ const NOTICE_TEXT = {
 
 const UNCHANGED_TEXT = "시트가 바뀌지 않았어요. 마지막 결과를 그대로 써요.";
 
-const GROUPS = [
-  {
-    id: "calc-used",
-    title: "계산에 쓰는 시트",
-    pick: (tab) => tab.calcRole === "input" || tab.calcRole === "ledger",
-  },
-  {
-    id: "calc-result",
-    title: "계산 결과 시트 (검산)",
-    pick: (tab) => tab.calcRole === "result",
-  },
-  {
-    id: "calc-unused",
-    title: "계산과 무관한 시트",
-    pick: (tab) => tab.calcRole !== "input" && tab.calcRole !== "ledger" && tab.calcRole !== "result",
-  },
-];
+const SEND_MAX_SECONDS = 55;
+
+function useOptionalRouter() {
+  try {
+    return useRouter();
+  } catch {
+    return null;
+  }
+}
 
 function evidenceLine(tab) {
   const parts = [];
@@ -112,11 +106,9 @@ function noticeMessage(body, fallback) {
   return fallback;
 }
 
-function placementStep(preview, unplaced) {
-  if (!preview) return 0;
-  if (preview.status === "committed") return 3;
-  if (unplaced > 0) return 1;
-  return 2;
+function orderedTabs(tabs) {
+  const list = Array.isArray(tabs) ? tabs : [];
+  return [...list.filter((tab) => tab.area === "unplaced"), ...list.filter((tab) => tab.area !== "unplaced")];
 }
 
 function roleQuery() {
@@ -180,17 +172,44 @@ function TabRow({ tab, busy, onPlace }) {
   );
 }
 
-export function IntakeScreen({ guild, role, job, sheetLink = null, linkEnabled = false }) {
-  const router = useRouter();
-  const [preview, setPreview] = useState(null);
+function MoreRows({ rest, children }) {
+  if (!rest.length) return null;
+  return (
+    <details className={styles.more}>
+      <summary>
+        <span className={styles.moreOpen}>{`더 보기 (${rest.length})`}</span>
+        <span className={styles.moreClose}>접기</span>
+      </summary>
+      {children}
+    </details>
+  );
+}
+
+export function IntakeScreen({ guild, role, job, sheetLink = null, linkEnabled = false, initialPreview = null }) {
+  const router = useOptionalRouter();
+  const [preview, setPreview] = useState(initialPreview);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(null);
+  const [sendKind, setSendKind] = useState(null);
+  const [sendAt, setSendAt] = useState(null);
+  const [now, setNow] = useState(null);
   const unplaced = preview?.unplacedCount || 0;
   const committed = preview?.status === "committed";
-  const step = placementStep(preview, unplaced);
+  const sending = sendKind === "link" || sendKind === "file";
+  const step = intakeStep({ preview, job, sending });
 
   const actionUrl = useMemo(() => `/g/${guild}/intake`, [guild]);
+
+  useEffect(() => {
+    if (!sendAt) {
+      setNow(null);
+      return undefined;
+    }
+    setNow(Date.now());
+    const clock = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(clock);
+  }, [sendAt]);
 
   async function send(form) {
     form.set("role", role || roleQuery());
@@ -222,33 +241,40 @@ export function IntakeScreen({ guild, role, job, sheetLink = null, linkEnabled =
     event.preventDefault();
     const file = event.target.file?.files?.[0];
     if (!file) return;
-    let result = await sendChunked(file);
-    if (result.fallback) {
-      const form = new FormData();
-      form.set("file", file);
-      result = await send(form);
+    setSendKind("file");
+    try {
+      let result = await sendChunked(file);
+      if (result.fallback) {
+        const form = new FormData();
+        form.set("file", file);
+        result = await send(form);
+      }
+      const { body } = result;
+      if (!body?.ok) {
+        setNotice(noticeMessage(body, "올리지 못했어요."));
+        return;
+      }
+      if (body.queued) {
+        // Plan 23: the job server reads the sheet; the job panel shows its status from the database.
+        setPreview(null);
+        setNotice(wakeNotice(body.wake));
+        router?.refresh();
+        return;
+      }
+      setNotice("");
+      setPreview(body.preview);
+    } finally {
+      setSendKind(null);
     }
-    const { body } = result;
-    if (!body?.ok) {
-      setNotice(noticeMessage(body, "올리지 못했어요."));
-      return;
-    }
-    if (body.queued) {
-      // Plan 23: the job server reads the sheet; the job panel shows its status from the database.
-      setPreview(null);
-      setNotice(wakeNotice(body.wake));
-      router.refresh();
-      return;
-    }
-    setNotice("");
-    setPreview(body.preview);
   }
 
   // 068 (D108): the job server fetches the sheet and queues the job, the same answer as a file upload. A link that is
   // not a Google Sheets link is refused here, before anything is sent.
   async function sendLink(payload) {
     setBusy(true);
+    setSendKind("link");
     setNotice("");
+    setSendAt(Date.now());
     try {
       const query = new URLSearchParams({ role: role || roleQuery() });
       const res = await fetch(`/g/${guild}/intake/sheet-link?${query}`, {
@@ -262,6 +288,8 @@ export function IntakeScreen({ guild, role, job, sheetLink = null, linkEnabled =
       return { status: 0, body: { ok: false, code: "intake_sheet_server" } };
     } finally {
       setBusy(false);
+      setSendKind(null);
+      setSendAt(null);
     }
   }
 
@@ -272,7 +300,7 @@ export function IntakeScreen({ guild, role, job, sheetLink = null, linkEnabled =
     }
     setPreview(null);
     setNotice(body.unchanged ? UNCHANGED_TEXT : wakeNotice(body.wake));
-    router.refresh();
+    router?.refresh();
   }
 
   async function onLink(event) {
@@ -357,147 +385,224 @@ export function IntakeScreen({ guild, role, job, sheetLink = null, linkEnabled =
     window.location.assign(next.toString());
   }
 
-  return (
-    <section
-      id="connect"
-      className={`card intake-area ${styles.wrap}`}
-      data-intake-step={String(step)}
-      data-intake-status={preview?.status || "empty"}
-    >
-      <PageHeader title="시트 넣기" description="구글 시트 링크를 넣으면 탭을 읽어요." />
-      <JobLine job={job} guild={guild} role={role} />
-      <StepIndicator steps={STEPS} current={step} />
-      {/* method post: a submit before hydration never puts the link in the address bar or a request log */}
-      <form id="intake-link-form" method="post" className={styles.linkRow} onSubmit={onLink}>
-        <Field label="구글 시트 링크">
-          <input
-            id="intake-link"
-            type="url"
-            name="url"
-            inputMode="url"
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="https://docs.google.com/spreadsheets/d/…"
-          />
+  const linkForm = (
+    <form id="intake-link-form" method="post" className={styles.linkRow} onSubmit={onLink}>
+      <Field label="구글 시트 링크">
+        <input
+          id="intake-link"
+          type="url"
+          name="url"
+          inputMode="url"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="https://docs.google.com/spreadsheets/d/…"
+        />
+      </Field>
+      <p className={styles.linkHint}>구글 시트 링크를 붙여 넣어요 · 링크가 있는 사람 보기 공유</p>
+      <PrimaryButton type="submit" disabled={busy}>
+        가져와요
+      </PrimaryButton>
+    </form>
+  );
+
+  const fileFold = (
+    <details id="intake-file-fold" className={styles.fileFold} open={!linkEnabled}>
+      <summary>파일로 올리기</summary>
+      <form className={styles.fileRow} onSubmit={onUpload}>
+        <Field label="xlsx 파일">
+          <input id="intake-file" type="file" name="file" accept=".xlsx" />
         </Field>
-        <p className={styles.linkHint}>구글 시트 링크를 붙여 넣어요 · 링크가 있는 사람 보기 공유</p>
         <PrimaryButton type="submit" disabled={busy}>
-          가져와요
+          올려요
         </PrimaryButton>
       </form>
-      {sheetLink ? (
-        <div id="intake-link-state" className={styles.linkState}>
-          <span>
-            {`마지막으로 가져온 때 ${fetchedAtLabel(sheetLink.fetchedAt)}`}
-            {sheetLink.lastResult === "unchanged" ? " · 바뀐 것 없음" : ""}
-          </span>
-          <SecondaryButton id="intake-refetch" type="button" disabled={busy} onClick={onRefetch}>
-            다시 가져오기
-          </SecondaryButton>
-        </div>
-      ) : null}
-      <details id="intake-file-fold" className={styles.fileFold} open={!linkEnabled}>
-        <summary>파일로 올리기</summary>
-        <form className={styles.fileRow} onSubmit={onUpload}>
-          <Field label="xlsx 파일">
-            <input id="intake-file" type="file" name="file" accept=".xlsx" />
-          </Field>
-          <PrimaryButton type="submit" disabled={busy}>
-            올려요
-          </PrimaryButton>
-        </form>
-      </details>
-      {progress ? (
-        <div id="intake-progress" className={styles.progress} role="status" aria-live="polite">
-          <progress max={progress.total || 1} value={progress.sent} />
-          <span>{`보내는 중 ${progressLabel(progress)} · 다 보낼 때까지 창을 닫지 마세요`}</span>
-        </div>
-      ) : null}
-      <p
-        id="unplaced-count"
-        className={`${styles.counter} ${unplaced > 0 ? styles.counterWarn : ""}`}
-      >{`자리 없는 탭 ${unplaced}개`}</p>
-      {notice ? (
-        <p id="intake-notice" className={styles.notice}>
-          {notice}
-        </p>
-      ) : null}
-      {preview ? null : (
+    </details>
+  );
+
+  const tabs = orderedTabs(preview?.tabs);
+  const { visible, rest } = splitVisibleRows(tabs, 5);
+  const sendSeconds = sendAt ? Math.min(SEND_MAX_SECONDS, Math.max(0, Math.floor(((now ?? sendAt) - sendAt) / 1000))) : 0;
+  const jobLive = job?.status === "queued" || job?.status === "running";
+
+  let stepBody = null;
+  if (step === 0) {
+    stepBody = (
+      <>
         <div id="intake-empty">
           <EmptyState>아직 연결 전</EmptyState>
         </div>
-      )}
-      {/* 올리기 전에는 빈 분류 제목을 숨긴다(DOM은 남겨 둔다). */}
-      <div id="intake-tabs" hidden={!preview}>
-        {GROUPS.map((group) => {
-          const tabs = (preview?.tabs || []).filter(group.pick);
-          return (
-            <section key={group.id} className={styles.group}>
-              <h2 id={group.id} className={styles.groupTitle}>
-                {group.title}
-              </h2>
-              {preview && tabs.length ? (
-                <>
-                  <div className={styles.listHead}>
-                    <span>원본 시트</span>
-                    <span>자리</span>
-                    <span>상태</span>
-                  </div>
-                  <ul className={styles.tabList}>
-                    {tabs.map((tab) => (
-                      <TabRow key={tab.tabIndex} tab={tab} busy={busy || committed} onPlace={onPlace} />
-                    ))}
-                  </ul>
-                </>
-              ) : null}
-            </section>
-          );
-        })}
-      </div>
-      <div className={styles.confirm}>
+        <SecondaryButton id="intake-template" type="button" disabled={busy} onClick={onTemplate}>
+          기본 틀로 시작해요
+        </SecondaryButton>
+      </>
+    );
+  } else if (step === 1) {
+    stepBody = (
+      <>
+        {progress ? (
+          <div id="intake-progress" className={styles.progress} role="status" aria-live="polite">
+            <progress max={progress.total || 1} value={progress.sent} />
+            <span>{`보내는 중 ${progressLabel(progress)} · 다 보낼 때까지 창을 닫지 마세요`}</span>
+          </div>
+        ) : null}
+        {sendAt && !progress ? (
+          <>
+            <p id="intake-sending" className={styles.sending}>{`시트를 가져오는 중 · ${elapsedText(sendSeconds)}`}</p>
+            <EmptyState loading lines={3}>
+              불러오는 중
+            </EmptyState>
+          </>
+        ) : null}
+        {!progress && !sendAt && jobLive ? (
+          <>
+            <JobLine job={job} guild={guild} role={role} />
+            <p className="sub">이 화면을 떠나도 읽기는 계속돼요.</p>
+            <EmptyState loading lines={3}>
+              불러오는 중
+            </EmptyState>
+          </>
+        ) : null}
+        {!progress && !sendAt && !jobLive ? (
+          <EmptyState loading lines={3}>
+            불러오는 중
+          </EmptyState>
+        ) : null}
+      </>
+    );
+  } else if (step === 2) {
+    stepBody = (
+      <>
+        {preview ? (
+          <>
+            <p
+              id="unplaced-count"
+              className={`${styles.counter} ${unplaced > 0 ? styles.counterWarn : ""}`}
+            >{`자리 없는 탭 ${unplaced}개`}</p>
+            <div id="intake-tabs" className={styles.tabs}>
+              <div className={styles.listHead}>
+                <span>원본 시트</span>
+                <span>자리</span>
+                <span>상태</span>
+              </div>
+              <ul className={styles.tabList}>
+                {visible.map((tab) => (
+                  <TabRow key={tab.tabIndex} tab={tab} busy={busy || committed} onPlace={onPlace} />
+                ))}
+              </ul>
+              <MoreRows rest={rest}>
+                <ul className={styles.tabList}>
+                  {rest.map((tab) => (
+                    <TabRow key={tab.tabIndex} tab={tab} busy={busy || committed} onPlace={onPlace} />
+                  ))}
+                </ul>
+              </MoreRows>
+            </div>
+            <div className={styles.confirm}>
+              <PrimaryButton
+                id="intake-commit"
+                type="button"
+                disabled={busy || !preview || unplaced > 0 || committed}
+                onClick={onCommit}
+              >
+                넣어요
+              </PrimaryButton>
+            </div>
+          </>
+        ) : null}
+        <JobResult
+          job={job}
+          guild={guild}
+          role={role}
+          linkEnabled={linkEnabled}
+          onRefetch={sheetLink ? onRefetch : null}
+          ratioApplied={null}
+        />
+      </>
+    );
+  } else {
+    stepBody = (
+      <>
         {committed ? (
           <p id="intake-done" className={styles.done}>
             넣었어요.
           </p>
         ) : null}
-        <div className={styles.actions}>
-          <PrimaryButton
-            id="intake-commit"
-            type="button"
-            hidden={!preview}
-            disabled={busy || !preview || unplaced > 0 || committed}
-            onClick={onCommit}
-          >
-            넣어요
-          </PrimaryButton>
-          <SecondaryButton id="intake-template" type="button" disabled={busy} onClick={onTemplate}>
-            기본 틀로 시작해요
-          </SecondaryButton>
+        {preview?.roster?.length ? (
+          <section id="intake-roster" className={styles.roster}>
+            <h2>명단에 넣을 이름</h2>
+            <ul className={styles.rosterList}>
+              {preview.roster.map((row) => (
+                <li key={row.id} className={styles.rosterRow}>
+                  <span>{row.name}</span>
+                  <span>{rosterProposalLabel(row.status)}</span>
+                  {row.status === "proposed" ? (
+                    <span className={styles.rosterActions}>
+                      <PrimaryButton type="button" onClick={() => onRoster(row.id, true)}>
+                        추가해요
+                      </PrimaryButton>
+                      <SecondaryButton type="button" onClick={() => onRoster(row.id, false)}>
+                        빼요
+                      </SecondaryButton>
+                    </span>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+        <JobResult
+          job={job}
+          guild={guild}
+          role={role}
+          linkEnabled={linkEnabled}
+          onRefetch={sheetLink ? onRefetch : null}
+          ratioApplied={null}
+        />
+      </>
+    );
+  }
+
+  return (
+    <section
+      id="connect"
+      className={`card intake-area ${styles.wrap}`}
+      data-intake-step={String(step)}
+      data-intake-status={preview?.status || job?.status || "empty"}
+    >
+      <PageHeader title="시트 넣기" description="구글 시트 링크를 넣으면 탭을 읽어요." />
+      {notice ? (
+        <p id="intake-notice" className={styles.notice}>
+          {notice}
+        </p>
+      ) : null}
+      <div className={styles.board}>
+        <div id="intake-source" className={styles.source}>
+          <h2 className={styles.title}>{sheetLink ? "지금 쓰는 시트" : "시트 가져오기"}</h2>
+          {sheetLink ? (
+            <>
+              <p className={styles.linkHint}>
+                {`구글 시트 링크 · 마지막으로 가져온 때 ${fetchedAtLabel(sheetLink.fetchedAt)}`}
+                {sheetLink.lastResult === "unchanged" ? " · 바뀐 것 없음" : ""}
+              </p>
+              <PrimaryButton id="intake-refetch" type="button" disabled={busy} onClick={onRefetch}>
+                다시 가져오기
+              </PrimaryButton>
+              <details id="intake-link-fold" className={styles.fileFold}>
+                <summary>다른 시트 링크 넣기</summary>
+                {linkForm}
+              </details>
+            </>
+          ) : (
+            linkForm
+          )}
+          {fileFold}
+        </div>
+        <div id="intake-steps" className={styles.steps}>
+          <StepIndicator steps={INTAKE_STEPS} current={step}>
+            {stepBody}
+          </StepIndicator>
         </div>
       </div>
-      {preview?.roster?.length ? (
-        <section id="intake-roster" className={styles.roster}>
-          <h2>명단에 넣을 이름</h2>
-          <ul className={styles.rosterList}>
-            {preview.roster.map((row) => (
-              <li key={row.id} className={styles.rosterRow}>
-                <span>{row.name}</span>
-                <span>{rosterProposalLabel(row.status)}</span>
-                {row.status === "proposed" ? (
-                  <span className={styles.rosterActions}>
-                    <PrimaryButton type="button" onClick={() => onRoster(row.id, true)}>
-                      추가해요
-                    </PrimaryButton>
-                    <SecondaryButton type="button" onClick={() => onRoster(row.id, false)}>
-                      빼요
-                    </SecondaryButton>
-                  </span>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
     </section>
   );
 }

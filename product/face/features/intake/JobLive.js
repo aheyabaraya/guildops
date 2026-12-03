@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { liveClockText, pollUrl, startJobPoll } from "../../lib/jobs/live-poll.js";
+import { clockSeconds, plainClockText } from "./live-words.js";
 
 // The app router, or null when the panel is drawn outside it (server markup in tests). Called on every render.
 function useOptionalRouter() {
@@ -20,8 +21,19 @@ function useOptionalRouter() {
 // on the page, and reloads the page's data only when the status changes (queued -> running, running -> finished).
 // The step name and the clock move without a page load. `initialSeconds`: the server's count, for the first paint.
 // `id` / `className`: the same line is drawn in two places (the line above the upload form, and inside the 접수 작업
-// fold), so each place names its own element.
-export function JobLive({ guild, role, jobId, status, step, startedAt, initialSeconds, id = "jobs-step", className = "sub" }) {
+// fold), so each place names its own element. `plain`: the intake step uses everyday words; the 기록 fold keeps node names.
+export function JobLive({
+  guild,
+  role,
+  jobId,
+  status,
+  step,
+  startedAt,
+  initialSeconds,
+  id = "jobs-step",
+  className = "sub",
+  plain = false,
+}) {
   const router = useOptionalRouter();
   const [now, setNow] = useState(null);
   // what the last read said: the step now, and the moment it began (this browser's clock, from the server's seconds)
@@ -52,9 +64,11 @@ export function JobLive({ guild, role, jobId, status, step, startedAt, initialSe
     };
   }, [guild, role, jobId, status, router]);
 
-  const text = liveClockText({ status, step, startedAt, seen, now, initialSeconds });
+  const clock = { status, step, startedAt, seen, now, initialSeconds };
+  const text = plain ? plainClockText(clock) : liveClockText(clock);
+  const seconds = clockSeconds(clock);
   return (
-    <p className={className} id={id} data-status={status} aria-live="off">
+    <p className={className} id={id} data-status={status} data-seconds={plain && seconds != null ? seconds : undefined} aria-live="off">
       {text}
     </p>
   );
