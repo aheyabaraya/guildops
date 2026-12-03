@@ -209,6 +209,153 @@ test("참여 기록: the list first, no input form on top, the 나 chip for a me
 
 // ---- 375px: nothing on these screens is wider than the screen ----
 
+test("numeric cells, including cached formula values, are drawn", async () => {
+  const { sheetGrids } = await import("./sheet-grid.js");
+  const bound = {
+    blocks: [
+      cleanBlock({
+        id: "n",
+        screen: "guild/roster",
+        tab: "합성 숫자",
+        cells: "A1:C2",
+        header: ["영", "캐시", "빈칸"],
+        rows: [[0, { v: 42, f: "A1+1" }, ""]],
+      }),
+    ],
+  };
+  const grid = sheetGrids(bound, { staff: true })[0];
+  const row = grid.lines.find((line) => line.kind === "row" && line.n === 2);
+  assert.equal(row.cells[0].v, "0");
+  assert.equal(row.cells[1].v, "42");
+  assert.equal(row.cells[2], null);
+});
+
+test("the sheet power fills the empty 장비 점수 cells at their address", async () => {
+  const { colLetters, parseRange, sheetGrids } = await import("./sheet-grid.js");
+  const bound = {
+    blocks: [
+      cleanBlock({
+        id: "r",
+        screen: "guild/roster",
+        tab: "길드원",
+        cells: "A1:C5",
+        header: ["닉네임", "직업", "장비 점수"],
+        rows: NAMES.map((n, i) => [n, `직업${i}`, ""]),
+      }),
+    ],
+    powerCells: [
+      { tab: "길드원", cell: "C2", value: 1000 },
+      { tab: "길드원", cell: "C3", value: 3000 },
+      { tab: "길드원", cell: "C4", value: 6000 },
+      { tab: "길드원", cell: "C5", value: 2000 },
+    ],
+  };
+  const grid = sheetGrids(bound, { staff: true })[0];
+  const valueAt = (addr) => {
+    const range = parseRange(addr);
+    const line = grid.lines.find((row) => row.kind === "row" && row.n === range.r1);
+    const i = grid.cols.indexOf(colLetters(range.c1));
+    return line?.cells[i]?.v ?? "";
+  };
+  assert.equal(valueAt("C1"), "장비 점수");
+  assert.equal(valueAt("C2"), "1000");
+  assert.equal(valueAt("C3"), "3000");
+  assert.equal(valueAt("C4"), "6000");
+  assert.equal(valueAt("C5"), "2000");
+});
+
+test("powerCells never fill another member's row or a new tab", async () => {
+  const { colLetters, parseRange, sheetGrids } = await import("./sheet-grid.js");
+  const memberBound = {
+    blocks: [
+      cleanBlock({
+        id: "r",
+        screen: "guild/roster",
+        tab: "길드원",
+        cells: "A3:C3",
+        header: ["닉네임", "직업", "장비 점수"],
+        rows: [["synthetic-alpha", "직업1", ""]],
+        own: true,
+      }),
+    ],
+    memberScope: { character: true, hiddenScreens: [] },
+    powerCells: [
+      { tab: "길드원", cell: "C2", value: 1000 },
+      { tab: "길드원", cell: "C3", value: 3000 },
+      { tab: "없는탭", cell: "C2", value: 9 },
+    ],
+  };
+  const grids = sheetGrids(memberBound, { staff: false });
+  assert.equal(grids.length, 1);
+  assert.equal(grids[0].tab, "길드원");
+  const valueAt = (grid, addr) => {
+    const range = parseRange(addr);
+    const line = grid.lines.find((row) => row.kind === "row" && row.n === range.r1);
+    if (!line) return "";
+    const i = grid.cols.indexOf(colLetters(range.c1));
+    return line.cells[i]?.v ?? "";
+  };
+  assert.equal(valueAt(grids[0], "C3"), "3000");
+  assert.equal(valueAt(grids[0], "C2"), "");
+  const props = JSON.stringify(grids);
+  assert.equal(props.includes("synthetic-bravo"), false);
+  assert.equal(grids.some((grid) => grid.tab === "없는탭"), false);
+
+  const approxBound = {
+    blocks: [
+      cleanBlock({
+        id: "a",
+        screen: "guild/roster",
+        tab: "길드원",
+        cells: "A1:C5",
+        header: ["닉네임", "직업", "장비 점수"],
+        rows: [["synthetic-alpha", "직업", ""]],
+      }),
+    ],
+    powerCells: [{ tab: "길드원", cell: "C2", value: 1000 }],
+  };
+  const approx = sheetGrids(approxBound, { staff: true })[0];
+  assert.equal(approx.approx, true);
+  const approxLine = approx.lines.find((row) => row.kind === "row" && row.n === 2);
+  const c = approx.cols.indexOf("C");
+  assert.equal(approxLine?.cells[c]?.v ?? "", "");
+
+  const keptBound = {
+    blocks: [
+      cleanBlock({
+        id: "k",
+        screen: "guild/roster",
+        tab: "길드원",
+        cells: "A1:C2",
+        header: ["닉네임", "직업", "장비 점수"],
+        rows: [["synthetic-alpha", "직업", 999]],
+      }),
+    ],
+    powerCells: [{ tab: "길드원", cell: "C2", value: 1000 }],
+  };
+  const kept = sheetGrids(keptBound, { staff: true })[0];
+  const keptLine = kept.lines.find((row) => row.kind === "row" && row.n === 2);
+  const keptC = kept.cols.indexOf("C");
+  assert.equal(keptLine.cells[keptC].v, "999");
+});
+
+test("powerCellsOf keeps sheet sources only", async () => {
+  const { powerCellsOf } = await import("./sheet-grid.js");
+  assert.deepEqual(
+    powerCellsOf({
+      characters: [
+        { source: "sheet", sheet_tab: "길드원", sheet_cell: "C2", value: 1000 },
+        { source: "screenshot_read", sheet_tab: "길드원", sheet_cell: "C3", value: 2000 },
+        { source: "sheet", sheet_tab: "길드원", sheet_cell: "not-a-cell", value: 3 },
+        { source: "sheet", sheet_tab: "", sheet_cell: "C4", value: 4 },
+        { source: "sheet", sheet_tab: "길드원", sheet_cell: "C5", value: null },
+        { source: "manual", sheet_tab: "길드원", sheet_cell: "C6", value: 6 },
+      ],
+    }),
+    [{ tab: "길드원", cell: "C2", value: 1000 }],
+  );
+});
+
 test("375px: the grid and the tab chips scroll inside their own box; the roster turns into row cards", () => {
   const grid = read("../../components/SheetGrid.module.css");
   assert.match(grid, /\.sheet \{[^}]*max-width: 100%;[^}]*overflow-x: auto;/s);

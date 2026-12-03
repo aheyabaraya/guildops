@@ -14,10 +14,11 @@ from product.service.test_next_face import NextFaceTest
 
 class FaceRatioTest(NextFaceTest):
     def test_the_preview_amount_is_never_read_from_or_put_in_the_address(self):
-        # QA 2026-11-30: the preview put the amount in the address (?budget=). It is now a browser-only form.
+        # QA 2026-11-30: the preview put the amount in the address (?budget=). It is now a browser-only input.
         page = self.get("/g/g-zeus?role=operator&area=guild&tab=ratio&budget=1000")
-        self.assertIn('id="ratio-preview-form"', page)
-        self.assertNotIn('id="ratio-preview-table"', page, "an amount in the address is not read")
+        self.assertIn('id="ratio-preview"', page)
+        self.assertIn('id="ratio-preview-amount"', page)
+        self.assertNotIn('name="preview_amount"', page)
         self.assertNotIn("1000원 기준", page)
         self.assertNotIn('name="budget"', page)
         self.assertNotIn('method="get"', page.split('id="ratio-panel"', 1)[1])
@@ -40,8 +41,8 @@ class FaceRatioTest(NextFaceTest):
         code, _ = self.post_status("/g/g-lords/ratio", {"role": "operator", "action": "apply"})
         self.assertEqual(code, 200, "the operator applies the own draft (D95)")
         member = self.get("/g/g-lords?role=member&area=guild&tab=ratio")
+        self.assertIn("이 길드는", member)
         self.assertIn("전투력", member)
-        self.assertIn("기본 방식", member)
 
     def test_member_cannot_propose_or_approve(self):
         code, _ = self.post_status("/g/g-zeus/ratio", {"role": "member", "action": "propose", "pct_w1": "60", "pct_w2": "40"})
@@ -66,16 +67,20 @@ class FaceRatioTest(NextFaceTest):
 
     def test_ratio_tab_is_on_the_guild_area_with_the_right_parts_for_each_role(self):
         staff = self.get("/g/g-zeus?role=operator&area=guild&tab=ratio")
-        for part in ('id="ratio-current"', 'id="ratio-evidence"', 'id="ratio-draft"', 'id="ratio-new"', 'id="ratio-preview"', 'id="ratio-history"'):
+        for part in ('id="ratio-current"', 'id="ratio-evidence"', 'id="ratio-new"', 'id="ratio-preview"', 'id="ratio-history"'):
             self.assertIn(part, staff)
+        self.assertNotIn('id="ratio-draft"', staff, "no empty draft fold")
+        self.assertIn("이 길드는", staff)
+        self.assertIn("이 방식으로 적용해요", staff)
         member = self.get("/g/g-zeus?role=member&area=guild&tab=ratio")
         self.assertIn('id="ratio-current"', member)
-        for part in ('id="ratio-evidence"', 'id="ratio-draft"', 'id="ratio-new"', 'id="ratio-history"'):
+        self.assertIn('id="ratio-preview"', member)
+        self.assertIn("이 길드는", member)
+        for part in ('id="ratio-evidence"', 'id="ratio-draft"', 'id="ratio-new"', 'id="ratio-history"', 'id="ratio-methods"'):
             self.assertNotIn(part, member)
-        # 034: the ratio applies only to the 시트 공식 method; the screen says so (members and staff).
-        self.assertIn("「시트 공식」 방식으로 나누는 기록에만 적용돼요", staff)
-        self.assertIn("엔빵·전투력·기타 %는 이 비율을 쓰지 않아요", member)
         self.assertNotIn("탭 1 · B2", member, "a member never sees the source cell")
+        self.assertNotIn("적용 전 초안 없음", staff)
+        self.assertNotIn("검토 중인 초안이 없어요", staff)
 
     def test_sheet_default_is_for_staff_and_is_the_first_value_of_the_form(self):
         staff = self.get("/g/g-zeus?role=operator&area=guild&tab=ratio")

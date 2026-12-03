@@ -32,7 +32,7 @@ function storage() {
   }
 }
 
-export function RatioApply({ guild, role, draftId = null, approvedVersion = null, appliedOnServer = false, formId, className, note, children }) {
+export function RatioApply({ guild, role, draftId = null, approvedVersion = null, appliedOnServer = false, formId, className, note, submitLabel, children }) {
   const [phase, setPhase] = useState(appliedOnServer ? "checking" : "idle"); // idle | applying | checking | open | done | failed
   const [message, setMessage] = useState(appliedOnServer ? SERVER_APPLIED_TEXT : "");
   const [startedAt, setStartedAt] = useState(0);
@@ -123,7 +123,7 @@ export function RatioApply({ guild, role, draftId = null, approvedVersion = null
   const waiting = phase === "applying" || phase === "checking";
   const seconds = startedAt && now ? Math.max(0, Math.floor((now - startedAt) / 1000)) : 0;
   const status = phase === "applying" ? elapsedText(now - startedAt) : waiting && startedAt ? `${message.replace(/\.$/, "")} · ${seconds}초` : message;
-  const label = phase === "open" && serverApplied.current ? "적용 기록 마치기" : "적용해요";
+  const label = phase === "open" && serverApplied.current ? "적용 기록 마치기" : submitLabel || "적용해요";
   return (
     <form method="post" action={action} onSubmit={onSubmit} id={formId || "ratio-apply-form"} className={className} aria-busy={waiting ? "true" : undefined}>
       <input type="hidden" name="role" value={role} />
