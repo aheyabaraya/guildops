@@ -1,5 +1,7 @@
 // D107: the public showcase. Plain forms (no script): each button is a same-origin POST to /try/enter with a role.
 import { SHOWCASE_ROLES, SHOWCASE_ROLE_LABEL } from "../../lib/showcase.js";
+import s from "./ShowcaseBanner.module.css";
+import { ShowcaseHint } from "./ShowcaseHint";
 
 // The task's wording (2026-12-02): 총무로 보기 / 승인자로 보기 / 구성원으로 보기.
 const ENTER_AS = { operator: "총무로 보기", approver: "승인자로 보기", member: "구성원으로 보기" };
@@ -36,16 +38,26 @@ export function ShowcaseRolePick() {
 }
 
 export function ShowcaseBanner({ role }) {
+  const current = SHOWCASE_ROLES.includes(role) ? role : "member";
   return (
-    <div className="showcase-banner" id="showcase-banner" role="note">
-      <p>
-        <b>샘플 길드</b> · 합성 데이터예요. 실제 길드와 이어지지 않아요. 지금 <b>{SHOWCASE_ROLE_LABEL[role] || "구성원"}</b> 화면이에요.
-      </p>
-      <span className="showcase-switch" aria-label="역할 바꾸기">
-        {SHOWCASE_ROLES.map((item) => (
-          <RoleButton key={item} role={item} current={role} />
-        ))}
-      </span>
+    <div className={s.wrap}>
+      <div className={s.strip} id="showcase-banner" role="note" data-role={current}>
+        <span className={s.label}><b>샘플 길드</b> · 합성 데이터</span>
+        <span className={s.segment} role="group" aria-label="역할 바꾸기">
+          {SHOWCASE_ROLES.map((item) => (
+            <form key={item} method="post" action="/try/enter" className={s.segForm}>
+              <input type="hidden" name="role" value={item} />
+              <button className={s.seg} type="submit"
+                aria-current={item === current ? "true" : undefined}
+                disabled={item === current}
+                aria-label={`${SHOWCASE_ROLE_LABEL[item]}로 보기`}>
+                {SHOWCASE_ROLE_LABEL[item]}
+              </button>
+            </form>
+          ))}
+        </span>
+      </div>
+      <ShowcaseHint role={current} />
     </div>
   );
 }

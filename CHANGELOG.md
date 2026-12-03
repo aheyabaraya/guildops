@@ -1,7 +1,13 @@
 # GuildOps changelog
 
-## 2026-12-03 — 면 서버 시험을 지금 화면에 맞춤 (ui-19, 시험·CI만)
+## 2026-12-03 — 샘플 길드 배너 36px 띠·첫 안내, 시드에 승인 대기 초안 한 건 (UI 정비 P1-7, D110)
 
+- min 2026-12-03 개선안 §2.3·Q6 "이대로". 샘플 길드(`g-showcase`) 맨 위 황토 상자(문장 두 줄 + 버튼 셋, 375px에서 화면의 1/5)를 36px 띠 하나로: 「샘플 길드 · 합성 데이터」 + 역할 세그먼트 「총무 | 승인자 | 구성원」(스크립트 없는 폼, 지금 역할 칠함). 375px에서도 한 줄.
+- 띠 아래 처음 한 번만 「① 총무: 보상 등록해 보기 → ② 승인자: 반영해 보기 → ③ 구성원: 내 몫 확인」(지금 역할 굵게) + 「닫기」. 닫으면 그 브라우저에서 다시 안 보임(localStorage). 서버 HTML에는 없고, `/g/g-showcase` 밖에서는 보이지 않음. `features/shell/ShowcaseBanner.js`·`ShowcaseBanner.module.css`·`ShowcaseHint.js`·`showcase-hint.js`. `/try` 고르기 화면은 그대로.
+- 시드 `product/bin/guildops-showcase-seed` 12단계 `pending draft`: 총무로 보상 하나(엔빵, 합성 값)를 더 기록·명단 확정하고 승인하지 않아 승인자 할 일에 승인 대기 한 건. 이미 있으면 만들지 않고, 끝에 한 건이 아니면 멈춘다. 새 SQL 없음.
+- 구현은 Grok(`goals/archive/plans/ui-18-showcase-banner-draft.md`, D60). 시험(고치기 전 실패): `product/face/features/shell/p1-7-showcase.test.mjs` 4개(띠·세그먼트·현재 역할, 닫기 유지, g-showcase 밖 안내 없음, 375px 한 줄 CSS), `product.service.test_showcase_seed` 3개 추가·2개 고침(12단계 순서, 초기화 뒤 두 번 = 대기 1, 초기화 없이 다시 = 대기 1, 대기 2면 멈춤). 로컬 Postgres(001–068) + `next start`에서 시드 12단계 두 번 통과, 승인 대기 초안 1·반영 2. R353–R356, R307 수정.
+- 면과 시드 스크립트만. 금액·권한·SQL·계약·기계 버전은 그대로다.
+## 2026-12-03 — 면 서버 시험을 지금 화면에 맞춤 (ui-19, 시험·CI만)
 - `product.service.test_next_face`가 main에서 73개 중 18개 실패했다. UI 정비(#117 D109, #120–#125 D110)가 지운 옛 표식(`#my-chips`·`#my-raids`·`#my-bank`, 내 현황 탭, `#chat-panel`·HTML 대화 답, 시트 넣기 파일 문구)을 찾다가 개인정보(D96)·구성원에게 숨긴 폼·데모 길드 읽기 전용·대화의 승인 거절 단언 앞에서 멈췄다.
 - 표식만 지금 화면으로 바꿈: `#my-home`·`#home-metric-bank`(`data-balance-minor`·`data-share-minor`로 잔액·몫 읽기)·`#my-ledger`·`#home-character`·`#home-bids`·`#assistant-launcher`. 대화 시험은 JSON 답으로 승인·원장 수정·병합 거절, 내 잔액, 남의 이름 없음, 총무는 409 `use_operator_chat`, 세션 없음은 401/403. 시트 넣기 문구는 D108 링크 문구.
 - `_assert_member_safe`가 내 현황 조각이 사라져 금액 검사를 조용히 건너뛰던 것을 `#my-home`·`#my-ledger`로 되살림. 늘 통과하던 `assertNotIn('id="my-chips"')`(헛것) 16곳을 `#my-home`·`#home-metric-bank`로. `assertNotIn` 312 → 359, 안전 단언 삭제 없음, `expectedFailure` 없음, 앱 코드·`data-*` 추가 없음.

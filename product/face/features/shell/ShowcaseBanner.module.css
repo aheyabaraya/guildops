@@ -1,0 +1,122 @@
+/* P1-7: 36px showcase strip + first-visit hint. Colours are theme tokens only. */
+
+.wrap {
+  margin: 0 0 12px;
+  max-width: 100%;
+}
+
+.strip {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  box-sizing: border-box;
+  padding: 0 4px 0 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  background: var(--wait-soft);
+  color: var(--wait-ink);
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+}
+
+.label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13px;
+}
+
+.segment {
+  display: inline-flex;
+  flex: none;
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.segForm {
+  display: contents;
+}
+
+.seg {
+  height: 100%;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.segForm + .segForm .seg {
+  border-left: 1px solid var(--line);
+}
+
+.seg[aria-current="true"] {
+  background: var(--cta);
+  color: var(--cta-ink);
+  font-weight: 600;
+  cursor: default;
+  opacity: 1;
+}
+
+.seg:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 4px 4px 4px 12px;
+  font-size: 13px;
+  color: var(--muted, var(--text));
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.step[aria-current="step"] {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.step + .step::before {
+  content: "→";
+  margin-right: 6px;
+}
+
+.hintClose {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .strip {
+    padding-left: 8px;
+    gap: 6px;
+  }
+  .label {
+    font-size: 12px;
+  }
+  .seg {
+    padding: 0 7px;
+    font-size: 12px;
+  }
+}
