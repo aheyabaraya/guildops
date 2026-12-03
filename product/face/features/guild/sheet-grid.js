@@ -74,7 +74,42 @@ function cellText(value) {
   if (value == null) return "";
   if (typeof value === "number" || typeof value === "boolean") return String(value);
   if (typeof value === "string") return value;
+  if (typeof value === "object") {
+    if (Object.prototype.hasOwnProperty.call(value, "v")) return cellText(value.v);
+    if (Object.prototype.hasOwnProperty.call(value, "cached")) return cellText(value.cached);
+  }
   return "";
+}
+
+const POWER_CELL = /^[A-Z]{1,3}[1-9][0-9]*$/;
+
+// 046: the sheet's power column is stored as rm_character_power with its cell address, not as a calc input (D91), so
+// binding_cell_value returns "" there. rosterPower → [{tab, cell, value}] (sheet source only).
+export function powerCellsOf(power) {
+  const out = [];
+  for (const row of power?.characters || []) {
+    if (row?.source !== "sheet") continue;
+    const tab = typeof row.sheet_tab === "string" ? row.sheet_tab.trim() : "";
+    const cell = String(row.sheet_cell || "").trim();
+    if (!tab || !POWER_CELL.test(cell) || row.value == null) continue;
+    out.push({ tab, cell, value: row.value });
+  }
+  return out;
+}
+
+function fillPowerCells(tabs, bound, { member }) {
+  for (const item of Array.isArray(bound?.powerCells) ? bound.powerCells : []) {
+    const tab = typeof item?.tab === "string" ? item.tab.trim() : "";
+    const range = parseRange(item?.cell);
+    if (!tab || !range) continue;
+    const grid = tabs.get(tab);
+    if (!grid || grid.approx) continue;
+    const r = range.r1;
+    const c = range.c1;
+    if (member && !grid.ownRows.has(r)) continue;
+    if (grid.cells.has(`${r}:${c}`)) continue;
+    put(grid, r, c, String(item.value), "guild/roster");
+  }
 }
 
 function lineCount(range) {
@@ -227,6 +262,7 @@ export function sheetGrids(bound, { staff = false } = {}) {
     if (member) placeOwn(grid, block, screen);
     else placeStaff(grid, block, screen);
   }
+  fillPowerCells(tabs, bound, { member });
   const out = order.map((tab) => finish(tabs.get(tab), { member }));
   if (staff) {
     for (const raw of Array.isArray(bound?.sourceOnly) ? bound.sourceOnly : []) {

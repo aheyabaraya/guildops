@@ -38,9 +38,18 @@ class FakeFace:
         self.drafts = 0
         self.approved = 0
         self.bids = 0
+        self.pending: list[str] = []
+        self.unconfirmed: list[dict] = []
         self.screenshot_status = screenshot_status
         self.reset_calls = 0
         self.lock = threading.Lock()
+
+    def clear_drafts(self):
+        """SQL showcase_reset: empty the drafts waiting for approval (and the counters that go with them)."""
+        self.drafts = 0
+        self.approved = 0
+        self.pending = []
+        self.unconfirmed = []
 
 
 def make_handler(face: FakeFace):
@@ -110,10 +119,13 @@ def make_handler(face: FakeFace):
             if path == f"{G}?area=approve":
                 if role != "approver":
                     return self._send(403, "<h1>denied</h1>", "text/html")
-                if face.approved >= face.drafts:
+                if not face.pending:
                     return self._send(200, "<p>없음</p>", "text/html")
-                return self._send(200, f'<form method="post" action="{G}/approve"><input type="hidden" name="run_id" value="run-{face.approved}"></form>'
-                                       f'<form method="post" action="{G}/reject"><input type="hidden" name="run_id" value="run-{face.approved}"></form>', "text/html")
+                parts = []
+                for run_id in face.pending:
+                    parts.append(f'<form method="post" action="{G}/approve"><input type="hidden" name="run_id" value="{run_id}"></form>')
+                    parts.append(f'<form method="post" action="{G}/reject"><input type="hidden" name="run_id" value="{run_id}"></form>')
+                return self._send(200, "".join(parts), "text/html")
             if path == f"{G}?area=bid":
                 return self._send(200, f'<article id="auction-{AUCTION}"></article>', "text/html")
             if path == f"{G}?area=guild&tab=roster":
@@ -155,6 +167,9 @@ def make_handler(face: FakeFace):
                 if form.get("action") == "approve_sheet_all":
                     return self._notice("candidates-approved-all")
                 if form.get("action") == "confirm":
+                    if face.unconfirmed:
+                        item = face.unconfirmed.pop(0)
+                        face.pending.append(item["run_id"])
                     return self._notice("roster-confirmed")
             if path == f"{G}/ratio":
                 assert form.get("pct_participation") == "60" and form.get("action") == "apply"
@@ -162,11 +177,17 @@ def make_handler(face: FakeFace):
             if path == f"{G}/tonight":
                 assert role == "operator" and form.get("participant")
                 face.drafts += 1
-                return self._notice("draft-preview", f"&record_event=ev-{face.drafts}")
+                run_id = f"run-{face.drafts}"
+                event_id = f"ev-{face.drafts}"
+                face.unconfirmed.append({"run_id": run_id, "event_id": event_id})
+                return self._notice("draft-preview", f"&record_event={event_id}")
             if path == f"{G}/approve":
                 if role != "approver":
                     return self._notice("same")
-                face.approved += 1
+                run_id = form.get("run_id", "")
+                if run_id in face.pending:
+                    face.pending.remove(run_id)
+                    face.approved += 1
                 return self._notice("posted")
             if path == f"{G}/auctions":
                 return self._notice("auction-opened" if form.get("action") == "open" else "auction-closed")
@@ -202,6 +223,8 @@ class ShowcaseSeedTest(unittest.TestCase):
         def run(argv, path):
             text = Path(path).read_text(encoding="utf-8")
             statements.append(text.strip())
+            if "showcase_reset()" in text:
+                face.clear_drafts()
             match = re.search(r"showcase_seed_session\('(\w+)', decode\('([0-9a-f]{64})'", text)
             if match:  # the stand-in keeps only the hash, like the sessions table
                 face.tokens[match.group(1)] = "sha:" + match.group(2)
@@ -234,9 +257,10 @@ class ShowcaseSeedTest(unittest.TestCase):
         s, statements, lines = self.run_seed(face)
         self.assertEqual(s.run(), 0)
         self.assertEqual(s.steps, ["reset", "sheet", "roster", "ratio", "rewards", "approve", "auction", "screenshot",
-                                   "operator AI", "caps", "member 내 현황"])
+                                   "operator AI", "caps", "member 내 현황", "pending draft"])
         self.assertEqual(face.reset_calls, 1)
-        self.assertEqual([face.drafts, face.approved, face.bids], [2, 2, 2])
+        self.assertEqual([face.drafts, face.approved, face.bids], [3, 2, 2])
+        self.assertEqual(face.pending, ["run-3"])
         self.assertTrue(statements[0].startswith("select guildops_v07.showcase_reset()"))
         self.assertEqual(sum("showcase_seed_session" in st for st in statements), 3)
         self.assertTrue(any("showcase_link_characters" in st for st in statements))
@@ -246,13 +270,14 @@ class ShowcaseSeedTest(unittest.TestCase):
             self.assertNotIn(token, printed)  # statuses and counts only
         self.assertIn("job=confirmed", printed)
         self.assertIn("auction=closed", printed)
+        self.assertIn("pending=1", printed)
 
     def test_dry_run_takes_sessions_from_try_and_runs_no_sql(self):
         face = FakeFace()
         s, statements, _ = self.run_seed(face, mode="none", job=False)
         self.assertEqual(s.run(), 0)
         self.assertEqual(statements, [])
-        self.assertEqual(len(s.steps), 11)
+        self.assertEqual(len(s.steps), 12)
         self.assertEqual(set(face.tokens), {"operator", "approver", "member"})
 
     def test_a_job_that_stops_for_review_stops_the_seed_at_the_sheet(self):
@@ -285,6 +310,32 @@ class ShowcaseSeedTest(unittest.TestCase):
                               '<option value="r" selected>r</option></select><input type="submit" name="go" value="x"></form>')
         self.assertEqual(forms[0]["fields"], [("a", "1"), ("p", "v2"), ("m", "r")])
         self.assertEqual([c[1] for c in forms[0]["checkboxes"]], ["v1", "v2"])
+
+    def test_reset_then_seed_twice_leaves_one_pending_draft(self):
+        face = FakeFace()
+        first, _, _ = self.run_seed(face)
+        self.assertEqual(first.run(), 0)
+        second, _, _ = self.run_seed(face)
+        self.assertEqual(second.run(), 0)
+        self.assertEqual(len(face.pending), 1)
+
+    def test_a_rerun_without_reset_does_not_add_a_second_pending_draft(self):
+        face = FakeFace()
+        first, _, _ = self.run_seed(face, mode="none", job=False)
+        self.assertEqual(first.run(), 0)
+        second, _, lines = self.run_seed(face, mode="none", job=False)
+        self.assertEqual(second.run(), 0)
+        self.assertEqual(len(face.pending), 1)
+        self.assertIn("already pending", "\n".join(lines))
+
+    def test_two_pending_drafts_stop_the_seed(self):
+        face = FakeFace()
+        s, _, _ = self.run_seed(face, mode="none", job=False)
+        s.reset()
+        face.pending = ["run-a", "run-b"]
+        with self.assertRaises(seed.SeedError) as caught:
+            s.pending_draft()
+        self.assertIn("pending_drafts_2", str(caught.exception))
 
 
 if __name__ == "__main__":

@@ -14,6 +14,7 @@ import { applySheetDefault } from "../../../lib/ratio/work-server";
 import { runIdsOf, withRunBasis } from "../../../lib/ratio/reward.js";
 import { loadHomeBasis, withHomeBasis } from "../../../features/home/basis.js";
 import { unmatchedPowerRows, withRosterPower } from "../../../lib/roster-power.js";
+import { powerCellsOf } from "../../../features/guild/sheet-grid.js";
 import { loadFrame } from "../../../lib/frame";
 import { loadBoundBlocks } from "../../../lib/binding/live";
 import { cleanBlock, cleanMemberScope } from "../../../lib/binding/blocks.js";
@@ -190,6 +191,15 @@ export default async function GuildPage({ params, searchParams }) {
     }
   } else if (process.env.GUILDOPS_FACE_LIVE === "1" && !process.env.VERCEL) {
     bound = loadBoundBlocks({ guild, role: payload.role, characterName: payload.me?.name || "" });
+  }
+  // 046: 원본 보기의 장비 점수 칸 is stored as rm_character_power with its cell address, not as a calc input (D91).
+  if (requested.area === "guild" && requested.tab === "source" && bound && viewer?.userId && typeof store.rosterPower === "function") {
+    try {
+      const power = await store.rosterPower({ guildId: guild, userId: viewer.userId });
+      bound = { ...bound, powerCells: powerCellsOf(power) };
+    } catch {
+      // the grid still draws; empty 장비 점수 cells stay empty
+    }
   }
   // B4: the newest intake run, staff only. The job server URL and token are never sent to the page.
   const staffRole = payload.role === "operator" || payload.role === "approver";

@@ -1,5 +1,6 @@
 # GuildOps changelog
 
+<<<<<<< HEAD
 ## 2026-12-03 — 은행관리 두 탭 「내 은행」·「길드 은행」과 필터 칩, 검산은 기타메모 (UI 정비 P1-3, D110, 면만)
 
 - min 2026-12-03 개선안 Q4 "이대로"(D110 §3.10). 은행 탭 일곱(정산 내역·개인 은행·판매·입찰·입출금·지원·검산·길드창고)을 둘로: 「내 은행」(`tab=personal`)과 「길드 은행」. 길드 은행 안은 칩 분배·판매·입출금·지원·창고(히트2는 지원 없음, 창고는 전과 같은 규칙). 칩 값이 곧 `face_read` 계약 v2의 탭이라 서버·SQL은 그대로고 옛 주소 `area=bank&tab=split|sales|ledger|support|warehouse|personal`이 그대로 열린다. 탭이 없으면 전처럼 길드 은행 › 분배.
@@ -9,6 +10,28 @@
 - 바뀐 곳: `features/bank/*`(새 `Bank.module.css`, `client/Fold.js`, `client/WithdrawSheet.js`), `features/memo/view.js`, `lib/query.js`(은행 탭·칩 연결과 `tab=checks` → 기타메모만), `app/g/[guild]/page.js`(옛 검산 주소와 메모의 검산 읽기만), `lib/data/live-payload.js`(로컬 라이브 메모에 검산 줄). 플랜 `goals/archive/plans/ui-15-bank-two-tabs.md`(Grok 구현, D60).
 - 시험(고치기 전 실패): `product/face/features/bank/bank.test.mjs`(두 탭, 칩마다 거르기, 옛 주소 → 탭·칩, 검산은 메모의 운영진만, 구성원 내 은행에 남의 이름 없음, 5줄 넘으면 더 보기, 출금 시트, ⓘ, 375px 한 열). `product.service.test_next_face`의 은행·검산 세 함수를 새 자리로 고침(그 안의 낡은 내 현황 기대 `#my-raids`·「시트가 없어도 같은 틀이에요」도 `#my-home`으로).
 - 앱 금액·권한·SQL·계약·기계 버전은 그대로다.
+=======
+## 2026-12-03 — 분배 방식 화면(UI 정비 P1-4)·원본 보기 장비 점수 칸 (ui-16, 면만)
+
+- min 2026-12-03 승인(D110 §3.6). 「분배 비율」 탭을 「분배 방식」으로: 머리 한 문장 「이 길드는 엔빵으로 나눠요」, 총무는 방식 카드(엔빵·전투력·참여·전투력 비율, 시트 기준 길드는 시트 공식 한 장), 가중치 방식만 슬라이더 하나(합 100), 맨 아래 「이 방식으로 적용해요」. 승인자·구성원은 문장과 미리보기만.
+- 미리보기: 이 기간 참여자(없으면 명단)와 전투력으로 금액을 사람마다 나눈다. `lib/data/splits.js`의 분배 함수를 그대로 부른다. 나머지는 길드 잔여, 전투력 기록이 없으면 0으로 치지 않고 나누지 않는다고 말함. 5줄 넘으면 「더 보기 (n)」. 구성원 미리보기에는 이름이 없음. 금액은 주소·POST에 가지 않음.
+- 뺀 것: 방식 설명 반복, 「비율 고치기」 안내, 「적용 전 초안 없음」, 「금액 미리 보기」 접힘. 공성·포인트·세금·잔여·기타 %는 맨 아래 접힘 하나.
+- 원본 보기 장비 점수 빈 칸: 합성 시트에는 값이 있다. 바인딩 읽기(056)는 계산이 쓰는 칸·라벨만 저장하고(D91) 길드원 C열은 공식 입력이 아니라서 비었다. 같은 값이 시트 전투력(046)으로 칸 주소와 함께 있어, 원본 탭에서 그 값을 격자의 빈 칸에 채운다(구성원은 자기 줄만, 새 SQL 없음).
+- 적용 규칙(D95, 작업 중 409 #112)·POST 필드·SQL·계약·기계 버전 그대로. 구현은 Grok(D60) `goals/archive/plans/ui-16-ratio-and-source.md`.
+- 시험(고치기 전 실패): `features/guild/ratio-preview.test.mjs`, `features/guild/ratio-panel.test.mjs`, `features/guild/sheet-grid.test.mjs` 4개 추가, `product/service/test_face_ratio.py` 새 구조로. R380–R385, R90·R154 수정.
+## 2026-12-03 — 샘플 길드 배너 36px 띠·첫 안내, 시드에 승인 대기 초안 한 건 (UI 정비 P1-7, D110)
+- min 2026-12-03 개선안 §2.3·Q6 "이대로". 샘플 길드(`g-showcase`) 맨 위 황토 상자(문장 두 줄 + 버튼 셋, 375px에서 화면의 1/5)를 36px 띠 하나로: 「샘플 길드 · 합성 데이터」 + 역할 세그먼트 「총무 | 승인자 | 구성원」(스크립트 없는 폼, 지금 역할 칠함). 375px에서도 한 줄.
+- 띠 아래 처음 한 번만 「① 총무: 보상 등록해 보기 → ② 승인자: 반영해 보기 → ③ 구성원: 내 몫 확인」(지금 역할 굵게) + 「닫기」. 닫으면 그 브라우저에서 다시 안 보임(localStorage). 서버 HTML에는 없고, `/g/g-showcase` 밖에서는 보이지 않음. `features/shell/ShowcaseBanner.js`·`ShowcaseBanner.module.css`·`ShowcaseHint.js`·`showcase-hint.js`. `/try` 고르기 화면은 그대로.
+- 시드 `product/bin/guildops-showcase-seed` 12단계 `pending draft`: 총무로 보상 하나(엔빵, 합성 값)를 더 기록·명단 확정하고 승인하지 않아 승인자 할 일에 승인 대기 한 건. 이미 있으면 만들지 않고, 끝에 한 건이 아니면 멈춘다. 새 SQL 없음.
+- 구현은 Grok(`goals/archive/plans/ui-18-showcase-banner-draft.md`, D60). 시험(고치기 전 실패): `product/face/features/shell/p1-7-showcase.test.mjs` 4개(띠·세그먼트·현재 역할, 닫기 유지, g-showcase 밖 안내 없음, 375px 한 줄 CSS), `product.service.test_showcase_seed` 3개 추가·2개 고침(12단계 순서, 초기화 뒤 두 번 = 대기 1, 초기화 없이 다시 = 대기 1, 대기 2면 멈춤). 로컬 Postgres(001–068) + `next start`에서 시드 12단계 두 번 통과, 승인 대기 초안 1·반영 2. R353–R356, R307 수정.
+- 면과 시드 스크립트만. 금액·권한·SQL·계약·기계 버전은 그대로다.
+## 2026-12-03 — 면 서버 시험을 지금 화면에 맞춤 (ui-19, 시험·CI만)
+- `product.service.test_next_face`가 main에서 73개 중 18개 실패했다. UI 정비(#117 D109, #120–#125 D110)가 지운 옛 표식(`#my-chips`·`#my-raids`·`#my-bank`, 내 현황 탭, `#chat-panel`·HTML 대화 답, 시트 넣기 파일 문구)을 찾다가 개인정보(D96)·구성원에게 숨긴 폼·데모 길드 읽기 전용·대화의 승인 거절 단언 앞에서 멈췄다.
+- 표식만 지금 화면으로 바꿈: `#my-home`·`#home-metric-bank`(`data-balance-minor`·`data-share-minor`로 잔액·몫 읽기)·`#my-ledger`·`#home-character`·`#home-bids`·`#assistant-launcher`. 대화 시험은 JSON 답으로 승인·원장 수정·병합 거절, 내 잔액, 남의 이름 없음, 총무는 409 `use_operator_chat`, 세션 없음은 401/403. 시트 넣기 문구는 D108 링크 문구.
+- `_assert_member_safe`가 내 현황 조각이 사라져 금액 검사를 조용히 건너뛰던 것을 `#my-home`·`#my-ledger`로 되살림. 늘 통과하던 `assertNotIn('id="my-chips"')`(헛것) 16곳을 `#my-home`·`#home-metric-bank`로. `assertNotIn` 312 → 359, 안전 단언 삭제 없음, `expectedFailure` 없음, 앱 코드·`data-*` 추가 없음.
+- CI: `.github/workflows/face.yml` 새로 — PR·push마다 `npm ci && npm test`(면) 뒤 `python3 -m unittest product.service.test_next_face`(스위트가 `next build`·`guildops-face start`를 스스로 띄움, fixture, 비밀 없음).
+- 구현은 Grok(D60, `goals/archive/plans/ui-19-next-face-tests.md`). R39 표식 문장 수정. 기계 버전·SQL·계약 그대로.
+>>>>>>> origin/main
 
 ## 2026-12-03 — 내 현황 데스크톱 격자·5줄 더 보기 (ui-13, 면만)
 

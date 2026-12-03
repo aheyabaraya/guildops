@@ -135,7 +135,7 @@ export function GuildArea({ guild, role, state, data, tab, people, ratio, ratioR
           />
         ) : null}
       </div>
-      {tab === "ratio" ? <RatioPanel guild={guild} role={role} ratio={ratio} ratioResults={ratioResults} /> : null}
+      {tab === "ratio" ? <RatioPanel guild={guild} role={role} ratio={ratio} ratioResults={ratioResults} rows={data.rows} me={data.me} /> : null}
     </section>
   );
 }
