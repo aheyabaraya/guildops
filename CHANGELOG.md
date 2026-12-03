@@ -1,5 +1,12 @@
 # GuildOps changelog
 
+## 2026-12-03 — 같은 구글 시트를 다시 가져오면 「바뀌지 않았어요」 (ui-22, D108)
+
+- 구글 `export?format=xlsx`는 내려받을 때마다 `sharedStrings.xml` 순서를 섞어, 칸이 같아도 zip 바이트와 문자열 번호가 달랐다. 068 begin과 분석 `frame`이 그 해시를 보고 새 작업을 쌓고 모델을 다시 불렀다.
+- 작업 서버는 내보내기를 받은 직후, 대기열에 올리기 전에 바이트를 정규화한다(`ax-agent/jobserver/xlsx_normalize.py`): sharedStrings를 시트·칸 처음 사용 순으로, 안 쓰인 문자열은 원래 상대 순으로 뒤에, zip 항목 시각 1980-01-01·압축 고정. 모르는 구조는 받은 바이트 그대로. 파일 올리기는 그대로다.
+- 시험(고치기 전 실패): `ax-agent/jobserver/test_xlsx_normalize.py`(같은 칸·섞인 SST → 같은 바이트, 칸 값 유지, 한 칸 다르면 다름, 모르는 구조는 원본), `test_sheet_link.py` `test_a_shuffled_google_export_of_the_same_cells_is_unchanged`. 진짜 구글은 부르지 않는다. R401.
+- SQL·면·파이프라인 해시 정의는 그대로. 구현은 Grok(D60) `goals/plans/ui-22-sheet-link-stable-bytes.md`.
+
 ## 2026-12-03 — 은행 화면 남은 것: 천 단위 쉼표, 시트 조각 카드 없음 (ui-20, D110 P0-3·§4.4, 면만)
 
 - 금액 헬퍼 `figureMinor`를 `formatNumber`와 같게 했다(41950 → `41,950`, 음수 `−50`, 0, 빈 값 `—`). 은행 카드 값·표 금액 칸·상세 패널·개인 은행 줄·구성원 AI 금액 문장은 `formatNumber`/`formatSigned`다. 날짜·주 범위·id와 CSV 내려받기 값은 그대로다.

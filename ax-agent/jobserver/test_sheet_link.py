@@ -4,8 +4,8 @@ Bad cases that must fail: a link that is not a Google Sheets link (another host,
 port, a short or missing id, a published `/d/e/` link) reaching the fetch or the database; a redirect to another host
 being followed; a private sheet (sign-in redirect, 401/403, an HTML page) passing as a workbook; a file over the cap or
 not a zip being stored; a call without the job token; an approver or member (refused by the 068 SQL) getting a fetch;
-the link or the sheet id in the job log; the same content twice queueing a second job; 다시 가져오기 fetching anything
-but the kept link.
+the link or the sheet id in the job log; the same content twice queueing a second job; a second Google export of the same cells with
+shuffled sharedStrings queueing a second job; 다시 가져오기 fetching anything but the kept link.
 
 The fetch is always a fake (`get`); the real Google is never called. `FakeStore` does what the 068 functions do with
 the 052 rules (operator only, pieces joined and hashed, the same content as the newest finished job -> unchanged).
@@ -42,6 +42,7 @@ from jobserver import sheet_link as sl  # noqa: E402
 from jobserver.app import create_app  # noqa: E402
 from jobserver.pgstore import DbError  # noqa: E402
 from jobserver.store import SqliteJobStore  # noqa: E402
+from jobserver.test_xlsx_normalize import shuffled_pair  # noqa: E402
 from jobserver.worker import Settings  # noqa: E402
 
 TOKEN = "synthetic-test-token"
@@ -298,6 +299,24 @@ class EndpointTest(unittest.TestCase):
         self.assertEqual(again.status_code, 200, again.text)
         self.assertTrue(again.json()["unchanged"])
         self.assertFalse(again.json()["queued"])
+        self.assertEqual(len(self.store.jobs), 1)
+        self.assertEqual(len(self.store.files), 1)
+
+    def test_a_shuffled_google_export_of_the_same_cells_is_unchanged(self):
+        left, right, _changed = shuffled_pair()
+        self.assertNotEqual(left, right)
+        self.get.body = left
+        first = self.post({"actor": OPERATOR, "url": LINK})
+        self.assertEqual(first.status_code, 200, first.text)
+        self.assertTrue(first.json()["queued"])
+        self.assertFalse(first.json()["unchanged"])
+        self.store.jobs[0]["status"] = "confirmed"
+        self.get.body = right
+        again = self.post({"actor": OPERATOR, "refetch": True})
+        self.assertEqual(again.status_code, 200, again.text)
+        self.assertTrue(again.json()["unchanged"])
+        self.assertFalse(again.json()["queued"])
+        self.assertEqual(again.json()["sha256"], first.json()["sha256"])
         self.assertEqual(len(self.store.jobs), 1)
         self.assertEqual(len(self.store.files), 1)
 

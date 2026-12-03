@@ -333,12 +333,13 @@ flowchart LR
   F -->|"토큰 · 길드 · 총무 id · 링크 또는 refetch · max_bytes"| J["작업 서버 POST /intake/sheet-link<br/>링크 다시 읽기"]
   J --> P["068 ingest_sheet_link_prepare<br/>총무 · 데모 아님 · 진행 중 작업 없음 · 보관 5 미만<br/>refetch면 남은 링크"]
   P --> G["GET docs.google.com/spreadsheets/d/id/export?format=xlsx<br/>넘겨주기는 docs.google.com · *.googleusercontent.com만 · 5번<br/>로그인·401·403·HTML = not_shared · 10MB · zip 한도"]
-  G --> B["068 begin (같은 내용이면 unchanged, 끝)<br/>chunk × n (1 MiB, stdin) · finish<br/>= 052 ingest_upload_begin/chunk/finish를 그 총무로"]
+  G --> N["xlsx 정규화: sharedStrings 칸 순 · zip 시각 고정<br/>모르는 구조는 받은 바이트"]
+  N --> B["068 begin (같은 내용이면 unchanged, 끝)<br/>chunk × n (1 MiB, stdin) · finish<br/>= 052 ingest_upload_begin/chunk/finish를 그 총무로"]
   B --> Q["ingest_enqueue_upload (063)<br/>ingest_files + ingest_jobs queued<br/>ingest_sheet_links (길드에 하나)"]
   Q --> W["면: POST /jobs/wake (업로드와 같음)"]
 ```
 
-면은 시트를 가져오지 않는다(Vercel 함수의 본문·시간 한도). 작업 서버가 고정 호스트에서 가져와 052의 조각 함수로 넣으므로, 그 뒤(파일·작업 줄, 같은 내용 다시 올리기의 `unchanged`, 작업 서버 읽기)는 파일 업로드와 같다. 068의 일꾼 함수 넷(`prepare`·`begin`·`chunk`·`finish`)은 `guildops_worker`에만 열려 있고, 자기 트랜잭션에서 `app.user_id`를 그 총무로 두고 052·063 함수를 부르므로 역할 검사·잠금·한도가 하나다. 면은 `ingest_sheet_link_read`(앱 역할, 총무만)로 마지막 가져온 때만 읽고 시트 id는 받지 않는다. 조각은 1.4 MB base64라 psql `-v` 인자 한도(128 KB) 대신 stdin의 달러 인용 글자로 간다(`PsqlRunner.rows_with_text`).
+면은 시트를 가져오지 않는다(Vercel 함수의 본문·시간 한도). 작업 서버가 고정 호스트에서 가져와 바이트를 정규화한 뒤(같은 칸이면 같은 해시) 052의 조각 함수로 넣으므로, 그 뒤(파일·작업 줄, 같은 내용 다시 올리기의 `unchanged`, 작업 서버 읽기)는 파일 업로드와 같다. 068의 일꾼 함수 넷(`prepare`·`begin`·`chunk`·`finish`)은 `guildops_worker`에만 열려 있고, 자기 트랜잭션에서 `app.user_id`를 그 총무로 두고 052·063 함수를 부르므로 역할 검사·잠금·한도가 하나다. 면은 `ingest_sheet_link_read`(앱 역할, 총무만)로 마지막 가져온 때만 읽고 시트 id는 받지 않는다. 조각은 1.4 MB base64라 psql `-v` 인자 한도(128 KB) 대신 stdin의 달러 인용 글자로 간다(`PsqlRunner.rows_with_text`).
 
 왕복(2026-12-01): postgres.js는 `prepare: false`(트랜잭션 풀러)에서 인자 있는 문장마다 Parse+Describe, 기다림, Bind+Execute로 왕복 둘을 쓰고 뒤 문장이 따라가지 못한다. 그래서 업로드 단계는 인자 없는 문장 묶음 하나(`set local role` → 세션 사용자 → 행위자 식을 넣은 052·044 함수)로 왕복 한 번이고, 값은 `lib/data/sql-literal.js`의 글자 집합만 지난다. `asUser`의 설정 두 문장도 인자 없이 본문 첫 문장과 함께 나간다.
 

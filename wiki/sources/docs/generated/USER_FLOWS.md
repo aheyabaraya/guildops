@@ -306,7 +306,7 @@ flowchart LR
   end
   subgraph operator["총무"]
     s1["1. 시트 넣기<br/><small>시트 넣기</small>"]
-    s2["2. 구글 시트 링크 붙여 넣기(D108, 068): docs.google.com/spreadsheets/d/<id> 링크만 받고, 작업 서버가 xlsx 내보내기를 가져와 052 조각 경로로 넣은 뒤 작업 서버 깨우기. 공유 안 된 시트는 「링크가 있는 사람 보기로 공유해 주세요」, 같은 내용이면 바뀌지 않음. 「다시 가져오기」는 남은 링크를 다시 가져옴<br/><small>POST /g/[guild]/intake/sheet-link</small>"]
+    s2["2. 구글 시트 링크 붙여 넣기(D108, 068): docs.google.com/spreadsheets/d/<id> 링크만 받고, 작업 서버가 xlsx 내보내기를 가져와 sharedStrings를 칸 순으로 정규화한 뒤 052 조각 경로로 넣고 작업 서버를 깨움. 공유 안 된 시트는 「링크가 있는 사람 보기로 공유해 주세요」, 같은 내용이면 바뀌지 않음. 「다시 가져오기」는 남은 링크를 다시 가져옴<br/><small>POST /g/[guild]/intake/sheet-link</small>"]
     s3["3. 파일로 올리기(접힌 칸): 1 MiB 조각으로 보내며 진행 줄(052, begin → chunk × n → finish에서 크기·sha256·zip 한도 확인) → 작업 대기열(깨울 작업 서버 이름을 적음)·작업 서버 깨우기(작업 서버가 있을 때, 총무만 D100)<br/><small>POST /g/[guild]/intake/upload</small>"]
     s4["4. 한 요청 올리기(조각 경로가 없을 때: fixture·작업 서버 없음·Web Crypto 없음)<br/><small>POST /g/[guild]/intake</small>"]
     s5["5. 접수 작업 패널: 상태·단계·이슈<br/><small>시트 넣기</small>"]
@@ -335,7 +335,7 @@ flowchart LR
 | # | 누가 | 화면·호출 | 하는 일 |
 | --- | --- | --- | --- |
 | 1 | 총무 | 화면 `intake` | 시트 넣기 |
-| 2 | 총무 | `POST /g/[guild]/intake/sheet-link` | 구글 시트 링크 붙여 넣기(D108, 068): docs.google.com/spreadsheets/d/<id> 링크만 받고, 작업 서버가 xlsx 내보내기를 가져와 052 조각 경로로 넣은 뒤 작업 서버 깨우기. 공유 안 된 시트는 「링크가 있는 사람 보기로 공유해 주세요」, 같은 내용이면 바뀌지 않음. 「다시 가져오기」는 남은 링크를 다시 가져옴 |
+| 2 | 총무 | `POST /g/[guild]/intake/sheet-link` | 구글 시트 링크 붙여 넣기(D108, 068): docs.google.com/spreadsheets/d/<id> 링크만 받고, 작업 서버가 xlsx 내보내기를 가져와 sharedStrings를 칸 순으로 정규화한 뒤 052 조각 경로로 넣고 작업 서버를 깨움. 공유 안 된 시트는 「링크가 있는 사람 보기로 공유해 주세요」, 같은 내용이면 바뀌지 않음. 「다시 가져오기」는 남은 링크를 다시 가져옴 |
 | 3 (또는) | 총무 | `POST /g/[guild]/intake/upload` | 파일로 올리기(접힌 칸): 1 MiB 조각으로 보내며 진행 줄(052, begin → chunk × n → finish에서 크기·sha256·zip 한도 확인) → 작업 대기열(깨울 작업 서버 이름을 적음)·작업 서버 깨우기(작업 서버가 있을 때, 총무만 D100) |
 | 4 (또는) | 총무 | `POST /g/[guild]/intake` | 한 요청 올리기(조각 경로가 없을 때: fixture·작업 서버 없음·Web Crypto 없음) |
 | 5 | 총무 | 화면 `intake` | 접수 작업 패널: 상태·단계·이슈 |

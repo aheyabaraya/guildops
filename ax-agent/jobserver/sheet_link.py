@@ -15,9 +15,12 @@ and either the link or `refetch` (다시 가져오기: the guild's kept link). T
    (`not_shared`); 404 is `sheet_not_found`; more than `max_bytes` (10 MiB, or the showcase's cap the face passes) is
    `file_too_large`; bytes that are not a zip are `not_xlsx`; the zip gets the face's queue limits (entries, sizes,
    ratio: `product/face/lib/intake/parse.js` QUEUE_ZIP_LIMITS);
-4. stores the bytes through the 052 chunked upload (068 begin / chunk / finish wrap 052 and 063), so they land where a
+4. normalizes the xlsx bytes (`xlsx_normalize.normalize_xlsx`) so a Google export of the same cells hashes the same
+   (sharedStrings first-use order, zip timestamps fixed); unknown structure keeps the original bytes;
+5. stores the bytes through the 052 chunked upload (068 begin / chunk / finish wrap 052 and 063), so they land where a
    chunked file upload lands: the same ingest_files row with its sha256, the same queued job for this server's runner.
-   The same bytes as the guild's newest finished job answer `unchanged` instead (068 begin): no file, no job.
+   The same bytes as the guild's newest finished job answer `unchanged` instead (068 begin): no file, no job. File
+   uploads skip this normalize.
 
 The face then wakes the job server the way an upload does. Nothing here logs the link or the sheet id: the job log gets
 a 12-character hash of the id, the outcome and the byte count.
@@ -40,6 +43,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from jobserver import joblog
+from jobserver.xlsx_normalize import normalize_xlsx
 
 SHEET_HOST = "docs.google.com"
 SHEET_ID_RE = re.compile(r"^[A-Za-z0-9_-]{20,128}$")
@@ -286,10 +290,11 @@ def sheet_link_router(settings, store, require_token, *, get=None) -> APIRouter:
         try:
             data = fetch_export(sheet, body.max_bytes or MAX_BYTES, get=fetch_get)  # (3)
             inspect_zip(data)
+            data = normalize_xlsx(data)  # (4) same cells → same bytes; unknown structure keeps the fetch
         except SheetLinkError as exc:
             raise refuse(exc.code, sheet, started) from exc
         try:
-            out = store_bytes(store, guild=body.guild, actor=body.actor, sheet_id=sheet, data=data, runner=settings.runner)  # (4)
+            out = store_bytes(store, guild=body.guild, actor=body.actor, sheet_id=sheet, data=data, runner=settings.runner)  # (5)
         except Exception as exc:
             code = _db_code(exc)
             if code in {"bad_sha256", "bad_chunk"}:
