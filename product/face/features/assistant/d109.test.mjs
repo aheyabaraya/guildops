@@ -131,6 +131,14 @@ test("member answers come from the member's own read and refuse approve / ledger
     combat: { value: 9000 },
   };
   assert.match(memberAnswer("내 은행 잔액은?", home), /^내 은행 잔액은 120이에요\./);
+  const large = {
+    chips: { bank_minor: 41950, share_minor: 12000, attend_count: 1, open_bids: 0 },
+    raids: [],
+    bank_lines: [{ date: "2026-12-01", label: "credit", amount_minor: 41950 }],
+    items: [],
+  };
+  assert.equal(memberAnswer("내 은행 잔액은?", large), "내 은행 잔액은 41,950이에요. 최근 줄: 분배 +41,950.");
+  assert.equal(memberAnswer("이 기간 내 몫은?", large), "이 기간 반영된 내 몫은 12,000이에요.");
   assert.equal(memberAnswer("이 기간 내 몫은?", home), "이 기간 반영된 내 몫은 40이에요. 반영 전 참여 1건은 이 숫자에 들어가지 않아요.");
   assert.match(memberAnswer("합성보스B 왜 비어 있어요?", home), /합성보스B: 계산됨 · 승인 대기, 몫은 반영 전\./);
   assert.match(memberAnswer("반영 전인 참여는?", home), /합성보스B/);

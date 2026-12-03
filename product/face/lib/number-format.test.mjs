@@ -42,6 +42,12 @@ test("formatSigned adds + to positive amounts only", () => {
   assert.equal(formatSigned(null), "—");
 });
 
-test("figureMinor is unchanged (screens move to formatNumber as they are restyled)", () => {
-  assert.equal(figureMinor(10500), "10500");
+test("figureMinor matches formatNumber (commas, minus sign, empty as —)", () => {
+  assert.equal(figureMinor(41950), "41,950");
+  assert.equal(figureMinor(-50), `${MINUS}50`);
+  assert.equal(figureMinor(0), "0");
+  assert.equal(figureMinor(null), "—");
+  assert.equal(figureMinor(undefined), "—");
+  assert.equal(figureMinor(""), "—");
+  assert.equal(figureMinor(10500), formatNumber(10500));
 });

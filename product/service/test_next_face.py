@@ -217,9 +217,12 @@ def _home_figures(page: str) -> tuple[int, int]:
 
 
 def _metric_value(page: str, element_id: str) -> int:
-    values = re.findall(r'<div class="v">(\d+)</div>', _chunk(page, element_id))
+    values = re.findall(
+        r'<div class="v">([+\u2212\-]?\d{1,3}(?:,\d{3})*)</div>',
+        _chunk(page, element_id),
+    )
     assert len(values) == 1, (element_id, values)
-    return int(values[0])
+    return int(values[0].replace(",", "").replace("\u2212", "-").replace("+", ""))
 
 
 def _home_metrics(page: str) -> str:

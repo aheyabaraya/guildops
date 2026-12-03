@@ -1,5 +1,7 @@
 // UI-15 (D110 P1-3): 은행관리 is two tabs (내 은행 / 길드 은행) plus filter chips.
 // The shipped screens are BankArea, PersonalBankView, BankTable, MemoArea, resolveView.
+// ui-20: BoundSheets cards are gone; this file renders each area view + BoundSheets (GuildFace
+// suspends here via async cookies in TodoBadge/BidArea/PersonalBank).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { register } from "node:module";
@@ -9,13 +11,22 @@ register("../operator-chat/client/test-support/jsx-loader.mjs", import.meta.url)
 
 const { createElement: h } = await import("react");
 const { renderToStaticMarkup } = await import("react-dom/server");
+process.env.GUILDOPS_FACE_BACKEND = "fixture";
+
 const { BankArea } = await import("./view.js");
 const { PersonalBankView } = await import("./personal.js");
 const { BankTable } = await import("./client/BankTable.js");
 const { MemoArea } = await import("../memo/view.js");
+const { HomeArea } = await import("../home/view.js");
+const { BidView } = await import("../bid/view.js");
+const { BoundSheets, sheetCardsShown } = await import("../shell/BoundSheets.js");
+const { SourceTabs } = await import("../../components/SourceTabs.js");
+const { sheetGrids } = await import("../guild/sheet-grid.js");
 const { bankScreenTab, resolveView } = await import("../../lib/query.js");
 const { createFixtureStore } = await import("../../lib/data/fixture.js");
 const { ROSTER } = await import("../../lib/fixture.js");
+const { formatNumber } = await import("../../lib/display.js");
+const { cleanBlock, cleanMemberScope } = await import("../../lib/binding/blocks.js");
 
 const GUILD = "g-zeus";
 const STATE = { role: "member", area: "bank", period: "7d" };
@@ -237,8 +248,10 @@ test("more than five rows fold", () => {
   });
   assert.match(personal, /더 보기 \(2\)/);
   assert.match(personal, /data-folded="true"/);
-  assert.match(personal, /1001/);
-  assert.match(personal, /1007/);
+  assert.match(personal, /1,001/);
+  assert.match(personal, /1,007/);
+  assert.doesNotMatch(personal, /1001/);
+  assert.doesNotMatch(personal, /1007/);
 });
 
 test("withdraw form opens as a sheet", () => {
@@ -291,3 +304,155 @@ test("375px one column and desktop footers at the bottom", () => {
   assert.match(style, /\.more[\s\S]*?margin-top:\s*auto/);
   assert.match(style, /\.withdraw[\s\S]*?margin-top:\s*auto/);
 });
+
+const SPLIT_BLOCK = cleanBlock({
+  id: "split",
+  screen: "bank/split",
+  decision: "keep",
+  tab: "합성 분배",
+  cells: "A1:C4",
+  header: ["이름", "몫"],
+  rows: [["synthetic-alpha", 41950], ["합계", 41950]],
+  own: true,
+});
+const SALES_BLOCK = cleanBlock({
+  id: "sales",
+  screen: "bank/sales",
+  decision: "keep",
+  tab: "합성 판매",
+  cells: "A1:B2",
+  header: ["아이템", "금액"],
+  rows: [["합성-아이템", 30000]],
+  own: true,
+});
+const MEMBER_BOUND = {
+  blocks: [SPLIT_BLOCK, SALES_BLOCK],
+  sourceOnly: [],
+  memberScope: cleanMemberScope({ character: true, hidden_screens: [] }),
+};
+const STAFF_BOUND = { blocks: [SPLIT_BLOCK, SALES_BLOCK], sourceOnly: [], memberScope: null };
+const text = (html) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+
+function boundNote(screen, bound) {
+  return renderToStaticMarkup(
+    h(BoundSheets, { blocks: bound.blocks, sourceOnly: bound.sourceOnly, memberScope: bound.memberScope, screen }),
+  );
+}
+
+function areaHtml(area, bound, role = "operator") {
+  const screen = area === "bank" ? "bank/split" : area;
+  const sheets = boundNote(screen, bound);
+  if (area === "bank") {
+    return (
+      renderBank({
+        tab: "split",
+        role,
+        bound,
+        data: bankData([row("합성-분배-줄", { amount_minor: 12000 })]),
+      }) + sheets
+    );
+  }
+  if (area === "home") {
+    return (
+      renderToStaticMarkup(
+        h(HomeArea, {
+          guild: GUILD,
+          role,
+          state: { ...STATE, area: "home", tab: "" },
+          data: { chips: { bank_minor: 0 }, items: [] },
+          emptyFrame: false,
+        }),
+      ) + sheets
+    );
+  }
+  if (area === "memo") {
+    return renderToStaticMarkup(h(MemoArea, { role, data: { kind: "memo", notes: [], reviews: [], checks: [] } })) + sheets;
+  }
+  if (area === "bid") {
+    return (
+      renderToStaticMarkup(
+        h(BidView, {
+          guild: GUILD,
+          role,
+          state: { ...STATE, area: "bid", tab: "" },
+          auctions: [],
+          loot: [],
+          characterId: "",
+          bidEligibility: "participants",
+        }),
+      ) + sheets
+    );
+  }
+  return sheets;
+}
+
+test("guild bank amounts use thousands commas", () => {
+  const html = renderBank({
+    tab: "split",
+    data: {
+      kind: "bank",
+      totals: { guild_bank_minor: 41950, remainder_minor: -50, posted_in_range_minor: 42000 },
+      rows: [row("합성-분배-줄", { amount_minor: 12000 }), row("합성-분배-줄2", { id: "r-2", amount_minor: 30000 })],
+    },
+  });
+  for (const [bare, grouped] of [
+    [41950, "41,950"],
+    [42000, "42,000"],
+    [12000, "12,000"],
+    [30000, "30,000"],
+  ]) {
+    assert.equal(html.includes(grouped), true, grouped);
+    assert.equal(html.includes(String(bare)), false, `bare ${bare}`);
+  }
+  assert.match(html, /−50/);
+  assert.equal(formatNumber(41950), "41,950");
+});
+
+test("split and sales card heads link to 원본 보기 when a block is bound", () => {
+  const split = renderBank({ tab: "split", bound: STAFF_BOUND, data: bankData([row("합성-분배-줄", { amount_minor: 12000 })]) });
+  const splitLinks = chunk(split, "bank-split-source-links");
+  assert.match(text(splitLinks), /원본에서 보기 합성 분배 A1:C4/);
+  assert.match(splitLinks, /#sheet=%ED%95%A9%EC%84%B1%20%EB%B6%84%EB%B0%B0/);
+  const sales = renderBank({ tab: "sales", bound: STAFF_BOUND, data: bankData([row("합성-판매-줄", { amount_minor: 30000 })]) });
+  assert.match(text(chunk(sales, "bank-sales-source-links")), /원본에서 보기 합성 판매 A1:B2/);
+  const ledger = renderBank({ tab: "ledger", bound: STAFF_BOUND, data: bankData([row("합성-입출금-줄")]) });
+  assert.equal(chunk(ledger, "bank-split-source-links"), "");
+  assert.equal(chunk(ledger, "bank-sales-source-links"), "");
+  const empty = renderBank({ tab: "split" });
+  assert.equal(chunk(empty, "bank-split-source-links"), "");
+});
+
+test("no screen draws BoundSheets cards; 원본 보기 keeps the grid; member bank keeps the D96 note", () => {
+  assert.equal(sheetCardsShown("bank/split"), false);
+  assert.equal(sheetCardsShown("home"), false);
+  assert.equal(sheetCardsShown("guild/roster"), false);
+  for (const area of ["bank", "home", "memo", "bid"]) {
+    const html = areaHtml(area, STAFF_BOUND);
+    assert.doesNotMatch(html, /id="bound-sheets"/, `${area}: no bound-sheets`);
+    assert.doesNotMatch(html, /class="card bound-sheet"/, `${area}: no bound-sheet card`);
+    assert.doesNotMatch(html, /시트 결과/, `${area}: no 시트 결과 badge`);
+  }
+  const source =
+    renderToStaticMarkup(
+      h(SourceTabs, { guild: GUILD, tabs: [], grids: sheetGrids(STAFF_BOUND, { staff: true }), memberScope: null }),
+    ) + boundNote("guild/source", STAFF_BOUND);
+  assert.match(source, /id="source-sheets"/);
+  assert.match(source, /<table/);
+  assert.match(source, /synthetic-alpha/);
+  assert.doesNotMatch(source, /id="bound-sheets"/);
+  const memberBank = areaHtml("bank", MEMBER_BOUND, "member");
+  assert.match(text(memberBank), /시트 표는 내 캐릭터 줄만 보여요/);
+  assert.match(memberBank, /id="bound-member-note"/);
+  assert.doesNotMatch(memberBank, /id="bound-sheets"/);
+  assert.doesNotMatch(memberBank, /class="card bound-sheet"/);
+  for (const other of ["synthetic-bravo", "synthetic-charlie", "synthetic-delta"]) {
+    assert.equal(memberBank.includes(other), false, other);
+  }
+  const noteOnly = renderToStaticMarkup(
+    h(BoundSheets, { blocks: [SPLIT_BLOCK], screen: "bank/split", memberScope: MEMBER_BOUND.memberScope }),
+  );
+  assert.match(text(noteOnly), /시트 표는 내 캐릭터 줄만 보여요/);
+  assert.doesNotMatch(noteOnly, /<table/);
+  assert.doesNotMatch(noteOnly, /synthetic-alpha/);
+});
+

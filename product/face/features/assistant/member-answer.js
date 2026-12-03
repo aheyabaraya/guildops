@@ -1,7 +1,7 @@
 // D109: the member's assistant explains the member's own numbers. No model is called: the answer is built by code
 // from the member's own 내 현황 read (face_read, area home), which already holds only that member's rows (D96, SQL 061).
 // So the answer cannot name another member or a number the member cannot see on 내 현황.
-import { chipCount, combatText, figureMinor, raidStateLabel } from "../../lib/display.js";
+import { chipCount, combatText, formatNumber, formatSigned, raidStateLabel } from "../../lib/display.js";
 import { ledgerKindLabel } from "../../lib/labels.js";
 
 export const MEMBER_QUESTION_MAX = 300;
@@ -16,7 +16,7 @@ const REFUSALS = [
 
 function amount(value) {
   if (value === null || value === undefined || value === "") return "아직 없어요";
-  return String(value);
+  return formatNumber(value);
 }
 
 function raidsOf(home) {
@@ -26,7 +26,7 @@ function raidsOf(home) {
 function raidLine(row) {
   const label = raidStateLabel(row.state).text;
   const date = String(row.date || "").slice(5);
-  const share = row.state === "posted" && row.share_minor != null ? `내 몫 ${figureMinor(row.share_minor)}` : "몫은 반영 전";
+  const share = row.state === "posted" && row.share_minor != null ? `내 몫 ${formatNumber(row.share_minor)}` : "몫은 반영 전";
   return `${date ? `${date} ` : ""}${row.boss || "기록"}: ${label}, ${share}.`;
 }
 
@@ -35,7 +35,7 @@ function bankAnswer(home) {
   const head = `내 은행 잔액은 ${amount(home?.chips?.bank_minor)}이에요.`;
   if (!lines.length) return head;
   const recent = lines
-    .map((row) => `${ledgerKindLabel(row.label)} ${row.amount_minor >= 0 ? `+${row.amount_minor}` : String(row.amount_minor)}`)
+    .map((row) => `${ledgerKindLabel(row.label)} ${formatSigned(row.amount_minor)}`)
     .join(", ");
   return `${head} 최근 줄: ${recent}.`;
 }
