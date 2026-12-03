@@ -10,7 +10,7 @@ register("../../features/operator-chat/client/test-support/jsx-loader.mjs", impo
 
 const { createElement: h } = await import("react");
 const { renderToStaticMarkup } = await import("react-dom/server");
-const { BoundSheets } = await import("../../features/shell/BoundSheets.js");
+const { BoundSheets, sheetCardsShown } = await import("../../features/shell/BoundSheets.js");
 const { cleanMemberScope, memberNote } = await import("./blocks.js");
 const text = (html) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
 
@@ -27,9 +27,12 @@ const OWN_BLOCK = {
 
 test("a member with a character reads that only their own rows are shown", () => {
   const scope = cleanMemberScope({ character: true, hidden_screens: [] });
-  const shown = text(renderToStaticMarkup(h(BoundSheets, { blocks: [OWN_BLOCK], screen: "bank/split", memberScope: scope })));
+  const html = renderToStaticMarkup(h(BoundSheets, { blocks: [OWN_BLOCK], screen: "bank/split", memberScope: scope }));
+  const shown = text(html);
   assert.match(shown, /시트 표는 내 캐릭터 줄만 보여요\./);
-  assert.match(shown, /합성-알파/);
+  assert.doesNotMatch(html, /<table/);
+  assert.doesNotMatch(html, /id="bound-sheets"/);
+  assert.doesNotMatch(html, /합성-알파/);
   assert.doesNotMatch(shown, /운영진만 봐요/);
 });
 
@@ -53,11 +56,12 @@ test("a member without a character gets only the note, on every screen that had 
   assert.equal(renderToStaticMarkup(h(BoundSheets, { blocks: [], screen: "memo", memberScope: scope })), "");
 });
 
-test("staff see every row and no member note", () => {
+test("staff see no BoundSheets card and no member note", () => {
   const staffBlock = { ...OWN_BLOCK, rows: [["합성-알파", 5], ["합성-브라보", 9], ["합계", 14]] };
-  const shown = text(renderToStaticMarkup(h(BoundSheets, { blocks: [staffBlock], screen: "bank/split", memberScope: cleanMemberScope(null) })));
-  assert.match(shown, /합성-브라보/);
-  assert.doesNotMatch(shown, /내 캐릭터/);
+  const html = renderToStaticMarkup(h(BoundSheets, { blocks: [staffBlock], screen: "bank/split", memberScope: cleanMemberScope(null) }));
+  assert.equal(html, "");
+  assert.equal(sheetCardsShown("bank/split"), false);
+  assert.equal(sheetCardsShown("home"), false);
 });
 
 test("a malformed scope reads as no character; staff (null) gets no note", () => {

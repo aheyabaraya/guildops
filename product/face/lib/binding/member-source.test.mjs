@@ -96,22 +96,22 @@ test("a member's grid shows only their own cells and no other member (058)", asy
   // a block the read did not mark as the member's own never reaches their grid
   const notOwn = source(cleanMemberScope({ character: true, hidden_screens: [] }), [cleanBlock({ ...PARTY, own: false, rows: [["synthetic-party2-a", 1]] })]);
   assert.doesNotMatch(notOwn, /synthetic-party2-a/);
-  // a stored item that carried names never reaches the 근거 of a bank card, for members or staff
+  // a stored item that carried names never reaches BoundSheets (cards are gone; names stay off the bank HTML)
   const named = cleanBlock({ ...PARTY, screen: "bank/split", cells: "synthetic-party2-a, synthetic-party3-f" });
   const leak = text(renderToStaticMarkup(h(BoundSheets, { blocks: [named], screen: "bank/split" })));
+  assert.equal(leak.trim(), "");
   assert.doesNotMatch(leak, /synthetic-party[234]/);
-  assert.match(leak, /원본 탭 합성 공명방 편성 \. 내 캐릭터 칸만 보여요/);
   const staffNamed = text(renderToStaticMarkup(h(BoundSheets, { blocks: [cleanBlock({ ...PARTY, screen: "bank/split", own: false, cells: "synthetic-party2-a" })], screen: "bank/split" })));
   assert.doesNotMatch(staffNamed, /synthetic-party2-a/);
 });
 
-test("staff keep the item's cells in the 근거; own is true only when the database says so", async () => {
+test("staff keep the item's cells in evidenceCells; BoundSheets draws no 근거 card", async () => {
   const { cleanBlock, evidenceCells } = await import("./blocks.js");
   const staff = cleanBlock({ ...OWN });
   assert.equal(staff.own, false);
   assert.equal(cleanBlock({ ...OWN, own: "true" }).own, false);
-  const html = text(renderToStaticMarkup(h(BoundSheets, { blocks: [staff], screen: "bank/split" })));
-  assert.match(html, /원본 탭 합성 1주차 , 칸 A10:J18 \. 검사 통과 칸만 보여요\./);
+  const html = renderToStaticMarkup(h(BoundSheets, { blocks: [staff], screen: "bank/split" }));
+  assert.equal(html, "");
   assert.equal(evidenceCells("A7:D7, A13:D13 외 3곳"), "A7:D7, A13:D13 외 3곳");
   assert.equal(evidenceCells("G8"), "G8");
   assert.equal(evidenceCells("C11 synthetic-party2-f"), "");

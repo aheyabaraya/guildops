@@ -424,7 +424,7 @@
 - a member with a character reads that only their own rows are shown
 - a member whose tables here were kept back reads why, with no table drawn
 - a member without a character gets only the note, on every screen that had a table
-- staff see every row and no member note
+- staff see no BoundSheets card and no member note
 - a malformed scope reads as no character; staff (null) gets no note
 - the page gate counts kept-back tables as a confirmed sheet, and the database read passes member_scope
 
@@ -437,7 +437,7 @@
 - staff get the empty line, and the operator the 시트 넣기 link, when nothing is confirmed
 - the synthetic fixture binding gives a member the 051 shape (own rows and member_scope)
 - a member's grid shows only their own cells and no other member (058)
-- staff keep the item's cells in the 근거; own is true only when the database says so
+- staff keep the item's cells in evidenceCells; BoundSheets draws no 근거 card
 
 </details>
 
@@ -1074,7 +1074,7 @@
 - formatNumber shows negatives with the minus sign and zero without a sign
 - formatNumber keeps bigint strings exact and leaves non-numbers alone
 - formatSigned adds + to positive amounts only
-- figureMinor is unchanged (screens move to formatNumber as they are restyled)
+- figureMinor matches formatNumber (commas, minus sign, empty as —)
 
 </details>
 

@@ -5,7 +5,7 @@ import { MetricCard } from "../../components/ui/MetricCard";
 import { PrimaryButton } from "../../components/ui/Button";
 import { resolveGuildAccess } from "../../lib/data/access";
 import { sessionCookieName } from "../../lib/data/session";
-import { figureMinor } from "../../lib/display";
+import { formatNumber } from "../../lib/display";
 import { entryKindLabel, requestStatusLabel } from "../../lib/personal-bank";
 import { Fold } from "./client/Fold";
 import { WithdrawSheet } from "./client/WithdrawSheet";
@@ -16,7 +16,7 @@ function EntryLine({ row }) {
     <div className={css.line}>
       <span className={css.date}>{row.date}</span>
       <span>{entryKindLabel(row.kind)}</span>
-      <span className={css.amt}>{figureMinor(row.amount_minor)}</span>
+      <span className={css.amt}>{formatNumber(row.amount_minor)}</span>
       {row.confirmed ? <span className="badge b-ok">확인됨</span> : <span className="badge b-wait">미확인</span>}
     </div>
   );
@@ -26,7 +26,7 @@ function RequestLine({ row, guild, role, readOnly }) {
   return (
     <div className={css.line} data-status={row.status}>
       <span className={css.date}>{row.date}</span>
-      <span>{`${figureMinor(row.amount_minor)} → ${row.receive_name}`}</span>
+      <span>{`${formatNumber(row.amount_minor)} → ${row.receive_name}`}</span>
       <span className={row.status === "processed" ? "badge b-ok" : row.status === "rejected" ? "badge b-warn" : "badge b-calc"}>
         {requestStatusLabel(row)}
       </span>
@@ -49,8 +49,8 @@ function MemberLine({ row }) {
   return (
     <div className={css.member}>
       <span>{row.name}</span>
-      <span className={css.amt}>{figureMinor(row.balance_minor)}</span>
-      <span className={css.date}>요청 중 {figureMinor(row.open_request_minor)}</span>
+      <span className={css.amt}>{formatNumber(row.balance_minor)}</span>
+      <span className={css.date}>요청 중 {formatNumber(row.open_request_minor)}</span>
     </div>
   );
 }
@@ -94,10 +94,10 @@ export function PersonalBankView({ guild, role, state, bank, readOnly }) {
               id="my-personal-balance"
               className={css.balanceMetric}
               label="내 잔액"
-              value={figureMinor(me.balance_minor)}
+              value={formatNumber(me.balance_minor)}
             />
             <p id="my-open-request" className={css.note}>
-              {`요청 중 출금 ${figureMinor(me.open_request_minor)} · 처리 전`}
+              {`요청 중 출금 ${formatNumber(me.open_request_minor)} · 처리 전`}
             </p>
             {readOnly ? null : (
               <WithdrawSheet>

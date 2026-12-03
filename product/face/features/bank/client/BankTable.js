@@ -8,13 +8,12 @@ import { KindBadge } from "../../../components/ui/KindBadge";
 import { StatusLabel } from "../../../components/ui/StatusLabel";
 import { closeOtherDialogs } from "../../../components/ui/dialogs";
 import {
-  amountDisplay,
   evidenceDisplay,
   fieldOrMissing,
   methodDisplay,
   publicBankRows,
 } from "../../../lib/bank-display";
-import { stateLabel } from "../../../lib/display";
+import { formatNumber, stateLabel } from "../../../lib/display";
 import css from "../Bank.module.css";
 
 function BankDetail({ row }) {
@@ -43,7 +42,7 @@ function BankDetail({ row }) {
       </div>
       <div>
         <dt>금액</dt>
-        <dd>{amountDisplay(row)}</dd>
+        <dd>{formatNumber(row.amount_minor)}</dd>
       </div>
       <div>
         <dt>분배 방식</dt>
@@ -125,7 +124,7 @@ export function BankTable({ id, rows, empty, wrapClassName, limit = 5 }) {
       key: "amount",
       label: "금액",
       align: "end",
-      render: (row) => amountDisplay(row),
+      render: (row) => formatNumber(row.amount_minor),
     },
     {
       key: "evidence",

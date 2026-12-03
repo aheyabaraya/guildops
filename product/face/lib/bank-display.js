@@ -1,5 +1,5 @@
 import { METHOD_LABEL } from "./ratio/shares.js";
-import { figureMinor } from "./display.js";
+import { formatNumber } from "./display.js";
 
 export function postedAmountMinor(row) {
   if (!row || row.state !== "posted") return null;
@@ -28,7 +28,7 @@ export function publicBankRows(rows, options = {}) {
 }
 
 export function amountDisplay(row) {
-  return figureMinor(postedAmountMinor(row));
+  return formatNumber(postedAmountMinor(row));
 }
 
 export function fieldOrMissing(value) {

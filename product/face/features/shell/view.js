@@ -112,7 +112,7 @@ function WorkBody({ guild, role, game, view, state, data, frame, extras, emptyFr
     );
   }
   if (view.area === "bank") {
-    return <BankArea guild={guild} role={role} game={game} state={state} data={data} tab={view.tab} frame={frame} />;
+    return <BankArea guild={guild} role={role} game={game} state={state} data={data} tab={view.tab} frame={frame} bound={extras?.bound} />;
   }
   if (view.area === "tasks" || view.area === "approve") {
     return (

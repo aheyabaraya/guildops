@@ -1,5 +1,12 @@
 # GuildOps changelog
 
+## 2026-12-03 — 은행 화면 남은 것: 천 단위 쉼표, 시트 조각 카드 없음 (ui-20, D110 P0-3·§4.4, 면만)
+
+- 금액 헬퍼 `figureMinor`를 `formatNumber`와 같게 했다(41950 → `41,950`, 음수 `−50`, 0, 빈 값 `—`). 은행 카드 값·표 금액 칸·상세 패널·개인 은행 줄·구성원 AI 금액 문장은 `formatNumber`/`formatSigned`다. 날짜·주 범위·id와 CSV 내려받기 값은 그대로다.
+- 시트 조각 카드(`BoundSheets` `#bound-sheets`·`.bound-sheet`·「시트 결과」)는 어느 화면에도 없다. 시트 표는 원본 보기 격자만. 은행 분배·판매 카드 머리에 묶인 블록이 있을 때만 「원본에서 보기」. 구성원 은행에는 D96 안내 한 줄이 남고 다른 구성원 이름은 없다.
+- 시험(고치기 전 실패): `lib/number-format.test.mjs` `figureMinor`, `features/bank/bank.test.mjs` 길드 은행 쉼표·원본 링크·카드 없음·구성원 안내. BoundSheets 시험을 안내 한 줄로. `test_next_face` `_metric_value`가 쉼표 금액을 읽게. R319·R349 수정, R399–R400.
+- 면만. 서버·SQL·`face_read`·CSV 값·색 토큰 그대로. 구현은 Grok(D60) `goals/plans/ui-20-bank-leftovers.md`.
+
 ## 2026-12-03 — UI 정비 2차 S-F: 할 일 한 목록·승인 카드, 보상 등록 한 단계씩, 입찰 화면 정리 (D110 P1-2·P1-5, ui-14)
 
 - 할 일(총무 `area=tasks`, 승인자 `area=approve`)은 카드 한 목록(`features/tasks/view.js` `TodoList`, `todo-items.js`): 총무는 출금 요청·아이템 전달·마감할 경매·시트 명단 후보·자기 초안의 승인 대기, 승인자는 승인할 초안·사후 확인·시작 잔액. 빈 묶음은 그리지 않고, 전부 비면 「할 일이 없어요」. 묶음 줄 5개 넘으면 「더 보기 (n)」(`components/ui/MoreRows.js`). 데스크톱 두 칸 격자, 같은 줄 카드 높이 같음.

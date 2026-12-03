@@ -16,10 +16,10 @@ export function raidStateLabel(state) {
   return { status: "분배 전", text: "분배 전" };
 }
 
-// Numbers on screen always carry thousands commas (§4.2, D110): 10500 -> "10,500". Negative numbers use the
+// Numbers on screen always carry thousands commas (§4.4, D110): 10500 -> "10,500". Negative numbers use the
 // minus sign U+2212 ("−50"), the same width as "+" in tabular figures. Integer strings of any length (postgres
 // bigint arrives as a string) are grouped without going through Number, so they never lose digits. A value that
-// is not a plain number is shown as given; null, undefined and "" become "—" like figureMinor.
+// is not a plain number is shown as given; null, undefined and "" become "—". figureMinor is the same helper.
 const MINUS = "\u2212";
 
 function numberParts(value) {
@@ -58,8 +58,7 @@ export function formatSigned(value) {
 }
 
 export function figureMinor(value) {
-  if (value === null || value === undefined) return "—";
-  return String(value);
+  return formatNumber(value);
 }
 
 export function combatText(combat) {
