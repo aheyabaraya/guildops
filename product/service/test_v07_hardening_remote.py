@@ -560,7 +560,16 @@ class V07HardeningRemoteTest(unittest.TestCase):
         self.assertIsInstance(runs, list)
         self.assertGreaterEqual(len(runs), 1)
         self.assertTrue(any(item.get("created_by_me") for item in runs))
+        self.assertTrue(all("author_name" in item for item in runs))
+        self.assertTrue(
+            any(
+                item.get("created_by_me") and item.get("author_name") == "synthetic-zeus-bravo"
+                for item in runs
+            ),
+            runs,
+        )
         self.assertIsNone(member.get("staff"))
+        self.assertNotIn("pending_runs", member)
 
 
 if __name__ == "__main__":

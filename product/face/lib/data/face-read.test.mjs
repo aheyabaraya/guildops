@@ -162,6 +162,7 @@ test("operator faceRead is still one postgres statement and carries staff pendin
   assert.equal(member.payload.v, 2);
   assert.ok(member.payload.staff);
   assert.ok(member.payload.staff.pending_runs.length >= 1);
+  assert.equal(member.payload.staff.pending_runs[0].author_name, "synthetic-bravo");
   let calls = 0;
   const sql = Object.assign(
     (..._args) => {

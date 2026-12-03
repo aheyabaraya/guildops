@@ -101,6 +101,7 @@ drop schema guildops_v07 cascade;
 - `065_screenshot_read_worker.sql` (2026-12-02, D53·D61·D64·D65·D70: 배포 면의 스크린샷 읽기를 작업 서버가 한다. 작업 서버 전용 `screenshot_read_admit_worker`(없는 길드·다른 게임·그 길드 총무도 관리자도 아닌 사용자를 모델 호출 전에 거절)와 `screenshot_usage_record_worker`(feature `screenshot_read` 고정, 사용자는 그 길드 구성원일 때만, 개수와 코드만). 039 `model_usage_record_worker`는 `operator_chat`만 그대로. 표·RLS 변경 없음. Modal 배포 전에 적용한다)
 - `066_labels_capped_issue.sql` (2026-12-02, NEXT 2: `ingest_issues` 종류에 `labels_capped`를 더함. 확정 시트의 글자 칸이 한도(40만 칸·16 MB)를 넘으면 조용히 버리지 않고 「처리할 것」에 알림. 049 목록 + 이 종류만, 표·함수 변경 없음. 062–065는 다른 갈래 몫. Modal 작업 서버 배포 전에 적용)
 - `068_sheet_link_intake.sql` (2026-12-03, D108: 시트 넣기를 구글 시트 링크로. `ingest_sheet_links`(길드에 하나: 시트 id·마지막 가져온 때·sha256·작업·결과, RLS, 앱·일꾼 표 권한 없음), `ingest_uploads.sheet_id`. 일꾼 전용 `ingest_sheet_link_prepare`(가져오기 전: 총무·데모 아님·진행 중 작업 없음·보관 5 미만, 빈 시트면 남은 링크)·`ingest_sheet_link_begin`(길드의 마지막 끝난 작업과 같은 sha256이면 `unchanged`, 아니면 052 `ingest_upload_begin`)·`ingest_sheet_link_chunk`·`ingest_sheet_link_finish`(052 finish → 063 `ingest_enqueue_upload`, 링크 줄 씀): 자기 트랜잭션에서 `app.user_id`를 그 총무로 두고 052·063 함수를 부른다. 앱 역할 `ingest_sheet_link_read`(총무만, 시트 id 없음). 052·063·064 뒤. 작업 서버·면 다시 배포 필요)
+- `069_pending_author_name.sql` (2026-12-03, ui-21, D16: 승인 카드가 만든 사람을 역할로만 「총무가 만듦」이라고 쓰던 것. `face_read`(061 본문 그대로) 총무·승인자 `staff.pending_runs` 줄마다 `author_name`: 그 길드에서 작성자(`settlement_runs.created_by`)가 주인인 캐릭터 이름, 여럿이면 이름 순 첫째, 없으면 null. 구성원 응답의 `staff`는 그대로 null. 표·권한·grant·다른 칸 변경 없음. 068 뒤. 면 다시 배포 필요, 원격 미적용)
 
 ## 로컬 Postgres로 먼저 확인
 

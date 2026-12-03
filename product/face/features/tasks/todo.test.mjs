@@ -121,6 +121,73 @@ test("approval card shows author, total, per-person split and two buttons", () =
   assert.match(html, /required/);
 });
 
+test("approval card names the author, own drafts, and the role fallback", () => {
+  const named = render({
+    role: "approver",
+    pendingRuns: [
+      {
+        id: "r-named",
+        status: "draft",
+        createdByMe: false,
+        author_name: "synthetic-zeus-bravo",
+        boss: "합성 침공",
+        date: "2026-11-23",
+        totalMinor: 100,
+        remainderMinor: 0,
+        rosterStatus: "confirmed",
+      },
+    ],
+  });
+  assert.match(named, /synthetic-zeus-bravo가 만듦/);
+  assert.equal(named.includes("총무가 만듦"), false);
+
+  const hangul = render({
+    role: "approver",
+    pendingRuns: [
+      {
+        id: "r-hangul",
+        status: "draft",
+        createdByMe: false,
+        authorName: "합성길드원",
+        boss: "합성 침공",
+        rosterStatus: "confirmed",
+      },
+    ],
+  });
+  assert.match(hangul, /합성길드원이 만듦/);
+
+  const mine = render({
+    role: "approver",
+    pendingRuns: [
+      {
+        id: "r-mine",
+        status: "draft",
+        createdByMe: true,
+        author_name: "synthetic-zeus-bravo",
+        boss: "합성 보스",
+        rosterStatus: "confirmed",
+      },
+    ],
+  });
+  assert.match(mine, /내가 만든 초안/);
+  assert.equal(mine.includes("synthetic-zeus-bravo가 만듦"), false);
+
+  const fallback = render({
+    role: "approver",
+    pendingRuns: [
+      {
+        id: "r-role",
+        status: "draft",
+        createdByMe: false,
+        boss: "합성 침공",
+        date: "2026-11-23",
+        rosterStatus: "confirmed",
+      },
+    ],
+  });
+  assert.match(fallback, /총무가 만듦/);
+});
+
 test("author sees the D16 sentence instead of buttons, and only when a draft exists", () => {
   const own = render({
     role: "approver",
