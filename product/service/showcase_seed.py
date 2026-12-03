@@ -14,6 +14,8 @@ makes the analysis, and the face makes the drafts, the bank rows and the auction
      8. screenshot      one read of the synthetic power screenshot (examples/ax-agent/screenshots/make_synthetic.py)
      9. operator AI     two questions in one conversation
     10. caps            SQL showcase_usage_clear (the seed's own calls do not eat the visitors' day)
+    11. member 내 현황  GET /g/g-showcase as the member; the banner is on the page
+    12. pending draft   one more reward left unapproved so the approver has one 할 일
 
 It prints step names, statuses and counts only: never a token, a cookie, a name or an amount.
 
@@ -48,6 +50,7 @@ from typing import Callable
 ROOT = Path(__file__).resolve().parents[2]
 GUILD = "g-showcase"
 ROLES = ("operator", "approver", "member")
+PENDING_BOSS = "합성 보스 C"
 CHUNK = 1024 * 1024
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "[::1]", "::1"}
 QUESTIONS = (
@@ -557,12 +560,53 @@ class Seed:
         self.need('id="showcase-banner"' in res.text, "member_home_no_banner")
         self.say("member 내 현황", "200 with the showcase banner")
 
+    def pending_runs(self) -> list[str]:
+        """The approver's 할 일 (?area=approve): run ids of the drafts waiting for approval (one approve form each)."""
+        page = self.faces["approver"].get(f"/g/{GUILD}?area=approve")
+        self.need(page.status == 200, f"approve_page_{page.status}")
+        ids = []
+        for form in forms_of(page.text):
+            if form["action"].endswith(f"/g/{GUILD}/approve"):
+                run_id = dict(form["fields"]).get("run_id", "")
+                if run_id and run_id not in ids:
+                    ids.append(run_id)
+        return ids
+
+    # 12
+    def pending_draft(self) -> None:
+        before = len(self.pending_runs())
+        if before == 0:
+            op = self.faces["operator"]
+            page = op.get(f"/g/{GUILD}?area=raid")
+            self.need(page.status == 200, f"raid_page_{page.status}")
+            form = next((f for f in forms_of(page.text) if f["action"].endswith(f"/g/{GUILD}/tonight")), None)
+            self.need(form is not None, "reward_form_missing")
+            people = [value for name, value, _ in form["checkboxes"] if name == "participant"]
+            who = people[: min(len(people), 3)]
+            self.need(len(who) >= 1, "roster_too_small")
+            fields = [("content_kind", "boss"), ("boss_name", PENDING_BOSS), ("sale_minor", "9000"),
+                      ("split_method", "equal_split"), ("once", str(uuid.uuid4()))] + [("participant", p) for p in who]
+            out = op.form(f"/g/{GUILD}/tonight", fields)
+            self.notice(out, "draft-preview")
+            event = query_of(out.get("location", ""), "record_event")
+            self.need(bool(event), "record_event_missing")
+            confirm = op.form(f"/g/{GUILD}/roster", [("action", "confirm"), ("event_id", event)])
+            self.notice(confirm, "roster-confirmed")
+            status = "draft-preview + roster-confirmed (left for the approver)"
+        else:
+            status = "already pending"
+        after = len(self.pending_runs())
+        self.need(after == 1, f"pending_drafts_{after}")
+        self.counts["pending"] = after
+        self.say("pending draft", status, pending=after)
+
     def run(self) -> int:
         for step in (self.reset, self.sheet, self.roster, self.ratio, self.rewards, self.approve, self.auction,
-                     self.screenshot, self.operator_ai, self.caps, self.member_view):
+                     self.screenshot, self.operator_ai, self.caps, self.member_view, self.pending_draft):
             step()
         self.out(f"done: steps={len(self.steps)} job={self.counts.get('job_status', '-')} "
-                 f"ratio_version={self.counts.get('ratio_version', '-')} auction={self.counts.get('auction_status', '-')}")
+                 f"ratio_version={self.counts.get('ratio_version', '-')} auction={self.counts.get('auction_status', '-')} "
+                 f"pending={self.counts.get('pending', '-')}")
         return 0
 
 

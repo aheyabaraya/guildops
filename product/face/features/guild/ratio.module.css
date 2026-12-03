@@ -1,0 +1,253 @@
+/* 분배 방식 (UI redesign 2026-12-03 P1-4, D110). Tokens from app/globals.css. */
+
+.headline {
+  margin: 0 0 var(--space-3);
+  font-size: var(--fs-strong);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.headline strong {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.board {
+  display: grid;
+  gap: var(--space-4);
+  align-items: stretch;
+  min-width: 0;
+}
+
+.board > :global(.ratio-action-row),
+.board > :global(.ratio-approve-status) {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 900px) {
+  .board {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  padding: var(--space-4);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.methods {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+  align-items: stretch;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.methods > legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.method {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: var(--touch);
+  height: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.method[data-chosen="yes"] {
+  border-color: var(--accent);
+}
+
+.method input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  border: 0;
+  white-space: nowrap;
+}
+
+.method:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.method strong {
+  font-weight: 700;
+}
+
+.methodNote {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-body);
+}
+
+.weight {
+  display: grid;
+  gap: 8px;
+  margin-top: var(--space-3);
+  min-width: 0;
+}
+
+.weight input[type="range"] {
+  width: 100%;
+  min-width: 0;
+}
+
+.weight output {
+  font-variant-numeric: tabular-nums;
+}
+
+.fields {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.fields > li {
+  min-width: 0;
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.amount {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.amount input {
+  width: 100%;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.head {
+  margin: var(--space-3) 0 var(--space-2);
+  color: var(--text-2);
+}
+
+.preview ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.preview li,
+.residue {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  min-height: var(--touch);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  font-variant-numeric: tabular-nums;
+}
+
+.money {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.residue {
+  color: var(--text-2);
+}
+
+.more:not([open]) {
+  margin-top: auto;
+  padding-top: var(--space-2);
+}
+
+.more > summary {
+  list-style: none;
+  cursor: pointer;
+  min-height: var(--touch);
+  display: flex;
+  align-items: center;
+  color: var(--accent-ink);
+}
+
+.more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.moreClose {
+  display: none;
+}
+
+.more[open] > summary .moreOpen {
+  display: none;
+}
+
+.more[open] > summary .moreClose {
+  display: inline;
+}
+
+.more[open] {
+  margin-top: 0;
+  padding-top: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  max-height: none;
+  overflow: visible;
+}
+
+.more[open] > summary {
+  order: 1;
+  margin-top: auto;
+}
