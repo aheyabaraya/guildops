@@ -4,21 +4,33 @@ import { draftStart, methodLabel } from "../../lib/ratio/draft.js";
 import { NO_ADJUSTABLE_RATIO_CELLS } from "../../lib/ratio/sheet-fact.js";
 import { draftAppliedOnServer } from "../../lib/ratio/approve-flow.js";
 import { RatioApply } from "./client/RatioApply";
-import { RatioPreview } from "./client/RatioPreview";
+import { RatioMethods } from "./client/RatioMethods";
+import {
+  approvedPair,
+  currentMethod,
+  methodCards,
+  particleRo,
+  previewPeople,
+  rowName,
+  weightPair,
+} from "./ratio-preview.js";
+import css from "./ratio.module.css";
 
-// 분배 비율 (B ratio, 총무 길드관리 탭). The rows are A's ratios (key, label, pct, adjustable).
-// Members see the approved version without source cells. Staff see the source cell, the draft, the history and a
-// preview of an amount under the approved and the draft ratios (computed in the browser form, never in the address).
-// The operator can start a draft for every guild (lib/ratio/draft.js draftStart): from the sheet default values when
-// the sheet has adjustable ratios, otherwise from the guild's default method. Each field says why it can or cannot move.
-// A formula literal has no label on the sheet; show what it is, never its number.
+// 분배 방식 (B ratio, 총무 길드관리 탭). The operator picks a method card; the preview below updates in the browser.
+// Members see the applied method sentence and a nameless preview (D96). draftStart(ratio) still decides whether a
+// draft form is offered. POST field names stay action=apply, ratio_method, pct_<key>, note.
 function nameOf(row) {
-  return row.label || (row.pct == null ? "시트 공식 안의 숫자" : row.key);
+  return rowName(row);
 }
 
 const ORIGIN_TEXT = { ...ORIGIN_LABEL, template: "기본 방식" };
 const STATUS_LABEL = { draft: "적용 전", approved: "적용됨", superseded: "이전 판" };
-// A version after the first sheet version is an adjustment, even though its origin stays 시트.
+const CUSTOM_NOTE = "기타 %는 보상 등록에서 보상마다 골라요.";
+const APPLY_NOTE = {
+  template: "적용하면 다음 보상부터 이 방식이 먼저 골라져요.",
+  sheet: "적용하면 작업 서버가 시트를 다시 계산해요(큰 시트는 1–2분).",
+};
+
 function basisOf(row) {
   if (row.adjusted) return "조정됨";
   return ORIGIN_TEXT[row.origin] || row.origin;
@@ -39,70 +51,87 @@ const FALLBACK_REASON = {
   unavailable: "작업 서버에 지금 연결하지 못해서요.",
 };
 
-// The rows a preview can split (pct-bearing only). A method without rows (엔빵, 전투력) has none.
-function previewRows(version) {
-  return (version?.ratios || []).filter((row) => row.pct != null && row.group !== "cut" && !isDerived(row)).map((row) => ({ key: row.key, label: nameOf(row), pct: row.pct }));
+function isDerived(row) {
+  return Boolean(row && (row.derived_by || row.derivedBy));
 }
 
-export function RatioPanel({ guild, role, ratio, ratioResults }) {
+function sheetPreviewRows(ratio, start) {
+  const rows = start?.rows?.length ? start.rows : ratio?.approved?.ratios || [];
+  return rows
+    .filter((row) => row.pct != null && (row.group || "weights") !== "cut" && !isDerived(row))
+    .map((row) => ({ key: row.key, label: nameOf(row), pct: row.start ?? row.pct }));
+}
+
+function sectionMeta(seen) {
+  if (!seen) return "";
+  const parts = [];
+  if (seen.version != null) parts.push(`버전 ${seen.version}`);
+  if (seen.approved_at) parts.push(`${String(seen.approved_at).slice(0, 10)} 적용`);
+  return parts.join(" · ");
+}
+
+export function RatioPanel({ guild, role, ratio, ratioResults, rows, me }) {
   const staff = role === "operator" || role === "approver";
+  const member = role === "member";
   const seen = memberView(ratio);
   const approved = ratio?.approved || null;
   const draft = ratio?.draft || null;
   const conflicts = approved?.text_conflicts?.length || 0;
-  // A's sheet default (the first sheet-origin version) is the first value of a sheet adjustment.
   const sheet = ratio?.sheet_default || null;
   const sheetRows = sheet?.ratios || [];
   const isAdjusted = Boolean(approved && sheet && sheet.version != null && approved.version > sheet.version);
   const start = staff && role === "operator" && !draft ? draftStart(ratio) : null;
   const shownCount = (ratioResults || []).filter((row) => row.status === "반영됨").length;
-  // QA 2026-12-01 #4: the work server already has this draft's ratios (the record is on its way): not 적용 전.
   const appliedOnServer = staff && draft ? draftAppliedOnServer(ratio) : false;
+  const current = currentMethod(ratio);
+  const cards = methodCards(start, current);
+  const canEdit = Boolean(start?.canDraft);
+  const startPair = weightPair(start);
+  // The edit slider stays the start pair. A read-only preview uses the approved weights when start is missing
+  // (approver/member, or the operator with a waiting draft).
+  const pair = canEdit ? startPair : startPair || approvedPair(approved);
+  const peopleView = previewPeople(rows, { member });
+  const headlineLabel = current.label;
+  const readonlyChips = !canEdit && seen?.ratios?.length;
+
+  const methods = (
+    <RatioMethods
+      cards={cards}
+      pair={pair}
+      fields={start?.rows || []}
+      people={peopleView.people}
+      peopleBasis={peopleView.basis}
+      sheetRows={sheetPreviewRows(ratio, start)}
+      editable={canEdit}
+      member={member}
+      initialMethod={cards.find((card) => card.chosen)?.key || current.key}
+    >
+      {canEdit ? (
+        <Field label="메모(선택)">
+          <input type="text" name="note" maxLength={200} />
+        </Field>
+      ) : null}
+    </RatioMethods>
+  );
+
   return (
     <div className="ratio-panel" id="ratio-panel">
-      {/* One summary card: what is applied now, and the one action this role can take. The detail tables fold below. */}
-      <Section title="지금 적용 중인 비율" id="ratio-current" meta={seen ? `버전 ${seen.version}${isAdjusted ? " · 조정됨" : ""}` : ""}>
-        {seen ? (
-          <>
-            {seen.ratios.length ? (
-              <ul className="ratio-chips" aria-label="적용 중인 비율">
-                {seen.ratios.map((row) => (
-                  <li key={row.key} data-group={row.group || ""}>
-                    <span>{row.group === "cut" ? "뗄 비율" : nameOf(row)}</span>
-                    <strong>{isDerived(row) ? "판매 합계에서 계산됨" : pctText(row.pct)}</strong>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            <p className="sub">
-              {label(seen.method, seen.origin)} · {ORIGIN_TEXT[seen.origin] || seen.origin}
-              {seen.approved_at ? ` · ${String(seen.approved_at).slice(0, 10)} 적용` : ""}
-            </p>
-            {seen.origin === "template" && seen.method === "sheet_formula" ? (
-              // 043: the reward path splits 참여·전투력 비율 drafts by these weights (create_ratio_draft). Say exactly where it applies.
-              <p className="sub ratio-scope" id="ratio-template-mix-note">
-                보상 등록에서 「참여·전투력 비율」로 만드는 새 초안에 적용돼요. 참여 몫은 참석자에게 똑같이, 전투력 몫은 마지막 전투력 기록에 비례해 나누고, 남는 금액은 길드 잔여예요. 보상 등록은 이 방식에서 시작해요. 엔빵·전투력·기타 %로 만든 초안, 이미 만든 초안, 반영된 분배는 바뀌지 않아요. 전투력 기록이 없는 참석자가 있으면 0으로 치지 않고 초안을 만들지 않아요.
-              </p>
-            ) : seen.origin === "template" ? (
-              <p className="sub ratio-scope">
-                다음 보상 초안의 분배 방식이 「{label(seen.method, seen.origin)}」로 먼저 골라져 있어요. 보상마다 다른 방식을 고를 수도 있어요.
-              </p>
-            ) : (
-              // 가중치는 시트 공식 방식에서만 쓴다(SQL split_sheet_formula, 034). 엔빵·전투력·기타 %는 이 비율을 쓰지 않는다.
-              <p className="sub ratio-scope">
-                이 비율은 「시트 공식」 방식으로 나누는 기록에만 적용돼요. 엔빵·전투력·기타 %는 이 비율을 쓰지 않아요.
-              </p>
-            )}
-            {(approved?.unresolved || []).some((u) => u.reason === "weight_roles") ? (
-              <p className="sub">비율의 역할 이름을 아직 정하지 못했어요. 가중치는 시트 기준 그대로 두고, 계산은 정해진 방식만 써요.</p>
-            ) : null}
-          </>
-        ) : (
-          <p className="sub">아직 적용된 분배 비율이 없어요. 보상 초안은 기본 방식(엔빵)으로 계산해요.</p>
-        )}
+      <Section title="분배 방식" id="ratio-current" meta={sectionMeta(seen)}>
+        <p id="ratio-headline" className={css.headline}>
+          이 길드는 <strong>{headlineLabel}</strong>
+          {particleRo(headlineLabel)} 나눠요
+        </p>
+        {readonlyChips ? (
+          <ul className="ratio-chips" aria-label="적용 중인 비율">
+            {seen.ratios.map((row) => (
+              <li key={row.key} data-group={row.group || ""}>
+                <span>{row.group === "cut" ? "뗄 비율" : nameOf(row)}</span>
+                <strong>{isDerived(row) ? "판매 합계에서 계산됨" : pctText(row.pct)}</strong>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         {staff && draft ? (
-          // D95: no second approver for ratios. A draft waits only when a press could not finish (the work server failed
-          // or the answer was lost); the operator applies it again here.
           <div className="ratio-action-row" id="ratio-approve-row">
             <p className="sub">
               버전 {draft.version} · {label(draft.method, draft.origin)}{" "}
@@ -115,14 +144,26 @@ export function RatioPanel({ guild, role, ratio, ratioResults }) {
             )}
           </div>
         ) : null}
-        {start?.canDraft ? (
-          <div className="ratio-action-row">
-            <p className="sub">비율을 바꾸려면 고친 뒤 「적용해요」를 눌러요. 누르면 바로 계산에 적용돼요.</p>
-            <a className="ui-button ui-button-secondary" href="#ratio-new">비율 고치기</a>
-          </div>
-        ) : null}
-        {!staff ? <p className="sub">{REMAINDER_NOTE}</p> : null}
       </Section>
+
+      {canEdit ? (
+        <RatioApply
+          guild={guild}
+          role={role}
+          approvedVersion={approved?.version ?? null}
+          formId="ratio-new-form"
+          className={css.board}
+          submitLabel="이 방식으로 적용해요"
+          note={start.basis === "template" ? APPLY_NOTE.template : APPLY_NOTE.sheet}
+        >
+          {methods}
+        </RatioApply>
+      ) : (
+        <div className={css.board}>
+          {start && !start.canDraft ? <p className="sub">{start.reason}</p> : null}
+          {methods}
+        </div>
+      )}
 
       {!staff ? (
         <details className="ratio-fold" id="ratio-results">
@@ -142,69 +183,6 @@ export function RatioPanel({ guild, role, ratio, ratioResults }) {
             empty="반영된 분배 결과가 아직 없어요."
           />
         </details>
-      ) : null}
-
-      {start ? (
-        <Section title="비율 고치고 적용하기" id="ratio-new">
-          <p className="sub" id="ratio-new-basis">{start.reason}</p>
-          {start.canDraft ? (
-            <RatioApply
-              guild={guild}
-              role={role}
-              approvedVersion={approved?.version ?? null}
-              formId="ratio-new-form"
-              className="ratio-form"
-              note={
-                start.basis === "template"
-                  ? "적용하면 다음 보상 초안의 기본 방식이 돼요."
-                  : "비율끼리 합은 100%여야 해요. 적용하면 작업 서버가 시트를 다시 계산한 뒤 계산에 쓰여요(큰 시트는 1–2분)."
-              }
-            >
-              {start.basis === "template" ? (
-                <fieldset className="ratio-methods" id="ratio-methods">
-                  <legend>분배 방식</legend>
-                  {start.methods.map((m) => (
-                    <label key={m.key} className="ratio-method">
-                      <input type="radio" name="ratio_method" value={m.key} defaultChecked={m.key === start.method} />
-                      <span>
-                        <strong>{m.label}</strong>
-                        <span className="sub">{m.note}</span>
-                      </span>
-                    </label>
-                  ))}
-                </fieldset>
-              ) : (
-                <p className="sub">분배 방식: {label(start.method, "sheet")} (시트가 정한 방식이에요. 여기서는 비율만 바꿔요.)</p>
-              )}
-              <ul className="ratio-fields" id="ratio-fields">
-                {start.rows.map((row) => (
-                  <li key={row.key} data-editable={row.editable ? "yes" : "no"}>
-                    {row.editable ? (
-                      <Field label={`${nameOf(row)} (%)`}>
-                        <input
-                          type="number"
-                          name={`pct_${row.key}`}
-                          min="0"
-                          max={row.group === "weights" ? "100" : undefined}
-                          step="1"
-                          defaultValue={row.start}
-                        />
-                      </Field>
-                    ) : (
-                      <p className="ratio-field-fixed">
-                        <strong>{nameOf(row)}</strong> {row.derived ? "" : pctText(row.pct)}
-                      </p>
-                    )}
-                    <p className="sub ratio-field-why">{row.why}</p>
-                  </li>
-                ))}
-              </ul>
-              <Field label="메모(선택)">
-                <input type="text" name="note" maxLength={200} />
-              </Field>
-            </RatioApply>
-          ) : null}
-        </Section>
       ) : null}
 
       {staff && (approved || sheet) ? (
@@ -228,7 +206,6 @@ export function RatioPanel({ guild, role, ratio, ratioResults }) {
           {conflicts > 0 ? (
             <p className="sub">시트 글과 입력 칸이 다른 곳이 {conflicts}군데 있어요. 입력 칸 값을 따랐어요.</p>
           ) : null}
-          {approved ? <p className="sub">{SCOPE_NOTE}</p> : null}
           {sheet && sheetRows.length ? (
             <div id="ratio-sheet-default">
               <p className="sub">
@@ -260,49 +237,34 @@ export function RatioPanel({ guild, role, ratio, ratioResults }) {
         </details>
       ) : null}
 
-      {staff ? (
-        <details className="ratio-fold" id="ratio-draft" open={Boolean(draft) || undefined}>
+      {staff && draft ? (
+        <details className="ratio-fold" id="ratio-draft" open>
           <summary>
-            적용 전 초안 <span className="ratio-fold-meta">{draft ? `버전 ${draft.version} · 적용 전` : "없음"}</span>
+            적용 전 초안 <span className="ratio-fold-meta">버전 {draft.version} · 적용 전</span>
           </summary>
-          {draft ? (
-            <>
-              <p className="sub">
-                {label(draft.method, draft.origin)} · {ORIGIN_TEXT[draft.origin] || "시트 기준"}
-                {draft.note ? ` · 메모: ${draft.note}` : ""}
-              </p>
-              {draft.ratios.length ? (
-                <DataTable
-                  id="ratio-draft-table"
-                  columns={[
-                    { key: "label", label: "비율" },
-                    { key: "pct", label: "퍼센트", align: "end", render: (row) => pctText(row.pct) },
-                  ]}
-                  rows={draft.ratios.map((row) => ({ label: nameOf(row), pct: row.pct }))}
-                />
-              ) : (
-                <p className="sub">이 방식은 조정할 비율이 없어요. 적용하면 보상 초안의 기본 방식만 바뀌어요.</p>
-              )}
-            </>
+          <p className="sub">
+            {label(draft.method, draft.origin)} · {ORIGIN_TEXT[draft.origin] || "시트 기준"}
+            {draft.note ? ` · 메모: ${draft.note}` : ""}
+          </p>
+          {draft.ratios.length ? (
+            <DataTable
+              id="ratio-draft-table"
+              columns={[
+                { key: "label", label: "비율" },
+                { key: "pct", label: "퍼센트", align: "end", render: (row) => pctText(row.pct) },
+              ]}
+              rows={draft.ratios.map((row) => ({ label: nameOf(row), pct: row.pct }))}
+            />
           ) : (
-            <p className="sub">검토 중인 초안이 없어요.</p>
+            <p className="sub">이 방식은 조정할 비율이 없어요. 적용하면 보상 초안의 기본 방식만 바뀌어요.</p>
           )}
-        </details>
-      ) : null}
-
-      {staff ? (
-        <details className="ratio-fold" id="ratio-preview">
-          <summary>
-            금액 미리 보기 <span className="ratio-fold-meta">금액을 적어 보세요</span>
-          </summary>
-          <RatioPreview nowRows={previewRows(approved)} nextRows={draft ? previewRows(draft) : []} />
         </details>
       ) : null}
 
       {staff ? (
         <details className="ratio-fold" id="ratio-history">
           <summary>
-            이력 보기 <span className="ratio-fold-meta">{(ratio?.history || []).length}건</span>
+            이력 {(ratio?.history || []).length}건 · 이 화면이 다루지 않는 것
           </summary>
           <DataTable
             id="ratio-history-table"
@@ -316,13 +278,19 @@ export function RatioPanel({ guild, role, ratio, ratioResults }) {
             rows={ratio?.history || []}
             empty="아직 이력이 없어요."
           />
+          {start?.reason && !String(start.reason).includes(NO_ADJUSTABLE_RATIO_CELLS) ? <p className="sub">{start.reason}</p> : null}
+          <p className="sub">{SCOPE_NOTE}</p>
+          <p className="sub">{REMAINDER_NOTE}</p>
+          <p className="sub">{CUSTOM_NOTE}</p>
         </details>
-      ) : null}
+      ) : (
+        <details className="ratio-fold" id="ratio-notes">
+          <summary>이 화면이 다루지 않는 것</summary>
+          <p className="sub">{SCOPE_NOTE}</p>
+          <p className="sub">{REMAINDER_NOTE}</p>
+          <p className="sub">{CUSTOM_NOTE}</p>
+        </details>
+      )}
     </div>
   );
-}
-
-// A multiplier the sheet explains from the sale total (derived_by is set): read-only on this screen.
-function isDerived(row) {
-  return Boolean(row && (row.derived_by || row.derivedBy));
 }
