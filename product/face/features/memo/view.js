@@ -1,5 +1,8 @@
+import { DataTable } from "../../components/ui/DataTable";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { PageHeader } from "../../components/ui/PageHeader";
+import { StatusLabel } from "../../components/ui/StatusLabel";
+import { evidenceDisplay, fieldOrMissing, publicBankRows } from "../../lib/bank-display";
 import {
   groupMemoNotes,
   memoHeadline,
@@ -8,6 +11,7 @@ import {
   reviewBadgeClass,
   reviewKindLabel,
   reviewSource,
+  stateLabel,
   visibilityLabel,
   visibleMemoNotes,
 } from "../../lib/display";
@@ -52,10 +56,50 @@ function SheetGroup({ group }) {
   );
 }
 
+function ChecksPanel({ rows }) {
+  const shown = publicBankRows(rows, { includeAmounts: false });
+  return (
+    <section id="checks">
+      <h3>검산</h3>
+      <p className="note">검산은 원장이 아니에요</p>
+      <DataTable
+        wrapClassName="bank-check-wrap"
+        columns={[
+          {
+            key: "state",
+            label: "상태",
+            render: (row) => <StatusLabel status={stateLabel(row.state)} />,
+          },
+          {
+            key: "date",
+            label: "날짜",
+            hideOnMobile: true,
+            render: (row) => fieldOrMissing(row.date),
+          },
+          {
+            key: "label",
+            label: "항목",
+          },
+          {
+            key: "note",
+            label: "근거",
+            hideOnMobile: true,
+            render: (row) => evidenceDisplay(row),
+          },
+        ]}
+        rows={shown}
+        empty="검산 시트가 아직 없어요."
+      />
+    </section>
+  );
+}
+
 export function MemoArea({ data, role }) {
   const notes = visibleMemoNotes(data?.notes, role);
   const groups = groupMemoNotes(notes);
   const reviews = data?.reviews || [];
+  const staff = role === "operator" || role === "approver";
+  const showChecks = staff && Array.isArray(data?.checks);
   return (
     <section className="memo-area" id="memo-area">
       <PageHeader title="기타메모" />
@@ -91,6 +135,7 @@ export function MemoArea({ data, role }) {
           ) : (
             <EmptyState>검토할 줄이 아직 없어요.</EmptyState>
           )}
+          {showChecks ? <ChecksPanel rows={data.checks} /> : null}
         </section>
       </div>
     </section>

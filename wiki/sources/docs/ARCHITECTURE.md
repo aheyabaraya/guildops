@@ -234,6 +234,8 @@ flowchart LR
 
 내 현황의 `HomeArea`는 서버의 `data.chips`와 활동 목록을 렌더한다. 셸이 넘긴 조회 조건으로 기존 `faceHref`를 써서 입찰 주소를 만든다. P0-4(2026-12-03): 페이지(`app/g/[guild]/page.js`)는 `area=home`일 때 같은 세션·기간으로 `face_read` guild/raids와 bank/split을 함께 읽고(캐시 경로 그대로) `settlement_run_basis`로 방식 이름을 붙여, 복사한 응답의 `data.line_basis`에 둔다(`features/home/basis.js`). `features/home/ledger.js`가 행사·원장 줄을 한 목록으로 합치고 줄마다 계산(보상 ÷ 인원)을 만든다. 금액은 모두 반영된 값이고 화면은 금액을 만들지 않는다.
 
+은행관리(P1-3, 2026-12-03)는 탭 「내 은행」(`tab=personal`, 저장소 `bankPersonal` 읽기)과 「길드 은행」이다. 길드 은행의 칩 값이 URL `tab`이자 `face_read` 탭(`split`·`sales`·`ledger`·`support`·`warehouse`)이라 칩 하나에 읽기 하나다. 검산은 기타메모로 옮겼다: `app/g/[guild]/page.js`의 `contractAreaTab`이 옛 `tab=checks`를 `area=memo`로 읽고, `area=memo`이고 역할이 총무·승인자면 같은 세션·기간으로 `face_read` bank/checks를 한 번 더 읽어 메모 응답 사본의 `checks`에 붙인다(캐시 응답 그대로, 실패하면 없이). 구성원에게는 그 읽기를 하지 않는다. `lib/query.js` `resolveView`도 같은 연결을 한다.
+
 길드관리 서버 화면은 표시용 명단 필드를 골라 `RosterTable`에 전달한다. 이름·클래스 필터, 정렬, 상세 선택은 브라우저의 현재 명단에 적용한다. `SourceTabs`는 기존 읽기 전용 시트 GET을 사용한다.
 
 은행 서버 화면은 정산 상세에 필요한 필드와 반영된 금액만 브라우저 표에 넘긴다. 상세는 현재 행 데이터로 열리며 조회를 추가하지 않는다.
