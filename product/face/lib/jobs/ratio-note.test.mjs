@@ -10,7 +10,7 @@ const { createElement: h } = await import("react");
 const { renderToStaticMarkup } = await import("react-dom/server");
 const { jobItems, itemCountsLine } = await import("./actions.js");
 const { ratioAppliedOf } = await import("./ratio-state.js");
-const { JobsPanel } = await import("../../features/intake/JobsPanel.js");
+const { JobResult } = await import("../../features/intake/JobResult.js");
 const text = (html) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
 
 const JOB = {
@@ -22,14 +22,14 @@ const JOB = {
   steps: [],
   issues: [{ kind: "policy_unresolved", severity: "warn", guild_apply: "applied", retry: false, message: "m", code: "rate_unexplained", tab_index: 4, cells: [], count: 1 }],
 };
-const panel = (ratioApplied) => text(renderToStaticMarkup(h(JobsPanel, { guild: "g-test", role: "operator", job: JOB, list: null, rerunEnabled: false, ratioApplied })));
+const panel = (ratioApplied) => text(renderToStaticMarkup(h(JobResult, { guild: "g-test", role: "operator", job: JOB, linkEnabled: false, ratioApplied })));
 const info = (out) => out.slice(out.indexOf("알아 둘 것"));
 
 test("before the operator applies the ratio, the item says it is not applied and links to 분배 비율", () => {
   const out = info(panel(false));
   assert.match(out, /시트의 분배 계산은 시트 그대로 저장했어요/);
   assert.match(out, /분배 비율은 아직 적용하지 않았어요/);
-  assert.match(out, /분배 비율은 총무가 적용해야 반영돼요/);
+  assert.match(out, /분배 비율에서 총무가 적용해요/);
   assert.doesNotMatch(out, /서비스가 이미 적용했어요|분배 금액은 시트 계산대로 적용됐어요|비율 칸의 이름만 남았어요/);
   const [item] = jobItems(JOB, { guild: "g-test", role: "operator", ratioApplied: false });
   assert.equal(item.group, "info", "nothing waits on the sheet itself");

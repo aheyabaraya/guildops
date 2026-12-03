@@ -239,8 +239,8 @@ export function GuildFace({ payload, query, view, extras, frame, signedIn }) {
             recordEvent={one(query.record_event)}
           />
           {extras?.jobs !== undefined && view.area === "intake" && role === "operator" ? (
-            <details className="ui-fold jobs-fold" open={Boolean(one(query.job)) || undefined}>
-              <summary>접수 작업 자세히 보기</summary>
+            <details id="intake-record" className="ui-fold jobs-fold" open={Boolean(one(query.job)) || undefined}>
+              <summary>기록</summary>
               <JobsPanel
                 guild={guild}
                 role={role}

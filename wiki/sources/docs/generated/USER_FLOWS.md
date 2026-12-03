@@ -28,7 +28,7 @@ flowchart TB
     direction LR
     f2s0["<b>총무</b><br/>줄 확인·초안 → 길드관리/명단 기록 → 명단에 넣기"]:::operator
   end
-  subgraph f3["개인 은행 출금: 요청 → 총무 처리 → 사후 확인"]
+  subgraph f3["내 은행 출금: 요청 → 총무 처리 → 사후 확인"]
     direction LR
     f3s0["<b>구성원</b><br/>은행관리/개인 은행 → 출금 요청"]:::member
     f3s1["<b>총무</b><br/>할 일 → 출금 처리"]:::operator
@@ -96,7 +96,7 @@ flowchart TB
 ```mermaid
 flowchart LR
   subgraph member["구성원"]
-    s10["10. 정산 내역에서 반영된 분배와 근거(엔빵, 참여 60 / 전투력 40, 비율 버전 1)를 본다<br/><small>은행관리 · split</small>"]
+    s10["10. 길드 은행 › 분배에서 반영된 분배와 근거(엔빵, 참여 60 / 전투력 40, 비율 버전 1)를 본다<br/><small>은행관리 · split</small>"]
   end
   subgraph operator["총무"]
     s1["1. 보상 등록에서 보탐 / 공성을 고르고 사진을 올린다<br/><small>보상 등록</small>"]
@@ -134,7 +134,7 @@ flowchart LR
 | 7 | 총무 | `POST /g/[guild]/roster` `action=confirm` | 명단 확정(잠김). 보상이 있는데 초안이 없으면 거절 |
 | 8 | 승인자 | 화면 `approve` | 할 일(반영 대기)에서 근거(분배 방식·비율 버전)를 본다 |
 | 9 | 승인자 | `POST /g/[guild]/approve` | 은행에 반영(초안 작성자와 다른 사람만) |
-| 10 | 구성원 | 화면 `bank` / `split` | 정산 내역에서 반영된 분배와 근거(엔빵, 참여 60 / 전투력 40, 비율 버전 1)를 본다 |
+| 10 | 구성원 | 화면 `bank` / `split` | 길드 은행 › 분배에서 반영된 분배와 근거(엔빵, 참여 60 / 전투력 40, 비율 버전 1)를 본다 |
 
 ## 명단 기록(보상 없음) → 참여 내역
 
@@ -192,14 +192,14 @@ flowchart LR
 | 4 | 총무 | `POST /g/[guild]/roster` `action=approve_candidate` | 명단에 넣기(캐릭터 생성, 작성 중 명단에 추가) |
 | 5 (또는) | 총무 | `POST /g/[guild]/roster` `action=reject_candidate` | 또는 빼기 |
 
-## 개인 은행 출금: 요청 → 총무 처리 → 사후 확인
+## 내 은행 출금: 요청 → 총무 처리 → 사후 확인
 
 근거: D76, D16
 
 ```mermaid
 flowchart LR
   subgraph member["구성원"]
-    s1["1. 개인 은행에서 잔액을 보고 출금을 요청한다<br/><small>은행관리 · personal</small>"]
+    s1["1. 내 은행에서 잔액을 보고 「출금 요청」 시트로 출금을 요청한다<br/><small>은행관리 · personal</small>"]
     s2["2. 요청(잔액 − 요청 중 합까지)<br/><small>POST /g/[guild]/withdrawals request</small>"]
     s8["8. 내 요청 상태와 내역<br/><small>은행관리 · personal</small>"]
   end
@@ -223,7 +223,7 @@ flowchart LR
 
 | # | 누가 | 화면·호출 | 하는 일 |
 | --- | --- | --- | --- |
-| 1 | 구성원 | 화면 `bank` / `personal` | 개인 은행에서 잔액을 보고 출금을 요청한다 |
+| 1 | 구성원 | 화면 `bank` / `personal` | 내 은행에서 잔액을 보고 「출금 요청」 시트로 출금을 요청한다 |
 | 2 | 구성원 | `POST /g/[guild]/withdrawals` `action=request` | 요청(잔액 − 요청 중 합까지) |
 | 3 | 총무 | 화면 `tasks` | 할 일(처리함)에서 요청을 본다 |
 | 4 | 총무 | `POST /g/[guild]/withdrawals` `action=process` | 게임 안에서 준 뒤 할 일에서 처리 → 음수 원장 줄 |
@@ -397,7 +397,7 @@ flowchart LR
   end
   subgraph approver["승인자"]
     s6["6. 승인자로 보기<br/><small>POST /try/enter</small>"]
-    s7["7. 정산 내역(승인된 결과)<br/><small>은행관리 · split</small>"]
+    s7["7. 길드 은행 › 분배(승인된 결과)<br/><small>은행관리 · split</small>"]
   end
   s1 --> s2
   s2 --> s3
@@ -415,7 +415,7 @@ flowchart LR
 | 4 | 총무 | `POST /try/enter` | 총무로 보기 |
 | 5 | 총무 | 화면 `guild` / `roster` | 명단과 전투력(시드가 만든 결과) |
 | 6 | 승인자 | `POST /try/enter` | 승인자로 보기 |
-| 7 | 승인자 | 화면 `bank` / `split` | 정산 내역(승인된 결과) |
+| 7 | 승인자 | 화면 `bank` / `split` | 길드 은행 › 분배(승인된 결과) |
 
 ## AI 대화창 하나 (세션 역할로 범위, D109)
 

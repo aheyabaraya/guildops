@@ -11,7 +11,7 @@ const { renderToStaticMarkup } = await import("react-dom/server");
 const text = (html) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
 const { dbJobView, jobBadgeText } = await import("./db-view.js");
 const { itemCountsLine, jobItems, splitItems } = await import("./actions.js");
-const { JobLine } = await import("../../features/intake/JobLine.js");
+const { JobResult } = await import("../../features/intake/JobResult.js");
 const { JobsPanel } = await import("../../features/intake/JobsPanel.js");
 
 const ROW = (status, binding_store) => ({
@@ -23,7 +23,7 @@ const ROW = (status, binding_store) => ({
 });
 const FAILED = { status: "failed", code: "db_sql:duplicate_key_value_violates_unique_constraint", constraint: "calc_results_definition_id_tab_row_col_key" };
 const panel = (job) => text(renderToStaticMarkup(h(JobsPanel, { guild: "g-syn", role: "operator", job, list: null, rerunEnabled: false })));
-const line = (job) => text(renderToStaticMarkup(h(JobLine, { job })));
+const result = (job) => text(renderToStaticMarkup(h(JobResult, { guild: "g-syn", role: "operator", job })));
 
 test("a confirmed job whose store failed is not a plain 확정됨: one open item says the screens were not filled", () => {
   const job = dbJobView(ROW("confirmed", FAILED));
@@ -33,13 +33,15 @@ test("a confirmed job whose store failed is not a plain 확정됨: one open item
   assert.equal(todo.length, 1);
   assert.equal(todo[0].kind, "binding_store_failed");
   assert.equal(todo[0].action.href, "#intake-file");
+  const screen = result(job);
+  assert.match(screen, /시트는 확정됐지만 화면에 싣지 못했어요/);
+  assert.match(screen, /오류 코드 db_sql:duplicate_key_value_violates_unique_constraint · calc_results_definition_id_tab_row_col_key/);
+  assert.match(screen, /처리할 것 1개/);
+  assert.doesNotMatch(screen, /처리할 것이 없어요/);
+  assert.match(panel(job), /확정됨 · 화면에 못 실음/);
+  assert.match(itemCountsLine(job), /기록 1줄: 처리할 것 1개/);
   const body = panel(job);
-  assert.match(body, /시트는 확정됐지만 화면에 싣지 못했어요/);
-  assert.match(body, /다시 시도하거나 총무가 확인해 주세요/);
-  assert.match(body, /오류 코드 db_sql:duplicate_key_value_violates_unique_constraint · calc_results_definition_id_tab_row_col_key/);
-  assert.match(body, /처리할 것 1개/);
-  assert.doesNotMatch(body, /처리할 것이 없어요/);
-  assert.match(line(job), /접수 작업 · 확정됨 · 화면에 못 실음 기록 1줄: 처리할 것 1개/);
+  assert.doesNotMatch(body, /시트는 확정됐지만 화면에 싣지 못했어요/);
 });
 
 test("a stored binding (or a job that stored nothing) keeps the plain state and adds no item", () => {
@@ -47,6 +49,7 @@ test("a stored binding (or a job that stored nothing) keeps the plain state and 
     assert.equal(jobBadgeText(job), job.status === "confirmed" ? "확정됨" : "변경 없음");
     assert.equal(jobItems(job, {}).length, 0);
     assert.equal(itemCountsLine(job), "");
+    assert.doesNotMatch(result(job), /화면에 싣지 못했어요/);
     assert.doesNotMatch(panel(job), /화면에 싣지 못했어요/);
   }
 });
@@ -59,7 +62,7 @@ test("064: the same file again after a failed store says whether the retry fille
   assert.equal(jobBadgeText(failedAgain), "변경 없음 · 화면에 못 실음");  // bad case: never a plain 변경 없음
   const [item] = jobItems(failedAgain, { guild: "g-syn", role: "operator" });
   assert.equal(item.kind, "binding_store_failed");
-  assert.match(panel(failedAgain), /화면에 싣지 못했어요/);
+  assert.match(result(failedAgain), /화면에 싣지 못했어요/);
 });
 
 test("a malformed stored code is not shown, the item still is", () => {
@@ -68,5 +71,6 @@ test("a malformed stored code is not shown, the item still is", () => {
   const [item] = jobItems(job, {});
   assert.equal(item.kind, "binding_store_failed");
   assert.equal(item.where, "");
+  assert.doesNotMatch(result(job), /script/);
   assert.doesNotMatch(panel(job), /script/);
 });
