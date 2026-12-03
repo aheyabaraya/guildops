@@ -10,7 +10,7 @@ register("../features/operator-chat/client/test-support/jsx-loader.mjs", import.
 const { createElement: h } = await import("react");
 const { renderToStaticMarkup } = await import("react-dom/server");
 const { jobItems } = await import("./jobs/actions.js");
-const { ApproveArea } = await import("../features/staff/view.js");
+const { TodoList } = await import("../features/tasks/view.js");
 const text = (html) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
 
 test("the unnamed-ratio item says what was stored and that the sheet has no adjustable ratio cell, once, in plain words", () => {
@@ -25,10 +25,47 @@ test("the unnamed-ratio item says what was stored and that the sheet has no adju
 });
 
 test("반영 대기 shows the author rule only when a draft is waiting", () => {
-  const empty = text(renderToStaticMarkup(h(ApproveArea, { guild: "g-syn", extras: { pendingRuns: [] } })));
+  const empty = text(
+    renderToStaticMarkup(
+      h(TodoList, {
+        guild: "g-syn",
+        role: "approver",
+        state: { period: "7d" },
+        inbox: {},
+        pendingRuns: [],
+        candidates: [],
+        runLines: [],
+        roster: [],
+      }),
+    ),
+  );
   assert.doesNotMatch(empty, /초안을 만든 사람은 승인할 수 없어요/);
-  assert.match(empty, /반영 대기/);
-  const run = { run_id: "r1", runId: "r1", rosterStatus: "confirmed", createdByMe: false, boss: "합성 보스", entries: [] };
-  const waiting = text(renderToStaticMarkup(h(ApproveArea, { guild: "g-syn", extras: { pendingRuns: [run] } })));
-  assert.match(waiting, /초안을 만든 사람은 승인할 수 없어요/);
+  assert.doesNotMatch(empty, /직접 만든 초안은 다른 승인자가 반영해요/);
+  assert.match(empty, /할 일이 없어요/);
+  const run = {
+    run_id: "r1",
+    runId: "r1",
+    id: "r1",
+    rosterStatus: "confirmed",
+    createdByMe: true,
+    status: "draft",
+    boss: "합성 보스",
+    totalMinor: 100,
+    remainderMinor: 0,
+  };
+  const waiting = text(
+    renderToStaticMarkup(
+      h(TodoList, {
+        guild: "g-syn",
+        role: "approver",
+        state: { period: "7d" },
+        inbox: {},
+        pendingRuns: [run],
+        candidates: [],
+        runLines: [],
+        roster: [],
+      }),
+    ),
+  );
+  assert.match(waiting, /직접 만든 초안은 다른 승인자가 반영해요/);
 });

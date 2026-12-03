@@ -21,8 +21,8 @@ import { BankArea } from "../bank/view";
 import { MemoArea } from "../memo/view";
 import { BidArea } from "../bid/server";
 import { IntakeArea } from "../intake/view";
-import { ApproveArea, PlaceholderArea, PowerArea, RaidArea } from "../staff/view";
-import { PostConfirm, TasksArea } from "../tasks/view";
+import { PlaceholderArea, PowerArea, RaidArea } from "../staff/view";
+import { TasksArea } from "../tasks/view";
 import { AreaNav, RecordMenu } from "./AreaNav";
 import { InviteForm } from "./InviteForm";
 import { InviteSheet } from "./InviteSheet";
@@ -114,12 +114,12 @@ function WorkBody({ guild, role, game, view, state, data, frame, extras, emptyFr
   if (view.area === "bank") {
     return <BankArea guild={guild} role={role} game={game} state={state} data={data} tab={view.tab} frame={frame} />;
   }
-  if (view.area === "tasks") {
+  if (view.area === "tasks" || view.area === "approve") {
     return (
       <>
         {/* D110: on a phone 「＋ 기록하기」 sits at the top of 할 일 (no floating button next to the AI modal, L2). */}
         <RecordMenu guild={guild} role={role} state={state} id="record-top" className={s.recordTop} />
-        <TasksArea guild={guild} role={role} state={state} live={Boolean(frame)} />
+        <TasksArea guild={guild} role={role} state={state} live={Boolean(frame)} extras={extras} />
       </>
     );
   }
@@ -128,14 +128,6 @@ function WorkBody({ guild, role, game, view, state, data, frame, extras, emptyFr
   if (view.area === "intake") return <IntakeArea guild={guild} role={role} job={extras?.jobs} sheetLink={extras?.sheetLink ?? null} linkEnabled={Boolean(extras?.rerunEnabled)} />;
   if (view.area === "rules") return <PlaceholderArea title="길드 규칙" />;
   if (view.area === "power") return <PowerArea guild={guild} role={role} extras={{ ...extras, period: state.period }} />;
-  if (view.area === "approve") {
-    return (
-      <>
-        <ApproveArea guild={guild} extras={extras} />
-        <PostConfirm guild={guild} role={role} state={state} live={Boolean(frame)} />
-      </>
-    );
-  }
   if (view.area === "bid") return <BidArea guild={guild} role={role} state={state} />;
   return <HomeArea guild={guild} role={role} state={state} data={data} emptyFrame={emptyFrame} sheetPower={extras?.sheetPower} />;
 }

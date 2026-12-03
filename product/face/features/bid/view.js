@@ -1,8 +1,11 @@
 import { PageHeader } from "../../components/ui/PageHeader";
+import { MoreRows } from "../../components/ui/MoreRows";
 import { closedSummary } from "../../lib/bids/closed-card";
 import { drawVerification } from "../../lib/bids/draw-record";
 import { listedLoot, ruleBadgeLabel } from "../../lib/bids/auto-open";
 import { bidEligibilityOf, bidRuleText } from "../../lib/bids/eligibility";
+import { splitVisibleRows } from "../../lib/home-groups";
+import { faceHref } from "../../lib/query";
 import styles from "../../components/BidArea.module.css";
 import { BidLive } from "./client/BidLive";
 import { CopyValue } from "./client/CopyValue";
@@ -19,6 +22,10 @@ function startOf(row) {
   const raw = row?.saleMinor ?? row?.sale_minor ?? "";
   const n = Number(raw);
   return Number.isFinite(n) && n > 0 ? String(n) : "0";
+}
+
+function isClosed(auction) {
+  return Boolean(auction?.closedAt) || auction?.status === "closed";
 }
 
 // Public draw record (D54), shown only when the close used the public draw. An auction decided without a draw shows
@@ -159,250 +166,306 @@ function MoreMenu({ auction, guild, role, state }) {
   );
 }
 
-export function BidView({ guild, role, state, auctions, loot, characterId, bidEligibility = "participants", raidImages = [] }) {
-  const operator = role === "operator";
-  const eligibility = bidEligibilityOf(bidEligibility);
-  const pending = listedLoot(loot, auctions);
+function ListedItems({ guild, role, state, pending }) {
+  if (!pending.length) return null;
   return (
-    <section className={styles.wrap} id="bid-area">
-      <PageHeader title="입찰">
-        <details className={styles.fold} id="bid-howto">
-          <summary>입찰 방법</summary>
+    <section className={styles.card} id="listed-items">
+      <h2>올라온 아이템</h2>
+      <ul className={styles.list}>
+        {pending.map((row) => (
+          <li className={styles.listedRow} id={`listed-${row.id}`} key={row.id}>
+            <span>{`${row.itemName} · ${row.grade || "등급 없음"}`}</span>
+            <form data-refusal-form method="post" action={`/g/${guild}/auctions`}>
+              <input type="hidden" name="role" value={role} />
+              <input type="hidden" name="action" value="open" />
+              <input type="hidden" name="period" value={state.period || "7d"} />
+              <input type="hidden" name="event_id" value={row.eventId || ""} />
+              <input type="hidden" name="loot_id" value={row.id} />
+              <input type="hidden" name="item" value={row.itemName || ""} />
+              <input type="hidden" name="category" value={row.category || ""} />
+              <input type="hidden" name="qty" value={row.quantity == null ? "1" : String(row.quantity)} />
+              <input type="hidden" name="start_minor" value={startOf(row)} />
+              <button className="btn" type="submit">
+                경매 열기
+              </button>
+            </form>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function OpenAuctionForm({ guild, role, state, pending }) {
+  return (
+    <form data-refusal-form className={styles.card} id="auction-open" method="post" action={`/g/${guild}/auctions`}>
+      <input type="hidden" name="role" value={role} />
+      <input type="hidden" name="action" value="open" />
+      <input type="hidden" name="period" value={state.period || "7d"} />
+      <h2>입찰을 열어요</h2>
+      <div className={styles.fold375}>
+        <label>
+          아이템
+          <input type="text" name="item" defaultValue={pending[0]?.itemName || ""} />
+        </label>
+        <label>
+          종류
+          <input type="text" name="category" defaultValue={pending[0]?.category || ""} />
+        </label>
+        <label>
+          개수
+          <input type="number" name="qty" defaultValue="1" min="1" />
+        </label>
+        <label>
+          시작가
+          <input type="number" name="start_minor" defaultValue={pending[0] ? startOf(pending[0]) : "2000"} min="0" />
+        </label>
+      </div>
+      <input type="hidden" name="event_id" value={pending[0]?.eventId || ""} />
+      <input type="hidden" name="loot_id" value={pending[0]?.id || ""} />
+      <button className="btn" type="submit">
+        입찰을 열어요
+      </button>
+    </form>
+  );
+}
+
+function AuctionCard({ auction, auctions, guild, role, state, operator, eligibility, characterId, raidImages, firstOpenId }) {
+  const closed = isClosed(auction);
+  const start = Number(auction.startMinor) || 0;
+  const mine = auction.myBid;
+  const badge = ruleBadgeLabel(auction.rule);
+  return (
+    <article
+      className={styles.card}
+      key={auction.id}
+      id={`auction-${auction.id}`}
+      data-bid-state={closed ? "closed" : "open"}
+    >
+      <div className={styles.head}>
+        <div className={styles.headLeft}>
+          <div className={styles.titleRow}>
+            {auction.grade ? <span className={styles.badge}>{auction.grade}</span> : null}
+            <h2>{auction.item}</h2>
+          </div>
+          {auction.category ? <p className={styles.kind}>{auction.category}</p> : null}
+        </div>
+        {auction.photoId ? (
+          <img className="item-photo" src={`/g/${guild}/images/${auction.photoId}`} alt="아이템 사진" width={56} height={56} loading="lazy" />
+        ) : null}
+        <div className={styles.headRight}>
+          {badge ? (
+            <span className={styles.badge} data-rule-badge={auction.rule}>
+              {badge}
+            </span>
+          ) : null}
+          {!closed ? (
+            <BidLive
+              compact
+              className={styles.remain}
+              guild={guild}
+              auctionId={auction.id}
+              initial={{
+                status: auction.status,
+                closed,
+                closes_at: auction.closesAt,
+                bid_count: auction.bidCount,
+                my_bid: auction.myBid,
+              }}
+            />
+          ) : null}
+          <p className={styles.price}>{`시작가 ${auction.startMinor}`}</p>
+        </div>
+      </div>
+      {!closed ? (
+        <div className={styles.openOnly}>
+          <p className="sub" data-bid-rule={eligibility}>
+            {bidRuleText(eligibility)}
+          </p>
+          {mine ? <p className="sub">{`내 입찰 ${mine.min}–${mine.max}`}</p> : null}
+          <form
+            data-refusal-form
+            id={auction.id === "a-open" || !auctions.some((row) => row.id === "a-open") ? "bid-form" : undefined}
+            method="post"
+            action={`/g/${guild}/bids`}
+          >
+            <input type="hidden" name="role" value={role} />
+            <input type="hidden" name="action" value="place" />
+            <input type="hidden" name="auction_id" value={auction.id} />
+            <input type="hidden" name="character_id" value={characterId} />
+            <input type="hidden" name="period" value={state.period || "7d"} />
+            <div className={`${styles.fold375} ${styles.bidRow}`}>
+              <label>
+                최솟값
+                <input
+                  type="number"
+                  name="min_minor"
+                  defaultValue={mine?.min || auction.startMinor}
+                  min="0"
+                />
+              </label>
+              <label>
+                최댓값
+                <input
+                  type="number"
+                  name="max_minor"
+                  defaultValue={mine?.max || auction.startMinor}
+                  min={start}
+                />
+              </label>
+              <button className="btn" type="submit">
+                입찰해요
+              </button>
+            </div>
+          </form>
+          {mine ? (
+            <form data-refusal-form method="post" action={`/g/${guild}/bids`}>
+              <input type="hidden" name="role" value={role} />
+              <input type="hidden" name="action" value="withdraw" />
+              <input type="hidden" name="auction_id" value={auction.id} />
+              <input type="hidden" name="character_id" value={characterId} />
+              <input type="hidden" name="period" value={state.period || "7d"} />
+              <button className="btn ghost" type="submit">
+                입찰을 철회해요
+              </button>
+            </form>
+          ) : null}
+        </div>
+      ) : (
+        <div>
+          <ClosedResult auction={auction} />
+          <DrawRecord auction={auction} />
+        </div>
+      )}
+      {!closed ? (
+        <details className={styles.fold} data-bid-rules="" id={`bid-rules-${auction.id}`}>
+          <summary>규칙</summary>
           {HOWTO_LINES.map((line) => (
             <p key={line} className={styles.howtoLine}>
               {line}
             </p>
           ))}
         </details>
-      </PageHeader>
+      ) : null}
+      {operator && !auction.photoId && raidImages.length ? (
+        <form data-refusal-form method="post" action={`/g/${guild}/auctions`} className="attach-photo">
+          <input type="hidden" name="role" value={role} />
+          <input type="hidden" name="action" value="attach_photo" />
+          <input type="hidden" name="auction_id" value={auction.id} />
+          <label>
+            사진 고르기
+            <select name="image_id" defaultValue={raidImages[0].id}>
+              {raidImages.map((image) => (
+                <option key={image.id} value={image.id}>
+                  {image.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button className="btn" type="submit">
+            사진을 붙여요
+          </button>
+        </form>
+      ) : null}
+      <div className={styles.foot}>
+        {operator && !closed ? (
+          <details className={`${styles.fold} ${styles.openOnly}`} data-open-controls>
+            <summary>마감·연장</summary>
+            <div className={styles.fold375}>
+              <form data-refusal-form
+                id={auction.id === firstOpenId ? "auction-close" : undefined}
+                method="post"
+                action={`/g/${guild}/auctions`}
+              >
+                <input type="hidden" name="role" value={role} />
+                <input type="hidden" name="action" value="close" />
+                <input type="hidden" name="auction_id" value={auction.id} />
+                <input type="hidden" name="period" value={state.period || "7d"} />
+                <button className="btn" type="submit">
+                  마감해요
+                </button>
+              </form>
+              <form data-refusal-form method="post" action={`/g/${guild}/auctions`}>
+                <input type="hidden" name="role" value={role} />
+                <input type="hidden" name="action" value="extend" />
+                <input type="hidden" name="auction_id" value={auction.id} />
+                <input type="hidden" name="hours" value="24" />
+                <input type="hidden" name="period" value={state.period || "7d"} />
+                <button className="btn" type="submit">
+                  연장해요
+                </button>
+              </form>
+            </div>
+          </details>
+        ) : null}
+        {operator && closed ? <MoreMenu auction={auction} guild={guild} role={role} state={state} /> : null}
+      </div>
+    </article>
+  );
+}
+
+export function BidView({ guild, role, state, auctions, loot, characterId, bidEligibility = "participants", raidImages = [] }) {
+  const operator = role === "operator";
+  const opening = operator && state.tab === "open";
+  const eligibility = bidEligibilityOf(bidEligibility);
+  const pending = listedLoot(loot, auctions);
+  const period = state.period || "7d";
+  const openAuctions = auctions.filter((row) => !isClosed(row));
+  const closedAuctions = auctions.filter((row) => isClosed(row));
+  const firstOpenId = openAuctions[0]?.id;
+  const cardProps = { auctions, guild, role, state, operator, eligibility, characterId, raidImages, firstOpenId };
+  if (opening) {
+    return (
+      <section className={styles.wrap} id="bid-area">
+        <PageHeader title="입찰 열기" />
+        <ListedItems guild={guild} role={role} state={state} pending={pending} />
+        <OpenAuctionForm guild={guild} role={role} state={state} pending={pending} />
+        <p>
+          <a href={faceHref(guild, { role, area: "bid", period })}>입찰 목록 보기</a>
+        </p>
+      </section>
+    );
+  }
+  const closed = splitVisibleRows(closedAuctions, 5);
+  return (
+    <section className={styles.wrap} id="bid-area">
+      <PageHeader title="입찰" />
       {operator && pending.length ? (
-        <section className={styles.card} id="listed-items">
-          <h2>올라온 아이템</h2>
-          <ul className={styles.list}>
-            {pending.map((row) => (
-              <li className={styles.listedRow} id={`listed-${row.id}`} key={row.id}>
-                <span>{`${row.itemName} · ${row.grade || "등급 없음"}`}</span>
-                <form data-refusal-form method="post" action={`/g/${guild}/auctions`}>
-                  <input type="hidden" name="role" value={role} />
-                  <input type="hidden" name="action" value="open" />
-                  <input type="hidden" name="period" value={state.period || "7d"} />
-                  <input type="hidden" name="event_id" value={row.eventId || ""} />
-                  <input type="hidden" name="loot_id" value={row.id} />
-                  <input type="hidden" name="item" value={row.itemName || ""} />
-                  <input type="hidden" name="category" value={row.category || ""} />
-                  <input type="hidden" name="qty" value={row.quantity == null ? "1" : String(row.quantity)} />
-                  <input type="hidden" name="start_minor" value={startOf(row)} />
-                  <button className="btn" type="submit">
-                    경매 열기
-                  </button>
-                </form>
-              </li>
+        <p id="listed-hint">
+          {`경매를 기다리는 아이템 ${pending.length}개 `}
+          <a href={faceHref(guild, { role, area: "bid", tab: "open", period })}>입찰 열기</a>
+        </p>
+      ) : null}
+      {openAuctions.length ? (
+        <section className={styles.group} data-bid-group="open">
+          <h2 className={styles.groupTitle}>열린 입찰</h2>
+          <div className={styles.grid}>
+            {openAuctions.map((auction) => (
+              <AuctionCard key={auction.id} auction={auction} {...cardProps} />
             ))}
-          </ul>
+          </div>
         </section>
       ) : null}
-      {operator ? (
-        <details className={`${styles.fold} ${styles.manual}`} id="auction-open-manual" open>
-          <summary>직접 아이템 적기</summary>
-          <form data-refusal-form className={styles.card} id="auction-open" method="post" action={`/g/${guild}/auctions`}>
-            <input type="hidden" name="role" value={role} />
-            <input type="hidden" name="action" value="open" />
-            <input type="hidden" name="period" value={state.period || "7d"} />
-            <h2>입찰을 열어요</h2>
-            <div className={styles.fold375}>
-              <label>
-                아이템
-                <input type="text" name="item" defaultValue={pending[0]?.itemName || ""} />
-              </label>
-              <label>
-                종류
-                <input type="text" name="category" defaultValue={pending[0]?.category || ""} />
-              </label>
-              <label>
-                개수
-                <input type="number" name="qty" defaultValue="1" min="1" />
-              </label>
-              <label>
-                시작가
-                <input type="number" name="start_minor" defaultValue={pending[0] ? startOf(pending[0]) : "2000"} min="0" />
-              </label>
-            </div>
-            <input type="hidden" name="event_id" value={pending[0]?.eventId || ""} />
-            <input type="hidden" name="loot_id" value={pending[0]?.id || ""} />
-            <button className="btn" type="submit">
-              입찰을 열어요
-            </button>
-          </form>
-        </details>
-      ) : null}
-      <div className={styles.list}>
-        {auctions.length ? (
-          auctions.map((auction) => {
-            const closed = Boolean(auction.closedAt) || auction.status === "closed";
-            const start = Number(auction.startMinor) || 0;
-            const mine = auction.myBid;
-            const badge = ruleBadgeLabel(auction.rule);
-            const firstOpen = auctions.find((row) => row.status === "open" && !(row.closedAt || row.status === "closed"));
-            return (
-              <article
-                className={styles.card}
-                key={auction.id}
-                id={`auction-${auction.id}`}
-                data-bid-state={closed ? "closed" : "open"}
-              >
-                <div className={styles.head}>
-                  <div className={styles.headLeft}>
-                    <div className={styles.titleRow}>
-                      {auction.grade ? <span className={styles.badge}>{auction.grade}</span> : null}
-                      <h2>{auction.item}</h2>
-                    </div>
-                    {auction.category ? <p className={styles.kind}>{auction.category}</p> : null}
-                  </div>
-                  {auction.photoId ? (
-                    <img className="item-photo" src={`/g/${guild}/images/${auction.photoId}`} alt="아이템 사진" width={56} height={56} loading="lazy" />
-                  ) : null}
-                  <div className={styles.headRight}>
-                    {badge ? (
-                      <span className={styles.badge} data-rule-badge={auction.rule}>
-                        {badge}
-                      </span>
-                    ) : null}
-                    {!closed ? (
-                      <BidLive
-                        compact
-                        className={styles.remain}
-                        guild={guild}
-                        auctionId={auction.id}
-                        initial={{
-                          status: auction.status,
-                          closed,
-                          closes_at: auction.closesAt,
-                          bid_count: auction.bidCount,
-                          my_bid: auction.myBid,
-                        }}
-                      />
-                    ) : null}
-                    <p className={styles.price}>{`시작가 ${auction.startMinor}`}</p>
-                  </div>
+      {closedAuctions.length ? (
+        <section className={styles.group} data-bid-group="closed">
+          <h2 className={styles.groupTitle}>마감된 경매</h2>
+          <div className={styles.grid}>
+            {closed.visible.map((auction) => (
+              <AuctionCard key={auction.id} auction={auction} {...cardProps} />
+            ))}
+            <div className={styles.moreWrap}>
+              <MoreRows rest={closed.rest}>
+                <div className={styles.grid}>
+                  {closed.rest.map((auction) => (
+                    <AuctionCard key={auction.id} auction={auction} {...cardProps} />
+                  ))}
                 </div>
-                {!closed ? (
-                  <div className={styles.openOnly}>
-                    <p className="sub" data-bid-rule={eligibility}>
-                      {bidRuleText(eligibility)}
-                    </p>
-                    {mine ? <p className="sub">{`내 입찰 ${mine.min}–${mine.max}`}</p> : null}
-                    <form
-                      data-refusal-form
-                      id={auction.id === "a-open" || !auctions.some((row) => row.id === "a-open") ? "bid-form" : undefined}
-                      method="post"
-                      action={`/g/${guild}/bids`}
-                    >
-                      <input type="hidden" name="role" value={role} />
-                      <input type="hidden" name="action" value="place" />
-                      <input type="hidden" name="auction_id" value={auction.id} />
-                      <input type="hidden" name="character_id" value={characterId} />
-                      <input type="hidden" name="period" value={state.period || "7d"} />
-                      <div className={`${styles.fold375} ${styles.bidRow}`}>
-                        <label>
-                          최솟값
-                          <input
-                            type="number"
-                            name="min_minor"
-                            defaultValue={mine?.min || auction.startMinor}
-                            min="0"
-                          />
-                        </label>
-                        <label>
-                          최댓값
-                          <input
-                            type="number"
-                            name="max_minor"
-                            defaultValue={mine?.max || auction.startMinor}
-                            min={start}
-                          />
-                        </label>
-                        <button className="btn" type="submit">
-                          입찰해요
-                        </button>
-                      </div>
-                    </form>
-                    {mine ? (
-                      <form data-refusal-form method="post" action={`/g/${guild}/bids`}>
-                        <input type="hidden" name="role" value={role} />
-                        <input type="hidden" name="action" value="withdraw" />
-                        <input type="hidden" name="auction_id" value={auction.id} />
-                        <input type="hidden" name="character_id" value={characterId} />
-                        <input type="hidden" name="period" value={state.period || "7d"} />
-                        <button className="btn ghost" type="submit">
-                          입찰을 철회해요
-                        </button>
-                      </form>
-                    ) : null}
-                  </div>
-                ) : (
-                  <div>
-                    <ClosedResult auction={auction} />
-                    <DrawRecord auction={auction} />
-                  </div>
-                )}
-                {operator && !auction.photoId && raidImages.length ? (
-                  <form data-refusal-form method="post" action={`/g/${guild}/auctions`} className="attach-photo">
-                    <input type="hidden" name="role" value={role} />
-                    <input type="hidden" name="action" value="attach_photo" />
-                    <input type="hidden" name="auction_id" value={auction.id} />
-                    <label>
-                      사진 고르기
-                      <select name="image_id" defaultValue={raidImages[0].id}>
-                        {raidImages.map((image) => (
-                          <option key={image.id} value={image.id}>
-                            {image.label}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <button className="btn" type="submit">
-                      사진을 붙여요
-                    </button>
-                  </form>
-                ) : null}
-                {operator && !closed ? (
-                  <details className={`${styles.fold} ${styles.openOnly}`} data-open-controls>
-                    <summary>마감·연장</summary>
-                    <div className={styles.fold375}>
-                      <form data-refusal-form
-                        id={auction.id === firstOpen?.id ? "auction-close" : undefined}
-                        method="post"
-                        action={`/g/${guild}/auctions`}
-                      >
-                        <input type="hidden" name="role" value={role} />
-                        <input type="hidden" name="action" value="close" />
-                        <input type="hidden" name="auction_id" value={auction.id} />
-                        <input type="hidden" name="period" value={state.period || "7d"} />
-                        <button className="btn" type="submit">
-                          마감해요
-                        </button>
-                      </form>
-                      <form data-refusal-form method="post" action={`/g/${guild}/auctions`}>
-                        <input type="hidden" name="role" value={role} />
-                        <input type="hidden" name="action" value="extend" />
-                        <input type="hidden" name="auction_id" value={auction.id} />
-                        <input type="hidden" name="hours" value="24" />
-                        <input type="hidden" name="period" value={state.period || "7d"} />
-                        <button className="btn" type="submit">
-                          연장해요
-                        </button>
-                      </form>
-                    </div>
-                  </details>
-                ) : null}
-                {operator && closed ? <MoreMenu auction={auction} guild={guild} role={role} state={state} /> : null}
-              </article>
-            );
-          })
-        ) : (
-          <p className="sub">열린 입찰이 아직 없어요.</p>
-        )}
-      </div>
+              </MoreRows>
+            </div>
+          </div>
+        </section>
+      ) : null}
+      {!openAuctions.length && !closedAuctions.length ? <p className="sub">열린 입찰이 아직 없어요.</p> : null}
     </section>
   );
 }

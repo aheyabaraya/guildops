@@ -1,10 +1,9 @@
 import { randomUUID } from "node:crypto";
 
 import { ScreenshotDrop } from "../../components/ScreenshotDrop";
-import { PrimaryButton, SecondaryButton } from "../../components/ui/Button";
+import { PrimaryButton } from "../../components/ui/Button";
 import { ContentKindField } from "../../components/ui/ContentKindField";
 import { EvidencePanel } from "../../components/ui/EvidencePanel";
-import { KindBadge } from "../../components/ui/KindBadge";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { StepIndicator } from "../../components/ui/StepIndicator";
 import { ACTOR, DRAFT_SALE } from "../../lib/fixture";
@@ -16,7 +15,9 @@ import { screenshotBackend } from "../../lib/screenshot/limits.js";
 import { GAMES, categoryNames, gradeNames, loadGameProfile } from "../../lib/screenshot/profile.js";
 import { faceHref } from "../../lib/query";
 import { RaidWizard } from "./client/RaidWizard";
+import { RewardEntry } from "./client/RewardEntry";
 import { readRecordLayout } from "../../lib/record/engine-client.js";
+import css from "./Staff.module.css";
 
 export function PlaceholderArea({ title }) {
   return (
@@ -44,7 +45,6 @@ function SplitPreviewBlock({ preview, roster }) {
   return (
     <EvidencePanel title="계산 결과" source="계산됨 · 승인 전">
       <div id="split-preview" className="split-preview">
-        <p>계산됨 · 승인 전</p>
         {preview.basisLabel ? <p id="split-preview-basis" className="dim">{`분배 ${preview.basisLabel}`}</p> : null}
         {preview.lines
           .filter((line) => line.kind === "credit")
@@ -111,14 +111,14 @@ export async function RaidArea({ guild, role, people, extras }) {
   const readDisabled = screenshotBackend() === "off";
   return (
     <section id="raid-area" className="raid-area">
-      <PageHeader title="보상 등록" description="사진을 올리거나 직접 적어요." />
+      <PageHeader title="보상 등록" />
       {isResult ? (
         <>
           <StepIndicator steps={RAID_STEPS} current={3} />
           <SplitPreviewBlock preview={preview} roster={extras?.roster} />
           {calculated ? (
             <p id="draft-note" className="draft-note">
-              계산됨 · 승인 전. 은행에 넣지 않아요.
+              은행 반영은 승인자가 해요
             </p>
           ) : (
             <p id="draft-note" className="draft-note" data-state="no-draft">
@@ -128,30 +128,15 @@ export async function RaidArea({ guild, role, people, extras }) {
           {Number(extras?.auctionFailed) > 0 ? (
             <p id="auction-open-failed">{`경매를 열지 못한 아이템 ${Number(extras.auctionFailed)}개`}</p>
           ) : null}
-          <p className="raid-wizard-hint">다른 승인자가 승인하면 은행에 반영돼요</p>
           <RosterNext guild={guild} role={role} period={period} eventId={extras?.recordEvent} calculated={calculated} />
+          <p>
+            <a href={faceHref(guild, { role, area: "raid", period })}>새 보상 등록</a>
+          </p>
         </>
-      ) : null}
-      <div id="reward-entry" className="reward-entry">
-        <fieldset className="reward-entry-choice">
-          <legend>보상을 적는 방법</legend>
-          <label className="reward-entry-option">
-            <input type="radio" name="reward_entry" value="photo" defaultChecked={!readDisabled} />
-            <span className="reward-entry-title">사진으로 올리기</span>
-            <span className="reward-entry-hint">화면 사진을 읽어 줄을 채워요</span>
-          </label>
-          <label className="reward-entry-option">
-            <input type="radio" name="reward_entry" value="manual" defaultChecked={readDisabled} />
-            <span className="reward-entry-title">직접 적기</span>
-            <span className="reward-entry-hint">사진 없이 보스·내판가·참석자를 적어요</span>
-          </label>
-        </fieldset>
-        <div className="reward-entry-photo">
-          {isResult ? (
-            <p>
-              <a href={faceHref(guild, { role, area: "raid", period })}>새 사진 올리기</a>
-            </p>
-          ) : (
+      ) : (
+        <RewardEntry
+          initial={readDisabled ? "manual" : "photo"}
+          photo={
             <RaidWizard
               guild={guild}
               role={role}
@@ -164,66 +149,63 @@ export async function RaidArea({ guild, role, people, extras }) {
               readDisabled={readDisabled}
               layout={layout}
             />
-          )}
-        </div>
-        <section id="tonight-manual" className="tonight-manual reward-entry-manual">
-          <section id="tonight" className="card">
-            <p className="sr-only">참석 명단이 본문</p>
-            <form method="post" action={`/g/${guild}/tonight`}>
-              <input type="hidden" name="role" value={role} />
-              {/* G2 (SQL 045): one key per rendered form, so a resend of this same press writes nothing. */}
-              <input type="hidden" name="once" value={randomUUID()} />
-              <input type="hidden" name="actor" value={ACTOR.operator} />
-              <ContentKindField idPrefix="manual-content-kind" />
-              <div className="actionbar">
-                <label>
-                  보스
-                  <input type="text" name="boss_name" defaultValue="침공" />
-                </label>
-                <label>
-                  내판가
-                  <input type="text" name="sale_minor" defaultValue={DRAFT_SALE} />
-                </label>
-                <label>
-                  분배 방식
-                  <select name="split_method" defaultValue={splitMethod}>
-                    {methods.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  비율
-                  <input type="text" name="split_pcts" placeholder="40,40,20" />
-                </label>
-                <PrimaryButton type="submit">이 시스템에 참석을 적어요</PrimaryButton>
-              </div>
-              <div className="people">
-                {rows.length ? (
-                  rows.map((row) => (
-                    <div className="person-row" key={row.id}>
-                      <label>
-                        <input type="checkbox" name="participant" value={row.id} aria-label={personLabel(row)} /> {personLabel(row)}
-                      </label>
-                      <span className="dim">{row.attend || ""}</span>
-                    </div>
-                  ))
-                ) : (
-                  <p>명단에 적힌 이름이 아직 없어요.</p>
-                )}
-              </div>
-            </form>
-            {isResult ? null : <SplitPreviewBlock preview={preview} />}
-            {isResult || !calculated ? null : (
-              <p id="draft-note" className="draft-note">
-                계산됨 · 승인 전. 은행에 넣지 않아요.
-              </p>
-            )}
-          </section>
-        </section>
-      </div>
+          }
+          manual={
+            <section id="tonight-manual" className="tonight-manual reward-entry-manual">
+              <section id="tonight" className="card">
+                <p className="sr-only">참석 명단이 본문</p>
+                <form method="post" action={`/g/${guild}/tonight`}>
+                  <input type="hidden" name="role" value={role} />
+                  {/* G2 (SQL 045): one key per rendered form, so a resend of this same press writes nothing. */}
+                  <input type="hidden" name="once" value={randomUUID()} />
+                  <input type="hidden" name="actor" value={ACTOR.operator} />
+                  <ContentKindField idPrefix="manual-content-kind" />
+                  <div className="actionbar">
+                    <label>
+                      보스
+                      <input type="text" name="boss_name" defaultValue="침공" />
+                    </label>
+                    <label>
+                      내판가
+                      <input type="text" name="sale_minor" defaultValue={DRAFT_SALE} />
+                    </label>
+                    <label>
+                      분배 방식
+                      <select name="split_method" defaultValue={splitMethod}>
+                        {methods.map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      비율
+                      <input type="text" name="split_pcts" placeholder="40,40,20" />
+                    </label>
+                    <PrimaryButton type="submit">이 시스템에 참석을 적어요</PrimaryButton>
+                  </div>
+                  <p className={`dim ${css.bankNote}`}>은행 반영은 승인자가 해요</p>
+                  <div className="people">
+                    {rows.length ? (
+                      rows.map((row) => (
+                        <div className="person-row" key={row.id}>
+                          <label>
+                            <input type="checkbox" name="participant" value={row.id} aria-label={personLabel(row)} /> {personLabel(row)}
+                          </label>
+                          <span className="dim">{row.attend || ""}</span>
+                        </div>
+                      ))
+                    ) : (
+                      <p>명단에 적힌 이름이 아직 없어요.</p>
+                    )}
+                  </div>
+                </form>
+              </section>
+            </section>
+          }
+        />
+      )}
     </section>
   );
 }
@@ -255,147 +237,6 @@ export function PowerArea({ guild, role, extras }) {
       <p className="sub" id="power-empty" hidden={snapshots.length > 0}>
         아직 연결 전
       </p>
-    </section>
-  );
-}
-
-function runIdOf(run) {
-  return run?.id || run?.runId || run?.run_id || "";
-}
-
-function bossOf(run) {
-  return run?.boss || run?.event || "이름 없는 기록";
-}
-
-function methodOf(run) {
-  // 043: the method and ratio version that made the draft ("참여 60 / 전투력 40, 비율 버전 1", "엔빵").
-  if (run?.basisLabel) return run.basisLabel;
-  const found = SPLIT_METHODS.find((item) => item.id === run?.method);
-  return found?.label || run?.method || "";
-}
-
-function createdByMeOf(run) {
-  return Boolean(run?.createdByMe || run?.createdBy === "me");
-}
-
-function ApproveEvidence({ run }) {
-  const draft = "승인 대기";
-  const total = run.totalMinor ?? run.budget;
-  const remainder = run.remainderMinor ?? run.remainder;
-  return (
-    <div id="approve-evidence">
-    <EvidencePanel title="승인 근거" source={`상태 초안 · ${draft}`}>
-      <dl className="ui-detail-fields">
-        <div>
-          <dt>보스</dt>
-          <dd>{bossOf(run)}</dd>
-        </div>
-        {run.date ? (
-          <div>
-            <dt>날짜</dt>
-            <dd>{run.date}</dd>
-          </div>
-        ) : null}
-        {methodOf(run) ? (
-          <div>
-            <dt>분배</dt>
-            <dd>{methodOf(run)}</dd>
-          </div>
-        ) : null}
-        {total == null || total === "" ? null : (
-          <div>
-            <dt>초안 합계</dt>
-            <dd>{total}</dd>
-          </div>
-        )}
-        {remainder == null || remainder === "" ? null : (
-          <div>
-            <dt>길드 잔여</dt>
-            <dd>{remainder}</dd>
-          </div>
-        )}
-        <div>
-          <dt>작성</dt>
-          <dd>{createdByMeOf(run) ? "내가 만든 초안" : "다른 사람이 만든 초안"}</dd>
-        </div>
-      </dl>
-      <p className="dim">계산됨 · 승인 전. 이 화면에서 한 건만 반영해요.</p>
-    </EvidencePanel>
-    </div>
-  );
-}
-
-export function ApproveArea({ guild, extras }) {
-  const pending = extras?.pendingRuns || [];
-  // Select the newest run whose roster is confirmed; unconfirmed rosters cannot be approved.
-  // The author's own draft is never offered (SQL approve_settlement refuses it too: approver_must_differ).
-  const approvable = pending.filter((run) => run.rosterStatus !== "draft" && !createdByMeOf(run));
-  const current = approvable[approvable.length - 1] || pending[pending.length - 1];
-  return (
-    <section id="approve-desk" className="card approve-desk">
-      {/* 2026-12-01 walkthrough #7: the rule line showed with no draft waiting. It now sits with a list it explains. */}
-      <PageHeader title="반영 대기" description={pending.length ? "초안을 만든 사람은 승인할 수 없어요" : undefined} />
-      {pending.length ? (
-        <ul id="approve-list" className="approve-list">
-          {pending.map((run) => {
-            const selected = runIdOf(run) === runIdOf(current);
-            const draft = "승인 대기";
-            const rosterNote = run.rosterStatus === "draft" ? " · 명단 확정 전" : "";
-            return (
-              <li
-                key={runIdOf(run)}
-                className={selected ? "approve-item selected" : "approve-item"}
-                data-selected={selected ? "true" : "false"}
-              >
-                <div className="row">
-                  <div className="main">
-                    <strong>
-                      <KindBadge kind={run.contentKind || "boss"} />
-                      {bossOf(run)}
-                    </strong>
-                    <div className="dim">{`상태 초안 · ${draft}${rosterNote}`}</div>
-                  </div>
-                  {selected && run.rosterStatus === "draft" ? (
-                    <span className="dim" id="approve-roster-draft">
-                      명단 확정 전이라 승인할 수 없어요
-                    </span>
-                  ) : selected && createdByMeOf(run) ? (
-                    <span className="dim" id="approve-own-draft">
-                      내가 만든 초안이라 승인할 수 없어요
-                    </span>
-                  ) : selected ? (
-                    <form method="post" action={`/g/${guild}/approve`} className="approve-apply-form">
-                      <input type="hidden" name="role" value="approver" />
-                      <input type="hidden" name="actor" value={ACTOR.approver} />
-                      <input type="hidden" name="run_id" value={runIdOf(run)} />
-                      <PrimaryButton type="submit">은행에 반영해요</PrimaryButton>
-                    </form>
-                  ) : null}
-                  {selected && run.rosterStatus !== "draft" && !createdByMeOf(run) ? (
-                    <form method="post" action={`/g/${guild}/reject`} data-refusal-form id="reject-draft-form" className="reject-form">
-                      <input type="hidden" name="role" value="approver" />
-                      <input type="hidden" name="actor" value={ACTOR.approver} />
-                      <input type="hidden" name="run_id" value={runIdOf(run)} />
-                      <input type="text" name="reason" maxLength={200} required placeholder="반려 이유" aria-label="반려 이유" />
-                      <SecondaryButton type="submit">반려해요</SecondaryButton>
-                    </form>
-                  ) : null}
-                </div>
-                {selected ? (
-                  <details className="ui-fold approve-fold">
-                    <summary>
-                      승인 근거 보기 <span className="ui-fold-meta">{[bossOf(run), methodOf(run)].filter(Boolean).join(" · ")}</span>
-                    </summary>
-                    <ApproveEvidence run={run} />
-                  </details>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <p className="sub">대기 중인 초안이 없어요.</p>
-      )}
     </section>
   );
 }

@@ -169,7 +169,7 @@ test("wizard client reads json over fetch and does not keep a photo preview", ()
   assert.match(WIZARD, /role="radiogroup"/);
   assert.match(WIZARD, /참여 명단/);
   assert.match(WIZARD, /분배 초안 만들기/);
-  assert.match(WIZARD, /확인 필요/);
+  assert.match(WIZARD, /누구인지 몰라요/);
   assert.equal(/createObjectURL/.test(WIZARD), false);
   assert.equal(/revokeObjectURL/.test(WIZARD), false);
   assert.equal(/previewUrl/.test(WIZARD), false);

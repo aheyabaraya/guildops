@@ -10,6 +10,18 @@ import { register } from "node:module";
 import { test } from "node:test";
 
 register("../operator-chat/client/test-support/jsx-loader.mjs", import.meta.url);
+const navStub = "data:text/javascript;charset=utf-8," + encodeURIComponent(`
+export function useRouter() { return { refresh() {} }; }
+`);
+register(
+  "data:text/javascript;charset=utf-8," +
+    encodeURIComponent(`
+export async function resolve(specifier, context, nextResolve) {
+  if (specifier === "next/navigation") return { url: ${JSON.stringify(navStub)}, shortCircuit: true };
+  return nextResolve(specifier, context);
+}
+`),
+);
 
 const { createElement: h } = await import("react");
 const { renderToStaticMarkup } = await import("react-dom/server");
@@ -210,9 +222,10 @@ test("the correction form is not on the closed card until 「⋯」 is opened", 
 });
 
 test("the rules paragraph starts folded", async () => {
-  const html = await render(createFixtureStore(), { only: ["a-closed"] });
-  assert.match(html, /<details[^>]*id="bid-howto"/);
-  assert.doesNotMatch(html.match(/<details[^>]*id="bid-howto"[^>]*>/)[0], /\sopen/);
+  const html = await render(createFixtureStore(), { only: ["a-open"] });
+  const block = html.match(/<details[^>]*data-bid-rules[^>]*>/);
+  assert.ok(block, "rules sit in the open card");
+  assert.doesNotMatch(block[0], /\sopen/);
   assert.equal(textOf(unfolded(html)).includes("마감 전에는 남의 입찰이 안 보여요"), false);
 });
 
