@@ -1,8 +1,8 @@
 # GuildOps changelog
 
-## 2026-12-14 — 총무 겸 승인자 플랜 25 (제안, 코드 없음)
+## 2026-12-14 — 총무 겸 승인자 플랜 25: 총무에게 승인 권한을 함께 (제안, 코드 없음)
 
-- 승인자가 없는 길드에서 돈 반영이 멈추는 문제와 선택지(A 대리 승인·B 길드 안 승인자 지정·C 길드 설정 `solo_staff`)를 `goals/plans/25-solo-staff-operator-approver.md`와 `wiki/findings.md`에 적었다. min 요청.
+- 승인자가 없는 길드에서 돈 반영이 멈추는 문제와 선택지(A 대리 승인·B 길드 설정·C 사람 단위 권한 `memberships.can_approve`)를 `goals/plans/25-operator-can-approve.md`와 `wiki/findings.md`에 적었다. min 요청.
 - D16·`AGENTS.md` 잠금("다른 승인자가 승인")과 부딪혀 네 줄 보고와 플랜만 올린다. SQL·면·시험·결정은 그대로. 기계 버전·매핑 계약 그대로(`0.4.0`, `1.0.0`).
 
 ## 2026-12-03 — 같은 구글 시트를 다시 가져오면 「바뀌지 않았어요」 (ui-22, D108)
