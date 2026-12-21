@@ -195,7 +195,7 @@ test("a second turn while one is running is refused as busy", async () => {
   await firstEvents;
 });
 
-test("the shipped route forwards a message turn to the job server's /chat/turn (no model call in the face)", async () => {
+test("the shipped route forwards a sheet conversation's message to the job server's /chat/turn (no model call in the face)", async () => {
   resetTurnLimitsForTests();
   const id = await newConversation();
   const saved = { url: process.env.GUILDOPS_JOB_URL, token: process.env.GUILDOPS_JOB_TOKEN, fetch: globalThis.fetch };
@@ -208,6 +208,10 @@ test("the shipped route forwards a message turn to the job server's /chat/turn (
     return new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } });
   };
   try {
+    const attach = new FormData();
+    attach.set("text", "시트예요");
+    attach.set("file", new Blob([await workbook()]), "guild.xlsx");
+    await readSse(await postTurn(post(`/${id}/turn`, attach), { guild: G, id }, { uploadStore: null }));
     const form = new FormData();
     form.set("text", "T01은 어느 묶음이에요?");
     const events = await readSse(await postTurn(post(`/${id}/turn`, form), { guild: G, id }, { uploadStore: null }));

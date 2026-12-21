@@ -15,10 +15,13 @@ export function assistantScope(role) {
   return ASSISTANT_SCOPES.includes(role) ? role : null;
 }
 
-// Which backend answers a scope. Staff talk to the operator-chat routes; a member's question goes to /g/<guild>/chat.
+// Which backend answers a scope. The operator's sheet conversation stays on operator-chat routes.
+// Approver and member questions go to /g/<guild>/chat (role assistant). Without a job server a member
+// still gets the code answer (member_numbers).
 export function assistantBackend(scope) {
-  if (scope === "operator" || scope === "approver") return "operator_chat";
-  if (scope === "member") return "member_numbers";
+  if (scope === "operator") return "operator_chat";
+  if (scope === "approver") return "role_assistant";
+  if (scope === "member") return "role_assistant";
   return null;
 }
 

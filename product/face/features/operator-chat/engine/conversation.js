@@ -16,6 +16,8 @@ import { latestConfirmedJobId, wantsGuildSheet } from "./guild-sheet.js";
 import { PromptRefused, buildTurnInput, maskUserText } from "./prompt.js";
 import { wordSecrets } from "./secrets.js";
 import { buildStructure } from "./structure.js";
+import { runAssistantTurn } from "../../assistant/loop.js";
+import { ROLE_PACK } from "../../assistant/pack.js";
 
 export const MAX_TEXT_CHARS = 4000;
 const MB = 1024 * 1024;
@@ -81,6 +83,8 @@ export const MESSAGES = {
   chat_store_refused: "가리지 않은 시트 글이 있어 대화를 저장하지 않았어요.",
   chat_owner_missing: "로그인이 필요해요.",
   attachment_not_kept: "배포 화면은 올린 파일을 보관하지 않아요. 시트를 다시 올려 주세요.",
+  assistant_daily_spent: "오늘 쓸 수 있는 질문을 다 썼어요. 내일 다시 물어봐요.",
+  question_too_long: "질문이 너무 길어요. 짧게 줄여 다시 적어 주세요.",
 };
 
 const ACTIONS = new Set(["message", "answer", "confirm", "retry", "start_new_game"]);
@@ -300,7 +304,57 @@ function suggestionCards(conv, suggestions) {
   return cards;
 }
 
-async function runModelTurn({ store, conv, model, signal, emit, uploadStore = null, actorId = null }) {
+function isSheetless(conv) {
+  return !(conv.attachments && conv.attachments.length) && !conv.run;
+}
+
+async function runAssistantModelTurn({ store, conv, roleAssistant, signal, emit }) {
+  const looking = ROLE_PACK.looking_sentence;
+  const msg = addMessage(conv, { role: "assistant", kind: "model", status: "streaming", text: looking });
+  emit("message", msg);
+  try {
+    const prior = conv.messages.filter((m) => m !== msg && (m.role === "user" || m.role === "assistant") && m.text && m.status !== "error");
+    const lastUser = [...prior].reverse().find((m) => m.role === "user");
+    const question = lastUser?.text || "";
+    const history = prior.filter((m) => m !== lastUser).map((m) => ({ role: m.role, text: m.text }));
+    const result = await runAssistantTurn({
+      role: roleAssistant.role,
+      guild: conv.guild,
+      userKey: roleAssistant.userKey,
+      history,
+      question,
+      read: roleAssistant.read,
+      step: roleAssistant.step,
+      emit: (type, data) => {
+        if (type === "status") {
+          msg.text = data.text || looking;
+          emit("message_update", msg);
+        }
+      },
+      signal,
+    });
+    msg.text = result.text;
+    msg.status = "done";
+    if (result.check) msg.check = result.check;
+  } catch (err) {
+    if (signal?.aborted || err?.name === "AbortError") {
+      msg.status = "stopped";
+    } else {
+      msg.status = "error";
+      const code = err?.code && MESSAGES[err.code] ? err.code : "model_failed";
+      msg.error = code;
+      msg.text = MESSAGES[code];
+    }
+  }
+  await store.save(conv);
+  emit("message_update", msg);
+}
+
+async function runModelTurn({ store, conv, model, signal, emit, uploadStore = null, actorId = null, roleAssistant = null }) {
+  if (roleAssistant && isSheetless(conv)) {
+    await runAssistantModelTurn({ store, conv, roleAssistant, signal, emit });
+    return;
+  }
   if (!model) {
     const off = addMessage(conv, { role: "assistant", text: MESSAGES.job_server_off, kind: "model", status: "done" });
     await store.save(conv);
@@ -422,7 +476,7 @@ export async function handleTurn(args) {
   }
 }
 
-async function runTurn({ store, guild, convId, owner = null, input = {}, actor = "operator", actorId = null, model = null, uploadStore = null, emit = () => {}, signal, graphRunner }) {
+async function runTurn({ store, guild, convId, owner = null, input = {}, actor = "operator", actorId = null, model = null, uploadStore = null, emit = () => {}, signal, graphRunner, roleAssistant = null }) {
   const conv = await store.get(guild, convId, owner);
   if (!conv) throw new TurnRejected("conversation_not_found", 404);
   const action = input.action || "message";
@@ -463,7 +517,7 @@ async function runTurn({ store, guild, convId, owner = null, input = {}, actor =
     } else {
       conv.messages = conv.messages.filter((m) => m.id !== last.id);
       emit("message_remove", { id: last.id });
-      await runModelTurn({ store, conv, model, signal, emit, uploadStore, actorId });
+      await runModelTurn({ store, conv, model, signal, emit, uploadStore, actorId, roleAssistant });
     }
     return conv;
   }
@@ -517,6 +571,6 @@ async function runTurn({ store, guild, convId, owner = null, input = {}, actor =
     await runGraphTurn({ store, conv, assistant, actor, actorId, signal, emit, graphRunner, uploadStore, buffer: file.buffer });
     return conv;
   }
-  await runModelTurn({ store, conv, model, signal, emit, uploadStore, actorId });
+  await runModelTurn({ store, conv, model, signal, emit, uploadStore, actorId, roleAssistant });
   return conv;
 }

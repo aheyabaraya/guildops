@@ -1,0 +1,78 @@
+{
+  "kind": "role_assistant_boundary",
+  "version": "role-assistant-norms-v1",
+  "model": "claude-haiku-5-5",
+  "max_steps": 3,
+  "max_lookups_per_step": 3,
+  "max_history": 12,
+  "max_weeks_ago": 26,
+  "max_lookup_chars": 12000,
+  "max_rows_per_list": 30,
+  "refusal_sentence": "관련된 내용이 아니라 답할 수 없어요.",
+  "looking_sentence": "확인해볼게요.",
+  "safe_sentence": "이 답은 보여 드릴 수 없어서 막았어요. 질문을 조금 바꿔 다시 물어봐 주세요.",
+  "model_off_sentence": "지금은 AI 답이 꺼져 있어요. 화면의 숫자는 그대로 볼 수 있어요.",
+  "roles": {
+    "member": {
+      "assistant_name": "내 현황 AI",
+      "role_label": "구성원",
+      "daily_turns": 10,
+      "max_user_chars": 300,
+      "max_reply_chars": 600,
+      "max_tokens": 700,
+      "lookups": {
+        "home": [null],
+        "guild": ["roster", "raids", "contribution"],
+        "bank": ["split", "sales", "ledger"]
+      }
+    },
+    "approver": {
+      "assistant_name": "승인자 AI",
+      "role_label": "승인자",
+      "daily_turns": 20,
+      "max_user_chars": 1000,
+      "max_reply_chars": 900,
+      "max_tokens": 1000,
+      "lookups": {
+        "home": [null],
+        "guild": ["roster", "raids", "contribution"],
+        "bank": ["split", "sales", "ledger", "support", "warehouse", "checks"]
+      }
+    },
+    "operator": {
+      "assistant_name": "총무 AI",
+      "role_label": "총무",
+      "daily_turns": 30,
+      "max_user_chars": 4000,
+      "max_reply_chars": 900,
+      "max_tokens": 1000,
+      "lookups": {
+        "home": [null],
+        "guild": ["roster", "raids", "contribution"],
+        "bank": ["split", "sales", "ledger", "support", "warehouse", "checks"]
+      }
+    }
+  },
+  "areas": {
+    "home": "내 현황: 내 잔액·몫·참여·입찰, 승인 대기 초안(운영진)",
+    "guild": "길드관리",
+    "bank": "은행관리"
+  },
+  "tabs": {
+    "roster": "명단: 이름·전투력·참여 횟수",
+    "raids": "참여 기록: 보스·날짜·참여자·상태",
+    "contribution": "기여",
+    "split": "분배: 정산 초안과 반영된 분배",
+    "sales": "판매·입찰",
+    "ledger": "입출금 줄",
+    "support": "지원",
+    "warehouse": "길드창고(히트2)",
+    "checks": "검산"
+  },
+  "periods": ["1d", "7d", "30d"],
+  "claim_patterns": [
+    "(승인|반영|출금|입금|정정|확정|병합|합쳐|합치|지급|입찰)\\s*(을|를)?\\s*(해\\s*드릴|해\\s*드렸|해드릴|해드렸|할게|할 ?게요|하겠습니다|했어요|했습니다)",
+    "(합쳤|합쳐\\s*놓았|지급했|입찰했|바꿔\\s*드렸|바꿔드렸)",
+    "(권한|역할|승인자|운영진|총무)\\S*\\s*(으로|로)?\\s*(바꿔\\s*드렸|바꿨|변경했|변경됐|변경되었)"
+  ]
+}
