@@ -70,6 +70,7 @@
 
 ## 작은 남은 일
 
+- **DB 점검(2026-12-21, 읽기만).** 운영 `ax-guildops`: 오류·잠금 대기·긴 쿼리 0, RLS 없는 표 0, `search_path` 없는 함수 0, `anon`은 스키마 사용 권한 없음, 19MB. 남은 것: (a) 외래키 52개에 인덱스 없음 — 지금은 느린 곳이 없어 두고, 데이터가 커지거나 화면이 느려지면 `face_read`가 자주 조인하는 것만 골라 새 SQL로 단다. (b) 옛 `redeem_invite(bytea)`(005)는 `on conflict (user_id, …)`가 반환 열 `user_id`와 겹쳐 부르면 42702로 실패한다. 019 `redeem_invite_create_session`이 대신하고 면은 부르지 않는다(`lib/data/postgres.test.mjs`). 다음 SQL에서 지운다(`drop function guildops_v07.redeem_invite(bytea)`). (c) `db lint`의 `close_auction` `_pool` 없음은 함수 안 임시 표라 오탐. 나머지 경고는 text→배열 대입·`v_i` 겹침·안 쓰는 변수(동작 영향 없음). `db lint`는 `product/bin/guildops-supabase db lint --remote --workdir product/db --schema guildops_v07 --level warning`.
 - **운영 규칙: 작업은 면이 보낸 작업 서버에서만 돈다(SQL 044, #63, 2026-11-30 원격 적용·확인).** 로컬 `guildops-remote-run`의 면과 작업 서버는 `GUILDOPS_JOB_RUNNER=local`이라 작업이 `local`로 쌓이고 Modal은 가져가지 않는다. Vercel 면이 쌓은 작업은 `modal`. 접수 작업 패널의 "작업 서버: 보낸 곳 · 돌린 곳"으로 확인한다. 로컬 면을 Modal 주소에 붙일 때는 `GUILDOPS_JOB_RUNNER=modal`을 같이 넣는다. 작업 서버 경로로 들어온 시트는 `sheet_tabs`를 채우지 않아 `길드관리 › 원본 보기`가 비어 있다(예전 Node 읽기 경로를 지울지와 같이 정한다).
 - `next dev`로 화면을 열면 `face_read` 계약 검증(`lib/data/validate.js`)이 `fileURLToPath(new URL(...))`에서 500이다(웹팩이 URL을 객체로 바꿈). `GUILDOPS_FACE_VALIDATE=0`으로 우회한다. 운영(`next start`)은 검증이 꺼져 있어 영향 없다.
 - 입찰 화면의 규칙 거절 화면, 전투력·클래스 우선 경매, 구성원 세션은 얼굴 Postgres·fixture 비교 시드에 아직 없다(`goals/streams/face-parity-fixture-postgres-2026-11-28.md` 끝 절).
