@@ -55,6 +55,15 @@ test("operator, approver and member get the round launcher, panel hidden until o
 
 // D100 (min 2026-12-02 "승인자라는 건 제외합니다"): only the operator puts a sheet in, so only the operator gets the
 // attach control; the approver keeps the chat for questions.
+test("the approver gets the same simple thread as the member, with approver suggestions", () => {
+  const html = render({ role: "approver", initialView: "open" });
+  assert.match(html, /id="assistant-suggestions"/);
+  assert.match(html, /승인할 초안이 있나요\?/);
+  assert.doesNotMatch(html, /대화 목록/);
+  assert.doesNotMatch(html, /type="file"/);
+  assert.doesNotMatch(html, /엑셀 첨부/);
+});
+
 test("the approver's chat has no sheet attach control; the operator's has it", () => {
   for (const view of ["open", "closed"]) {
     const approver = render({ role: "approver", initialView: view });

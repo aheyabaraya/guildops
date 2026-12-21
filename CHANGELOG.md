@@ -1,5 +1,13 @@
 # GuildOps changelog
 
+## 2026-12-19 — 역할별 AI 대화: 조회해서 답하기, 역할별 규칙과 한도 (플랜 24, D111 제안)
+
+- 진단(운영 `/try`): 구성원 AI는 모델 없이 정규식으로 답했고, 총무·승인자 AI는 Anthropic API로 답하지만 시트 접수 상태만 알았다.
+- 새 역할 팩 `ax-agent/feature-context/features/role-assistant/`(`role-assistant-norms-v1`): 역할마다 볼 수 있는 화면, 주제 밖·욕설은 「관련된 내용이 아니라 답할 수 없어요.」, 숫자는 조회 결과에서만, 동작(승인·반영·출금·병합) 하지 않음.
+- 작업 서버 `POST /assistant/step`·`GET /assistant/info`(`jobserver/assistant.py`): 모델이 `[[조회: …]]`를 쓰면 면이 그 세션으로 `face_read`를 읽어(N주 전은 `p_today`) 다음 step에 붙임, 최대 3 step. 하루 질문 구성원 10·승인자 20·총무 30, 질문 300·1,000·4,000자.
+- 면: `/g/<길드>/chat`이 세 역할 SSE(「확인해볼게요.」+ 조회 라벨 → 답), 승인자 창은 구성원과 같은 한 줄 창, 총무 시트 대화의 첨부 없는 대화도 역할 대화. 브라우저 이력의 가짜 조회 결과는 지움.
+- 시험: `jobserver/test_assistant.py` 12, `features/assistant/role-assistant.test.mjs` 10. 면 `npm test` 832 통과. 로컬 `claude -p` Haiku로 세 역할·375px 확인. 새 SQL 없음, 사용 기록은 SQL 039 그대로 `operator_chat` + 역할 팩 해시. 구현은 Grok(D60) `goals/plans/24-role-assistant.md`·`24b-role-assistant-finish.md`.
+
 ## 2026-12-03 — 같은 구글 시트를 다시 가져오면 「바뀌지 않았어요」 (ui-22, D108)
 
 - 구글 `export?format=xlsx`는 내려받을 때마다 `sharedStrings.xml` 순서를 섞어, 칸이 같아도 zip 바이트와 문자열 번호가 달랐다. 068 begin과 분석 `frame`이 그 해시를 보고 새 작업을 쌓고 모델을 다시 불렀다.

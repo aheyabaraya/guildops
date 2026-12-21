@@ -112,7 +112,7 @@ class LocalBackend:
         self.model = model
         self.argv = argv
 
-    async def reply(self, system: str, messages: list[dict]) -> Reply:
+    async def reply(self, system: str, messages: list[dict], max_tokens: int | None = None) -> Reply:
         started = time.monotonic()
         cwd = tempfile.mkdtemp(prefix="guildops-chat-")  # an empty folder: nothing to read even if a tool slipped in
         proc = None
@@ -159,14 +159,14 @@ class ApiBackend:
         self.model = model
         self.client = client
 
-    async def reply(self, system: str, messages: list[dict]) -> Reply:
+    async def reply(self, system: str, messages: list[dict], max_tokens: int | None = None) -> Reply:
         import anthropic
 
         started = time.monotonic()
         client = self.client or anthropic.AsyncAnthropic()
         try:
             response = await client.messages.create(
-                model=self.model, max_tokens=API_MAX_TOKENS, system=system, messages=messages,
+                model=self.model, max_tokens=int(max_tokens) if max_tokens else API_MAX_TOKENS, system=system, messages=messages,
                 output_config={"effort": "low"},
             )
         except anthropic.RateLimitError:
@@ -200,8 +200,8 @@ class FakeBackend:
         self.model = "fake-chat"
         self.calls: list[dict] = []
 
-    async def reply(self, system: str, messages: list[dict]) -> Reply:
-        self.calls.append({"system": system, "messages": messages})
+    async def reply(self, system: str, messages: list[dict], max_tokens: int | None = None) -> Reply:
+        self.calls.append({"system": system, "messages": messages, "max_tokens": max_tokens})
         text = self._reply(system, messages) if callable(self._reply) else (self._reply or self.DEFAULT)
         return Reply(text=text, usage={"input_tokens": 10, "output_tokens": 5}, model=self.model)
 
