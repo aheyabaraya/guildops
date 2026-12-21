@@ -7,6 +7,7 @@
 - 작업 서버 `POST /assistant/step`·`GET /assistant/info`(`jobserver/assistant.py`): 모델이 `[[조회: …]]`를 쓰면 면이 그 세션으로 `face_read`를 읽어(N주 전은 `p_today`) 다음 step에 붙임, 최대 3 step. 하루 질문 구성원 10·승인자 20·총무 30, 질문 300·1,000·4,000자.
 - 면: `/g/<길드>/chat`이 세 역할 SSE(「확인해볼게요.」+ 조회 라벨 → 답), 승인자 창은 구성원과 같은 한 줄 창, 총무 시트 대화의 첨부 없는 대화도 역할 대화. 브라우저 이력의 가짜 조회 결과는 지움.
 - 시험: `jobserver/test_assistant.py` 12, `features/assistant/role-assistant.test.mjs` 10. 면 `npm test` 832 통과. 로컬 `claude -p` Haiku로 세 역할·375px 확인. 새 SQL 없음, 사용 기록은 SQL 039 그대로 `operator_chat` + 역할 팩 해시. 구현은 Grok(D60) `goals/plans/24-role-assistant.md`·`24b-role-assistant-finish.md`.
+- 2026-12-21 #137 병합, Modal `guildops-ax-agent` 배포, Vercel 운영·미리보기 배포, 운영 `/try` 세 역할 확인.
 
 ## 2026-12-03 — 같은 구글 시트를 다시 가져오면 「바뀌지 않았어요」 (ui-22, D108)
 
