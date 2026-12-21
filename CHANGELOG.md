@@ -1,5 +1,9 @@
 # GuildOps changelog
 
+## 2026-12-21 — Supabase CLI 설정 `[inbucket]` → `[local_smtp]`, DB 점검 기록
+
+- CLI 3.x가 옛 키를 거부해 `db lint`가 멈췄다(`DbConfigLoadError`). `product/db/supabase/config.toml`은 git에 없는 로컬 파일이라 이 맥에서 고쳤고, 다른 맥에서는 같은 한 줄(`[inbucket]` → `[local_smtp]`)을 고친다. 운영 DB 점검 결과와 남은 것(인덱스 없는 외래키 52, 옛 `redeem_invite`)은 `NEXT.md` 작은 남은 일.
+
 ## 2026-12-19 — 역할별 AI 대화: 조회해서 답하기, 역할별 규칙과 한도 (플랜 24, D111 제안)
 
 - 진단(운영 `/try`): 구성원 AI는 모델 없이 정규식으로 답했고, 총무·승인자 AI는 Anthropic API로 답하지만 시트 접수 상태만 알았다.
