@@ -1,5 +1,9 @@
 # GuildOps changelog
 
+## 2026-12-23 — 테스트 · 시연 영상 7편
+
+- 합성 데이터로 녹화한 영상 7편과 순서 안내를 `examples/demo-videos/`에 두고 `README.md`에서 연결했다. 코드, SQL, 계약 버전은 그대로다.
+
 ## 2026-12-21 — Supabase CLI 설정 `[inbucket]` → `[local_smtp]`, DB 점검 기록
 
 - CLI 3.x가 옛 키를 거부해 `db lint`가 멈췄다(`DbConfigLoadError`). `product/db/supabase/config.toml`은 git에 없는 로컬 파일이라 이 맥에서 고쳤고, 다른 맥에서는 같은 한 줄(`[inbucket]` → `[local_smtp]`)을 고친다. 운영 DB 점검 결과와 남은 것(인덱스 없는 외래키 52, 옛 `redeem_invite`)은 `NEXT.md` 작은 남은 일.

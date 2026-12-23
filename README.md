@@ -11,6 +11,8 @@
 
 최종 설계 목적지는 `wiki/sources/implementation/`의 v0.4다. 면 잠금은 v0.5, 스택 분리는 v0.6, 2026-11-24 방향 전환(스크린샷 입력·시트 공식 분배·사전 입찰·웹 배포·새 화면)은 v0.7 추가본이다. 지금 코드가 하는 일은 `wiki/sources/docs/FUNCTIONAL_SPEC.md`다. 기계 버전은 루트 `VERSION` 하나다.
 
+테스트 · 시연 영상(합성 데이터): [`examples/demo-videos/`](examples/demo-videos/README.md). 직접 써 보기: https://guildops-gray.vercel.app/try
+
 채용 패키지 문서(`ax-portfolio/docs/`, `control/BACKLOG.yaml`)는 별도다. 이 저장소는 그 목록 없이 돈다.
 
 ## 로컬 슬라이스

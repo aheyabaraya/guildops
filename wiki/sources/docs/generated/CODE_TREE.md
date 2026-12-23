@@ -2,7 +2,7 @@
 
 # 코드 트리 (생성)
 
-파일 1263개 기준(`git ls-files`의 추적·새 파일, 무시 목록과 `var/` 제외). 맨 위 폴더가 곧 묶음이다(`product/` 제품, `ax-agent/` AX 에이전트, `examples/` 예시·합성 자료, `check/`·`.github/` 검사·CI, `wiki/` 문서, `goals/` 플랜). 폴더 설명과 순서는 `wiki/sources/docs/tree-notes.json`. 설명이 없거나 순서에 없는 맨 위 폴더가 생기면 CI가 실패한다. 괄호는 그 아래 파일 수.
+파일 1271개 기준(`git ls-files`의 추적·새 파일, 무시 목록과 `var/` 제외). 맨 위 폴더가 곧 묶음이다(`product/` 제품, `ax-agent/` AX 에이전트, `examples/` 예시·합성 자료, `check/`·`.github/` 검사·CI, `wiki/` 문서, `goals/` 플랜). 폴더 설명과 순서는 `wiki/sources/docs/tree-notes.json`. 설명이 없거나 순서에 없는 맨 위 폴더가 생기면 CI가 실패한다. 괄호는 그 아래 파일 수.
 
 ```text
 GuildOps
@@ -39,7 +39,7 @@ GuildOps
 │   └── skills/ (2)  스킬
 │       ├── ax-workflow/ (1)  ax-workflow 스킬
 │       └── source-to-schema/ (1)  시트 → 스키마 매핑 스킬
-├── examples/ (62)  예시·합성 자료 — 검사기·엔진·어댑터가 읽는 합성 예시(실제 이름·금액 없음)
+├── examples/ (70)  예시·합성 자료 — 검사기·엔진·어댑터가 읽는 합성 예시(실제 이름·금액 없음)
 │   ├── adapters/ (11)  게임별 시트 어댑터(로컬 초안 슬라이스, 패키지 examples.adapters)
 │   │   ├── hit2/ (3)  히트2 시트 모양
 │   │   ├── lordsnine/ (3)  로드나인 시트 모양
@@ -57,6 +57,7 @@ GuildOps
 │   │   ├── draft/ (3)  로컬 SQLite 초안 스키마와 한 달 시나리오
 │   │   ├── parity/ (2)  얼굴 Postgres 대 fixture 화면 비교용 합성 시드와 비교 스크립트
 │   │   └── review/ (4)  public 표 적용 패킷(과거)
+│   ├── demo-videos/ (8)  합성 데이터로 녹화한 테스트·시연 영상 7편과 순서 안내
 │   └── mapping-proposal/ (4)  매핑 제안 계약 검사의 맞는 예·거절 예
 ├── check/ (20)  검사·CI — 검사기, 생성 문서(docgen·docsite), 폴더 이동 지도(relayout). PR 확인과 CI가 부른다.
 ├── .github/ (2)  검사·CI — GitHub 설정
