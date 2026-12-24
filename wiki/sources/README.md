@@ -67,7 +67,7 @@ Markdown이 고칠 수 있는 원본이다. `.docx`와 내용이 다르면 한�
 ## 기원 (`origin/`)
 
 - `origin/ORIGIN_CONVERSATION.md`
-- `origin/2026-11-22-KimByeongseong-Minseok-GuildOps-Origin-Chat.md`
+- `origin/2026-11-22-operator-interview.md`
 
 ## 모델 컨텍스트는 여기가 아니다
 
