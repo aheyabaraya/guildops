@@ -68,7 +68,7 @@ flowchart TB
     f7s0 --> f7s1
     f7s1 --> f7s2
   end
-  subgraph f8["공개 샘플 길드 (채용담당자, D107)"]
+  subgraph f8["공개 샘플 길드 (방문자, D107)"]
     direction LR
     f8s0["<b>구성원</b><br/>try → enter → 내 현황"]:::member
     f8s1["<b>총무</b><br/>enter → 길드관리/명단"]:::operator
@@ -380,7 +380,7 @@ flowchart LR
 | 5 | 총무 | 화면 `guild` / `roster` | 명단 › 구성원 연결 |
 | 6 | 총무 | `POST /g/[guild]/members` `action=link` | 캐릭터 없는 구성원 연결(끊기는 확인 뒤) |
 
-## 공개 샘플 길드 (채용담당자, D107)
+## 공개 샘플 길드 (방문자, D107)
 
 근거: D56, D107
 
