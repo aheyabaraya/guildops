@@ -256,7 +256,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  visitor["채용담당자"] --> tryPage["/try 역할 고르기"]
+  visitor["방문자"] --> tryPage["/try 역할 고르기"]
   tryPage -->|"POST /try/enter"| create["showcase_create_session<br/>IP·하루 한도, 2시간"]
   create --> face["/g/g-showcase<br/>배너 · 역할 바꾸기"]
   face -->|"모델 호출 앞"| quota["showcase_quota_take<br/>시트·AI·스샷 하루 횟수"]

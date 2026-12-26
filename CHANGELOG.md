@@ -156,9 +156,9 @@
 
 - 운영에서 `guildops-showcase-seed`가 1단계 `sql_failed`로 멈췄다: Supabase CLI 3.4는 원격 쿼리에 `--yes`가 없으면 거절한다(`apply-sql.sh`와 같은 원인, #91). `showcase_seed.Sql`의 `supabase` 경로에 `--yes`를 붙였다. 시험 `test_the_linked_database_call_confirms_the_remote_write`(고치기 전 실패).
 
-## 2026-12-02 — 채용담당자용 공개 샘플 길드 (D107, 브랜치 claude/musing-benz-997e9a, SQL 067)
+## 2026-12-02 — 공개 샘플 길드 (D107, 브랜치 claude/musing-benz-997e9a, SQL 067)
 
-- min "채용담당자들에게 보내야할 것들 이 사람들이 포폴보고 들어올 수 있어야할것들", "해보기보다 결과물들도 같이 있는 것으로 둬야함". 운영 홈의 「데모 길드 둘러보기」는 운영 DB에 없는 픽스처 `/g/g-demo`로 가서 401이었다. 이제 「샘플 길드 들어가기」 → `/try`(포트폴리오에 거는 고정 주소) → 「총무로 보기」「승인자로 보기」「구성원으로 보기」(같은 출처 POST `/try/enter`) → 초대 없이 합성 길드 `g-showcase`의 고정 사용자 세션(두 시간, provider `showcase`). 샘플 사용자는 `g-showcase` 구성원뿐이라 다른 길드는 401/403. 실제 길드는 초대로만(D56).
+- 처음 방문한 사람이 초대 없이 들어와 결과물까지 볼 수 있게 한다. 운영 홈의 「데모 길드 둘러보기」는 운영 DB에 없는 픽스처 `/g/g-demo`로 가서 401이었다. 이제 「샘플 길드 들어가기」 → `/try`(고정 주소) → 「총무로 보기」「승인자로 보기」「구성원으로 보기」(같은 출처 POST `/try/enter`) → 초대 없이 합성 길드 `g-showcase`의 고정 사용자 세션(두 시간, provider `showcase`). 샘플 사용자는 `g-showcase` 구성원뿐이라 다른 길드는 401/403. 실제 길드는 초대로만(D56).
 - SQL 067: `guilds.is_showcase`(검사 제약으로 슬러그 `g-showcase`에만, 앱 역할은 읽기만), `showcase_users`·`showcase_usage`(RLS, 앱 권한 없음), 세션 provider `showcase`, `showcase_create_session`(IP별 하루 20·전체 하루 500, 만료 두 시간으로 자름), `showcase_quota_take`(샘플 길드만, KST 하루 종류별), 샘플 길드로의 초대 거절 트리거, 시드용 소유자 함수 `showcase_ensure`·`showcase_reset`(그 길드 줄만, 확정 명단을 먼저 엶, 되풀이해도 같음)·`showcase_seed_session`·`showcase_link_characters`·`showcase_usage_clear`.
 - 면: `lib/showcase.js`·`lib/showcase-flow.js`, `/try`·`/try/enter`, 배너와 역할 바꾸기(`features/shell/ShowcaseBanner.js`, 375px), 모델 호출 앞 하루 횟수(조각·한 번 업로드, 총무 AI 메시지·첨부, 스크린샷 읽기 — 시트 5회·1MB, AI 40회, 스크린샷 10회, `GUILDOPS_SHOWCASE_*`), 샘플 길드에서 초대·구성원 연결 403, 「모든 기기에서 나가기」는 그 세션만. 길드 읽기는 `to_jsonb`로 067 없는 DB에서도 깨지지 않는다.
 - 작업 서버: `POST /showcase/reset`(토큰, 고정 참조 두 개의 작업 폴더·대화 폴더만, Modal은 볼륨을 다시 읽고 지운 뒤 커밋).

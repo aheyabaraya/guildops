@@ -1,7 +1,5 @@
 # GuildOps 작업 지침
 
-이 디렉터리는 포트폴리오의 GuildOps CORE 케이스이다. 네 번째 프로젝트가 아니다. 담당 정체성은 AX 기획·구축과 운영 업무의 실행 증거이다.
-
 GuildOps는 AX로 만든다. 두 부분이다. `ax-agent` 제작 그래프와, 그 에이전트가 만드는 길드 시스템이다. 길드 시스템은 면, 시트 적재, 정산이다. 둘 다 이 저장소의 AX 작업이고, 한쪽만 만들고 다른 쪽을 나중에 붙이는 별도 제품이 아니다. 금액·신원·권한 규칙은 이 파일과 매핑 계약이 이긴다. `serve`는 그래프를 호출하지 않는다.
 
 문서 지도는 `wiki/INDEX.md`다. 목적은 `wiki/sources/vision/PURPOSE.md`, 지금 숫자는 `STATUS.md`, 다음 손은 `NEXT.md`다. 칸의 현재본은 `wiki/sources/docs/DASHBOARD_SPEC.md`, 시트 배치의 현재본은 `wiki/sources/docs/SHEET_MERGE.md`, 구현 메모는 `goals/v0.7-direction.md`다. 최종 설계 목적지는 `wiki/sources/implementation/`의 v0.4다. 면 잠금은 v0.5, 스택 분리는 v0.6, 2026-11-24 방향 전환(스크린샷 입력·시트 공식 분배·사전 입찰·웹 배포·새 화면)은 v0.7 추가본이다. 그 세 본문은 덮어쓰지 않는다. 지금 코드가 하는 일은 `wiki/sources/docs/FUNCTIONAL_SPEC.md`다. 목적과 지금 상태를 한 문장으로 합치지 않는다.
@@ -34,7 +32,7 @@ GuildOps는 AX로 만든다. 두 부분이다. `ax-agent` 제작 그래프와, �
    - `wiki/sources/docs/SHEET_MERGE.md`
    - `goals/v0.7-direction.md`
 4. `NEXT.md`와 `STATUS.md`
-5. 기원: `wiki/sources/origin/ORIGIN_CONVERSATION.md`, `wiki/sources/origin/2026-11-22-KimByeongseong-Minseok-GuildOps-Origin-Chat.md`
+5. 기원: `wiki/sources/origin/ORIGIN_CONVERSATION.md`, `wiki/sources/origin/2026-11-22-operator-interview.md`
 6. `ax-agent/feature-context/contracts/mapping-proposal.foundation-0.4.0.json`과 `ax-agent/feature-context/MODEL_CONTEXT.md`
 7. 손댈 스킬의 `SKILL.md`
 8. 해당 작업의 위키 페이지
@@ -64,7 +62,7 @@ PR 병합, 통합 브랜치(`main`과 갈래 PR의 기준 브랜치) 반영, 직
 4. 아키텍처·mermaid·그래프·표로 설명하는 HTML은 손으로 새로 만들지 않고 생성기(`check/docgen.py`, `check/docsite.py`)와 그 입력(`flows.json`, `tree-notes.json`)에 넣는다. 갈래가 손으로 쓴 설명 페이지는 `goals/streams/*.html`에 두고, 생성 사이트 개요가 자동으로 링크한다.
 5. 통합 브랜치 목록은 `.github/workflows/docs.yml`의 두 job 조건에 같은 배열로 적혀 있다. 기준 브랜치가 바뀌면 둘 다 고친다.
 
-문서만 바뀌어도 `CHANGELOG.md`, `wiki/status.md`, `wiki/versions.md`를 같은 변경에서 고친다. `wiki/versions.md`의 “지금” 표는 `VERSION`을 보여 주는 창이다. 포트폴리오 `docs/09_CHANGELOG.md`는 채용 패키지 이력이며 여기 숫자를 바꾸지 않는다.
+문서만 바뀌어도 `CHANGELOG.md`, `wiki/status.md`, `wiki/versions.md`를 같은 변경에서 고친다. `wiki/versions.md`의 “지금” 표는 `VERSION`을 보여 주는 창이다.
 
 끝난 목표 플랜은 `goals/archive/`로 옮긴다. 새 플랜은 `goals/`에 두고, 개발이 끝나면 아카이브로 보낸다.
 
@@ -158,7 +156,7 @@ v0.4 설계서와 목적 원고는 기준선이다. 수정본을 만들면 새 �
 - 기능명세: `wiki/sources/docs/FUNCTIONAL_SPEC.md` — 지금 코드가 하는 일
 - 요구사항: `wiki/sources/docs/REQUIREMENTS.md` — 지금 진입점이 지키는 동작
 - 아키텍처 흐름: `wiki/sources/docs/ARCHITECTURE.md` — 지금 로컬 초안의 흐름
-- 기원 대화: `wiki/sources/origin/ORIGIN_CONVERSATION.md`, `wiki/sources/origin/2026-11-22-KimByeongseong-Minseok-GuildOps-Origin-Chat.md`
+- 기원 대화: `wiki/sources/origin/ORIGIN_CONVERSATION.md`, `wiki/sources/origin/2026-11-22-operator-interview.md`
 
 코드를 바꾸면 같은 PR에서 해당하는 절을 고친다. v0.4 설계서 `wiki/sources/implementation/`은 최종 목적지라 덮어쓰지 않는다. 설계서 10절이 이름만 적어 둔 `PRD.md`와 루트 `ARCHITECTURE.md`는 아직 없고, 위 세 파일이 그 확정본을 대신하지 않는다.
 
