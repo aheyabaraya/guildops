@@ -57,4 +57,4 @@ This document collects popular, widely-used tools and games as references. Focus
 2. Study Discord embed patterns for later C step.
 3. For UI/UX: Member self-service screens and treasurer minimal input screens are the highest ROI.
 
-Generated based on conversation direction (A-B-D-C sequence) and origin chat with 김병성.
+Generated based on conversation direction (A-B-D-C sequence) and an interview with an experienced guild operator.

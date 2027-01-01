@@ -2,8 +2,6 @@
 
 기계가 읽는 원본은 루트 `VERSION` 하나다. 계약 JSON의 같은 키가 맞아야 한다. 이 페이지의 “지금” 표는 그 값을 보여 주는 창이다. 변경 서사는 `CHANGELOG.md`다.
 
-포트폴리오 `docs/09_CHANGELOG.md`는 채용 패키지 이력이다. 여기 숫자를 바꾸지 않는다.
-
 검사기는 `VERSION`과 계약 JSON이 같은지 확인한다. 다르면 스위트는 실패한다. PR마다 `python3 check/check_pr_docs.py`로 이 표를 확인한다.
 
 다음 버전을 올릴 때 계약 파일 이름을 유지한 채 숫자만 바꾸지 않는다. 새 버전 파일을 추가하고 이전 초안을 남긴다.
@@ -47,6 +45,10 @@
 2026-12-03 테마는 시스템 설정·§4 토큰(D110, 면만): 기계 버전·매핑 계약·SQL은 그대로다(`0.4.0`, `1.0.0`). 글꼴 Pretendard Variable 1.3.9(OFL)를 면에 넣었다.
 2026-12-03 UI/UX 최종 정비 개선안(문서·정적 프로토타입만, `goals/ui-ux-redesign-2026-12-03.md`): 기계 버전·매핑 계약·SQL은 그대로다(`0.4.0`, `1.0.0`).
 2026-12-03 시트 넣기를 구글 시트 링크로(D108, SQL 068 `ingest_sheet_links`·일꾼 함수 넷·앱 읽기 하나, 작업 서버 `POST /intake/sheet-link`): 기계 버전·매핑 계약은 그대로다(`0.4.0`, `1.0.0`). 068은 원격 미적용.
+2026-12-23 테스트 · 시연 영상 7편(`examples/demo-videos/`, 문서만): 기계 버전·매핑 계약·SQL은 그대로다.
+
+2026-12-19 역할별 AI 대화(플랜 24): 기계 버전·매핑 계약·SQL은 그대로다. 새 기능 팩 `role-assistant`(`role-assistant-norms-v1`). 시트 대화 팩 `operator-chat-norms-v3`은 그대로다.
+
 2026-12-03 AI 대화 진입 하나(D109, 면만): 기계 버전·매핑 계약·규범 팩(`operator-chat-norms-v3`)은 그대로다. 구성원 질문은 모델을 부르지 않아 새 팩이 없다.
 2026-12-02 공개 샘플 길드(D107, SQL 067 `is_showcase`·`showcase_users`·`showcase_usage`·세션 provider `showcase`, 작업 서버 `POST /showcase/reset`): 기계 버전·매핑 계약은 그대로다(`0.4.0`, `1.0.0`). 067은 원격 미적용.
 2026-12-02 매핑 계약 승인(D106): 파운데이션 `0.3.1` → `0.4.0`, 매핑 계약 `0.1.0-unapproved` → `1.0.0`(`approved`), 컨텍스트 번들 `guildops-context-v1.0.0`, 스킬 `source-to-schema-v1.0.0`. 새 계약 파일 `mapping-proposal.foundation-0.4.0.json`, 이전 세 파일은 그대로 둔다. 같은 PR의 입찰 자격 문장은 면만 바꿨다(SQL 없음).

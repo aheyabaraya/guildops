@@ -1490,9 +1490,12 @@ class NextFaceTest(unittest.TestCase):
             "/g/g-zeus/chat",
             {"role": "operator", "question": "내 은행 잔액은?"},
         )
-        self.assertEqual(staff_code, 409)
+        self.assertEqual(staff_code, 200)
         staff = json.loads(staff_body)
-        self.assertEqual(staff.get("error"), "use_operator_chat")
+        self.assertEqual(staff.get("scope"), "operator")
+        self.assertEqual(staff.get("backend"), "role_assistant")
+        self.assertEqual(staff.get("check"), "model_off")
+        self.assertIn("꺼져", staff.get("answer", ""))
         self.assertNotIn("33", staff_body)
         self.assertNotIn("100", staff_body)
         self.assertNotIn("120", staff_body)

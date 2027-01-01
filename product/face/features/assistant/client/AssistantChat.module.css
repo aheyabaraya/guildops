@@ -255,6 +255,12 @@
 }
 .bubbleUser { align-self: flex-end; background: var(--cta); color: var(--cta-ink); }
 .bubbleAssistant { align-self: flex-start; background: var(--surface2); color: var(--text); }
+.lookupStatus {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
 .memberComposer {
   flex: none;
   display: flex;

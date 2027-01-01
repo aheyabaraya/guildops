@@ -11,8 +11,8 @@ export function guildCacheTag(guild) {
   return "g:" + String(guild || "");
 }
 
-export function faceReadCacheKey({ guild, area, tab, period, userKey }) {
-  return [guild, area, tab || "", period, userKey || "anon"].join("\0");
+export function faceReadCacheKey({ guild, area, tab, period, userKey, today }) {
+  return [guild, area, tab || "", period, userKey || "anon", today || ""].join("\0");
 }
 
 export function readCachedPayload(key) {

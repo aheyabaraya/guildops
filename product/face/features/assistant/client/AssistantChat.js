@@ -3,7 +3,7 @@
 // D109 (min 2026-12-03): one AI chat modal on every guild screen. A round launcher fixed at the bottom-right (above the
 // 375px bottom tab bar) opens a bottom-right window; at 760px and below it is a full-height bottom sheet. What the
 // assistant does depends on the session's role, which the page got from the server (face_read):
-//   총무 → operator chat (D92), with sheet attach (D100) · 승인자 → the same chat without attach · 구성원 → own numbers.
+//   총무 → operator chat (D92), with sheet attach (D100) · 승인자·구성원 → /g/<guild>/chat (plan 24).
 // The scope only picks what to draw. Each backend checks the session again: the operator-chat routes refuse a member
 // (403) and /g/<guild>/chat answers a member's question from the member's own rows only, whatever role the client sends.
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
@@ -11,7 +11,8 @@ import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { Icon } from "../../../components/ui/icons";
 import { ChatThread, ConversationList, CsvLinks } from "../../operator-chat/client/OperatorChat";
 import { useOperatorChat } from "../../operator-chat/client/useOperatorChat";
-import { MEMBER_QUESTION_MAX, MEMBER_SUGGESTIONS } from "../member-answer.js";
+import { MEMBER_SUGGESTIONS } from "../member-answer.js";
+import { roleMaxUserChars } from "../pack.js";
 import { ASSISTANT_NAME, assistantScope } from "../scope.js";
 import {
   FOCUSABLE_SELECTOR,
@@ -101,7 +102,7 @@ function useKeyboardInset(panelRef, active) {
 export function AssistantChat(props) {
   const scope = assistantScope(props.role);
   if (!scope) return null;
-  return scope === "member" ? <MemberBody {...props} scope={scope} /> : <StaffBody {...props} scope={scope} />;
+  return scope === "operator" ? <StaffBody {...props} scope={scope} /> : <RoleBody {...props} scope={scope} />;
 }
 
 // The launcher and the window around a thread. Both scopes share it: same place, keys, focus and sizes.
@@ -277,16 +278,57 @@ function StaffBody({ scope, guild, guildLabel, role, roleHint = "", initialView 
   );
 }
 
-// A member's question goes to /g/<guild>/chat. The server reads the member's own 내 현황 and answers by code.
-export async function askMemberQuestion({ guild, question, period = "", roleHint = "", fetchImpl = globalThis.fetch }) {
+const ROLE_SUGGESTIONS = Object.freeze({
+  member: MEMBER_SUGGESTIONS,
+  approver: Object.freeze(["승인할 초안이 있나요?", "지난주 분배 내역은?", "최근 입출금 줄은?"]),
+});
+
+async function readAssistantSse(response, onEvent) {
+  if (!response.body) return "";
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let answer = "";
+  let error = "";
+  for await (const chunk of response.body) {
+    buffer += decoder.decode(chunk, { stream: true });
+    let cut;
+    while ((cut = buffer.indexOf("\n\n")) >= 0) {
+      const block = buffer.slice(0, cut);
+      buffer = buffer.slice(cut + 2);
+      const type = /^event: (.+)$/m.exec(block)?.[1];
+      const raw = /^data: (.*)$/m.exec(block)?.[1];
+      let data = {};
+      try {
+        data = JSON.parse(raw || "{}");
+      } catch {
+        data = {};
+      }
+      if (type === "status") onEvent?.("status", data);
+      if (type === "answer") {
+        answer = data.text || "";
+        onEvent?.("answer", data);
+      }
+      if (type === "error") {
+        error = data.message || data.code || "";
+        onEvent?.("error", data);
+      }
+    }
+  }
+  return error || answer;
+}
+
+// A member or approver question goes to /g/<guild>/chat (SSE when a job server answers, JSON when the code fallback does).
+export async function askRoleQuestion({ guild, question, history = [], period = "", roleHint = "", fetchImpl = globalThis.fetch, onEvent } = {}) {
   const query = roleHint ? `?role=${encodeURIComponent(roleHint)}` : "";
   try {
     const response = await fetchImpl(`/g/${encodeURIComponent(guild)}/chat${query}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       credentials: "same-origin",
-      body: JSON.stringify({ question, period }),
+      body: JSON.stringify({ question, period, history }),
     });
+    const type = response.headers.get("content-type") || "";
+    if (type.includes("text/event-stream")) return readAssistantSse(response, onEvent);
     const body = await response.json().catch(() => ({}));
     if (body?.answer) return body.answer;
     return response.status === 401 ? "다시 로그인해요." : "지금은 답하지 못했어요. 잠시 뒤에 다시 물어요.";
@@ -295,12 +337,18 @@ export async function askMemberQuestion({ guild, question, period = "", roleHint
   }
 }
 
-function MemberBody({ scope, guild, guildLabel, roleHint = "", period = "", initialView = "closed", initialMessages = [] }) {
+export async function askMemberQuestion(opts) {
+  return askRoleQuestion(opts);
+}
+
+function RoleBody({ scope, guild, guildLabel, roleHint = "", period = "", initialView = "closed", initialMessages = [] }) {
   const [state, dispatch] = useReducer(widgetReducer, { ...INITIAL_WIDGET, view: initialView });
   const [messages, setMessages] = useState(initialMessages);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const listRef = useRef(null);
+  const maxLength = roleMaxUserChars(scope);
+  const suggestions = ROLE_SUGGESTIONS[scope] || MEMBER_SUGGESTIONS;
 
   useEffect(() => {
     const el = listRef.current;
@@ -312,9 +360,40 @@ function MemberBody({ scope, guild, guildLabel, roleHint = "", period = "", init
     if (!q || busy) return;
     setBusy(true);
     setText("");
+    const history = messages.map((m) => ({ role: m.role, text: m.text }));
     setMessages((list) => [...list, { role: "user", text: q }]);
-    const answer = await askMemberQuestion({ guild, question: q, period, roleHint });
-    setMessages((list) => [...list, { role: "assistant", text: answer }]);
+    let pending = false;
+    const answer = await askRoleQuestion({
+      guild,
+      question: q,
+      history,
+      period,
+      roleHint,
+      onEvent: (type, data) => {
+        if (type === "status") {
+          pending = true;
+          const lookups = Array.isArray(data.lookups) ? data.lookups : [];
+          setMessages((list) => {
+            const next = [...list];
+            const last = next[next.length - 1];
+            if (last?.role === "assistant" && last.pending) {
+              next[next.length - 1] = { role: "assistant", text: data.text || "확인해볼게요.", lookups, pending: true };
+              return next;
+            }
+            return [...next, { role: "assistant", text: data.text || "확인해볼게요.", lookups, pending: true }];
+          });
+        }
+      },
+    });
+    setMessages((list) => {
+      const next = [...list];
+      const last = next[next.length - 1];
+      if (pending && last?.role === "assistant" && last.pending) {
+        next[next.length - 1] = { role: "assistant", text: answer };
+        return next;
+      }
+      return [...next, { role: "assistant", text: answer }];
+    });
     setBusy(false);
     if (!isPanelShown(state.view)) dispatch({ type: "answer" });
   }
@@ -325,7 +404,7 @@ function MemberBody({ scope, guild, guildLabel, roleHint = "", period = "", init
         <div className={styles.memberMessages} ref={listRef} aria-live="polite" id="assistant-messages">
           {messages.length === 0 ? (
             <div className={styles.memberSuggest} id="assistant-suggestions">
-              {MEMBER_SUGGESTIONS.map((question) => (
+              {suggestions.map((question) => (
                 <button key={question} type="button" className={styles.suggestBtn} disabled={busy} onClick={() => ask(question)}>
                   {question}
                 </button>
@@ -335,6 +414,7 @@ function MemberBody({ scope, guild, guildLabel, roleHint = "", period = "", init
           {messages.map((m, index) => (
             <p key={index} className={m.role === "user" ? styles.bubbleUser : styles.bubbleAssistant} data-role={m.role}>
               {m.text}
+              {m.lookups?.length ? <span className={styles.lookupStatus}>{m.lookups.join(" · ")}</span> : null}
             </p>
           ))}
         </div>
@@ -349,7 +429,7 @@ function MemberBody({ scope, guild, guildLabel, roleHint = "", period = "", init
             className={styles.memberInput}
             type="text"
             value={text}
-            maxLength={MEMBER_QUESTION_MAX}
+            maxLength={maxLength}
             placeholder="물어보세요"
             aria-label="메시지"
             autoComplete="off"

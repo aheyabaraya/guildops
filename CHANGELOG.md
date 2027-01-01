@@ -1,5 +1,22 @@
 # GuildOps changelog
 
+## 2026-12-23 — 테스트 · 시연 영상 7편
+
+- 합성 데이터로 녹화한 영상 7편과 순서 안내를 `examples/demo-videos/`에 두고 `README.md`에서 연결했다. 코드, SQL, 계약 버전은 그대로다.
+
+## 2026-12-21 — Supabase CLI 설정 `[inbucket]` → `[local_smtp]`, DB 점검 기록
+
+- CLI 3.x가 옛 키를 거부해 `db lint`가 멈췄다(`DbConfigLoadError`). `product/db/supabase/config.toml`은 git에 없는 로컬 파일이라 이 맥에서 고쳤고, 다른 맥에서는 같은 한 줄(`[inbucket]` → `[local_smtp]`)을 고친다. 운영 DB 점검 결과와 남은 것(인덱스 없는 외래키 52, 옛 `redeem_invite`)은 `NEXT.md` 작은 남은 일.
+
+## 2026-12-19 — 역할별 AI 대화: 조회해서 답하기, 역할별 규칙과 한도 (플랜 24, D111 제안)
+
+- 진단(운영 `/try`): 구성원 AI는 모델 없이 정규식으로 답했고, 총무·승인자 AI는 Anthropic API로 답하지만 시트 접수 상태만 알았다.
+- 새 역할 팩 `ax-agent/feature-context/features/role-assistant/`(`role-assistant-norms-v1`): 역할마다 볼 수 있는 화면, 주제 밖·욕설은 「관련된 내용이 아니라 답할 수 없어요.」, 숫자는 조회 결과에서만, 동작(승인·반영·출금·병합) 하지 않음.
+- 작업 서버 `POST /assistant/step`·`GET /assistant/info`(`jobserver/assistant.py`): 모델이 `[[조회: …]]`를 쓰면 면이 그 세션으로 `face_read`를 읽어(N주 전은 `p_today`) 다음 step에 붙임, 최대 3 step. 하루 질문 구성원 10·승인자 20·총무 30, 질문 300·1,000·4,000자.
+- 면: `/g/<길드>/chat`이 세 역할 SSE(「확인해볼게요.」+ 조회 라벨 → 답), 승인자 창은 구성원과 같은 한 줄 창, 총무 시트 대화의 첨부 없는 대화도 역할 대화. 브라우저 이력의 가짜 조회 결과는 지움.
+- 시험: `jobserver/test_assistant.py` 12, `features/assistant/role-assistant.test.mjs` 10. 면 `npm test` 832 통과. 로컬 `claude -p` Haiku로 세 역할·375px 확인. 새 SQL 없음, 사용 기록은 SQL 039 그대로 `operator_chat` + 역할 팩 해시. 구현은 Grok(D60) `goals/plans/24-role-assistant.md`·`24b-role-assistant-finish.md`.
+- 2026-12-21 #137 병합, Modal `guildops-ax-agent` 배포, Vercel 운영·미리보기 배포, 운영 `/try` 세 역할 확인.
+
 ## 2026-12-14 — 총무 겸 승인자 플랜 25: 총무에게 승인 권한을 함께 (제안, 코드 없음)
 
 - 승인자가 없는 길드에서 돈 반영이 멈추는 문제와 선택지(A 대리 승인·B 길드 설정·C 사람 단위 권한 `memberships.can_approve`)를 `goals/plans/25-operator-can-approve.md`와 `wiki/findings.md`에 적었다. min 요청.
@@ -144,9 +161,9 @@
 
 - 운영에서 `guildops-showcase-seed`가 1단계 `sql_failed`로 멈췄다: Supabase CLI 3.4는 원격 쿼리에 `--yes`가 없으면 거절한다(`apply-sql.sh`와 같은 원인, #91). `showcase_seed.Sql`의 `supabase` 경로에 `--yes`를 붙였다. 시험 `test_the_linked_database_call_confirms_the_remote_write`(고치기 전 실패).
 
-## 2026-12-02 — 채용담당자용 공개 샘플 길드 (D107, 브랜치 claude/musing-benz-997e9a, SQL 067)
+## 2026-12-02 — 공개 샘플 길드 (D107, 브랜치 claude/musing-benz-997e9a, SQL 067)
 
-- min "채용담당자들에게 보내야할 것들 이 사람들이 포폴보고 들어올 수 있어야할것들", "해보기보다 결과물들도 같이 있는 것으로 둬야함". 운영 홈의 「데모 길드 둘러보기」는 운영 DB에 없는 픽스처 `/g/g-demo`로 가서 401이었다. 이제 「샘플 길드 들어가기」 → `/try`(포트폴리오에 거는 고정 주소) → 「총무로 보기」「승인자로 보기」「구성원으로 보기」(같은 출처 POST `/try/enter`) → 초대 없이 합성 길드 `g-showcase`의 고정 사용자 세션(두 시간, provider `showcase`). 샘플 사용자는 `g-showcase` 구성원뿐이라 다른 길드는 401/403. 실제 길드는 초대로만(D56).
+- 처음 방문한 사람이 초대 없이 들어와 결과물까지 볼 수 있게 한다. 운영 홈의 「데모 길드 둘러보기」는 운영 DB에 없는 픽스처 `/g/g-demo`로 가서 401이었다. 이제 「샘플 길드 들어가기」 → `/try`(고정 주소) → 「총무로 보기」「승인자로 보기」「구성원으로 보기」(같은 출처 POST `/try/enter`) → 초대 없이 합성 길드 `g-showcase`의 고정 사용자 세션(두 시간, provider `showcase`). 샘플 사용자는 `g-showcase` 구성원뿐이라 다른 길드는 401/403. 실제 길드는 초대로만(D56).
 - SQL 067: `guilds.is_showcase`(검사 제약으로 슬러그 `g-showcase`에만, 앱 역할은 읽기만), `showcase_users`·`showcase_usage`(RLS, 앱 권한 없음), 세션 provider `showcase`, `showcase_create_session`(IP별 하루 20·전체 하루 500, 만료 두 시간으로 자름), `showcase_quota_take`(샘플 길드만, KST 하루 종류별), 샘플 길드로의 초대 거절 트리거, 시드용 소유자 함수 `showcase_ensure`·`showcase_reset`(그 길드 줄만, 확정 명단을 먼저 엶, 되풀이해도 같음)·`showcase_seed_session`·`showcase_link_characters`·`showcase_usage_clear`.
 - 면: `lib/showcase.js`·`lib/showcase-flow.js`, `/try`·`/try/enter`, 배너와 역할 바꾸기(`features/shell/ShowcaseBanner.js`, 375px), 모델 호출 앞 하루 횟수(조각·한 번 업로드, 총무 AI 메시지·첨부, 스크린샷 읽기 — 시트 5회·1MB, AI 40회, 스크린샷 10회, `GUILDOPS_SHOWCASE_*`), 샘플 길드에서 초대·구성원 연결 403, 「모든 기기에서 나가기」는 그 세션만. 길드 읽기는 `to_jsonb`로 067 없는 DB에서도 깨지지 않는다.
 - 작업 서버: `POST /showcase/reset`(토큰, 고정 참조 두 개의 작업 폴더·대화 폴더만, Modal은 볼륨을 다시 읽고 지운 뒤 커밋).

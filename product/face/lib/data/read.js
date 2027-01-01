@@ -10,6 +10,13 @@ import {
   writeCachedPayload,
 } from "../cache.js";
 
+const TODAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function todayArg(today) {
+  const value = String(today || "");
+  return TODAY_RE.test(value) ? value : "";
+}
+
 export async function postgresFaceRead({
   sql,
   cookieValue,
@@ -17,10 +24,14 @@ export async function postgresFaceRead({
   area,
   tab,
   period,
+  today,
 } = {}) {
   const client = sql ? wrapSql(sql) : getSql();
   const tokenHash = cookieValue ? hash(cookieValue) : null;
-  const rows = await client`select guildops_v07.face_read(${tokenHash}, ${guild}, ${area}, ${tab}, ${period}) as r`;
+  const day = todayArg(today);
+  const rows = day
+    ? await client`select guildops_v07.face_read(${tokenHash}, ${guild}, ${area}, ${tab}, ${period}, ${day}::date) as r`
+    : await client`select guildops_v07.face_read(${tokenHash}, ${guild}, ${area}, ${tab}, ${period}) as r`;
   const raw = rows?.[0]?.r ?? rows?.[0];
   if (raw && typeof raw === "string") return JSON.parse(raw);
   return raw;
@@ -28,12 +39,14 @@ export async function postgresFaceRead({
 
 async function cachedPostgresRead(args) {
   const userKey = args.cookieValue ? hash(args.cookieValue).toString("hex") : "anon";
+  const today = todayArg(args.today);
   const key = faceReadCacheKey({
     guild: args.guild,
     area: args.area,
     tab: args.tab,
     period: args.period,
     userKey,
+    today,
   });
   const hit = readCachedPayload(key);
   if (hit) return hit;
@@ -62,6 +75,7 @@ export async function faceRead(opts = {}) {
           area: opts.area,
           tab: opts.tab,
           period: opts.period,
+          today: opts.today,
         });
       }
       return cachedPostgresRead({
@@ -70,6 +84,7 @@ export async function faceRead(opts = {}) {
         area: opts.area,
         tab: opts.tab,
         period: opts.period,
+        today: opts.today,
       });
     });
     statements = counted.n;

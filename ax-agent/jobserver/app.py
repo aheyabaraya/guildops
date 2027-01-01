@@ -1,4 +1,4 @@
-"""FastAPI surface: POST /chat/turn (jobserver/chat.py), POST /screenshot/read and GET /screenshot/info (jobserver/screenshot.py), POST /intake/sheet-link (jobserver/sheet_link.py, D108), GET/POST /chat/conversations, GET/PUT/DELETE /chat/conversations/{id}, GET/PUT /chat/conversations/{id}/words (jobserver/chat_store.py), POST /jobs, POST /jobs/wake, GET /jobs/{id}, POST /jobs/{id}/rerun-classify, GET /policy/{guild}, POST /policy/apply, POST /policy/lift, GET /records/layout/{guild}, POST /records/calc, POST /records/restore, POST /recalc, POST /showcase/reset (D107), GET /health. Server-to-server only."""
+"""FastAPI surface: POST /chat/turn (jobserver/chat.py), POST /assistant/step and GET /assistant/info (jobserver/assistant.py, plan 24), POST /screenshot/read and GET /screenshot/info (jobserver/screenshot.py), POST /intake/sheet-link (jobserver/sheet_link.py, D108), GET/POST /chat/conversations, GET/PUT/DELETE /chat/conversations/{id}, GET/PUT /chat/conversations/{id}/words (jobserver/chat_store.py), POST /jobs, POST /jobs/wake, GET /jobs/{id}, POST /jobs/{id}/rerun-classify, GET /policy/{guild}, POST /policy/apply, POST /policy/lift, GET /records/layout/{guild}, POST /records/calc, POST /records/restore, POST /recalc, POST /showcase/reset (D107), GET /health. Server-to-server only."""
 
 from __future__ import annotations
 
@@ -17,7 +17,8 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from jobserver import joblog
-from jobserver.chat import chat_dir_for, chat_router
+from jobserver.assistant import assistant_router
+from jobserver.chat import Limits, chat_dir_for, chat_router
 from jobserver.chat_store import chat_store_router
 from jobserver.screenshot import screenshot_router
 from jobserver.sheet_link import sheet_link_router
@@ -156,11 +157,14 @@ def _put_back(guild_dir: Path, keep: Path, names: set[str]) -> None:
 
 
 def create_app(settings: Settings | None = None, store=None, on_change=None, chat_options: dict | None = None,
-               screenshot_options: dict | None = None, sheet_link_options: dict | None = None, dispatch=None, refresh=None, refresh_prefixes: tuple[str, ...] = ()) -> FastAPI:
+               screenshot_options: dict | None = None, sheet_link_options: dict | None = None,
+               assistant_options: dict | None = None, dispatch=None, refresh=None, refresh_prefixes: tuple[str, ...] = ()) -> FastAPI:
     """`chat_options` (tests) go to `chat_router` (backend, pack, limits, env); `screenshot_options` (tests) to
     `screenshot_router` (backend, pack, limits, env); `sheet_link_options` (tests) to `sheet_link_router` (get: the fake
-    fetch). `on_change` (optional) is called after every successful write request (a hosted work folder persists its files
-    there, e.g. a Modal Volume commit). It never changes an answer: an error in it is swallowed.
+    fetch); `assistant_options` (tests) to `assistant_router` (backend, pack, limits, env). One `Limits` is shared by
+    chat and assistant (`chat_options.limits` wins when set). `on_change` (optional) is called after every successful
+    write request (a hosted work folder persists its files there, e.g. a Modal Volume commit). It never changes an
+    answer: an error in it is swallowed.
 
     `dispatch` (optional, 2026-12-02): the wake hands queued jobs to it (Modal: spawn the job function) instead of
     running them inside the request, and answers at once. `refresh` (optional): called before every request whose path
@@ -261,7 +265,22 @@ def create_app(settings: Settings | None = None, store=None, on_change=None, cha
         if not hmac.compare_digest(x_job_token.encode(), settings.token.encode()):
             raise HTTPException(status_code=401, detail="bad_token")
 
-    app.include_router(chat_router(settings, store, require_token, **(chat_options or {})))  # operator chat model call (plan 22, D92)
+    chat_options = dict(chat_options or {})
+    assistant_options = dict(assistant_options or {})
+    shared_limits = chat_options.get("limits") or assistant_options.get("limits")
+    if shared_limits is None:
+        env_for = chat_options.get("env") if chat_options.get("env") is not None else assistant_options.get("env")
+        folder = chat_dir_for(settings, env_for)
+        env_map = env_for if env_for is not None else os.environ
+        shared_limits = Limits(
+            folder,
+            turns_per_minute=int(env_map.get("GUILDOPS_CHAT_TURNS_PER_MINUTE", "6") or 6),
+            daily_tokens=int(env_map.get("GUILDOPS_CHAT_DAILY_TOKENS", "200000") or 200000),
+        )
+    chat_options["limits"] = shared_limits
+    assistant_options["limits"] = shared_limits
+    app.include_router(chat_router(settings, store, require_token, **chat_options))  # operator chat model call (plan 22, D92)
+    app.include_router(assistant_router(settings, store, require_token, **assistant_options))  # role assistant (plan 24)
     # the operator chat's conversations (masked documents) for a face that cannot write a disk (Vercel, D92)
     app.include_router(chat_store_router(chat_dir_for(settings, (chat_options or {}).get("env")), require_token))
     # the screenshot read's model call for a face without a key (Vercel; D61, D65, D70, 2026-12-02)

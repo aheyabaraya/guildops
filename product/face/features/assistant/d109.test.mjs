@@ -24,6 +24,7 @@ const chatRoute = await import("../../app/g/[guild]/chat/route.js");
 const operatorChat = await import("../../app/g/[guild]/operator-chat/api/route.js");
 const { memberAnswer } = await import("./member-answer.js");
 const { assistantBackend, assistantScope } = await import("./scope.js");
+const { ROLE_PACK } = await import("./pack.js");
 
 const BASE = "http://127.0.0.1:3456";
 const GUILD = "g-zeus";
@@ -82,10 +83,10 @@ test("the removed component files are gone and nothing imports them", () => {
 
 // ---- the backend is chosen on the server from the session ----
 
-test("scope table: operator and approver use the operator chat, the member gets their own numbers, others nothing", () => {
+test("scope table: operator uses the sheet chat, approver and member use the role assistant, others nothing", () => {
   assert.equal(assistantBackend(assistantScope("operator")), "operator_chat");
-  assert.equal(assistantBackend(assistantScope("approver")), "operator_chat");
-  assert.equal(assistantBackend(assistantScope("member")), "member_numbers");
+  assert.equal(assistantBackend(assistantScope("approver")), "role_assistant");
+  assert.equal(assistantBackend(assistantScope("member")), "role_assistant");
   for (const role of ["", "admin", undefined]) assert.equal(assistantScope(role), null);
 });
 
@@ -105,14 +106,20 @@ test("a member session that posts role=operator still gets the member's answer f
   assert.equal(list.status, 403);
 });
 
-test("staff sessions are sent to the operator chat; no session is 401; another origin is refused", async () => {
+test("staff sessions get the role assistant off sentence; member numbers do not leak; no session is 401; another origin is refused", async () => {
   process.env.GUILDOPS_FACE_DEV_ROLE = "0";
   const store = getStore();
   const operatorId = (await store.sessionForRole(GUILD, "operator")).userId;
   const cookie = await createSession(store, operatorId);
   const staff = await chatRoute.POST(post(`/g/${GUILD}/chat`, { question: "내 몫은?" }, { cookie }), ctx);
-  assert.equal(staff.status, 409);
-  assert.deepEqual(await staff.json(), { scope: "operator", backend: "operator_chat", error: "use_operator_chat" });
+  assert.equal(staff.status, 200);
+  const staffBody = await staff.json();
+  assert.equal(staffBody.scope, "operator");
+  assert.equal(staffBody.backend, "role_assistant");
+  assert.equal(staffBody.check, "model_off");
+  assert.equal(staffBody.answer, ROLE_PACK.model_off_sentence);
+  assert.doesNotMatch(JSON.stringify(staffBody), /내 은행 잔액은/);
+  assert.doesNotMatch(JSON.stringify(staffBody), /synthetic-bravo/);
   const anon = await chatRoute.POST(post(`/g/${GUILD}/chat`, { question: "내 몫은?", role: "member" }), ctx);
   assert.equal(anon.status, 401);
   const cross = await chatRoute.POST(post(`/g/${GUILD}/chat`, { question: "x" }, { cookie, origin: "https://evil.example" }), ctx);

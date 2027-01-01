@@ -12,6 +12,7 @@
 import { resolveWriteAccess } from "../../../lib/data/access.js";
 import { getStore } from "../../../lib/data/store.js";
 import { cookieValue, requireSameOrigin } from "../../../lib/http.js";
+import { makeRoleAssistant } from "../../assistant/bind.js";
 import { MAX_ATTACHMENT_BYTES, MESSAGES, TurnRejected, handleTurn, precheckTurn, publicView } from "../engine/conversation.js";
 import { checksCsv, classificationCsv } from "../engine/csv.js";
 import { createModel } from "../engine/model.js";
@@ -243,6 +244,22 @@ export async function postTurn(request, { guild, id }, deps = {}) {
         }
       };
       try {
+        const roleAssistant =
+          deps.roleAssistant !== undefined
+            ? deps.roleAssistant
+            : makeRoleAssistant({
+                role: gate.access.role,
+                env: deps.env || process.env,
+                fetchImpl: deps.fetchImpl,
+                script: deps.script,
+                step: deps.step,
+                read: deps.read,
+                cookieValue: cookieValue(request),
+                guild,
+                access: gate.access,
+                store: gate.access.store || getStore(),
+                signal: abort.signal,
+              });
         await handleTurn({
           store,
           guild,
@@ -254,6 +271,7 @@ export async function postTurn(request, { guild, id }, deps = {}) {
           model: deps.model !== undefined ? deps.model : createModel(),
           uploadStore: deps.uploadStore !== undefined ? deps.uploadStore : getStore(),
           graphRunner: deps.graphRunner,
+          roleAssistant,
           emit,
           signal: abort.signal,
         });

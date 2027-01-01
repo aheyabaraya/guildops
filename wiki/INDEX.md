@@ -4,7 +4,7 @@
 
 규칙의 원본은 `AGENTS.md`, `NEXT.md`, `ax-agent/feature-context/contracts/`, `ax-agent/feature-context/MODEL_CONTEXT.md`, `ax-agent/skills/`이다. 위키와 그 원본이 다르면 원본을 고치거나 차이를 결정 기록에 남긴다. 위키 문장만으로 계약을 바꾸지 않는다. 다음 작업의 원본은 `NEXT.md`이다.
 
-이 저장소는 기존 GuildOps CORE 케이스의 작업 공간이다. 출시한 서비스가 아니다. 채용 패키지 문서(`ax-portfolio/docs/`, `control/BACKLOG.yaml`)는 별도다. GuildOps 작업은 이 저장소만으로 돈다.
+이 저장소는 GuildOps 서비스와 AX Agent의 작업 공간이다. 출시한 서비스가 아니다.
 
 ## 읽는 순서
 
@@ -64,8 +64,6 @@
 
 기계가 읽는 원본은 루트 `VERSION` 하나다. 계약 JSON의 같은 키가 맞아야 한다. 사람용 창은 `wiki/versions.md`의 “지금” 표다. 변경 서사는 `CHANGELOG.md`다.
 
-포트폴리오 계획 버전(`ax-portfolio/docs/09_CHANGELOG.md`)은 채용 패키지 문서다. GuildOps `VERSION`을 바꾸지 않는다.
-
 ## 모델 컨텍스트 두 나무
 
 합치지 않는다. 한 파일의 두 버전이 아니다.
@@ -91,4 +89,3 @@
 
 비교한 제품 기능과 서비스 격차는 `wiki/sources/references/FEATURE_ANALYSIS.md`와 `wiki/sources/docs/SERVICE_GAPS.md`에 있다. 위키는 그 문서를 구현 완료로 다시 쓰지 않는다.
 
-01–09 인계는 포트폴리오 `control/session-notes/2026-11-23-guildops-service-face.md`다. 세션 노트는 이 git 밖이다.
