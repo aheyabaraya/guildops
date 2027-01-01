@@ -17,6 +17,11 @@
 - 시험: `jobserver/test_assistant.py` 12, `features/assistant/role-assistant.test.mjs` 10. 면 `npm test` 832 통과. 로컬 `claude -p` Haiku로 세 역할·375px 확인. 새 SQL 없음, 사용 기록은 SQL 039 그대로 `operator_chat` + 역할 팩 해시. 구현은 Grok(D60) `goals/plans/24-role-assistant.md`·`24b-role-assistant-finish.md`.
 - 2026-12-21 #137 병합, Modal `guildops-ax-agent` 배포, Vercel 운영·미리보기 배포, 운영 `/try` 세 역할 확인.
 
+## 2026-12-14 — 총무 겸 승인자 플랜 25: 총무에게 승인 권한을 함께 (제안, 코드 없음)
+
+- 승인자가 없는 길드에서 돈 반영이 멈추는 문제와 선택지(A 대리 승인·B 길드 설정·C 사람 단위 권한 `memberships.can_approve`)를 `goals/plans/25-operator-can-approve.md`와 `wiki/findings.md`에 적었다. min 요청.
+- D16·`AGENTS.md` 잠금("다른 승인자가 승인")과 부딪혀 네 줄 보고와 플랜만 올린다. SQL·면·시험·결정은 그대로. 기계 버전·매핑 계약 그대로(`0.4.0`, `1.0.0`).
+
 ## 2026-12-03 — 같은 구글 시트를 다시 가져오면 「바뀌지 않았어요」 (ui-22, D108)
 
 - 구글 `export?format=xlsx`는 내려받을 때마다 `sharedStrings.xml` 순서를 섞어, 칸이 같아도 zip 바이트와 문자열 번호가 달랐다. 068 begin과 분석 `frame`이 그 해시를 보고 새 작업을 쌓고 모델을 다시 불렀다.
